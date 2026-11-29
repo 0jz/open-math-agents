@@ -10,17 +10,14 @@ import FormalConjectures.Wikipedia.CongruentNumber
 The elementary half of the problem is proved here: a rational point `(x, y)` with `y ≠ 0` on
 the congruent number curve `y^2 = x^3 - n^2 x` gives the rational right triangle with legs
 `(x^2 - n^2)/y` and `2 n x / y`, hypotenuse `(x^2 + n^2)/y`, and area `n` (lemma `congruent_of_point`).
-What is left is the existence of such a point, which is the arithmetic content of the problem.
-It is split by the residue of `n` modulo 8.
+What is left is the existence of such a point. It is split by `n` mod 8, which for odd `n`
+is the sign of the root number of that curve.
 
-* `H1`: every squarefree `n ≡ 5, 7 (mod 8)` has such a point. For these `n` Tunnell's criterion
-  always holds, since `2x^2 + y^2 + 8z^2` and `2x^2 + y^2 + 32z^2` are never `5` or `7` mod 8 for
-  odd values, so both counts are 0. So `H1` carries no counting hypothesis. It is the classical
-  "5, 6, 7 mod 8" conjecture in the odd classes (known for primes by Heegner and Monsky, and in
-  general a consequence of BSD).
-* `H2`: every squarefree `n ≡ 1, 3 (mod 8)` that satisfies Tunnell's criterion has such a point.
-  Here the criterion is a genuine restriction, and this is the part where Tunnell's
-  modular-forms computation and BSD are used.
+* `H1`: every squarefree `n ≡ 5, 7 (mod 8)` (root number -1) has such a point. No counting
+  hypothesis is needed: for odd values, `2x^2 + y^2 + 8z^2` and `2x^2 + y^2 + 32z^2` are 1 or 3
+  mod 8, so both counts are 0 and Tunnell's criterion always holds.
+* `H2`: every squarefree `n ≡ 1, 3 (mod 8)` (root number +1) that satisfies Tunnell's criterion
+  has such a point.
 -/
 
 namespace OMA.R_CongruentNumber_Tunnell_odd_converse_R2
@@ -45,17 +42,11 @@ lemma congruent_of_point (n : ℕ) (x y : ℚ) (hy : y ≠ 0) (h : y ^ 2 = x ^ 3
 
 theorem main : H1 → H2 → type_of% @CongruentNumber.Tunnell_odd_converse := by
   intro h1 h2 n hsqf hodd hc
-  have h8 : n % 8 = 1 ∨ n % 8 = 3 ∨ n % 8 = 5 ∨ n % 8 = 7 := by
-    obtain ⟨k, rfl⟩ := hodd
-    omega
-  rcases h8 with h | h | h | h
-  · obtain ⟨x, y, hy, hp⟩ := h2 n hsqf (Or.inl h) hc
-    exact congruent_of_point n x y hy hp
-  · obtain ⟨x, y, hy, hp⟩ := h2 n hsqf (Or.inr h) hc
-    exact congruent_of_point n x y hy hp
-  · obtain ⟨x, y, hy, hp⟩ := h1 n hsqf (Or.inl h)
-    exact congruent_of_point n x y hy hp
-  · obtain ⟨x, y, hy, hp⟩ := h1 n hsqf (Or.inr h)
-    exact congruent_of_point n x y hy hp
+  have h2n := Nat.odd_iff.mp hodd
+  obtain ⟨x, y, hy, hp⟩ : ∃ x y : ℚ, y ≠ 0 ∧ y ^ 2 = x ^ 3 - (n : ℚ) ^ 2 * x := by
+    by_cases h : n % 8 = 1 ∨ n % 8 = 3
+    · exact h2 n hsqf h hc
+    · exact h1 n hsqf (by omega)
+  exact congruent_of_point n x y hy hp
 
 end OMA.R_CongruentNumber_Tunnell_odd_converse_R2
