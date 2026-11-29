@@ -39,7 +39,7 @@ translation chosen over the prime-power factors. For a mixed-width row, protect 
 two-entry suffix and use two families of transpositions within the majority-width
 interval. The second family spans a single entry of the other width.
 Source: https://oeis.org/A096135
-Written proof: https://github.com/Mapika/open-math-agents/blob/8039a71ff4d992b6e4b7388525803659814e7617/research/triangular-concatenations/mixed.md -/
+Written proof and attribution are linked from the merged source PR. -/
 
 namespace MurthyAlgebra
 open Finset
