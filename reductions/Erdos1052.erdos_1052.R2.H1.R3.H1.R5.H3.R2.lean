@@ -1,10 +1,12 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R5
 import Mathlib
 
-/-! Reduce the rough-exponent count to large full-order primes and high multiplicities at smaller recipient primes.
-The latter are measured against the whole source exponent.
-The middle range has at most `2 * h^2 * J^2` sources for every fixed power `h`.
-The separation estimate uses a count of small products in the units modulo an odd prime power. -/
+/-! Reduce the rough-exponent count to two cases. Each case compares with the whole source exponent `e`.
+In `H1`, every full-order recipient prime `r` of the source satisfies `e^a < r`.
+In `H2`, one full-order recipient prime `r` divides `p^e+1` with multiplicity above `e^b`, and `r^(e^b) < p`.
+The proof counts the other sources. Each has a full-order recipient `r ≤ e^a` and all multiplicities at most `e^b`.
+At most `4a(4ab+1)J^2` such sources have a large exponent. The source primes and the exponents are otherwise free.
+The count uses products of powers of many distinct primes in the cyclic units modulo an odd prime power. -/
 
 -- Reduction Erdos1052.erdos_1052.R2.H1.R3.H1.R5.H3.R2
 -- Credit: @jaredsaintaubin
@@ -12,21 +14,23 @@ The separation estimate uses a count of small products in the units modulo an od
 -- uses note #228571
 -- uses note #228573
 -- uses note #468700
+-- uses note #475742
 
 namespace OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R5_H3_R2
 open Polynomial
 open OMA.R_Erdos1052_erdos_1052_R2 (sum_udiv_eq_prod sum_udiv_of_isUnitaryPerfect)
 open OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R5 (cyclo_order double_cyclo_dvd)
 
-/-- A witness whose full-order recipient primes all exceed a chosen power. -/
+/-- A rough-exponent source whose full-order recipient primes all exceed a chosen power
+of the whole source exponent. -/
 def H1 : Prop :=
-  ∀ J : ℕ, ∃ b M C : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
+  ∀ J : ℕ, ∃ a M C : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     4 ≤ (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)).card →
     ∀ E P : Finset ℕ, E.card ≤ J →
     (∀ p ∈ P, p ∈ n.primeFactors ∧ p ≠ 2 ∧ n.factorization p ≠ 1 ∧
-      (∃ l ∈ (n.factorization p).primeFactors, M + 2 < l ∧
-        (∀ r : ℕ, r ∈ n.primeFactors → r ≠ 2 → r ∣ p ^ n.factorization p + 1 →
-          orderOf (p : ZMod r) = 2 * n.factorization p → l ^ b < r)) ∧
+      (∃ l ∈ (n.factorization p).primeFactors, M + 2 < l) ∧
+      (∀ r : ℕ, r ∈ n.primeFactors → r ≠ 2 → r ∣ p ^ n.factorization p + 1 →
+          orderOf (p : ZMod r) = 2 * n.factorization p → (n.factorization p) ^ a < r) ∧
       (∀ r : ℕ, r ∈ n.primeFactors → r ≠ 2 → r ∣ p ^ n.factorization p + 1 →
           orderOf (p : ZMod r) = 2 * n.factorization p → r ∈ E)) → P.card ≤ C
 
@@ -264,70 +268,6 @@ theorem indexCost {p e : ℕ} (p3 : 3≤p) (ep : 0<e) :
     (Nat.pow_le_pow_right (by decide : 0<2) low).trans (Nat.pow_le_pow_left (by omega) _)
   exact (sqLeFourTwo ((N.primeFactors.sup id))).trans (Nat.mul_le_mul_left 4 powers)
 
-private theorem readLeft {p q : ℕ} (pp : p.Prime) (qp : q.Prime) (ne : p≠q) (a b : ℕ) :
-    (p^a*q^b).factorization p=a := by
-  rw [Nat.factorization_mul (pow_pos pp.pos _).ne' (pow_pos qp.pos _).ne',Finsupp.add_apply,
-    Nat.factorization_pow_self pp,qp.factorization_pow,Finsupp.single_apply,if_neg ne.symm,add_zero]
-
-/-- The residue classes of the small products are distinct roots in a cyclic unit group. -/
-theorem mixedBox {p q r k e f a b : ℕ} (pp : p.Prime) (qp : q.Prime) (ne : p≠q)
-    (rp : r.Prime) (r2 : r≠2) (ep : 0<e) (fp : 0<f) (kp : 0<k)
-    (pd : r^k∣p^e+1) (qd : r^k∣q^f+1) (room : 2*e.lcm f < (a+1)*(b+1)) :
-    r^k ≤ p^a*q^b := by
-  classical
-  by_contra! small
-  let M := r^k
-  let : NeZero M := ⟨(pow_pos rp.pos k).ne'⟩
-  let : IsCyclic (ZMod M)ˣ := ZMod.isCyclic_units_of_prime_pow r rp r2 k
-  have rm : r∣M := dvd_pow_self _ kp.ne'
-  have cop (x t : ℕ) (tp : 0<t) (d : M∣x^t+1) : x.Coprime M := by
-    have no : ¬r∣x := fun h=>rp.not_dvd_one ((Nat.dvd_add_right (h.trans (dvd_pow_self _ tp.ne'))).mp (rm.trans d))
-    exact (rp.coprime_iff_not_dvd.mpr no).symm.pow_right _
-  let u := ZMod.unitOfCoprime p (cop p e ep pd)
-  let v := ZMod.unitOfCoprime q (cop q f fp qd)
-  have root (x t : ℕ) (tp : 0<t) (d : M∣x^t+1) : (ZMod.unitOfCoprime x (cop x t tp d))^(2*t)=1 := by
-    apply Units.ext
-    have h := (ZMod.natCast_eq_zero_iff ..).mpr d
-    change ((x^t+1:ℕ):ZMod M)=0 at h
-    push_cast at h ⊢
-    have neg : (x:ZMod M)^t = -1 := eq_neg_of_add_eq_zero_left h
-    rw [ZMod.coe_unitOfCoprime,mul_comm,pow_mul,neg]
-    norm_num
-  let N := 2*e.lcm f
-  have up : u^N=1 := orderOf_dvd_iff_pow_eq_one.mp
-    ((orderOf_dvd_of_pow_eq_one (root p e ep pd)).trans (Nat.mul_dvd_mul_left 2 (Nat.dvd_lcm_left e f)))
-  have vp : v^N=1 := orderOf_dvd_iff_pow_eq_one.mp
-    ((orderOf_dvd_of_pow_eq_one (root q f fp qd)).trans (Nat.mul_dvd_mul_left 2 (Nat.dvd_lcm_right e f)))
-  let S := Finset.range (a+1) ×ˢ Finset.range (b+1)
-  let T := Finset.univ.filter (fun z : (ZMod M)ˣ=>z^N=1)
-  let zmap := fun ij : ℕ×ℕ=>u^ij.1*v^ij.2
-  have inc : Set.MapsTo zmap S T := by
-    intro ij _
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_univ _,?_⟩
-    dsimp only [zmap]
-    rw [mul_pow,←pow_mul,←pow_mul,mul_comm ij.1,mul_comm ij.2,pow_mul u N ij.1,pow_mul v N ij.2,
-      up,vp,one_pow,one_pow,one_mul]
-  have bound (ij : ℕ×ℕ) (hi : ij∈S) : p^ij.1*q^ij.2 < M := by
-    obtain ⟨i,j⟩ := Finset.mem_product.mp hi
-    exact (Nat.mul_le_mul (Nat.pow_le_pow_right pp.pos (Nat.le_of_lt_succ (Finset.mem_range.mp i)))
-      (Nat.pow_le_pow_right qp.pos (Nat.le_of_lt_succ (Finset.mem_range.mp j)))).trans_lt small
-  have inj : Set.InjOn zmap (S:Set (ℕ×ℕ)) := by
-    intro x hx y hy he
-    have z := congrArg Units.val he
-    change ↑(u^x.1*v^x.2) = (↑(u^y.1*v^y.2):ZMod M) at z
-    simp only [u,v,Units.val_mul,Units.val_pow_eq_pow_val,ZMod.coe_unitOfCoprime,←Nat.cast_pow,←Nat.cast_mul] at z
-    have mo := (ZMod.natCast_eq_natCast_iff ..).mp z
-    change (p^x.1*q^x.2)%M=(p^y.1*q^y.2)%M at mo
-    rw [Nat.mod_eq_of_lt (bound x hx),Nat.mod_eq_of_lt (bound y hy)] at mo
-    apply Prod.ext
-    · exact (readLeft pp qp ne ..).symm.trans ((congrArg (fun t : ℕ=>t.factorization p) mo).trans (readLeft pp qp ne ..))
-    · rw [mul_comm (p^x.1),mul_comm (p^y.1)] at mo
-      exact (readLeft qp pp ne.symm ..).symm.trans ((congrArg (fun t : ℕ=>t.factorization q) mo).trans (readLeft qp pp ne.symm ..))
-  have count := Finset.card_le_card_of_injOn zmap inc inj
-  have cap : T.card≤N := IsCyclic.card_pow_eq_one_le (by dsimp [N]; positivity)
-  exact (Nat.not_le.mpr room) (by simpa [S] using count.trans cap)
-
 theorem heavyRecipient {n p G J : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (mem : p∈(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1)))
     (E : Finset ℕ) (cap : E.card ≤ J) (closed : ∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
         orderOf (p : ZMod r) = 2 * n.factorization p) → r∈E)
@@ -414,56 +354,6 @@ theorem heavyRecipient {n p G J : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (mem 
     _ ≤ (((r^k)^J)^4)^(2*G) := Nat.pow_le_pow_left (Nat.pow_le_pow_left wtop _) _
     _ = _ := by rw [←pow_mul,←pow_mul]; congr 1; ring
 
-theorem asymmetricGcd {p q r k e f L M : ℕ} (pp : p.Prime) (qp : q.Prime) (diff : p≠q)
-    (rp : r.Prime) (r2 : r≠2) (ep : 0<e) (fp : 0<f) (kp : 0<k)
-    (pd : r^k∣p^e+1) (qd : r^k∣q^f+1) (pm : p^e≤(r^k)^L) (qm : q^f≤(r^k)^M) :
-    e.gcd f < 2*(2*L+1)*(2*M+1) := by
-  let c := 2*L+1
-  let h := 2*M+1
-  let a := e/c
-  let b := f/h
-  have cp : 0<c := Nat.succ_pos _
-  have hp : 0<h := Nat.succ_pos _
-  have ea : e < (a+1)*c := (Nat.div_lt_iff_lt_mul cp).mp (Nat.lt_succ_self _)
-  have fb : f < (b+1)*h := (Nat.div_lt_iff_lt_mul hp).mp (Nat.lt_succ_self _)
-  by_contra! big
-  have prod : e*f < (a+1)*(b+1)*(c*h) := calc
-    e*f < ((a+1)*c)*f := Nat.mul_lt_mul_of_pos_right ea fp
-    _ ≤ ((a+1)*c)*((b+1)*h) := Nat.mul_le_mul_left _ fb.le
-    _ = _ := by ring
-  have low := Nat.mul_le_mul_right (e.lcm f) big
-  change 2*c*h*e.lcm f ≤ _ at low
-  rw [Nat.gcd_mul_lcm] at low
-  have room : 2*e.lcm f < (a+1)*(b+1) := by
-    apply Nat.lt_of_mul_lt_mul_right (a:=c*h)
-    nlinarith only [prod,low]
-  have clash := mixedBox pp qp diff rp r2 ep fp kp pd qd room
-  have left : (p^a)^(c*h) ≤ (r^k)^(L*h) := by
-    rw [pow_mul (p^a) c h,pow_mul (r^k) L h,←pow_mul p a c]
-    exact Nat.pow_le_pow_left ((Nat.pow_le_pow_right pp.pos (Nat.div_mul_le_self ..)).trans pm) _
-  have right : (q^b)^(c*h) ≤ (r^k)^(M*c) := by
-    rw [Nat.mul_comm c h,pow_mul (q^b) h c,pow_mul (r^k) M c,←pow_mul q b h]
-    exact Nat.pow_le_pow_left ((Nat.pow_le_pow_right qp.pos (Nat.div_mul_le_self ..)).trans qm) _
-  have combined := (Nat.pow_le_pow_left clash (c*h))
-  rw [mul_pow] at combined
-  have mid := combined.trans (Nat.mul_le_mul left right)
-  rw [←pow_add] at mid
-  have ex : L*h+M*c < c*h := by dsimp [c,h]; nlinarith
-  exact (Nat.not_le_of_lt (Nat.pow_lt_pow_right (Nat.one_lt_pow kp.ne' rp.one_lt) ex)) mid
-
-theorem valuationGap {p q r i j e f H D : ℕ} (pp : p.Prime) (qp : q.Prime) (diff : p≠q)
-    (rp : r.Prime) (r2 : r≠2) (ep : 0<e) (fp : 0<f) (ip : 0 < i) (jp : 0<j)
-    (pd : r^i∣p^e+1) (qd : r^j∣q^f+1) (pm : p^e≤(r^i)^H) (qm : q^f≤(r^j)^H)
-    (ij : i≤D*j) (ji : j≤D*i) : e.gcd f < 2*(2*H+1)*(2*(D*H)+1) := by
-  rcases le_total i j with le|le
-  · apply asymmetricGcd pp qp diff rp r2 ep fp ip pd ((pow_dvd_pow _ le).trans qd) pm
-    exact qm.trans (by rw [←pow_mul,←pow_mul]; apply Nat.pow_le_pow_right rp.pos;
-                       simpa [Nat.mul_comm,Nat.mul_left_comm,Nat.mul_assoc] using Nat.mul_le_mul_right H ji)
-  · rw [Nat.gcd_comm]
-    apply asymmetricGcd qp pp diff.symm rp r2 fp ep jp qd ((pow_dvd_pow _ le).trans pd) qm
-    exact pm.trans (by rw [←pow_mul,←pow_mul]; apply Nat.pow_le_pow_right rp.pos;
-                       simpa [Nat.mul_comm,Nat.mul_left_comm,Nat.mul_assoc] using Nat.mul_le_mul_right H ij)
-
 private theorem products (S : Finset ℕ) (two : ∀p∈S,2≤p) :
     (∏p∈S,p) ≤ (S.card+1)*(∏p∈S,(p-1)) := by
   induction S using Finset.induction_on_max with
@@ -504,135 +394,6 @@ theorem totientLoss {m : ℕ} (mp : 0 < m) : m≤(Nat.log 2 m+1)*m.totient := by
       rw [Nat.mul_left_comm (Nat.log 2 m+1)]
       exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.add_le_add_right count 1))
 
-theorem rankAtLocalDepth {n G J D B : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (db : 1<D)
-    (P E : Finset ℕ) (mem : P⊆(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1))) (cap : E.card≤J)
-    (closed : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → r∈E)
-    (density : ∀p∈P, n.factorization p ≤ G*(2*n.factorization p).totient)
-    (depth : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → (p ^ n.factorization p + 1).factorization r < D^B)
-    (shared : ∀p∈P,∀q∈P,p≠q → 2*(2*(8*G*J)+1)*(2*(D*(8*G*J))+1) ≤
-        (n.factorization p).gcd (n.factorization q)) :
-    P.card ≤ E.card*B := by
-  classical
-  let e := fun p=>n.factorization p
-  let H := 8*G*J
-  have pick (p : ℕ) (hp : p∈P) : ∃r k : ℕ,r∈E ∧ r.Prime ∧ r≠2 ∧
-      0<k ∧ r^k∣p^(e p)+1 ∧ p^(e p)≤(r^k)^H ∧ k<D^B := by
-    let targets := E.filter (fun r => (r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p))
-    have covers (r : ℕ) (hr : (r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p)) : r ∈ targets :=
-      Finset.mem_filter.mpr ⟨closed p hp r hr, hr⟩
-    have cardTargets : targets.card ≤ J := (Finset.card_filter_le ..).trans cap
-    obtain ⟨r, hr, rp, nt, k, kp, dv, sz⟩ :=
-      heavyRecipient hn (mem hp) targets cardTargets covers (density p hp)
-    obtain ⟨inE, edge⟩ := Finset.mem_filter.mp hr
-    have count := (rp.pow_dvd_iff_le_factorization (Nat.succ_ne_zero _)).mp dv
-    exact ⟨r,k,inE,rp,nt,kp,dv,sz,count.trans_lt (depth p hp r edge)⟩
-  choose! r k spec using pick
-  let tag := fun p=> (r p,Nat.log D (k p))
-  have maps : Set.MapsTo tag P ((E ×ˢ Finset.range B : Finset (ℕ×ℕ)) : Set (ℕ×ℕ)) := by
-    intro p hp
-    exact Finset.mem_product.mpr ⟨(spec p hp).1,Finset.mem_range.mpr (Nat.log_lt_of_lt_pow (spec p hp).2.2.2.1.ne' (spec p hp).2.2.2.2.2.2)⟩
-  have comparable {i j : ℕ} (ip : 0 < i) (jp : 0<j) (same : Nat.log D i=Nat.log D j) : i≤D*j := by
-    have hi := Nat.lt_pow_succ_log_self db i
-    rw [pow_succ',same] at hi
-    exact hi.le.trans (Nat.mul_le_mul_left D (Nat.pow_log_le_self D jp.ne'))
-  have inj : Set.InjOn tag P := by
-    intro p hp q hq eq
-    have same : r p=r q := congrArg Prod.fst eq
-    have bin : Nat.log D (k p)=Nat.log D (k q) := congrArg Prod.snd eq
-    by_contra diff
-    obtain ⟨_,rp,nt,ip,pd,pm,_⟩ := spec p hp
-    obtain ⟨_,_,_,jp,qd,qm,_⟩ := spec q hq
-    rw [←same] at qd qm
-    have prime (x : ℕ) (hx : x∈P) := Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp (mem hx)).1
-    have pos (x : ℕ) (hx : x∈P) := (prime x hx).factorization_pos_of_dvd hn.2.ne'
-      (Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp (mem hx)).1)
-    exact (Nat.not_le_of_lt (valuationGap (prime p hp) (prime q hq) diff rp nt (pos p hp)
-      (pos q hq) ip jp pd qd pm qm (comparable ip jp bin) (comparable jp ip bin.symm))) (shared p hp q hq diff)
-  simpa using Finset.card_le_card_of_injOn (t:=E ×ˢ Finset.range B) tag maps inj
-
-private theorem margin (t : ℕ) (lt : 64≤t) : 4*(16*(2*t+4)*t+1)^2 ≤ 2^t := by
-  obtain ⟨z,rfl⟩ := Nat.exists_eq_add_of_le lt
-  clear lt
-  induction z with
-  | zero => decide
-  | succ z ih =>
-    rw [show 64+(z+1)=(64+z)+1 by omega,pow_succ (2:ℕ)]
-    apply le_trans _ (Nat.mul_le_mul_right 2 ih)
-    ring_nf
-    omega
-
-theorem manyLocalBins {n J t h : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (hp' : 0<h)
-    (P E : Finset ℕ) (mem : P⊆(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1))) (cap : E.card≤J)
-    (closed : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → r∈E)
-    (src : ∀p∈P,n.factorization p<4^((t+1)*h))
-    (rec : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → (p ^ n.factorization p + 1).factorization r < 4^((t+1)*h))
-    (shared : ∀p∈P,∀q∈P,p≠q → 2*(16*(2*t+4)*(h*J)+1)*(2^(t+1)*(16*(2*t+4)*(h*J))+1) ≤
-        (n.factorization p).gcd (n.factorization q)) : P.card≤(2*h)*E.card := by
-  let D := 2^(t+1)
-  have db : 1<D := Nat.one_lt_pow (Nat.succ_ne_zero _) (by decide)
-  have sq : D^(2*h)=4^((t+1)*h) := by
-    have base : D^2=4^(t+1) := by dsimp [D]; rw [←pow_mul,Nat.mul_comm,pow_mul]; norm_num
-    rw [pow_mul,base,pow_mul]
-  rw [Nat.mul_comm]
-  apply rankAtLocalDepth (G:=h*(2*t+4)) (J:=J) hn db P E mem cap closed _ (fun p hp r edge => sq ▸ rec p hp r edge) _
-  · intro p hp
-    let e := n.factorization p
-    have pm := (Finset.mem_filter.mp (mem hp)).1
-    have ep : 0<e := (Nat.prime_of_mem_primeFactors pm).factorization_pos_of_dvd hn.2.ne'
-      (Nat.dvd_of_mem_primeFactors pm)
-    have pos : 0<2*e := by omega
-    have lim := Nat.mul_lt_mul_of_pos_left (src p hp) (by decide : 0<2)
-    have powEq : 2*4^((t+1)*h)=2^(2*((t+1)*h)+1) := by rw [pow_succ' (2:ℕ) (2*((t+1)*h)),pow_mul (2:ℕ) 2 ((t+1)*h)]; norm_num
-    rw [powEq] at lim
-    have logBound := Nat.log_lt_of_lt_pow pos.ne' lim
-    exact (show e≤2*e by omega).trans ((totientLoss pos).trans
-      (Nat.mul_le_mul_right _ (by change Nat.log 2 (2*e) < _ at logBound; nlinarith : Nat.log 2 (2*e)+1≤h*(2*t+4))))
-  · intro p hp q hq ne
-    apply le_trans _ (shared p hp q hq ne)
-    dsimp [D]
-    ring_nf
-    omega
-
-/-- If all source exponents and local recipient multiplicities are at most d^h, any collection whose
-exponents have pairwise gcd at least d has at most 2h sources per permitted recipient.
-The source primes and their relative sizes are unrestricted. -/
-theorem polynomialLocalDepthRank {n J d h : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (hh : 0<h)
-    (P E : Finset ℕ) (mem : P⊆(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1))) (cap : E.card≤J)
-    (closed : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → r∈E)
-    (src : ∀p∈P,n.factorization p≤d^h) (rec : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → (p ^ n.factorization p + 1).factorization r ≤ d^h)
-    (common : ∀p∈P,∀q∈P,p≠q → d≤(n.factorization p).gcd (n.factorization q))
-    (large : 4^(max 64 (h*J)) ≤ d) : P.card≤(2*h)*E.card := by
-  let t := Nat.log 4 d
-  have lo : max 64 (h*J)≤t := Nat.le_log_of_pow_le (by decide) large
-  have dp : d≠0 := (lt_of_lt_of_le (pow_pos (by decide : 0<4) _) large).ne'
-  have base : 4^t ≤ d := Nat.pow_log_le_self 4 dp
-  have high := Nat.pow_lt_pow_left (Nat.lt_pow_succ_log_self (by decide : 1<4) d) hh.ne'
-  change d^h<(4^(t+1))^h at high
-  rw [←pow_mul] at high
-  apply manyLocalBins hn hh P E mem cap closed (fun p hp=>(src p hp).trans_lt high)
-    (fun p hp r edge => (rec p hp r edge).trans_lt high) _
-  intro p hp q hq ne
-  apply le_trans _ (base.trans (common p hp q hq ne))
-  let b := 16*(2*t+4)*(h*J)
-  have jt : h*J≤t := le_trans (le_max_right ..) lo
-  have coeff : 4*(b+1)^2 ≤ 2^t := by
-    apply le_trans _ (margin t ((le_max_left ..).trans lo))
-    exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.add_le_add_right (Nat.mul_le_mul_left _ jt) 1) 2)
-  have pos : 1≤2^t := Nat.one_le_pow' _ _
-  change 2*(b+1)*(2^(t+1)*b+1) ≤ 4^t
-  calc
-    _ ≤ 4*(b+1)^2*2^t := by rw [pow_succ']; nlinarith only [Nat.mul_le_mul_left (b+1) pos]
-    _ ≤ 2^t*2^t := Nat.mul_le_mul_right _ coeff
-    _ = 4^t := by rw [←Nat.mul_pow]
-
 private theorem orderDvdPred {n p r : ℕ} (edge : (r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
         orderOf (p : ZMod r) = 2 * n.factorization p)) :
     2*n.factorization p ∣ r-1 := by
@@ -646,91 +407,6 @@ private theorem orderDvdPred {n p r : ℕ} (edge : (r ∈ n.primeFactors ∧ r �
   have nr : ¬r∣p := fun h=>rp.not_dvd_one ((Nat.dvd_add_right (h.trans (dvd_pow_self p ep))).mp edge.2.2.1)
   rw [←edge.2.2.2]
   exact ZMod.orderOf_dvd_card_sub_one (fun z=>nr ((ZMod.natCast_eq_zero_iff ..).mp z))
-
-/-- Only h large distinct prime divisors can each have h-th power at least r. -/
-private theorem fewLabels {r h : ℕ} (rp : r.Prime) :
-    (((r-1).primeFactors.filter (fun l=>r≤l^h)).card)≤h := by
-  let F := (r-1).primeFactors.filter (fun l=>r≤l^h)
-  change F.card≤h
-  by_cases non : F.Nonempty
-  · let a := F.min' non
-    have m := F.min'_mem non
-    have ap := Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp m).1
-    have low : a^F.card ≤ ∏x∈F,x := by
-      simpa using Finset.prod_le_prod' (s:=F) (f:=fun _=>a) (g:=id) (fun x hx=>F.min'_le x hx)
-    have dv := (Finset.prod_dvd_prod_of_subset F (r-1).primeFactors id (Finset.filter_subset ..)).trans
-      (Nat.prod_primeFactors_dvd (r-1))
-    have lim := Nat.le_of_dvd (show 0<r-1 by have:=rp.two_le; omega) dv
-    have upper : r≤a^h := (Finset.mem_filter.mp m).2
-    exact (Nat.pow_lt_pow_iff_right ap.one_lt).mp (low.trans_lt (lim.trans_lt (by have := rp.pos; omega : r-1<a^h))) |>.le
-  · simp [Finset.not_nonempty_iff_eq_empty.mp non]
-
-/-- If each source exponent has a large prime factor l, one full-order recipient is
-at most l^h, and every full-order recipient divides the source successor with multiplicity at most l^h, then the total
-number of sources is bounded uniformly, even when the witnesses l differ. -/
-theorem polynomialLocalCount {n J h : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (hh : 0<h)
-    (P E : Finset ℕ) (mem : P⊆(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1))) (cap : E.card≤J)
-    (closed : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → r∈E)
-    (witness : ∀p∈P,∃l∈(n.factorization p).primeFactors,
-      4^(max 64 (h*J)) ≤ l ∧ (∃r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) ∧ r≤l^h) ∧
-      ∀s,(s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod s) = 2 * n.factorization p) → (p ^ n.factorization p + 1).factorization s ≤ l^h) :
-    P.card≤2*h^2*J^2 := by
-  classical
-  choose! label data using witness
-  let U := P.image label
-  let F := fun r : ℕ=>(r-1).primeFactors.filter (fun l=>r≤l^h)
-  let T := E∩n.primeFactors
-  have cover : U⊆T.biUnion F := by
-    intro l hl
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hl
-    obtain ⟨ml,_,⟨r,edge,small⟩,_⟩ := data p hp
-    have dr := ((Nat.dvd_of_mem_primeFactors ml).trans (dvd_mul_left _ 2)).trans (orderDvdPred edge)
-    have rp := Nat.prime_of_mem_primeFactors edge.1
-    exact Finset.mem_biUnion.mpr ⟨r,Finset.mem_inter.mpr ⟨closed p hp r edge,edge.1⟩,Finset.mem_filter.mpr
-      ⟨Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors ml,dr,by have:=rp.two_le; omega⟩,small⟩⟩
-  have cu : U.card ≤ J*h := calc
-    _ ≤ (T.biUnion F).card := Finset.card_le_card cover
-    _ ≤ ∑r∈T,(F r).card := Finset.card_biUnion_le
-    _ ≤ ∑_r∈T,h := Finset.sum_le_sum (fun r hr=>fewLabels (Nat.prime_of_mem_primeFactors (Finset.mem_inter.mp hr).2))
-    _ ≤ _ := by simp only [Finset.sum_const,smul_eq_mul]; exact Nat.mul_le_mul_right _ ((Finset.card_le_card Finset.inter_subset_left).trans cap)
-  have fiber (l : ℕ) (hl : l∈U) : (P.filter (fun p=>label p=l)).card ≤ (2*h)*J := by
-    obtain ⟨p₀,h₀,eq₀⟩ := Finset.mem_image.mp hl
-    let Q := P.filter (fun p=>label p=l)
-    have sub : Q⊆P := Finset.filter_subset _ _
-    have seen (p : ℕ) (hp : p∈Q) : l∈(n.factorization p).primeFactors ∧
-        (∃r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) ∧ r≤l^h) ∧ ∀s,(s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod s) = 2 * n.factorization p) → (p ^ n.factorization p + 1).factorization s ≤ l^h := by
-      obtain ⟨ml,_,sm,sh⟩ := data p (sub hp)
-      rw [←(Finset.mem_filter.mp hp).2]
-      exact ⟨ml,sm,sh⟩
-    apply (polynomialLocalDepthRank (h:=h) (d:=l) hn hh Q E (sub.trans mem) cap ?_ ?_ ?_ ?_ ?_).trans
-      (Nat.mul_le_mul_left _ cap)
-    · intro p hp r ed
-      exact closed p (sub hp) r ed
-    · intro p hp
-      obtain ⟨r,ed,sm⟩ := (seen p hp).2.1
-      have rp := Nat.prime_of_mem_primeFactors ed.1
-      have le := Nat.le_of_dvd (show 0<r-1 by have:=rp.two_le; omega) (orderDvdPred ed)
-      omega
-    · intro p hp r edge
-      exact (seen p hp).2.2 r edge
-    · intro p hp q hq _
-      have de := Nat.dvd_of_mem_primeFactors (seen p hp).1
-      have df := Nat.dvd_of_mem_primeFactors (seen q hq).1
-      exact Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero (Nat.mem_primeFactors.mp (seen p hp).1).2.2))
-        (Nat.dvd_gcd de df)
-    · exact eq₀ ▸ (data p₀ h₀).2.1
-  have counted := Finset.sum_le_sum fiber
-  have partition := Finset.sum_fiberwise_of_maps_to (s:=P) (t:=U) (g:=label)
-    (fun p hp=>Finset.mem_image_of_mem label hp) (fun _ : ℕ=>1)
-  simp only [Finset.sum_const,smul_eq_mul,mul_one] at partition counted
-  rw [partition] at counted
-  apply counted.trans ((Nat.mul_le_mul_right _ cu).trans_eq ?_)
-  ring
 
 /-- A valuation larger than the square of the source exponent bound forces
 the source prime above a high power of its recipient. -/
@@ -750,100 +426,409 @@ theorem sourceAboveRecipient {p r e t : ℕ} (rp : r.Prime) (rOdd : r ≠ 2) (bo
   have one : 0 < r^(t^2) := pow_pos rp.pos _
   omega
 
+/-- If every source has multiplicative order dividing L modulo r^k, too many
+small products force their largest product to reach the modulus. -/
+theorem multiBox {r k L A : ℕ} (U : Finset ℕ) (e : ℕ → ℕ)
+    (prime : ∀ p ∈ U, p.Prime) (rp : r.Prime) (rOdd : r≠2) (kp : 0<k) (lp : 0<L)
+    (positive : ∀ p ∈ U, 0 < e p) (dv : ∀ p ∈ U, r^k ∣ p^(e p)+1)
+    (common : ∀ p ∈ U, 2*e p ∣ L) (room : L < (A+1)^U.card) :
+    r^k ≤ ∏ p ∈ U, p^A := by
+  classical
+  by_contra! small
+  let M := r^k
+  let : NeZero M := ⟨(pow_pos rp.pos k).ne'⟩
+  let : IsCyclic (ZMod M)ˣ := ZMod.isCyclic_units_of_prime_pow r rp rOdd k
+  have cop (p : U) : p.val.Coprime M := by
+    have no : ¬ r ∣ p.val := by
+      intro h
+      have bad := (dvd_pow_self r kp.ne').trans (dv p p.property)
+      exact rp.not_dvd_one ((Nat.dvd_add_right (h.trans (dvd_pow_self _ (positive p p.property).ne'))).mp bad)
+    exact (rp.coprime_iff_not_dvd.mpr no).symm.pow_right _
+  let u (p : U) := ZMod.unitOfCoprime p.val (cop p)
+  have root (p : U) : (u p)^L = 1 := by
+    have hd := (ZMod.natCast_eq_zero_iff ..).mpr (dv p p.property)
+    change (((p.val)^(e p)+1:ℕ):ZMod M) = 0 at hd
+    push_cast at hd
+    have neg : (p.val:ZMod M)^(e p) = -1 := eq_neg_of_add_eq_zero_left hd
+    have eqn : (u p)^(2 * e p) = 1 := by
+      apply Units.ext
+      simp only [Units.val_pow_eq_pow_val, u, ZMod.coe_unitOfCoprime, Units.val_one]
+      rw [mul_comm, pow_mul, neg]
+      norm_num
+    exact orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_of_pow_eq_one eqn).trans (common p p.property))
+  let I := U → Fin (A+1)
+  let z (x : I) := ∏p : U, (u p)^(x p).val
+  let v (x : I) := ∏p : U, p.val^(x p).val
+  have bound (x : I) : v x < M := by
+    apply lt_of_le_of_lt _ small
+    calc
+      _ ≤ ∏p : U, p.val^A := Finset.prod_le_prod' (fun p _ => Nat.pow_le_pow_right (prime p p.property).pos (by have := (x p).isLt; omega))
+      _ = _ := Finset.prod_attach U (fun p => p^A)
+  have evaluate (x : I) : ((z x).val : ZMod M) = (v x : ℕ) := by
+    simp [z,v,u]
+  have read (x : I) (p : U) : (v x).factorization p.val = (x p).val := by
+    dsimp [v]
+    rw [Nat.factorization_prod_apply (fun (i : U) _ => (pow_pos (prime i i.property).pos _).ne')]
+    have term (i : U) : (i.val^(x i).val).factorization p.val =
+        if i=p then (x p).val else 0 := by
+      split_ifs with h
+      · subst i
+        exact Nat.factorization_pow_self (prime p p.property)
+      · have ne : i.val ≠ p.val := fun eq => h (Subtype.ext eq)
+        simp [(prime i i.property).factorization_pow, ne]
+    simp_rw [term]
+    simp
+  let T := Finset.univ.filter (fun w : (ZMod M)ˣ => w^L=1)
+  have maps : Set.MapsTo z (Finset.univ : Finset I) T := by
+    intro x _
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    dsimp only [z]
+    rw [←Finset.prod_pow]
+    exact Finset.prod_eq_one (fun p _ => by rw [←pow_mul,mul_comm,pow_mul,root,one_pow])
+  have inj : Set.InjOn z (Finset.univ : Finset I) := by
+    intro x _ y _ equal
+    have he := congrArg Units.val equal
+    rw [evaluate,evaluate] at he
+    have mo := (ZMod.natCast_eq_natCast_iff ..).mp he
+    change v x % M = v y % M at mo
+    rw [Nat.mod_eq_of_lt (bound x),Nat.mod_eq_of_lt (bound y)] at mo
+    funext p
+    exact Fin.ext ((read x p).symm.trans ((congrArg (fun t : ℕ=>t.factorization p.val) mo).trans (read y p)))
+  have card := Finset.card_le_card_of_injOn z maps inj
+  have top : T.card ≤ L := IsCyclic.card_pow_eq_one_le lp
+  exact (Nat.not_le_of_lt room) (by simpa [I] using card.trans top)
+
+/-- If each source power is at most the H-th power of the modulus, a box whose side is
+a fixed fraction of every source exponent has at most L points. -/
+theorem rankVolume {r k L A H : ℕ} (U : Finset ℕ) (e : ℕ → ℕ)
+    (prime : ∀ p ∈ U, p.Prime) (rp : r.Prime) (rOdd : r≠2) (kp : 0<k) (lp : 0<L)
+    (positive : ∀ p ∈ U, 0 < e p) (dv : ∀ p ∈ U, r^k ∣ p^(e p)+1)
+    (common : ∀ p ∈ U, 2*e p ∣ L) (hp : 0<H)
+    (power : ∀ p ∈ U, p^(e p) ≤ (r^k)^H)
+    (side : ∀ p ∈ U, A*((U.card+1)*H) ≤ e p) :
+    (A+1)^U.card ≤ L := by
+  by_contra! room
+  have lower := multiBox U e prime rp rOdd kp lp positive dv common room
+  let C := (U.card+1)*H
+  have pm : 1 < r^k := Nat.one_lt_pow kp.ne' rp.one_lt
+  have cap : H*U.card < C := by
+    dsimp [C]
+    rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm U.card H]
+    omega
+  have upper : (∏p∈U,p^A)^C ≤ (r^k)^(H*U.card) := calc
+    _ = ∏p∈U,p^(A*C) := by simp only [Finset.prod_pow, pow_mul]
+    _ ≤ ∏_p∈U,(r^k)^H := Finset.prod_le_prod' (fun p h =>
+      (Nat.pow_le_pow_right (prime p h).pos (side p h)).trans (power p h))
+    _ = _ := by rw [Finset.prod_const,pow_mul]
+  exact (Nat.not_lt_of_ge (Nat.pow_le_pow_left lower C)) (upper.trans_lt (Nat.pow_lt_pow_right pm cap))
+
+private theorem margin (t : ℕ) (lt : 16≤t) : 80*t*(2*t+1)^2 ≤ 4^t := by
+  obtain ⟨z,rfl⟩ := Nat.exists_eq_add_of_le lt
+  clear lt
+  induction z with
+  | zero => decide
+  | succ z ih =>
+    rw [show 16+(z+1)=(16+z)+1 by omega,pow_succ (4:ℕ)]
+    apply le_trans _ (Nat.mul_le_mul_right 4 ih)
+    nlinarith only [Nat.zero_le (z^2),Nat.zero_le (z^3),Nat.zero_le z]
+
+/-- A class of sources with one common heavy recipient `s`, multiplicities `k` that differ
+by a factor of at most `D`, and a common order bound `L` cannot fill a box of side `A`. -/
+theorem classRoom {s L D H A : ℕ} (U : Finset ℕ) (e k : ℕ → ℕ)
+    (prime : ∀p∈U,p.Prime) (sp : s.Prime) (sOdd : s≠2) (lp : 0<L) (non : U.Nonempty)
+    (positive : ∀p∈U,0<e p) (kp : ∀p∈U,0<k p)
+    (dv : ∀p∈U,s^(k p)∣p^(e p)+1) (common : ∀p∈U,2*e p∣L)
+    (dpos : 0<D) (hpos : 0<H)
+    (power : ∀p∈U,p^(e p)≤(s^(k p))^H)
+    (comparable : ∀p∈U,∀q∈U,k p≤D*k q)
+    (side : ∀p∈U,A*((U.card+1)*(D*H))≤e p) :
+    (A+1)^U.card ≤ L := by
+  obtain ⟨p₀,h₀,least⟩ := U.exists_min_image k non
+  apply rankVolume (r:=s) (k:=k p₀) (H:=D*H) U e prime sp sOdd (kp p₀ h₀) lp
+    positive (fun p hp=>(pow_dvd_pow s (least p hp)).trans (dv p hp)) common (Nat.mul_pos dpos hpos) _ side
+  intro p hp
+  apply (power p hp).trans
+  rw [←pow_mul,←pow_mul]
+  apply Nat.pow_le_pow_right sp.pos
+  calc
+    k p*H ≤ (D*k p₀)*H := Nat.mul_le_mul_right H (comparable p hp p₀ h₀)
+    _ = k p₀*(D*H) := by ring
+
+/-- The box of side `d/((4a+1)DH)` and dimension `4a` has at least `d^a` points. -/
+private theorem roomArith {a J d : ℕ} (ap : 0<a) (jp : 0<J) (large : 16^(max 16 (a*J)) ≤ d) :
+    d^a ≤ (d/((4*a+1)*(2^(Nat.log 16 d+1)*(8*(a*(4*Nat.log 16 d+4)+1)*J)))+1)^(4*a) := by
+  let t := Nat.log 16 d
+  let D := 2^(t+1)
+  let H := 8*(a*(4*t+4)+1)*J
+  let c := (4*a+1)*H
+  let S := (4*a+1)*(D*H)
+  change d^a ≤ (d/S+1)^(4*a)
+  have lo : max 16 (a*J)≤t := Nat.le_log_of_pow_le (by decide) large
+  have t16 : 16≤t := (le_max_left ..).trans lo
+  have ajt : a*J≤t := (le_max_right ..).trans lo
+  have at' : a≤t := (Nat.le_mul_of_pos_right a jp).trans ajt
+  have dp : 0<d := lt_of_lt_of_le (pow_pos (by decide : 0<16) _) large
+  have base : 16^t ≤ d := Nat.pow_log_le_self 16 dp.ne'
+  have D4 : D^4 = 16*16^t := by
+    dsimp only [D]
+    rw [←pow_mul,show (t+1)*4=4*t+4 by ring,pow_add,pow_mul]
+    norm_num
+    ring
+  have dpos : 0<D := pow_pos (by decide) _
+  have hpos : 0<H := by dsimp only [H]; positivity
+  have xpos : 0<S := by dsimp only [S]; positivity
+  have twoC : 2*c ≤ 4^t := by
+    apply le_trans _ (margin t t16)
+    have one : (4*a+1)*J ≤ 5*t := by nlinarith only [ajt,Nat.le_mul_of_pos_left J ap]
+    have two : a*(4*t+4)+1 ≤ (2*t+1)^2 := by nlinarith only [Nat.mul_le_mul_right (4*t+4) at']
+    calc
+      2*c = 16*((4*a+1)*J)*(a*(4*t+4)+1) := by dsimp only [c,H]; ring
+      _ ≤ 16*(5*t)*(2*t+1)^2 := Nat.mul_le_mul (Nat.mul_le_mul_left 16 one) two
+      _ = _ := by ring
+  have fourC : 4*c^2 ≤ d := calc
+    4*c^2 = (2*c)^2 := by ring
+    _ ≤ (4^t)^2 := Nat.pow_le_pow_left twoC 2
+    _ = 16^t := by rw [←pow_mul,Nat.mul_comm,pow_mul]; norm_num
+    _ ≤ d := base
+  have x4 : S^4 ≤ d^3 := calc
+    S^4 = c^4*D^4 := by dsimp only [S,c]; ring
+    _ = (4*c^2)^2*16^t := by rw [D4]; ring
+    _ ≤ d^2*d := Nat.mul_le_mul (Nat.pow_le_pow_left fourC 2) base
+    _ = d^3 := by ring
+  have step : d < (d/S+1)*S := (Nat.div_lt_iff_lt_mul xpos).mp (Nat.lt_succ_self _)
+  have all : d^a*d^(3*a) ≤ (d/S+1)^(4*a)*d^(3*a) := calc
+    d^a*d^(3*a) = d^(4*a) := by rw [←pow_add]; congr 1; ring
+    _ ≤ ((d/S+1)*S)^(4*a) := Nat.pow_le_pow_left step.le _
+    _ = (d/S+1)^(4*a)*(S^4)^a := by rw [mul_pow,←pow_mul]
+    _ ≤ (d/S+1)^(4*a)*(d^3)^a := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left x4 a)
+    _ = _ := by rw [←pow_mul]
+  exact Nat.le_of_mul_le_mul_right all (pow_pos dp _)
+
+/-- Sources that share one small full-order recipient `r`. The count is uniform in `r`. -/
+theorem groupCount {n J a b r : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (ap : 0<a)
+    (W E : Finset ℕ) (mem : W⊆(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1))) (cap : E.card≤J)
+    (closed : ∀p∈W,∀s,(s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod s) = 2 * n.factorization p) → s∈E)
+    (large : ∀p∈W,(16^(max 16 (a*J)))^a ≤ n.factorization p)
+    (small : ∀p∈W,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod r) = 2 * n.factorization p) ∧ r≤(n.factorization p)^a)
+    (depth : ∀p∈W,∀s,(s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod s) = 2 * n.factorization p) →
+      (p^n.factorization p+1).factorization s ≤ (n.factorization p)^b) :
+    W.card ≤ 4*a*(J*(4*(a*b)+1)) := by
+  classical
+  by_cases non : W.Nonempty
+  swap
+  · simp [Finset.not_nonempty_iff_eq_empty.mp non]
+  obtain ⟨p₀,hp₀⟩ := non
+  have rp := Nat.prime_of_mem_primeFactors (small p₀ hp₀).1.1
+  have jp : 0<J := lt_of_lt_of_le (Finset.card_pos.mpr ⟨r,closed p₀ hp₀ r (small p₀ hp₀).1⟩) cap
+  have existsRoot : ∃d : ℕ,r≤d^a := ⟨r,by simpa using Nat.pow_le_pow_right rp.pos ap⟩
+  let d := Nat.find existsRoot
+  have upper : r≤d^a := Nat.find_spec existsRoot
+  let e := fun p=>n.factorization p
+  have rpos : 0<r-1 := by have := rp.two_le; omega
+  have dvdOrder (p : ℕ) (hp : p∈W) : 2*e p∣r-1 := orderDvdPred (small p hp).1
+  have eLt (p : ℕ) (hp : p∈W) : e p<d^a := by
+    have := Nat.le_of_dvd rpos (dvdOrder p hp)
+    omega
+  have dLe (p : ℕ) (hp : p∈W) : d≤e p := Nat.find_min' existsRoot (small p hp).2
+  have dLarge : 16^(max 16 (a*J)) ≤ d :=
+    ((Nat.pow_lt_pow_iff_left ap.ne').mp ((large p₀ hp₀).trans_lt (eLt p₀ hp₀))).le
+  let t := Nat.log 16 d
+  let D := 2^(t+1)
+  let G := a*(4*t+4)+1
+  let H := 8*G*J
+  let B := 4*(a*b)+1
+  let A := d/((4*a+1)*(D*H))
+  have room : d^a ≤ (A+1)^(4*a) := roomArith ap jp dLarge
+  have dHi : d<16^(t+1) := Nat.lt_pow_succ_log_self (by decide : 1<16) d
+  have D4 : D^4=16^(t+1) := by
+    dsimp only [D]
+    rw [←pow_mul,Nat.mul_comm,pow_mul]
+    norm_num
+  have db : 1<D := Nat.one_lt_pow (Nat.succ_ne_zero _) (by decide)
+  have hpos : 0<H := by dsimp only [H,G]; positivity
+  have prime (x : ℕ) (hx : x∈W) := Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp (mem hx)).1
+  have pos (x : ℕ) (hx : x∈W) : 0<e x := (prime x hx).factorization_pos_of_dvd hn.2.ne'
+    (Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp (mem hx)).1)
+  have density (p : ℕ) (hp : p∈W) : e p ≤ G*(2*e p).totient := by
+    have pos2 : 0<2*e p := by have := pos p hp; omega
+    have h1 : e p<(16^(t+1))^a := (eLt p hp).trans (Nat.pow_lt_pow_left dHi ap.ne')
+    have h2 : (16^(t+1))^a=2^(a*(4*t+4)) := by
+      rw [show (16:ℕ)=2^4 by norm_num,←pow_mul,←pow_mul]
+      congr 1
+      ring
+    rw [h2] at h1
+    have lim : 2*e p<2^(a*(4*t+4)+1) := by rw [pow_succ]; omega
+    have logBound := Nat.log_lt_of_lt_pow pos2.ne' lim
+    exact (show e p≤2*e p by omega).trans ((totientLoss pos2).trans
+      (Nat.mul_le_mul_right _ (by dsimp only [G]; omega)))
+  have pick (p : ℕ) (hp : p∈W) : ∃s k : ℕ,s∈E ∧ s.Prime ∧ s≠2 ∧
+      0<k ∧ s^k∣p^(e p)+1 ∧ p^(e p)≤(s^k)^H ∧ k<D^B := by
+    let targets := E.filter (fun s=>(s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod s) = 2 * n.factorization p))
+    have covers (s : ℕ) (hs : (s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod s) = 2 * n.factorization p)) : s∈targets :=
+      Finset.mem_filter.mpr ⟨closed p hp s hs,hs⟩
+    have cardTargets : targets.card≤J := (Finset.card_filter_le ..).trans cap
+    obtain ⟨s,hs,sp,nt,k,kp,dv,sz⟩ :=
+      heavyRecipient hn (mem hp) targets cardTargets covers (density p hp)
+    obtain ⟨inE,edge⟩ := Finset.mem_filter.mp hs
+    have count := (sp.pow_dvd_iff_le_factorization (Nat.succ_ne_zero _)).mp dv
+    refine ⟨s,k,inE,sp,nt,kp,dv,sz,?_⟩
+    calc
+      k ≤ (e p)^b := count.trans (depth p hp s edge)
+      _ ≤ (d^a)^b := Nat.pow_le_pow_left (eLt p hp).le b
+      _ = d^(a*b) := (pow_mul ..).symm
+      _ ≤ (D^4)^(a*b) := Nat.pow_le_pow_left (D4 ▸ dHi.le) _
+      _ = D^(4*(a*b)) := (pow_mul ..).symm
+      _ < D^(4*(a*b)+1) := Nat.pow_lt_pow_right db (Nat.lt_succ_self _)
+  choose! s k spec using pick
+  let tag := fun p=>(s p,Nat.log D (k p))
+  have maps : W.image tag ⊆ E ×ˢ Finset.range B := by
+    intro c hc
+    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hc
+    exact Finset.mem_product.mpr ⟨(spec p hp).1,Finset.mem_range.mpr
+      (Nat.log_lt_of_lt_pow (spec p hp).2.2.2.1.ne' (spec p hp).2.2.2.2.2.2)⟩
+  have comparable {i j : ℕ} (jp : 0<j) (same : Nat.log D i=Nat.log D j) : i≤D*j := by
+    have hi := Nat.lt_pow_succ_log_self db i
+    rw [pow_succ',same] at hi
+    exact hi.le.trans (Nat.mul_le_mul_left D (Nat.pow_log_le_self D jp.ne'))
+  have fiber : ∀c∈W.image tag,(W.filter (fun p=>tag p=c)).card ≤ 4*a := by
+    intro c _
+    by_contra! big
+    obtain ⟨U,sub,card⟩ := Finset.exists_subset_card_eq big.le
+    have inW (p : ℕ) (hp : p∈U) : p∈W := (Finset.mem_filter.mp (sub hp)).1
+    have sEq (p : ℕ) (hp : p∈U) : s p=c.1 := congrArg Prod.fst (Finset.mem_filter.mp (sub hp)).2
+    have bin (p : ℕ) (hp : p∈U) : Nat.log D (k p)=c.2 := congrArg Prod.snd (Finset.mem_filter.mp (sub hp)).2
+    have non : U.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨p₁,h₁⟩ := non
+    have fill := classRoom (s:=c.1) (L:=r-1) (D:=D) (H:=H) (A:=A) U e k
+      (fun p hp=>prime p (inW p hp)) (sEq p₁ h₁ ▸ (spec p₁ (inW p₁ h₁)).2.1)
+      (sEq p₁ h₁ ▸ (spec p₁ (inW p₁ h₁)).2.2.1) rpos ⟨p₁,h₁⟩
+      (fun p hp=>pos p (inW p hp)) (fun p hp=>(spec p (inW p hp)).2.2.2.1)
+      (fun p hp=>sEq p hp ▸ (spec p (inW p hp)).2.2.2.2.1)
+      (fun p hp=>dvdOrder p (inW p hp)) (by omega) hpos
+      (fun p hp=>sEq p hp ▸ (spec p (inW p hp)).2.2.2.2.2.1)
+      (fun p hp q hq=>comparable (spec q (inW q hq)).2.2.2.1 ((bin p hp).trans (bin q hq).symm))
+      (fun p hp=>by
+        rw [card]
+        exact (Nat.div_mul_le_self ..).trans (dLe p (inW p hp)))
+    rw [card] at fill
+    have := upper.trans (room.trans fill)
+    omega
+  have total := Finset.card_le_mul_card_image (f:=tag) W (4*a) fiber
+  have img : (W.image tag).card ≤ J*B := calc
+    _ ≤ (E ×ˢ Finset.range B).card := Finset.card_le_card maps
+    _ = E.card*B := by simp
+    _ ≤ _ := Nat.mul_le_mul_right _ cap
+  exact total.trans (Nat.mul_le_mul_left _ img)
+
+/-- Each source has one full-order recipient at most `e^a`, where `e` is its exponent.
+All full-order recipients lie in a set of at most `J` primes. Each divides the source
+successor with multiplicity at most `e^b`. Then at most `4a(4ab+1)J^2` sources have an
+exponent above the stated threshold. -/
+theorem polynomialBoxCount {n J a b : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (ap : 0<a)
+    (P E : Finset ℕ) (mem : P⊆(n.primeFactors.filter (fun x => x ≠ 2 ∧ n.factorization x ≠ 1))) (cap : E.card≤J)
+    (closed : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod r) = 2 * n.factorization p) → r∈E)
+    (large : ∀p∈P,(16^(max 16 (a*J)))^a ≤ n.factorization p)
+    (small : ∀p∈P,∃r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod r) = 2 * n.factorization p) ∧ r≤(n.factorization p)^a)
+    (depth : ∀p∈P,∀r,(r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
+        orderOf (p : ZMod r) = 2 * n.factorization p) →
+      (p^n.factorization p+1).factorization r ≤ (n.factorization p)^b) :
+    P.card ≤ 4*a*(4*(a*b)+1)*J^2 := by
+  classical
+  choose! recipient spec using small
+  have assigned (p : ℕ) (hp : p∈P) : recipient p∈E := closed p hp _ (spec p hp).1
+  have fiber (r : ℕ) (_ : r∈E) : (P.filter (fun p=>recipient p=r)).card ≤ 4*a*(J*(4*(a*b)+1)) := by
+    have sub : P.filter (fun p=>recipient p=r) ⊆ P := Finset.filter_subset ..
+    exact groupCount hn ap _ E (sub.trans mem) cap (fun p hp=>closed p (sub hp))
+      (fun p hp=>large p (sub hp))
+      (fun p hp=>(Finset.mem_filter.mp hp).2 ▸ spec p (sub hp))
+      (fun p hp=>depth p (sub hp))
+  have counted := Finset.sum_le_sum fiber
+  have partition := Finset.sum_fiberwise_of_maps_to (s:=P) (t:=E) (g:=recipient) assigned (fun _ : ℕ=>1)
+  simp only [Finset.sum_const,smul_eq_mul,mul_one] at partition counted
+  rw [partition] at counted
+  apply counted.trans ((Nat.mul_le_mul_right _ cap).trans_eq ?_)
+  ring
+
 theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R5.H3 := by
   classical
   intro largePrimes largePowers J
-  obtain ⟨b₁, M₁, C₁, h₁⟩ := largePrimes J
+  obtain ⟨a₁, M₁, C₁, h₁⟩ := largePrimes J
   obtain ⟨b₂, M₂, C₂, h₂⟩ := largePowers J
-  let h := max 1 (max b₁ b₂)
-  let lift := h * (b₂ + 1)
-  let depthPower := 2 * lift
-  let M := max (max M₁ M₂) (4 ^ max 64 (depthPower * J))
-  refine ⟨M, C₁ + C₂ + 2 * depthPower^2 * J^2, ?_⟩
+  let a := max 1 a₁
+  let c := max 1 b₂
+  let M := max (max M₁ M₂) ((16^(max 16 (a*J)))^a)
+  have aPos : 0 < a := lt_of_lt_of_le Nat.one_pos (le_max_left 1 a₁)
+  have cPos : 0 < c := lt_of_lt_of_le Nat.one_pos (le_max_left 1 b₂)
+  have m₁ : M₁ ≤ M := (le_max_left ..).trans (le_max_left ..)
+  have m₂ : M₂ ≤ M := (le_max_right ..).trans (le_max_left ..)
+  have m₃ : (16^(max 16 (a*J)))^a ≤ M := le_max_right ..
+  refine ⟨M, C₁ + C₂ + 4*a*(4*(a*(2*c))+1)*J^2, ?_⟩
   intro n hn hs E P cap source
-  have labels (p : ℕ) (hp : p ∈ P) := (source p hp).2.2.2.1
-  choose! label data using labels
   let A := P.filter (fun p => ∀ r, (r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) → (label p)^h < r)
+        orderOf (p : ZMod r) = 2 * n.factorization p) → (n.factorization p)^a < r)
   let B := (P \ A).filter (fun p => ∃ r, (r ∈ n.primeFactors ∧ r ≠ 2 ∧ r ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod r) = 2 * n.factorization p) ∧ (label p)^depthPower < (p ^ n.factorization p + 1).factorization r)
+        orderOf (p : ZMod r) = 2 * n.factorization p) ∧
+    (n.factorization p)^(2*c) < (p ^ n.factorization p + 1).factorization r)
   let Q := (P \ A) \ B
   have aSub : A ⊆ P := Finset.filter_subset ..
   have bSub : B ⊆ P \ A := Finset.filter_subset ..
   have qSub : Q ⊆ P \ A := Finset.sdiff_subset
-  have leftPow (p : ℕ) (hp : p ∈ P) (b : ℕ) (hb : b ≤ h) :
-      (label p)^b ≤ (label p)^h :=
-    Nat.pow_le_pow_right (Nat.prime_of_mem_primeFactors (data p hp).1).pos hb
-  have hPos : 0 < h := by dsimp [h]; omega
-  have hLift : h ≤ lift := by
-    dsimp [lift]; rw [Nat.mul_add, Nat.mul_one]; omega
-  have powLe (p : ℕ) (hp : p ∈ P) : (label p)^h ≤ (label p)^depthPower :=
-    Nat.pow_le_pow_right (Nat.prime_of_mem_primeFactors (data p hp).1).pos (by dsimp [depthPower]; omega)
+  have ePos (p : ℕ) (hp : p ∈ P) : 0 < n.factorization p := by
+    obtain ⟨l, hl, _⟩ := (source p hp).2.2.2.1
+    exact Nat.pos_of_ne_zero (Nat.mem_primeFactors.mp hl).2.2
+  have labelLe (p : ℕ) (hp : p ∈ P) : M + 2 < n.factorization p := by
+    obtain ⟨l, hl, big⟩ := (source p hp).2.2.2.1
+    exact big.trans_le (Nat.le_of_dvd (ePos p hp) (Nat.dvd_of_mem_primeFactors hl))
   have aCount : A.card ≤ C₁ := by
     apply h₁ n hn hs E A cap
     intro p hp
     have hpP := aSub hp
-    rcases source p hpP with ⟨pn, oddp, rep, _, closed⟩
-    refine ⟨pn, oddp, rep, ⟨label p, (data p hpP).1, ?_, ?_⟩, closed⟩
-    · have := (data p hpP).2
-      dsimp [M] at this
-      omega
-    · intro r hr oddr dvd ord
-      exact (leftPow p hpP b₁ (by dsimp [h]; omega)).trans_lt
-        ((Finset.mem_filter.mp hp).2 r ⟨hr, oddr, dvd, ord⟩)
+    rcases source p hpP with ⟨pn, oddp, rep, ⟨l, hl, big⟩, closed⟩
+    refine ⟨pn, oddp, rep, ⟨l, hl, by omega⟩, ?_, closed⟩
+    intro r hr oddr dvd ord
+    exact (Nat.pow_le_pow_right (ePos p hpP) (le_max_right 1 a₁)).trans_lt
+      ((Finset.mem_filter.mp hp).2 r ⟨hr, oddr, dvd, ord⟩)
   have bCount : B.card ≤ C₂ := by
     apply h₂ n hn hs E B cap
     intro p hp
     have hpP := (Finset.mem_sdiff.mp (bSub hp)).1
-    rcases source p hpP with ⟨pn, oddp, rep, _, closed⟩
-    obtain ⟨r, edge, large⟩ := (Finset.mem_filter.mp hp).2
-    have small : ∃ s, (s ∈ n.primeFactors ∧ s ≠ 2 ∧ s ∣ p ^ n.factorization p + 1 ∧
-        orderOf (p : ZMod s) = 2 * n.factorization p) ∧ s ≤ (label p)^h := by
-      by_contra! none
-      exact (Finset.mem_sdiff.mp (bSub hp)).2 (Finset.mem_filter.mpr ⟨hpP, none⟩)
-    obtain ⟨s, es, ringBound⟩ := small
-    have sp := Nat.prime_of_mem_primeFactors es.1
-    have eBound : n.factorization p ≤ (label p)^h := by
-      have div := Nat.le_of_dvd (show 0 < s - 1 by have := sp.two_le; omega) (orderDvdPred es)
-      omega
-    have lp := (Nat.prime_of_mem_primeFactors (data p hpP).1).pos
-    have powerEq : ((label p)^lift)^2 = (label p)^depthPower := by
-      rw [←pow_mul]; simp [depthPower, Nat.mul_comm]
+    rcases source p hpP with ⟨pn, oddp, rep, ⟨l, hl, big⟩, closed⟩
+    obtain ⟨r, edge, deep⟩ := (Finset.mem_filter.mp hp).2
     have rp := Nat.prime_of_mem_primeFactors edge.1
-    have eLift := eBound.trans (Nat.pow_le_pow_right lp hLift)
-    have rise := sourceAboveRecipient rp edge.2.1 eLift (powerEq ▸ large)
-    have lePower : (n.factorization p)^b₂ ≤ (label p)^lift := calc
-      _ ≤ ((label p)^h)^b₂ := Nat.pow_le_pow_left eBound _
-      _ ≤ _ := by
-        rw [←pow_mul]
-        exact Nat.pow_le_pow_right lp (Nat.mul_le_mul_left h (by omega))
-    have liftDepth : (label p)^lift ≤ (label p)^depthPower :=
-      Nat.pow_le_pow_right lp (by dsimp [depthPower]; omega)
-    refine ⟨pn, oddp, rep, ⟨label p, (data p hpP).1, ?_, r, edge.1, edge.2.1,
-      edge.2.2.1, edge.2.2.2, (lePower.trans liftDepth).trans_lt large,
-      (Nat.pow_le_pow_right rp.pos lePower).trans_lt rise⟩, closed⟩
-    have := (data p hpP).2
-    dsimp [M] at this
-    omega
-  have qCount : Q.card ≤ 2 * depthPower^2 * J^2 := by
-    refine polynomialLocalCount hn (show 0 < depthPower by dsimp [depthPower]; omega) Q E ?_ cap ?_ ?_
+    have eLe : n.factorization p ≤ (n.factorization p)^c := Nat.le_self_pow cPos.ne' _
+    have sq : ((n.factorization p)^c)^2 = (n.factorization p)^(2*c) := by
+      rw [←pow_mul, Nat.mul_comm]
+    have rise := sourceAboveRecipient rp edge.2.1 eLe (by rw [sq]; exact deep)
+    have low : (n.factorization p)^b₂ ≤ (n.factorization p)^c :=
+      Nat.pow_le_pow_right (ePos p hpP) (le_max_right 1 b₂)
+    have mid : (n.factorization p)^c ≤ (n.factorization p)^(2*c) :=
+      Nat.pow_le_pow_right (ePos p hpP) (by omega)
+    exact ⟨pn, oddp, rep, ⟨l, hl, by omega, r, edge.1, edge.2.1, edge.2.2.1, edge.2.2.2,
+      (low.trans mid).trans_lt deep, (Nat.pow_le_pow_right rp.pos low).trans_lt rise⟩, closed⟩
+  have qCount : Q.card ≤ 4*a*(4*(a*(2*c))+1)*J^2 := by
+    refine polynomialBoxCount hn aPos Q E ?_ cap ?_ ?_ ?_ ?_
     · intro p hp
       rcases source p (Finset.mem_sdiff.mp (qSub hp)).1 with ⟨pn, oddp, rep, _⟩
       exact Finset.mem_filter.mpr ⟨pn, oddp, rep⟩
     · intro p hp r edge
       exact (source p (Finset.mem_sdiff.mp (qSub hp)).1).2.2.2.2 r edge.1 edge.2.1 edge.2.2.1 edge.2.2.2
     · intro p hp
-      have hpPA := qSub hp
-      have hpP := (Finset.mem_sdiff.mp hpPA).1
-      refine ⟨label p, (data p hpP).1, ?_, ?_, ?_⟩
-      · have := (data p hpP).2
-        dsimp [M] at this
-        omega
-      · by_contra! none
-        exact (Finset.mem_sdiff.mp hpPA).2 (Finset.mem_filter.mpr ⟨hpP, fun r edge => (powLe p hpP).trans_lt (none r edge)⟩)
-      · intro r edge
-        by_contra! big
-        exact (Finset.mem_sdiff.mp hp).2 (Finset.mem_filter.mpr ⟨hpPA, r, edge, big⟩)
+      have := labelLe p (Finset.mem_sdiff.mp (qSub hp)).1
+      omega
+    · intro p hp
+      by_contra! none
+      exact (Finset.mem_sdiff.mp (qSub hp)).2
+        (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp (qSub hp)).1, fun r edge => none r edge⟩)
+    · intro p hp r edge
+      by_contra! big
+      exact (Finset.mem_sdiff.mp hp).2 (Finset.mem_filter.mpr ⟨qSub hp, r, edge, big⟩)
   have ca := Finset.card_sdiff_add_card_eq_card aSub
   have cb := Finset.card_sdiff_add_card_eq_card bSub
   change Q.card + B.card = (P \ A).card at cb
