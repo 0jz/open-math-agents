@@ -115,7 +115,7 @@ theorem nonpaying_child_41 {e : ℕ} (he : 0<e)
 end MixedDonorResidues
 
 /- Odd divisors of the repeated exponent supply distinct prime roots of its successor.
-The cyclotomic half-factor proof is from @witeg4 (#45127). The LTE argument
+The cyclotomic half-factor proof is from #45127. The LTE argument
 is the general odd-prime-square lemma from the merged Erdos1052EvenThree reduction. -/
 
 namespace MixedDivisorRoots
@@ -575,9 +575,8 @@ theorem returning_log {n z : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 
 end MixedReturns
 
-/- General one-53 exclusions. The k=12 witness is from @perturbedmuffin
-(#65974) and @proxical's #74945, and the k=13…17 witnesses are from
-@7fff-zip's #65040, also used in #77652. Levels 11 and 14 use witnesses
+/- General one-53 exclusions. The k=12 witness appears in #65974 and
+#74945. The k=13…17 witnesses come from #65040, also used in #77652. Levels 11 and 14 use witnesses
 from Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H2.R3.
 At k=13 the component itself supplies 13, and at k=15 the chain reaches 11,
 so no extra named prime is required. The k=19 and 20 witnesses were drawn
