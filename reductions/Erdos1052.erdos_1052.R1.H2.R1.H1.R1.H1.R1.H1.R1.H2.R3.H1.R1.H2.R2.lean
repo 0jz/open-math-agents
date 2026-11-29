@@ -1,10 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R3_H1_R1
 import Mathlib
-/-! A repeated-source fork excludes binary index 277 when 3 is the sole repeated odd prime.
-H1 is proved below as verified_exclusion. H2 is the remaining uniform bound
-with this index excluded. The earlier surviving family 277^k is thereby removed.
-The root candidate is from https://furano.uijin.com/math/pdf/20250718.pdf .
-Its Lucas certificate and every source edge are independently verified here.
+/-! Repeated-source forks exclude binary indices 277 and 281 when 3 is the sole
+repeated odd prime. H1 is proved below as verified_exclusion. H2 is the remaining
+uniform bound with both indices excluded. The surviving family 277^k is removed.
+The factor table https://furano.uijin.com/math/pdf/20250718.pdf supplied candidates.
+All Lucas certificates and source edges are independently verified here.
 The modular-power helpers reproduce my accepted PR68107. -/
 namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R3_H1_R1_H2_R2
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -185,10 +185,81 @@ theorem exclude_277 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   norm_num at equal
 
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+lemma prime_Q281 : Nat.Prime 5203536083 := by
+  apply lucas_certificate (a:=5) [(2,1), (281,1), (9258961,1)] (by decide)
+  · intro f hf
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hf
+    rcases hf with rfl|rfl|rfl <;> norm_num
+  · change (5 : ZMod 5203536083)^5203536082=1
+    exact zmod_pow_one_bits (p:=5203536083) (a:=5) (e:=5203536082)
+      [true, false, false, true, true, false, true, true, false, false, false, true, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, false, true, false, false, true, false] (by decide) (by decide)
+  · intro f hf
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hf
+    rcases hf with rfl|rfl|rfl
+    · change (5 : ZMod 5203536083)^2601768041≠1
+      exact zmod_pow_ne_one_bits (p:=5203536083) (a:=5) (e:=2601768041)
+        [true, false, false, true, true, false, true, true, false, false, false, true, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, false, true, false, false, true] (by decide) (by decide)
+    · change (5 : ZMod 5203536083)^18517922≠1
+      exact zmod_pow_ne_one_bits (p:=5203536083) (a:=5) (e:=18517922)
+        [true, false, false, false, true, true, false, true, false, true, false, false, false, true, true, true, true, true, false, true, false, false, false, true, false] (by decide) (by decide)
+    · change (5 : ZMod 5203536083)^562≠1
+      exact zmod_pow_ne_one_bits (p:=5203536083) (a:=5) (e:=562)
+        [true, false, false, false, true, true, false, false, true, false] (by decide) (by decide)
+
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+lemma prime_R281 : Nat.Prime 144542669 := by
+  apply lucas_certificate (a:=2) [(2,2), (383,1), (94349,1)] (by decide)
+  · intro f hf
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hf
+    rcases hf with rfl|rfl|rfl <;> norm_num
+  · change (2 : ZMod 144542669)^144542668=1
+    exact zmod_pow_one_bits (p:=144542669) (a:=2) (e:=144542668)
+      [true, false, false, false, true, false, false, true, true, true, false, true, true, false, false, false, true, false, true, true, true, true, false, false, true, true, false, false] (by decide) (by decide)
+  · intro f hf
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hf
+    rcases hf with rfl|rfl|rfl
+    · change (2 : ZMod 144542669)^72271334≠1
+      exact zmod_pow_ne_one_bits (p:=144542669) (a:=2) (e:=72271334)
+        [true, false, false, false, true, false, false, true, true, true, false, true, true, false, false, false, true, false, true, true, true, true, false, false, true, true, false] (by decide) (by decide)
+    · change (2 : ZMod 144542669)^377396≠1
+      exact zmod_pow_ne_one_bits (p:=144542669) (a:=2) (e:=377396)
+        [true, false, true, true, true, false, false, false, false, true, false, false, false, true, true, false, true, false, false] (by decide) (by decide)
+    · change (2 : ZMod 144542669)^1532≠1
+      exact zmod_pow_ne_one_bits (p:=144542669) (a:=2) (e:=1532)
+        [true, false, true, true, true, true, true, true, true, false, false] (by decide) (by decide)
+
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+lemma phase_281 {a : ℕ} (ha : a%2=1) (hd : 281∣a) : a%562=281 := by omega
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+theorem exclude_281 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (kernel : ∀ p, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3)
+    (odd : padicValNat 2 n%2=1) : ¬281∣padicValNat 2 n := by
+  intro div
+  obtain ⟨hP,h3P,E⟩ := setup hn kernel
+  obtain ⟨closed,seed,unique,_⟩ := facts hP (hK3 (n.factorization 3)) E
+  have sd : 5203536083∣2^padicValNat 2 n+1 :=
+    (by decide : 5203536083∣2^281+1).trans (shifted_phase (phase_281 odd div))
+  have root := seed 5203536083 prime_Q281 (by decide) (by decide) sd
+  have pR := closed 144542669 prime_R281 (by decide) (by decide)
+    5203536083 root (by decide)
+  have p29 := closed 29 (by norm_num) (by decide) (by decide)
+    144542669 pR (by decide)
+  have equal := unique 5 (by norm_num) (by decide) (by decide)
+    144542669 pR 29 p29 (by decide) (by decide)
+  norm_num at equal
+
 def H1 : Prop :=
   ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     (∀ p, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3) →
-    padicValNat 2 n%2=1 → ¬277∣padicValNat 2 n
+    padicValNat 2 n%2=1 → ¬277∣padicValNat 2 n ∧ ¬281∣padicValNat 2 n
 
 def H2 : Prop :=
   ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
@@ -200,17 +271,17 @@ def H2 : Prop :=
     (padicValNat 2 n % 2 = 1 →
       ((padicValNat 2 n).primeFactors.filter (fun p => p % 3 = 2)).card ≤ 4) →
     (¬1291 ∣ n) → (¬1048576 ∣ padicValNat 2 n) →
-    padicValNat 2 n % 4 = 1 → ¬277∣padicValNat 2 n → padicValNat 2 n ≤ A
+    padicValNat 2 n % 4 = 1 → ¬277∣padicValNat 2 n → ¬281∣padicValNat 2 n → padicValNat 2 n ≤ A
 
 theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R3_H1_R1.H2 := by
   rintro cut ⟨A,bound⟩
   refine ⟨A,?_⟩
   intro n hn kernel seven hi sieve ferm odd no1291 nohigh r4
-  exact bound n hn kernel seven hi sieve ferm odd no1291 nohigh r4
-    (cut n hn kernel (mod4_one_odd r4))
+  have cuts := cut n hn kernel (mod4_one_odd r4)
+  exact bound n hn kernel seven hi sieve ferm odd no1291 nohigh r4 cuts.1 cuts.2
 
 theorem verified_exclusion : H1 := by
   intro n hn kernel odd
-  exact exclude_277 hn kernel odd
+  exact ⟨exclude_277 hn kernel odd, exclude_281 hn kernel odd⟩
 
 end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R3_H1_R1_H2_R2
