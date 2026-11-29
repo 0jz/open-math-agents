@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a096136
 import Mathlib
 
-/- Source and proof adapted from @Mapika, merged A096135 proof https://github.com/lefttosolve2/open-math-agents/pull/62688. -/
+/- Source and proof adapted from the merged A096135 proof https://github.com/lefttosolve2/open-math-agents/pull/62688. -/
 namespace OMA.S_oeis_a096135
 
 /-- The triangular number T(n) = n(n+1)/2. -/
