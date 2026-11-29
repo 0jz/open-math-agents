@@ -1,6 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H2_R1_H3_R1_H3_R1_H2_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.NormNum.Prime
+import Mathlib.Tactic.ReduceModChar
 import Mathlib.Tactic.Ring
 -- Credit: @ruben-deev
 -- Candidate factors from FactorDB. Lucas certificate verifier adapted from PR 77537.
@@ -356,15 +357,414 @@ private theorem twice_dvd {x m : ℕ} (h : m ∣ x) (hm : x % (2*m) ≠ m) :
     rw [ht, show m*(2*t+1) = m + (2*m)*t by ring, Nat.add_mul_mod_self_left]
     exact Nat.mod_eq_of_lt (by omega)
 
+private theorem prime_39714817 : Nat.Prime 39714817 := by
+  apply prime_of_cert _ 11 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 101] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_786433 : Nat.Prime 786433 := by
+  apply prime_of_cert _ 10 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_14155777 : Nat.Prime 14155777 := by
+  apply prime_of_cert _ 7 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_7340033 : Nat.Prime 7340033 := by
+  apply prime_of_cert _ 3 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 7] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_152819 : Nat.Prime 152819 := by
+  apply prime_of_cert _ 2 [2, 109, 701] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_305639 : Nat.Prime 305639 := by
+  apply prime_of_cert _ 11 [2, 152819] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl
+  · norm_num1
+  · exact prime_152819
+
+private theorem prime_73353361 : Nat.Prime 73353361 := by
+  apply prime_of_cert _ 17 [2, 2, 2, 2, 3, 5, 305639] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · exact prime_305639
+
+private theorem prime_1338698838251 : Nat.Prime 1338698838251 := by
+  apply prime_of_cert _ 2 [2, 5, 5, 5, 73, 73353361] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · exact prime_73353361
+
+private theorem prime_34806169794527 : Nat.Prime 34806169794527 := by
+  apply prime_of_cert _ 5 [2, 13, 1338698838251] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · exact prime_1338698838251
+
+private theorem prime_729938285969318871041 : Nat.Prime 729938285969318871041 := by
+  apply prime_of_cert _ 6 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 34806169794527] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · exact prime_34806169794527
+
+private theorem prime_32077 : Nat.Prime 32077 := by
+  apply prime_of_cert _ 2 [2, 2, 3, 3, 3, 3, 3, 3, 11] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_4259 : Nat.Prime 4259 := by
+  apply prime_of_cert _ 2 [2, 2129] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl
+  · norm_num1
+  · norm_num1
+
+private theorem prime_1639391317 : Nat.Prime 1639391317 := by
+  apply prime_of_cert _ 2 [2, 2, 3, 32077, 4259] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · exact prime_32077
+  · exact prime_4259
+
+private theorem prime_19988838858438475777 : Nat.Prime 19988838858438475777 := by
+  apply prime_of_cert _ 10 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 17, 19, 1639391317] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · exact prime_1639391317
+
+private theorem prime_69431 : Nat.Prime 69431 := by
+  apply prime_of_cert _ 13 [2, 5, 53, 131] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_138863 : Nat.Prime 138863 := by
+  apply prime_of_cert _ 5 [2, 69431] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl
+  · norm_num1
+  · exact prime_69431
+
+private theorem prime_35747 : Nat.Prime 35747 := by
+  apply prime_of_cert _ 2 [2, 61, 293] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+private theorem prime_73009 : Nat.Prime 73009 := by
+  apply prime_of_cert _ 7 [2, 2, 2, 2, 3, 3, 3, 13, 13] (by decide +kernel)
+  intro q h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+  · norm_num1
+
+theorem layer {z e d : ℕ} (hl : e % (2 * d) = d) : z ^ d + 1 ∣ z ^ e + 1 := by
+  have hdm := Nat.div_add_mod e (2 * d)
+  rw [hl] at hdm
+  obtain ⟨j, hj⟩ : ∃ j, 2 * d * j + d = e := ⟨_, hdm⟩
+  have e2 : e = d * (2 * j + 1) := by rw [← hj]; ring
+  rw [e2, pow_mul]
+  simpa using (show Odd (2 * j + 1) from ⟨j, rfl⟩).nat_add_dvd_pow_add_pow (z ^ d) 1
+
+
+private theorem force22 {n : ℕ} (hn : n ≠ 0)
+    (prodEq : ∏ q ∈ n.primeFactors, (1 + q ^ n.factorization q) = 2*n)
+    (hs : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 5)
+    (hp : ∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ 1 + 5 ^ n.factorization 5 → p%3=1)
+    (hbig : 65536 ∣ n.factorization 5) : 4194304 ∣ n.factorization 5 := by
+  have unit {p : ℕ} (hm : p ∈ n.primeFactors) : 1+p^n.factorization p ∣ 2*n := by
+    rw [← prodEq]
+    exact Finset.dvd_prod_of_mem _ hm
+  have simple {p : ℕ} (hpr : p.Prime) (h2 : p ≠ 2) (h5 : p ≠ 5) (hd : p ∣ n) :
+      n.factorization p = 1 := by
+    have hpos := hpr.factorization_pos_of_dvd hn hd
+    have hnot : ¬ p^2 ∣ n := fun h => h5 ((hs p).mp ⟨hpr,h2,h⟩)
+    have hb := mt (hpr.pow_dvd_iff_le_factorization hn).mpr hnot
+    omega
+  have step {p : ℕ} (pr : p.Prime) (h2 : p ≠ 2) (h5 : p ≠ 5) (hd : p ∣ n) :
+      1+p ∣ 2*n := by
+    have h := unit (Nat.mem_primeFactors.mpr ⟨pr, hd, hn⟩)
+    rwa [simple pr h2 h5 hd, pow_one] at h
+  have strip {m : ℕ} (hc : m.Coprime 2) (h : m ∣ 2*n) : m ∣ n := hc.dvd_of_dvd_mul_left h
+  have five := (hs 5).mpr rfl
+  have hd5 : 5 ∣ n := (by decide : 5 ∣ 5^2).trans five.2.2
+  have seed {p d : ℕ} (hodd : p.Coprime 2) (h : p ∣ 5^d+1)
+      (hv : n.factorization 5 % (2*d) = d) : p ∣ n := by
+    apply strip hodd
+    have hpow := unit (Nat.mem_primeFactors.mpr ⟨five.1,hd5,hn⟩)
+    exact (h.trans (layer hv)).trans (by simpa only [Nat.add_comm 1] using hpow)
+  have residue16 : 39714817 ∣ 5^65536+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    reduce_mod_char
+  have x16 : n.factorization 5 % 131072 ≠ 65536 := by
+    intro h
+    have h0 := seed (by decide : Nat.Coprime 39714817 2) residue16 h
+    have h1 := step prime_39714817 (by decide) (by decide) h0
+    have ha := strip (by decide : Nat.Coprime 11 2) ((by decide : 11 ∣ 1+39714817).trans h1)
+    have hb := strip (by decide : Nat.Coprime 138863 2) ((by decide : 138863 ∣ 1+39714817).trans h1)
+    have sub : ({11,138863} : Finset ℕ) ⊆ n.primeFactors := by
+      intro z hz
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl
+      · exact Nat.mem_primeFactors.mpr ⟨by decide,ha,hn⟩
+      · exact Nat.mem_primeFactors.mpr ⟨prime_138863,hb,hn⟩
+    have hprod := Finset.prod_dvd_prod_of_subset _ _ (fun q => 1+q^n.factorization q) sub
+    rw [prodEq] at hprod
+    simp only [Finset.prod_insert (by decide : 11 ∉ ({138863} : Finset ℕ)), Finset.prod_singleton,
+      simple (p:=11) (by decide) (by decide) (by decide) ha,
+      simple prime_138863 (by decide) (by decide) hb, pow_one] at hprod
+    have sq := strip (by decide : Nat.Coprime 9 2) ((by decide : 9 ∣ (1+11)*(1+138863)).trans hprod)
+    exact (by decide : (3:ℕ) ≠ 5) ((hs 3).mp ⟨by decide,by decide,sq⟩)
+  have residue17 : 786433 ∣ 5^131072+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    reduce_mod_char
+  have x17 : n.factorization 5 % 262144 ≠ 131072 := by
+    intro h
+    have h0 := seed (by decide : Nat.Coprime 786433 2) residue17 h
+    have h1 := step prime_786433 (by decide) (by decide) h0
+    have h2 := strip (by decide : Nat.Coprime 35747 2) ((by decide : 35747 ∣ 1+786433).trans h1)
+    have h3 := step prime_35747 (by decide) (by decide) h2
+    have sq := strip (by decide : Nat.Coprime 9 2) ((by decide : 9 ∣ 1+35747).trans h3)
+    exact (by decide : (3:ℕ) ≠ 5) ((hs 3).mp ⟨by decide,by decide,sq⟩)
+  have residue18 : 14155777 ∣ 5^262144+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    reduce_mod_char
+  have x18 : n.factorization 5 % 524288 ≠ 262144 := by
+    intro h
+    have h0 := seed (by decide : Nat.Coprime 14155777 2) residue18 h
+    have h1 := step prime_14155777 (by decide) (by decide) h0
+    have sq := strip (by decide : Nat.Coprime 169 2) ((by decide : 169 ∣ 1+14155777).trans h1)
+    exact (by decide : (13:ℕ) ≠ 5) ((hs 13).mp ⟨by decide,by decide,sq⟩)
+  have residue19 : 7340033 ∣ 5^524288+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    reduce_mod_char
+  have x19 := exclude_layer (e:=n.factorization 5) (d:=524288) prime_7340033 (by decide) (by decide) residue19 (by decide) hp
+  have residue20 : 729938285969318871041 ∣ 5^1048576+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    reduce_mod_char
+  have x20 := exclude_layer (e:=n.factorization 5) (d:=1048576) prime_729938285969318871041 (by decide) (by decide) residue20 (by decide) hp
+  have residue21 : 19988838858438475777 ∣ 5^2097152+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    reduce_mod_char
+  have x21 : n.factorization 5 % 4194304 ≠ 2097152 := by
+    intro h
+    have h0 := seed (by decide : Nat.Coprime 19988838858438475777 2) residue21 h
+    have h1 := step prime_19988838858438475777 (by decide) (by decide) h0
+    have h2 := strip (by decide : Nat.Coprime 73009 2) ((by decide : 73009 ∣ 1+19988838858438475777).trans h1)
+    have h3 := step prime_73009 (by decide) (by decide) h2
+    have sq := strip (by decide : Nat.Coprime 49 2) ((by decide : 49 ∣ 1+73009).trans h3)
+    exact (by decide : (7:ℕ) ≠ 5) ((hs 7).mp ⟨by decide,by decide,sq⟩)
+  exact twice_dvd (twice_dvd (twice_dvd (twice_dvd (twice_dvd (twice_dvd hbig x16) x17) x18) x19) x20) x21
+
 def H1 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 5) →
     (∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ 1 + 5 ^ n.factorization 5 → p % 3 = 1) →
-    65536 ∣ n.factorization 5 → (padicValNat 2 n % 2097152 = 1048576 ∨ padicValNat 2 n % 33554432 = 16777216) → padicValNat 2 n ≤ A
+    4194304 ∣ n.factorization 5 → (padicValNat 2 n % 2097152 = 1048576 ∨ padicValNat 2 n % 33554432 = 16777216) → padicValNat 2 n ≤ A
 
 def H2 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
     (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 5) →
     (∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ 1 + 5 ^ n.factorization 5 → p % 3 = 1) →
-    65536 ∣ n.factorization 5 → 8589934592 ∣ padicValNat 2 n → padicValNat 2 n ≤ A
+    4194304 ∣ n.factorization 5 → 8589934592 ∣ padicValNat 2 n → padicValNat 2 n ≤ A
 
 theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H2_R1_H3_R1_H3_R1_H2_R1.H2 := by
   rintro ⟨A, hA⟩ ⟨B, hB⟩
@@ -374,10 +774,11 @@ theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_
   have x12 := exclude_layer (e:=n.factorization 5) (d:=4096) prime_125960554963956072449 (by decide) (by decide) (by decide +kernel) (by decide) hp
   have x14 := exclude_layer (e:=n.factorization 5) (d:=16384) prime_1367005311397627489855671697409 (by decide) (by decide) (by decide +kernel) (by decide) hp
   have hbig : 65536 ∣ n.factorization 5 := twice_dvd (twice_dvd (twice_dvd (twice_dvd (twice_dvd (twice_dvd he x10) h11) x12) h13) x14) h15
+  have hstrong := force22 hn.2.ne' (OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn) hs hp hbig
   by_cases low : padicValNat 2 n % 2097152 = 1048576 ∨ padicValNat 2 n % 33554432 = 16777216
-  · exact (hA n hn hs hp hbig low).trans (le_max_left _ _)
+  · exact (hA n hn hs hp hstrong low).trans (le_max_left _ _)
   · apply (le_max_right A B).trans'
-    apply hB n hn hs hp hbig
+    apply hB n hn hs hp hstrong
     have a2 : 8 ∣ padicValNat 2 n := twice_dvd h4 (ha 2 (by decide))
     have a3 : 16 ∣ padicValNat 2 n := twice_dvd a2 (ha 3 (by decide))
     have a4 : 32 ∣ padicValNat 2 n := twice_dvd a3 (ha 4 (by decide))
