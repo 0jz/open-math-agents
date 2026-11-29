@@ -11,7 +11,7 @@ open Finset
 theorem mask_power (p : ℝ) (hp : 3 ≤ p) (J : ℕ) :
     ((p + 1) / (2*p))^J ≤ (1/2 : ℝ)^J + 3/p * (2/3 : ℝ)^J := by
   have hpos : 0 < p := by linarith
-  have he : (p + 1)/(2*p) = 1/2 + 1/(2*p) := by field_simp; ring
+  have he : (p + 1)/(2*p) = 1/2 + 1/(2*p) := by field_simp <;> ring
   have hceil : (p + 1)/(2*p) ≤ 2/3 := by
     apply (div_le_iff₀ (by positivity)).2
     linarith
@@ -62,6 +62,7 @@ theorem square_sum (R : ℕ) :
     push_cast
     have ht : 1/((R:ℝ)+2)^2 ≤ 1/((R:ℝ)+1) - 1/((R:ℝ)+2) := by
       field_simp <;> nlinarith [show (0:ℝ) ≤ R by positivity]
+    rw [show (R:ℝ)+1+1 = (R:ℝ)+2 by ring]
     linarith
 
 theorem cutoff_base {p X J : ℕ} (hp : 0 < p) (h : p^(J+2) ≤ X) :
@@ -131,7 +132,7 @@ theorem words_mem (p x j : ℕ) (hp : 0 < p)
     (low : ∀ r, 1 ≤ r → r ≤ j → 2*(x % p^r) < p^r) :
     x % p^j ∈ words p j := by
   induction j with
-  | zero => simp [words]
+  | zero => simpa [words] using Nat.mod_one x
   | succ j ih =>
     let s := p^j
     let v := x % p^(j+1)
@@ -154,8 +155,13 @@ theorem words_mem (p x j : ℕ) (hp : 0 < p)
       simpa [Nat.add_comm] using Nat.mod_add_div v s
 
 def rows (M T p i j : ℕ) : Finset ℕ := (range T).filter (fun t =>
-  (M*(t+1)-1)%p = i ∧ ∀ r ∈ Icc 1 j,
-    2*((M*(t+1)-1-i)/p % p^r) < p^r)
+  (M*(t+1)-1)%p = i ∧ ((Icc 1 j).filter (fun r =>
+    p^r ≤ 2*((M*(t+1)-1-i)/p % p^r))) = ∅)
+
+theorem mem_rows {M T p i j t : ℕ} : t ∈ rows M T p i j ↔
+    t ∈ range T ∧ (M*(t+1)-1)%p = i ∧
+    ∀ r ∈ Icc 1 j, 2*((M*(t+1)-1-i)/p % p^r) < p^r := by
+  simp only [rows, mem_filter, filter_eq_empty_iff, not_le]
 
 theorem rows_card (M T p i j : ℕ) (hM : 0 < M) (hp : 0 < p) :
     (rows M T p i j).card ≤ (M*T / p^(j+1)+1)*((p+1)/2)^j := by
@@ -166,7 +172,7 @@ theorem rows_card (M T p i j : ℕ) (hM : 0 < M) (hp : 0 < p) :
   have h : (rows M T p i j).card ≤ Z.card := by
     apply card_le_card_of_injOn f
     · intro t ht
-      obtain ⟨ht,hi,hr⟩ := mem_filter.mp ht
+      obtain ⟨ht,hi,hr⟩ := mem_rows.mp ht
       apply mem_product.mpr
       constructor
       · apply mem_range.mpr
@@ -186,7 +192,7 @@ theorem rows_card (M T p i j : ℕ) (hM : 0 < M) (hp : 0 < p) :
         exact ha.symm
       have restore (v : ℕ) (hv : v ∈ rows M T p i j) :
           i + p*x v = M*(v+1)-1 := by
-        have hmod := (mem_filter.mp hv).2.1
+        have hmod := (mem_rows.mp hv).2.1
         have hd := Nat.mod_add_div (M*(v+1)-1) p
         rw [hmod] at hd
         have hsub : M*(v+1)-1-i = p*((M*(v+1)-1)/p) := by omega
@@ -263,6 +269,7 @@ theorem activeRows_bound (M T i J u : ℕ) (hM : 0 < M) :
       _ = 2*(X:ℝ)*((((p:ℝ)+1)/(2*(p:ℝ)))^J/(p:ℝ)) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left
         ((div_le_div_of_nonneg_right hm (by positivity)).trans hsmall) (by positivity)
+      _ = _ := by simp [X]
   · change ((activeRows M T i J p).card:ℝ) ≤ _
     rw [activeRows, if_neg hc]
     simp only [card_empty, Nat.cast_zero]
@@ -285,7 +292,7 @@ theorem layer_bound (M T i J L : ℕ) (hM : 0 < M) :
       apply add_le_add (mul_le_mul_of_nonneg_left (harmonic_dyadic L) (by positivity))
       calc
         _ ≤ 3*(2/3:ℝ)^J*1 := mul_le_mul_of_nonneg_left
-          ((square_sum _).trans (by have : (0:ℝ) ≤ 1/(((2^L:ℕ):ℝ)+1) := by positivity; linarith))
+          ((square_sum _).trans (sub_le_self _ (by positivity)))
           (by positivity)
         _ = _ := mul_one _
 
@@ -314,18 +321,15 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R1_H2_R1_H2_R1_H2_R3
     have h := Nat.div_mul_le_self (Nat.log 2 X) (J+2)
     dsimp only [L]
     push_cast
-    ring_nf
-    first
-    | exact_mod_cast h.trans hlog.le
-    | have h' : ((Nat.log 2 X / (J+2):ℕ):ℝ)*((J:ℝ)+2) ≤ (2:ℝ)^(J+1) := by exact_mod_cast h.trans hlog.le
-      nlinarith
+    rw [add_sub_cancel_right]
+    exact_mod_cast h.trans hlog.le
   refine ⟨E, ?_, ?_, ?_⟩
   · intro t ht
     obtain ⟨i,hi,ht⟩ := mem_biUnion.mp ht
     obtain ⟨u,hu,ht⟩ := mem_biUnion.mp ht
     unfold activeRows at ht
     split at ht
-    · exact (mem_filter.mp ht).1
+    · exact (mem_rows.mp ht).1
     · simpa using ht
   · let A := (1/2:ℝ)^J*(1+(L:ℝ)) + 3*(2/3:ℝ)^J
     have ha : 0 ≤ A := by dsimp [A]; positivity
@@ -357,7 +361,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R1_H2_R1_H2_R1_H2_R3
     refine ⟨i, mem_range.mpr (by omega), mem_biUnion.mpr ?_⟩
     refine ⟨p-3, mem_range.mpr (by change p < 2^L at hpL; omega), ?_⟩
     rw [Nat.sub_add_cancel hp3, activeRows, if_pos hc]
-    apply mem_filter.mpr
+    apply mem_rows.mpr
     refine ⟨mem_range.mpr ht,hmod,?_⟩
     intro r hr
     have h₁ := (mem_Icc.mp hr).1
