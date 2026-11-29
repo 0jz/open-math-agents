@@ -4,7 +4,7 @@ import Mathlib
 /-!
 # Bessel certificate for Davies's unit-distance coloring bound
 
-This proves the analytic certificate used in Section 9 of J. Davies,
+This proves the analytic certificate used in Section 8 (Lemma 8.2 and the proof of Theorem 1.4) of J. Davies,
 arXiv:2610.12301. The normalized spherical integral is identified with its
 Bessel series, its simple zeros control the sign of the finite product, and
 Wronskian comparison and a Picone identity establish the limiting zero density.
