@@ -1,6 +1,8 @@
 import OMAReductions.R_Kourovka_20_51_kourovka_20_51_R1
 import Mathlib.Tactic
 
+/-! Reduce the prime-kernel witness problem to prime powers and their sparse exceptions. -/
+
 namespace OMA.R_Kourovka_20_51_kourovka_20_51_R1_H1_R1
 
 /-- An upper-half complement with a prime-power kernel, allowing every positive exponent. -/
@@ -46,8 +48,8 @@ theorem main : H1 → H2 → OMA.R_Kourovka_20_51_kourovka_20_51_R1.H1 := by
     rcases e with _ | e
     · omega
     rcases e with _ | e
-    · simp only [pow_one] at hpow
-      exact ⟨p, hp, hop, by omega, by simpa [hpow] using hr⟩
+    · have hlinear : p * d + 1 = r := by simpa using hpow
+      exact ⟨p, hp, hop, by omega, by simpa [hlinear] using hr⟩
     rcases e with _ | e
     · exact (exclude_square hp hop hdp hr hor hpow).elim
     · exact repair r _ p d hr (by omega) hp hd hdp hpow ht
