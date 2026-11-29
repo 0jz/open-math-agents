@@ -1,8 +1,9 @@
 import OMAStatements.S_arxiv_2407_06734
 
 -- Credit: @Ico-NLE
--- Truncating the input to a compact interval adds two jumps. Passing to the
--- limit in the compact-support estimate recovers their net contribution.
+-- A rational interval certificate is transferred to real partitions and
+-- tested on a finite decomposition of the input into interval indicators.
+-- Truncation then recovers the endpoint correction on the full real line.
 
 open Set Filter MeasureTheory
 open scoped ENNReal Topology
@@ -11,13 +12,25 @@ namespace OMA.R_arxiv_2407_06734_R1
 
 open OMA.S_arxiv_2407_06734 (cmax)
 
-/-- The ordinary sharp variation inequality for nonnegative compactly supported step functions. -/
+/-- A finite linear feasibility problem with rational data. Each edge has one
+chosen peak endpoint and one valley endpoint. The candidate radii at a valley consist
+of radius one and the positive distances to the endpoints of the test
+intervals. The bound of two is the variation of a nondegenerate interval
+indicator. All weights must work simultaneously on all test intervals. -/
 def H1 : Prop :=
-  ∀ g : ℝ → ℝ, (∀ x, 0 ≤ g x) → BoundedVariationOn g univ →
-    (∃ R : ℝ, ∀ x ∉ Icc (-R) R, g x = 0) →
-    (∃ cuts : Finset ℝ, ∀ x y : ℝ, x ≤ y →
-      Disjoint (Icc x y) (cuts : Set ℝ) → g x = g y) →
-    eVariationOn (cmax g) univ ≤ eVariationOn g univ
+  let K (x r l h : ℝ) := max 0 (min (x+r) h - max (x-r) l) / (2*r)
+  let rad (x e : ℝ) := if x = e then 1 else |x-e|
+  ∀ (n : ℕ) (u : ℕ → ℚ), Monotone u → ∀ (p v : Fin n → ℚ),
+    (∀ j, (p j = u j ∧ v j = u (j.val+1)) ∨ (p j = u (j.val+1) ∧ v j = u j)) →
+    ∀ (r : Fin n → ℚ), (∀ j, 0 < r j) → ∀ (k : ℕ) (l h : Fin k → ℚ),
+    (∀ i, l i ≤ h i) →
+    let R (j : Fin n) (t : Option (Fin k × Bool)) : ℝ := match t with
+      | none => 1
+      | some (i, side) => rad (v j) (if side then h i else l i)
+    ∃ w : Fin n → Option (Fin k × Bool) → ℝ,
+      (∀ j t, 0 ≤ w j t) ∧ (∀ j, ∑ t, w j t = 1) ∧
+      ∀ i, (∑ j, (K (p j) (r j) (l i) (h i) -
+        ∑ t, w j t * K (v j) (R j t) (l i) (h i))) ≤ 2
 
 /-- Uniform step approximation of compactly supported BV data with no increase in variation. -/
 def H2 : Prop :=
@@ -28,6 +41,20 @@ def H2 : Prop :=
       (∃ cuts : Finset ℝ, ∀ x y : ℝ, x ≤ y →
         Disjoint (Icc x y) (cuts : Set ℝ) → g x = g y) ∧
       eVariationOn g univ ≤ eVariationOn f univ ∧ ∀ x, |g x - f x| ≤ ε
+
+/-- Finite layer decomposition for compact step data. The same weighted interval
+indicators give all centered averages; values at the cuts do not enter. -/
+def H3 : Prop :=
+  let mass (x r l h : ℝ) := max 0 (min (x+r) h - max (x-r) l) / (2*r)
+  ∀ g : ℝ → ℝ, (∀ x, 0 ≤ g x) → BoundedVariationOn g univ →
+    (∃ R : ℝ, ∀ x ∉ Icc (-R) R, g x = 0) →
+    (∃ cuts : Finset ℝ, ∀ x y : ℝ, x ≤ y →
+      Disjoint (Icc x y) (cuts : Set ℝ) → g x = g y) →
+    ∃ (k : ℕ) (l h c : Fin k → ℝ), (∀ i, l i ≤ h i) ∧ (∀ i, 0 ≤ c i) ∧
+      2 * ∑ i, c i ≤ (eVariationOn g univ).toReal ∧
+      ∀ (x r : ℝ), 0 < r →
+        (1 / (2*r)) * (∫ y in (x-r)..(x+r), |g y|) =
+          ∑ i, c i * mass x r (l i) (h i)
 
 section
 
@@ -122,7 +149,224 @@ private lemma variation_add_le_of_pointwise {ι : Type*} {l : Filter ι} [l.NeBo
       (hF (u (i + 1)) (hus _)).edist (hF (u i) (hus _)))).add hA
   · exact h.mono (fun i hi => (add_le_add (eVariationOn.sum_le (f := F i) (n := n) hu hus) le_rfl).trans hi)
 
-private lemma compact_contraction (step : H1) (approx : H2)
+/-- A common monotone quantization preserves both ordering and ties. -/
+private lemma rational_rounding :
+    ∃ q : ℕ → ℝ → ℚ, (∀ N, Monotone (q N)) ∧
+      ∀ x, Tendsto (fun N => (q N x : ℝ)) atTop (𝓝 x) := by
+  let q (N : ℕ) (x : ℝ) : ℚ := (⌊x * ((N : ℝ)+1)⌋ : ℚ) / ((N : ℚ)+1)
+  refine ⟨q, ?_, ?_⟩
+  · intro N x y hxy
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    exact_mod_cast Int.floor_mono (mul_le_mul_of_nonneg_right hxy (by positivity : 0 ≤ (N : ℝ)+1))
+  · intro x
+    have herr (N : ℕ) : |(q N x : ℝ)-x| ≤ 1/((N : ℝ)+1) := by
+      have hd : 0 < (N : ℝ)+1 := by positivity
+      have hfloor := Int.floor_le (x*((N : ℝ)+1))
+      have hnext := Int.lt_floor_add_one (x*((N : ℝ)+1))
+      dsimp [q]
+      push_cast
+      rw [abs_le]
+      constructor
+      · have hx : x ≤ ((⌊x*((N : ℝ)+1)⌋ : ℝ)+1) / ((N : ℝ)+1) :=
+          (le_div_iff₀ hd).mpr hnext.le
+        rw [add_div] at hx
+        linarith
+      · have hle : (⌊x*((N : ℝ)+1)⌋ : ℝ) / ((N : ℝ)+1) ≤ x := (div_le_iff₀ hd).mpr hfloor
+        linarith [one_div_nonneg.mpr hd.le]
+    rw [← tendsto_sub_nhds_zero_iff]
+    exact squeeze_zero_norm' (Eventually.of_forall fun N => by
+      simpa [Real.norm_eq_abs] using herr N) tendsto_one_div_add_atTop_nhds_zero_nat
+
+/-- Use the same endpoint labels at the rational and real configurations.
+The candidate radii converge even at ties, since equal coordinates are
+rounded to the same value. The convex weights transfer with a uniform error. -/
+private lemma real_match (cert : H1) (n : ℕ) (u : ℕ → ℝ) (hu : Monotone u)
+    (p v : Fin n → ℝ)
+    (hedge : ∀ j, (p j = u j ∧ v j = u (j.val+1)) ∨ (p j = u (j.val+1) ∧ v j = u j))
+    (r : Fin n → {t : ℝ // 0 < t}) (k : ℕ) (l h : Fin k → ℝ) (hlh : ∀ i, l i ≤ h i)
+    (ε : ℝ) (he : 0 < ε) :
+    let K (x r l h : ℝ) := max 0 (min (x+r) h - max (x-r) l) / (2*r)
+    ∃ (w : Fin n → Option (Fin k × Bool) → ℝ)
+      (s : Fin n → Option (Fin k × Bool) → {t : ℝ // 0 < t}),
+      (∀ j t, 0 ≤ w j t) ∧ (∀ j, ∑ t, w j t = 1) ∧
+      ∀ i, (∑ j, (K (p j) (r j) (l i) (h i) -
+        ∑ t, w j t * K (v j) (s j t) (l i) (h i))) ≤ 2+ε := by
+  classical
+  let K (x r l h : ℝ) := max 0 (min (x+r) h - max (x-r) l) / (2*r)
+  let rad (x e : ℝ) := if x = e then 1 else |x-e|
+  let R (x : ℝ) (l h : Fin k → ℝ) (t : Option (Fin k × Bool)) : ℝ := match t with
+    | none => 1
+    | some (i, side) => rad x (if side then h i else l i)
+  have pos (x e : ℝ) : 0 < rad x e := by
+    by_cases heq : x = e
+    · simp [rad, heq]
+    · simp [rad, heq, abs_pos.mpr (sub_ne_zero.mpr heq)]
+  have rpos (x : ℝ) (t : Option (Fin k × Bool)) : 0 < R x l h t := by
+    cases t with
+    | none => exact zero_lt_one
+    | some t => exact pos _ _
+  obtain ⟨q, qm, qt⟩ := rational_rounding
+  let qR (N : ℕ) (x : ℝ) : ℝ := q N x
+  have tr (x e : ℝ) :
+      Tendsto (fun N => rad (qR N x) (qR N e)) atTop (𝓝 (rad x e)) := by
+    by_cases heq : x = e
+    · subst e
+      simp [rad]
+    · have ht := ((qt x).sub (qt e)).abs
+      have hne : ∀ᶠ N in atTop, qR N x ≠ qR N e := by
+        have hh := ((qt x).sub (qt e)).eventually_ne (sub_ne_zero.mpr heq)
+        exact hh.mono (fun N hN => sub_ne_zero.mp hN)
+      apply Tendsto.congr' _ (show Tendsto (fun N => |qR N x-qR N e|) atTop (𝓝 (rad x e)) by
+        simpa [rad, heq] using ht)
+      exact hne.mono fun N hN => by simp [rad, hN]
+  have trR (x : ℝ) (t : Option (Fin k × Bool)) :
+      Tendsto (fun N => R (qR N x) (qR N ∘ l) (qR N ∘ h) t) atTop (𝓝 (R x l h t)) := by
+    cases t with
+    | none => exact tendsto_const_nhds
+    | some t =>
+      rcases t with ⟨i, side⟩
+      cases side <;> exact tr _ _
+  have kernel {x d a b : ℝ} {X D A B : ℕ → ℝ} (hx : Tendsto X atTop (𝓝 x))
+      (hd : Tendsto D atTop (𝓝 d)) (ha : Tendsto A atTop (𝓝 a))
+      (hb : Tendsto B atTop (𝓝 b)) (hp : 0 < d) :
+      Tendsto (fun N => K (X N) (D N) (A N) (B N)) atTop (𝓝 (K x d a b)) :=
+    (tendsto_const_nhds.max (((hx.add hd).min hb).sub ((hx.sub hd).max ha))).div
+      (tendsto_const_nhds.mul hd) (by positivity)
+  let δ := ε/(2*((n : ℝ)+1))
+  have hδ : 0 < δ := div_pos he (by positivity)
+  have hpclose : ∀ᶠ N in atTop, ∀ (j : Fin n) (i : Fin k),
+      |K (qR N (p j)) (qR N (r j)) (qR N (l i)) (qR N (h i)) -
+        K (p j) (r j) (l i) (h i)| < δ :=
+    eventually_all.mpr fun j => eventually_all.mpr fun i =>
+      (Metric.tendsto_nhds.mp (kernel (qt _) (qt _) (qt _) (qt _) (r j).2) δ hδ)
+  have hvclose : ∀ᶠ N in atTop, ∀ (j : Fin n) (t : Option (Fin k × Bool)) (i : Fin k),
+      |K (qR N (v j)) (R (qR N (v j)) (qR N ∘ l) (qR N ∘ h) t) (qR N (l i)) (qR N (h i)) -
+        K (v j) (R (v j) l h t) (l i) (h i)| < δ :=
+    eventually_all.mpr fun j => eventually_all.mpr fun t => eventually_all.mpr fun i =>
+      (Metric.tendsto_nhds.mp (kernel (qt _) (trR _ _) (qt _) (qt _) (rpos _ _)) δ hδ)
+  have hpositive : ∀ᶠ N in atTop, ∀ j : Fin n, 0 < q N (r j) :=
+    eventually_all.mpr fun j => ((qt (r j)).eventually_const_lt (r j).2).mono fun N hN => by
+      exact_mod_cast hN
+  obtain ⟨N, hP, hV, hpositive⟩ := (hpclose.and (hvclose.and hpositive)).exists
+  have edges (j : Fin n) : (q N (p j) = q N (u j) ∧ q N (v j) = q N (u (j.val+1))) ∨
+      (q N (p j) = q N (u (j.val+1)) ∧ q N (v j) = q N (u j)) := by
+    rcases hedge j with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩ <;> simp [h₁,h₂]
+  obtain ⟨w, hw, hw1, htest⟩ := cert n (q N ∘ u) ((qm N).comp hu) (q N ∘ p) (q N ∘ v) edges
+    (fun j => q N (r j)) hpositive k (q N ∘ l) (q N ∘ h) (fun i => qm N (hlh i))
+  refine ⟨w, fun j t => ⟨R (v j) l h t, rpos _ _⟩, hw, hw1, ?_⟩
+  intro i
+  let PK (j : Fin n) := K (qR N (p j)) (qR N (r j)) (qR N (l i)) (qR N (h i))
+  let VK (j : Fin n) (t : Option (Fin k × Bool)) := K (qR N (v j))
+    (R (qR N (v j)) (qR N ∘ l) (qR N ∘ h) t) (qR N (l i)) (qR N (h i))
+  have htest' : (∑ j, (PK j - ∑ t, w j t * VK j t)) ≤ 2 := by
+    simpa only [PK, VK, R, rad, Function.comp_apply, qR, K] using htest i
+  have hv' (j : Fin n) : (∑ t, w j t * VK j t) ≤
+      (∑ t, w j t * K (v j) (R (v j) l h t) (l i) (h i)) + δ := by
+    calc
+      _ ≤ ∑ t, w j t * (K (v j) (R (v j) l h t) (l i) (h i) + δ) := by
+        apply Finset.sum_le_sum
+        intro t _
+        apply mul_le_mul_of_nonneg_left _ (hw j t)
+        have h₁ := (abs_lt.mp (hV j t i)).2
+        dsimp [VK]
+        linarith
+      _ = _ := by simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, hw1, one_mul]
+  change (∑ j, (K (p j) (r j) (l i) (h i) -
+    ∑ t, w j t * K (v j) (R (v j) l h t) (l i) (h i))) ≤ 2+ε
+  calc
+    _ ≤ ∑ j, ((PK j - ∑ t, w j t * VK j t) + 2*δ) := by
+      apply Finset.sum_le_sum
+      intro j _
+      have h₁ := (abs_lt.mp (hP j i)).1
+      change -δ < PK j - _ at h₁
+      linarith [hv' j]
+    _ ≤ 2 + (n:ℝ)*(2*δ) := by
+      simpa [Finset.sum_add_distrib] using add_le_add htest' (le_refl ((n:ℝ)*(2*δ)))
+    _ ≤ _ := by
+      have ht : δ * (2*((n:ℝ)+1)) = ε := div_mul_cancel₀ _ (by positivity)
+      linarith [show (n:ℝ)*(2*δ) = δ * (2*((n:ℝ)+1))-2*δ by ring]
+
+/-- Test the same certificate on every interval layer and sum with its
+nonnegative coefficient. Orient each partition edge toward its larger value
+and take the near-maximizing radii to the supremum. -/
+private lemma certified_step (cert : H1) (atoms : H3) {g : ℝ → ℝ}
+    (hn : ∀ x, 0 ≤ g x) (hv : BoundedVariationOn g univ)
+    (hs : ∃ R : ℝ, ∀ x ∉ Icc (-R) R, g x = 0)
+    (hc : ∃ cuts : Finset ℝ, ∀ x y : ℝ, x ≤ y →
+      Disjoint (Icc x y) (cuts : Set ℝ) → g x = g y) :
+    eVariationOn (cmax g) univ ≤ eVariationOn g univ := by
+  let K (x r l h : ℝ) := max 0 (min (x+r) h - max (x-r) l) / (2*r)
+  let A (x : ℝ) (r : {t : ℝ // 0 < t}) :=
+    (1 / (2 * (r : ℝ))) * (∫ y in (x-r)..(x+r), |g y|)
+  obtain ⟨k, l, h, c, hlh, hpos, hcost, decomp⟩ := atoms g hn hv hs hc
+  have rep (x : ℝ) (r : {t : ℝ // 0 < t}) :
+      A x r = ∑ i, c i * K x r (l i) (h i) := decomp x r r.2
+  obtain ⟨C, hC⟩ := bv_bound hv hn
+  have below (x : ℝ) (r : {t : ℝ // 0 < t}) : A x r ≤ cmax g x := average_le_cmax hC x r
+  have near (x ε : ℝ) (he : 0 < ε) : ∃ r, cmax g x - ε ≤ A x r := by
+    by_contra! hh
+    have H : cmax g x ≤ cmax g x - ε := ciSup_le (fun r => (hh r).le)
+    linarith
+  nth_rw 1 [eVariationOn]
+  apply iSup_le
+  rintro ⟨n, u, hu, _⟩
+  let rising (j : Fin n) := cmax g (u j) ≤ cmax g (u (j.val+1))
+  let p (j : Fin n) := if rising j then u (j.val+1) else u j
+  let v (j : Fin n) := if rising j then u j else u (j.val+1)
+  have hedge (j : Fin n) :
+      (p j = u j ∧ v j = u (j.val+1)) ∨ (p j = u (j.val+1) ∧ v j = u j) := by
+    by_cases hj : rising j <;> simp [p, v, hj]
+  have habs (j : Fin n) : |cmax g (u (j.val+1)) - cmax g (u j)| =
+      cmax g (p j) - cmax g (v j) := by
+    by_cases hj : rising j
+    · simp [p, v, hj, abs_of_nonneg (sub_nonneg.mpr hj)]
+    · have hle : cmax g (u (j.val+1)) ≤ cmax g (u j) := le_of_not_ge hj
+      simp [p, v, hj, abs_of_nonpos (sub_nonpos.mpr hle)]
+  let S := ∑ j : Fin n, (cmax g (p j) - cmax g (v j))
+  have approx (ε : ℝ) (he : 0 < ε) :
+      S ≤ 2 * (∑ i, c i) + ε * ((∑ i, c i) + n) := by
+    choose r hr using fun j : Fin n => near (p j) ε he
+    obtain ⟨w, s, hw, hw1, ht⟩ := real_match cert n u hu p v hedge r k l h hlh ε he
+    let d (j : Fin n) (i : Fin k) :=
+      K (p j) (r j) (l i) (h i) - ∑ t, w j t * K (v j) (s j t) (l i) (h i)
+    have hb (j : Fin n) : (∑ t, w j t * A (v j) (s j t)) ≤ cmax g (v j) := by
+      calc
+        _ ≤ ∑ t, w j t * cmax g (v j) := Finset.sum_le_sum fun t _ =>
+          mul_le_mul_of_nonneg_left (below _ _) (hw j t)
+        _ = _ := by rw [← Finset.sum_mul, hw1, one_mul]
+    have split (j : Fin n) : A (p j) (r j) - ∑ t, w j t * A (v j) (s j t) =
+        ∑ i, c i * d j i := by
+      simp only [d, rep, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
+      congr 1
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun t _ => by ring))
+    have edge (j : Fin n) : cmax g (p j) - cmax g (v j) ≤ (∑ i, c i * d j i) + ε := by
+      linarith [hr j, hb j, split j]
+    calc
+      S ≤ ∑ j : Fin n, ((∑ i, c i * d j i) + ε) := Finset.sum_le_sum (fun j _ => edge j)
+      _ = (∑ i, c i * ∑ j, d j i) + n * ε := by
+        rw [Finset.sum_add_distrib, Finset.sum_comm]
+        simp [Finset.mul_sum]
+      _ ≤ (∑ i, c i * (2+ε)) + n * ε := by
+        exact add_le_add (Finset.sum_le_sum (fun i _ =>
+          mul_le_mul_of_nonneg_left (ht i) (hpos i))) le_rfl
+      _ = _ := by rw [← Finset.sum_mul]; ring
+  have hlim : S ≤ 2 * ∑ i, c i := by
+    have ht : Tendsto (fun t : ℕ => (1 : ℝ)/(t+1)) atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+    have hh := ge_of_tendsto (tendsto_const_nhds.add (ht.mul_const ((∑ i, c i) + n)))
+      (Eventually.of_forall fun t => approx ((1 : ℝ)/(t+1)) (by positivity))
+    simpa only [zero_mul, add_zero] using hh
+  have hr : (∑ j ∈ Finset.range n, |cmax g (u (j+1)) - cmax g (u j)|) ≤
+      (eVariationOn g univ).toReal := by
+    rw [← Fin.sum_univ_eq_sum_range (fun j => |cmax g (u (j+1)) - cmax g (u j)|)]
+    calc
+      _ = S := Finset.sum_congr rfl fun j _ => habs j
+      _ ≤ _ := hlim.trans hcost
+  change (∑ j ∈ Finset.range n, edist (cmax g (u (j+1))) (cmax g (u j))) ≤ _
+  simpa only [ENNReal.ofReal_sum_of_nonneg (fun j _ => abs_nonneg _),
+    edist_dist, Real.dist_eq, ENNReal.ofReal_toReal hv] using ENNReal.ofReal_le_ofReal hr
+
+private lemma compact_contraction (cert : H1) (approx : H2) (atoms : H3)
     {f : ℝ → ℝ} (hn : ∀ x, 0 ≤ f x) (hv : BoundedVariationOn f univ)
     (hs : ∃ R : ℝ, ∀ x ∉ Icc (-R) R, f x = 0) :
     eVariationOn (cmax f) univ ≤ eVariationOn f univ := by
@@ -147,7 +391,7 @@ private lemma compact_contraction (step : H1) (approx : H2)
   simpa using variation_add_le_of_pointwise univ_nonempty ht (A := fun _ => 0) (B := fun _ => _)
     tendsto_const_nhds tendsto_const_nhds
     (Eventually.of_forall fun n => by
-      simpa using (step (g n) (hg₀ n) (hgv n) (hg₁ n) (hg₂ n)).trans (hg₃ n))
+      simpa using (certified_step cert atoms (hg₀ n) (hgv n) (hg₁ n) (hg₂ n)).trans (hg₃ n))
 
 private lemma monotone_variation_le {g : ℝ → ℝ} {s : Set ℝ} {C : ℝ}
     (hm : MonotoneOn g s) (hb : ∀ x ∈ s, ∀ y ∈ s, g y - g x ≤ C) :
@@ -419,7 +663,7 @@ private lemma tail_average_lower {f : ℝ → ℝ} (hn : ∀ x, 0 ≤ f x)
   simp_rw [abs_of_nonneg (hn _)] at hh
   linarith
 
-private lemma interval_bound (step : H1) (approx : H2) {f : ℝ → ℝ}
+private lemma interval_bound (cert : H1) (approx : H2) (atoms : H3) {f : ℝ → ℝ}
     (hn : ∀ x, 0 ≤ f x) (hv : BoundedVariationOn f univ)
     {a b : ℝ} (ha : Tendsto f atTop (𝓝 a)) (hb : Tendsto f atBot (𝓝 b))
     {p q : ℝ} (hpq : p ≤ q) :
@@ -446,9 +690,9 @@ private lemma interval_bound (step : H1) (approx : H2) {f : ℝ → ℝ}
     (ENNReal.add_ne_top.mpr ⟨hv, ENNReal.ofReal_ne_top⟩) hcut
   obtain ⟨D, hD⟩ := bv_bound gv g₀
   exact (compact_variation_with_ends g₀ (bv_measurable gv) hD g₁ hpq).trans
-    ((compact_contraction step approx g₀ gv ⟨R, g₁⟩).trans hcut)
+    ((compact_contraction cert approx atoms g₀ gv ⟨R, g₁⟩).trans hcut)
 
-private lemma nonnegative_contraction (step : H1) (approx : H2) {f : ℝ → ℝ}
+private lemma nonnegative_contraction (cert : H1) (approx : H2) (atoms : H3) {f : ℝ → ℝ}
     (hn : ∀ x, 0 ≤ f x) (hv : BoundedVariationOn f univ)
     {a b : ℝ} (ha : Tendsto f atTop (𝓝 a)) (hb : Tendsto f atBot (𝓝 b)) :
     eVariationOn (cmax f) univ + ENNReal.ofReal (|a - b| / 2) ≤ eVariationOn f univ := by
@@ -483,7 +727,7 @@ private lemma nonnegative_contraction (step : H1) (approx : H2) {f : ℝ → ℝ
         · rw [max_eq_left hba]
           linarith [hm p]
       exact (add_le_add (eVariationOn.mono _ (Icc_subset_Icc hp hq))
-        (ENNReal.ofReal_le_ofReal hsum)).trans (interval_bound step approx hn hv ha hb
+        (ENNReal.ofReal_le_ofReal hsum)).trans (interval_bound cert approx atoms hn hv ha hb
           (hp.trans (hpq.trans hq)))
     have ht : Tendsto (fun n : ℕ => (1 : ℝ) / (n + 1)) atTop (𝓝 0) :=
       tendsto_one_div_add_atTop_nhds_zero_nat
@@ -513,8 +757,8 @@ private lemma nonnegative_contraction (step : H1) (approx : H2) {f : ℝ → ℝ
 
 end
 
-theorem main : H1 → H2 → type_of% @OMA.S_arxiv_2407_06734.main := by
-  intro step approx f hv a b ha hb
+theorem main : H1 → H2 → H3 → type_of% @OMA.S_arxiv_2407_06734.main := by
+  intro cert approx atoms f hv a b ha hb
   let g (x : ℝ) := |f x|
   have habs : LipschitzWith 1 (abs : ℝ → ℝ) := by
     apply LipschitzWith.of_dist_le_mul
@@ -526,7 +770,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_arxiv_2407_06734.main := by
   have hmax : cmax g = cmax f := by
     ext x
     simp [cmax, g]
-  have h := nonnegative_contraction step approx (f := g) (fun x => abs_nonneg (f x))
+  have h := nonnegative_contraction cert approx atoms (f := g) (fun x => abs_nonneg (f x))
     (ne_top_of_le_ne_top hv hgv) ha.abs hb.abs
   rw [hmax] at h
   exact h.trans hgv
