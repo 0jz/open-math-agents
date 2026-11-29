@@ -5,7 +5,8 @@ import Mathlib
 All 53 residual exponent bases force two distinct simple primes in the
 squarefree cofactor (5^p+1)/6 and two distinct new successor primes.
 The kernel checks Fermat witnesses, orders of 2 and the exclusion of
-Mersenne primes from the core.
+Mersenne primes from the core. A separate binary prime yields at least
+eight supported primes once the even binary exponent exceeds two.
 -/
 
 -- Credit: @kumagi
@@ -14,7 +15,7 @@ namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R
 
 open scoped BigOperators Classical
 open OMA.R_Erdos1052_erdos_1052_R1 (prod_eq_two_mul)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts one_add_pow_dvd_of_odd_mul two_pow_mul_pow_of_odd_primes_eq two_dvd_of_isUnitaryPerfect)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts S_sq one_add_pow_dvd_of_odd_mul two_pow_mul_pow_of_odd_primes_eq two_dvd_of_isUnitaryPerfect)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (hK5 mod_of_dvd_odd setup)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1 (core_order_divides no_smooth_of_checks)
 
@@ -207,19 +208,61 @@ private theorem has_other_prime {p q : ℕ} (checks : AvoidSmooth p) (hp : q.Pri
     (fun u hu h2 hd => by_contra fun h5 => ht u hu h2 h5 hd)
   exact checks q hp hq a b eq
 
+private theorem binary_mod_three {a : ℕ} (evenA : Even a) :
+    (2 : ZMod 3)^a+1=2 := by
+  calc
+    _ = (-1:ZMod 3)^a+1 := by rw [show (2:ZMod 3)=-1 by decide]
+    _ = 2 := by rw [evenA.neg_one_pow]; norm_num
+
+/-- At a positive even exponent above two, the binary seed has a
+prime factor distinct from 2, 3 and 5. -/
+private theorem binary_extra_prime {a : ℕ} (evenA : Even a) (high : 2<a) :
+    ∃ v : ℕ, v.Prime ∧ v≠2 ∧ v≠3 ∧ v≠5 ∧ v∣2^a+1 := by
+  have noTwo : ¬(2:ℕ) ∣ 2^a+1 := fun h =>
+    Nat.prime_two.not_dvd_one ((Nat.dvd_add_right (dvd_pow_self 2 (by omega : a≠0))).mp h)
+  have noThree : ¬(3:ℕ) ∣ 2^a+1 := by
+    intro h
+    have residue := (ZMod.natCast_eq_zero_iff (2^a+1) 3).mpr h
+    push_cast at residue
+    rw [binary_mod_three evenA] at residue
+    exact (by decide : (2:ZMod 3)≠0) residue
+  by_contra! missing
+  have pure := Nat.eq_prime_pow_of_unique_prime_dvd (p:=5) (Nat.succ_ne_zero (2^a))
+    (fun {v} prime hit => by
+      by_contra apart
+      exact missing v prime (fun e => noTwo (e ▸ hit)) (fun e => noThree (e ▸ hit)) apart hit)
+  let j := (2^a+1 : ℕ).primeFactorsList.length
+  change 2^a+1 = 5^j at pure
+  rcases Nat.even_or_odd j with evenJ | ⟨k,hk⟩
+  · have residue := congrArg (fun z : ℕ => (z:ZMod 3)) pure
+    push_cast at residue
+    rw [binary_mod_three evenA,show (5:ZMod 3)=-1 by decide,evenJ.neg_one_pow] at residue
+    exact (by decide : (2:ZMod 3)≠1) residue
+  · have hd : (8:ℕ)∣2^a := by
+      rw [← show (2:ℕ)^3=8 by decide]
+      exact pow_dvd_pow (2:ℕ) (show 3≤a by omega)
+    have zero := (ZMod.natCast_eq_zero_iff (2^a) 8).mpr hd
+    push_cast at zero
+    have residue := congrArg (fun z : ℕ => (z:ZMod 8)) pure
+    push_cast at residue
+    rw [zero,zero_add,hk,pow_succ,pow_mul,show (5:ZMod 8)^2=1 by decide,
+      one_pow,one_mul] at residue
+    exact (by decide : (1:ZMod 8)≠5) residue
+
 /-- The two cofactor primes have different odd successor factors outside 3 and 5.
 All four are simple in n. In particular n has at least seven distinct prime divisors. -/
 private theorem four_simple {p n : ℕ} (hp : p.Prime) (hp7 : 6<p)
     (roots : rootSupport p n) (avoid : AvoidSmooth p)
     (hn : Erdos1052.IsUnitaryPerfect n)
     (hs : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 5)
-    (ho : Odd (n.factorization 5)) (hd : p ∣ n.factorization 5) : coreSupport p n := by
+    (ho : Odd (n.factorization 5)) (hd : p ∣ n.factorization 5) : coreSupport p n ∧
+    (Even (padicValNat 2 n) → 2 < padicValNat 2 n → 8 ≤ n.primeFactors.card) := by
   obtain ⟨_, _, q, r, qr, qp, rp, qc, rc, qm, rm, special⟩ := roots
   obtain ⟨s, sp, s2, s5, sq⟩ := has_other_prime avoid qp qc
   obtain ⟨t, tp, t2, t5, tr⟩ := has_other_prime avoid rp rc
   let S := (n.primeFactors.erase 2).filter (fun z => ¬ z ∈ ({5} : Finset ℕ))
   obtain ⟨hS, _, balance⟩ := setup hn hs
-  obtain ⟨child, _, exclusive, _, _, _, feed, separate⟩ := facts hS (hK5 _) balance
+  obtain ⟨child, binary, exclusive, binarySeparate, _, _, feed, separate⟩ := facts hS (hK5 _) balance
   have lift : 1 + (5:ℕ)^p ∣ 1 + 5^(n.factorization 5) :=
     one_add_pow_dvd_of_odd_mul (mod_of_dvd_odd hd (Nat.odd_iff.mp ho))
   have six : 6∣1+(5:ℕ)^p := by
@@ -287,7 +330,28 @@ private theorem four_simple {p n : ℕ} (hp : p.Prime) (hp7 : 6<p)
     simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using And.intro u2 (And.intro u3 u5)
   have lower := Finset.card_le_card (Finset.union_subset subset small)
   rw [Finset.card_union_of_disjoint dis, four, show ({2,3,5} : Finset ℕ).card = 3 by decide] at lower
-  exact ⟨lower, q,r,s,t, qr,st,qc,rc,qm,rm,special,sq,tr,four,all⟩
+  refine ⟨⟨lower,q,r,s,t,qr,st,qc,rc,qm,rm,special,sq,tr,four,all⟩,?_⟩
+  intro evenA high
+  obtain ⟨v,vp,v2,v3,v5,vBinary⟩ := binary_extra_prime evenA high
+  have vS : v∈S := binary v vp v2 (by simpa using v5) vBinary
+  have notCore : ¬v∣1+5^n.factorization 5 := by
+    intro hv
+    exact S_sq hS (hK5 _) balance vp v2 (by simpa using v5)
+      ((mul_dvd_mul vBinary hv).mul_right _)
+  have vq : v≠q := fun eq => notCore (eq.symm ▸ qc.trans seed)
+  have vr : v≠r := fun eq => notCore (eq.symm ▸ rc.trans seed)
+  have vs : v≠s := fun eq =>
+    binarySeparate v vp v2 (by simpa using v5) vBinary q qS (eq.symm ▸ sq)
+  have vt : v≠t := fun eq =>
+    binarySeparate v vp v2 (by simpa using v5) vBinary r rS (eq.symm ▸ tr)
+  have new : v∉({q,r,s,t} : Finset ℕ) ∪ {2,3,5} := by simp [vq,vr,vs,vt,v2,v3,v5]
+  have full := Finset.card_le_card (Finset.insert_subset_iff.mpr
+    ⟨member vS,Finset.union_subset subset small⟩ :
+    insert v (({q,r,s,t} : Finset ℕ) ∪ {2,3,5}) ⊆ n.primeFactors)
+  rw [Finset.card_insert_of_notMem new,Finset.card_union_of_disjoint dis,
+    four,show ({2,3,5} : Finset ℕ).card=3 by decide] at full
+  exact full
+
 
 
 set_option maxRecDepth 25000 in
@@ -2037,20 +2101,25 @@ def H1 : Prop := ∀ p∈remainingExponents, RootChecks p ∧ AvoidSmooth p
 theorem check_all : H1 :=
   fun p hp => ⟨roots_covered p hp,successors_covered p hp⟩
 
-/-- The uniform bound assuming all four supported primes at every base. -/
-def H2 : Prop := bounded (fun n p => p∈remainingExponents ∧ rootSupport p n ∧ coreSupport p n)
+/-- The uniform bound assuming the four core primes and an eight-prime support. -/
+def H2 : Prop := bounded (fun n p => p∈remainingExponents ∧ rootSupport p n ∧
+  coreSupport p n ∧ 8 ≤ n.primeFactors.card)
 
 theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1.H1 := by
   change H1 → H2 → bounded (fun n p => p∈remainingExponents ∧
     (p∈reinforcedExponents → coreSupport p n))
   rintro checks ⟨A, hA⟩
-  refine ⟨A,?_⟩
+  refine ⟨max A 2,?_⟩
   rintro n perfect onlyFive ⟨p,k,hp,hlo,hmod,hk,eq,listed,_extra⟩ evenA avoid
+  by_cases little : padicValNat 2 n ≤ 2
+  · exact little.trans (le_max_right A 2)
   have odd : Odd (n.factorization 5) := eq ▸ (hp.odd_of_ne_two (by omega)).pow
   have divides : p ∣ n.factorization 5 := eq ▸ dvd_pow_self p hk.ne'
   have roots : rootSupport p n :=
     two_forced_primes hp (by omega) (checks p listed).1 perfect onlyFive odd divides
   have support := four_simple hp (by omega) roots (checks p listed).2 perfect onlyFive odd divides
-  exact hA n perfect onlyFive ⟨p,k,hp,hlo,hmod,hk,eq,listed,roots,support⟩ evenA avoid
+  exact (hA n perfect onlyFive
+    ⟨p,k,hp,hlo,hmod,hk,eq,listed,roots,support.1,support.2 evenA (by omega)⟩ evenA avoid).trans
+      (le_max_left A 2)
 
 end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1_H1_R1
