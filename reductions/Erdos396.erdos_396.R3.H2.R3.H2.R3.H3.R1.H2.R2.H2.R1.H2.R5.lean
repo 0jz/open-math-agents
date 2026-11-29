@@ -1680,6 +1680,17 @@ theorem progression_criterion {k : ℕ} (hk : 1 ≤ k) : (∃ B A s T U: ℕ, k+
         Nat.factorization_choose' hp (b := Nat.log p (n+n)+1) (Nat.lt_succ_self _)] at h
       simpa only [two_mul] using h
 
+/-- The ten-term specialization has canonical multiplier 210^10. -/
+theorem ten_term_criterion : (∃ B A s T U: ℕ, 9+1 ≤ B ∧ 9+2 ≤ A ∧
+    (∀ p : ℕ, p.Prime → (p∣A ↔ p≤B)) ∧
+    (∀ p : ℕ, p.Prime → p≤9+1 → p^(9+1)∣A) ∧ A*T<(U+1)^(s+2) ∧
+    ∃ G : Finset ℕ, G ⊆ range T ∧ (9+1)*(T/B^s/B+(U-B))<G.card ∧
+      ∀ u∈G, let n := A*(u+1)-1
+        ∀ p : ℕ, p.Prime → B<p → p≤n → ∀ e∈Icc 1 (s+1), n%p^e≤9 →
+          e ≤ ((Ico 1 (Nat.log p (2*n)+1)).filter fun j => p^j ≤ 2*(n%p^j)).card) ↔ H2 := by
+  simpa only [H2, show primorial (9+1) = 210 by decide +kernel] using
+    (progression_criterion (by decide : 1 ≤ 9))
+
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 2400000 in
 theorem main : H1 → H2 → H3 → OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1.H2 := by
@@ -1688,8 +1699,7 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R
   · exact (progression_criterion (by omega : 1 ≤ k)).mpr (rest k higher)
   by_cases eq9 : k=9
   · subst k
-    apply (progression_criterion (by decide : 1 ≤ 9)).mpr
-    simpa only [H2, show primorial (9+1) = 210 by decide +kernel] using atNine
+    exact ten_term_criterion.mpr atNine
   have eqk : k=8 := by omega
   subst k
   let n : ℕ := 2890244731930958113748244809999999999
