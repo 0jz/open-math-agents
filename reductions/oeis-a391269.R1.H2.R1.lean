@@ -10,10 +10,10 @@ It suffices for the last prime to return to or below the first. -/
 def H1 : Prop := ∀ p : ℕ, 3 < p → p.Prime → (2*p+1).Prime → (4*p+3).Prime →
     (8*p+7).Prime → ∃ j : ℕ, g^[j] (8*p+7) ≤ p
 
-/-- The third candidate splits, with cofactor 5 or 7.
-Only the larger prime factor needs to return to or below p. -/
-def H2 : Prop := ∀ p q : ℕ, 3 < p → p.Prime → (2*p+1).Prime → (4*p+3).Prime →
-    q.Prime → (8*p+7 = 5*q ∨ 8*p+7 = 7*q) → ∃ j : ℕ, g^[j] q ≤ p
+/-- Two consecutive exact splittings with small cofactors, first 5 and then 3.
+Only the surviving prime r needs to return to or below p. -/
+def H2 : Prop := ∀ p q r : ℕ, 3 < p → p.Prime → (2*p+1).Prime → (4*p+3).Prime →
+    q.Prime → r.Prime → 8*p+7 = 5*q → 2*q+1 = 3*r → ∃ j : ℕ, g^[j] r ≤ p
 
 lemma factor_spec {m : ℕ} (hm : 1 < m) : (gpf m).Prime ∧ gpf m ∣ m := by
   obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd (by omega : m ≠ 1)
@@ -50,12 +50,44 @@ lemma return_le {p : ℕ} (hp : p.Prime) (hl : 3 < p) (first : H1) (split : H2) 
       · obtain ⟨j,hj⟩ := first p hl hp h h2 h3
         exact lift j (by rwa [at_prime h3])
       · obtain ⟨hq, c, hc⟩ := factor_spec (m := 8*p+7) (by omega)
-        by_cases small : c = 5 ∨ c = 7
-        · obtain ⟨j,hj⟩ := split p _ hl hp h h2 hq (by
-            rcases small with rfl | rfl
-            · exact Or.inl (hc.trans (Nat.mul_comm _ _))
-            · exact Or.inr (hc.trans (Nat.mul_comm _ _)))
-          exact lift j hj
+        have nc7 : c ≠ 7 := by
+          rintro rfl
+          have dv : 7 ∣ p := by omega
+          rcases (Nat.dvd_prime hp).mp dv with he | he
+          · omega
+          · have : p = 7 := by omega
+            subst p
+            exact (by decide : ¬ Nat.Prime 15) h
+        by_cases small : c = 5
+        · subst c
+          let q := gpf (8*p+7)
+          change 8*p+7 = q*5 at hc
+          have hmod : p % 3 = 2 := by
+            by_contra hbad
+            have alt : 3 ∣ p ∨ 3 ∣ 2*p+1 := by omega
+            rcases alt with dv | dv
+            · rcases (Nat.dvd_prime hp).mp dv with he | he <;> omega
+            · rcases (Nat.dvd_prime h).mp dv with he | he <;> omega
+          have three : 3 ∣ 2*q+1 := by omega
+          obtain ⟨hr, d', hd'⟩ := factor_spec (m := 2*q+1) (by omega)
+          have step (j : ℕ) (hj : g^[j] (g q) ≤ p) :
+              ∃ k : ℕ, 0 < k ∧ g^[k] p ≤ p := by
+            exact lift (j+1) (by rwa [Function.iterate_succ_apply])
+          by_cases exactThree : d' = 3
+          · subst d'
+            obtain ⟨j,hj⟩ := split p q _ hl hp h h2 hq hr (by omega) (by omega)
+            exact step j hj
+          · have ge : 4 ≤ d' := by
+              by_contra! hlt
+              interval_cases d' <;> first | omega | skip
+              have hh : (2*q+1).Prime := by
+                simp only [Nat.mul_one] at hd'
+                rw [hd']
+                exact hr
+              rcases (Nat.dvd_prime hh).mp three with he | he <;> omega
+            exact step 0 (by
+              change gpf (2*q+1) ≤ p
+              nlinarith [Nat.mul_le_mul_left (gpf (2*q+1)) ge])
         · have nc1 : c ≠ 1 := by rintro rfl; simp at hc; exact h3 (hc ▸ hq)
           have nc3 : c ≠ 3 := by
             rintro rfl
