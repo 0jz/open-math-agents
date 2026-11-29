@@ -23,6 +23,74 @@ reconstructs a solution from it. Prime discriminants are excluded outright.
 The two infinite ranges t = 24n + 17 and t = -(24n + 7) remain open.
 -/
 
+/-!
+Thomas Browning wrote down the factor involving 3x−1 and 9z²+53; Vepir
+used the prime-by-prime character conditions to sieve small x.
+https://mathoverflow.net/questions/508919#comment1326574_508919
+https://mathoverflow.net/questions/508919#comment1350770_508919
+
+Here quadratic reciprocity turns that condition into a sign-dependent filter
+on x modulo 53. The exceptional ramified coefficient cannot be divisible
+by the square of 53.
+-/
+
+namespace GrechukCharacter
+
+/-- Directly reducing the cubic at the other coefficient gives (3z)² ≡ −53. -/
+theorem coefficientDivides {x y z : ℤ} (h : (3*x-1)*y^2+x*z^2=x^3-2) :
+    (3*x-1) ∣ (3*z)^2+53 := by
+  refine ⟨9*x^2+3*x+1-27*y^2-9*z^2, ?_⟩
+  linear_combination 27*h
+
+private theorem signedCharacter {m : ℕ} {z : ℤ}
+    (ho : Odd m) (hd : (m : ℤ) ∣ (3*z)^2+53) :
+    ZMod.χ₄ m * jacobiSym (m : ℤ) 53 = jacobiSym (3*z) m ^ 2 := by
+  have he : (-53 : ℤ) ≡ (3*z)^2 [ZMOD m] := Int.modEq_iff_dvd.mpr (by
+    simpa [sub_neg_eq_add] using hd)
+  have hj := jacobiSym.mod_left' he
+  rw [jacobiSym.neg (53 : ℤ) ho, jacobiSym.pow_left] at hj
+  have hr := jacobiSym.quadratic_reciprocity_one_mod_four (a := 53) (by decide) ho
+  push_cast at hr
+  rw [hr] at hj
+  exact hj
+
+/-- For solutions with x ≡ 34 modulo 48, the sign of x forces the quadratic
+character of 3x−1 modulo 53, with 0 allowed when 53 divides 3x−1. -/
+theorem signTest {x y z : ℤ} (hx : x%48=34) (h : (3*x-1)*y^2+x*z^2=x^3-2) :
+    (0<x → 0 ≤ jacobiSym (3*x-1) 53) ∧
+    (x<0 → jacobiSym (3*x-1) 53 ≤ 0) := by
+  let m := (3*x-1).natAbs
+  have hmabs : (m : ℤ) = |3*x-1| := Int.natCast_natAbs _
+  have hdiv := coefficientDivides h
+  constructor
+  · intro hp
+    have hm : (m : ℤ) = 3*x-1 := by rw [hmabs,abs_of_pos (by omega)]
+    have ho : Odd m := Nat.odd_iff.mpr (by omega)
+    have eq := signedCharacter ho (by rw [hm]; exact hdiv)
+    rw [ZMod.χ₄_nat_one_mod_four (by omega),one_mul,hm] at eq
+    nlinarith only [eq, sq_nonneg (jacobiSym (3*z) m)]
+  · intro hn
+    have hm : (m : ℤ) = -(3*x-1) := by rw [hmabs,abs_of_neg (by omega)]
+    have ho : Odd m := Nat.odd_iff.mpr (by omega)
+    have eq := signedCharacter ho (by rw [hm,neg_dvd]; exact hdiv)
+    rw [ZMod.χ₄_nat_three_mod_four (by omega),hm,jacobiSym.neg _ (by decide : Odd 53),
+      ZMod.χ₄_nat_one_mod_four (by decide : 53%4=1),one_mul] at eq
+    nlinarith only [eq, sq_nonneg (jacobiSym (3*z) m)]
+
+/-- When the character vanishes, the coefficient has valuation exactly one. -/
+theorem ramifiedSquarefree {x y z : ℤ} (h : (3*x-1)*y^2+x*z^2=x^3-2) :
+    ¬ (53^2 : ℤ) ∣ 3*x-1 := by
+  intro hsq
+  obtain ⟨k,hk⟩ := hsq.trans (coefficientDivides h)
+  have hd : (53 : ℤ) ∣ (3*z)^2 := ⟨53*k-1,by nlinarith only [hk]⟩
+  have prime : Prime (53 : ℤ) := by norm_num
+  obtain ⟨q,hq⟩ := prime.dvd_of_dvd_pow hd
+  rw [hq] at hk
+  have : 53*(k-q^2) = 1 := by nlinarith only [hk]
+  omega
+
+end GrechukCharacter
+
 namespace OMA.R_mo_508919_R1
 
 private lemma odd_factor_nat {d : ℕ} {y : ℤ} (hodd : d % 2 = 1)
@@ -305,6 +373,19 @@ theorem recoverSingle {t u : ℤ} (ht : t % 24 = 17) (hu : 0<u)
     ∃ x y z : ℤ, (3*x-1)*y^2 + x*z^2 = x^3-2 := by
   obtain ⟨d,e,hp,hz,hx,hs⟩ := (singleDivisorIff ht).mpr ⟨u,hu,hd,hr,hsq⟩
   exact recover hp hz hx hs
+
+/-- The recovered solution also satisfies the signed character obstruction modulo 53.
+This connects the arithmetic sieve at the coefficient to the one-divisor test. -/
+theorem recoverWithCharacter {t u : ℤ} (ht : t % 24 = 17) (hu : 0<u)
+    (hd : u ∣ 9*t^2-4*t+24) (hr : u%48 = if 0<t then 11 else 37)
+    (hsq : IsSquare (((if 0<t then u+(9*t^2-4*t+24)/u
+                     else -(u+(9*t^2-4*t+24)/u))+6*t)*t+8)) :
+    ∃ x y z : ℤ, (3*x-1)*y^2 + x*z^2 = x^3-2 ∧
+      (0<x → 0≤jacobiSym (3*x-1) 53) ∧ (x<0 → jacobiSym (3*x-1) 53≤0) ∧
+      ¬(53^2 : ℤ) ∣ 3*x-1 := by
+  obtain ⟨x,y,z,h⟩ := recoverSingle ht hu hd hr hsq
+  obtain ⟨pos,neg⟩ := GrechukCharacter.signTest (mod48 h) h
+  exact ⟨x,y,z,h,pos,neg,GrechukCharacter.ramifiedSquarefree h⟩
 
 private theorem finish {x y z : ℤ} (hx : x % 48 = 34)
     (heq : (3*x-1)*y^2 + x*z^2 = x^3-2) (h1 : H1) (h2 : H2) : False := by
