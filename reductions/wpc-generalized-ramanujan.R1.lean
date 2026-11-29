@@ -8,16 +8,9 @@ namespace OMA.R_wpc_generalized_ramanujan_R1
 open NumberField IsDedekindDomain MeasureTheory OMA.S_wpc_generalized_ramanujan
 open scoped Topology
 
-/-- Singleton representatives of the identity and central Hecke double cosets. -/
-def H1 : Prop :=
-  ∀ (K : Type) [Field K] [NumberField K] (n : ℕ), 1 ≤ n → ∀ v : HeightOneSpectrum (𝓞 K),
-    IsHeckeCosetReps (n := n) v 0 {1} ∧
-    ∃ z : (Adeles K)ˣ, IsHeckeCosetReps v n
-      {Units.map (Matrix.scalar (Fin n) : Adeles K →+* _).toMonoidHom z}
-
 /-- Local spherical transfer from trace temperedness to a one-sided Satake bound. -/
-def H2 : Prop :=
-  ∀ (K : Type) [Field K] [NumberField K] (n : ℕ), 1 ≤ n →
+def H1 : Prop :=
+  ∀ (K : Type) [Field K] [NumberField K] (n : ℕ), 2 ≤ n →
   ∀ (ω : (Adeles K)ˣ → ℂ) (v : HeightOneSpectrum (𝓞 K)),
     IsTemperedAt (n := n) (finitePlaceMatrix v) (finiteMaxCompact v) (finiteSlab v) ω →
     ∀ φ : GLA K n → ℂ, IsUnitaryCuspForm φ ω →
@@ -25,7 +18,7 @@ def H2 : Prop :=
         ∀ z : ℂ, satakePolynomialEval n (Ideal.absNorm v.asIdeal) c z = 0 → ‖z‖ ≤ 1
 
 /-- A common infinite-place majorant for the compact-type traces, with countably many moments. -/
-def H3 : Prop :=
+def H2 : Prop :=
   ∀ (K : Type) [Field K] [NumberField K] (n : ℕ), 1 ≤ n → ∀ v : InfinitePlace K,
   let F := v.Completion
   let E := infinitePlaceMatrix (n := n) v
@@ -50,7 +43,7 @@ def H3 : Prop :=
     ∃ C : ℝ, 0 < C ∧ ∀ᵐ M ∂μ.restrict slab, ‖(Φ M).trace‖ ≤ C * w M
 
 /-- A common finite-place majorant for the compact-type traces, with countably many moments. -/
-def H4 : Prop :=
+def H3 : Prop :=
   ∀ (K : Type) [Field K] [NumberField K] (n : ℕ), 1 ≤ n → ∀ v : HeightOneSpectrum (𝓞 K),
   let F := (v.adicCompletion K)
   let E := finitePlaceMatrix (n := n) v
@@ -177,8 +170,253 @@ lemma integrable_of_envelope_samples {α : Type*} [MeasurableSpace α] {μ : Mea
       apply mul_le_mul_of_nonneg_left _ (Real.rpow_nonneg hCpos.le _)
       exact Real.rpow_le_rpow_of_exponent_ge' (hw x).1 (hw x).2 hs (by linarith)
 
-theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_wpc_generalized_ramanujan.main := by
-  intro hcoset hspherical hinfinite hfinite K _ _ n hn ω
+lemma supported_uniformizer_scalar {K : Type} [Field K] [NumberField K] (n : ℕ)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    ∃ (z : (Adeles K)ˣ) (t : v.adicCompletion K), Valued.v t = WithZero.exp (-1 : ℤ) ∧
+      IsSupportedAt v (Matrix.GeneralLinearGroup.scalar (Fin n) z) ∧
+      localMatrix v (Matrix.GeneralLinearGroup.scalar (Fin n) z) = Matrix.scalar (Fin n) t ∧
+      IsSupportedAt v (Matrix.GeneralLinearGroup.scalar (Fin n) z⁻¹) ∧
+      localMatrix v (Matrix.GeneralLinearGroup.scalar (Fin n) z⁻¹) = Matrix.scalar (Fin n) t⁻¹ := by
+  classical
+  let A := fun w : HeightOneSpectrum (𝓞 K) => w.adicCompletionIntegers K
+  let em : v.adicCompletion K →* Adeles K :=
+    { toFun := fun x => (1, RestrictedProduct.mulSingle A v x)
+      map_one' := by
+        apply Prod.ext
+        · rfl
+        · exact RestrictedProduct.mulSingle_one A v
+      map_mul' := fun x y => by
+        apply Prod.ext
+        · exact (one_mul (1 : InfiniteAdeleRing K)).symm
+        · exact RestrictedProduct.mulSingle_mul A v x y }
+  have e1 (x) : (em x).1 = 1 := rfl
+  have e2 (x) : (em x).2 = RestrictedProduct.mulSingle A v x := rfl
+  have z1 : (0 : Adeles K).1 = 0 := rfl
+  have z2 (w : HeightOneSpectrum (𝓞 K)) : (0 : Adeles K).2 w = 0 := rfl
+  have hs (u : (v.adicCompletion K)ˣ) :
+      IsSupportedAt v (Matrix.GeneralLinearGroup.scalar (Fin n) (Units.map em u)) ∧
+      localMatrix v (Matrix.GeneralLinearGroup.scalar (Fin n) (Units.map em u)) =
+        Matrix.scalar (Fin n) (u : v.adicCompletion K) := by
+    constructor
+    · constructor
+      · intro i j
+        change ((Matrix.scalar (Fin n) (em u)) i j).1 = _
+        by_cases h : i = j <;> simp [Matrix.scalar_apply, Matrix.one_apply,h,e1,z1]
+      · intro w hw
+        apply Matrix.ext
+        intro i j
+        change ((Matrix.scalar (Fin n) (em u)) i j).2 w = _
+        by_cases h : i = j <;> simp [Matrix.scalar_apply, Matrix.one_apply,h,e2,z2]
+        exact RestrictedProduct.mulSingle_eq_of_ne A _ hw
+    · apply Matrix.ext
+      intro i j
+      change ((Matrix.scalar (Fin n) (em u)) i j).2 v = _
+      by_cases h : i = j <;> simp [Matrix.scalar_apply, h,e2,z2]
+      exact RestrictedProduct.mulSingle_eq_same A _ _
+  obtain ⟨t, ht⟩ := v.valuedAdicCompletion_surjective K (WithZero.exp (-1 : ℤ))
+  have ht0 : t ≠ 0 := (Valuation.ne_zero_iff _).mp (ht.trans_ne WithZero.coe_ne_zero)
+  let u := Units.mk0 t ht0
+  refine ⟨Units.map em u, t, ht, (hs u).1, (hs u).2, ?_, ?_⟩
+  · simpa using (hs u⁻¹).1
+  · simpa [u] using (hs u⁻¹).2
+
+lemma valuation_adjugate_entries {F Γ ι : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
+    [Fintype ι] [DecidableEq ι] (v : Valuation F Γ) (A : Matrix ι ι F)
+    (h : ∀ i j, v (A i j) ≤ 1) (i j : ι) : v (A.adjugate i j) ≤ 1 := by
+  let B : Matrix ι ι v.integer := fun x y => ⟨A x y, h x y⟩
+  have hm : v.integer.subtype.mapMatrix B = A := rfl
+  have he := congrArg (fun M : Matrix ι ι F => M i j) (v.integer.subtype.map_adjugate B)
+  rw [hm] at he
+  change (B.adjugate i j : F) = A.adjugate i j at he
+  rw [← he]
+  exact (B.adjugate i j).property
+
+lemma valuation_inverse_entries {F Γ ι : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
+    [Fintype ι] [DecidableEq ι] (v : Valuation F Γ) (A : Matrix ι ι F)
+    (h : ∀ i j, v (A i j) ≤ 1) (hd : v A.det = 1) (i j : ι) : v (A⁻¹ i j) ≤ 1 := by
+  rw [Matrix.inv_def, Ring.inverse_eq_inv]
+  change v (A.det⁻¹ * A.adjugate i j) ≤ 1
+  rw [map_mul, map_inv₀, hd, inv_one, one_mul]
+  exact valuation_adjugate_entries v A h i j
+
+theorem scaled_hecke_integral {K : Type} [Field K] [NumberField K] {n : ℕ}
+    (v : HeightOneSpectrum (𝓞 K)) (u : v.adicCompletion K)
+    (A : Matrix (Fin n) (Fin n) (v.adicCompletion K))
+    (hu : Valued.v u = WithZero.exp (-1 : ℤ))
+    (hA : ∀ i j, Valued.v ((A⁻¹) i j) ≤ WithZero.exp (1 : ℤ))
+    (hd : Valued.v A.det = WithZero.exp (-(n : ℤ))) :
+    ∀ i j, Valued.v (u⁻¹ * A i j) ≤ 1 := by
+  classical
+  have hu' : u ≠ 0 := by
+    intro h
+    exact WithZero.exp_ne_zero (hu.symm.trans (by simp [h]))
+  have hd' : IsUnit A.det := by
+    apply isUnit_iff_ne_zero.mpr
+    intro h
+    exact WithZero.exp_ne_zero (hd.symm.trans (by simp [h]))
+  let := invertibleOfNonzero hu'
+  have hdetinv : IsUnit (A⁻¹).det := by
+    rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv]
+    exact hd'.inv
+  have hB (i j : Fin n) : Valued.v ((u • A⁻¹) i j) ≤ 1 := by
+    change Valued.v (u * (A⁻¹) i j) ≤ 1
+    rw [map_mul, hu]
+    calc
+      _ ≤ WithZero.exp (-1 : ℤ) * WithZero.exp (1 : ℤ) := by simpa only [mul_comm] using mul_le_mul_left (hA i j) (WithZero.exp (-1 : ℤ))
+      _ = 1 := by rw [← WithZero.exp_add]; norm_num
+  have hexp : WithZero.exp (-1 : ℤ) ^ n = WithZero.exp (-(n : ℤ)) := by
+    rw [← WithZero.exp_nsmul]
+    simp
+  have hdetB : Valued.v (u • A⁻¹).det = 1 := by
+    rw [Matrix.det_smul, Fintype.card_fin, Matrix.det_nonsing_inv, Ring.inverse_eq_inv,
+      map_mul, map_pow, map_inv₀, hu, hd, hexp]
+    simp
+  intro i j
+  have h := valuation_inverse_entries Valued.v (u • A⁻¹) hB hdetB i j
+  rw [Matrix.inv_smul _ _ hdetinv, invOf_eq_inv, Matrix.nonsing_inv_nonsing_inv _ hd'] at h
+  exact h
+
+section
+variable {K : Type} [Field K] [NumberField K] {n : ℕ}
+
+private theorem local_gl_hom (v : HeightOneSpectrum (𝓞 K)) :
+    ∃ f : GLA K n →* Matrix.GeneralLinearGroup (Fin n) (v.adicCompletion K),
+      ∀ g, (f g).val = localMatrix v g := by
+  let f : Adeles K →+* v.adicCompletion K := {
+    toFun := fun a => a.2 v
+    map_add' := fun _ _ => rfl
+    map_mul' := fun _ _ => rfl
+    map_zero' := rfl
+    map_one' := rfl }
+  exact ⟨Matrix.GeneralLinearGroup.map f, fun _ => rfl⟩
+
+private theorem loc_mul (v : HeightOneSpectrum (𝓞 K)) (g h : GLA K n) :
+    localMatrix v (g*h) = localMatrix v g * localMatrix v h := by
+  obtain ⟨f, hf⟩ := local_gl_hom (n := n) v
+  rw [← hf, ← hf, ← hf, map_mul]
+  rfl
+
+private theorem loc_inv (v : HeightOneSpectrum (𝓞 K)) (g : GLA K n) :
+    localMatrix v g⁻¹ = (localMatrix v g)⁻¹ := by
+  obtain ⟨f, hf⟩ := local_gl_hom (n := n) v
+  rw [← hf, ← hf, map_inv, Matrix.GeneralLinearGroup.coe_inv]
+
+private theorem supported_quotient (v : HeightOneSpectrum (𝓞 K)) {s h : GLA K n}
+    (hs : IsSupportedAt v s) (hh : IsSupportedAt v h) : IsSupportedAt v (s⁻¹*h) := by
+  classical
+  let f : Adeles K →+* InfiniteAdeleRing K := {
+    toFun := fun x => x.1
+    map_add' := fun _ _ => rfl
+    map_mul' := fun _ _ => rfl
+    map_zero' := rfl
+    map_one' := rfl }
+  let G : GLA K n →* Matrix.GeneralLinearGroup (Fin n) (InfiniteAdeleRing K) :=
+    Matrix.GeneralLinearGroup.map f
+  have arch1 (g : GLA K n) (hg : IsSupportedAt v g) : G g = 1 := by
+    apply Units.ext
+    ext i j
+    exact hg.1 i j
+  constructor
+  · have he : G (s⁻¹*h) = 1 := by
+      rw [map_mul, map_inv, arch1 s hs, arch1 h hh, inv_one, one_mul]
+    intro i j
+    exact congrArg (fun k : Matrix.GeneralLinearGroup (Fin n) (InfiniteAdeleRing K) => k.val i j) he
+  · intro w hw
+    rw [loc_mul, loc_inv, hs.2 w hw, hh.2 w hw, inv_one, one_mul]
+
+theorem top_coset_of_uniformizer (v : HeightOneSpectrum (𝓞 K)) (u : v.adicCompletion K)
+    (s : GLA K n) (hu : Valued.v u = WithZero.exp (-1 : ℤ)) (hsupp : IsSupportedAt v s)
+    (hloc : localMatrix v s = Matrix.scalar (Fin n) u)
+    (hintegral : ∀ A : Matrix (Fin n) (Fin n) (v.adicCompletion K),
+      (∀ i j, Valued.v ((A⁻¹) i j) ≤ WithZero.exp (1 : ℤ)) →
+      Valued.v A.det = WithZero.exp (-(n : ℤ)) → ∀ i j, Valued.v (u⁻¹*A i j) ≤ 1) :
+    IsHeckeCosetReps v n {s} := by
+  classical
+  have hu0 : u ≠ 0 := by
+    intro he
+    rw [he, map_zero] at hu
+    exact WithZero.exp_ne_zero hu.symm
+  have hsc : localMatrix v s = u • (1 : Matrix (Fin n) (Fin n) _) := by
+    rw [hloc]
+    ext i j
+    by_cases he : i = j <;> simp [Matrix.scalar_apply, he]
+  have hsinv : localMatrix v s⁻¹ = u⁻¹ • (1 : Matrix (Fin n) (Fin n) _) := by
+    rw [loc_inv, hsc]
+    apply Matrix.inv_eq_right_inv
+    rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hu0, one_smul, one_mul]
+  have hvar : (Valued.v u)⁻¹ = WithZero.exp (1 : ℤ) := by rw [hu]; simp
+  constructor
+  · intro r hr
+    obtain rfl := Finset.mem_singleton.mp hr
+    refine ⟨hsupp, ?_, ?_, ?_⟩
+    · intro i j
+      rw [hsc, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
+      split_ifs with he
+      · rw [mul_one, hu, ← WithZero.exp_zero (M := ℤ)]
+        exact WithZero.exp_le_exp.mpr (by decide)
+      · simp
+    · intro i j
+      rw [hsinv, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
+      by_cases he : i = j <;> simp [he, map_inv₀, hvar]
+    · rw [hsc, Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin, map_pow, hu,
+        ← WithZero.exp_nsmul]
+      simp
+  · intro g hg
+    obtain ⟨hgsupp, _, hginv, hgdet⟩ := hg
+    have ha := hintegral (localMatrix v g) (by simpa only [loc_inv] using hginv) hgdet
+    refine ⟨s, ⟨Finset.mem_singleton_self _, supported_quotient v hsupp hgsupp, ?_, ?_⟩,
+      fun r hr => Finset.mem_singleton.mp hr.1⟩
+    · intro i j
+      rw [loc_mul, hsinv, Matrix.smul_mul, one_mul, Matrix.smul_apply, smul_eq_mul]
+      exact ha i j
+    · intro i j
+      rw [mul_inv_rev, inv_inv, loc_mul, hsc, Matrix.mul_smul, mul_one, Matrix.smul_apply, smul_eq_mul]
+      change Valued.v (u * localMatrix v g⁻¹ i j) ≤ 1
+      rw [map_mul]
+      calc Valued.v u * Valued.v (localMatrix v g⁻¹ i j) ≤ Valued.v u * (Valued.v u)⁻¹ :=
+             by gcongr; exact (hginv i j).trans_eq hvar.symm
+           _ = 1 := mul_inv_cancel₀ (by rw [hu]; exact WithZero.exp_ne_zero)
+
+theorem coset_zero (v : HeightOneSpectrum (𝓞 K)) : IsHeckeCosetReps (n := n) v 0 {1} := by
+  classical
+  have hl (w : HeightOneSpectrum (𝓞 K)) : localMatrix w (1 : GLA K n) = 1 := by
+    ext i j
+    by_cases h : i = j <;> simp [localMatrix, Matrix.one_apply, h] <;> rfl
+  have hs : IsSupportedAt v (1 : GLA K n) := by
+    refine ⟨?_, fun w _ => hl w⟩
+    intro i j
+    by_cases h : i = j <;> simp [Matrix.one_apply, h] <;> rfl
+  have hle (i j : Fin n) : Valued.v (localMatrix v (1 : GLA K n) i j) ≤ 1 := by
+    rw [hl]
+    by_cases h : i = j <;> simp [Matrix.one_apply, h]
+  have hexp : (1 : WithZero (Multiplicative ℤ)) ≤ WithZero.exp (1 : ℤ) := by
+    simpa using (WithZero.exp_le_exp.mpr (by decide : (0 : ℤ) ≤ 1))
+  constructor
+  · intro r hr
+    obtain rfl := Finset.mem_singleton.mp hr
+    refine ⟨hs, hle, ?_, ?_⟩
+    · intro i j
+      simpa only [inv_one] using (hle i j).trans hexp
+    · simp [hl]
+  · intro g hg
+    obtain ⟨hsup, hgr, _, hdet⟩ := hg
+    have hinv (i j : Fin n) : localMatrix v g⁻¹ i j ∈ v.adicCompletionIntegers K := by
+      rw [loc_inv]
+      exact valuation_inverse_entries Valued.v _ hgr (by simpa using hdet) i j
+    refine ⟨1, ⟨Finset.mem_singleton_self _, ?_⟩, fun r hr => Finset.mem_singleton.mp hr.1⟩
+    simp only [inv_one, one_mul]
+    exact ⟨hsup, hgr, hinv⟩
+
+end
+
+theorem satake_rank_one (q : ℕ) (c : ℕ → ℂ) (hc0 : c 0 = 1) (hc1 : ‖c 1‖ = 1)
+    (z : ℂ) (hz : satakePolynomialEval 1 q c z = 0) : ‖z‖ = 1 := by
+  have heq : z - c 1 = 0 := by
+    simpa [satakePolynomialEval, Finset.sum_range_succ, hc0, sub_eq_add_neg] using hz
+  simpa [sub_eq_zero.mp heq] using hc1
+
+theorem main : H1 → H2 → H3 → type_of% @OMA.S_wpc_generalized_ramanujan.main := by
+  intro hspherical hinfinite hfinite K _ _ n hn ω
   have infiniteTempered (v : InfinitePlace K) : IsTemperedAt (n := n)
       (infinitePlaceMatrix v) (infiniteMaxCompact v) (infiniteSlab v) ω := by
     letI : MeasurableSpace (Matrix (Fin n) (Fin n) v.Completion) := borel _
@@ -195,8 +433,14 @@ theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_wpc_generalized_raman
     exact integrable_of_envelope_samples hMeas (fun _ => norm_nonneg _) hw hm hBound hε
   refine ⟨?_, infiniteTempered, finiteTempered⟩
   intro φ hφ v c hc
-  obtain ⟨hid, hcentral⟩ := hcoset K n hn v
-  obtain ⟨hc0, hcn⟩ := hecke_endpoint_normalization v φ ω c hφ hc hid hcentral
-  exact satake_unit_of_upper n _ c hc0 hcn (hspherical K n hn ω v (finiteTempered v) φ hφ c hc)
+  obtain ⟨z, u, hu, hsupp, hloc, _⟩ := supported_uniformizer_scalar n v
+  have hcentral := top_coset_of_uniformizer v u _ hu hsupp hloc
+    (fun A => scaled_hecke_integral v u A hu)
+  obtain ⟨hc0, hcn⟩ := hecke_endpoint_normalization v φ ω c hφ hc (coset_zero v) ⟨z, hcentral⟩
+  by_cases h : n = 1
+  · subst n
+    exact satake_rank_one _ c hc0 hcn
+  · exact satake_unit_of_upper n _ c hc0 hcn
+      (hspherical K n (by omega) ω v (finiteTempered v) φ hφ c hc)
 
 end OMA.R_wpc_generalized_ramanujan_R1
