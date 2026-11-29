@@ -3,8 +3,10 @@ import OMAStatements.S_oeis_a380581
 /-!
 # The prime congruence for OEIS A380581
 
-Peter Bala conjectured the result on January 27, 2025. We reduce the
-degree-p coefficient to a sum over positive solutions of a*x+b*y=p.
+Peter Bala conjectured the result on January 27, 2025. Lien-Hung Su's
+October 2026 preprint, Theorem 1.2, proves the stronger quartic-product tower
+(https://doi.org/10.5281/zenodo.23696124). This independent prime-level proof
+reduces the degree-p coefficient to a sum over positive solutions of a*x+b*y=p.
 An explicit potential telescopes along the Euclidean substitutions.
 
 Liouville-type reindexing of divisor convolutions appears in Huard, Ou,
