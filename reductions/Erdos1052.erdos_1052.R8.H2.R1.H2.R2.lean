@@ -12,7 +12,7 @@ H1 removes binary exponents 7, 9, 11, 13, 15 and 17. The remaining
 finiteness questions use this lower floor and the two 3-adic cases.
 -/
 
--- Credit: @dotneet
+-- Credit: @parton69, CurioSAI Lab. The parent product identity is due to @TheBarLab.
 
 namespace OMA.R_Erdos1052_erdos_1052_R8_H2_R1_H2_R2
 
