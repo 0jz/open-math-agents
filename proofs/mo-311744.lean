@@ -15,7 +15,7 @@ private def eig : Fin 3 → ℝ := ![1,2,3]
 
 private theorem positive_diagonalization : PositiveDiagonalizable A := by
   refine ⟨P, eig, ?_, ?_, ?_⟩
-  · norm_num [P, Matrix.det_fin_three]
+  · norm_num [P, Matrix.det_fin_three, Matrix.cons_val_two]
   · intro i
     fin_cases i <;> norm_num [eig]
   · ext i j
