@@ -198,6 +198,389 @@ private theorem thickCaseForcesFourth {n : ℕ} {S : Finset ℕ} (hn : n ≠ 0)
 
 end Erdos1052ThickCase
 
+namespace Erdos1052EightSquaredPrimes
+
+open scoped BigOperators
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (facts)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R2
+  (dvd_base_of_mod kernel_component_dvd_2n)
+
+-- Lucas verifier from the merged 5441 branch reduction. See its attribution for the certificate verifier.
+set_option maxRecDepth 12000 in
+theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
+    let power := Nat.binaryRec (motive := fun _ => ℕ) (1 % p)
+      (fun b _ t => (if b then a * (t * t) else t * t) % p)
+    (decide (1 < p) && (p - 1 == L.prod) && (power (p - 1) == 1) &&
+      L.all (fun q => power ((p - 1) / q) != 1)) = true →
+    (∀ q ∈ L, q.Prime) → p.Prime := by
+  intro power hc hL
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
+    bne_iff_ne, ne_eq] at hc
+  obtain ⟨⟨⟨hp, hprod⟩, hfull⟩, hall⟩ := hc
+  have cast_power (n : ℕ) : (power n : ZMod p) = (a : ZMod p) ^ n := by
+    induction n using Nat.binaryRec with
+    | zero => simp [power, Nat.binaryRec_zero, ZMod.natCast_mod]
+    | bit b n ih =>
+      unfold power
+      rw [Nat.binaryRec_eq b n (Or.inl (by
+        change ((1 % p) * (1 % p)) % p = 1 % p
+        simpa only [one_mul] using (Nat.mul_mod 1 1 p).symm))]
+      change (((if b then a * (power n * power n) else power n * power n) % p : ℕ) : ZMod p) =
+        (a : ZMod p) ^ (n.bit b)
+      rw [ZMod.natCast_mod]
+      cases b
+      · simp [Nat.bit, two_mul, pow_add, ih]
+      · simp [Nat.bit, pow_add, ih, mul_comm, pow_mul, pow_two]
+  have power_lt (n : ℕ) : power n < p := by
+    induction n using Nat.binaryRec with
+    | zero => exact Nat.mod_lt _ (by omega)
+    | bit b n _ =>
+      unfold power
+      rw [Nat.binaryRec_eq b n (Or.inl (by
+        change ((1 % p) * (1 % p)) % p = 1 % p
+        simpa only [one_mul] using (Nat.mul_mod 1 1 p).symm))]
+      exact Nat.mod_lt _ (by omega)
+  apply lucas_primality p (a : ZMod p)
+  · simpa only [hfull, Nat.cast_one] using (cast_power (p - 1)).symm
+  · intro q hq hqd h
+    rw [hprod] at hqd
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hqd
+    have hqx' : q = x := (Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx
+    subst hqx'
+    have hcast : (power ((p - 1) / q) : ZMod p) = ((1 : ℕ) : ZMod p) := by
+      rw [cast_power, h, Nat.cast_one]
+    have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
+    exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
+
+set_option maxRecDepth 16000 in
+private theorem prime4365089 : Nat.Prime 4365089 := by
+  apply prime_of_cert 4365089 12 [2, 2, 2, 2, 2, 7, 13, 1499] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime41609 : Nat.Prime 41609 := by
+  apply prime_of_cert 41609 3 [2, 2, 2, 7, 743] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime332873 : Nat.Prime 332873 := by
+  apply prime_of_cert 332873 3 [2, 2, 2, 41609] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · exact prime41609
+
+set_option maxRecDepth 16000 in
+private theorem prime6657461 : Nat.Prime 6657461 := by
+  apply prime_of_cert 6657461 2 [2, 2, 5, 332873] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · exact prime332873
+
+set_option maxRecDepth 16000 in
+private theorem prime33766642193 : Nat.Prime 33766642193 := by
+  apply prime_of_cert 33766642193 3 [2, 2, 2, 2, 317, 6657461] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · exact prime6657461
+
+set_option maxRecDepth 16000 in
+private theorem prime38899171806337 : Nat.Prime 38899171806337 := by
+  apply prime_of_cert 38899171806337 5 [2, 2, 2, 2, 2, 2, 2, 3, 3, 33766642193] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · exact prime33766642193
+
+set_option maxRecDepth 16000 in
+private theorem prime16693 : Nat.Prime 16693 := by
+  apply prime_of_cert 16693 2 [2, 2, 3, 13, 107] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime29416339 : Nat.Prime 29416339 := by
+  apply prime_of_cert 29416339 3 [2, 3, 3, 3, 7, 59, 1319] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime731762088686190817 : Nat.Prime 731762088686190817 := by
+  apply prime_of_cert 731762088686190817 5 [2, 2, 2, 2, 2, 3, 19, 19, 43, 16693, 29416339] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · exact prime16693
+  · exact prime29416339
+
+set_option maxRecDepth 16000 in
+private theorem prime44381 : Nat.Prime 44381 := by
+  apply prime_of_cert 44381 2 [2, 2, 5, 7, 317] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime30241 : Nat.Prime 30241 := by
+  apply prime_of_cert 30241 11 [2, 2, 2, 2, 2, 3, 3, 3, 5, 7] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime3529 : Nat.Prime 3529 := by
+  apply prime_of_cert 3529 17 [2, 2, 2, 3, 3, 7, 7] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime3037 : Nat.Prime 3037 := by
+  apply prime_of_cert 3037 2 [2, 2, 3, 11, 23] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+set_option maxRecDepth 16000 in
+private theorem prime54667 : Nat.Prime 54667 := by
+  apply prime_of_cert 54667 2 [2, 3, 3, 3037] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · exact prime3037
+
+set_option maxRecDepth 16000 in
+private theorem prime24307900219 : Nat.Prime 24307900219 := by
+  apply prime_of_cert 24307900219 2 [2, 3, 3, 7, 3529, 54667] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · exact prime3529
+  · exact prime54667
+
+set_option maxRecDepth 16000 in
+private theorem prime7350952105227791 : Nat.Prime 7350952105227791 := by
+  apply prime_of_cert 7350952105227791 11 [2, 5, 30241, 24307900219] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · exact prime30241
+  · exact prime24307900219
+
+set_option maxRecDepth 16000 in
+private theorem prime9787278161463437771131 : Nat.Prime 9787278161463437771131 := by
+  apply prime_of_cert 9787278161463437771131 2 [2, 3, 5, 44381, 7350952105227791] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · exact prime44381
+  · exact prime7350952105227791
+
+set_option maxRecDepth 16000 in
+private theorem prime7941317009635833532183463618657 : Nat.Prime 7941317009635833532183463618657 := by
+  apply prime_of_cert 7941317009635833532183463618657 3 [2, 2, 2, 2, 2, 13, 17, 17, 17, 397, 9787278161463437771131] (by decide +kernel)
+  intro q hq
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · exact prime9787278161463437771131
+
+/-- The first 65537 exponent class of PR #101783 needs at least eight squared odd primes. -/
+theorem firstResidueForcesEight {n : ℕ} {S : Finset ℕ} (hu : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n)
+    (hadm : ∀ p ∈ S, 128 ≤ p)
+    (h2 : 2 ∣ n) (h5 : 5 ∣ n)
+    (small : ∀ q : ℕ, q.Prime → q ∣ n → q < 2100 →
+      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 607)
+    (mF : 65537 ∈ S) (mA : 414721 ∈ S) (mB : 44479210368001 ∈ S)
+    (he : n.factorization 65537 % 32 = 16)
+    (thick : (5001 / 5000 : ℚ) < ∏ p ∈ S, (1 + 5 / (p : ℚ))) :
+    ({4365089, 38899171806337, 731762088686190817, 7941317009635833532183463618657}
+      : Finset ℕ) ⊆ S ∧ 8 ≤ S.card := by
+  obtain ⟨K, K', P, hP, hK, _, _, eqProd, hmem⟩ := setup7 hu hS h2
+  obtain ⟨closed, _, unique, _, _, _, _, _⟩ := facts hP hK eqProd
+  have notThree : 3 ∉ S := fun hm => (by decide : ¬ 128 ≤ 3) (hadm 3 hm)
+  have notFive : 5 ∉ S := fun hm => (by decide : ¬ 128 ≤ 5) (hadm 5 hm)
+  have m5 := (hmem 5).2 ⟨by decide, by decide, h5, notFive⟩
+  have component := kernel_component_dvd_2n hu hS h2 mF
+    (by decide : Nat.Prime 5) (by decide) h5 notFive
+  have shiftedDvd {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
+      (hd : p ∣ 65537 ^ 16 + 1) : p ∣ n := by
+    have shift := dvd_base_of_mod (b := 65537) (c := 16) he hd
+    have hd₂ := (shift.trans (dvd_mul_right _ _)).trans component
+    exact (hp.dvd_mul.mp hd₂).resolve_left
+      (fun ht => hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp ht))
+  have forceThree {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hp5 : p ≠ 5)
+      (hd : p ∣ 65537 ^ 16 + 1) (hd3 : 3 ∣ p + 1) : p ∈ S := by
+    by_contra hs
+    have mp := (hmem p).2 ⟨hp, hp2, shiftedDvd hp hp2 hd, hs⟩
+    exact hp5 (unique 3 (by decide) (by decide) notThree p mp 5 m5 hd3 (by decide))
+  have forceSmall {p q : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
+      (hd : p ∣ 65537 ^ 16 + 1)
+      (hq : q.Prime) (hq2 : q ≠ 2) (hlt : q < 2100)
+      (hout : q ∉ ([2, 3, 5, 7, 19, 31, 223, 607] : List ℕ))
+      (hdq : q ∣ p + 1) : p ∈ S := by
+    have hnq : ¬ q ∣ n := fun hdn => hout (by simpa using small q hq hdn hlt)
+    have notQ : q ∉ S := fun hqS =>
+      hnq ((dvd_pow_self _ (by decide : 2 ≠ 0)).trans ((hS q).1 hqS).2.2)
+    by_contra hs
+    have mp := (hmem p).2 ⟨hp, hp2, shiftedDvd hp hp2 hd, hs⟩
+    exact hnq (((hmem q).1 (closed q hq hq2 notQ p mp hdq)).2.2.1)
+  have m1 := forceThree prime4365089 (by decide) (by decide)
+    (by decide +kernel) (by decide +kernel)
+  have m2 := forceSmall prime38899171806337 (by decide) (by decide +kernel)
+    (show Nat.Prime 23 by decide) (by decide) (by decide) (by decide) (by decide +kernel)
+  have m3 := forceSmall prime731762088686190817 (by decide) (by decide +kernel)
+    (show Nat.Prime 131 by decide) (by decide) (by decide) (by decide) (by decide +kernel)
+  have m4 := forceThree prime7941317009635833532183463618657 (by decide) (by decide)
+    (by decide +kernel) (by decide +kernel)
+  constructor
+  · simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]
+    exact ⟨m1, m2, m3, m4⟩
+  · let known : Finset ℕ :=
+      {65537, 414721, 44479210368001, 4365089, 38899171806337,
+        731762088686190817, 7941317009635833532183463618657}
+    have sub : known ⊆ S := by
+      simp only [known, Finset.insert_subset_iff, Finset.singleton_subset_iff]
+      exact ⟨mF, mA, mB, m1, m2, m3, m4⟩
+    have size : known.card = 7 := by decide +kernel
+    by_contra h8
+    have cardLe : S.card ≤ known.card := by
+      rw [size]
+      exact Nat.le_of_lt_succ (Nat.lt_of_not_ge h8)
+    have eq := Finset.eq_of_subset_of_card_le sub cardLe
+    rw [← eq] at thick
+    have low : (∏ p ∈ known, (1 + 5 / (p : ℚ))) ≤ 5001 / 5000 := by
+      change (∏ p ∈ ({65537, 414721, 44479210368001, 4365089, 38899171806337,
+        731762088686190817, 7941317009635833532183463618657} : Finset ℕ),
+        (1 + 5 / (p : ℚ))) ≤ _
+      rw [Finset.prod_insert (by decide : 65537 ∉ ({414721, 44479210368001, 4365089,
+        38899171806337, 731762088686190817, 7941317009635833532183463618657} : Finset ℕ)),
+        Finset.prod_insert (by decide : 414721 ∉ ({44479210368001, 4365089, 38899171806337,
+          731762088686190817, 7941317009635833532183463618657} : Finset ℕ)),
+        Finset.prod_insert (by decide : 44479210368001 ∉ ({4365089, 38899171806337,
+          731762088686190817, 7941317009635833532183463618657} : Finset ℕ)),
+        Finset.prod_insert (by decide : 4365089 ∉ ({38899171806337, 731762088686190817,
+          7941317009635833532183463618657} : Finset ℕ)),
+        Finset.prod_insert (by decide : 38899171806337 ∉ ({731762088686190817,
+          7941317009635833532183463618657} : Finset ℕ)),
+        Finset.prod_pair (by decide : (731762088686190817 : ℕ) ≠ 7941317009635833532183463618657)]
+      norm_num
+    exact (not_lt_of_ge low) thick
+
+end Erdos1052EightSquaredPrimes
+
 -- Credit: @CelestiaDominance
 -- The third factor of 2^80+1 is forced to occur with exponent at least two.
 -- The three forced primes cannot reach the prescribed product on their own.
@@ -225,7 +608,8 @@ def H1 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ S
     ¬ 3 ∣ padicValNat 2 n → ¬ 7 ∣ padicValNat 2 n →
     16 ∣ n.factorization 65537 →
     n.factorization 65537 % 32 = 16 →
-    5 ∣ padicValNat 2 n → 414721 ^ 2 ∣ n → 44479210368001 ^ 2 ∣ n → 4 ≤ S.card →
+    5 ∣ padicValNat 2 n → 414721 ^ 2 ∣ n → 44479210368001 ^ 2 ∣ n →
+    ({4365089, 38899171806337, 731762088686190817, 7941317009635833532183463618657} : Finset ℕ) ⊆ S → 8 ≤ S.card →
     padicValNat 2 n ≤ A
 
 def H2 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
@@ -266,9 +650,15 @@ theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_
     (prod_eq_two_mul hu) hS (by simpa only [he2] using ha16) (by simpa only [he2] using ha5)
     hno61 h65537 h414721 hthick
   rcases residue with h16case | h128case
-  · exact (bound16 n hu hsquare S hS hadm1 hadm2 h4 h3 hn5 h7 h19 hres h16 hn32 h31
+  · have h2 : 2 ∣ n := dvd_of_one_le_padicValNat ((by decide : 1 ≤ 48).trans h48)
+    have mF := (hS 65537).2 ⟨Erdos1052ThickCase.prime65537, by decide, h65537⟩
+    have mA := (hS 414721).2 ⟨Erdos1052ThickCase.prime414721, by decide, h414721⟩
+    have mB := (hS 44479210368001).2 ⟨Erdos1052ThickCase.prime44479210368001, by decide, hcofactor⟩
+    obtain ⟨forced, eight⟩ := Erdos1052EightSquaredPrimes.firstResidueForcesEight hu hS
+      (fun p hp => (hadm1 p hp).1) h2 hn5 hsmall mF mA mB h16case hthick
+    exact (bound16 n hu hsquare S hS hadm1 hadm2 h4 h3 hn5 h7 h19 hres h16 hn32 h31
       hsmall h223 h607 h48 hthick htwo ha16 h65537 ha3 ha7 h65537Key h16case ha5
-      h414721 hcofactor hfour).trans (Nat.le_max_left _ _)
+      h414721 hcofactor forced eight).trans (Nat.le_max_left _ _)
   · exact (bound128 n hu hsquare S hS hadm1 hadm2 h4 h3 hn5 h7 h19 hres h16 hn32 h31
       hsmall h223 h607 h48 hthick htwo ha16 h65537 ha3 ha7 h65537Key h128case ha5
       h414721 hcofactor hfour).trans (Nat.le_max_right _ _)
