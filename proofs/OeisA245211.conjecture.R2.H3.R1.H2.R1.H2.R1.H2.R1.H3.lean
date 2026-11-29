@@ -1109,7 +1109,7 @@ theorem positionTest_of_projected_token_cycle {r : ℕ} (hr : 0 < r)
 end A245211New
 
 /-!
-# Excluding squarefree fixed points with 115, 133, 161 or 187 prime factors
+# Excluding squarefree fixed points with 115, 133, 161, 185, 187, 205 or 295 prime factors
 
 The general machinery above (cycles of large primes, allocation of prime
 tokens, and the modular position checker) is reused verbatim from the merged
@@ -1122,12 +1122,15 @@ position one is 2 modulo 3, and every later multiplier is 1 modulo 3.  The
 prime factors of 2^r + 1 that are 2 modulo 3 are therefore pinned down:
 
 * r = 161: the single such factor 2796203 sits at position one;
-* r = 115, 133, 187: of the two such factors one sits at position one and the
-  other at position zero.
+* r = 115, 133, 187, 205, 295: of the two such factors one sits at position one
+  and the other at position zero;
+* r = 185: of the three such factors one sits at position one and the other two
+  share a position.
 
-In the second case each of the two placements is rejected by a single
-modular position test; for r = 161 small kernel-checked tables modulo 23, 89,
-37 and 5 reject every placement of the remaining factors.  Large prime
+For two factors each of the two placements is rejected by a single modular
+position test; for r = 185 a test modulo 37 rejects every shared position; for
+r = 161 small kernel-checked tables modulo 23, 89, 37 and 5 reject every
+placement of the remaining factors.  Large prime
 factors are certified with Lucas' test.
 -/
 
@@ -1278,6 +1281,66 @@ theorem pattern2 (t u a b : ℕ) (ht : t % 3 = 2) (hu : u % 3 = 2)
     simp [e1, e2, ht] at h
   · exfalso; simp [ha1, hb1] at H1
 
+/-- Of three factors that are 2 modulo 3, one sits at position one and the other two share a position. -/
+theorem pattern3 (t u v a b c : ℕ) (ht : t % 3 = 2) (hu : u % 3 = 2) (hv : v % 3 = 2)
+    (H1 : coefficient 3 [(3, 0), (t, a), (u, b), (v, c)] 1 = 2)
+    (Ha : 2 ≤ a → coefficient 3 [(3, 0), (t, a), (u, b), (v, c)] a = 1)
+    (Hb : 2 ≤ b → coefficient 3 [(3, 0), (t, a), (u, b), (v, c)] b = 1)
+    (Hc : 2 ≤ c → coefficient 3 [(3, 0), (t, a), (u, b), (v, c)] c = 1) :
+    (a = 1 ∧ b = c) ∨ (b = 1 ∧ a = c) ∨ (c = 1 ∧ a = b) := by
+  simp only [coefficient_cons, coefficient_nil] at H1 Ha Hb Hc
+  by_cases ha1 : a = 1 <;> by_cases hb1 : b = 1 <;> by_cases hc1 : c = 1
+  · exact Or.inl ⟨ha1, by omega⟩
+  · exfalso; simp [ha1, hb1, hc1, ht, hu, hv] at H1
+  · exfalso; simp [ha1, hb1, hc1, ht, hu, hv] at H1
+  · refine Or.inl ⟨ha1, ?_⟩
+    by_contra hbc
+    by_cases hb2 : 2 ≤ b
+    · have h := Hb hb2
+      have e1 : ¬ (0 = b) := by omega
+      have e2 : ¬ (1 = b) := by omega
+      have e3 : ¬ (c = b) := fun h => hbc h.symm
+      simp [ha1, e1, e2, e3, hu] at h
+    · by_cases hc2 : 2 ≤ c
+      · have h := Hc hc2
+        have e1 : ¬ (0 = c) := by omega
+        have e2 : ¬ (1 = c) := by omega
+        have e3 : ¬ (b = c) := hbc
+        simp [ha1, e1, e2, e3, hv] at h
+      · omega
+  · exfalso; simp [ha1, hb1, hc1, ht, hu, hv] at H1
+  · refine Or.inr (Or.inl ⟨hb1, ?_⟩)
+    by_contra hac
+    by_cases ha2 : 2 ≤ a
+    · have h := Ha ha2
+      have e1 : ¬ (0 = a) := by omega
+      have e2 : ¬ (1 = a) := by omega
+      have e3 : ¬ (c = a) := fun h => hac h.symm
+      simp [hb1, e1, e2, e3, ht] at h
+    · by_cases hc2 : 2 ≤ c
+      · have h := Hc hc2
+        have e1 : ¬ (0 = c) := by omega
+        have e2 : ¬ (1 = c) := by omega
+        have e3 : ¬ (a = c) := hac
+        simp [hb1, e1, e2, e3, hv] at h
+      · omega
+  · refine Or.inr (Or.inr ⟨hc1, ?_⟩)
+    by_contra hab
+    by_cases ha2 : 2 ≤ a
+    · have h := Ha ha2
+      have e1 : ¬ (0 = a) := by omega
+      have e2 : ¬ (1 = a) := by omega
+      have e3 : ¬ (b = a) := fun h => hab h.symm
+      simp [hc1, e1, e2, e3, ht] at h
+    · by_cases hb2 : 2 ≤ b
+      · have h := Hb hb2
+        have e1 : ¬ (0 = b) := by omega
+        have e2 : ¬ (1 = b) := by omega
+        have e3 : ¬ (a = b) := hab
+        simp [hc1, e1, e2, e3, hu] at h
+      · omega
+  · exfalso; simp [ha1, hb1, hc1] at H1
+
 set_option maxRecDepth 100000 in
 theorem prime_345767385170491 : Nat.Prime 345767385170491 :=
   prime_of_lucas 345767385170491 7 [2, 3, 5, 23, 211, 3853, 616387] (by norm_num) (by norm_num)
@@ -1327,6 +1390,24 @@ theorem prime_8103467492759792327149800361564410265219 : Nat.Prime 8103467492759
     (by norm_num) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 100000 in
+theorem prime_19449300417334793 : Nat.Prime 19449300417334793 :=
+  prime_of_lucas 19449300417334793 3 [2, 2, 2, 109, 2083, 37273, 287279] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_5475405952088925594947 : Nat.Prime 5475405952088925594947 :=
+  prime_of_lucas 5475405952088925594947 2 [2, 140761, 19449300417334793] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> first | exact prime_19449300417334793 | norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_778429365397887608540618330873281 : Nat.Prime 778429365397887608540618330873281 :=
+  prime_of_lucas 778429365397887608540618330873281 57 [2, 2, 2, 2, 2, 2, 3, 5, 37, 199, 20113, 5475405952088925594947] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> first | exact prime_5475405952088925594947 | norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
 theorem prime_2941122807484708981283 : Nat.Prime 2941122807484708981283 :=
   prime_of_lucas 2941122807484708981283 2 [2, 372653, 10427513, 378440669] (by norm_num) (by norm_num)
     (by intro x hx; fin_cases hx <;> norm_num)
@@ -1350,6 +1431,48 @@ theorem prime_2191165825376888084750157716424579062015865776131 : Nat.Prime 2191
     (by intro x hx; fin_cases hx <;> first | exact prime_138456026701851871409652234299 | norm_num)
     (by norm_num) (by decide +kernel) (by decide +kernel)
 
+set_option maxRecDepth 100000 in
+theorem prime_320552943358651 : Nat.Prime 320552943358651 :=
+  prime_of_lucas 320552943358651 2 [2, 3, 5, 5, 71, 277, 401, 270973] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_8732134251795343577 : Nat.Prime 8732134251795343577 :=
+  prime_of_lucas 8732134251795343577 3 [2, 2, 2, 11, 19, 167, 5417, 5773096597] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_2125820563389437533390243893834597846757304863651 : Nat.Prime 2125820563389437533390243893834597846757304863651 :=
+  prime_of_lucas 2125820563389437533390243893834597846757304863651 7 [2, 3, 5, 5, 17, 29, 31, 41, 131, 61681, 320552943358651, 8732134251795343577] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> first | exact prime_320552943358651 | exact prime_8732134251795343577 | norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_103219834515055549 : Nat.Prime 103219834515055549 :=
+  prime_of_lucas 103219834515055549 10 [2, 2, 3, 137, 269, 51517, 4530629] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_1361173159043 : Nat.Prime 1361173159043 :=
+  prime_of_lucas 1361173159043 2 [2, 31, 26357, 832963] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_57456864706946307876211 : Nat.Prime 57456864706946307876211 :=
+  prime_of_lucas 57456864706946307876211 2 [2, 3, 5, 7, 201006107, 1361173159043] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> first | exact prime_1361173159043 | norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem prime_10038903777149910946126741017108754570611942191560591325431728188591011 : Nat.Prime 10038903777149910946126741017108754570611942191560591325431728188591011 :=
+  prime_of_lucas 10038903777149910946126741017108754570611942191560591325431728188591011 10 [2, 3, 5, 59, 167, 233, 881, 1103, 2089, 3033169, 3991619, 103219834515055549, 57456864706946307876211] (by norm_num) (by norm_num)
+    (by intro x hx; fin_cases hx <;> first | exact prime_103219834515055549 | exact prime_57456864706946307876211 | norm_num)
+    (by norm_num) (by decide +kernel) (by decide +kernel)
+
 abbrev factors115 : List Nat := [3, 11, 691, 2796203, 1884103651, 345767385170491]
 
 set_option maxRecDepth 1000000 in
@@ -1361,12 +1484,12 @@ theorem no_fixed_count115 {n : Nat} (hs : Squarefree n)
     intro q hq
     fin_cases hq <;> first | exact prime_345767385170491 | norm_num
   have hfactor : factors115.prod = 2 ^ 115 + 1 := by
-    norm_num [factors115]
+    decide +kernel
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors115 hprime hfactor (0 : Fin 6)
   have hlarge (q : Nat) (hq : q ≤ 23) (i : Fin 115) : q < p i :=
-    lt_of_le_of_lt hq (lt_trans (by norm_num : (23 : Nat) < 2 ^ (115 - 1)) (hp i).2)
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (23 : Nat) < 2 ^ (115 - 1)) (hp i).2)
   have hspec : tokenSpec factors115 pos = [(3, 0), (11, (pos 1).val), (691, (pos 2).val), (2796203, (pos 3).val), (1884103651, (pos 4).val), (345767385170491, (pos 5).val)] := by
     have hunfold : tokenSpec factors115 pos = [(3, (pos 0).val), (11, (pos 1).val), (691, (pos 2).val), (2796203, (pos 3).val), (1884103651, (pos 4).val), (345767385170491, (pos 5).val)] := rfl
     rw [hunfold, hzero]
@@ -1387,7 +1510,7 @@ theorem no_fixed_count115 {n : Nat} (hs : Squarefree n)
     have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
     have hbig := (hp i).2
     rw [← h3] at hbig
-    norm_num at hbig
+    exact absurd hbig (by decide +kernel)
   have h0 : tokenMultiplier factors115 pos ⟨0, by norm_num⟩ % 3 = 0 := by
     rw [← hcoef ⟨0, by norm_num⟩]
     simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
@@ -1447,12 +1570,12 @@ theorem no_fixed_count133 {n : Nat} (hs : Squarefree n)
     intro q hq
     fin_cases hq <;> first | exact prime_106788290443848295284382097033 | norm_num
   have hfactor : factors133.prod = 2 ^ 133 + 1 := by
-    norm_num [factors133]
+    decide +kernel
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors133 hprime hfactor (0 : Fin 5)
   have hlarge (q : Nat) (hq : q ≤ 7) (i : Fin 133) : q < p i :=
-    lt_of_le_of_lt hq (lt_trans (by norm_num : (7 : Nat) < 2 ^ (133 - 1)) (hp i).2)
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (7 : Nat) < 2 ^ (133 - 1)) (hp i).2)
   have hspec : tokenSpec factors133 pos = [(3, 0), (43, (pos 1).val), (4523, (pos 2).val), (174763, (pos 3).val), (106788290443848295284382097033, (pos 4).val)] := by
     have hunfold : tokenSpec factors133 pos = [(3, (pos 0).val), (43, (pos 1).val), (4523, (pos 2).val), (174763, (pos 3).val), (106788290443848295284382097033, (pos 4).val)] := rfl
     rw [hunfold, hzero]
@@ -1473,7 +1596,7 @@ theorem no_fixed_count133 {n : Nat} (hs : Squarefree n)
     have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
     have hbig := (hp i).2
     rw [← h3] at hbig
-    norm_num at hbig
+    exact absurd hbig (by decide +kernel)
   have h0 : tokenMultiplier factors133 pos ⟨0, by norm_num⟩ % 3 = 0 := by
     rw [← hcoef ⟨0, by norm_num⟩]
     simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
@@ -1888,12 +2011,12 @@ theorem no_fixed_count161 {n : Nat} (hs : Squarefree n)
     intro q hq
     fin_cases hq <;> first | exact prime_8103467492759792327149800361564410265219 | norm_num
   have hfactor : factors161.prod = 2 ^ 161 + 1 := by
-    norm_num [factors161]
+    decide +kernel
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors161 hprime hfactor (0 : Fin 4)
   have hlarge (q : Nat) (hq : q ≤ 89) (i : Fin 161) : q < p i :=
-    lt_of_le_of_lt hq (lt_trans (by norm_num : (89 : Nat) < 2 ^ (161 - 1)) (hp i).2)
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (89 : Nat) < 2 ^ (161 - 1)) (hp i).2)
   have hspec : tokenSpec factors161 pos = [(3, 0), (43, (pos 1).val), (2796203, (pos 2).val), (8103467492759792327149800361564410265219, (pos 3).val)] := by
     have hunfold : tokenSpec factors161 pos = [(3, (pos 0).val), (43, (pos 1).val), (2796203, (pos 2).val), (8103467492759792327149800361564410265219, (pos 3).val)] := rfl
     rw [hunfold, hzero]
@@ -1914,7 +2037,7 @@ theorem no_fixed_count161 {n : Nat} (hs : Squarefree n)
     have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
     have hbig := (hp i).2
     rw [← h3] at hbig
-    norm_num at hbig
+    exact absurd hbig (by decide +kernel)
   have h0 : tokenMultiplier factors161 pos ⟨0, by norm_num⟩ % 3 = 0 := by
     rw [← hcoef ⟨0, by norm_num⟩]
     simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
@@ -1960,6 +2083,106 @@ theorem no_fixed_count161 {n : Nat} (hs : Squarefree n)
   rw [hpat] at t2 t3
   exact count161_rejected (pos 1) t0 t1 (pos 3) t2 t3
 
+abbrev factors185 : List Nat := [3, 11, 1481, 1777, 25781083, 28136651, 778429365397887608540618330873281]
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem c185_pat0 :
+    ∀ j : Fin 185, positionTest 185 37 [(3, 0), (11, 1)] = true → False := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem c185_pat1 :
+    ∀ j : Fin 185, positionTest 185 37 [(3, 0), (11, j.val)] = true → False := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem c185_pat2 :
+    ∀ j : Fin 185, positionTest 185 37 [(3, 0), (11, j.val)] = true → False := by
+  decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem no_fixed_count185 {n : Nat} (hs : Squarefree n)
+    (hr : n.primeFactors.card = 185) : OeisA245211.a n ≠ n := by
+  intro ha
+  have hprime : ∀ q ∈ factors185, Nat.Prime q := by
+    intro q hq
+    fin_cases hq <;> first | exact prime_778429365397887608540618330873281 | norm_num
+  have hfactor : factors185.prod = 2 ^ 185 + 1 := by
+    decide +kernel
+  obtain ⟨pos, p, hzero, hp, hrec⟩ :=
+    squarefree_token_cycle hs ha hr (by decide)
+      factors185 hprime hfactor (0 : Fin 7)
+  have hlarge (q : Nat) (hq : q ≤ 37) (i : Fin 185) : q < p i :=
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (37 : Nat) < 2 ^ (185 - 1)) (hp i).2)
+  have hspec : tokenSpec factors185 pos = [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (1777, (pos 3).val), (25781083, (pos 4).val), (28136651, (pos 5).val), (778429365397887608540618330873281, (pos 6).val)] := by
+    have hunfold : tokenSpec factors185 pos = [(3, (pos 0).val), (11, (pos 1).val), (1481, (pos 2).val), (1777, (pos 3).val), (25781083, (pos 4).val), (28136651, (pos 5).val), (778429365397887608540618330873281, (pos 6).val)] := rfl
+    rw [hunfold, hzero]
+    rfl
+  have h3spec : projectedTokenSpec 3 factors185 pos = [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (28136651, (pos 5).val)] := by
+    change (tokenSpec factors185 pos).filter
+      (fun tp => decide (tp.1 % 3 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  have hcoef : ∀ i : Fin 185, coefficient 3 [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (28136651, (pos 5).val)] i.val =
+      tokenMultiplier factors185 pos i % 3 := by
+    intro i
+    rw [← h3spec]
+    exact coefficient_projectedTokenSpec 3 (by norm_num) factors185 pos i
+  have hp3 : ∀ i, p i % 3 ≠ 0 := by
+    intro i h
+    have hd : 3 ∣ p i := Nat.dvd_of_mod_eq_zero h
+    have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
+    have hbig := (hp i).2
+    rw [← h3] at hbig
+    exact absurd hbig (by decide +kernel)
+  have h0 : tokenMultiplier factors185 pos ⟨0, by norm_num⟩ % 3 = 0 := by
+    rw [← hcoef ⟨0, by norm_num⟩]
+    simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
+    norm_num
+  have hne : ∀ i : Fin 185, i.val ≠ 0 → tokenMultiplier factors185 pos i % 3 ≠ 0 := by
+    intro i hi
+    rw [← hcoef i]
+    have hi' : ¬ (0 = i.val) := fun h => hi h.symm
+    simp only [coefficient_cons, coefficient_nil, hi', if_false]
+    split_ifs <;> norm_num
+  obtain ⟨hm1, hmi⟩ := mod3_cycle (by norm_num) p (tokenMultiplier factors185 pos) hp3 hrec h0 hne
+  have H1 : coefficient 3 [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (28136651, (pos 5).val)] 1 = 2 := by
+    have := hcoef ⟨1, by norm_num⟩
+    rw [hm1] at this
+    exact this
+  have Hx1 : 2 ≤ (pos 1).val → coefficient 3 [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (28136651, (pos 5).val)] (pos 1).val = 1 := by
+    intro h
+    rw [hcoef (pos 1)]
+    exact hmi _ h
+  have Hx2 : 2 ≤ (pos 2).val → coefficient 3 [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (28136651, (pos 5).val)] (pos 2).val = 1 := by
+    intro h
+    rw [hcoef (pos 2)]
+    exact hmi _ h
+  have Hx5 : 2 ≤ (pos 5).val → coefficient 3 [(3, 0), (11, (pos 1).val), (1481, (pos 2).val), (28136651, (pos 5).val)] (pos 5).val = 1 := by
+    intro h
+    rw [hcoef (pos 5)]
+    exact hmi _ h
+  have hpat := pattern3 11 1481 28136651 _ _ _ (by norm_num) (by norm_num) (by norm_num) H1 Hx1 Hx2 Hx5
+  have t0 := positionTest_of_projected_token_cycle (by decide)
+    37 (by decide) (by decide) factors185 pos p hfactor hrec
+      (fun i => (hp i).1) (hlarge 37 (by norm_num))
+  have ht0 : projectedTokenSpec 37 factors185 pos = [(3, 0), (11, (pos 1).val)] := by
+    change (tokenSpec factors185 pos).filter
+      (fun tp => decide (tp.1 % 37 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  rw [ht0] at t0
+  rcases hpat with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · rw [h1] at t0
+    exact c185_pat0 (pos 2) t0
+  · exact c185_pat1 (pos 1) t0
+  · rw [h2] at t0
+    exact c185_pat2 (pos 2) t0
+
 abbrev factors187 : List Nat := [3, 683, 43691, 2191165825376888084750157716424579062015865776131]
 
 set_option maxRecDepth 1000000 in
@@ -1971,12 +2194,12 @@ theorem no_fixed_count187 {n : Nat} (hs : Squarefree n)
     intro q hq
     fin_cases hq <;> first | exact prime_2191165825376888084750157716424579062015865776131 | norm_num
   have hfactor : factors187.prod = 2 ^ 187 + 1 := by
-    norm_num [factors187]
+    decide +kernel
   obtain ⟨pos, p, hzero, hp, hrec⟩ :=
     squarefree_token_cycle hs ha hr (by decide)
       factors187 hprime hfactor (0 : Fin 4)
   have hlarge (q : Nat) (hq : q ≤ 11) (i : Fin 187) : q < p i :=
-    lt_of_le_of_lt hq (lt_trans (by norm_num : (11 : Nat) < 2 ^ (187 - 1)) (hp i).2)
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (11 : Nat) < 2 ^ (187 - 1)) (hp i).2)
   have hspec : tokenSpec factors187 pos = [(3, 0), (683, (pos 1).val), (43691, (pos 2).val), (2191165825376888084750157716424579062015865776131, (pos 3).val)] := by
     have hunfold : tokenSpec factors187 pos = [(3, (pos 0).val), (683, (pos 1).val), (43691, (pos 2).val), (2191165825376888084750157716424579062015865776131, (pos 3).val)] := rfl
     rw [hunfold, hzero]
@@ -1997,7 +2220,7 @@ theorem no_fixed_count187 {n : Nat} (hs : Squarefree n)
     have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
     have hbig := (hp i).2
     rw [← h3] at hbig
-    norm_num at hbig
+    exact absurd hbig (by decide +kernel)
   have h0 : tokenMultiplier factors187 pos ⟨0, by norm_num⟩ % 3 = 0 := by
     rw [← hcoef ⟨0, by norm_num⟩]
     simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
@@ -2046,17 +2269,194 @@ theorem no_fixed_count187 {n : Nat} (hs : Squarefree n)
   · rw [h1] at t1
     exact absurd t1 (by decide +kernel)
 
+abbrev factors205 : List Nat := [3, 11, 83, 8831418697, 2125820563389437533390243893834597846757304863651]
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem no_fixed_count205 {n : Nat} (hs : Squarefree n)
+    (hr : n.primeFactors.card = 205) : OeisA245211.a n ≠ n := by
+  intro ha
+  have hprime : ∀ q ∈ factors205, Nat.Prime q := by
+    intro q hq
+    fin_cases hq <;> first | exact prime_2125820563389437533390243893834597846757304863651 | norm_num
+  have hfactor : factors205.prod = 2 ^ 205 + 1 := by
+    decide +kernel
+  obtain ⟨pos, p, hzero, hp, hrec⟩ :=
+    squarefree_token_cycle hs ha hr (by decide)
+      factors205 hprime hfactor (0 : Fin 5)
+  have hlarge (q : Nat) (hq : q ≤ 41) (i : Fin 205) : q < p i :=
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (41 : Nat) < 2 ^ (205 - 1)) (hp i).2)
+  have hspec : tokenSpec factors205 pos = [(3, 0), (11, (pos 1).val), (83, (pos 2).val), (8831418697, (pos 3).val), (2125820563389437533390243893834597846757304863651, (pos 4).val)] := by
+    have hunfold : tokenSpec factors205 pos = [(3, (pos 0).val), (11, (pos 1).val), (83, (pos 2).val), (8831418697, (pos 3).val), (2125820563389437533390243893834597846757304863651, (pos 4).val)] := rfl
+    rw [hunfold, hzero]
+    rfl
+  have h3spec : projectedTokenSpec 3 factors205 pos = [(3, 0), (11, (pos 1).val), (83, (pos 2).val)] := by
+    change (tokenSpec factors205 pos).filter
+      (fun tp => decide (tp.1 % 3 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  have hcoef : ∀ i : Fin 205, coefficient 3 [(3, 0), (11, (pos 1).val), (83, (pos 2).val)] i.val =
+      tokenMultiplier factors205 pos i % 3 := by
+    intro i
+    rw [← h3spec]
+    exact coefficient_projectedTokenSpec 3 (by norm_num) factors205 pos i
+  have hp3 : ∀ i, p i % 3 ≠ 0 := by
+    intro i h
+    have hd : 3 ∣ p i := Nat.dvd_of_mod_eq_zero h
+    have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
+    have hbig := (hp i).2
+    rw [← h3] at hbig
+    exact absurd hbig (by decide +kernel)
+  have h0 : tokenMultiplier factors205 pos ⟨0, by norm_num⟩ % 3 = 0 := by
+    rw [← hcoef ⟨0, by norm_num⟩]
+    simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
+    norm_num
+  have hne : ∀ i : Fin 205, i.val ≠ 0 → tokenMultiplier factors205 pos i % 3 ≠ 0 := by
+    intro i hi
+    rw [← hcoef i]
+    have hi' : ¬ (0 = i.val) := fun h => hi h.symm
+    simp only [coefficient_cons, coefficient_nil, hi', if_false]
+    split_ifs <;> norm_num
+  obtain ⟨hm1, hmi⟩ := mod3_cycle (by norm_num) p (tokenMultiplier factors205 pos) hp3 hrec h0 hne
+  have H1 : coefficient 3 [(3, 0), (11, (pos 1).val), (83, (pos 2).val)] 1 = 2 := by
+    have := hcoef ⟨1, by norm_num⟩
+    rw [hm1] at this
+    exact this
+  have Ha : 2 ≤ (pos 1).val → coefficient 3 [(3, 0), (11, (pos 1).val), (83, (pos 2).val)] (pos 1).val = 1 := by
+    intro h
+    rw [hcoef (pos 1)]
+    exact hmi _ h
+  have Hb : 2 ≤ (pos 2).val → coefficient 3 [(3, 0), (11, (pos 1).val), (83, (pos 2).val)] (pos 2).val = 1 := by
+    intro h
+    rw [hcoef (pos 2)]
+    exact hmi _ h
+  have hpat := pattern2 11 83 _ _ (by norm_num) (by norm_num) H1 Ha Hb
+  have t0 := positionTest_of_projected_token_cycle (by decide)
+    41 (by decide) (by decide) factors205 pos p hfactor hrec
+      (fun i => (hp i).1) (hlarge 41 (by norm_num))
+  have ht0 : projectedTokenSpec 41 factors205 pos = [(3, 0), (11, (pos 1).val)] := by
+    change (tokenSpec factors205 pos).filter
+      (fun tp => decide (tp.1 % 41 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  rw [ht0] at t0
+  have t1 := positionTest_of_projected_token_cycle (by decide)
+    41 (by decide) (by decide) factors205 pos p hfactor hrec
+      (fun i => (hp i).1) (hlarge 41 (by norm_num))
+  have ht1 : projectedTokenSpec 41 factors205 pos = [(3, 0), (11, (pos 1).val)] := by
+    change (tokenSpec factors205 pos).filter
+      (fun tp => decide (tp.1 % 41 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  rw [ht1] at t1
+  rcases hpat with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · rw [h1] at t0
+    exact absurd t0 (by decide +kernel)
+  · rw [h1] at t1
+    exact absurd t1 (by decide +kernel)
+
+abbrev factors295 : List Nat := [3, 11, 2833, 37171, 1824726041, 10038903777149910946126741017108754570611942191560591325431728188591011]
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+theorem no_fixed_count295 {n : Nat} (hs : Squarefree n)
+    (hr : n.primeFactors.card = 295) : OeisA245211.a n ≠ n := by
+  intro ha
+  have hprime : ∀ q ∈ factors295, Nat.Prime q := by
+    intro q hq
+    fin_cases hq <;> first | exact prime_10038903777149910946126741017108754570611942191560591325431728188591011 | norm_num
+  have hfactor : factors295.prod = 2 ^ 295 + 1 := by
+    decide +kernel
+  obtain ⟨pos, p, hzero, hp, hrec⟩ :=
+    squarefree_token_cycle hs ha hr (by decide)
+      factors295 hprime hfactor (0 : Fin 6)
+  have hlarge (q : Nat) (hq : q ≤ 59) (i : Fin 295) : q < p i :=
+    lt_of_le_of_lt hq (lt_trans (by decide +kernel : (59 : Nat) < 2 ^ (295 - 1)) (hp i).2)
+  have hspec : tokenSpec factors295 pos = [(3, 0), (11, (pos 1).val), (2833, (pos 2).val), (37171, (pos 3).val), (1824726041, (pos 4).val), (10038903777149910946126741017108754570611942191560591325431728188591011, (pos 5).val)] := by
+    have hunfold : tokenSpec factors295 pos = [(3, (pos 0).val), (11, (pos 1).val), (2833, (pos 2).val), (37171, (pos 3).val), (1824726041, (pos 4).val), (10038903777149910946126741017108754570611942191560591325431728188591011, (pos 5).val)] := rfl
+    rw [hunfold, hzero]
+    rfl
+  have h3spec : projectedTokenSpec 3 factors295 pos = [(3, 0), (11, (pos 1).val), (1824726041, (pos 4).val)] := by
+    change (tokenSpec factors295 pos).filter
+      (fun tp => decide (tp.1 % 3 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  have hcoef : ∀ i : Fin 295, coefficient 3 [(3, 0), (11, (pos 1).val), (1824726041, (pos 4).val)] i.val =
+      tokenMultiplier factors295 pos i % 3 := by
+    intro i
+    rw [← h3spec]
+    exact coefficient_projectedTokenSpec 3 (by norm_num) factors295 pos i
+  have hp3 : ∀ i, p i % 3 ≠ 0 := by
+    intro i h
+    have hd : 3 ∣ p i := Nat.dvd_of_mod_eq_zero h
+    have h3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hp i).1).1 hd
+    have hbig := (hp i).2
+    rw [← h3] at hbig
+    exact absurd hbig (by decide +kernel)
+  have h0 : tokenMultiplier factors295 pos ⟨0, by norm_num⟩ % 3 = 0 := by
+    rw [← hcoef ⟨0, by norm_num⟩]
+    simp only [coefficient_cons, coefficient_nil, Fin.val_mk, if_true]
+    norm_num
+  have hne : ∀ i : Fin 295, i.val ≠ 0 → tokenMultiplier factors295 pos i % 3 ≠ 0 := by
+    intro i hi
+    rw [← hcoef i]
+    have hi' : ¬ (0 = i.val) := fun h => hi h.symm
+    simp only [coefficient_cons, coefficient_nil, hi', if_false]
+    split_ifs <;> norm_num
+  obtain ⟨hm1, hmi⟩ := mod3_cycle (by norm_num) p (tokenMultiplier factors295 pos) hp3 hrec h0 hne
+  have H1 : coefficient 3 [(3, 0), (11, (pos 1).val), (1824726041, (pos 4).val)] 1 = 2 := by
+    have := hcoef ⟨1, by norm_num⟩
+    rw [hm1] at this
+    exact this
+  have Ha : 2 ≤ (pos 1).val → coefficient 3 [(3, 0), (11, (pos 1).val), (1824726041, (pos 4).val)] (pos 1).val = 1 := by
+    intro h
+    rw [hcoef (pos 1)]
+    exact hmi _ h
+  have Hb : 2 ≤ (pos 4).val → coefficient 3 [(3, 0), (11, (pos 1).val), (1824726041, (pos 4).val)] (pos 4).val = 1 := by
+    intro h
+    rw [hcoef (pos 4)]
+    exact hmi _ h
+  have hpat := pattern2 11 1824726041 _ _ (by norm_num) (by norm_num) H1 Ha Hb
+  have t0 := positionTest_of_projected_token_cycle (by decide)
+    59 (by decide) (by decide) factors295 pos p hfactor hrec
+      (fun i => (hp i).1) (hlarge 59 (by norm_num))
+  have ht0 : projectedTokenSpec 59 factors295 pos = [(3, 0), (11, (pos 1).val)] := by
+    change (tokenSpec factors295 pos).filter
+      (fun tp => decide (tp.1 % 59 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  rw [ht0] at t0
+  have t1 := positionTest_of_projected_token_cycle (by decide)
+    59 (by decide) (by decide) factors295 pos p hfactor hrec
+      (fun i => (hp i).1) (hlarge 59 (by norm_num))
+  have ht1 : projectedTokenSpec 59 factors295 pos = [(3, 0), (11, (pos 1).val)] := by
+    change (tokenSpec factors295 pos).filter
+      (fun tp => decide (tp.1 % 59 ≠ 1)) = _
+    rw [hspec]
+    norm_num [List.filter_cons, List.filter_nil]
+  rw [ht1] at t1
+  rcases hpat with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · rw [h1] at t0
+    exact absurd t0 (by decide +kernel)
+  · rw [h1] at t1
+    exact absurd t1 (by decide +kernel)
+
 theorem squarefree_no_fixed_batch :
     ∀ n : ℕ, Squarefree n →
       (n.primeFactors.card = 115 ∨ n.primeFactors.card = 133 ∨
-        n.primeFactors.card = 161 ∨ n.primeFactors.card = 187) →
+        n.primeFactors.card = 161 ∨ n.primeFactors.card = 185 ∨
+        n.primeFactors.card = 187 ∨ n.primeFactors.card = 205 ∨
+        n.primeFactors.card = 295) →
       OeisA245211.a n ≠ n := by
   intro n hs h
-  rcases h with h | h | h | h
+  rcases h with h | h | h | h | h | h | h
   · exact no_fixed_count115 hs h
   · exact no_fixed_count133 hs h
   · exact no_fixed_count161 hs h
+  · exact no_fixed_count185 hs h
   · exact no_fixed_count187 hs h
+  · exact no_fixed_count205 hs h
+  · exact no_fixed_count295 hs h
 
 end A245211New
 
