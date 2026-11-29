@@ -3,9 +3,9 @@ import Mathlib
 
 /-!
 All 53 residual exponent bases force two distinct simple primes in the
-squarefree cofactor (5^p+1)/6. The cofactor tests use Fermat witnesses and
-small residues checked by the kernel. The first 16 bases retain the previous
-stronger successor constraints.
+squarefree cofactor (5^p+1)/6 and two distinct new successor primes.
+The kernel checks Fermat witnesses, orders of 2 and the exclusion of
+Mersenne primes from the core.
 -/
 
 -- Credit: @kumagi
@@ -14,9 +14,9 @@ namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R
 
 open scoped BigOperators Classical
 open OMA.R_Erdos1052_erdos_1052_R1 (prod_eq_two_mul)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts one_add_pow_dvd_of_odd_mul)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts one_add_pow_dvd_of_odd_mul two_pow_mul_pow_of_odd_primes_eq two_dvd_of_isUnitaryPerfect)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (hK5 mod_of_dvd_odd setup)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1 (core_order_divides)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1 (core_order_divides no_smooth_of_checks)
 
 private def remainingExponents : List ℕ := [
   907, 937, 991, 1009, 1021, 1039, 1051, 1171, 1213, 1231,
@@ -162,6 +162,133 @@ private def rootSupport (p n : ℕ) : Prop :=
   let c := (5^p+1)/6
   c ∣ n ∧ Squarefree c ∧ ∃ q r : ℕ, q ≠ r ∧ q.Prime ∧ r.Prime ∧
     q ∣ c ∧ r ∣ c ∧ q % (6*p) = 1 ∧ r % (6*p) = 1 ∧ q % (p^2) ≠ 1
+
+private theorem order_two_of_list {p u : ℕ} (hu : 0<u)
+    (L : List ℕ) (factorization : u=L.prod) (primes : ∀ q∈L, q.Prime)
+    (hu1 : (2:ZMod p)^u=1) (proper : ∀ q∈L, (2:ZMod p)^(u/q)≠1) :
+    orderOf (2:ZMod p)=u := by
+  refine orderOf_eq_of_pow_and_pow_div_prime hu hu1 ?_
+  intro q hq hd
+  rw [factorization] at hd
+  obtain ⟨t,ht,hit⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
+  exact proper q (((Nat.prime_dvd_prime_iff_eq hq (primes t ht)).mp hit).symm ▸ ht)
+
+private def mersenneChecks (p u : ℕ) : Bool :=
+  (List.range (3*p/u)).all (fun j =>
+    decide (((5^p+1)/6 : ℕ) % mersenne (u*(j+1)+1) ≠ 0))
+
+private theorem no_mersenne_of_checks {p u : ℕ} (hu : 0<u)
+    (checks : mersenneChecks p u = true) :
+    ∀ a≤3*p, a.Prime → u∣a-1 → ¬ mersenne a∣((5^p+1)/6 : ℕ) := by
+  intro a ha pa ⟨t,ht⟩
+  have a2 := pa.two_le
+  have e : u*t+1=a := by omega
+  have tpos : 0<t := by
+    by_contra! h
+    have z : t=0 := by omega
+    simp [z] at e
+    omega
+  have tBound : t ≤ 3*p/u :=
+    (Nat.le_div_iff_mul_le hu).mpr (by rw [Nat.mul_comm t u]; omega)
+  have hit := List.all_eq_true.mp checks (t-1) (List.mem_range.mpr (show t-1 < 3*p/u by omega))
+  have nonzero := of_decide_eq_true hit
+  rw [Nat.sub_add_cancel tpos,e] at nonzero
+  exact fun h => nonzero (Nat.mod_eq_zero_of_dvd h)
+
+/-- A prime from the first cofactor has a successor factor outside 2 and 5. -/
+private def AvoidSmooth (p : ℕ) : Prop :=
+  ∀ r, r.Prime → r∣(5^p+1)/6 → ∀ a b, r+1≠2^a*5^b
+
+private theorem has_other_prime {p q : ℕ} (checks : AvoidSmooth p) (hp : q.Prime)
+    (hq : q ∣ (5^p+1)/6) :
+    ∃ s : ℕ, s.Prime ∧ s ≠ 2 ∧ s ≠ 5 ∧ s ∣ q+1 := by
+  by_contra! ht
+  obtain ⟨a, b, eq⟩ := two_pow_mul_pow_of_odd_primes_eq (Nat.succ_ne_zero q) (z := 5)
+    (fun u hu h2 hd => by_contra fun h5 => ht u hu h2 h5 hd)
+  exact checks q hp hq a b eq
+
+/-- The two cofactor primes have different odd successor factors outside 3 and 5.
+All four are simple in n. In particular n has at least seven distinct prime divisors. -/
+private theorem four_simple {p n : ℕ} (hp : p.Prime) (hp7 : 6<p)
+    (roots : rootSupport p n) (avoid : AvoidSmooth p)
+    (hn : Erdos1052.IsUnitaryPerfect n)
+    (hs : ∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 5)
+    (ho : Odd (n.factorization 5)) (hd : p ∣ n.factorization 5) : coreSupport p n := by
+  obtain ⟨_, _, q, r, qr, qp, rp, qc, rc, qm, rm, special⟩ := roots
+  obtain ⟨s, sp, s2, s5, sq⟩ := has_other_prime avoid qp qc
+  obtain ⟨t, tp, t2, t5, tr⟩ := has_other_prime avoid rp rc
+  let S := (n.primeFactors.erase 2).filter (fun z => ¬ z ∈ ({5} : Finset ℕ))
+  obtain ⟨hS, _, balance⟩ := setup hn hs
+  obtain ⟨child, _, exclusive, _, _, _, feed, separate⟩ := facts hS (hK5 _) balance
+  have lift : 1 + (5:ℕ)^p ∣ 1 + 5^(n.factorization 5) :=
+    one_add_pow_dvd_of_odd_mul (mod_of_dvd_odd hd (Nat.odd_iff.mp ho))
+  have six : 6∣1+(5:ℕ)^p := by
+    simpa only [one_pow] using (hp.odd_of_ne_two (by omega)).nat_add_dvd_pow_add_pow 1 5
+  have fixed : (5^p+1)/6 ∣ 1+(5:ℕ)^p := by
+    rw [Nat.add_comm (5^p) 1]
+    exact Nat.div_dvd_of_dvd six
+  have seed := fixed.trans lift
+  have above {u : ℕ} (up : u.Prime) (mod : u%(6*p)=1) : 5<u := by
+    by_contra! small
+    have e := Nat.mod_eq_of_lt (show u<6*p by omega)
+    have u2 := up.two_le
+    omega
+  have qbig := above qp qm
+  have rbig := above rp rm
+  have q2 : q ≠ 2 := by omega
+  have r2 : r ≠ 2 := by omega
+  have q5 : q ≠ 5 := by omega
+  have r5 : r ≠ 5 := by omega
+  have q3 : q ≠ 3 := by omega
+  have r3 : r ≠ 3 := by omega
+  have qS : q ∈ S := feed q qp q2 (by simpa using q5) (qc.trans seed)
+  have rS : r ∈ S := feed r rp r2 (by simpa using r5) (rc.trans seed)
+  have sS : s ∈ S := child s sp s2 (by simpa using s5) q qS sq
+  have tS : t ∈ S := child t tp t2 (by simpa using t5) r rS tr
+  have threes : 3 ∣ 1 + 5 ^ (n.factorization 5) := (by decide : (3 : ℕ) ∣ 1 + 5).trans
+    (by simpa only [one_pow] using ho.nat_add_dvd_pow_add_pow (1 : ℕ) 5)
+  have threeS : 3 ∈ S := feed 3 Nat.prime_three (by decide) (by decide) threes
+  have s3 : s ≠ 3 := fun h => separate 3 Nat.prime_three (by decide) (by decide) threes q qS (h ▸ sq)
+  have t3 : t ≠ 3 := fun h => separate 3 Nat.prime_three (by decide) (by decide) threes r rS (h ▸ tr)
+  have st : s ≠ t := fun h => qr (exclusive s sp s2 (by simpa using s5) q qS r rS sq (h ▸ tr))
+  have qs : q ≠ s := fun h => separate q qp q2 (by simpa using q5) (qc.trans seed) q qS (h ▸ sq)
+  have qt : q ≠ t := fun h => separate q qp q2 (by simpa using q5) (qc.trans seed) r rS (h ▸ tr)
+  have rs : r ≠ s := fun h => separate r rp r2 (by simpa using r5) (rc.trans seed) q qS (h ▸ sq)
+  have rt : r ≠ t := fun h => separate r rp r2 (by simpa using r5) (rc.trans seed) r rS (h ▸ tr)
+  have member {u : ℕ} (uS : u ∈ S) : u ∈ n.primeFactors := (Finset.mem_erase.mp (Finset.mem_filter.mp uS).1).2
+  have four : ({q,r,s,t} : Finset ℕ).card = 4 := by
+    simp [Finset.card_insert_of_notMem, qr, qs, qt, rs, rt, st]
+  have simple {u : ℕ} (uS : u ∈ S) (u3 : u ≠ 3) :
+      u.Prime ∧ u ∣ n ∧ ¬ u^2 ∣ n ∧ u ≠ 2 ∧ u ≠ 3 ∧ u ≠ 5 := by
+    obtain ⟨prime, divisor, _⟩ := Nat.mem_primeFactors.mp (member uS)
+    have u2 := (hS u uS).2
+    have u5 : u ≠ 5 := by simpa using (Finset.mem_filter.mp uS).2
+    exact ⟨prime, divisor, fun h => u5 ((hs u).mp ⟨prime,u2,h⟩), u2, u3, u5⟩
+  have all : ∀ u ∈ ({q,r,s,t} : Finset ℕ), u.Prime ∧ u ∣ n ∧ ¬ u^2 ∣ n ∧ u ≠ 2 ∧ u ≠ 3 ∧ u ≠ 5 := by
+    intro u mem
+    simp only [Finset.mem_insert, Finset.mem_singleton] at mem
+    rcases mem with h | h | h | h
+    · exact h ▸ simple qS q3
+    · exact h ▸ simple rS r3
+    · exact h ▸ simple sS s3
+    · exact h ▸ simple tS t3
+  have five_n : 5 ∣ n := (dvd_pow_self 5 (by decide : 2 ≠ 0)).trans ((hs 5).mpr rfl).2.2
+  have small : ({2,3,5} : Finset ℕ) ⊆ n.primeFactors := by
+    simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using
+      And.intro (Nat.mem_primeFactors.mpr ⟨Nat.prime_two, two_dvd_of_isUnitaryPerfect hn, hn.2.ne'⟩)
+        (And.intro (member threeS) (Nat.mem_primeFactors.mpr ⟨(by decide : Nat.Prime 5), five_n, hn.2.ne'⟩))
+  have subset : ({q,r,s,t} : Finset ℕ) ⊆ n.primeFactors := by
+    intro u mem
+    exact Nat.mem_primeFactors.mpr ⟨(all u mem).1, (all u mem).2.1, hn.2.ne'⟩
+  have dis : Disjoint ({q,r,s,t} : Finset ℕ) {2,3,5} := by
+    apply Finset.disjoint_left.mpr
+    intro u mem
+    obtain ⟨_, _, _, u2, u3, u5⟩ := all u mem
+    simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using And.intro u2 (And.intro u3 u5)
+  have lower := Finset.card_le_card (Finset.union_subset subset small)
+  rw [Finset.card_union_of_disjoint dis, four, show ({2,3,5} : Finset ℕ).card = 3 by decide] at lower
+  exact ⟨lower, q,r,s,t, qr,st,qc,rc,qm,rm,special,sq,tr,four,all⟩
+
 
 set_option maxRecDepth 25000 in
 set_option maxHeartbeats 4000000 in
@@ -947,10 +1074,7 @@ private theorem rootGroup6_checked {p : ℕ} (h : p∈rootGroup6) : RootChecks p
   · exact eq.symm ▸ root_2797_checks
   · exact eq.symm ▸ root_2857_checks
 
-/-- All surviving base cofactors pass the arithmetic checks. -/
-def H1 : Prop := ∀ p∈remainingExponents, RootChecks p
-
-theorem check_all : H1 := by
+private theorem roots_covered : ∀ p∈remainingExponents, RootChecks p := by
   intro p h
   have split : remainingExponents = rootGroup0 ++ rootGroup1 ++ rootGroup2 ++ rootGroup3 ++ rootGroup4 ++ rootGroup5 ++ rootGroup6 := by decide +kernel
   rw [split] at h
@@ -964,20 +1088,969 @@ theorem check_all : H1 := by
   · exact rootGroup5_checked h
   · exact rootGroup6_checked h
 
-/-- It remains to bound candidates with the two supported roots at every base. -/
-def H2 : Prop := bounded (fun n p => p∈remainingExponents ∧ rootSupport p n ∧
-  (p∈reinforcedExponents → coreSupport p n))
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_907_checks : AvoidSmooth 907 := by
+  have ord : orderOf (2:ZMod 907) = 906 := by
+    apply order_two_of_list (by decide) [2, 3, 151] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_937_checks : AvoidSmooth 937 := by
+  have ord : orderOf (2:ZMod 937) = 117 := by
+    apply order_two_of_list (by decide) [3, 3, 13] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_991_checks : AvoidSmooth 991 := by
+  have ord : orderOf (2:ZMod 991) = 495 := by
+    apply order_two_of_list (by decide) [3, 3, 5, 11] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1009_checks : AvoidSmooth 1009 := by
+  have ord : orderOf (2:ZMod 1009) = 504 := by
+    apply order_two_of_list (by decide) [2, 2, 2, 3, 3, 7] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1021_checks : AvoidSmooth 1021 := by
+  have ord : orderOf (2:ZMod 1021) = 340 := by
+    apply order_two_of_list (by decide) [2, 2, 5, 17] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1039_checks : AvoidSmooth 1039 := by
+  have ord : orderOf (2:ZMod 1039) = 519 := by
+    apply order_two_of_list (by decide) [3, 173] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1051_checks : AvoidSmooth 1051 := by
+  have ord : orderOf (2:ZMod 1051) = 350 := by
+    apply order_two_of_list (by decide) [2, 5, 5, 7] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1171_checks : AvoidSmooth 1171 := by
+  have ord : orderOf (2:ZMod 1171) = 1170 := by
+    apply order_two_of_list (by decide) [2, 3, 3, 5, 13] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1213_checks : AvoidSmooth 1213 := by
+  have ord : orderOf (2:ZMod 1213) = 1212 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 101] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1231_checks : AvoidSmooth 1231 := by
+  have ord : orderOf (2:ZMod 1231) = 615 := by
+    apply order_two_of_list (by decide) [3, 5, 41] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1279_checks : AvoidSmooth 1279 := by
+  have ord : orderOf (2:ZMod 1279) = 639 := by
+    apply order_two_of_list (by decide) [3, 3, 71] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1303_checks : AvoidSmooth 1303 := by
+  have ord : orderOf (2:ZMod 1303) = 651 := by
+    apply order_two_of_list (by decide) [3, 7, 31] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1459_checks : AvoidSmooth 1459 := by
+  have ord : orderOf (2:ZMod 1459) = 486 := by
+    apply order_two_of_list (by decide) [2, 3, 3, 3, 3, 3] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1489_checks : AvoidSmooth 1489 := by
+  have ord : orderOf (2:ZMod 1489) = 744 := by
+    apply order_two_of_list (by decide) [2, 2, 2, 3, 31] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1579_checks : AvoidSmooth 1579 := by
+  have ord : orderOf (2:ZMod 1579) = 526 := by
+    apply order_two_of_list (by decide) [2, 263] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1609_checks : AvoidSmooth 1609 := by
+  have ord : orderOf (2:ZMod 1609) = 201 := by
+    apply order_two_of_list (by decide) [3, 67] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1657_checks : AvoidSmooth 1657 := by
+  have ord : orderOf (2:ZMod 1657) = 92 := by
+    apply order_two_of_list (by decide) [2, 2, 23] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1741_checks : AvoidSmooth 1741 := by
+  have ord : orderOf (2:ZMod 1741) = 1740 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 5, 29] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1747_checks : AvoidSmooth 1747 := by
+  have ord : orderOf (2:ZMod 1747) = 1746 := by
+    apply order_two_of_list (by decide) [2, 3, 3, 97] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1759_checks : AvoidSmooth 1759 := by
+  have ord : orderOf (2:ZMod 1759) = 879 := by
+    apply order_two_of_list (by decide) [3, 293] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1831_checks : AvoidSmooth 1831 := by
+  have ord : orderOf (2:ZMod 1831) = 305 := by
+    apply order_two_of_list (by decide) [5, 61] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1861_checks : AvoidSmooth 1861 := by
+  have ord : orderOf (2:ZMod 1861) = 1860 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 5, 31] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1933_checks : AvoidSmooth 1933 := by
+  have ord : orderOf (2:ZMod 1933) = 644 := by
+    apply order_two_of_list (by decide) [2, 2, 7, 23] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1993_checks : AvoidSmooth 1993 := by
+  have ord : orderOf (2:ZMod 1993) = 996 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 83] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_1999_checks : AvoidSmooth 1999 := by
+  have ord : orderOf (2:ZMod 1999) = 333 := by
+    apply order_two_of_list (by decide) [3, 3, 37] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2011_checks : AvoidSmooth 2011 := by
+  have ord : orderOf (2:ZMod 2011) = 402 := by
+    apply order_two_of_list (by decide) [2, 3, 67] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2053_checks : AvoidSmooth 2053 := by
+  have ord : orderOf (2:ZMod 2053) = 2052 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 3, 3, 19] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2113_checks : AvoidSmooth 2113 := by
+  have ord : orderOf (2:ZMod 2113) = 44 := by
+    apply order_two_of_list (by decide) [2, 2, 11] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2131_checks : AvoidSmooth 2131 := by
+  have ord : orderOf (2:ZMod 2131) = 2130 := by
+    apply order_two_of_list (by decide) [2, 3, 5, 71] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2137_checks : AvoidSmooth 2137 := by
+  have ord : orderOf (2:ZMod 2137) = 1068 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 89] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2161_checks : AvoidSmooth 2161 := by
+  have ord : orderOf (2:ZMod 2161) = 1080 := by
+    apply order_two_of_list (by decide) [2, 2, 2, 3, 3, 3, 5] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2179_checks : AvoidSmooth 2179 := by
+  have ord : orderOf (2:ZMod 2179) = 726 := by
+    apply order_two_of_list (by decide) [2, 3, 11, 11] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2239_checks : AvoidSmooth 2239 := by
+  have ord : orderOf (2:ZMod 2239) = 1119 := by
+    apply order_two_of_list (by decide) [3, 373] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2251_checks : AvoidSmooth 2251 := by
+  have ord : orderOf (2:ZMod 2251) = 750 := by
+    apply order_two_of_list (by decide) [2, 3, 5, 5, 5] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2269_checks : AvoidSmooth 2269 := by
+  have ord : orderOf (2:ZMod 2269) = 2268 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 3, 3, 3, 7] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2281_checks : AvoidSmooth 2281 := by
+  have ord : orderOf (2:ZMod 2281) = 190 := by
+    apply order_two_of_list (by decide) [2, 5, 19] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2293_checks : AvoidSmooth 2293 := by
+  have ord : orderOf (2:ZMod 2293) = 2292 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 191] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2371_checks : AvoidSmooth 2371 := by
+  have ord : orderOf (2:ZMod 2371) = 2370 := by
+    apply order_two_of_list (by decide) [2, 3, 5, 79] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2377_checks : AvoidSmooth 2377 := by
+  have ord : orderOf (2:ZMod 2377) = 1188 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 3, 3, 11] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2389_checks : AvoidSmooth 2389 := by
+  have ord : orderOf (2:ZMod 2389) = 2388 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 199] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2473_checks : AvoidSmooth 2473 := by
+  have ord : orderOf (2:ZMod 2473) = 618 := by
+    apply order_two_of_list (by decide) [2, 3, 103] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2503_checks : AvoidSmooth 2503 := by
+  have ord : orderOf (2:ZMod 2503) = 1251 := by
+    apply order_two_of_list (by decide) [3, 3, 139] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2521_checks : AvoidSmooth 2521 := by
+  have ord : orderOf (2:ZMod 2521) = 1260 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 3, 5, 7] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2539_checks : AvoidSmooth 2539 := by
+  have ord : orderOf (2:ZMod 2539) = 2538 := by
+    apply order_two_of_list (by decide) [2, 3, 3, 3, 47] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2551_checks : AvoidSmooth 2551 := by
+  have ord : orderOf (2:ZMod 2551) = 1275 := by
+    apply order_two_of_list (by decide) [3, 5, 5, 17] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2557_checks : AvoidSmooth 2557 := by
+  have ord : orderOf (2:ZMod 2557) = 2556 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 3, 71] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2617_checks : AvoidSmooth 2617 := by
+  have ord : orderOf (2:ZMod 2617) = 1308 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 109] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2659_checks : AvoidSmooth 2659 := by
+  have ord : orderOf (2:ZMod 2659) = 2658 := by
+    apply order_two_of_list (by decide) [2, 3, 443] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2683_checks : AvoidSmooth 2683 := by
+  have ord : orderOf (2:ZMod 2683) = 2682 := by
+    apply order_two_of_list (by decide) [2, 3, 3, 149] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2719_checks : AvoidSmooth 2719 := by
+  have ord : orderOf (2:ZMod 2719) = 1359 := by
+    apply order_two_of_list (by decide) [3, 3, 151] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2749_checks : AvoidSmooth 2749 := by
+  have ord : orderOf (2:ZMod 2749) = 916 := by
+    apply order_two_of_list (by decide) [2, 2, 229] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2797_checks : AvoidSmooth 2797 := by
+  have ord : orderOf (2:ZMod 2797) = 2796 := by
+    apply order_two_of_list (by decide) [2, 2, 3, 233] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+set_option maxRecDepth 22000 in
+set_option maxHeartbeats 4000000 in
+private theorem successor_2857_checks : AvoidSmooth 2857 := by
+  have ord : orderOf (2:ZMod 2857) = 102 := by
+    apply order_two_of_list (by decide) [2, 3, 17] (by decide)
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> norm_num
+    · reduce_mod_char
+    · intro q hq
+      simp only [List.mem_cons,List.mem_nil_iff,or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> reduce_mod_char <;> decide +kernel
+  exact no_smooth_of_checks (by norm_num) (by decide) ord
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (no_mersenne_of_checks (by decide) (by decide +kernel))
+
+private theorem rootGroup0_successor {p : ℕ} (h : p∈rootGroup0) : AvoidSmooth p := by
+  simp only [rootGroup0,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_907_checks
+  · exact eq.symm ▸ successor_937_checks
+  · exact eq.symm ▸ successor_991_checks
+  · exact eq.symm ▸ successor_1009_checks
+  · exact eq.symm ▸ successor_1021_checks
+  · exact eq.symm ▸ successor_1039_checks
+  · exact eq.symm ▸ successor_1051_checks
+  · exact eq.symm ▸ successor_1171_checks
+
+private theorem rootGroup1_successor {p : ℕ} (h : p∈rootGroup1) : AvoidSmooth p := by
+  simp only [rootGroup1,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_1213_checks
+  · exact eq.symm ▸ successor_1231_checks
+  · exact eq.symm ▸ successor_1279_checks
+  · exact eq.symm ▸ successor_1303_checks
+  · exact eq.symm ▸ successor_1459_checks
+  · exact eq.symm ▸ successor_1489_checks
+  · exact eq.symm ▸ successor_1579_checks
+  · exact eq.symm ▸ successor_1609_checks
+
+private theorem rootGroup2_successor {p : ℕ} (h : p∈rootGroup2) : AvoidSmooth p := by
+  simp only [rootGroup2,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_1657_checks
+  · exact eq.symm ▸ successor_1741_checks
+  · exact eq.symm ▸ successor_1747_checks
+  · exact eq.symm ▸ successor_1759_checks
+  · exact eq.symm ▸ successor_1831_checks
+  · exact eq.symm ▸ successor_1861_checks
+  · exact eq.symm ▸ successor_1933_checks
+  · exact eq.symm ▸ successor_1993_checks
+
+private theorem rootGroup3_successor {p : ℕ} (h : p∈rootGroup3) : AvoidSmooth p := by
+  simp only [rootGroup3,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_1999_checks
+  · exact eq.symm ▸ successor_2011_checks
+  · exact eq.symm ▸ successor_2053_checks
+  · exact eq.symm ▸ successor_2113_checks
+  · exact eq.symm ▸ successor_2131_checks
+  · exact eq.symm ▸ successor_2137_checks
+  · exact eq.symm ▸ successor_2161_checks
+  · exact eq.symm ▸ successor_2179_checks
+
+private theorem rootGroup4_successor {p : ℕ} (h : p∈rootGroup4) : AvoidSmooth p := by
+  simp only [rootGroup4,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_2239_checks
+  · exact eq.symm ▸ successor_2251_checks
+  · exact eq.symm ▸ successor_2269_checks
+  · exact eq.symm ▸ successor_2281_checks
+  · exact eq.symm ▸ successor_2293_checks
+  · exact eq.symm ▸ successor_2371_checks
+  · exact eq.symm ▸ successor_2377_checks
+  · exact eq.symm ▸ successor_2389_checks
+
+private theorem rootGroup5_successor {p : ℕ} (h : p∈rootGroup5) : AvoidSmooth p := by
+  simp only [rootGroup5,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_2473_checks
+  · exact eq.symm ▸ successor_2503_checks
+  · exact eq.symm ▸ successor_2521_checks
+  · exact eq.symm ▸ successor_2539_checks
+  · exact eq.symm ▸ successor_2551_checks
+  · exact eq.symm ▸ successor_2557_checks
+  · exact eq.symm ▸ successor_2617_checks
+  · exact eq.symm ▸ successor_2659_checks
+
+private theorem rootGroup6_successor {p : ℕ} (h : p∈rootGroup6) : AvoidSmooth p := by
+  simp only [rootGroup6,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with eq | eq | eq | eq | eq
+  · exact eq.symm ▸ successor_2683_checks
+  · exact eq.symm ▸ successor_2719_checks
+  · exact eq.symm ▸ successor_2749_checks
+  · exact eq.symm ▸ successor_2797_checks
+  · exact eq.symm ▸ successor_2857_checks
+
+private theorem successors_covered : ∀ p∈remainingExponents, AvoidSmooth p := by
+  intro p h
+  have split : remainingExponents = rootGroup0 ++ rootGroup1 ++ rootGroup2 ++ rootGroup3 ++ rootGroup4 ++ rootGroup5 ++ rootGroup6 := by decide +kernel
+  rw [split] at h
+  simp only [List.mem_append,or_assoc] at h
+  rcases h with h | h | h | h | h | h | h
+  · exact rootGroup0_successor h
+  · exact rootGroup1_successor h
+  · exact rootGroup2_successor h
+  · exact rootGroup3_successor h
+  · exact rootGroup4_successor h
+  · exact rootGroup5_successor h
+  · exact rootGroup6_successor h
+
+/-- Every remaining base passes the cofactor and successor checks. -/
+def H1 : Prop := ∀ p∈remainingExponents, RootChecks p ∧ AvoidSmooth p
+
+theorem check_all : H1 :=
+  fun p hp => ⟨roots_covered p hp,successors_covered p hp⟩
+
+/-- The uniform bound assuming all four supported primes at every base. -/
+def H2 : Prop := bounded (fun n p => p∈remainingExponents ∧ rootSupport p n ∧ coreSupport p n)
 
 theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1.H1 := by
   change H1 → H2 → bounded (fun n p => p∈remainingExponents ∧
     (p∈reinforcedExponents → coreSupport p n))
   rintro checks ⟨A, hA⟩
   refine ⟨A,?_⟩
-  rintro n perfect onlyFive ⟨p,k,hp,hlo,hmod,hk,eq,listed,extra⟩ evenA avoid
+  rintro n perfect onlyFive ⟨p,k,hp,hlo,hmod,hk,eq,listed,_extra⟩ evenA avoid
   have odd : Odd (n.factorization 5) := eq ▸ (hp.odd_of_ne_two (by omega)).pow
   have divides : p ∣ n.factorization 5 := eq ▸ dvd_pow_self p hk.ne'
   have roots : rootSupport p n :=
-    two_forced_primes hp (by omega) (checks p listed) perfect onlyFive odd divides
-  exact hA n perfect onlyFive ⟨p,k,hp,hlo,hmod,hk,eq,listed,roots,extra⟩ evenA avoid
+    two_forced_primes hp (by omega) (checks p listed).1 perfect onlyFive odd divides
+  have support := four_simple hp (by omega) roots (checks p listed).2 perfect onlyFive odd divides
+  exact hA n perfect onlyFive ⟨p,k,hp,hlo,hmod,hk,eq,listed,roots,support⟩ evenA avoid
 
 end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R3_H1_R1_H2_R1_H1_R1
