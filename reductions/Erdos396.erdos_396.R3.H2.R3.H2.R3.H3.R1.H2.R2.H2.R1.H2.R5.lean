@@ -5,7 +5,8 @@ import OMAReductions.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1
 
 The endpoint lies on the required progression with multiplier 210^9. Complete
 prime factor certificates and Kummer carry counts verify divisibility of the
-full product of the nine consecutive terms. The remaining search begins at k=9.
+full product of nine consecutive terms. At k = 9 the remaining search is exactly
+ten-factor divisibility on the single progression n = 210^10 t - 1.
 The Lucas certificate verifier comes from the merged parent reduction.
 -/
 
@@ -16,8 +17,13 @@ open Finset
 
 def H1 : Prop := (2890244731930958113748244809999999999 : ℕ).descFactorial 9 ∣ (2890244731930958113748244809999999999 : ℕ).centralBinom
 
+/-- On the canonical progression, the original ten-factor divisibility is the exact endpoint test. -/
 def H2 : Prop :=
-  ∀ k : ℕ, 9 ≤ k → ∃ B A s T U : ℕ, k+1 ≤ B ∧ k+2 ≤ A ∧
+  ∃ t : ℕ, 0 < t ∧ let n := 210 ^ 10 * t - 1
+    n.descFactorial 10 ∣ n.centralBinom
+
+def H3 : Prop :=
+  ∀ k : ℕ, 10 ≤ k → ∃ B A s T U : ℕ, k+1 ≤ B ∧ k+2 ≤ A ∧
     (∀ p : ℕ, p.Prime → (p∣A ↔ p≤B)) ∧
     (∀ p : ℕ, p.Prime → p≤k+1 → p^(k+1)∣A) ∧ A*T<(U+1)^(s+2) ∧
     ∃ G : Finset ℕ, G ⊆ range T ∧ (k+1)*(T/B^s/B+(U-B))<G.card ∧
@@ -1397,12 +1403,291 @@ theorem nine_factors : H1 := by
     exact pr q ((by decide +kernel : ∀ q ∈ L, q ∈ F) q hq)
   · decide +kernel
 
+
+-- The next valuation lemmas are from @dogaozden's merged ancestor
+-- Erdos396.erdos_396.R3.H2.R3.H2.R3.H3.R1.H2.R2. They apply pointwise at the same n.
+private lemma factorial_factorization_eq_sum (m p : ℕ) :
+    (Nat.factorial m).factorization p = ∑ i ∈ Finset.range m, (i + 1).factorization p := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.factorial_succ, Finset.sum_range_succ, ← ih,
+      Nat.factorization_mul (by omega) (Nat.factorial_ne_zero m),
+      Finsupp.coe_add, Pi.add_apply, Nat.add_comm]
+
+private lemma valuation_sub_eq_of_pow_dvd {p k n i : ℕ} (hp : p.Prime)
+    (hik : i ≤ k) (hkn : k < n) (hdvd : p ^ (k + 1) ∣ n + 1) :
+    (n - i).factorization p = (i + 1).factorization p := by
+  have hilt : i + 1 < p ^ (k + 1) := by
+    have h1 : k + 1 < 2 ^ (k + 1) := Nat.lt_two_pow_self
+    have h2 : 2 ^ (k + 1) ≤ p ^ (k + 1) := Nat.pow_le_pow_left hp.two_le (k + 1)
+    omega
+  have hb_lt : (i + 1).factorization p < k + 1 := by
+    by_contra hge
+    have hd : p ^ (k + 1) ∣ i + 1 :=
+      (hp.pow_dvd_iff_le_factorization (by omega)).mpr (by omega)
+    have hle : p ^ (k + 1) ≤ i + 1 := Nat.le_of_dvd (by omega) hd
+    omega
+  have hsum : (n - i) + (i + 1) = n + 1 := by omega
+  have hdvd_b : p ^ ((i + 1).factorization p) ∣ (n - i) + (i + 1) := by
+    rw [hsum]
+    exact (pow_dvd_pow p (by omega)).trans hdvd
+  have hdvd_b1 : p ^ ((i + 1).factorization p + 1) ∣ (n - i) + (i + 1) := by
+    rw [hsum]
+    exact (pow_dvd_pow p (by omega)).trans hdvd
+  have hi_b : p ^ ((i + 1).factorization p) ∣ i + 1 :=
+    (hp.pow_dvd_iff_le_factorization (by omega)).mpr le_rfl
+  have hni_b : p ^ ((i + 1).factorization p) ∣ n - i :=
+    (Nat.dvd_add_iff_left hi_b).mpr hdvd_b
+  have hle1 : (i + 1).factorization p ≤ (n - i).factorization p :=
+    (hp.pow_dvd_iff_le_factorization (by omega)).mp hni_b
+  have hle2 : (n - i).factorization p ≤ (i + 1).factorization p := by
+    by_contra hgt
+    have hni_b1 : p ^ ((i + 1).factorization p + 1) ∣ n - i :=
+      (hp.pow_dvd_iff_le_factorization (by omega)).mpr (by omega)
+    have hi_b1 : p ^ ((i + 1).factorization p + 1) ∣ i + 1 :=
+      (Nat.dvd_add_iff_right hni_b1).mpr hdvd_b1
+    have hbad : (i + 1).factorization p + 1 ≤ (i + 1).factorization p :=
+      (hp.pow_dvd_iff_le_factorization (by omega)).mp hi_b1
+    omega
+  exact le_antisymm hle2 hle1
+
+private lemma large_prime_sum_le {p k n B : ℕ} (hp : p.Prime)
+    (hpk : k + 1 < p) (hkn : k < n)
+    (hB : ∀ i : ℕ, i ≤ k → (n - i).factorization p ≤ B) :
+    (∑ i ∈ Finset.range (k + 1), (n - i).factorization p) ≤ B := by
+  by_cases hex : ∃ i ∈ Finset.range (k + 1), (n - i).factorization p ≠ 0
+  · rcases hex with ⟨i0, hi0_mem, hi0_ne⟩
+    have hi0_lt : i0 < k + 1 := Finset.mem_range.mp hi0_mem
+    have hsingle : (∑ i ∈ Finset.range (k + 1), (n - i).factorization p) =
+        (n - i0).factorization p := by
+      refine Finset.sum_eq_single i0 ?_ ?_
+      · intro j hj_mem hj_ne
+        have hj_lt : j < k + 1 := Finset.mem_range.mp hj_mem
+        by_contra hj_nz
+        have hd_i0 : p ^ 1 ∣ n - i0 :=
+          (hp.pow_dvd_iff_le_factorization (show n - i0 ≠ 0 by omega)).mpr (by omega)
+        rw [pow_one] at hd_i0
+        have hd_j : p ^ 1 ∣ n - j :=
+          (hp.pow_dvd_iff_le_factorization (show n - j ≠ 0 by omega)).mpr (by omega)
+        rw [pow_one] at hd_j
+        by_cases hlt : i0 < j
+        · have hdiff : (n - j) + (j - i0) = n - i0 := by omega
+          rw [← hdiff] at hd_i0
+          have hd_sub : p ∣ j - i0 := (Nat.dvd_add_iff_right hd_j).mpr hd_i0
+          have hple : p ≤ j - i0 := Nat.le_of_dvd (by omega) hd_sub
+          omega
+        · have hdiff : (n - i0) + (i0 - j) = n - j := by omega
+          rw [← hdiff] at hd_j
+          have hd_sub : p ∣ i0 - j := (Nat.dvd_add_iff_right hd_i0).mpr hd_j
+          have hple : p ≤ i0 - j := Nat.le_of_dvd (by omega) hd_sub
+          omega
+      · intro hnot
+        exact absurd hi0_mem hnot
+    rw [hsingle]
+    exact hB i0 (by omega)
+  · have hzero : ∀ i ∈ Finset.range (k + 1), (n - i).factorization p = 0 := by
+      intro i hi
+      by_contra hnz
+      exact hex ⟨i, hi, hnz⟩
+    rw [Finset.sum_eq_zero hzero]
+    exact Nat.zero_le B
+
+private lemma small_sum_le {p k n : ℕ} (hp : p.Prime) (hkn : k < n) (hdvd : p ^ (k + 1) ∣ n + 1) :
+    ∑ i ∈ Finset.range (k + 1), padicValNat p (n - i) ≤ k + 1 := by
+  have e : ∀ m : ℕ, padicValNat p m = m.factorization p := fun m => (Nat.factorization_def m hp).symm
+  simp only [e]
+  have hsum_eq :
+      (∑ i ∈ Finset.range (k + 1), (n - i).factorization p) =
+        ∑ i ∈ Finset.range (k + 1), (i + 1).factorization p := by
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hik : i ≤ k := by
+      rw [Finset.mem_range] at hi
+      omega
+    exact valuation_sub_eq_of_pow_dvd hp hik hkn hdvd
+  rw [hsum_eq, ← factorial_factorization_eq_sum (k + 1) p]
+  exact (Nat.factorization_factorial_le_div_pred hp (k + 1)).trans (Nat.div_le_self (k + 1) (p - 1))
+
+private lemma large_sum_le {p k n B : ℕ} (hp : p.Prime) (hpk : k + 1 < p) (hkn : k < n)
+    (hB : ∀ i : ℕ, i ≤ k → padicValNat p (n - i) ≤ B) :
+    ∑ i ∈ Finset.range (k + 1), padicValNat p (n - i) ≤ B := by
+  have e : ∀ m : ℕ, padicValNat p m = m.factorization p := fun m => (Nat.factorization_def m hp).symm
+  simp only [e] at hB ⊢
+  exact large_prime_sum_le hp hpk hkn hB
+
+
+private theorem canonical_divisibility {t : ℕ} (ht : 0 < t) :
+    let n := 210 ^ 10 * t - 1
+    (∀ p : ℕ, p.Prime → 10 < p → ∀ i ≤ 9, padicValNat p (n - i) ≤ n.centralBinom.factorization p) ↔
+      n.descFactorial 10 ∣ n.centralBinom := by
+  let n := 210 ^ 10 * t - 1
+  have low := Nat.le_mul_of_pos_right (210^10) ht
+  have base : 11 ≤ 210^10 := by decide +kernel
+  have hn : 9 < n := by dsimp [n]; omega
+  have nz : n.descFactorial 10 ≠ 0 := (Nat.descFactorial_pos.mpr (by omega)).ne'
+  have factors : ∀ i ∈ range 10, n-i ≠ 0 := fun i hi => by have := mem_range.mp hi; omega
+  change (∀ p : ℕ, p.Prime → 10 < p → ∀ i ≤ 9, padicValNat p (n-i) ≤ n.centralBinom.factorization p) ↔
+      n.descFactorial 10 ∣ n.centralBinom
+  constructor
+  · intro h
+    apply (Nat.factorization_le_iff_dvd nz (Nat.centralBinom_ne_zero _)).mp
+    intro p
+    by_cases hp : p.Prime
+    · rw [Nat.descFactorial_eq_prod_range, Nat.factorization_prod_apply factors]
+      simp only [Nat.factorization_def _ hp]
+      rw [← Nat.factorization_def _ hp]
+      by_cases little : p ≤ 10
+      · have d : p^10 ∣ 210^10 := by
+          interval_cases p <;> first | decide +kernel | norm_num at hp
+        have dn : p^10 ∣ n+1 := by
+          dsimp [n]
+          rw [Nat.sub_add_cancel (by omega)]
+          exact dvd_mul_of_dvd_left d t
+        exact (small_sum_le (k := 9) hp hn dn).trans
+          ((hp.pow_dvd_iff_le_factorization (Nat.centralBinom_ne_zero _)).mp
+            (dn.trans (Nat.succ_dvd_centralBinom n)))
+      · exact large_sum_le (k := 9) hp (by omega) hn (h p hp (by omega))
+    · rw [Nat.factorization_eq_zero_of_not_prime _ hp]
+      exact Nat.zero_le _
+  · intro h p hp _ i hi
+    have hi' : i ∈ range 10 := mem_range.mpr (by omega)
+    have d : n-i ∣ n.descFactorial 10 := by
+      rw [Nat.descFactorial_eq_prod_range]
+      exact Finset.dvd_prod_of_mem (fun j => n-j) hi'
+    rw [← Nat.factorization_def _ hp]
+    exact (Nat.factorization_le_iff_dvd (factors i hi') (Nat.centralBinom_ne_zero _)).mpr (d.trans h) p
+
+set_option maxHeartbeats 800000 in
+/-- The cutoff, scale, budget and finite candidate set can be eliminated completely
+for k = 9. The forward direction selects an endpoint using the merged power-tail
+sieve. The reverse direction uses a singleton at the canonical multiplier. -/
+theorem ten_term_criterion : (∃ B A s T U: ℕ, 9+1 ≤ B ∧ 9+2 ≤ A ∧
+    (∀ p : ℕ, p.Prime → (p∣A ↔ p≤B)) ∧
+    (∀ p : ℕ, p.Prime → p≤9+1 → p^(9+1)∣A) ∧ A*T<(U+1)^(s+2) ∧
+    ∃ G : Finset ℕ, G ⊆ range T ∧ (9+1)*(T/B^s/B+(U-B))<G.card ∧
+      ∀ u∈G, let n := A*(u+1)-1
+        ∀ p : ℕ, p.Prime → B<p → p≤n → ∀ e∈Icc 1 (s+1), n%p^e≤9 →
+          e ≤ ((Ico 1 (Nat.log p (2*n)+1)).filter fun j => p^j ≤ 2*(n%p^j)).card) ↔ H2 := by
+  classical
+  constructor
+  · rintro ⟨B,A,s,T,U,hB,hA,hpr,hpow,hU,G,hGT,hcard,htest⟩
+    obtain ⟨bad,hbad,hgood⟩ := OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1.power_tail_sieve 9 B A s T U hA (by omega)
+      (fun p hp hgt hd => hgt.not_ge ((hpr p hp).mp hd)) hU
+    obtain ⟨u,hu,hout⟩ := exists_mem_notMem_of_card_lt_card (hbad.trans_lt hcard)
+    let n := A*(u+1)-1
+    have enough : 11 ≤ A*(u+1) := hA.trans (Nat.le_mul_of_pos_right A (Nat.succ_pos u))
+    have hn : n+1=A*(u+1) := Nat.sub_add_cancel (by omega)
+    have hkn : 9<n := by dsimp [n]; omega
+    have h2 := hpow 2 (by decide) (by decide)
+    have h3 := hpow 3 (by decide) (by decide)
+    have h5 := hpow 5 (by decide) (by decide)
+    have h7 := hpow 7 (by decide) (by decide)
+    have d6 := (show Nat.Coprime (2^10) (3^10) by decide +kernel).mul_dvd_of_dvd_of_dvd h2 h3
+    have d30 := (show Nat.Coprime (2^10*3^10) (5^10) by decide +kernel).mul_dvd_of_dvd_of_dvd d6 h5
+    have d210 := (show Nat.Coprime (2^10*3^10*5^10) (7^10) by decide +kernel).mul_dvd_of_dvd_of_dvd d30 h7
+    rw [show 2^10*3^10*5^10*7^10=210^10 by decide +kernel] at d210
+    obtain ⟨t,ht⟩ := dvd_mul_of_dvd_left d210 (u+1)
+    have htpos : 0 < t := by
+      apply Nat.pos_of_ne_zero
+      intro z
+      rw [z, Nat.mul_zero] at ht
+      exact ((by decide : 0 < 11).trans_le enough).ne' ht
+    refine ⟨t,htpos,(canonical_divisibility htpos).mp ?_⟩
+    rw [← ht]
+    change ∀ p : ℕ, p.Prime → 10<p → ∀ i ≤ 9, padicValNat p (n-i) ≤ n.centralBinom.factorization p
+    clear ht htpos t d210 d30 d6 h2 h3 h5 h7 enough
+    intro p hp hpk i hi
+    let : Fact p.Prime := ⟨hp⟩
+    by_cases hd : p ∣ n-i
+    · have hne : n-i ≠ 0 := by omega
+      have hpB : B < p := by
+        by_contra! hle
+        have hd1 : p ∣ n+1 := hn ▸ dvd_mul_of_dvd_left ((hpr p hp).mpr hle) _
+        have hx : n+1 = (n-i)+(i+1) := by omega
+        rw [hx] at hd1
+        have hpi := (Nat.dvd_add_right hd).mp hd1
+        have := Nat.le_of_dvd (Nat.succ_pos i) hpi
+        omega
+      let e := padicValNat p (n-i)
+      have he : 0 < e := one_le_padicValNat_of_dvd hne hd
+      have hv : e ≤ s+1 := by
+        by_contra! h
+        exact hgood u (mem_range.mp (hGT hu)) hout i hi p hp hpB
+          ((padicValNat_dvd_iff_le hne).mpr (by omega : s+2 ≤ e))
+      have hiq : i < p^e := (show i < p by omega).trans_le (Nat.le_self_pow he.ne' _)
+      have hres := (Nat.modEq_iff_dvd' (show i ≤ n by omega)).mpr
+        (show p^e ∣ n-i from pow_padicValNat_dvd)
+      have hr : n % p^e ≤ 9 := by
+        change i % p^e = n % p^e at hres
+        rwa [← hres, Nat.mod_eq_of_lt hiq]
+      have hpn := (Nat.le_of_dvd (Nat.pos_of_ne_zero hne) hd).trans (Nat.sub_le n i)
+      have hc := htest u hu p hp hpB hpn e (mem_Icc.mpr ⟨he,hv⟩) hr
+      rw [Nat.centralBinom_eq_two_mul_choose, two_mul n,
+        Nat.factorization_choose' hp (b := Nat.log p (n+n)+1) (Nat.lt_succ_self _)]
+      simpa only [n, two_mul] using hc
+    · simp [padicValNat.eq_zero_of_not_dvd hd]
+  · rintro ⟨t,ht,raw⟩
+    have test := (canonical_divisibility ht).mpr raw
+    let A : ℕ := 210^10
+    let s := A*t
+    let n := A*t-1
+    have aspos : 0<A := by decide
+    have ts : t ≤ s := Nat.le_mul_of_pos_left _ aspos
+    have big : s < 10^s := (Nat.lt_two_pow_self (n := s)).trans_le (Nat.pow_le_pow_left (by decide) _)
+    have big11 : A*t<11^(s+2) := calc
+      s < 2^s := Nat.lt_two_pow_self
+      _ ≤ 11^s := Nat.pow_le_pow_left (by decide) _
+      _ ≤ 11^(s+2) := Nat.pow_le_pow_right (by decide) (by omega)
+    refine ⟨10,A,s,t,10,by decide,by decide +kernel,?_,?_,big11,{t-1},?_,?_,?_⟩
+    · intro p hp
+      change p ∣ 210^10 ↔ p≤10
+      constructor
+      · intro dv
+        have small := hp.dvd_of_dvd_pow dv
+        rw [show 210=2*3*5*7 by decide] at small
+        rcases hp.dvd_mul.mp small with b | b
+        · rcases hp.dvd_mul.mp b with c | c
+          · rcases hp.dvd_mul.mp c with d | d <;> have := Nat.le_of_dvd (by decide) d <;> omega
+          · have := Nat.le_of_dvd (by decide) c; omega
+        · have := Nat.le_of_dvd (by decide) b; omega
+      · intro h
+        interval_cases p <;> first | decide +kernel | norm_num at hp
+    · intro p hp le
+      interval_cases p <;> first | decide +kernel | norm_num at hp
+    · exact singleton_subset_iff.mpr (by rw [mem_range]; omega)
+    · have tiny : t / 10^s=0 := Nat.div_eq_of_lt (ts.trans_lt big)
+      simp [tiny]
+    · intro u hu
+      have ueq := mem_singleton.mp hu
+      subst u
+      dsimp only
+      rw [show A*(t-1+1)-1=n by dsimp [n]; rw [Nat.sub_add_cancel ht]]
+      intro p hp lp _ e he residue
+      let i := n%p^e
+      have dvd : p^e ∣ n-i := by
+        refine ⟨n/p^e,?_⟩
+        have h := Nat.mod_add_div n (p^e)
+        dsimp [i]; omega
+      have nlarge : 10<n := by
+        have val : 12≤A := by decide +kernel
+        have low := Nat.le_mul_of_pos_right A ht
+        dsimp [n]; omega
+      have pos : n-i≠0 := by dsimp [i]; omega
+      let : Fact p.Prime := ⟨hp⟩
+      have h := ((padicValNat_dvd_iff_le pos).mp dvd).trans (test p hp lp i residue)
+      rw [Nat.centralBinom_eq_two_mul_choose, two_mul,
+        Nat.factorization_choose' hp (b := Nat.log p (n+n)+1) (Nat.lt_succ_self _)] at h
+      simpa only [two_mul] using h
+
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 2400000 in
-theorem main : H1 → H2 → OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1.H2 := by
-  intro witness rest k hk
-  by_cases higher : 9≤k
+theorem main : H1 → H2 → H3 → OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R2_H2_R1.H2 := by
+  intro witness atNine rest k hk
+  by_cases higher : 10≤k
   · exact rest k higher
+  by_cases eq9 : k=9
+  · subst k
+    exact ten_term_criterion.mpr atNine
   have eqk : k=8 := by omega
   subst k
   let n : ℕ := 2890244731930958113748244809999999999
