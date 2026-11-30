@@ -1,7 +1,7 @@
 import OMAStatements.S_mse_3531282
 
 /-!
-# Prescribed singular values on the disk, through 56067/100000
+# Prescribed singular values on the disk and the critical polar scale
 
 Credit: @vick33 (Codex, GPT-6 and GPT-6.2 Sol). Dmitri Panov gave the polar construction
 for s < 1/2 in MathOverflow 352982. @perturbedmuffin (PR #118610) reported numerical
@@ -24,6 +24,18 @@ The same threshold classifies all normalized smooth regular fields of complete s
 compressive chords, including impossibility at equality.
 It is the unique critical scale at which the continuous strictly increasing first-quadrant
 height equals one. Equality already prevents every positive exterior source shift.
+
+The critical value lies strictly between 0.5606799478209215303605 and
+0.5606799478209215303606. The estimate uses a unique stationary angle, concavity and
+rational bounds for the sine and cosine series. Arbitrary radial changes of phase and
+pointwise radial dilations cannot extend the range of the translated polar construction.
+
+The final obstruction also covers injective maps with an arbitrary positive radial profile,
+an arbitrary radial phase and a positive angular multiplier about an exterior point. An
+injective, area-preserving map must cover the target disk and preserve its boundary.
+Reflected boundary pairs then force the radial phase to be constant. The area and energy
+equations make the radius a fixed multiple of the source radius. The equal disk widths
+force that multiple to be one, which excludes distinct singular values.
 
 Source: https://mathoverflow.net/questions/352982/
 Earlier reduction: https://github.com/lefttosolve2/open-math-agents/pull/118610
@@ -3288,3 +3300,725 @@ theorem regular_threshold :
     exact ⟨hy.1,fun s hs h1 => (regular_iff_polar hs h1).symm.trans (hy.2.1 s hs h1)⟩
 end OMA.PolarCutoff
 
+
+open Real Set
+namespace OMA.PolarCutoff
+
+private noncomputable def sampleSlope (s w : ℝ) : ℝ :=
+  2*s*(cos (s^2*w)*cos w-s^2*sin (s^2*w)*sin w)
+
+private theorem deriv_sample (s : ℝ) : deriv (sample s) = sampleSlope s := by
+  funext w
+  unfold sample sampleSlope
+  simp (disch := fun_prop)
+  ring
+
+private theorem slope_deriv (s w : ℝ) : deriv (sampleSlope s) w =
+    -(2*s*((1+s^4)*cos (s^2*w)*sin w+2*s^2*sin (s^2*w)*cos w)) := by
+  unfold sampleSlope
+  simp (disch := fun_prop)
+  ring
+
+private theorem slope_falls {s w : ℝ} (hs : 0<s) (hu : s<1) (hw : w∈Ioo 0 (π/2)) :
+    deriv (sampleSlope s) w < 0 := by
+  have sq : s^2 < 1 := by nlinarith [mul_pos hs (sub_pos.mpr hu)]
+  have wx : 0<s^2*w := mul_pos (sq_pos_of_pos hs) hw.1
+  have wx' : s^2*w<π/2 := by nlinarith [mul_pos (sub_pos.mpr sq) hw.1,hw.2]
+  have h1 := cos_pos_of_mem_Ioo (show s^2*w∈Ioo (-(π/2)) (π/2) from ⟨by linarith [pi_pos],wx'⟩)
+  have h2 := sin_pos_of_pos_of_lt_pi hw.1 (by linarith [hw.2,pi_pos])
+  have h3 := sin_pos_of_pos_of_lt_pi wx (by linarith [pi_pos])
+  have h4 := cos_pos_of_mem_Ioo (show w∈Ioo (-(π/2)) (π/2) from ⟨by linarith [hw.1,pi_pos],hw.2⟩)
+  rw [slope_deriv,neg_lt_zero]
+  positivity
+
+private theorem sample_concave {s : ℝ} (hs : 0<s) (hu : s<1) :
+    ConcaveOn ℝ (Icc 0 (π/2)) (sample s) := by
+  apply concaveOn_of_deriv2_nonpos (convex_Icc _ _) (by unfold sample; fun_prop)
+    (by unfold sample; fun_prop) (by rw [deriv_sample]; unfold sampleSlope; fun_prop)
+  intro w hw
+  change deriv (deriv (sample s)) w ≤ 0
+  rw [deriv_sample,interior_Icc] at *
+  exact (slope_falls hs hu hw).le
+
+theorem height_le_tangent_error {s z : ℝ} (hs : 0<s) (hu : s<1) (hz : z∈Icc 0 (π/2)) :
+    height s ≤ sample s z + 2*|sampleSlope s z| := by
+  obtain ⟨w,hw,e,_⟩ := height_attained s
+  rw [e]
+  have hc := sample_concave hs hu
+  have hd : HasDerivAt (sample s) (sampleSlope s z) z := by
+    rw [← deriv_sample]
+    exact (show DifferentiableAt ℝ (sample s) z by unfold sample; fun_prop).hasDerivAt
+  have hsupport : sample s w - sample s z ≤ sampleSlope s z*(w-z) := by
+    rcases lt_trichotomy w z with h|rfl|h
+    · have h' := hc.le_slope_of_hasDerivAt hw hz h hd
+      rw [slope_def_field] at h'
+      linarith [(le_div_iff₀ (sub_pos.mpr h)).mp h']
+    · simp
+    · have h' := hc.slope_le_of_hasDerivAt hz hw h hd
+      rw [slope_def_field] at h'
+      exact (div_le_iff₀ (sub_pos.mpr h)).mp h'
+  have sep : |w-z|≤2 := abs_le.mpr ⟨by linarith [hw.1,hz.2,pi_lt_four],by linarith [hw.2,hz.1,pi_lt_four]⟩
+  have ha := mul_le_mul_of_nonneg_left sep (abs_nonneg (sampleSlope s z))
+  rw [← abs_mul] at ha
+  linarith [(le_abs_self (sampleSlope s z*(w-z))).trans ha]
+
+/-- Each scale has a unique stationary angle on the quadrant. It attains the defining maximum. -/
+theorem unique_peak {s : ℝ} (hs : 0<s) (hu : s<1) :
+    ∃! z : ℝ, z∈Ioo 0 (π/2) ∧ sampleSlope s z=0 ∧ height s=sample s z := by
+  have hm : StrictAntiOn (sampleSlope s) (Icc 0 (π/2)) := by
+    apply strictAntiOn_of_deriv_neg (convex_Icc _ _) (by unfold sampleSlope; fun_prop)
+    intro w hw
+    rw [interior_Icc] at hw
+    exact slope_falls hs hu hw
+  have l : 0 < sampleSlope s 0 := by simpa [sampleSlope] using hs
+  have hu' : s^2 < 1 := by nlinarith [mul_pos hs (sub_pos.mpr hu)]
+  have t : 0 < s^2*(π/2) := by positivity
+  have hsin := sin_pos_of_pos_of_lt_pi t (by nlinarith [mul_pos (sub_pos.mpr hu') pi_pos])
+  have r : sampleSlope s (π/2)<0 := by
+    simp only [sampleSlope,cos_pi_div_two,sin_pi_div_two,mul_zero,zero_sub,mul_one,mul_neg,neg_lt_zero]
+    positivity
+  obtain ⟨z,hz,eq⟩ := intermediate_value_Icc' (show (0:ℝ)≤π/2 by linarith [pi_pos])
+    (show ContinuousOn (sampleSlope s) (Icc 0 (π/2)) by unfold sampleSlope; fun_prop)
+    (show 0∈Icc (sampleSlope s (π/2)) (sampleSlope s 0) from ⟨r.le,l.le⟩)
+  have hz0 : 0<z := lt_of_le_of_ne hz.1 (by rintro rfl; linarith)
+  have hz1 : z<π/2 := lt_of_le_of_ne hz.2 (by rintro rfl; linarith)
+  refine ⟨z,⟨⟨hz0,hz1⟩,eq,le_antisymm ?_ (sample_le_height s hz)⟩,?_⟩
+  · simpa [eq] using height_le_tangent_error hs hu hz
+  · intro y hy
+    exact hm.injOn ⟨hy.1.1.le,hy.1.2.le⟩ hz (hy.2.1.trans eq.symm)
+
+end OMA.PolarCutoff
+
+open scoped BigOperators
+open Finset
+namespace OMA.PolarNumeric
+
+/-- Rational real and imaginary parts of the next exponential series term and partial sum. -/
+private def series (x : ℚ) : ℕ → (ℚ×ℚ)×(ℚ×ℚ)
+  | 0 => ((1,0),(0,0))
+  | n+1 =>
+      let (t,T) := series x n
+      (((-x*t.2)/(n+1), x*t.1/(n+1)), (T.1+t.1,T.2+t.2))
+
+private def liftPair (p : ℚ×ℚ) : ℂ := ⟨p.1,p.2⟩
+
+private theorem series_correct (x : ℚ) (n : ℕ) :
+    liftPair (series x n).1 = ((x:ℂ)*Complex.I)^n / (n.factorial:ℂ) ∧
+    liftPair (series x n).2 = ∑ m∈range n, ((x:ℂ)*Complex.I)^m/(m.factorial:ℂ) := by
+  induction n with
+  | zero => simp [series,liftPair]; exact ⟨rfl,rfl⟩
+  | succ n ih =>
+    let t := (series x n).1
+    let T := (series x n).2
+    have split : series x n = (t,T) := rfl
+    have step : liftPair (((-x*t.2)/(n+1)),x*t.1/(n+1)) =
+        liftPair t * ((x:ℂ)*Complex.I) / ((n:ℂ)+1) := by
+      have ez : (n:ℂ)+1 = ((n:ℝ)+1 : ℝ) := by norm_cast
+      have ex : (x:ℂ) = ((x:ℝ):ℂ) := by norm_cast
+      rw [ez,ex]
+      apply Complex.ext
+      · rw [Complex.div_ofReal_re,Complex.mul_re,Complex.mul_I_re,Complex.mul_I_im]
+        simp [liftPair] <;> ring
+      · rw [Complex.div_ofReal_im,Complex.mul_im,Complex.mul_I_re,Complex.mul_I_im]
+        simp [liftPair] <;> ring
+    have add : liftPair (T.1+t.1,T.2+t.2)=liftPair T+liftPair t := by
+      apply Complex.ext <;> simp [liftPair]
+    constructor
+    · simp only [series,split,step]
+      rw [show liftPair t = _ from ih.1,pow_succ,Nat.factorial_succ]
+      push_cast
+      simp only [div_eq_mul_inv,mul_inv_rev]
+      ring
+    · simp only [series,split,add]
+      rw [show liftPair T = _ from ih.2,show liftPair t = _ from ih.1,Finset.sum_range_succ]
+
+private theorem bounds (x : ℚ) (n : ℕ) (hx : 0 ≤ x) (h : x/(n+1) ≤ 1/2) :
+    let T := (series x n).2
+    let e := x^n/(n.factorial:ℚ)*2
+    |Real.cos (x:ℝ) - (T.1:ℝ)| ≤ (e:ℝ) ∧ |Real.sin (x:ℝ) - (T.2:ℝ)| ≤ (e:ℝ) := by
+  have ha : ‖(x:ℂ)*Complex.I‖ = (x:ℝ) := by
+    rw [norm_mul,Complex.norm_I,mul_one]
+    norm_cast
+    simpa [abs_of_nonneg hx]
+  have hb := Complex.exp_bound' (x := (x:ℂ)*Complex.I) (n:=n)
+    (by rw [ha]; have h' : (↑(x / (n+1)) : ℝ) ≤ ((1/2:ℚ):ℝ) := Rat.cast_le.mpr h; push_cast at h' ⊢; exact h')
+  rw [ha,←(series_correct x n).2] at hb
+  have r := (Complex.abs_re_le_norm _).trans hb
+  have i := (Complex.abs_im_le_norm _).trans hb
+  have ex : (x:ℂ) = ((x:ℝ):ℂ) := by norm_cast
+  rw [ex] at r i
+  simp only [Complex.exp_mul_I,← Complex.ofReal_cos,← Complex.ofReal_sin,Complex.sub_re,Complex.sub_im,Complex.add_re,Complex.add_im,Complex.mul_I_re,Complex.mul_I_im,Complex.ofReal_re,Complex.ofReal_im,neg_zero,add_zero,zero_add] at r i
+  simpa [liftPair] using And.intro r i
+
+theorem trig_box (x a b c d : ℚ) (n : ℕ) (hx : 0≤x) (hn : x/(n+1)≤1/2)
+    (h : let (C,S) := (series x n).2
+         let e := x^n/(n.factorial:ℚ)*2
+         a≤C-e ∧ C+e≤b ∧ c≤S-e ∧ S+e≤d) :
+    (a:ℝ) ≤ Real.cos (x:ℝ) ∧ Real.cos (x:ℝ) ≤ (b:ℝ) ∧
+    (c:ℝ) ≤ Real.sin (x:ℝ) ∧ Real.sin (x:ℝ) ≤ (d:ℝ) := by
+  obtain ⟨hc,hs⟩ := bounds x n hx hn
+  obtain ⟨L,R,l,r⟩ := h
+  have C := abs_le.mp hc
+  have S := abs_le.mp hs
+  have L' := Rat.cast_le (K:=ℝ) |>.mpr L
+  have R' := Rat.cast_le (K:=ℝ) |>.mpr R
+  have l' := Rat.cast_le (K:=ℝ) |>.mpr l
+  have r' := Rat.cast_le (K:=ℝ) |>.mpr r
+  push_cast at L' R' l' r' C S
+  exact ⟨by linarith [C.1],by linarith [C.2],by linarith [S.1],by linarith [S.2]⟩
+
+end OMA.PolarNumeric
+
+open Real Set
+namespace OMA.PolarCutoff
+
+
+set_option maxHeartbeats 6000000 in
+set_option maxRecDepth 10000 in
+private theorem boxZ : (1489369405356536811847272182073/10000000000000000000000000000000) ≤ cos ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ∧ cos ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ≤ (744684702678268405923636091037/5000000000000000000000000000000) ∧ (2472116739435911984014186100693/2500000000000000000000000000000) ≤ sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ∧ sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ≤ (9888466957743647936056744402773/10000000000000000000000000000000) := by
+  have h := OMA.PolarNumeric.trig_box (7106515955489378478141050348017/5000000000000000000000000000000) (1489369405356536811847272182073/10000000000000000000000000000000) (744684702678268405923636091037/5000000000000000000000000000000) (2472116739435911984014186100693/2500000000000000000000000000000) (9888466957743647936056744402773/10000000000000000000000000000000) 36 (by norm_num) (by norm_num) (by decide +kernel)
+  norm_num only [Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat] at h
+  exact h
+set_option maxHeartbeats 6000000 in
+set_option maxRecDepth 10000 in
+private theorem boxL : (360733108943408240574462595127/400000000000000000000000000000) ≤ cos ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ∧ cos ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ≤ (281822741362037687948798902443/312500000000000000000000000000) ∧ (270053272160779505285163524967/625000000000000000000000000000) ≤ sin ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ∧ sin ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ≤ (4320852354572472084562616399473/10000000000000000000000000000000) := by
+  have h := OMA.PolarNumeric.trig_box (8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000) (360733108943408240574462595127/400000000000000000000000000000) (281822741362037687948798902443/312500000000000000000000000000) (270053272160779505285163524967/625000000000000000000000000000) (4320852354572472084562616399473/10000000000000000000000000000000) 36 (by norm_num) (by norm_num) (by decide +kernel)
+  norm_num only [Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat] at h
+  exact h
+set_option maxHeartbeats 6000000 in
+set_option maxRecDepth 10000 in
+private theorem boxU : (2254581930896301503590219056003/2500000000000000000000000000000) ≤ cos ((55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ∧ cos ((55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ≤ (9018327723585206014360876224013/10000000000000000000000000000000) ∧ (4320852354572472084564053733689/10000000000000000000000000000000) ≤ sin ((55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ∧ sin ((55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000):ℝ) ≤ (432085235457247208456405373369/1000000000000000000000000000000) := by
+  have h := OMA.PolarNumeric.trig_box (55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000) (2254581930896301503590219056003/2500000000000000000000000000000) (9018327723585206014360876224013/10000000000000000000000000000000) (4320852354572472084564053733689/10000000000000000000000000000000) (432085235457247208456405373369/1000000000000000000000000000000) 36 (by norm_num) (by norm_num) (by decide +kernel)
+  norm_num only [Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat] at h
+  exact h
+set_option maxHeartbeats 6000000 in
+set_option maxRecDepth 10000 in
+/-- A rational enclosure of width 10⁻²² for the sharp threshold. -/
+theorem threshold_decimal : height ((1121359895641843060721/2000000000000000000000):ℝ) < 1 ∧ 1 < height ((2803399739104607651803/5000000000000000000000):ℝ) := by
+  obtain ⟨zcl,zcu,zsl,zsu⟩ := boxZ
+  have hL : ((1121359895641843060721/2000000000000000000000):ℝ)^2*(7106515955489378478141050348017/5000000000000000000000000000000)=(8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000) := by norm_num
+  have hU : ((2803399739104607651803/5000000000000000000000):ℝ)^2*(7106515955489378478141050348017/5000000000000000000000000000000)=(55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000) := by norm_num
+  obtain ⟨lcl,lcu,lsl,lsu⟩ := boxL
+  obtain ⟨ucl,ucu,usl,usu⟩ := boxU
+  have hz : ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ)∈Icc 0 (π/2) := ⟨by norm_num,by linarith [pi_gt_three]⟩
+  have pl : (360733108943408240574462595127/400000000000000000000000000000)*(1489369405356536811847272182073/10000000000000000000000000000000) ≤ cos ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*cos ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) := mul_le_mul lcl zcl (by norm_num) (by linarith only [lcl])
+  have pu : cos ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*cos ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ≤ (281822741362037687948798902443/312500000000000000000000000000)*(744684702678268405923636091037/5000000000000000000000000000000) := mul_le_mul lcu zcu (by linarith only [zcl]) (by norm_num)
+  have ql : (270053272160779505285163524967/625000000000000000000000000000)*(2472116739435911984014186100693/2500000000000000000000000000000) ≤ sin ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) := mul_le_mul lsl zsl (by norm_num) (by linarith only [lsl])
+  have qu : sin ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ≤ (4320852354572472084562616399473/10000000000000000000000000000000)*(9888466957743647936056744402773/10000000000000000000000000000000) := mul_le_mul lsu zsu (by linarith only [zsl]) (by norm_num)
+  have fl : (360733108943408240574462595127/400000000000000000000000000000)*(2472116739435911984014186100693/2500000000000000000000000000000) ≤ cos ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) := mul_le_mul lcl zsl (by norm_num) (by linarith only [lcl])
+  have fu : cos ((8936074385732141046301799735542680692952516753865041952963474472896345297/20000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ≤ (281822741362037687948798902443/312500000000000000000000000000)*(9888466957743647936056744402773/10000000000000000000000000000000) := mul_le_mul lcu zsu (by linarith only [zsl]) (by norm_num)
+  have gl : (2254581930896301503590219056003/2500000000000000000000000000000)*(2472116739435911984014186100693/2500000000000000000000000000000) ≤ cos ((55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) := mul_le_mul ucl zsl (by norm_num) (by linarith only [ucl])
+  have gu : cos ((55850464910825881539406170752117315986142725069528646311686184974647095753/125000000000000000000000000000000000000000000000000000000000000000000000000):ℝ)*sin ((7106515955489378478141050348017/5000000000000000000000000000000):ℝ) ≤ (9018327723585206014360876224013/10000000000000000000000000000000)*(9888466957743647936056744402773/10000000000000000000000000000000) := mul_le_mul ucu zsu (by linarith only [zsl]) (by norm_num)
+  have da : |sampleSlope ((1121359895641843060721/2000000000000000000000):ℝ) (7106515955489378478141050348017/5000000000000000000000000000000)| ≤ 1/(10:ℝ)^28 := by
+    rw [sampleSlope,hL]
+    apply abs_le.mpr
+    constructor <;> linarith only [pl,pu,ql,qu]
+  constructor
+  · have hh := height_le_tangent_error (s:=((1121359895641843060721/2000000000000000000000):ℝ)) (by norm_num) (by norm_num) hz
+    rw [sample,hL] at hh
+    linarith only [hh,da,fu]
+  · have hh := sample_le_height ((2803399739104607651803/5000000000000000000000):ℝ) hz
+    rw [sample,hU] at hh
+    linarith only [hh,gl]
+end OMA.PolarCutoff
+
+open Real Set
+namespace OMA.PolarCutoff
+open S_mse_3531282 DiskConstruction DiskObstruction
+
+/-- Every disk containing an image whose reflected boundary distances dominate the polar ones
+forces the polar scale to lie below the exact threshold. -/
+theorem fits_of_reflected_distances {s a : ℝ} {F : R2 → R2} (hs : 0<s) (hu : s<1) (ha : 1<a)
+    (hd : ∀ t : ℝ, dist (diskMap a 0 s (point t)) (diskMap a 0 s (point (-t))) ≤
+      dist (F (point t)) (F (point (-t))))
+    (hm : MapsTo F closedDisk closedDisk) : PolarFits s := by
+  apply (global_iff_height hs hu).mpr
+  by_contra! h
+  obtain ⟨w,hw,atw,_⟩ := height_attained s
+  have hwpos : 0<w := lt_of_le_of_ne hw.1 (by rintro rfl; simp [sample] at atw; linarith)
+  let t := s^2*w
+  have ht : 0<t := mul_pos (sq_pos_of_pos hs) hwpos
+  have hh : s^2<1 := by nlinarith [mul_pos (sub_pos.mpr hu) (by linarith : 0<s+1)]
+  have ht' : t<π/2 := (mul_lt_of_lt_one_left hwpos hh).trans_le hw.2
+  have ew : t/s^2=w := by dsimp [t]; field_simp
+  have high := height_of_angle ha hs hu ht ht' (by rw [ew]; linarith [hw.2,pi_pos])
+    (by rw [ew]; simpa [atw,sample,t] using h)
+  have hc := PiLp.norm_apply_le (diskMap a 0 s (point t) - diskMap a 0 s (point (-t))) (1 : Fin 2)
+  change ‖diskMap a 0 s (point t) 1-diskMap a 0 s (point (-t)) 1‖ ≤ _ at hc
+  rw [Real.norm_eq_abs,vertical_reflection,← dist_eq_norm] at hc
+  have diam := (hc.trans (hd t)).trans (diameter (hm (point_in_disk t)) (hm (point_in_disk (-t))))
+  linarith [(abs_le.mp diam).2]
+
+/-- An arbitrary radial change of phase and a pointwise radial expansion cannot extend the range
+of scales. No differentiability or monotonicity of either radial function is needed. -/
+theorem fits_of_radial_dilation {s a : ℝ} (hs : 0<s) (hu : s<1) (ha : 1<a)
+    (dilate ψ : ℝ→ℝ) (d : R2) (hl : ∀ x∈closedDisk, 1≤dilate (radius a x))
+    (hm : MapsTo (fun x => dilate (radius a x) • rotateImage (ψ (radius a x)) (diskMap a 0 s x) + d)
+      closedDisk closedDisk) : PolarFits s := by
+  apply fits_of_reflected_distances hs hu ha _ hm
+  intro t
+  rw [dist_add_right,reflected_radius,dist_eq_norm,dist_eq_norm,← smul_sub,norm_smul,
+    ← dist_eq_norm,← dist_eq_norm,rotate_dist]
+  rw [Real.norm_eq_abs,abs_of_nonneg (by linarith [hl (point t) (point_in_disk t)] :
+    0≤dilate (radius a (point t)))]
+  exact le_mul_of_one_le_left (dist_nonneg) (hl _ (point_in_disk t))
+
+end OMA.PolarCutoff
+
+open Set Metric MeasureTheory Filter
+open scoped Topology ENNReal
+namespace OMA.DiskArea
+
+/-- An injective area-preserving map of a closed disk into itself covers it. -/
+theorem onto_of_injective {F : ℂ→ℂ} {a c : ℂ}
+    {D : ℂ→ℂ→L[ℝ]ℂ} (hd : ∀ z∈closedBall a 1, HasFDerivAt F (D z) z)
+    (hj : ∀ z∈closedBall a 1, |(D z).det|=1)
+    (hi : InjOn F (closedBall a 1)) (hm : MapsTo F (closedBall a 1) (closedBall c 1)) :
+    F '' closedBall a 1 = closedBall c 1 := by
+  let S := F '' closedBall a 1
+  have hc : ContinuousOn F (closedBall a 1) := fun z hz => (hd z hz).continuousAt.continuousWithinAt
+  have hs : IsCompact S := (isCompact_closedBall a 1).image_of_continuousOn hc
+  have ht : S ⊆ closedBall c 1 := hm.image_subset
+  have eq := lintegral_abs_det_fderiv_eq_addHaar_image (μ:=volume) measurableSet_closedBall
+    (fun z hz => (hd z hz).hasFDerivWithinAt) hi
+  have inteq := setLIntegral_congr_fun (s:=closedBall a 1) (μ:=volume) measurableSet_closedBall
+    (f:=fun z => ENNReal.ofReal |(D z).det|) (g:=fun _ => (1:ℝ≥0∞))
+    (fun z hz => by simp [hj z hz])
+  rw [inteq] at eq
+  have vol : volume S = volume (closedBall c 1) := by
+    change volume (F '' closedBall a 1) = _
+    rw [← eq]
+    simp
+  have diff : volume (closedBall c 1 \ S)=0 := by
+    rw [measure_sdiff ht hs.isClosed.measurableSet.nullMeasurableSet hs.measure_lt_top.ne,vol,tsub_self]
+  have sub : ball c 1 ⊆ S := by
+    intro z hz
+    by_contra hn
+    have hop : IsOpen (ball c 1 \ S) := isOpen_ball.sdiff hs.isClosed
+    have p := hop.measure_pos (μ:=volume) (show (ball c 1 \ S).Nonempty from ⟨z,hz,hn⟩)
+    have hsub : ball c 1 \ S ⊆ closedBall c 1 \ S := sdiff_subset_sdiff_left ball_subset_closedBall
+    exact (not_lt_of_ge (measure_mono hsub)) (diff ▸ p)
+  apply Subset.antisymm ht
+  have cl := closure_minimal sub hs.isClosed
+  rwa [closure_ball c (by norm_num : (1:ℝ)≠0)] at cl
+
+/-- Near any source-boundary point, local injectivity and continuity send that point to the
+target boundary when a compact disk is mapped bijectively onto a disk. -/
+theorem boundary_of_onto {F : ℂ→ℂ} {a c z : ℂ} (hz : z∈sphere a 1)
+    (hc : ContinuousOn F (closedBall a 1)) (hcz : ContinuousAt F z)
+    (hi : InjOn F (closedBall a 1)) (hs : F '' closedBall a 1=closedBall c 1)
+    {U : Set ℂ} (ho : IsOpen U) (hu : z∈U) (hl : InjOn F U) : F z∈sphere c 1 := by
+  let K := closedBall a 1 \ U
+  have hzD : z∈closedBall a 1 := sphere_subset_closedBall hz
+  have hk : IsCompact K := (isCompact_closedBall a 1).of_isClosed_subset
+    (isClosed_closedBall.sdiff ho) sdiff_subset
+  have hFK := (hk.image_of_continuousOn (hc.mono (show K⊆closedBall a 1 from sdiff_subset))).isClosed
+  have ex : F z ∉ F '' K := by
+    rintro ⟨w,hw,eq⟩
+    exact hw.2 ((hi hw.1 hzD eq).symm ▸ hu)
+  have fz : F z∈closedBall c 1 := hs ▸ mem_image_of_mem F hzD
+  rw [mem_sphere]
+  apply le_antisymm fz
+  by_contra! h
+  have mem : ball c 1 \ (F '' K) ∈ 𝓝 (F z) := (isOpen_ball.sdiff hFK).mem_nhds ⟨h,ex⟩
+  have pre := hcz.preimage_mem_nhds mem
+  have nb : closedBall a 1 ∈ 𝓝 z := by
+    filter_upwards [ho.mem_nhds hu,pre] with w hw hfw
+    have inS : F w∈F '' closedBall a 1 := hs.symm ▸ ball_subset_closedBall hfw.1
+    obtain ⟨u,hud,eu⟩ := inS
+    have huu : u ∈ U := by
+      by_contra hn
+      exact hfw.2 ⟨u,⟨hud,hn⟩,eu⟩
+    exact (hl huu hw eu) ▸ hud
+  have int := mem_interior_iff_mem_nhds.mpr nb
+  rw [interior_closedBall _ (by norm_num : (1:ℝ)≠0)] at int
+  exact (ne_of_lt int) hz
+
+/-- An injective smooth area-preserving map between unit disks takes every boundary point
+to the target circle, including points where injectivity was only assumed on the closed disk. -/
+theorem boundary_of_injective {F : ℂ→ℂ} {a c : ℂ} {D : ℂ→ℂ→L[ℝ]ℂ}
+    (hd : ∀ z∈closedBall a 1, HasFDerivAt F (D z) z)
+    (hj : ∀ z∈closedBall a 1, |(D z).det|=1)
+    (hs : ∀ z∈sphere a 1, ContDiffAt ℝ 1 F z)
+    (hi : InjOn F (closedBall a 1)) (hm : MapsTo F (closedBall a 1) (closedBall c 1)) :
+    MapsTo F (sphere a 1) (sphere c 1) := by
+  intro z hz
+  have hzD := sphere_subset_closedBall hz
+  have det : (D z).det ≠ 0 := by intro e; simpa [e] using hj z hzD
+  have ker : (D z).ker=⊥ := by
+    by_contra hn
+    exact det (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr hn)
+  have linj := LinearMap.ker_eq_bot.mp ker
+  have surj := LinearMap.injective_iff_surjective.mp linj
+  let e := ContinuousLinearEquiv.ofBijective (D z) ker (LinearMap.range_eq_top.mpr surj)
+  have hd' : HasFDerivAt F (e : ℂ→L[ℝ]ℂ) z := hd z hzD
+  let φ := (hs z hz).toOpenPartialHomeomorph F hd' (by norm_num)
+  apply boundary_of_onto hz (fun u hu => (hd u hu).continuousAt.continuousWithinAt)
+    (hd z hzD).continuousAt hi (onto_of_injective hd hj hi hm) φ.open_source
+    ((hs z hz).mem_toOpenPartialHomeomorph_source hd' (by norm_num))
+  exact φ.injOn
+
+end OMA.DiskArea
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+private noncomputable def polar (r u : ℝ) : ℂ := ⟨r*cos u,r*sin u⟩
+
+private theorem boundary_angle {a r : ℝ} (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) :
+    ∃ u∈Ioo 0 (π/2), polar r u∈sphere (a:ℂ) 1 ∧ polar r (-u)∈sphere (a:ℂ) 1 ∧
+      polar r u≠polar r (-u) := by
+  have rp : 0<r := by linarith [hr.1]
+  have ar : 0<2*a*r := mul_pos (by linarith) rp
+  let v := (r^2+a^2-1)/(2*a*r)
+  have vp : 0<v := div_pos (by nlinarith [sq_nonneg r,mul_pos (sub_pos.mpr ha) (by linarith : 0<a+1)]) ar
+  have vl : v<1 := (div_lt_one ar).mpr (by nlinarith [mul_pos (sub_pos.mpr hr.1) (sub_pos.mpr hr.2)])
+  let u := arccos v
+  have eu : cos u=v := cos_arccos (by linarith) vl.le
+  have eq : 2*a*r*cos u=r^2+a^2-1 := by rw [eu]; dsimp [v]; field_simp [rp.ne']
+  have up : 0<u := arccos_pos.mpr vl
+  have ul : u<π/2 := arccos_lt_pi_div_two.mpr vp
+  have sph (t : ℝ) (et : cos t=cos u) : polar r t∈sphere (a:ℂ) 1 := by
+    change dist (polar r t) (a:ℂ) = 1
+    rw [Complex.dist_eq]
+    have E := Complex.sq_norm (polar r t-(a:ℂ))
+    simp [Complex.normSq_apply,polar] at E
+    have q : ‖polar r t-(a:ℂ)‖^2=1 := by
+      unfold polar
+      rw [E]
+      have eq' : 2*a*r*cos t=r^2+a^2-1 := et.symm ▸ eq
+      linear_combination r^2*(cos_sq_add_sin_sq t) - eq'
+    nlinarith [norm_nonneg (polar r t-(a:ℂ))]
+  refine ⟨u,⟨up,ul⟩,sph u rfl,sph (-u) (cos_neg _),?_⟩
+  intro h
+  have e := congrArg Complex.im h
+  have hsin := sin_pos_of_pos_of_lt_pi up (by linarith [pi_pos])
+  simp [polar] at e
+  nlinarith [mul_pos (show 0<r by linarith [hr.1]) hsin]
+
+private theorem pair_axis {R p t : ℝ} {c : ℂ} (h : polar R (p+t) ≠ polar R (p-t))
+    (h₁ : polar R (p+t)∈sphere c 1) (h₂ : polar R (p-t)∈sphere c 1) :
+    c.re*sin p-c.im*cos p=0 := by
+  have nt : sin t≠0 := by
+    intro ht
+    apply h
+    apply Complex.ext <;> simp [polar,cos_add,cos_sub,sin_add,sin_sub,ht]
+  have nr : R≠0 := by rintro rfl; apply h; simp [polar]
+  have eq := congrArg (fun z : ℝ => z^2) (h₁.trans h₂.symm)
+  change (dist _ _)^2=(dist _ _)^2 at eq
+  simp only [Complex.dist_eq,Complex.sq_norm,Complex.normSq_apply,Complex.sub_re,
+    Complex.sub_im,polar,cos_add,cos_sub,sin_add,sin_sub] at eq
+  have ez : R*sin t*(c.re*sin p-c.im*cos p)=0 := by
+    linear_combination eq/4
+  exact (mul_eq_zero.mp ez).resolve_left (mul_ne_zero nr nt)
+
+/-- A smooth injective area-preserving map of shifted disks with a radial twist and a fixed
+angular multiplier has constant phase throughout the open radial interval. -/
+theorem phase_is_constant {F : ℂ→ℂ} {a k : ℝ} {c : ℂ} {R ψ : ℝ→ℝ}
+    (ha : 1<a) (hC : c≠0) (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1)))
+    (hi : InjOn F (closedBall (a:ℂ) 1))
+    (hb : MapsTo F (sphere (a:ℂ) 1) (sphere c 1))
+    (hf : ∀ r∈Ioo (a-1) (a+1), ∀ u∈Ioo (-(π/2)) (π/2),
+      polar r u∈sphere (a:ℂ) 1 → F (polar r u)=polar (R r) (ψ r+k*u)) :
+    ∃ p, ∀ r∈Ioo (a-1) (a+1), ψ r=p := by
+  have axis (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) : c.re*sin (ψ r)-c.im*cos (ψ r)=0 := by
+    obtain ⟨u,hu,hu₁,hu₂,hn⟩ := boundary_angle ha hr
+    have e₁ := hf r hr u ⟨by linarith [hu.1,pi_pos],hu.2⟩ hu₁
+    have e₂ := hf r hr (-u) ⟨by linarith [hu.2],by linarith [hu.1,pi_pos]⟩ hu₂
+    rw [mul_neg,← sub_eq_add_neg] at e₂
+    apply pair_axis (R:=R r) (t:=k*u)
+    · rw [← e₁,← e₂]
+      exact fun he => hn (hi (sphere_subset_closedBall hu₁) (sphere_subset_closedBall hu₂) he)
+    · rw [← e₁]; exact hb hu₁
+    · rw [← e₂]; exact hb hu₂
+  apply isOpen_Ioo.exists_is_const_of_deriv_eq_zero isPreconnected_Ioo hψ
+  intro r hr
+  have ev : (fun x => c.re*sin (ψ x)-c.im*cos (ψ x)) =ᶠ[𝓝 r] (fun _ => 0) :=
+    Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hr) (fun x hx => axis x hx)
+  have hψ' := (hψ.differentiableAt (isOpen_Ioo.mem_nhds hr)).hasDerivAt
+  have hd := ((hψ'.sin.const_mul c.re).sub (hψ'.cos.const_mul c.im)).deriv
+  change deriv (fun x => c.re*sin (ψ x)-c.im*cos (ψ x)) r = _ at hd
+  rw [ev.deriv_eq,deriv_const] at hd
+  have dot : c.re*cos (ψ r)+c.im*sin (ψ r)≠0 := by
+    intro h
+    have c0 : c.re=0 := by
+      linear_combination (sin (ψ r))*(axis r hr)+(cos (ψ r))*h-c.re*(cos_sq_add_sin_sq (ψ r))
+    have c1 : c.im=0 := by
+      linear_combination -(cos (ψ r))*(axis r hr)+(sin (ψ r))*h-c.im*(cos_sq_add_sin_sq (ψ r))
+    exact hC (Complex.ext c0 c1)
+  change deriv ψ r=0
+  apply (mul_eq_zero.mp (show (c.re*cos (ψ r)+c.im*sin (ψ r))*deriv ψ r=0 by linarith [hd])).resolve_left dot
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+
+private theorem radial_sample {c : ℂ} (hc : 1≤‖c‖) {t : ℝ} (ht : |t|≤1) :
+    ∃ z∈closedBall c 1, ‖z‖=‖c‖+t := by
+  let u := (‖c‖⁻¹:ℝ) • c
+  have hp : 0 < ‖c‖ := by linarith
+  have hu : ‖u‖=1 := by rw [show ‖u‖=‖(‖c‖⁻¹:ℝ)‖*‖c‖ from norm_smul _ _,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hp),inv_mul_cancel₀ hp.ne']
+  have eq : ‖c‖ • u=c := by unfold u; rw [smul_smul,mul_inv_cancel₀ hp.ne',one_smul]
+  refine ⟨(‖c‖+t) • u,?_,?_⟩
+  · rw [mem_closedBall,dist_eq_norm,add_smul,eq,add_comm,add_sub_cancel_right,norm_smul,hu,mul_one,Real.norm_eq_abs]
+    exact ht
+  · rw [norm_smul,hu,mul_one,Real.norm_eq_abs,abs_of_nonneg (by linarith [(abs_le.mp ht).1])]
+
+/-- A bijection of shifted unit disks cannot multiply all distances to their polar origin
+by a fixed factor other than one. -/
+theorem radial_scale_eq_one {F : ℂ→ℂ} {a c : ℂ} {m : ℝ} (ha : 1 < ‖a‖) (hm : 0 < m)
+    (onto : F '' closedBall a 1=closedBall c 1)
+    (hr : ∀ z∈closedBall a 1, ‖F z‖=m*‖z‖) : m=1 := by
+  have bounds {x d : ℂ} (hx : x∈closedBall d 1) : ‖d‖-1≤‖x‖ ∧ ‖x‖≤‖d‖+1 := by
+    change dist x d≤1 at hx
+    rw [dist_eq_norm] at hx
+    constructor
+    · linarith [norm_sub_norm_le d x, norm_sub_rev x d]
+    · linarith [norm_sub_norm_le x d]
+  have hc : 1 < ‖c‖ := by
+    by_contra! h
+    have hc0 : (0:ℂ)∈closedBall c 1 := by simpa using h
+    rw [← onto] at hc0
+    obtain ⟨z,hz,eq⟩ := hc0
+    have pos := mul_pos hm (by linarith [(bounds hz).1] : 0 < ‖z‖)
+    rw [← hr z hz,eq,norm_zero] at pos
+    linarith
+  have fwd {t : ℝ} (ht : |t|≤1) : ‖c‖-1≤ m*(‖a‖+t) ∧ m*(‖a‖+t)≤‖c‖+1 := by
+    obtain ⟨z,hz,ez⟩ := radial_sample ha.le ht
+    have b := bounds (show F z∈closedBall c 1 from onto ▸ mem_image_of_mem F hz)
+    rwa [hr z hz,ez] at b
+  have rev {t : ℝ} (ht : |t|≤1) : m*(‖a‖-1)≤‖c‖+t ∧ ‖c‖+t≤ m*(‖a‖+1) := by
+    obtain ⟨w,hw,ew⟩ := radial_sample hc.le ht
+    rw [← onto] at hw
+    obtain ⟨z,hz,rfl⟩ := hw
+    rw [hr z hz] at ew
+    rw [← ew]
+    exact ⟨mul_le_mul_of_nonneg_left (bounds hz).1 hm.le,mul_le_mul_of_nonneg_left (bounds hz).2 hm.le⟩
+  linarith [(fwd (t:=1) (by norm_num)).2,(fwd (t:=-1) (by norm_num)).1,
+    (rev (t:=-1) (by norm_num)).1,(rev (t:=1) (by norm_num)).2]
+
+/-- The area and energy equations for a radial profile with constant angular phase
+force it to be linear, with radial slope one of the two singular values. -/
+theorem profile_is_linear {a k s : ℝ} {R : ℝ→ℝ} (ha : 1<a) (hk : 0<k) (hs : 0<s)
+    (hp : ∀ r∈Ioo (a-1) (a+1), 0<R r) (hc : DifferentiableOn ℝ R (Ioo (a-1) (a+1)))
+    (hd : ∀ r∈Ioo (a-1) (a+1), deriv R r*(k*R r/r)=1)
+    (he : ∀ r∈Ioo (a-1) (a+1), (deriv R r)^2+(k*R r/r)^2=s^2+(1/s)^2) :
+    ∃ m : ℝ, (m=s ∨ m=1/s) ∧ ∀ r∈Ioo (a-1) (a+1), R r=m*r := by
+  let I := Ioo (a-1) (a+1)
+  let A := fun r => k*R r/r
+  have haI : a∈I := ⟨by linarith,by linarith⟩
+  have rp {r : ℝ} (hr : r∈I) : 0<r := by linarith [hr.1]
+  have ap {r : ℝ} (hr : r∈I) : 0<A r := div_pos (mul_pos hk (hp r hr)) (rp hr)
+  have dich (r : ℝ) (hr : r∈I) : A r=s ∨ A r=1/s := by
+    have hh : deriv R r = 1/A r := (eq_div_iff (ap hr).ne').mpr (hd r hr)
+    have ee := he r hr
+    change (deriv R r)^2+(A r)^2=_ at ee
+    rw [hh] at ee
+    field_simp [hs.ne',(ap hr).ne'] at ee
+    have ep : ((A r)^2-s^2)*((A r*s)^2-1)=0 := by linarith [ee]
+    rcases mul_eq_zero.mp ep with e|e
+    · left; nlinarith [ap hr]
+    · right; apply (eq_div_iff hs.ne').mpr; nlinarith [mul_pos (ap hr) hs]
+  have cont : ContinuousOn A I := (continuousOn_const.mul hc.continuousOn).div continuousOn_id (fun _ h => (rp h).ne')
+  have sub : A '' I ⊆ {s,1/s} := by
+    rintro _ ⟨r,hr,rfl⟩
+    simpa using dich r hr
+  have fin : (A '' I).Finite := ((Set.finite_singleton (1/s)).insert s).subset sub
+  have sing := (isPreconnected_Ioo.image A cont).isDiscrete_iff_subsingleton.mp fin.isDiscrete
+  have every (r : ℝ) (hr : r∈I) : A r=A a := sing (mem_image_of_mem A hr) (mem_image_of_mem A haI)
+  let m := A a/k
+  have eq (r : ℝ) (hr : r∈I) : R r=m*r := by
+    have e := (div_eq_iff (rp hr).ne').mp (every r hr)
+    dsimp [m]; field_simp [hk.ne']; linarith
+  have near : R =ᶠ[𝓝 a] (fun r => m*r) := Filter.eventually_of_mem (isOpen_Ioo.mem_nhds haI) eq
+  have dm : deriv R a=m := by rw [near.deriv_eq]; simp
+  have det := hd a haI
+  change deriv R a*A a=1 at det
+  rw [dm] at det
+  refine ⟨m,?_,eq⟩
+  rcases dich a haI with e|e
+  · right; exact (eq_div_iff hs.ne').mpr (e ▸ det)
+  · left; rw [e] at det; field_simp [hs.ne'] at det; linarith
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+
+theorem norm_polar (r u : ℝ) : ‖polar r u‖=|r| := by
+  have e : ‖polar r u‖^2=r^2 := by
+    rw [Complex.sq_norm,Complex.normSq_apply]
+    unfold polar
+    linear_combination r^2*(cos_sq_add_sin_sq u)
+  nlinarith [sq_abs r,norm_nonneg (polar r u),abs_nonneg r]
+
+theorem arg_polar {r u : ℝ} (hr : 0<r) (hu : u∈Ioo (-(π/2)) (π/2)) :
+    (polar r u).arg=u := by
+  have E : polar r u=(r:ℂ)*(((Real.cos u:ℝ):ℂ)+((Real.sin u:ℝ):ℂ)*Complex.I) := by
+    apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+  rw [E]
+  simpa only [← Complex.ofReal_cos,← Complex.ofReal_sin] using
+    Complex.arg_mul_cos_add_sin_mul_I hr (show u∈Ioc (-π) π from ⟨by linarith [hu.1,pi_pos],by linarith [hu.2,pi_pos]⟩)
+
+private theorem mk_deriv {f g : ℝ→ℝ} {a b x : ℝ} (hf : HasDerivAt f a x) (hg : HasDerivAt g b x) :
+    HasDerivAt (fun t => (⟨f t,g t⟩:ℂ)) (⟨a,b⟩:ℂ) x := by
+  simpa only [Complex.mk_eq_add_mul_I,Pi.add_def] using! hf.ofReal_comp.add (hg.ofReal_comp.mul_const Complex.I)
+
+private theorem angular_deriv (r p k : ℝ) :
+    HasDerivAt (fun t => polar r (p+k*t)) (Complex.I*polar (k*r) p) 0 := by
+  have hu : HasDerivAt (fun t : ℝ => p+k*t) k 0 := by simpa using (hasDerivAt_id (0:ℝ)).const_mul k |>.const_add p
+  have h := mk_deriv (hu.cos.const_mul r) (hu.sin.const_mul r)
+  apply h.congr_deriv
+  apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im] <;> ring
+
+private theorem polar_determinant (D : ℂ→L[ℝ]ℂ) :
+    D.det = (D 1).re*(D Complex.I).im - (D Complex.I).re*(D 1).im := by
+  change D.toLinearMap.det=_
+  rw [← LinearMap.det_toMatrix Complex.basisOneI,Matrix.det_fin_two]
+  simp [LinearMap.toMatrix_apply,Complex.coe_basisOneI,Complex.coe_basisOneI_repr]
+
+/-- At each point of the positive real axis, differentiating the radial and angular curves
+gives both columns of the full real-linear differential. -/
+theorem derivative_columns {F : ℂ→ℂ} {a k p r : ℝ} {R : ℝ→ℝ} {D : ℂ→L[ℝ]ℂ}
+    (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) (hR : DifferentiableAt ℝ R r) (hD : HasFDerivAt F D (r:ℂ))
+    (hf : ∀ t∈Ioo (a-1) (a+1), ∀ u∈Ioo (-(π/2)) (π/2),
+      polar t u∈closedBall (a:ℂ) 1 → F (polar t u)=polar (R t) (p+k*u)) :
+    D 1=polar (deriv R r) p ∧ (r:ℝ) • D Complex.I=Complex.I*polar (k*R r) p := by
+  have h0 : (0:ℝ)∈Ioo (-(π/2)) (π/2) := ⟨by linarith [pi_pos],by linarith [pi_pos]⟩
+  have po (t : ℝ) : polar t 0=(t:ℂ) := by apply Complex.ext <;> simp [polar]
+  have axis {t : ℝ} (ht : t∈Ioo (a-1) (a+1)) : (t:ℂ)∈ball (a:ℂ) 1 := by
+    rw [mem_ball,Complex.dist_eq,← Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
+    exact abs_lt.mpr ⟨by linarith [ht.1],by linarith [ht.2]⟩
+  have rad : (fun t : ℝ => F (t:ℂ)) =ᶠ[𝓝 r] (fun t => polar (R t) p) := by
+    filter_upwards [isOpen_Ioo.mem_nhds hr] with t ht
+    simpa [po] using hf t ht 0 h0 (by rw [po]; exact ball_subset_closedBall (axis ht))
+  have hd := hD.comp_hasDerivAt r Complex.ofRealCLM.hasDerivAt
+  have rd := mk_deriv (hR.hasDerivAt.mul_const (cos p)) (hR.hasDerivAt.mul_const (sin p))
+  have hd' : HasDerivAt (fun t : ℝ => F (t:ℂ)) (D 1) r := hd
+  refine ⟨hd'.unique (rd.congr_of_eventuallyEq rad),?_⟩
+  have po' := (angular_deriv r 0 1)
+  have circ : HasDerivAt (fun u => polar r u) (r • Complex.I) 0 := by
+    simpa [po,Complex.real_smul,mul_comm] using po'
+  have zin : polar r 0∈ball (a:ℂ) 1 := po r ▸ axis hr
+  have nh := circ.continuousAt.preimage_mem_nhds (isOpen_ball.mem_nhds zin)
+  have ang : (fun u => F (polar r u)) =ᶠ[𝓝 0] (fun u => polar (R r) (p+k*u)) := by
+    filter_upwards [nh,isOpen_Ioo.mem_nhds h0] with u hu hi
+    exact hf r hr u hi (ball_subset_closedBall hu)
+  have hD' : HasFDerivAt F D (polar r 0) := po r ▸ hD
+  have d₁ := hD'.comp_hasDerivAt 0 circ
+  have eq := d₁.unique ((angular_deriv (R r) p k).congr_of_eventuallyEq ang)
+  rwa [map_smul] at eq
+
+theorem equations_of_columns {D : ℂ→L[ℝ]ℂ} {r b A p s : ℝ} (hr : 0<r)
+    (h₁ : D 1=polar b p) (h₂ : (r:ℝ) • D Complex.I=Complex.I*polar (A*r) p)
+    (hdet : D.det=1) (hen : ‖D 1‖^2+‖D Complex.I‖^2=s^2+(1/s)^2) :
+    b*A=1 ∧ b^2+A^2=s^2+(1/s)^2 := by
+  have e : D Complex.I=Complex.I*polar A p := by
+    apply (smul_right_injective _ hr.ne')
+    change r • D Complex.I=r • (Complex.I*polar A p)
+    rw [h₂]
+    apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im] <;> ring
+  rw [polar_determinant,h₁,e] at hdet
+  simp [polar,Complex.mul_re,Complex.mul_im] at hdet
+  rw [h₁,e,norm_mul,Complex.norm_I,one_mul,norm_polar,norm_polar,sq_abs,sq_abs] at hen
+  exact ⟨by linear_combination hdet-b*A*(cos_sq_add_sin_sq p),hen⟩
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+
+theorem all_radii {a : ℝ} (ha : 1<a) {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) :
+    ‖z‖∈Icc (a-1) (a+1) := by
+  change dist z (a:ℂ) ≤ 1 at hz
+  rw [dist_eq_norm] at hz
+  have h := norm_sub_norm_le z (a:ℂ)
+  have g := norm_sub_norm_le (a:ℂ) z
+  rw [norm_sub_rev] at g
+  simp [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith : 0<a)] at h g
+  exact ⟨by linarith,by linarith⟩
+
+/-- No smooth injective disk map with distinct constant singular values and determinant
+one can have an equivariant polar expression about an exterior point. Both the radial
+profile and the radial phase are arbitrary. -/
+theorem no_injective_equivariant {F : ℂ→ℂ} {a k s : ℝ} {c : ℂ} {R ψ : ℝ→ℝ}
+    {D : ℂ→ℂ→L[ℝ]ℂ} (ha : 1<a) (hk : 0<k) (hs : 0<s) (hu : s<1)
+    (hR : ContinuousOn R (Icc (a-1) (a+1))) (hR' : DifferentiableOn ℝ R (Ioo (a-1) (a+1)))
+    (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1))) (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (hd : ∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z)
+    (hdet : ∀ z∈closedBall (a:ℂ) 1, (D z).det=1)
+    (hen : ∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2)
+    (hsm : ∀ z∈sphere (a:ℂ) 1, ContDiffAt ℝ 1 F z)
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg))
+    (hm : MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1)) :
+    ¬ InjOn F (closedBall (a:ℂ) 1) := by
+  intro hi
+  have hj (z : ℂ) (hz : z∈closedBall (a:ℂ) 1) : |(D z).det|=1 := by rw [hdet z hz,abs_one]
+  have onto := DiskArea.onto_of_injective hd hj hi hm
+  have hb := DiskArea.boundary_of_injective hd hj hsm hi hm
+  have normF (z : ℂ) (hz : z∈closedBall (a:ℂ) 1) : ‖F z‖=R ‖z‖ := by
+    rw [hf z hz,norm_polar,abs_of_pos (hp _ (all_radii ha hz))]
+  have hC : c≠0 := by
+    rintro rfl
+    have hz : (0:ℂ)∈F '' closedBall (a:ℂ) 1 := by rw [onto]; simp
+    obtain ⟨z,hz,eq⟩ := hz
+    have h := normF z hz
+    rw [eq,norm_zero] at h
+    linarith [hp _ (all_radii ha hz)]
+  have repr (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) (u : ℝ) (hu : u∈Ioo (-(π/2)) (π/2))
+      (hz : polar r u∈closedBall (a:ℂ) 1) :
+      F (polar r u)=polar (R r) (ψ r+k*u) := by
+    have rp : 0<r := by linarith [hr.1]
+    rw [hf _ hz,norm_polar,abs_of_pos rp,arg_polar rp hu]
+  obtain ⟨p,phase⟩ := phase_is_constant (R:=R) (k:=k) ha hC hψ hi hb
+    (fun r hr u hu h => repr r hr u hu (sphere_subset_closedBall h))
+  have jets (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) :
+      deriv R r*(k*R r/r)=1 ∧ (deriv R r)^2+(k*R r/r)^2=s^2+(1/s)^2 := by
+    have rp : 0<r := by linarith [hr.1]
+    have hz : (r:ℂ)∈closedBall (a:ℂ) 1 := by
+      rw [mem_closedBall,Complex.dist_eq,← Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
+      exact abs_le.mpr ⟨by linarith [hr.1],by linarith [hr.2]⟩
+    obtain ⟨j₁,j₂⟩ := derivative_columns ha hr (hR'.differentiableAt (isOpen_Ioo.mem_nhds hr))
+      (hD:=hd (r:ℂ) hz) (k:=k) (p:=p) (fun t ht u hu hz => by rw [repr t ht u hu hz,phase t ht])
+    apply equations_of_columns rp j₁ _ (hdet _ hz) (hen _ hz)
+    rwa [div_mul_cancel₀ _ rp.ne']
+  obtain ⟨m,hm',prof⟩ := profile_is_linear ha hk hs (fun t ht => hp t ⟨ht.1.le,ht.2.le⟩)
+    hR' (fun t ht => (jets t ht).1) (fun t ht => (jets t ht).2)
+  have eqon : EqOn R (fun t => m*t) (Ioo (a-1) (a+1)) := prof
+  have ext : EqOn R (fun t => m*t) (Icc (a-1) (a+1)) := by
+    apply eqon.of_subset_closure hR (by fun_prop) Ioo_subset_Icc_self
+    rw [closure_Ioo (by linarith : a-1≠a+1)]
+  have hapos : 1 < ‖(a:ℂ)‖ := by simpa [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith : 0<a)] using ha
+  have mp : 0 < m := by rcases hm' with h|h <;> rw [h] <;> positivity
+  have one := radial_scale_eq_one hapos mp onto (fun z hz => (normF z hz).trans (ext (all_radii ha hz)))
+  rcases hm' with h|h
+  · linarith
+  · rw [one] at h
+    field_simp [hs.ne'] at h
+    linarith
+end OMA.Equivariant
+
+
+namespace OMA.PolarCutoff
+
+/-- The critical singular value lies in this open interval of width one part in 10²². -/
+theorem critical_value_bounds {v : ℝ} (hv : v∈Set.Icc (14/25) (561/1000)) (eq : height v=1) :
+    0.5606799478209215303605 < v ∧ v < 0.5606799478209215303606 := by
+  obtain ⟨hl,hu⟩ := threshold_decimal
+  have l : (0.5606799478209215303605:ℝ)∈Set.Icc (14/25) (561/1000) := ⟨by norm_num,by norm_num⟩
+  have u : (0.5606799478209215303606:ℝ)∈Set.Icc (14/25) (561/1000) := ⟨by norm_num,by norm_num⟩
+  constructor
+  · apply (height_strictMono.lt_iff_lt l hv).mp
+    rw [eq]
+    rw [show (0.5606799478209215303605:ℝ)=1121359895641843060721/2000000000000000000000 by norm_num]
+    exact hl
+  · apply (height_strictMono.lt_iff_lt hv u).mp
+    rw [eq]
+    rw [show (0.5606799478209215303606:ℝ)=2803399739104607651803/5000000000000000000000 by norm_num]
+    exact hu
+
+end OMA.PolarCutoff
