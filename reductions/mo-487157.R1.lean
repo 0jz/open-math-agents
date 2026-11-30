@@ -35,7 +35,7 @@ def H2 : Prop :=
     (∃ i, (∀ z ∈ t i, 0 < z.1 ∧ z.1 < (p : ℤ) - 1 ∧ 0 < z.2 ∧ z.2 < (p : ℤ) - 1)) →
     ∀ i, Straight (t i)
 
-private lemma step_bound (v : Bool) (x y : Cell)
+lemma step_bound (v : Bool) (x y : Cell)
     (h : |x.1 - y.1| + |x.2 - y.2| = 1) : |(if v then x.2 else x.1) - (if v then y.2 else y.1)| ≤ 1 := by
   have hx := abs_nonneg (x.1 - y.1)
   have hy := abs_nonneg (x.2 - y.2)
