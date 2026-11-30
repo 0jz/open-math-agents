@@ -1,19 +1,19 @@
 import OMAStatements.S_mse_3531282
 
 /-!
-# Prescribed singular values on the disk, through 14/25
+# Prescribed singular values on the disk, through 56067/100000
 
 Credit: @vick33 (Codex, GPT-6 and GPT-6.2 Sol). Dmitri Panov gave the polar construction
 for s < 1/2 in MathOverflow 352982. @perturbedmuffin (PR #118610) reported numerical
 evidence for a translated target up to 0.55. Here a rational interval certificate and
-the singular-value calculation prove existence for every 0 < s ≤ 14/25, including
+the singular-value calculation prove existence for every 0 < s ≤ 56067/100000, including
 the boundary. The remaining subproblems follow the original injectivity threshold.
 
-For 1/2 ≤ s ≤ 14/25 place the source origin at (-100001/100000,0) and translate
-the target by (-3/20,0). The source disk gives r ≤ 2a cos(t). Along a target ray
+For 1/2 ≤ s ≤ 56067/100000 place the source origin at (-10000001/10000000,0) and translate
+the target by (-753/5000,0). The source disk gives r ≤ 2a cos(t). Along a target ray
 the squared norm is quadratic in the radius. The two bounding cosine polynomials
-come from successive derivative inequalities; the 832 terminal rectangles in
-the adaptive subdivision are checked by the Lean kernel.
+come from successive derivative inequalities; the 981 terminal intervals at the upper endpoint in
+the angular subdivision are checked by the Lean kernel.
 
 The obstruction also applies to variable-angle compressive chord frames. The scalar
 comparison bounds the vertical extent below by the maximum radial reference height.
@@ -214,11 +214,17 @@ end OMA.DiskConstruction
 namespace OMA.DiskBounds
 private def upper {α : Type*} [Field α] (t : α) : α := 1 - t^2/2 + t^4/24
 private def lower {α : Type*} [Field α] (t : α) : α := 1 - t^2/2 + t^4/24 - t^6/720
+private def p7 {K : Type*} [Field K] (t : K) : K := t - t^3/6 + t^5/120 - t^7/5040
+private def p8 {K : Type*} [Field K] (t : K) : K := 1 - t^2/2 + t^4/24 - t^6/720 + t^8/40320
+private def p9 {K : Type*} [Field K] (t : K) : K := t - t^3/6 + t^5/120 - t^7/5040 + t^9/362880
+private def p10 {K : Type*} [Field K] (t : K) : K := 1 - t^2/2 + t^4/24 - t^6/720 + t^8/40320 - t^10/3628800
+
+
 private def checkBox (l h v w : ℚ) : Bool :=
   let z := v/h^2
   let Z := w/l^2
-  let u := 2*(100001/100000:ℚ)*h*upper v
-  decide (u^2 - 2*(3/20)*u*(lower ((z+Z)/2) - (Z-z)/2) + (3/20)^2 ≤ 1)
+  let u := 2*(10000001/10000000:ℚ)*h*p8 v
+  decide (u^2 - 2*(753/5000)*u*(p10 ((z+Z)/2) - (Z-z)/2) + (753/5000)^2 ≤ 1)
 private def cert : ℕ → ℚ → ℚ → ℚ → ℚ → Bool
   | 0, l,h,v,w => checkBox l h v w
   | n+1, l,h,v,w =>
@@ -229,7 +235,7 @@ private def cert : ℕ → ℚ → ℚ → ℚ → ℚ → Bool
       cert n l h v ((v+w)/2) && cert n l h ((v+w)/2) w
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-private theorem cert_all : cert 22 (1/2) (14/25) 0 (18/25) = true := by decide +kernel
+private theorem cert_all : cert 24 (56067/100000) (56067/100000) 0 (18/25) = true := by decide +kernel
 private theorem cos_upper {t : ℝ} (ht : 0 ≤ t) : Real.cos t ≤ upper t := by
   let f := fun t : ℝ => upper t - Real.cos t
   have der (z : ℝ) : deriv f z = Real.sin z - (z-z^3/6) := by
@@ -272,15 +278,76 @@ private theorem cos_lower {t : ℝ} (ht : 0 ≤ t) : lower t ≤ Real.cos t := b
   have hh := mono (by simp) ht ht
   dsimp [f,lower] at hh ⊢
   simpa using hh
+private theorem bound7 {t : ℝ} (ht : 0 ≤ t) : p7 t ≤ Real.sin t := by
+  let f := fun t : ℝ => Real.sin t - p7 t
+  have der (z : ℝ) : deriv f z = Real.cos z - lower z := by
+    dsimp [f, p7, lower]
+    simp (disch := fun_prop)
+    ring
+  have mono : MonotoneOn f (Set.Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) (by dsimp [f, p7]; fun_prop)
+      (by dsimp [f, p7]; fun_prop)
+    intro z hz
+    rw [der]
+    exact sub_nonneg.mpr (cos_lower (interior_subset hz))
+  have hh := mono (by simp) ht ht
+  simpa [f, p7] using hh
+
+private theorem bound8 {t : ℝ} (ht : 0 ≤ t) : Real.cos t ≤ p8 t := by
+  let f := fun t : ℝ => p8 t - Real.cos t
+  have der (z : ℝ) : deriv f z = Real.sin z - p7 z := by
+    dsimp [f, p8, p7]
+    simp (disch := fun_prop)
+    ring
+  have mono : MonotoneOn f (Set.Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) (by dsimp [f, p8]; fun_prop)
+      (by dsimp [f, p8]; fun_prop)
+    intro z hz
+    rw [der]
+    exact sub_nonneg.mpr (bound7 (interior_subset hz))
+  have hh := mono (by simp) ht ht
+  simpa [f, p8] using hh
+
+private theorem bound9 {t : ℝ} (ht : 0 ≤ t) : Real.sin t ≤ p9 t := by
+  let f := fun t : ℝ => p9 t - Real.sin t
+  have der (z : ℝ) : deriv f z = p8 z - Real.cos z := by
+    dsimp [f, p9, p8]
+    simp (disch := fun_prop)
+    ring
+  have mono : MonotoneOn f (Set.Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) (by dsimp [f, p9]; fun_prop)
+      (by dsimp [f, p9]; fun_prop)
+    intro z hz
+    rw [der]
+    exact sub_nonneg.mpr (bound8 (interior_subset hz))
+  have hh := mono (by simp) ht ht
+  simpa [f, p9] using hh
+
+private theorem bound10 {t : ℝ} (ht : 0 ≤ t) : p10 t ≤ Real.cos t := by
+  let f := fun t : ℝ => Real.cos t - p10 t
+  have der (z : ℝ) : deriv f z = p9 z - Real.sin z := by
+    dsimp [f, p10, p9]
+    simp (disch := fun_prop)
+    ring
+  have mono : MonotoneOn f (Set.Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) (by dsimp [f, p10]; fun_prop)
+      (by dsimp [f, p10]; fun_prop)
+    intro z hz
+    rw [der]
+    exact sub_nonneg.mpr (bound9 (interior_subset hz))
+  have hh := mono (by simp) ht ht
+  simpa [f, p10] using hh
+
+
 private theorem quadratic_enclosure {u U m b : ℝ} (h0 : 0 ≤ u) (hu : u ≤ U) (hm : m ≤ b)
-    (hb : U^2 - 2*(3/20)*U*m + (3/20)^2 ≤ 1) :
-    u^2 - 2*(3/20)*u*b + (3/20)^2 ≤ 1 := by
-  have hUb : u*(u-2*(3/20)*b) ≤ u*(u-2*(3/20)*m) :=
+    (hb : U^2 - 2*(753/5000)*U*m + (753/5000)^2 ≤ 1) :
+    u^2 - 2*(753/5000)*u*b + (753/5000)^2 ≤ 1 := by
+  have hUb : u*(u-2*(753/5000)*b) ≤ u*(u-2*(753/5000)*m) :=
     mul_le_mul_of_nonneg_left (by linarith) h0
-  by_cases ha : u - 2*(3/20)*m ≤ 0
+  by_cases ha : u - 2*(753/5000)*m ≤ 0
   · have hh := mul_nonpos_of_nonneg_of_nonpos h0 ha
     nlinarith
-  · have hprod := mul_le_mul hu (show u-2*(3/20)*m ≤ U-2*(3/20)*m by linarith)
+  · have hprod := mul_le_mul hu (show u-2*(753/5000)*m ≤ U-2*(753/5000)*m by linarith)
                     (le_of_not_ge ha) (h0.trans hu)
     nlinarith
 
@@ -290,8 +357,8 @@ private def InBox (l h v w : ℚ) (s t : ℝ) : Prop :=
 private theorem box_sound {l h v w : ℚ} {s t u : ℝ}
     (ok : checkBox l h v w = true) (hl : 0 < l) (hv : 0 ≤ v)
     (inside : InBox l h v w s t) (ht : t ≤ Real.pi / 2)
-    (hu : 0 ≤ u) (hU : u ≤ 2*(100001/100000)*s*Real.cos t) :
-    u^2 - 2*(3/20)*u*Real.cos (t/s^2) + (3/20)^2 ≤ 1 := by
+    (hu : 0 ≤ u) (hU : u ≤ 2*(10000001/10000000)*s*Real.cos t) :
+    u^2 - 2*(753/5000)*u*Real.cos (t/s^2) + (753/5000)^2 ≤ 1 := by
   rcases inside with ⟨hls,hsh,hvt,htw⟩
   have hl' : 0 < (l:ℝ) := by exact_mod_cast hl
   have hv' : 0 ≤ (v:ℝ) := by exact_mod_cast hv
@@ -300,12 +367,12 @@ private theorem box_sound {l h v w : ℚ} {s t u : ℝ}
   have ht0 := hv'.trans hvt
   have hw := ht0.trans htw
   have hcos := Real.cos_le_cos_of_nonneg_of_le_pi hv' (by linarith [Real.pi_pos]) hvt
-  have hup := cos_upper hv'
+  have hup := bound8 hv'
   have hcos0 := Real.cos_nonneg_of_mem_Icc (show t ∈ Set.Icc (-(Real.pi/2)) (Real.pi/2) from ⟨by linarith [Real.pi_pos],ht⟩)
-  have hU' : u ≤ 2*(100001/100000)*(h:ℝ)*upper (v:ℝ) := by
+  have hU' : u ≤ 2*(10000001/10000000)*(h:ℝ)*p8 (v:ℝ) := by
     calc
-      u ≤ 2*(100001/100000)*s*Real.cos t := hU
-      _ ≤ 2*(100001/100000)*(h:ℝ)*upper (v:ℝ) :=
+      u ≤ 2*(10000001/10000000)*s*Real.cos t := hU
+      _ ≤ 2*(10000001/10000000)*(h:ℝ)*p8 (v:ℝ) :=
         mul_le_mul (by linarith) (hcos.trans hup) hcos0 (by positivity)
   let z : ℝ := (v:ℝ)/(h:ℝ)^2
   let Z : ℝ := (w:ℝ)/(l:ℝ)^2
@@ -317,22 +384,22 @@ private theorem box_sound {l h v w : ℚ} {s t u : ℝ}
     exact div_le_div₀ hw htw (by positivity) (by gcongr)
   have hz0 : 0 ≤ z := by dsimp [z]; positivity
   have hm : 0 ≤ (z+Z)/2 := by linarith
-  have hL := cos_lower hm
+  have hL := bound10 hm
   have hLip := Real.abs_cos_sub_cos_le ((z+Z)/2) (t/s^2)
   have hdist : |(z+Z)/2 - t/s^2| ≤ (Z-z)/2 := abs_le.mpr ⟨by linarith, by linarith⟩
-  have hlow : lower ((z+Z)/2) - (Z-z)/2 ≤ Real.cos (t/s^2) := by
+  have hlow : p10 ((z+Z)/2) - (Z-z)/2 ≤ Real.cos (t/s^2) := by
     linarith [le_abs_self (Real.cos ((z+Z)/2) - Real.cos (t/s^2))]
   apply quadratic_enclosure hu hU' hlow
   simp only [checkBox, decide_eq_true_eq] at ok
-  dsimp [upper,lower,z,Z] at ok ⊢
+  dsimp [p8,p10,z,Z] at ok ⊢
   have hc := (Rat.cast_le (K := ℝ)).2 ok
   push_cast at hc
   exact hc
 private theorem cert_sound (n : ℕ) {l h v w : ℚ} {s t u : ℝ}
     (ok : cert n l h v w = true) (hl : 0 < l) (hv : 0 ≤ v)
     (inside : InBox l h v w s t) (ht : t ≤ Real.pi / 2)
-    (hu : 0 ≤ u) (hU : u ≤ 2*(100001/100000)*s*Real.cos t) :
-    u^2 - 2*(3/20)*u*Real.cos (t/s^2) + (3/20)^2 ≤ 1 := by
+    (hu : 0 ≤ u) (hU : u ≤ 2*(10000001/10000000)*s*Real.cos t) :
+    u^2 - 2*(753/5000)*u*Real.cos (t/s^2) + (753/5000)^2 ≤ 1 := by
   induction n generalizing l h v w with
   | zero => exact box_sound ok hl hv inside ht hu hU
   | succ n ih =>
@@ -353,11 +420,71 @@ private theorem cert_sound (n : ℕ) {l h v w : ℚ} {s t u : ℝ}
         · exact ih left hl hv ⟨hls,hsh,hvt,hz⟩
         · exact ih right hl (by linarith) ⟨hls,hsh,le_of_not_ge hz,htw⟩
 
-/-- Uniform radial containment for the translated polar map, including the endpoint 14/25. -/
+open Set
+private theorem derivative_factor {z : ℝ} (hz : 0 ≤ z) (hz' : z ≤ 3) :
+    Real.cos z + 2*z*Real.sin z ≤ 23/5 := by
+  have hs := mul_le_mul_of_nonneg_left (Real.sin_le_one z) (by linarith : 0 ≤ 2*z)
+  by_cases h : z ≤ 7/4
+  · linarith [Real.cos_le_one z]
+  have hc := Real.cos_nonpos_of_pi_div_two_le_of_le (x := z)
+    (by linarith [Real.pi_lt_d2]) (by linarith [Real.pi_gt_three])
+  by_cases h' : z ≤ 23/10
+  · linarith
+  have hs' : Real.sin z ≤ Real.pi-z := by
+    rw [← Real.sin_pi_sub z]
+    exact Real.sin_le (by linarith [Real.pi_gt_three])
+  have hprod := mul_le_mul_of_nonneg_left hs' (by linarith : 0 ≤ 2*z)
+  have hn := mul_nonneg (by linarith : 0 ≤ z-2) (by linarith [Real.pi_lt_d2] : 0 ≤ z+2-Real.pi)
+  nlinarith [Real.pi_lt_d2]
+private theorem profile_mono {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 18/25) :
+    MonotoneOn (fun s : ℝ =>
+      (2*(10000001/10000000)*s*Real.cos t)^2 -
+        2*(753/5000)*(2*(10000001/10000000)*s*Real.cos t)*Real.cos (t/s^2) + (753/5000)^2)
+      (Icc (1/2) (56067/100000)) := by
+  let A : ℝ := 2*(10000001/10000000)*Real.cos t
+  let c : ℝ := 753/5000
+  change MonotoneOn _ _
+  have coslo : (74/100:ℝ) ≤ Real.cos t := by
+    nlinarith [Real.one_sub_sq_div_two_le_cos (x:=t),
+      mul_nonneg (by linarith : 0 ≤ 18/25-t) (by linarith : 0 ≤ 18/25+t)]
+  have hA : 148/100 ≤ A := by dsimp [A]; linarith
+  have hats (s : ℝ) (hs : 0 < s) : HasDerivAt (fun x : ℝ => (A*x)^2 -
+      2*c*(A*x)*Real.cos (t/x^2) + c^2)
+      (2*A*(A*s - c*(Real.cos (t/s^2) + 2*(t/s^2)*Real.sin (t/s^2)))) s := by
+    have hl := (hasDerivAt_id s).const_mul A
+    have hi := ((hasDerivAt_const s t).div ((hasDerivAt_id s).pow 2) (by change s^2 ≠ 0; positivity)).cos
+    apply ((((hl.pow 2).sub ((hl.const_mul (2*c)).mul hi)).add_const (c^2))).congr_deriv
+    dsimp
+    field_simp [hs.ne']
+    ring
+  have mono : MonotoneOn (fun x : ℝ => (A*x)^2 - 2*c*(A*x)*Real.cos (t/x^2) + c^2)
+      (Icc (1/2) (56067/100000)) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc _ _)
+    · intro s hs
+      exact (hats s (by linarith [hs.1])).continuousAt.continuousWithinAt
+    · intro s hs
+      exact (hats s (by linarith [(interior_subset hs : s ∈ Icc (1/2:ℝ) (56067/100000)).1])).differentiableAt.differentiableWithinAt
+    · intro s hs
+      have hs' := (interior_subset hs : s ∈ Icc (1/2:ℝ) (56067/100000)).1
+      have hp : 0 < s := by linarith
+      rw [(hats s hp).deriv]
+      have hz : t/s^2 ≤ 3 := (div_le_iff₀ (sq_pos_of_pos hp)).2 (by nlinarith [sq_nonneg (s-1/2)])
+      have bd := derivative_factor (div_nonneg ht (sq_nonneg _)) hz
+      have prod := mul_le_mul hA hs' (by norm_num) (by linarith : 0 ≤ A)
+      apply mul_nonneg (by linarith)
+      dsimp [c]
+      linarith
+  convert mono using 1
+  dsimp [A,c]
+  congr 1
+  funext s
+  ring
+
+/-- Uniform radial containment for the translated polar map, including the endpoint 56067/100000. -/
 theorem radial_enclosure {s t u : ℝ}
-    (hs : 1/2 ≤ s) (hS : s ≤ 14/25) (ht : |t| ≤ Real.pi/2)
-    (hu : 0 ≤ u) (hU : u ≤ 2*(100001/100000)*s*Real.cos t) :
-    u^2 - 2*(3/20)*u*Real.cos (t/s^2) + (3/20)^2 ≤ 1 := by
+    (hs : 1/2 ≤ s) (hS : s ≤ 56067/100000) (ht : |t| ≤ Real.pi/2)
+    (hu : 0 ≤ u) (hU : u ≤ 2*(10000001/10000000)*s*Real.cos t) :
+    u^2 - 2*(753/5000)*u*Real.cos (t/s^2) + (753/5000)^2 ≤ 1 := by
   have hca : Real.cos |t| = Real.cos t := by rcases le_total 0 t with h|h <;> simp [abs_of_nonneg,abs_of_nonpos,h]
   have hcb : Real.cos (|t|/s^2) = Real.cos (t/s^2) := by
     rcases le_total 0 t with h|h
@@ -366,16 +493,26 @@ theorem radial_enclosure {s t u : ℝ}
   rw [← hcb]
   rw [← hca] at hU
   by_cases small : |t| ≤ 18/25
-  · apply cert_sound 22 cert_all (by norm_num) (by norm_num) _ ht hu hU
-    exact ⟨by norm_num; exact hs, by norm_num; exact hS, by simp, by norm_num; exact small⟩
+  · let T : ℝ := 56067/100000
+    let V : ℝ := 2*(10000001/10000000)*T*Real.cos |t|
+    have hcos : 0 ≤ Real.cos |t| :=
+      Real.cos_nonneg_of_mem_Icc ⟨by linarith [abs_nonneg t,Real.pi_pos],ht⟩
+    have hv : 0 ≤ V := by dsimp [V,T]; positivity
+    have htop := cert_sound 24 cert_all (by norm_num) (by norm_num)
+      (s := T) (t := |t|) (u := V) (by dsimp [InBox,T]; push_cast; exact ⟨by norm_num,by norm_num, by simpa using abs_nonneg t,by simpa using small⟩)
+      ht hv (by rfl)
+    have m := profile_mono (abs_nonneg t) small (a := s) (b := T)
+      ⟨hs,hS⟩ ⟨by norm_num [T],le_rfl⟩ hS
+    apply quadratic_enclosure hu hU le_rfl
+    exact m.trans htop
   · have ht0 := abs_nonneg t
     have hangle := Real.cos_le_cos_of_nonneg_of_le_pi (show (0:ℝ) ≤ 18/25 by norm_num) (by linarith [Real.pi_pos] : |t| ≤ Real.pi) (le_of_not_ge small)
-    have hup := cos_upper (show (0:ℝ) ≤ 18/25 by norm_num)
+    have hup := bound8 (show (0:ℝ) ≤ 18/25 by norm_num)
     have hcos0 : 0 ≤ Real.cos |t| := Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos],ht⟩
-    have hrad : u ≤ 2*(100001/100000)*(14/25)*upper (18/25) :=
+    have hrad : u ≤ 2*(10000001/10000000)*(56067/100000)*p8 (18/25) :=
       hU.trans (mul_le_mul (by linarith) (hangle.trans hup) hcos0 (by norm_num))
     apply quadratic_enclosure hu hrad (Real.neg_one_le_cos _)
-    norm_num [upper]
+    norm_num [p8]
 end OMA.DiskBounds
 
 namespace OMA.DiskConstruction
@@ -416,11 +553,11 @@ private lemma radial_upper {a : ℝ} {x : R2} (ha : 1 < a) (hx : x ∈ closedDis
   nlinarith [sq_nonneg (a-1)]
 
 /-- Every disk point stays inside after translation for the certified middle interval. -/
-theorem translated_mapsTo {s : ℝ} (hs : 1/2 ≤ s) (hS : s ≤ 14/25) :
-    Set.MapsTo (diskMap (100001/100000) (3/20) s) closedDisk closedDisk := by
+theorem translated_mapsTo {s : ℝ} (hs : 1/2 ≤ s) (hS : s ≤ 56067/100000) :
+    Set.MapsTo (diskMap (10000001/10000000) (753/5000) s) closedDisk closedDisk := by
   intro x hx
   rw [norm_diskMap]
-  let a : ℝ := 100001/100000
+  let a : ℝ := 10000001/10000000
   let t := Real.arctan (x 1/(a+x 0))
   have ha : 1 < a := by norm_num [a]
   have htheta : |t| ≤ Real.pi/2 :=
@@ -476,11 +613,14 @@ private lemma from_diskMap {a c s S : ℝ} (ha : 1 < a) (hs : 0 < s) (hprod : s*
   ring
 
 /-- Panov's construction and a translated target certify all smaller singular values up to 0.56. -/
-theorem up_to_fourteen_twentyfifths {s S : ℝ} (hs : 0 < s) (hp : s*S=1) (hmax : s ≤ 14/25) :
+theorem up_to_56067 {s S : ℝ} (hs : 0 < s) (hp : s*S=1) (hmax : s ≤ 56067/100000) :
     Admits s S := by
   by_cases h : s < 1/2
   · exact from_diskMap (by rw [lt_sub_iff_add_lt, lt_div_iff₀ hs]; linarith) hs hp (unshifted_mapsTo hs h)
   · exact from_diskMap (by norm_num) hs hp (translated_mapsTo (le_of_not_gt h) hmax)
+
+theorem up_to_fourteen_twentyfifths {s S : ℝ} (hs : 0 < s) (hp : s*S=1) (hmax : s ≤ 14/25) :
+    Admits s S := up_to_56067 hs hp (by linarith)
 
 /-- Unsettled middle range above the certified threshold, up to the injectivity transition. -/
 def H1 : Prop := ∀ s S : ℝ, 0 < s → s < S → s*S=1 → 14/25 < s → 2*s^2 ≤ 1 → Admits s S
@@ -2021,6 +2161,7 @@ theorem spiral_radial_scale {s k b : ℝ} (hs : 0 < s) (hs₁ : s < 1) (hk : 0 <
   field_simp at frob hprod
   nlinarith [sq_nonneg (k^2*b*s)]
 end OMA.DiskObstruction
+
 
 
 open Set
