@@ -6,6 +6,8 @@ The upper bound of two occurrences is recorded by Alois P. Heinz in OEIS A236266
 The same reasoning applies to all rational slopes, so the graph eventually
 leaves each fixed-width strip having rational slope. Double counting the horizontal
 and slope-1/2 intercepts also gives infinitely many i with 5i ≤ 8u(i) + 4.
+Counting the excess of the paired heights u(i) and i+C-u(i) across twelve
+consecutive blocks gives infinitely many i with 469i ≤ 468u(i) + 240.
 The two residuals ask for a first visit to every row and a return after its first visit.
 The complete conjecture remains open.
 
@@ -186,23 +188,23 @@ namespace ParallelMO338528
 
 open OMA.S_mo_338528 Finset
 
-private theorem twice_fiber_sum_lower (k : ℕ) (f : ℕ → ℕ)
-    (hf : ∀ c, ((range (2*k)).filter fun i => f i = c).card ≤ 2) :
+private theorem lower_sum_from_small_fibers (k : ℕ) (f : ℕ → ℕ)
+    (hf : ∀ c < k, ((range (2*k)).filter fun i => f i = c).card ≤ 2) :
     k*k ≤ k + ∑ i ∈ range (2*k), f i := by
   let S := range (2*k)
-  have level (r : ℕ) : 2*k ≤ (S.filter (fun i => r < f i)).card + 2*(r+1) := by
+  have level (r : ℕ) (hr : r < k) : 2*k ≤ (S.filter (fun i => r < f i)).card + 2*(r+1) := by
     have mapsto : ∀ i ∈ S.filter (fun i => f i ≤ r), f i ∈ range (r+1) := by
       intro i hi
       exact mem_range.mpr (by have := (mem_filter.mp hi).2; omega)
-    have low := card_le_mul_card_image_of_maps_to mapsto 2 (fun c _ => by
-      apply le_trans _ (hf c)
+    have low := card_le_mul_card_image_of_maps_to mapsto 2 (fun c hc => by
+      apply le_trans _ (hf c (by have := mem_range.mp hc; omega))
       apply card_le_card
       intro i hi
       exact mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hi).1).1, (mem_filter.mp hi).2⟩)
     have partition := card_filter_add_card_filter_not (s := S) (fun i => f i ≤ r)
     simp only [not_le, S, card_range] at partition low ⊢
     omega
-  have counted := sum_le_sum (s := range k) (fun r _ => level r)
+  have counted := sum_le_sum (s := range k) (fun r hr => level r (mem_range.mp hr))
   have cap : (∑ r ∈ range k, (S.filter (fun i => r < f i)).card) ≤ ∑ i ∈ S, f i := by
     calc
       _ = ∑ r ∈ range k, ∑ i ∈ S, if r < f i then 1 else 0 := by simp
@@ -220,6 +222,11 @@ private theorem twice_fiber_sum_lower (k : ℕ) (f : ℕ → ℕ)
   simp only [sum_add_distrib, ← mul_sum, sum_const, card_range, smul_eq_mul, mul_one] at counted
   change k*k ≤ k + ∑ i ∈ S, f i
   nlinarith
+
+private theorem twice_fiber_sum_lower (k : ℕ) (f : ℕ → ℕ)
+    (hf : ∀ c, ((range (2*k)).filter fun i => f i = c).card ≤ 2) :
+    k*k ≤ k + ∑ i ∈ range (2*k), f i := by
+  exact lower_sum_from_small_fibers k f (fun c _ => hf c)
 
 /-- The maximum half-slope intercept on the first 2k indices grows at least as k/2 - 1. -/
 theorem prefix_half_slope (k : ℕ) (hk : 0 < k) :
@@ -289,6 +296,156 @@ theorem infinitely_often_five_eighths (N : ℕ) : ∃ i ≥ N, 5*i ≤ 8*u i + 4
     dsimp [k] at h
     omega
   exact ⟨i, hlate, by omega⟩
+
+private theorem prefix_excess (C k : ℕ) (bound : ∀ i < 2*k, u i ≤ i + C) :
+    ∑ i ∈ range (2*k), ((u i - k) + ((i+C-u i)-k)) ≤ (2*C+1)*k := by
+  let v (i : ℕ) := i + C - u i
+  let s := range (2*k)
+  have hv (i : ℕ) (hi : i < 2*k) : (v i : ℤ) = i + C - u i := by
+    dsimp [v]
+    push_cast [Nat.cast_sub (bound i hi)]
+    rfl
+  have capped (f : ℕ → ℕ) (h : ∀ c, (s.filter fun i => f i = c).card ≤ 2) :
+      k*k ≤ k + ∑ i ∈ s, min (f i) k := by
+    apply lower_sum_from_small_fibers k (fun i => min (f i) k)
+    intro c hc
+    apply le_trans _ (h c)
+    apply card_le_card
+    intro i hi
+    obtain ⟨hm, he⟩ := mem_filter.mp hi
+    exact mem_filter.mpr ⟨hm, by change min (f i) k = c at he; omega⟩
+  have hu := capped u (fun c => by
+    rw [← Set.ncard_coe_finset]
+    have sub : ((s.filter fun i => u i = c) : Set ℕ) ⊆ {i | u i = c} :=
+      fun _ hi => (mem_filter.mp hi).2
+    exact (Set.ncard_le_ncard sub (at_most_twice c).1).trans (at_most_twice c).2)
+  have hv' := capped v (fun c => by
+    rw [← Set.ncard_coe_finset]
+    have sub : ((s.filter fun i => v i = c) : Set ℕ) ⊆
+        {i | (1:ℤ) * u i - 1*i = C-c} := by
+      intro i hi
+      have he := (mem_filter.mp hi).2
+      have hvz := hv i (mem_range.mp (mem_filter.mp hi).1)
+      rw [he] at hvz
+      change 1 * (u i : ℤ) - 1*i = C - c
+      omega
+    exact (Set.ncard_le_ncard sub (line_fibers 1 1 (C-c) (by decide)).1).trans
+      (line_fibers 1 1 (C-c) (by decide)).2)
+  have identity :
+      (∑ i ∈ s, ((u i - k) + (v i-k))) +
+        (∑ i ∈ s, min (u i) k) + (∑ i ∈ s, min (v i) k) =
+        (∑ i ∈ s, i) + (2*k)*C := by
+    calc
+      _ = ∑ i ∈ s, ((u i - k) + (v i-k) + min (u i) k + min (v i) k) := by
+        simp only [sum_add_distrib]
+      _ = ∑ i ∈ s, (i + C) := sum_congr rfl (fun i hi => by
+        have := bound i (mem_range.mp hi)
+        dsimp [v]
+        omega)
+      _ = _ := by simp [sum_add_distrib, s]
+  have hsum := sum_range_id_mul_two (2*k)
+  change (∑ i ∈ s, ((u i - k) + (v i-k))) ≤ (2*C+1)*k
+  have hsum' : 2 * (∑ i ∈ s, i) + 2*k = (2*k)*(2*k) := by
+    by_cases h : k = 0
+    · subst k; simp [s]
+    · have l : 2*k = (2*k-1)+1 := by omega
+      simpa only [s] using (show 2*(∑ i ∈ range (2*k), i)+2*k = 2*k*(2*k) by
+        nlinarith [congrArg (fun t : ℕ => (2*k)*t) l])
+  nlinarith
+
+
+/-- On every prefix of length 24h the maximum of u(i)-i controls the prefix length. -/
+theorem prefix_above_diagonal (h C : ℕ) (hh : 0 < h)
+    (bound : ∀ i < 24*h, u i ≤ i+C) : 24*h ≤ 468*C + 240 := by
+  classical
+  let S := range (24*h)
+  let good (i : ℕ) : Prop := |(2:ℤ)*u i - i| ≤ 4*h
+  let bad := S.filter fun i => ¬ good i
+  have goodCount : (S.filter good).card ≤ 16*h + 2 := by
+    let offsets := Finset.Icc (-(4*(h:ℤ))) (4*h)
+    let f (i : ℕ) : ℤ := 2*u i - i
+    have mapsto : ∀ i ∈ S.filter good, f i ∈ offsets := by
+      intro i hi
+      exact Finset.mem_Icc.mpr (abs_le.mp (mem_filter.mp hi).2)
+    have all := card_le_mul_card_image_of_maps_to mapsto 2 (fun c _ => by
+      rw [← Set.ncard_coe_finset]
+      have sub : (((S.filter good).filter fun i => f i = c) : Set ℕ) ⊆ {i | f i = c} :=
+        fun _ hi => (mem_filter.mp hi).2
+      have line := line_fibers 2 1 c (by decide)
+      simp only [one_mul] at line
+      exact (Set.ncard_le_ncard sub line.1).trans line.2)
+    dsimp [offsets] at all
+    rw [Int.card_Icc] at all
+    omega
+  have block (t : ℕ) (ht : t < 12) :
+      (bad.filter (fun i => i / (2*h) = t)).card ≤ (t+1)*(2*C+1) := by
+    let T := bad.filter fun i => i / (2*h) = t
+    let k := (t+1)*h
+    let cost (i : ℕ) := (u i - k) + ((i+C-u i)-k)
+    have hk : k ≤ 12*h := Nat.mul_le_mul_right h (by omega : t+1 ≤ 12)
+    have wh : 0 < 2*h := by omega
+    have info (i : ℕ) (hi : i ∈ T) : i < 2*k ∧ h ≤ cost i := by
+      obtain ⟨hb, he⟩ := mem_filter.mp hi
+      have lo := Nat.div_mul_le_self i (2*h)
+      rw [he] at lo
+      have up : i < (t+1)*(2*h) := (Nat.div_lt_iff_lt_mul wh).mp (by omega)
+      have id : 2*k = t*(2*h)+2*h := by dsimp [k]; ring
+      have limit : i < 2*k := by nlinarith
+      have hbi := bound i (by omega)
+      have outside := (mem_filter.mp hb).2
+      change ¬ |(2:ℤ)*u i - i| ≤ 4*h at outside
+      have hc : h ≤ cost i := by
+        dsimp [cost]
+        simp only [abs_le, not_and_or, not_le] at outside
+        omega
+      exact ⟨limit, hc⟩
+    have localBound : T.card*h ≤ (2*C+1)*k := calc
+      T.card*h = ∑ _i ∈ T, h := by simp
+      _ ≤ ∑ i ∈ T, cost i := sum_le_sum fun i hi => (info i hi).2
+      _ ≤ ∑ i ∈ range (2*k), cost i := sum_le_sum_of_subset_of_nonneg
+        (fun i hi => mem_range.mpr (info i hi).1) (fun _ _ _ => Nat.zero_le _)
+      _ ≤ _ := prefix_excess C k (fun i hi => bound i (by omega))
+    have eq : (2*C+1)*k = ((t+1)*(2*C+1))*h := by dsimp [k]; ring
+    rw [eq] at localBound
+    exact Nat.le_of_mul_le_mul_right localBound hh
+  have maps : ∀ i ∈ bad, i / (2*h) ∈ range 12 := by
+    intro i hi
+    have hlt := mem_range.mp (mem_filter.mp hi).1
+    exact mem_range.mpr ((Nat.div_lt_iff_lt_mul (by omega : 0 < 2*h)).mpr (by omega))
+  have badCount : bad.card ≤ 78*(2*C+1) := calc
+    _ = ∑ t ∈ range 12, (bad.filter fun i => i / (2*h) = t).card := card_eq_sum_card_fiberwise maps
+    _ ≤ ∑ t ∈ range 12, (t+1)*(2*C+1) := sum_le_sum fun t ht => block t (mem_range.mp ht)
+    _ = _ := by rw [← sum_mul]; congr 1
+  have partition := card_filter_add_card_filter_not (s := S) good
+  change _ + bad.card = _ at partition
+  have cardS : S.card = 24*h := card_range _
+  rw [cardS] at partition
+  omega
+
+/-- An explicit slope strictly larger than one is reached, up to a fixed additive constant,
+on every tail of the no-three-collinear sequence. -/
+theorem infinitely_often_above_diagonal (N : ℕ) :
+    ∃ i ≥ N, 469*i ≤ 468*u i + 240 := by
+  classical
+  let H := (range N).sup u
+  let h := 468*H+241
+  have hh : 0 < h := by dsimp [h]; omega
+  let S := range (24*h)
+  let excess (i : ℕ) := u i - i
+  have nonempty : S.Nonempty := ⟨0, mem_range.mpr (by omega)⟩
+  obtain ⟨i, hi, hmax⟩ := S.exists_max_image excess nonempty
+  have cap := prefix_above_diagonal h (excess i) hh (fun j hj => by
+    have upper := hmax j (mem_range.mpr hj)
+    dsimp [excess] at upper ⊢
+    omega)
+  have late : N ≤ i := by
+    by_contra! early
+    have small : u i ≤ H := le_sup (f := u) (mem_range.mpr early)
+    dsimp [h, excess] at cap
+    omega
+  have short := mem_range.mp hi
+  dsimp [excess] at cap
+  exact ⟨i, late, by dsimp [h] at cap short; omega⟩
 
 end ParallelMO338528
 
