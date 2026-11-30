@@ -492,3 +492,355 @@ theorem main : H1 → H2 → type_of% @OMA.S_mse_3531282.main := by
   · exact h1 s S hs hlt hp (lt_of_not_ge low) mid
   · exact h2 s S hs hlt hp (lt_of_not_ge mid)
 end OMA.R_mse_3531282_R2
+
+namespace OMA.DiskObstruction
+
+open S_mse_3531282 DiskConstruction
+open Set
+
+/-- The angular expansion increases the sine ratio as the input angle gets smaller. -/
+private theorem sine_ratio_strict {k t₀ t₁ : ℝ} (hk : 1 < k)
+    (ht₀ : 0 < t₀) (ht : t₀ < t₁) (ht₁ : t₁ < Real.pi) (hk₁ : k * t₁ ≤ Real.pi) :
+    Real.sin (k * t₁) / Real.sin t₁ < Real.sin (k * t₀) / Real.sin t₀ := by
+  let B := fun z : ℝ => Real.cos z * Real.sin (k*z) - k * Real.sin z * Real.cos (k*z)
+  have hBder (z : ℝ) : deriv B z = (k^2-1) * Real.sin z * Real.sin (k*z) := by
+    dsimp [B]
+    simp (disch := fun_prop)
+    ring
+  have hBmono : StrictMonoOn B (Icc 0 t₁) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc _ _) (by dsimp [B]; fun_prop)
+    intro z hz
+    rw [interior_Icc] at hz
+    rw [hBder]
+    have hk₀ : 0 < k := by linarith
+    exact mul_pos (mul_pos (by nlinarith) (Real.sin_pos_of_pos_of_lt_pi hz.1 (hz.2.trans ht₁)))
+      (Real.sin_pos_of_pos_of_lt_pi (mul_pos hk₀ hz.1)
+        ((mul_lt_mul_of_pos_left hz.2 hk₀).trans_le hk₁))
+  have hBpos {z : ℝ} (hz : 0 < z) (hzt : z ≤ t₁) : 0 < B z := by
+    simpa [B] using hBmono (a := 0) ⟨le_rfl, hz.le.trans hzt⟩ ⟨hz.le, hzt⟩ hz
+  let G := fun z : ℝ => Real.sin (k * z) / Real.sin z
+  have hContinuous : ContinuousOn G (Icc t₀ t₁) := by
+    apply ContinuousOn.div (by fun_prop) (by fun_prop)
+    intro z hz
+    exact (Real.sin_pos_of_pos_of_lt_pi (ht₀.trans_le hz.1) (hz.2.trans_lt ht₁)).ne'
+  have hAnti : StrictAntiOn G (Icc t₀ t₁) := by
+    apply strictAntiOn_of_deriv_neg (convex_Icc _ _) hContinuous
+    intro z hz
+    rw [interior_Icc] at hz
+    have hzp : 0 < z := ht₀.trans hz.1
+    have hsin := Real.sin_pos_of_pos_of_lt_pi hzp (hz.2.trans ht₁)
+    have hGder : deriv G z = - (B z) / (Real.sin z)^2 := by
+      dsimp [G, B]
+      rw [deriv_fun_div (by fun_prop) (by fun_prop) hsin.ne']
+      simp (disch := fun_prop)
+      ring
+    rw [hGder]
+    exact div_neg_of_neg_of_pos (neg_neg_of_pos (hBpos hzp hz.2.le)) (sq_pos_of_pos hsin)
+  exact hAnti ⟨le_rfl, ht.le⟩ ⟨ht.le, le_rfl⟩ ht
+
+private noncomputable def point (t : ℝ) : R2 :=
+  WithLp.toLp 2 ![Real.cos (2*t), Real.sin (2*t)]
+
+@[simp] private theorem point_zero (t : ℝ) : point t 0 = Real.cos (2*t) := rfl
+@[simp] private theorem point_one (t : ℝ) : point t 1 = Real.sin (2*t) := rfl
+
+private theorem point_in_disk (t : ℝ) : point t ∈ closedDisk := by
+  change dist (point t) 0 ≤ 1
+  rw [dist_zero_right]
+  have h := EuclideanSpace.real_norm_sq_eq (point t)
+  rw [Fin.sum_univ_two, point_zero, point_one, Real.cos_sq_add_sin_sq] at h
+  nlinarith [norm_nonneg (point t)]
+
+private theorem arctan_sin_radius (w y : ℝ) (hw : 0 < w) :
+    Real.sqrt (w^2 + y^2) * Real.sin (Real.arctan (y/w)) = y := by
+  have he : 1 + (y/w)^2 = (w^2+y^2)/w^2 := by
+    field_simp [hw.ne']
+  have hR : 0 < Real.sqrt (w^2+y^2) :=
+    Real.sqrt_pos.2 (add_pos_of_pos_of_nonneg (sq_pos_of_pos hw) (sq_nonneg _))
+  rw [Real.sin_arctan, he, Real.sqrt_div (by positivity), Real.sqrt_sq hw.le]
+  field_simp [hR.ne', hw.ne']
+
+private theorem vertical_reflection (a s t : ℝ) :
+    diskMap a 0 s (point (-t)) 1 = -diskMap a 0 s (point t) 1 := by
+  have e : 2 * -t = -(2*t) := by ring
+  simp [diskMap_one, radius, angle, e, Real.arctan_neg, neg_div]
+
+/-- One symmetric pair on the source circle rules out every translation of the image. -/
+private theorem obstruction_of_angle {a s t : ℝ} (ha : 1 < a) (hs : 0 < s) (hs₁ : s < 1)
+    (ht : 0 < t) (htπ : t < Real.pi / 2) (hkt : t / s^2 ≤ Real.pi)
+    (height : 1 ≤ 2*s*Real.cos t*Real.sin (t/s^2)) (d : R2) :
+    ¬ MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk := by
+  let y := Real.sin (2*t)
+  let w := a + Real.cos (2*t)
+  let w₀ := 1 + Real.cos (2*t)
+  let k := (s^2)⁻¹
+  let τ := Real.arctan (y/w)
+  have hcos : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], htπ⟩
+  have hsin : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht (by linarith [Real.pi_pos])
+  have hy : 0 < y := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hw₀ : 0 < w₀ := by
+    dsimp [w₀]
+    rw [Real.cos_two_mul]
+    nlinarith [sq_pos_of_pos hcos]
+  have hwlt : w₀ < w := by dsimp [w₀,w]; linarith
+  have hw : 0 < w := hw₀.trans hwlt
+  have hratio : y/w₀ = Real.tan t := by
+    dsimp [y,w₀]
+    rw [Real.tan_eq_sin_div_cos, Real.sin_two_mul, Real.cos_two_mul]
+    field_simp [hcos.ne', show 1 + (2 * Real.cos t^2 - 1) ≠ 0 by linarith [sq_pos_of_pos hcos]]
+    ring
+  have hτp : 0 < τ := Real.arctan_pos.2 (div_pos hy hw)
+  have hτ : τ < t := by
+    rw [← Real.arctan_tan (by linarith [Real.pi_pos]) htπ, ← hratio]
+    exact Real.arctan_strictMono (div_lt_div_of_pos_left hy hw₀ hwlt)
+  have hk : 1 < k := one_lt_inv₀ (by positivity) |>.2 (by nlinarith)
+  have hkt' : k*t ≤ Real.pi := by simpa [k, div_eq_mul_inv, mul_comm] using hkt
+  have hτsin : 0 < Real.sin τ := Real.sin_pos_of_pos_of_lt_pi hτp (by linarith)
+  have hcomp := sine_ratio_strict hk hτp hτ (by linarith [Real.pi_pos]) hkt'
+  have hhigh : 1 < diskMap a 0 s (point t) 1 := by
+    refine height.trans_lt ?_
+    rw [diskMap_one]
+    change 2*s*Real.cos t*Real.sin (t/s^2) <
+      s * Real.sqrt (w^2+y^2) * Real.sin (τ/s^2)
+    calc
+      _ = s * y * (Real.sin (k*t) / Real.sin t) := by
+        dsimp [k,y]
+        rw [Real.sin_two_mul, show t / s^2 = (s^2)⁻¹ * t by ring]
+        field_simp [hsin.ne']
+      _ < s * y * (Real.sin (k*τ) / Real.sin τ) :=
+        mul_lt_mul_of_pos_left hcomp (mul_pos hs hy)
+      _ = s * (Real.sqrt (w^2+y^2) * Real.sin τ) * (Real.sin (k * τ) / Real.sin τ) :=
+        congrArg (fun r => s * r * (Real.sin (k*τ) / Real.sin τ))
+          (arctan_sin_radius w y hw).symm
+      _ = _ := by
+        rw [show k * τ = τ/s^2 by dsimp [k]; ring]
+        field_simp [hτsin.ne']
+  have coordinate_bound {z : R2} (hz : z ∈ closedDisk) : |z 1| ≤ 1 := by
+    have hnorm : ‖z‖ ≤ 1 := by simpa only [closedDisk, Metric.mem_closedBall, dist_zero_right] using hz
+    exact (Real.norm_eq_abs (z 1) ▸ PiLp.norm_apply_le z (1 : Fin 2)).trans hnorm
+  intro h
+  have hplus := (abs_le.mp (coordinate_bound (h (point_in_disk t)))).2
+  have hminus := (abs_le.mp (coordinate_bound (h (point_in_disk (-t))))).1
+  change diskMap a 0 s (point t) 1 + d 1 ≤ 1 at hplus
+  change -1 ≤ diskMap a 0 s (point (-t)) 1 + d 1 at hminus
+  rw [vertical_reflection] at hminus
+  linarith
+
+
+private def upperCos {F : Type*} [Field F] (z : F) : F := 1 - z^2/2 + z^4/24
+private def upperSin {F : Type*} [Field F] (z : F) : F := z - z^3/6 + z^5/120
+private def lowerCos {F : Type*} [Field F] (z : F) : F := upperCos z - z^6/720
+private def lowerSin {F : Type*} [Field F] (z : F) : F := upperSin z - z^7/5040
+
+private theorem upper_cos_bound {z : ℝ} (hz : 0 ≤ z) : Real.cos z ≤ upperCos z := by
+  let f := fun t : ℝ => upperCos t - Real.cos t
+  have hd (x : ℝ) : deriv f x = Real.sin x - (x - x^3/6) := by
+    dsimp [f, upperCos]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, upperCos]; fun_prop) (by dsimp [f, upperCos]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (Real.sin_ge_sub_cube (interior_subset hx))
+  simpa [f, upperCos] using hm (a := 0) (by simp) hz hz
+
+private theorem upper_sin_bound {z : ℝ} (hz : 0 ≤ z) : Real.sin z ≤ upperSin z := by
+  let f := fun t : ℝ => upperSin t - Real.sin t
+  have hd (x : ℝ) : deriv f x = upperCos x - Real.cos x := by
+    dsimp [f, upperSin, upperCos]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, upperSin]; fun_prop) (by dsimp [f, upperSin]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (upper_cos_bound (interior_subset hx))
+  simpa [f, upperSin] using hm (a := 0) (by simp) hz hz
+
+private theorem lower_cos_bound {z : ℝ} (hz : 0 ≤ z) : lowerCos z ≤ Real.cos z := by
+  let f := fun t : ℝ => Real.cos t - lowerCos t
+  have hd (x : ℝ) : deriv f x = upperSin x - Real.sin x := by
+    dsimp [f, lowerCos, upperCos, upperSin]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, lowerCos, upperCos]; fun_prop) (by dsimp [f, lowerCos, upperCos]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (upper_sin_bound (interior_subset hx))
+  simpa [f, lowerCos, upperCos] using hm (a := 0) (by simp) hz hz
+
+private theorem lower_sin_bound {z : ℝ} (hz : 0 ≤ z) : lowerSin z ≤ Real.sin z := by
+  let f := fun t : ℝ => Real.sin t - lowerSin t
+  have hd (x : ℝ) : deriv f x = Real.cos x - lowerCos x := by
+    dsimp [f, lowerCos, upperCos, lowerSin, upperSin]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, lowerSin, upperSin]; fun_prop) (by dsimp [f, lowerSin, upperSin]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (lower_cos_bound (interior_subset hx))
+  simpa [f, lowerSin, upperSin] using hm (a := 0) (by simp) hz hz
+
+private def check (θ l h : ℚ) : Bool :=
+  decide (1 ≤ 2*l*lowerCos θ*lowerSin (θ/h^2))
+
+private def certify (θ : ℚ) : ℕ → ℚ → ℚ → Bool
+  | 0, l, h => check θ l h
+  | n+1, l, h => check θ l h ||
+      (certify θ n l ((l+h)/2) && certify θ n ((l+h)/2) h)
+
+private theorem check_sound {θ l h : ℚ} {s : ℝ}
+    (hθ : 0 ≤ (θ:ℝ)) (hc : 0 ≤ lowerCos (θ:ℝ)) (hl : 0 ≤ (l:ℝ))
+    (hls : (l:ℝ) ≤ s) (hsh : s ≤ (h:ℝ)) (hs : 0 < s)
+    (hθs : (θ:ℝ)/s^2 ≤ Real.pi/2) (hcheck : check θ l h = true) :
+    1 ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
+  have hq : 1 ≤ 2*l*lowerCos θ*lowerSin (θ/h^2) := of_decide_eq_true hcheck
+  have hr : 1 ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*lowerSin ((θ:ℝ)/(h:ℝ)^2) := by
+    unfold lowerCos upperCos lowerSin upperSin at hq ⊢
+    exact_mod_cast hq
+  have hh : 0 < (h:ℝ) := hs.trans_le hsh
+  have hz : 0 ≤ (θ:ℝ)/(h:ℝ)^2 := by positivity
+  have hsq : s^2 ≤ (h:ℝ)^2 := by gcongr
+  have hratio : (θ:ℝ)/(h:ℝ)^2 ≤ (θ:ℝ)/s^2 :=
+    div_le_div_of_nonneg_left hθ (sq_pos_of_pos hs) hsq
+  have hsin := Real.sin_le_sin_of_le_of_le_pi_div_two
+    (x := (θ:ℝ)/(h:ℝ)^2) (by linarith [Real.pi_pos]) hθs hratio
+  have hb := (lower_sin_bound hz).trans hsin
+  have hc' := lower_cos_bound hθ
+  have hsinn : 0 ≤ Real.sin ((θ:ℝ)/s^2) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos])
+  calc
+    1 ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*lowerSin ((θ:ℝ)/(h:ℝ)^2) := hr
+    _ ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) :=
+      mul_le_mul_of_nonneg_left hb (by positivity)
+    _ ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
+      gcongr
+
+private theorem certify_sound {θ : ℚ} {s : ℝ}
+    (hθ : 0 ≤ (θ:ℝ)) (hc : 0 ≤ lowerCos (θ:ℝ)) (hs : 0 < s)
+    (hθs : (θ:ℝ)/s^2 ≤ Real.pi/2) (n : ℕ) {l h : ℚ}
+    (hl : 0 ≤ (l:ℝ)) (hls : (l:ℝ) ≤ s) (hsh : s ≤ (h:ℝ))
+    (hcert : certify θ n l h = true) :
+    1 ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
+  induction n generalizing l h with
+  | zero => exact check_sound hθ hc hl hls hsh hs hθs hcert
+  | succ n ih =>
+    rw [certify, Bool.or_eq_true, Bool.and_eq_true] at hcert
+    rcases hcert with hgood | ⟨hlgood, hrgood⟩
+    · exact check_sound hθ hc hl hls hsh hs hθs hgood
+    · let m := (l+h)/2
+      by_cases hm : s ≤ (m:ℝ)
+      · exact ih hl hls hm hlgood
+      · have hm' : 0 ≤ (m:ℝ) := by dsimp [m]; push_cast; linarith
+        exact ih hm' (le_of_not_ge hm) hsh hrgood
+
+private theorem angle_lo_height {s : ℝ} (hl : 561/1000 ≤ s) (hh : s ≤ 7/10) :
+    1 ≤ 2*s*Real.cos (9/20)*Real.sin ((9/20)/s^2) := by
+  have hs : 0 < s := by linarith
+  have h : (9/20 : ℝ) / s^2 ≤ Real.pi/2 := by
+    have hs2 : (561/1000:ℝ)^2 ≤ s^2 := by gcongr
+    apply (div_le_iff₀ (sq_pos_of_pos hs)).2
+    have ht := mul_le_mul_of_nonneg_left hs2 (show 0 ≤ Real.pi/2 by positivity)
+    have ht' := mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (561/1000:ℝ)^2 by norm_num)
+    nlinarith
+  have hcheck : certify (9/20) 12 (561/1000) (7/10) = true := by decide +kernel
+  have hbound := certify_sound (θ := (9/20 : ℚ)) (s := s) (by norm_num)
+    (by norm_num [lowerCos, upperCos]) hs (by norm_num; exact h) 12
+    (by norm_num : 0 ≤ ((561/1000:ℚ):ℝ)) (by norm_num; exact hl) (by norm_num; exact hh) hcheck
+  norm_num at hbound ⊢
+  exact hbound
+
+private theorem angle_mid_height {s : ℝ} (hl : 7/10 ≤ s) (hh : s ≤ 71/100) :
+    1 ≤ 2*s*Real.cos (1/2)*Real.sin ((1/2)/s^2) := by
+  have hs : 0 < s := by linarith
+  have h : (1/2 : ℝ) / s^2 ≤ Real.pi/2 := by
+    have hs2 : (7/10:ℝ)^2 ≤ s^2 := by gcongr
+    apply (div_le_iff₀ (sq_pos_of_pos hs)).2
+    have ht := mul_le_mul_of_nonneg_left hs2 (show 0 ≤ Real.pi/2 by positivity)
+    have ht' := mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (7/10:ℝ)^2 by norm_num)
+    nlinarith
+  have hcheck : certify (1/2) 0 (7/10) (71/100) = true := by decide +kernel
+  have hbound := certify_sound (θ := (1/2 : ℚ)) (s := s) (by norm_num)
+    (by norm_num [lowerCos, upperCos]) hs (by norm_num; exact h) 0
+    (by norm_num : 0 ≤ ((7/10:ℚ):ℝ)) (by norm_num; exact hl) (by norm_num; exact hh) hcheck
+  norm_num at hbound ⊢
+  exact hbound
+
+private theorem angle_hi_height {s : ℝ} (hs : 0 < s) (hs₁ : s < 1) (hs₂ : 1/2 ≤ s^2) :
+    1 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin ((Real.pi/4)/s^2) := by
+  let z := (Real.pi/4)/s^2
+  have hsp : 0 < s^2 := sq_pos_of_pos hs
+  have hs' : s^2 ≤ 1 := by nlinarith [mul_pos hs (sub_pos.mpr hs₁)]
+  have hzl : Real.pi/4 ≤ z := (le_div_iff₀ hsp).2 <|
+    by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hs')]
+  have hzu : z ≤ Real.pi/2 := (div_le_iff₀ hsp).2 <|
+    by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hs₂)]
+  have hz : 0 ≤ z := by linarith [Real.pi_pos]
+  have hb := Real.mul_le_sin (x := 2*z-Real.pi/2) (by linarith) (by linarith)
+  rw [Real.sin_sub_pi_div_two, Real.cos_two_mul] at hb
+  have hratio : 2/Real.pi*(2*z-Real.pi/2) = 1/s^2-1 := by
+    dsimp [z]
+    field_simp [hs.ne', Real.pi_ne_zero]
+    ring
+  rw [hratio] at hb
+  have htrig := Real.sin_sq_add_cos_sq z
+  have hr : 1/s^2 ≤ 2*(Real.sin z)^2 := by linarith
+  have hr' := (div_le_iff₀ hsp).1 hr
+  have hc : (Real.cos (Real.pi/4))^2 = 1/2 := by
+    rw [Real.cos_pi_div_four, div_pow, Real.sq_sqrt (by norm_num)]
+    norm_num
+  change 1 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin z
+  have hn : 0 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin z := by
+    have hcos : 0 ≤ Real.cos (Real.pi/4) := by rw [Real.cos_pi_div_four]; positivity
+    have hsin := Real.sin_nonneg_of_nonneg_of_le_pi hz (by linarith [Real.pi_pos])
+    positivity
+  apply (sq_le_sq₀ (by norm_num : (0:ℝ) ≤ 1) hn).mp
+  calc
+    1^2 = (1:ℝ) := by norm_num
+    _ ≤ 2*(Real.sin z)^2 * s^2 := hr'
+    _ = (2*s*Real.cos (Real.pi/4)*Real.sin z)^2 := by
+      rw [mul_pow, mul_pow, mul_pow, hc]
+      ring
+
+/-- Above this threshold, no positive horizontal source shift and no output
+translation put the shifted polar map inside the unit disk. -/
+theorem no_translated_polar_disk {a s : ℝ} (ha : 1 < a)
+    (hs₀ : 561/1000 ≤ s) (hs₁ : s < 1) (d : R2) :
+    ¬ MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk := by
+  have hs : 0 < s := by linarith
+  have hsp := sq_pos_of_pos hs
+  by_cases hlo : s ≤ 7/10
+  · refine obstruction_of_angle (t := 9/20) ha hs hs₁ (by norm_num)
+      (by linarith [Real.pi_gt_three]) ?_ (angle_lo_height hs₀ hlo) d
+    have hsq : (561/1000:ℝ)^2 ≤ s^2 := by gcongr
+    apply (div_le_iff₀ hsp).2
+    have h := mul_le_mul_of_nonneg_left hsq Real.pi_pos.le
+    have h' := mul_lt_mul_of_pos_right Real.pi_gt_three
+      (show 0 < (561/1000:ℝ)^2 by norm_num)
+    nlinarith
+  · by_cases hmid : s ≤ 71/100
+    · refine obstruction_of_angle (t := 1/2) ha hs hs₁ (by norm_num)
+        (by linarith [Real.pi_gt_three]) ?_ (angle_mid_height (le_of_not_ge hlo) hmid) d
+      have hl7 : (7/10:ℝ) ≤ s := le_of_not_ge hlo
+      have hsq : (7/10:ℝ)^2 ≤ s^2 := by gcongr
+      apply (div_le_iff₀ hsp).2
+      have h := mul_le_mul_of_nonneg_left hsq Real.pi_pos.le
+      have h' := mul_lt_mul_of_pos_right Real.pi_gt_three
+        (show 0 < (7/10:ℝ)^2 by norm_num)
+      nlinarith
+    · have hl71 : (71/100:ℝ) ≤ s := le_of_not_ge hmid
+      have hsq : (71/100:ℝ)^2 ≤ s^2 := by gcongr
+      have hs₂ : 1/2 ≤ s^2 := by linarith
+      refine obstruction_of_angle (t := Real.pi/4) ha hs hs₁ (by positivity)
+        (by linarith [Real.pi_pos]) ?_ (angle_hi_height hs hs₁ hs₂) d
+      apply (div_le_iff₀ hsp).2
+      nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hs₂)]
+
+end OMA.DiskObstruction
