@@ -19,6 +19,10 @@ The obstruction also applies to variable-angle compressive chord frames. The sca
 comparison bounds the vertical extent below by the maximum radial reference height.
 Separate lemmas identify the relation of the input and output angles in regular coordinates.
 
+The sharp endpoint of the full translated polar family is formalized at the end of the file.
+It is the unique critical scale at which the continuous strictly increasing first-quadrant
+height equals one. Equality already prevents every positive exterior source shift.
+
 Source: https://mathoverflow.net/questions/352982/
 Earlier reduction: https://github.com/lefttosolve2/open-math-agents/pull/118610
 -/
@@ -476,7 +480,6 @@ private theorem profile_mono {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 18/25) :
       linarith
   convert mono using 1
   dsimp [A,c]
-  congr 1
   funext s
   ring
 
@@ -2322,4 +2325,489 @@ theorem twist_eq_zero_of_mapsTo {a b : ℝ} {C : ℂ} (ha : 1 < a)
 
 end OMA.RadialTwist
 
+
+
+
+open Set Real
+
+namespace OMA.PolarCutoff
+
+/-- Squared distance of the limiting polar boundary from the center c. -/
+private noncomputable def boundarySq (s k c t : ℝ) : ℝ :=
+  (2*s*cos t)^2 - 2*c*(2*s*cos t)*cos (k*t) + c^2
+
+private theorem cos_ratio {k a b : ℝ} (hk : 1 < k) (ha : 0 ≤ a)
+    (hab : a ≤ b) (hb : b < π/2) (hkb : k*b ≤ π) :
+    cos (k*b)/cos b ≤ cos (k*a)/cos a := by
+  let f := fun x : ℝ => cos (k*x)/cos x
+  have pos (x : ℝ) (hx : x ∈ Icc a b) : 0 < cos x :=
+    cos_pos_of_mem_Ioo ⟨by linarith [hx.1, Real.pi_pos], hx.2.trans_lt hb⟩
+  have con : ContinuousOn f (Icc a b) := ContinuousOn.div (by fun_prop) (by fun_prop)
+    (fun x hx => (pos x hx).ne')
+  have anti : AntitoneOn f (Icc a b) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Icc _ _) con
+    · intro x hx
+      apply DifferentiableAt.differentiableWithinAt
+      exact DifferentiableAt.div (by fun_prop) (by fun_prop) (pos x (interior_subset hx)).ne'
+    · intro x hx
+      rw [interior_Icc] at hx
+      have hx0 := ha.trans_lt hx.1
+      have hc := pos x ⟨hx.1.le,hx.2.le⟩
+      have hkp : 0 < k := by linarith
+      have hkd := (mul_le_mul_of_nonneg_left hx.2.le hkp.le).trans hkb
+      have hxx : x ≤ k*x := by nlinarith
+      have hsp := sin_nonneg_of_nonneg_of_le_pi hx0.le (by linarith [hx.2,pi_pos])
+      have hsk := sin_nonneg_of_nonneg_of_le_pi (mul_nonneg hkp.le hx0.le) hkd
+      have der : deriv f x = (-(k*sin (k*x))*cos x + cos (k*x)*sin x)/(cos x)^2 := by
+        dsimp [f]
+        rw [deriv_fun_div (by fun_prop) (by fun_prop) hc.ne']
+        simp (disch := fun_prop)
+        ring
+      rw [der]
+      apply div_nonpos_of_nonpos_of_nonneg _ (sq_nonneg _)
+      by_cases h : k*x ≤ π/2
+      · have si := sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) h hxx
+        have co := cos_le_cos_of_nonneg_of_le_pi hx0.le hkd hxx
+        have hprod := mul_le_mul co si hsp hc.le
+        nlinarith [mul_nonneg (sub_nonneg.mpr hk.le) (mul_nonneg hsk hc.le)]
+      · have hn := cos_nonpos_of_pi_div_two_le_of_le (le_of_not_ge h) (by linarith [pi_pos])
+        linarith [mul_nonpos_of_nonpos_of_nonneg hn hsp,
+          mul_nonneg (mul_nonneg hkp.le hsk) hc.le]
+  exact anti ⟨le_rfl,hab⟩ ⟨hab,le_rfl⟩ hab
+
+private noncomputable def turning (k t : ℝ) := k*cos t*cos (k*t)-sin t*sin (k*t)
+
+/-- An angle maximizing the vertical coordinate in the first quadrant. -/
+theorem critical_exists {k : ℝ} (hk : 2 < k) :
+    ∃ z, 0 < z ∧ k*z < π/2 ∧ turning k z = 0 := by
+  let u := (π/2)/k
+  have hkp : 0 < k := by linarith
+  have hu : 0 < u := by dsimp [u]; positivity
+  have hku : k*u = π/2 := by dsimp [u]; field_simp
+  have hup : u < π/2 := by
+    rw [show u = (π/2)/k by rfl,div_lt_iff₀ hkp]
+    nlinarith [mul_pos (by linarith : 0 < k-1) Real.pi_pos]
+  have h0 : 0 < turning k 0 := by simpa [turning] using hkp
+  have hneg : turning k u < 0 := by
+    have := Real.sin_pos_of_pos_of_lt_pi hu (by linarith [Real.pi_pos])
+    simpa [turning,hku] using this
+  have con : Continuous (turning k) := by unfold turning; fun_prop
+  obtain ⟨z,hz,he⟩ := intermediate_value_Icc' hu.le con.continuousOn (show 0 ∈ Icc (turning k u)
+    (turning k 0) from ⟨hneg.le,h0.le⟩)
+  have hzlo : 0 < z := lt_of_le_of_ne hz.1 (by rintro rfl; linarith)
+  have hzhi : z < u := lt_of_le_of_ne hz.2 (by rintro rfl; linarith)
+  exact ⟨z,hzlo,(mul_lt_mul_of_pos_left hzhi hkp).trans_eq hku,he⟩
+
+private theorem curve_derivative (s k c x : ℝ) :
+    HasDerivAt (boundarySq s k c) (4*s*(c*(sin x*cos (k*x)+k*cos x*sin (k*x))-
+      2*s*sin x*cos x)) x := by
+  have hr := (Real.hasDerivAt_cos x).const_mul (2*s)
+  have hθ := ((hasDerivAt_id x).const_mul k).cos
+  apply ((((hr.pow 2).sub ((hr.const_mul (2*c)).mul hθ)).add_const (c^2))).congr_deriv
+  dsimp
+  ring
+
+/-- The first lobe of the polar curve is enclosed by the circle whose vertical diameter
+passes through the two symmetric stationary-height points. -/
+theorem first_lobe {s k z : ℝ} (hs : 0 < s) (hk : 2 < k) (hz : 0 < z)
+    (hkz : k*z < π/2) (crit : turning k z = 0)
+    {t : ℝ} (ht : 0 ≤ t) (hkt : k*t ≤ π) :
+    boundarySq s k (2*s*cos z*cos (k*z)) t ≤ (2*s*cos z*sin (k*z))^2 := by
+  let c := 2*s*cos z*cos (k*z)
+  let A := fun x : ℝ => cos (k*x)/cos x + k*(sin (k*x)/sin x)
+  let U := π/k
+  have hkp : 0 < k := by linarith
+  have hU : 0 < U := by dsimp [U]; positivity
+  have hUπ : U < π/2 := by
+    dsimp [U]; rw [div_lt_iff₀ hkp]; nlinarith [mul_pos (by linarith : 0<k-2) pi_pos]
+  have zU : z < U := (lt_div_iff₀ hkp).mpr (by nlinarith [pi_pos])
+  have tU : t ≤ U := (le_div_iff₀ hkp).mpr (by linarith)
+  have hzcos : 0 < cos z := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],zU.trans hUπ⟩
+  have hzsin : 0 < sin z := sin_pos_of_pos_of_lt_pi hz (by linarith [pi_pos])
+  have hzkcos : 0 < cos (k*z) := cos_pos_of_mem_Ioo ⟨by nlinarith [pi_pos,mul_pos hkp hz],hkz⟩
+  have hc : 0<c := by dsimp [c]; positivity
+  have hcrit : k*cos z*cos (k*z) = sin z*sin (k*z) := sub_eq_zero.mp crit
+  have eqA : c*A z = 2*s := by
+    dsimp [c,A]
+    field_simp [hzsin.ne',hzcos.ne']
+    linear_combination sin (k*z)*hcrit + sin z*(Real.cos_sq_add_sin_sq (k*z))
+  have ant {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) (hy : y ≤ U) : A y ≤ A x := by
+    rcases hxy.eq_or_lt with rfl | hxy
+    · rfl
+    have hky : k*y ≤ π := by have := (le_div_iff₀ hkp).mp hy; linarith
+    have hcy := cos_ratio (by linarith : 1<k) hx.le hxy.le (hy.trans_lt hUπ) hky
+    have hsy := DiskObstruction.sine_ratio_strict (by linarith : 1<k) hx hxy
+      (by linarith [pi_pos]) hky
+    exact add_le_add hcy (mul_le_mul_of_nonneg_left hsy.le hkp.le)
+  have deriv' {x : ℝ} (hx : 0<x) (hxU : x≤U) :
+      deriv (boundarySq s k c) x = 4*s*sin x*cos x * (c*A x-2*s) := by
+    have hsc : 0 < sin x := sin_pos_of_pos_of_lt_pi hx (by linarith [pi_pos])
+    have hcc : 0 < cos x := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],hxU.trans_lt hUπ⟩
+    rw [(curve_derivative s k c x).deriv]
+    dsimp [A]; field_simp [hsc.ne',hcc.ne']
+  have nn {x : ℝ} (hx : 0 ≤ x) (hU' : x ≤ U) : 0 ≤ 4*s*sin x*cos x := by
+    have hsin := sin_nonneg_of_nonneg_of_le_pi hx (by linarith [pi_pos])
+    have hcos := cos_nonneg_of_mem_Icc (show x ∈ Icc (-(π/2)) (π/2) from ⟨by linarith [pi_pos],hU'.trans hUπ.le⟩)
+    positivity
+  have smooth (a b : ℝ) : DifferentiableOn ℝ (boundarySq s k c) (Ioo a b) :=
+    fun x _ => (curve_derivative s k c x).differentiableAt.differentiableWithinAt
+  have con : Continuous (boundarySq s k c) := by unfold boundarySq; fun_prop
+  have peak : boundarySq s k c t ≤ boundarySq s k c z := by
+    rcases le_total t z with h|h
+    · have hmon : MonotoneOn (boundarySq s k c) (Icc 0 z) := by
+        apply monotoneOn_of_deriv_nonneg (convex_Icc _ _) con.continuousOn
+        · simpa only [interior_Icc] using smooth 0 z
+        · intro x hx
+          rw [interior_Icc] at hx
+          rw [deriv' hx.1 (hx.2.le.trans zU.le)]
+          exact mul_nonneg (nn hx.1.le (hx.2.le.trans zU.le)) (sub_nonneg.mpr
+            (eqA ▸ mul_le_mul_of_nonneg_left (ant hx.1 hx.2.le zU.le) hc.le))
+      exact hmon ⟨ht,h⟩ ⟨hz.le,le_rfl⟩ h
+    · have hanti : AntitoneOn (boundarySq s k c) (Icc z U) := by
+        apply antitoneOn_of_deriv_nonpos (convex_Icc _ _) con.continuousOn
+        · simpa only [interior_Icc] using smooth z U
+        · intro x hx
+          rw [interior_Icc] at hx
+          rw [deriv' (hz.trans hx.1) hx.2.le]
+          exact mul_nonpos_of_nonneg_of_nonpos (nn (hz.trans hx.1).le hx.2.le) (sub_nonpos.mpr
+            (eqA ▸ mul_le_mul_of_nonneg_left (ant hz hx.1.le hx.2.le) hc.le))
+      exact hanti ⟨le_rfl,zU.le⟩ ⟨h,tU⟩ h
+  have e : boundarySq s k c z = (2*s*cos z*sin (k*z))^2 := by
+    dsimp [boundarySq,c]
+    linear_combination -(2*s*cos z)^2 * (cos_sq_add_sin_sq (k*z))
+  exact peak.trans_eq e
+
+end OMA.PolarCutoff
+
+
+
+open Real Set
+namespace OMA.PolarCutoff
+
+private theorem cos_ninetyeight : Real.cos (98/100 : ℝ) ≤ 57/100 := by
+  have h := Real.sin_ge_sub_cube (by norm_num : (0:ℝ) ≤ 49/100)
+  have he : (98/100 : ℝ) = 2*(49/100) := by norm_num
+  rw [he, Real.cos_two_mul]
+  nlinarith [Real.sin_sq_add_cos_sq (49/100), sq_nonneg (Real.sin (49/100)-(47/100)),
+    mul_nonneg (show 0 ≤ Real.sin (49/100)-47/100 by linarith)
+      (show 0 ≤ Real.sin (49/100)+47/100 by linarith)]
+
+/-- Tail estimates in the transition interval. The two outermost imaginary points are
+more than 0.92 units above and below their midpoint, while the returning lobe is shorter. -/
+theorem critical_bounds {s k z : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000)
+    (ek : k = 1/s^2) (hz : 0 < z) (hkz : k*z < π/2) (crit : turning k z = 0) :
+    0 < 2*s*cos z*cos (k*z) ∧ 2*s*cos z*cos (k*z) < 24/100 ∧
+      92/100 < 2*s*cos z*sin (k*z) := by
+  have hs : 0 < s := by linarith
+  have hk : 3 < k := by rw [ek,lt_div_iff₀ (sq_pos_of_pos hs)]; nlinarith [sq_le_sq₀ hs.le (by norm_num : (0:ℝ) ≤ 561/1000) |>.mpr hi]
+  have low : 0 < k*z := mul_pos (by linarith) hz
+  have zs : z < 53/100 := by nlinarith [pi_lt_d2, mul_pos (by linarith : 0 < k-3) hz]
+  have zpi : z < π/2 := by linarith [pi_gt_three]
+  have hcz : 85/100 < cos z := by
+    nlinarith [Real.one_sub_sq_div_two_le_cos (x:=z),
+      mul_pos (by linarith : 0 < 53/100-z) (by linarith : 0 < 53/100+z)]
+  have hsiz : 0 ≤ sin z := sin_nonneg_of_nonneg_of_le_pi hz.le (by linarith [pi_pos])
+  have hsiz' : sin z < 53/100 := (Real.sin_le hz.le).trans_lt zs
+  have hck : 0 < cos (k*z) := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],hkz⟩
+  have hsk : 0 ≤ sin (k*z) := sin_nonneg_of_nonneg_of_le_pi low.le (by linarith [pi_pos])
+  have H := sub_eq_zero.mp crit
+  change k*cos z*cos (k*z) = sin z*sin (k*z) at H
+  have hlprod : (3:ℝ)*(85/100) ≤ k*cos z := mul_le_mul hk.le hcz.le (by norm_num) (by linarith)
+  have hcc : cos (k*z) < 21/100 := by
+    nlinarith [mul_le_mul_of_nonneg_right hlprod hck.le,
+      mul_le_mul_of_nonneg_left (sin_le_one (k*z)) hsiz]
+  have hsk' : 97/100 < sin (k*z) := by
+    by_contra! h
+    have e₁ := (sq_le_sq₀ hsk (by norm_num : (0:ℝ) ≤ 97/100)).2 h
+    have e₂ := (sq_le_sq₀ hck.le (by norm_num : (0:ℝ) ≤ 21/100)).2 hcc.le
+    nlinarith [sin_sq_add_cos_sq (k*z)]
+  have cap := mul_le_mul hi (cos_le_one z) (by linarith : 0 ≤ cos z) (by norm_num)
+  have floor := mul_le_mul lo hcz.le (by norm_num) hs.le
+  exact ⟨by positivity,by nlinarith [mul_le_mul cap hcc.le hck.le (by norm_num)],
+    by nlinarith [mul_le_mul floor hsk'.le (by norm_num) (mul_nonneg hs.le (by linarith : 0 ≤ cos z))]⟩
+
+theorem boundary_enclosure {s k z : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000)
+    (ek : k = 1/s^2) (hz : 0 < z) (hkz : k*z < π/2) (crit : turning k z = 0)
+    {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ π/2) :
+    boundarySq s k (2*s*cos z*cos (k*z)) t ≤ (2*s*cos z*sin (k*z))^2 := by
+  have hs : 0 < s := by linarith
+  have hsq := (sq_le_sq₀ (by norm_num : (0:ℝ)≤14/25) hs.le).2 lo
+  have hk : 2 < k := by rw [ek,lt_div_iff₀ (sq_pos_of_pos hs)]; nlinarith [(sq_le_sq₀ hs.le (by norm_num : (0:ℝ) ≤ 561/1000)).2 hi]
+  by_cases first : k*t ≤ π
+  · exact first_lobe hs hk hz hkz crit ht first
+  obtain ⟨hc,cap,floor⟩ := critical_bounds lo hi ek hz hkz crit
+  let c := 2*s*cos z*cos (k*z)
+  let H := 2*s*cos z*sin (k*z)
+  change 0<c at hc
+  change c < 24/100 at cap
+  change 92/100<H at floor
+  have tlo : (98/100:ℝ) ≤ t := by
+    have h : π < t/s^2 := by
+      have he := lt_of_not_ge first
+      rw [ek] at he
+      simpa only [one_div,div_eq_mul_inv,mul_comm,mul_one,one_mul] using he
+    have hπ := (lt_div_iff₀ (sq_pos_of_pos hs)).mp h
+    have hh := mul_le_mul (le_of_lt Real.pi_gt_d2) hsq (by norm_num) Real.pi_pos.le
+    nlinarith
+  have hctp := cos_nonneg_of_mem_Icc (show t ∈ Icc (-(π/2)) (π/2) from ⟨by linarith [pi_pos],ht'⟩)
+  have hct := (cos_le_cos_of_nonneg_of_le_pi (by norm_num : (0:ℝ)≤98/100)
+    (by linarith [pi_pos] : t ≤ π) tlo).trans cos_ninetyeight
+  let R := 2*s*cos t
+  have hr : 0 ≤ R := by dsimp [R]; positivity
+  have hrc : R+c ≤ H := by
+    have e := mul_le_mul hi hct hctp (by norm_num)
+    dsimp [R]; linarith
+  have hq := (sq_le_sq₀ (add_nonneg hr hc.le) (by linarith : 0 ≤ H)).2 hrc
+  have htail := mul_le_mul_of_nonneg_left (Real.neg_one_le_cos (k*t)) (mul_nonneg (by linarith : 0 ≤ 2*c) hr)
+  change R^2-2*c*R*cos (k*t)+c^2 ≤ H^2
+  nlinarith
+
+/-- All points on every radial segment lie in the same optimal circle. -/
+theorem radial_enclosure {s k z : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000)
+    (ek : k=1/s^2) (hz : 0<z) (hkz : k*z<π/2) (crit : turning k z=0)
+    {t u : ℝ} (ht : |t|≤π/2) (hu : 0≤u) (hub : u≤2*s*cos t) :
+    u^2-2*(2*s*cos z*cos (k*z))*u*cos (k*t)+(2*s*cos z*cos (k*z))^2 ≤
+      (2*s*cos z*sin (k*z))^2 := by
+  let c := 2*s*cos z*cos (k*z)
+  let H := 2*s*cos z*sin (k*z)
+  let R := 2*s*cos t
+  have hb := boundary_enclosure lo hi ek hz hkz crit (abs_nonneg t) ht
+  have ha : cos |t| = cos t := by rw [Real.cos_abs]
+  have ha' : cos (k*|t|)=cos (k*t) := by
+    rcases le_total 0 t with hh|hh
+    · simp [abs_of_nonneg hh]
+    · simp [abs_of_nonpos hh]
+  unfold boundarySq at hb
+  rw [ha,ha'] at hb
+  change R^2-2*c*R*cos (k*t)+c^2 ≤ H^2 at hb
+  obtain ⟨hc,hc',hH⟩ := critical_bounds lo hi ek hz hkz crit
+  have c2 : c^2 ≤ H^2 := (sq_le_sq₀ hc.le (by dsimp [H]; linarith)).2 (by dsimp [c,H]; linarith)
+  change u^2-2*c*u*cos (k*t)+c^2 ≤ H^2
+  by_cases low : u-2*c*cos (k*t) ≤ 0
+  · nlinarith [mul_nonpos_of_nonneg_of_nonpos hu low]
+  · have hh : u-2*c*cos (k*t) ≤ R-2*c*cos (k*t) := by dsimp [R]; linarith
+    have pp := mul_le_mul hub hh (le_of_not_ge low) (hu.trans hub)
+    dsimp [R] at hb pp
+    nlinarith
+
+end OMA.PolarCutoff
+
+
+open Real Set
+namespace OMA.PolarCutoff
+
+private noncomputable def sample (s w : ℝ) : ℝ := 2*s*cos (s^2*w)*sin w
+
+/-- The maximum upward extent of Panov's limiting polar construction in its first quadrant. -/
+private noncomputable def height (s : ℝ) : ℝ := sSup (sample s '' Icc 0 (π/2))
+
+theorem height_attained (s : ℝ) :
+    ∃ w ∈ Icc 0 (π/2), height s = sample s w ∧ ∀ u ∈ Icc 0 (π/2), sample s u ≤ sample s w :=
+  isCompact_Icc.exists_sSup_image_eq_and_ge ⟨0,⟨le_rfl,by linarith [Real.pi_pos]⟩⟩
+    (by unfold sample; fun_prop)
+
+theorem sample_le_height (s : ℝ) {w : ℝ} (hw : w∈Icc 0 (π/2)) : sample s w ≤ height s := by
+  obtain ⟨_,_,e,hm⟩ := height_attained s
+  rw [e]
+  exact hm w hw
+
+theorem height_continuous : Continuous height := by
+  apply isCompact_Icc.continuous_sSup (f := sample)
+  unfold sample
+  fun_prop
+
+theorem height_pos {s : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000) : 0 < height s := by
+  have sm : s^2 < 1 := by nlinarith [sq_le_sq₀ (by linarith : 0 ≤ s) (by norm_num : (0:ℝ)≤561/1000) |>.mpr hi]
+  have hsc : 0 < cos (s^2*(π/2)) := by
+    apply cos_pos_of_mem_Ioo
+    constructor
+    · nlinarith [mul_nonneg (sq_nonneg s) pi_pos.le,pi_pos]
+    · nlinarith [mul_pos (sub_pos.mpr sm) pi_pos]
+  have h := sample_le_height s (w:=π/2) ⟨by linarith [pi_pos],le_rfl⟩
+  rw [sample, sin_pi_div_two,mul_one] at h
+  exact lt_of_lt_of_le (mul_pos (by linarith) hsc) h
+
+theorem height_strictMono : StrictMonoOn height (Icc (14/25) (561/1000)) := by
+  intro a ha b hb hab
+  obtain ⟨w,hw,e,hm⟩ := height_attained a
+  have hp := height_pos ha.1 ha.2
+  have hwpos : 0<w := lt_of_le_of_ne hw.1 (by rintro rfl; simp [sample] at e; linarith)
+  have sw : 0<sin w := sin_pos_of_pos_of_lt_pi hwpos (by linarith [hw.2,pi_pos])
+  have mono : StrictMonoOn (fun s => sample s w) (Icc (14/25) (561/1000)) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc _ _) (by unfold sample; fun_prop)
+    intro s h
+    rw [interior_Icc] at h
+    have hs : 0<s := by linarith [h.1]
+    have wlo : 0 ≤ s^2*w := mul_nonneg (sq_nonneg _) hw.1
+    have wup : s^2*w ≤ 1/2 := by
+      have hh := mul_le_mul ((sq_le_sq₀ hs.le (by norm_num : (0:ℝ)≤561/1000)).2 h.2.le)
+        (hw.2.trans (show π/2 ≤ 315/200 by linarith [pi_lt_d2])) hw.1 (by norm_num)
+      linarith
+    have d : deriv (fun s => sample s w) s =
+        2*sin w*(cos (s^2*w) - 2*(s^2*w)*sin (s^2*w)) := by
+      unfold sample
+      simp (disch := fun_prop)
+      ring
+    rw [d]
+    apply mul_pos (by positivity)
+    have hsq := (sq_le_sq₀ wlo (by norm_num : (0:ℝ)≤1/2)).2 wup
+    have hmul := mul_le_mul_of_nonneg_left (Real.sin_le wlo) wlo
+    nlinarith [one_sub_sq_div_two_le_cos (x:=s^2*w)]
+  exact e.trans_lt ((mono ha hb hab).trans_le (sample_le_height b hw))
+
+/-- The same height dominates every sample before the first zero of the angular sine. -/
+theorem first_halfwave {s t : ℝ} (hs : 0<s) (ht : 0≤t) (ht' : t≤π/2) (hw : t/s^2≤π) :
+    2*s*cos t*sin (t/s^2) ≤ height s := by
+  let w := t/s^2
+  have hw0 : 0≤w := div_nonneg ht (sq_nonneg _)
+  have eq : s^2*w=t := by dsimp [w]; field_simp
+  by_cases h : w≤π/2
+  · have hh := sample_le_height s (w:=w) ⟨hw0,h⟩
+    simpa only [sample,eq] using hh
+  · have h' : π-w ∈ Icc 0 (π/2) := ⟨by change 0 ≤ π-(t/s^2); linarith, by linarith⟩
+    have low := mul_nonneg (sq_nonneg s) h'.1
+    have cmp : s^2*(π-w) ≤ t := eq ▸ mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
+    have cm := cos_le_cos_of_nonneg_of_le_pi low (by linarith [pi_pos] : t≤π) cmp
+    have sn := sin_nonneg_of_nonneg_of_le_pi hw0 hw
+    have hh := sample_le_height s h'
+    rw [sample,sin_pi_sub] at hh
+    change 2*s*cos t*sin w ≤ height s
+    exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left cm (by linarith)) sn).trans hh
+
+end OMA.PolarCutoff
+
+
+
+open Real Set
+namespace OMA.PolarCutoff
+open S_mse_3531282 DiskConstruction
+
+/-- Some exterior source center and an arbitrary target translation fit in the unit disk. -/
+private def PolarFits (s : ℝ) : Prop := ∃ a : ℝ, 1 < a ∧ ∃ d : R2,
+  MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk
+
+private theorem fits_of_map {s a c : ℝ} (ha : 1<a)
+    (h : MapsTo (diskMap a c s) closedDisk closedDisk) : PolarFits s := by
+  let d : R2 := WithLp.toLp 2 ![-c,0]
+  have e (x : R2) : diskMap a 0 s x + d = diskMap a c s x := by
+    ext i
+    fin_cases i <;> simp [diskMap,d] <;> ring
+  exact ⟨a,ha,d,fun x hx => by change diskMap a 0 s x + d ∈ closedDisk; rw [e x]; exact h hx⟩
+
+private theorem fits_below {s : ℝ} (hs : 0 < s) (hmax : s ≤ 56067/100000) : PolarFits s := by
+  by_cases sm : s < 1/2
+  · apply fits_of_map _ (unshifted_mapsTo hs sm)
+    rw [lt_sub_iff_add_lt,lt_div_iff₀ hs]
+    linarith
+  · exact fits_of_map (by norm_num) (translated_mapsTo (le_of_not_gt sm) hmax)
+
+theorem necessary {s : ℝ} (hs : 0<s) (hs1 : s<1) (hf : PolarFits s) : height s < 1 := by
+  by_contra! h
+  obtain ⟨a,ha,d,contained⟩ := hf
+  obtain ⟨w,hw,atw,_⟩ := height_attained s
+  have hwpos : 0<w := lt_of_le_of_ne hw.1 (by rintro rfl; simp [sample] at atw; linarith)
+  let t := s^2*w
+  have ht : 0<t := mul_pos (sq_pos_of_pos hs) hwpos
+  have hh : s^2<1 := by nlinarith [mul_pos (sub_pos.mpr hs1) (by linarith : 0<s+1)]
+  have ht' : t<π/2 := (mul_lt_of_lt_one_left hwpos hh).trans_le hw.2
+  have ew : t/s^2=w := by dsimp [t]; field_simp
+  have high := DiskObstruction.height_of_angle ha hs hs1 ht ht' (by rw [ew]; linarith [hw.2,pi_pos])
+    (by rw [ew]; simpa [atw,sample,t] using h)
+  let p := DiskObstruction.point t
+  let m := DiskObstruction.point (-t)
+  have diam := DiskObstruction.diameter (contained (DiskObstruction.point_in_disk t))
+    (contained (DiskObstruction.point_in_disk (-t)))
+  change dist (diskMap a 0 s p + d) (diskMap a 0 s m + d) ≤ 2 at diam
+  rw [dist_add_right,dist_eq_norm] at diam
+  have hc := PiLp.norm_apply_le (diskMap a 0 s p - diskMap a 0 s m) (1 : Fin 2)
+  change ‖diskMap a 0 s p 1-diskMap a 0 s m 1‖ ≤ _ at hc
+  dsimp only [m,p] at hc
+  rw [Real.norm_eq_abs,DiskObstruction.vertical_reflection] at hc
+  linarith [(abs_le.mp (hc.trans diam)).2]
+
+/-- Every sample below one suffices. The construction dilates a circle about the optimal
+horizontal center by a factor a greater than one, preserving smoothness on the source disk. -/
+theorem positive_construction {s : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000)
+    (small : height s < 1) : ∃ a c : ℝ, 1 < a ∧ MapsTo (diskMap a c s) closedDisk closedDisk := by
+  have hs : 0<s := by linarith
+  let k := 1/s^2
+  have hk : 2<k := by
+    dsimp [k]; rw [lt_div_iff₀ (sq_pos_of_pos hs)]
+    nlinarith [(sq_le_sq₀ hs.le (by norm_num : (0:ℝ)≤561/1000)).2 hi]
+  obtain ⟨z,hz,hkz,crit⟩ := critical_exists hk
+  let c := 2*s*cos z*cos (k*z)
+  let H := 2*s*cos z*sin (k*z)
+  have hz' : s^2*(k*z)=z := by dsimp [k]; field_simp
+  have wt : k*z ∈ Icc 0 (π/2) := ⟨mul_nonneg (by linarith) hz.le,hkz.le⟩
+  have hH : H<1 := by
+    have hh := (sample_le_height s wt).trans_lt small
+    simpa [sample,hz',H] using hh
+  have hH0 : 0<H := by
+    have q := (critical_bounds lo hi (k:=k) rfl hz hkz crit).2.2
+    dsimp [H]; linarith
+  let a := (1+1/H)/2
+  have ha : 1<a := by dsimp [a]; have := (one_lt_div hH0).mpr hH; linarith
+  have hap : 0<a := by linarith
+  have ah : a*H<1 := by dsimp [a]; field_simp; linarith
+  refine ⟨a,a*c,ha,?_⟩
+  intro x hx
+  let t := arctan (x 1/(a+x 0))
+  let u := s*radius a x/a
+  have hu : 0≤u := div_nonneg (mul_nonneg hs.le (radius_pos (disk_subset_domain ha hx)).le) hap.le
+  have hub : u ≤ 2*s*cos t := (div_le_iff₀ hap).mpr (by
+    have h := mul_le_mul_of_nonneg_left (radial_upper ha hx) hs.le
+    dsimp [t]; linarith)
+  have ta : |t| ≤ π/2 := abs_le.mpr ⟨(neg_pi_div_two_lt_arctan _).le,(arctan_lt_pi_div_two _).le⟩
+  have encl := radial_enclosure lo hi (k:=k) rfl hz hkz crit ta hu hub
+  change u^2-2*c*u*cos (k*t)+c^2 ≤ H^2 at encl
+  have scaled := mul_le_mul_of_nonneg_left encl (sq_nonneg a)
+  have eu : a*u = s*radius a x := by dsimp [u]; field_simp
+  have eθ : angle a s x = k*t := by dsimp [angle,k,t]; ring
+  apply norm_diskMap.mpr
+  rw [eθ,← eu]
+  have hsq := (sq_le_sq₀ (mul_nonneg hap.le hH0.le) (by norm_num : (0:ℝ) ≤ 1)).2 ah.le
+  nlinarith
+
+theorem fits_iff_height {s : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000) :
+    PolarFits s ↔ height s < 1 := by
+  refine ⟨necessary (by linarith) (by linarith), fun h => ?_⟩
+  obtain ⟨a,c,ha,hmap⟩ := positive_construction lo hi h
+  exact fits_of_map ha hmap
+
+/-- One critical singular value separates existence from impossibility for all translated
+polar maps, including the endpoint where no exterior source shift works. -/
+theorem unique_threshold :
+    ∃! v : ℝ, (56067/100000 < v ∧ v < 56068/100000 ∧ height v=1) ∧
+      ∀ s : ℝ, 0<s → s<1 → (PolarFits s ↔ s<v) := by
+  let l : ℝ := 56067/100000
+  let h : ℝ := 56068/100000
+  have lo : height l < 1 := necessary (by norm_num [l]) (by norm_num [l])
+    (fits_below (by norm_num [l]) (by rfl))
+  have hi : 1<height h := by
+    obtain ⟨t,ht,hw,hh⟩ := NearThresholdSample.strict_sample_height_near_threshold
+      (s := h) (by rfl) (by norm_num [h])
+    exact hh.trans_le (first_halfwave (by norm_num [h]) ht.1 ht.2 hw)
+  obtain ⟨v,hv,eq⟩ := intermediate_value_Icc (show l≤h by norm_num [l,h]) height_continuous.continuousOn
+    (show 1∈Icc (height l) (height h) from ⟨lo.le,hi.le⟩)
+  have lv : l<v := lt_of_le_of_ne hv.1 (by rintro rfl; linarith)
+  have vh : v<h := lt_of_le_of_ne hv.2 (by rintro rfl; linarith)
+  have inc : Icc l h ⊆ Icc (14/25:ℝ) (561/1000) := by
+    intro x h'
+    exact ⟨(by norm_num [l] : 14/25 ≤ l).trans h'.1, h'.2.trans (by norm_num [h])⟩
+  have vJ := inc hv
+  refine ⟨v,⟨⟨lv,vh,eq⟩,?_⟩,?_⟩
+  · intro s hs hs'
+    by_cases low : s≤l
+    · exact ⟨fun _ => low.trans_lt lv, fun _ => fits_below hs low⟩
+    by_cases high : h ≤ s
+    · refine ⟨fun hfit => ?_, fun hvs => False.elim (by linarith)⟩
+      obtain ⟨a,ha,d,hm⟩ := hfit
+      exact False.elim (DiskObstruction.no_translated_polar_disk ha high hs' d hm)
+    have sJ := inc ⟨(le_of_not_ge low),(le_of_not_ge high)⟩
+    rw [fits_iff_height sJ.1 sJ.2,← eq]
+    exact height_strictMono.lt_iff_lt sJ vJ
+  · intro y hy
+    exact height_strictMono.injOn (inc ⟨hy.1.1.le,hy.1.2.1.le⟩) vJ (hy.1.2.2.trans eq.symm)
+
+end OMA.PolarCutoff
 
