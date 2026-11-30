@@ -10,6 +10,12 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts kernel_balance_one prime_dvd_prime_pow five_dvd_two_pow_add_one)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (simple_of_unique_repeated)
 
+private theorem not_lt_of_le_18128 {q : ℕ} (qb : q ≤ 18128)
+    (h : ((q :: [8191, 3, 5, 7, 13, 127, 163, 1303, 3301, 3361]).map (fun p => p + 1)).prod <
+      2 * ((q :: [8191, 3, 5, 7, 13, 127, 163, 1303, 3301, 3361]).map (fun p => p)).prod) : False := by
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil] at h
+  norm_num at h <;> omega
+
 private theorem small_of_8191 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hs : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 41)
     (ha : padicValNat 2 n % 4 = 2)
@@ -52,10 +58,9 @@ private theorem small_of_8191 {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     · exact hLP p hm
   have hnd : (q :: L).Nodup := List.nodup_cons.mpr ⟨hq, by decide⟩
   have bound := S_abund hP (K := 41 ^ n.factorization 41)
-    (K' := 1 + 41 ^ n.factorization 41) (by positivity) (by omega) E hsub
+    (K' := 1 + 41 ^ n.factorization 41) (by positivity) (Nat.le_add_left _ _) E hsub
   rw [List.prod_toFinset (fun p => p + 1) hnd, List.prod_toFinset (fun p => p) hnd] at bound
-  change (q + 1) * 6691529472590135427072 < 2 * (q * 3345949293974507428845) at bound
-  omega
+  exact not_lt_of_le_18128 qb bound
 
 /-- The forced core and the low prime restriction force the Mersenne prime 8191. -/
 def H1 : Prop := ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
