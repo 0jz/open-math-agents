@@ -34,7 +34,7 @@ theorem quotient_count (G : Type*) [AddCommGroup G] [Module.Finite ℤ G] (m : �
     (hQ : Finite (G ⧸ (m • AddMonoidHom.id G).range)) :
     m ^ Module.finrank ℤ G ≤ Nat.card (G ⧸ (m • AddMonoidHom.id G).range) := by
   classical
-  letI := hQ
+  let _ := hQ
   let T := Submodule.torsion ℤ G
   let r := Module.finrank ℤ G
   have rank_eq : Module.finrank ℤ (G ⧸ T) = r := finrank_quotient_eq_of_le_torsion le_rfl
@@ -83,7 +83,7 @@ theorem layer_divisibility {G : Type*} [AddCommGroup G] {p : ℕ} (hp : p.Prime)
         intro a ha
         change m • a = 0 at ha
         change m • (-a) = 0
-        rw [nsmul_neg, ha, neg_zero] }
+        rw [smul_neg, ha, neg_zero] }
   have hkill : m • y = 0 := by
     change p^(j+1) • y = 0
     rw [pow_succ', mul_smul, hy, hpx]
@@ -111,7 +111,7 @@ theorem main : H1 → H2 →
   change 0 < Nat.card (Q × T) at pos
   change Nat.card (Q × T) < m^(r+1) at small
   rw [Nat.card_prod] at pos small
-  letI : Module.Finite ℤ E.Point := mordellWeil K E
+  let _ : Module.Finite ℤ E.Point := mordellWeil K E
   have qpos : 0 < Nat.card Q := by
     by_contra! h
     have hz : Nat.card Q = 0 := by omega
