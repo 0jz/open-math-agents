@@ -41,7 +41,7 @@ theorem main :
       (∀ᶠ m in atTop, (∀ v ∈ A m, ‖v‖ = 1) ∧ ∑ v ∈ A m, v = 0) →
       (∃ c C : ℝ, 1 < c ∧ c ≤ C ∧
         ∀ᶠ m in atTop, c ^ (d m) ≤ ((A m).card : ℝ) ∧ ((A m).card : ℝ) ≤ C ^ (d m)) →
-      Tendsto (fun m => (m : ℝ) / ((A m).card : ℝ)) atTop (𝓝 0) →
+      Tendsto (fun m : ℕ => (m : ℝ) / ((A m).card : ℝ)) atTop (𝓝 0) →
       Tendsto (fun m => lengthVariance m (A m) / Real.sqrt (m : ℝ)) atTop (𝓝 0) := by
   sorry
 
