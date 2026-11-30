@@ -56,7 +56,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_59210.main := by
       T (∑ j ∈ u, F j) = ∑ j ∈ u, T (F j) := by
     intro u F
     funext i
-    simp [hT, finset_sum_coeff, Finset.sum_mul]
+    simp [hT, Finset.sum_mul]
   have hP : ∀ g ∈ I k, ∀ b : ℕ, (2 : ℤ) ^ (k - b) ∣ g.coeff b := fun g hg => coeff_dvd k g hg
   have hpow0 : ((2 : ZMod (2 ^ (k + 1))) ^ (k + 1)) = 0 := by
     exact_mod_cast ZMod.natCast_self (2 ^ (k + 1))
@@ -165,10 +165,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_59210.main := by
     have hc : (∑ i' : Fin (k + 1),
         if v i' then C ((2 : ℤ) ^ (k - (i' : ℕ))) * X ^ (i' : ℕ) else 0).coeff (i : ℕ) =
         if v i then (2 : ℤ) ^ (k - (i : ℕ)) else 0 := by
-      rw [finset_sum_coeff, Finset.sum_eq_single i] <;>
-        simp [apply_ite, coeff_C_mul_X_pow]
-      intro j h _ e
-      exact h (Fin.ext e.symm)
+      rw [finsetSum_coeff, Finset.sum_eq_single i]
+      · split_ifs
+        · rw [coeff_C_mul_X_pow, if_pos rfl]
+        · simp
+      · intro j _ h
+        split_ifs
+        · rw [coeff_C_mul_X_pow, if_neg (fun e => h (Fin.ext e.symm))]
+        · simp
+      · simp
     rw [hc]
     have hi : (i : ℕ) ≤ k := Nat.lt_succ_iff.mp i.isLt
     split_ifs with h
