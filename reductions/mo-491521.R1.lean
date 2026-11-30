@@ -9,6 +9,8 @@ Source: https://mathoverflow.net/questions/491521
 
 The first step counts the constant-centered ball for any transition cutoff. It proves
 optimality through four transitions, for five when n ≥ 2d+7, and whenever k ≥ 2d−2.
+It also proves the comparison for n ≤ 20, for d ≤ 5, for six transitions at
+n ≥ 2d+8, and for seven at n ≥ 2d+11.
 For larger bounds, a constant-centered ball is already full when k ≥ 2d.
 Complementation settles n = 2d+1 and turns the next two lengths into the
 single middle-layer comparison in H2. H3 covers the remaining lengths.
@@ -29,6 +31,9 @@ def H1 : Prop :=
     volume n (2*h) d y ≤ volume n (2*h) d (fun _ => 1)) ∧
   (∀ (n k d : ℕ) (y : Fin n → Fin 2), 2*d < n → 2*d ≤ k+2 →
     volume n k d y ≤ volume n k d (fun _ => 1)) ∧
+  (∀ (n k d : ℕ) (y : Fin n → Fin 2), 2*d < n →
+    (n ≤ 20 ∨ d ≤ 5 ∨ (k=6 ∧ 2*d+8 ≤ n) ∨ (k=7 ∧ 2*d+11 ≤ n)) →
+    volume n k d y ≤ volume n k d (fun _ => 1)) ∧
   ∀ (n k d : ℕ) (y : Fin n → Fin 2), (k ≤ 4 ∨ (k=5 ∧ 2*d+7 ≤ n)) → 2*d < n →
   let maximum := if k=0 then 1 else if k=1 then 2*d+1 else if k=2 then n*d+1
     else if k=3 then (3*n*d^2+6*d+3-d*(d+1)*(2*d+1))/3
@@ -37,7 +42,7 @@ def H1 : Prop :=
   volume n k d y ≤ maximum ∧ volume n k d (fun _ => 1)=maximum
 
 /-- The one middle layer left after pairing words with their complements. -/
-def H2 : Prop := ∀ (n k d : ℕ) (y : Fin n → Fin 2), 5 ≤ k → k+2 < 2*d →
+def H2 : Prop := ∀ (n k d : ℕ) (y : Fin n → Fin 2), 5 ≤ k → k+2 < 2*d → 21 ≤ n → 6 ≤ d →
   (n=2*d+2 ∨ n=2*d+3) →
   (k%2=1 → 2 ≤ jumps y) → (k%2=0 → 2 ≤ hammingDist (fun _ => 0) y) →
   0 < hammingDist (fun _ => 0) y → hammingDist (fun _ => 0) y ≤ hammingDist (fun _ => 1) y →
@@ -46,8 +51,9 @@ def H2 : Prop := ∀ (n k d : ℕ) (y : Fin n → Fin 2), 5 ≤ k → k+2 < 2*d 
   layer (fun _ => 1) ≤ layer y
 
 /-- The remaining ball comparisons with at least four coordinates beyond 2d. -/
-def H3 : Prop := ∀ (n k d : ℕ) (y : Fin n → Fin 2), 5 ≤ k → k+2 < 2*d →
+def H3 : Prop := ∀ (n k d : ℕ) (y : Fin n → Fin 2), 5 ≤ k → k+2 < 2*d → 21 ≤ n → 6 ≤ d →
   2*d+4 ≤ n → (6 ≤ k ∨ n < 2*d+7) →
+  (k=6 → n < 2*d+8) → (k=7 → n < 2*d+11) →
   (k%2=1 → 2 ≤ jumps y) → (k%2=0 → 2 ≤ hammingDist (fun _ => 0) y) →
   0 < hammingDist (fun _ => 0) y → hammingDist (fun _ => 0) y ≤ hammingDist (fun _ => 1) y →
   volume n k d y ≤ volume n k d (fun _ => 1)
@@ -165,8 +171,10 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_mo_491521.main := by
   intro small central bulk n k d y _ hd
   by_cases easy : 2*d ≤ k+2
   · exact small.2.2.2.1 n k d y hd easy
+  by_cases window : n ≤ 20 ∨ d ≤ 5 ∨ (k=6 ∧ 2*d+8 ≤ n) ∨ (k=7 ∧ 2*d+11 ≤ n)
+  · exact small.2.2.2.2.1 n k d y hd window
   by_cases hs : k ≤ 4 ∨ (k=5 ∧ 2*d+7 ≤ n)
-  · have ⟨le,eq⟩ := small.2.2.2.2 n k d y hs hd
+  · have ⟨le,eq⟩ := small.2.2.2.2.2 n k d y hs hd
     exact le.trans eq.ge
   by_cases hh : n=2*d+1
   · have e := opposite_balls (d:=d) (r:=d) (by omega : n=d+d+1) k y
@@ -191,9 +199,9 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_mo_491521.main := by
     have evenRemaining : k%2=0 → 2 ≤ hammingDist Z z := by omega
     by_cases pos : 0 < hammingDist Z z
     · by_cases hb : 2*d+4 ≤ n
-      · exact bulk n k d z (by omega) (by omega) hb (by omega) oddRemaining evenRemaining pos light
+      · exact bulk n k d z (by omega) (by omega) (by omega) (by omega) hb (by omega) (by omega) (by omega) oddRemaining evenRemaining pos light
       · have hn : n=2*d+2 ∨ n=2*d+3 := by omega
-        exact middle_suffices hn k z (central n k d z (by omega) (by omega) hn oddRemaining evenRemaining pos light)
+        exact middle_suffices hn k z (central n k d z (by omega) (by omega) (by omega) (by omega) hn oddRemaining evenRemaining pos light)
     · have e : Z=z := hammingDist_eq_zero.mp (by omega)
       rw [←e,←flip_volume k d Z]
       rfl
