@@ -11,7 +11,9 @@ block gives an even graph with at most eleven edges. Disjoint triples are paired
 has at most seven members, and every subfamily of at least nineteen
 triples has a connected disjointness graph. Greedy extension and a Hall
 matching colour all pair subfamilies having at most one point of degree
-at least four after repeated greedy deletion. Colouring the remaining
+at least four after repeated greedy deletion. Four-cycle deletion also
+removes any quadrilateral whose four edges each have as many allowed
+colours as neighbouring edges. Colouring the remaining
 two-point blocks and treating other orders and block shapes are the
 two inputs. Written arguments for the edge colourings appear in desk
 notes 755986, 758316, 761922, 763616 and 763661.
@@ -38,7 +40,7 @@ def H1 : Prop := ∀ (n : ℕ) (L : Finset (Finset (Fin n))),
       2 ≤ (L.filter (fun b => 4 ≤ b.card)).card) →
     ∃ c : L → Fin n, ∀ A B : L, A ≠ B → (A.val ∩ B.val).Nonempty → c A ≠ c B
 
-/-- Only pair subfamilies that cannot be extended by a greedy step and have at least two points of degree four or more. -/
+/-- The remaining subfamilies have two high-degree points and admit neither a greedy edge deletion nor a four-cycle deletion. -/
 def H2 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13)),
     let V := (Finset.univ : Finset (Fin 13)).filter (fun x => Odd ((P.filter (fun b => x ∈ b)).card))
     (∀ e ∈ P, e.card = 2) → (P.card ≤ 9 ∧ (V.card = 0 ∨ V.card = 4) ∨ P.card ≤ 11 ∧ V.card = 0) →
@@ -49,6 +51,9 @@ def H2 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 
     ∀ S ⊆ P,
       (∀ e ∈ S, 13 ≤ (e.biUnion F).card + ((S.erase e).filter (fun b => (e ∩ b).Nonempty)).card) →
       2 ≤ ((Finset.univ : Finset (Fin 13)).filter (fun x => 4 ≤ (S.filter (fun b => x ∈ b)).card)).card →
+      (∀ q : Fin 4 → Finset (Fin 13), Function.Injective q → (∀ i, q i ∈ S) →
+        (∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty) → Disjoint (q 0) (q 2) → Disjoint (q 1) (q 3) →
+        ∃ i, 14 ≤ ((q i).biUnion F).card + ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card) →
       ∃ g : Finset (Fin 13) → Fin 13, (∀ e ∈ S, ∀ x ∈ e, g e ∉ F x) ∧
         ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b
 
@@ -1378,6 +1383,192 @@ lemma edge_has_high_point (P S : Finset (Finset (Fin 13))) (F : Fin 13 → Finse
   have dy := degree y
   omega
 
+lemma square_room (S : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
+    (Q : Finset (Finset (Fin 13))) (hQS : Q ⊆ S) (e : Finset (Fin 13)) (he : e ∈ Q)
+    (neighbors : 2 ≤ ((Q.erase e).filter (fun b => (e ∩ b).Nonempty)).card)
+    (room : (e.biUnion F).card + ((S.erase e).filter (fun b => (e ∩ b).Nonempty)).card ≤ 13)
+    (g : Finset (Fin 13) → Fin 13) :
+    2 ≤ ((Finset.univ : Finset (Fin 13)) \ (e.biUnion F ∪
+      (((S \ Q).filter (fun b => (e ∩ b).Nonempty)).image g))).card := by
+  classical
+  let inside := (Q.erase e).filter (fun b => (e ∩ b).Nonempty)
+  let outside := (S \ Q).filter (fun b => (e ∩ b).Nonempty)
+  let adjacent := (S.erase e).filter (fun b => (e ∩ b).Nonempty)
+  have dis : Disjoint inside outside := by
+    rw [Finset.disjoint_left]
+    intro b hi ho
+    have hbQ : b ∈ Q := (Finset.mem_erase.mp (Finset.mem_filter.mp hi).1).2
+    exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp ho).1).2 hbQ
+  have sub : inside ∪ outside ⊆ adjacent := by
+    intro b hb
+    rcases Finset.mem_union.mp hb with hi | ho
+    · obtain ⟨hbe, hmeet⟩ := Finset.mem_filter.mp hi
+      obtain ⟨hne, hbQ⟩ := Finset.mem_erase.mp hbe
+      exact Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hne, hQS hbQ⟩, hmeet⟩
+    · obtain ⟨hbo, hmeet⟩ := Finset.mem_filter.mp ho
+      obtain ⟨hbS, hbQ⟩ := Finset.mem_sdiff.mp hbo
+      have hne : b ≠ e := fun h => hbQ (h.symm ▸ he)
+      exact Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hne, hbS⟩, hmeet⟩
+  have counted : inside.card + outside.card ≤ adjacent.card := calc
+    _ = (inside ∪ outside).card := (Finset.card_union_of_disjoint dis).symm
+    _ ≤ adjacent.card := Finset.card_le_card sub
+  let used := e.biUnion F ∪ outside.image g
+  have bound : used.card ≤ (e.biUnion F).card + outside.card := calc
+    _ ≤ (e.biUnion F).card + (outside.image g).card := Finset.card_union_le _ _
+    _ ≤ (e.biUnion F).card + outside.card := Nat.add_le_add_left Finset.card_image_le _
+  have palette : ((Finset.univ : Finset (Fin 13)) \ used).card + used.card = 13 := calc
+    _ = (Finset.univ : Finset (Fin 13)).card :=
+      Finset.card_sdiff_add_card_eq_card (Finset.subset_univ used)
+    _ = 13 := by simp
+  change 2 ≤ inside.card at neighbors
+  change (e.biUnion F).card + adjacent.card ≤ 13 at room
+  change 2 ≤ ((Finset.univ : Finset (Fin 13)) \ used).card
+  omega
+
+lemma square_lists (A B C D : Finset (Fin 13))
+    (ha : 2 ≤ A.card) (hb : 2 ≤ B.card) (hc : 2 ≤ C.card) (hd : 2 ≤ D.card) :
+    ∃ a ∈ A, ∃ b ∈ B, ∃ c ∈ C, ∃ d ∈ D, a ≠ b ∧ b ≠ c ∧ c ≠ d ∧ d ≠ a := by
+  classical
+  obtain ⟨x, hxA⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+  by_cases hxD : x ∈ D
+  · by_cases hxC : x ∈ C
+    · obtain ⟨b, hbB, hbx⟩ := Finset.exists_mem_ne hb x
+      obtain ⟨d, hdD, hdx⟩ := Finset.exists_mem_ne hd x
+      exact ⟨x, hxA, b, hbB, x, hxC, d, hdD, hbx.symm, hbx, hdx.symm, hdx⟩
+    · obtain ⟨a, haA, hax⟩ := Finset.exists_mem_ne ha x
+      obtain ⟨b, hbB, hba⟩ := Finset.exists_mem_ne hb a
+      obtain ⟨c, hcC, hcb⟩ := Finset.exists_mem_ne hc b
+      exact ⟨a, haA, b, hbB, c, hcC, x, hxD, hba.symm, hcb.symm, fun h => hxC (h ▸ hcC), hax.symm⟩
+  · obtain ⟨b, hbB, hbx⟩ := Finset.exists_mem_ne hb x
+    obtain ⟨c, hcC, hcb⟩ := Finset.exists_mem_ne hc b
+    obtain ⟨d, hdD, hdc⟩ := Finset.exists_mem_ne hd c
+    exact ⟨x, hxA, b, hbB, c, hcC, d, hdD, hbx.symm, hcb.symm, hdc.symm, fun h => hxD (h ▸ hdD)⟩
+
+lemma square_paste (S Q : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
+    (g h : Finset (Fin 13) → Fin 13) (hQS : Q ⊆ S)
+    (oldA : ∀ b ∈ S \ Q, ∀ x ∈ b, g b ∉ F x)
+    (oldP : ∀ a ∈ S \ Q, ∀ b ∈ S \ Q, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b)
+    (fresh : ∀ e ∈ Q, h e ∈ (Finset.univ : Finset (Fin 13)) \
+      (e.biUnion F ∪ (((S \ Q).filter (fun b => (e ∩ b).Nonempty)).image g)))
+    (inside : ∀ a ∈ Q, ∀ b ∈ Q, a ≠ b → (a ∩ b).Nonempty → h a ≠ h b) :
+    ∃ c : Finset (Fin 13) → Fin 13, (∀ b ∈ S, ∀ x ∈ b, c b ∉ F x) ∧
+      ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (a ∩ b).Nonempty → c a ≠ c b := by
+  classical
+  have cross (e b : Finset (Fin 13)) (he : e ∈ Q) (hb : b ∈ S \ Q)
+      (hm : (e ∩ b).Nonempty) : h e ≠ g b := by
+    intro heq
+    apply (Finset.mem_sdiff.mp (fresh e he)).2
+    apply Finset.mem_union.mpr
+    exact Or.inr (Finset.mem_image.mpr ⟨b, Finset.mem_filter.mpr ⟨hb, hm⟩, heq.symm⟩)
+  let c (b : Finset (Fin 13)) := if b ∈ Q then h b else g b
+  refine ⟨c, ?_, ?_⟩
+  · intro b hb x hx
+    by_cases hbQ : b ∈ Q
+    · change (if b ∈ Q then h b else g b) ∉ F x
+      rw [if_pos hbQ]
+      intro hbx
+      exact (Finset.mem_sdiff.mp (fresh b hbQ)).2
+        (Finset.mem_union.mpr (Or.inl (Finset.mem_biUnion.mpr ⟨x, hx, hbx⟩)))
+    · simpa only [c, if_neg hbQ] using oldA b (Finset.mem_sdiff.mpr ⟨hb, hbQ⟩) x hx
+  · intro a ha b hb hne hm
+    by_cases haQ : a ∈ Q <;> by_cases hbQ : b ∈ Q
+    · simpa only [c, if_pos haQ, if_pos hbQ] using inside a haQ b hbQ hne hm
+    · simpa only [c, if_pos haQ, if_neg hbQ] using
+        cross a b haQ (Finset.mem_sdiff.mpr ⟨hb, hbQ⟩) hm
+    · have hm' : (b ∩ a).Nonempty := by rwa [Finset.inter_comm]
+      simpa only [c, if_neg haQ, if_pos hbQ] using
+        (cross b a hbQ (Finset.mem_sdiff.mpr ⟨ha, haQ⟩) hm').symm
+    · simpa only [c, if_neg haQ, if_neg hbQ] using
+        oldP a (Finset.mem_sdiff.mpr ⟨ha, haQ⟩) b (Finset.mem_sdiff.mpr ⟨hb, hbQ⟩) hne hm
+
+lemma square_neighbours (q : Fin 4 → Finset (Fin 13)) (inj : Function.Injective q)
+    (hit : ∀ i : Fin 4, (q i ∩ q (i + 1)).Nonempty) (i : Fin 4) :
+    2 ≤ (((Finset.univ.image q).erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card := by
+  classical
+  have indices : ∀ k : Fin 4, k + 1 ≠ k ∧ k + 3 ≠ k ∧ k + 1 ≠ k + 3 ∧ (k + 3) + 1 = k := by decide
+  obtain ⟨h1, h3, h13, h31⟩ := indices i
+  let N := ((Finset.univ.image q).erase (q i)).filter (fun b => (q i ∩ b).Nonempty)
+  have memN (j : Fin 4) (hne : j ≠ i) (hm : (q i ∩ q j).Nonempty) : q j ∈ N := by
+    exact Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
+      ⟨fun h => hne (inj h), Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩⟩, hm⟩
+  have back : (q i ∩ q (i + 3)).Nonempty := by
+    obtain ⟨x, hx⟩ := hit (i + 3)
+    obtain ⟨hl, hr⟩ := Finset.mem_inter.mp hx
+    exact ⟨x, Finset.mem_inter.mpr ⟨by simpa only [h31] using hr, hl⟩⟩
+  have sub : ({q (i + 1), q (i + 3)} : Finset (Finset (Fin 13))) ⊆ N :=
+    Finset.insert_subset (memN _ h1 (hit i)) (Finset.singleton_subset_iff.mpr (memN _ h3 back))
+  calc
+    2 = ({q (i + 1), q (i + 3)} : Finset (Finset (Fin 13))).card :=
+      (Finset.card_pair (fun h => h13 (inj h))).symm
+    _ ≤ N.card := Finset.card_le_card sub
+
+lemma square_assign (q : Fin 4 → Finset (Fin 13)) (inj : Function.Injective q)
+    (dis02 : Disjoint (q 0) (q 2)) (dis13 : Disjoint (q 1) (q 3))
+    (A : Finset (Fin 13) → Finset (Fin 13)) (enough : ∀ i, 2 ≤ (A (q i)).card) :
+    ∃ h : Finset (Fin 13) → Fin 13, (∀ e ∈ Finset.univ.image q, h e ∈ A e) ∧
+      ∀ a ∈ Finset.univ.image q, ∀ b ∈ Finset.univ.image q,
+        a ≠ b → (a ∩ b).Nonempty → h a ≠ h b := by
+  classical
+  obtain ⟨a, ha, b, hb, c, hc, d, hd, hab, hbc, hcd, hda⟩ :=
+    square_lists (A (q 0)) (A (q 1)) (A (q 2)) (A (q 3))
+      (enough 0) (enough 1) (enough 2) (enough 3)
+  let t : Fin 4 → Fin 13 := ![a, b, c, d]
+  let h (e : Finset (Fin 13)) := t (Function.invFun q e)
+  have eval (i : Fin 4) : h (q i) = t i :=
+    congrArg t (Function.leftInverse_invFun inj i)
+  refine ⟨h, ?_, ?_⟩
+  · intro e he
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp he
+    rw [eval]
+    fin_cases i <;> first | exact ha | exact hb | exact hc | exact hd
+  · intro e he f hf hne hm
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp he
+    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hf
+    obtain ⟨x, hx⟩ := hm
+    obtain ⟨hxi, hxj⟩ := Finset.mem_inter.mp hx
+    simp only [eval]
+    fin_cases i <;> fin_cases j <;>
+      first
+      | exact False.elim (hne rfl)
+      | exact hab
+      | exact hab.symm
+      | exact hbc
+      | exact hbc.symm
+      | exact hcd
+      | exact hcd.symm
+      | exact hda
+      | exact hda.symm
+      | exact False.elim (Finset.disjoint_left.mp dis02 hxi hxj)
+      | exact False.elim (Finset.disjoint_left.mp dis02 hxj hxi)
+      | exact False.elim (Finset.disjoint_left.mp dis13 hxi hxj)
+      | exact False.elim (Finset.disjoint_left.mp dis13 hxj hxi)
+
+lemma square_extend (S : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
+    (q : Fin 4 → Finset (Fin 13)) (inj : Function.Injective q) (mem : ∀ i, q i ∈ S)
+    (hit : ∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty)
+    (dis02 : Disjoint (q 0) (q 2)) (dis13 : Disjoint (q 1) (q 3))
+    (room : ∀ i, ((q i).biUnion F).card +
+      ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card ≤ 13)
+    (g : Finset (Fin 13) → Fin 13)
+    (oldA : ∀ b ∈ S \ (Finset.univ.image q), ∀ x ∈ b, g b ∉ F x)
+    (oldP : ∀ a ∈ S \ (Finset.univ.image q), ∀ b ∈ S \ (Finset.univ.image q),
+      a ≠ b → (a ∩ b).Nonempty → g a ≠ g b) :
+    ∃ c : Finset (Fin 13) → Fin 13, (∀ b ∈ S, ∀ x ∈ b, c b ∉ F x) ∧
+      ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (a ∩ b).Nonempty → c a ≠ c b := by
+  classical
+  let Q := Finset.univ.image q
+  have hQS : Q ⊆ S := by
+    intro e he
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp he
+    exact mem i
+  let A (e : Finset (Fin 13)) := (Finset.univ : Finset (Fin 13)) \
+    (e.biUnion F ∪ (((S \ Q).filter (fun b => (e ∩ b).Nonempty)).image g))
+  have enough (i : Fin 4) : 2 ≤ (A (q i)).card :=
+    square_room S F Q hQS (q i) (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
+      (square_neighbours q inj hit i) (room i) g
+  obtain ⟨h, fresh, inside⟩ := square_assign q inj dis02 dis13 A enough
+  exact square_paste S Q F g h hQS oldA oldP fresh inside
+
 lemma edge_core_suffices (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
     (sz : ∀ e ∈ P, e.card = 2)
     (budget : ∀ x, (P.filter (fun b => x ∈ b)).card + 2 * (F x).card ≤ 12)
@@ -1386,6 +1577,9 @@ lemma edge_core_suffices (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (
     (core : ∀ S ⊆ P,
       (∀ e ∈ S, 13 ≤ (e.biUnion F).card + ((S.erase e).filter (fun b => (e ∩ b).Nonempty)).card) →
       2 ≤ ((Finset.univ : Finset (Fin 13)).filter (fun x => 4 ≤ (S.filter (fun b => x ∈ b)).card)).card →
+      (∀ q : Fin 4 → Finset (Fin 13), Function.Injective q → (∀ i, q i ∈ S) →
+        (∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty) → Disjoint (q 0) (q 2) → Disjoint (q 1) (q 3) →
+        ∃ i, 14 ≤ ((q i).biUnion F).card + ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card) →
       ∃ g : Finset (Fin 13) → Fin 13, (∀ e ∈ S, ∀ x ∈ e, g e ∉ F x) ∧
         ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b) :
     ∃ g : Finset (Fin 13) → Fin 13, (∀ e ∈ P, ∀ x ∈ e, g e ∉ F x) ∧
@@ -1407,8 +1601,29 @@ lemma edge_core_suffices (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (
           ((S.erase e).filter (fun b => (e ∩ b).Nonempty)).card :=
         Nat.le_of_not_gt (fun h => hsoft ⟨e, he, h⟩)
       let K := (Finset.univ : Finset (Fin 13)).filter (fun x => 4 ≤ (S.filter (fun b => x ∈ b)).card)
+      by_cases hasSquare : ∃ q : Fin 4 → Finset (Fin 13), Function.Injective q ∧
+          (∀ i, q i ∈ S) ∧ (∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty) ∧
+          Disjoint (q 0) (q 2) ∧ Disjoint (q 1) (q 3) ∧
+          ∀ i, ((q i).biUnion F).card + ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card ≤ 13
+      · obtain ⟨q, inj, mem, hit, dis02, dis13, room⟩ := hasSquare
+        let Q := Finset.univ.image q
+        have hq : q 0 ∈ Q := Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩
+        have lt : S \ Q ⊂ S := by
+          apply Finset.ssubset_iff_subset_ne.mpr
+          refine ⟨Finset.sdiff_subset, fun h => ?_⟩
+          have hmem : q 0 ∈ S \ Q := h.symm ▸ mem 0
+          exact (Finset.mem_sdiff.mp hmem).2 hq
+        obtain ⟨g, oldA, oldP⟩ := ih (S \ Q) lt (Finset.sdiff_subset.trans hSP)
+        exact square_extend S F q inj mem hit dis02 dis13 room g oldA oldP
+      have witness (q : Fin 4 → Finset (Fin 13)) (inj : Function.Injective q)
+          (mem : ∀ i, q i ∈ S) (hit : ∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty)
+          (dis02 : Disjoint (q 0) (q 2)) (dis13 : Disjoint (q 1) (q 3)) :
+          ∃ i, 14 ≤ ((q i).biUnion F).card +
+            ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card := by
+        by_contra! none
+        exact hasSquare ⟨q, inj, mem, hit, dis02, dis13, fun i => by have := none i; omega⟩
       by_cases many : 2 ≤ K.card
-      · exact core S hSP hard many
+      · exact core S hSP hard many witness
       have small : K.card ≤ 1 := by omega
       obtain ⟨v, hv⟩ := Finset.card_le_one_iff_subset_singleton.mp small
       apply colour_star P S F v hSP sz _ budget overlap
