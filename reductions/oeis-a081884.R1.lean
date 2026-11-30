@@ -774,14 +774,6 @@ end ApproximateSquare
 namespace OMA.R_oeis_a081884_R1
 open OMA.S_oeis_a081884 ApproximateSquare Filter
 
-/-- Does each starting point with denominator at least four reach an integer? -/
-def H1 : Prop := ∀ m k : ℕ, 2 ≤ m → 1 ≤ k → ∃ t : ℕ,
-  ((step^[t]) ((k:ℚ)+1/(2:ℚ)^m)).den=1
-
-/-- The average number of steps beyond a high cutoff becomes arbitrarily small. -/
-def H2 : Prop := ∀ m : ℕ, 2 ≤ m → ∀ ε : ℝ, 0 < ε → ∀ᶠ H : ℕ in atTop, ∀ᶠ n : ℕ in atTop,
-  (∑ k ∈ Finset.Icc 1 n, ((b k m-H:ℕ):ℝ))/(n:ℝ) ≤ ε
-
 private noncomputable def raw (m n : ℕ) : ℝ := (∑ k ∈ Finset.Icc 1 n, (b k m:ℝ))/n
 private noncomputable def cap (m H n : ℕ) : ℝ := (∑ k ∈ Finset.Icc 1 n, ((min (b k m) H:ℕ):ℝ))/n
 private noncomputable def excess (m H n : ℕ) : ℝ := (∑ k ∈ Finset.Icc 1 n, ((b k m-H:ℕ):ℝ))/n
@@ -811,6 +803,14 @@ private theorem parallel_limit (m : ℕ) :
     dsimp [raw]; push_cast
     have nz : (n:ℝ)≠0 := by positivity
     field_simp
+
+/-- Does each starting point with denominator at least four reach an integer? -/
+def H1 : Prop := ∀ m k : ℕ, 2 ≤ m → 1 ≤ k → ∃ t : ℕ,
+  ((step^[t]) ((k:ℚ)+1/(2:ℚ)^m)).den=1
+
+/-- The average number of steps beyond a high cutoff becomes arbitrarily small. -/
+def H2 : Prop := ∀ m : ℕ, 2 ≤ m → ∀ ε : ℝ, 0 < ε → ∀ᶠ H : ℕ in atTop, ∀ᶠ n : ℕ in atTop,
+  (∑ k ∈ Finset.Icc 1 n, ((b k m-H:ℕ):ℝ))/(n:ℝ) ≤ ε
 
 theorem necessary (claim : type_of% @OMA.S_oeis_a081884.main) : H1 ∧ H2 := by
   refine ⟨fun m k hm hk => (claim m (by omega)).1 k hk,?_⟩
