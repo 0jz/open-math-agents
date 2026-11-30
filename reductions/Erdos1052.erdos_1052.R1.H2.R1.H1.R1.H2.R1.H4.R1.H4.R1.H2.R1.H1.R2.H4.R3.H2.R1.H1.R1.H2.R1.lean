@@ -45,7 +45,7 @@ def H3 : Prop :=
     let Y := terminal (1+17^e)
     69632*X < 77363*2^a ∧ 69632*Y < 77363*17^e ∧ 69632*X*Y = 77363*2^a*17^e) → a ≤ A
 
-private theorem smaller {p q : ℕ} (hp : p.Prime) (h2 : p ≠ 2)
+theorem smaller {p q : ℕ} (hp : p.Prime) (h2 : p ≠ 2)
     (hq : q ∈ (p+1).primeFactorsList) : q < p := by
   obtain ⟨prime, dv, _⟩ := Nat.mem_primeFactorsList'.mp hq
   have le := Nat.le_of_dvd (by omega : 0 < p+1) dv
