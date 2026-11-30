@@ -722,6 +722,106 @@ theorem switch_of_integral_j (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (j
   have h0 : j ≠ 0 := fun h => hn ⟨0,by simp [h]⟩
   tauto
 
+private theorem root_candidate {P : ℤ[X]} {t : ℚ} (h : aeval t P = 0)
+    (h₀ : P.coeff 0 ≠ 0) (hl : P.leadingCoeff ≠ 0) :
+    ∃ a ∈ (P.coeff 0).divisors, ∃ b ∈ P.leadingCoeff.divisors, t = (a:ℚ)/b := by
+  exact ⟨IsFractionRing.num ℤ t,Int.mem_divisors.mpr ⟨num_dvd_of_is_root h,h₀⟩,
+    IsFractionRing.den ℤ t,Int.mem_divisors.mpr ⟨den_dvd_of_is_root h,hl⟩,
+    (IsFractionRing.mk'_num_den' ℤ t).symm⟩
+
+private theorem divisor_nz {a n : ℤ} (h : a ∈ n.divisors) : (a:ℚ) ≠ 0 := by
+  obtain ⟨hd,hn⟩ := Int.mem_divisors.mp h
+  exact_mod_cast (show a ≠ 0 by rintro rfl; simp_all)
+
+theorem rational_parameter_test (m n : ℤ) (hn : n ≠ 0) :
+    (∃ t : ℚ, t ≠ 0 ∧ ((m:ℚ)/n)*t = (t+27)*(t+3)^3) ↔
+    ∃ a ∈ (729*n).divisors, ∃ b ∈ n.divisors,
+      m*a*b^3 = n*(a+27*b)*(a+3*b)^3 := by
+  have hn' : (n:ℚ) ≠ 0 := by exact_mod_cast hn
+  have eqn (a b : ℤ) (hb : (b:ℚ) ≠ 0) :
+      ((m:ℚ)/n)*(a/b) = (a/b+27)*(a/b+3)^3 ↔ m*a*b^3 = n*(a+27*b)*(a+3*b)^3 := by
+    field_simp
+    norm_cast
+    constructor <;> intro h <;> linear_combination h
+  constructor
+  · rintro ⟨t,ht,he⟩
+    let P : ℤ[X] := C n*X^4+C (36*n)*X^3+C (270*n)*X^2+C (756*n-m)*X+C (729*n)
+    have hd : P.natDegree = 4 := by unfold P; compute_degree!
+    have hl : P.leadingCoeff = n := by rw [leadingCoeff,hd]; unfold P; compute_degree!
+    have hc : P.coeff 0 = 729*n := by simp [P]
+    have hv : aeval t P = 0 := by
+      simp only [P,map_add,map_mul,map_pow,aeval_C,aeval_X,map_sub,map_ofNat]
+      field_simp at he
+      linear_combination -he
+    obtain ⟨a,ha,b,hb,rfl⟩ := root_candidate hv (hc ▸ mul_ne_zero (by decide) hn) (hl ▸ hn)
+    rw [hl] at hb
+    exact ⟨a,hc ▸ ha,b,hb,(eqn a b (divisor_nz hb)).mp he⟩
+  · rintro ⟨a,ha,b,hb,h⟩
+    exact ⟨_,div_ne_zero (divisor_nz ha) (divisor_nz hb),(eqn a b (divisor_nz hb)).mpr h⟩
+
+theorem rational_cube_test (m n : ℤ) (hm : m ≠ 0) (hn : n ≠ 0) :
+    (∃ t : ℚ, t^3 = (m:ℚ)/n) ↔
+    ∃ a ∈ m.divisors, ∃ b ∈ n.divisors, n*a^3 = m*b^3 := by
+  have hn' : (n:ℚ) ≠ 0 := by exact_mod_cast hn
+  have eqn (a b : ℤ) (hb : (b:ℚ) ≠ 0) :
+      ((a:ℚ)/b)^3 = m/n ↔ n*a^3 = m*b^3 := by
+    field_simp
+    norm_cast
+    constructor <;> intro h <;> linear_combination h
+  constructor
+  · rintro ⟨t,ht⟩
+    let P : ℤ[X] := C n*X^3-C m
+    have hd : P.natDegree = 3 := by unfold P; compute_degree!
+    have hl : P.leadingCoeff = n := by rw [leadingCoeff,hd]; unfold P; compute_degree!
+    have hc : P.coeff 0 = -m := by simp [P]
+    have hv : aeval t P = 0 := by
+      simp only [P,map_sub,map_mul,map_pow,aeval_C,aeval_X]
+      change (n:ℚ)*t^3-m = 0
+      rw [ht]; field_simp; ring
+    obtain ⟨a,ha,b,hb,rfl⟩ := root_candidate hv (hc ▸ neg_ne_zero.mpr hm) (hl ▸ hn)
+    rw [hl] at hb
+    exact ⟨a,by simpa [hc] using ha,b,hb,(eqn _ _ (divisor_nz hb)).mp ht⟩
+  · rintro ⟨a,_,b,hb,h⟩
+    exact ⟨_,(eqn a b (divisor_nz hb)).mpr h⟩
+
+theorem switch_by_divisor_tests (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (m n : ℤ)
+    (hm : m ≠ 0) (hn : n ≠ 0) (hj : E.j = (m:ℚ)/n)
+    (hc : ∀ a ∈ m.divisors, ∀ b ∈ n.divisors, n*a^3 ≠ m*b^3)
+    (hp : ∀ a ∈ (729*n).divisors, ∀ b ∈ n.divisors, m*a*b^3 ≠ n*(a+27*b)*(a+3*b)^3) :
+    ∃ E' : WeierstrassCurve.Affine ℚ, ∃ _ : E'.IsElliptic,
+      ((¬∃ H : AddSubgroup E'.galoisRepresentation.V, Nat.card H = 3 ∧
+        ∀ σ : Field.absoluteGaloisGroup ℚ, ∀ x ∈ H, E'.galoisRepresentation.ρ σ x ∈ H) ∧
+      ∃ σ τ : Field.absoluteGaloisGroup ℚ,
+        (∀ w : AlgebraicClosure ℚ, w ^ 2 = -3 → σ.toAlgHom w = w ∧ τ.toAlgHom w = w) ∧
+        ∃ x : E'.galoisRepresentation.V, 3 • x = 0 ∧
+          E'.galoisRepresentation.ρ σ (E'.galoisRepresentation.ρ τ x) ≠
+            E'.galoisRepresentation.ρ τ (E'.galoisRepresentation.ρ σ x)) ∧
+      ∃ e : (nsmulAddMonoidHom (α := E.galoisRepresentation.V) 5).ker ≃+ (nsmulAddMonoidHom (α := E'.galoisRepresentation.V) 5).ker, ∀ (σ : Field.absoluteGaloisGroup ℚ) (x y : (nsmulAddMonoidHom (α := E.galoisRepresentation.V) 5).ker),
+      (y : E.galoisRepresentation.V) = E.galoisRepresentation.ρ σ x →
+      (e y : E'.galoisRepresentation.V) = E'.galoisRepresentation.ρ σ (e x) := by
+  apply general_noncube E
+  · rw [hj,rational_cube_test m n hm hn]
+    rintro ⟨a,ha,b,hb,h⟩; exact hc a ha b hb h
+  · intro x hx
+    have h := parameter_of_root E x hx
+    rw [hj,rational_parameter_test m n hn] at h
+    obtain ⟨a,ha,b,hb,h⟩ := h
+    exact hp a ha b hb h
+
+theorem switch_j_one_half (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (hj : E.j = 1/2) :
+    ∃ E' : WeierstrassCurve.Affine ℚ, ∃ _ : E'.IsElliptic,
+      ((¬∃ H : AddSubgroup E'.galoisRepresentation.V, Nat.card H = 3 ∧
+        ∀ σ : Field.absoluteGaloisGroup ℚ, ∀ x ∈ H, E'.galoisRepresentation.ρ σ x ∈ H) ∧
+      ∃ σ τ : Field.absoluteGaloisGroup ℚ,
+        (∀ w : AlgebraicClosure ℚ, w ^ 2 = -3 → σ.toAlgHom w = w ∧ τ.toAlgHom w = w) ∧
+        ∃ x : E'.galoisRepresentation.V, 3 • x = 0 ∧
+          E'.galoisRepresentation.ρ σ (E'.galoisRepresentation.ρ τ x) ≠
+            E'.galoisRepresentation.ρ τ (E'.galoisRepresentation.ρ σ x)) ∧
+      ∃ e : (nsmulAddMonoidHom (α := E.galoisRepresentation.V) 5).ker ≃+ (nsmulAddMonoidHom (α := E'.galoisRepresentation.V) 5).ker, ∀ (σ : Field.absoluteGaloisGroup ℚ) (x y : (nsmulAddMonoidHom (α := E.galoisRepresentation.V) 5).ker),
+      (y : E.galoisRepresentation.V) = E.galoisRepresentation.ρ σ x →
+      (e y : E'.galoisRepresentation.V) = E'.galoisRepresentation.ρ σ (e x) := by
+  apply switch_by_divisor_tests E 1 2 (by decide) (by decide) (by simpa using hj) <;> decide +kernel
+
 theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H3_R1.H1 := by
   intro cube root E hE
   by_cases hc : ∃ t : ℚ, t^3 = E.j
