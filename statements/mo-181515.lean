@@ -21,8 +21,10 @@ Distinct vertices are adjacent when their difference is a square. -/
 noncomputable def cliqueNumber (p : ℕ) (hp : 0 < p) : ℕ := by
   classical
   letI : NeZero p := ⟨Nat.ne_of_gt hp⟩
-  exact (((Finset.univ : Finset (ZMod p)).powerset).filter fun vertices =>
-    (vertices : Set (ZMod p)).Pairwise fun x y => IsSquare (x - y)).sup Finset.card
+  let candidates : Finset (Finset (ZMod p)) := (Finset.univ : Finset (ZMod p)).powerset
+  let cliques := candidates.filter fun (vertices : Finset (ZMod p)) =>
+    (vertices : Set (ZMod p)).Pairwise fun x y => IsSquare (x - y)
+  exact cliques.sup Finset.card
 
 /-- The index starts at zero. -/
 noncomputable def paleyPrime (i : ℕ) : ℕ :=
