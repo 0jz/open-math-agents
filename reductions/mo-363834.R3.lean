@@ -27,11 +27,29 @@ A left branch names an earlier exclusion and a permutation. A right
 branch gives two unequal inputs and the coefficients for the current
 collision followed by earlier assumptions. Missing coefficients are zero.
 
-We also give a direct construction for every arithmetic progression
-of odd length. The natural order works. Doubling separates its interior
-edge sums, and equality with the closing sum would give a positive
-period shorter than the list. The two outstanding cases below are even
-sets of size at least ten and odd nonprogressions of size at least nine.
+We also prove the result for every arithmetic progression, for every
+length and every possible period. More generally, suppose the points can
+be labelled 0 through n-1 so that equal pair sums of points give equal
+sums of labels modulo an odd M at least n. An ordering exists for any
+such labelling. Only this forward implication is needed. A progression
+admits a labelling by its indices modulo the order of its common difference.
+
+For odd n, the natural ordering works. For n=2k and M at least 2k+3,
+swap the entries at indices k and k+1. The remaining case M=2k+1 is
+a cyclic group with one point removed after translation. In residues
+modulo 2k+1, put t=floor(k/2). List t+1,...,k,1,...,t, then take the
+negatives in the same order. The closing edges of the two halves have
+sums -1 and 1. The ordinary interior sums are signed values of 2r+1,
+with one pair omitted and replaced by the signed values of k+1. All
+nonzero residues occur once. Subtracting one translates this cycle
+onto the interval from zero to 2k-1.
+
+The dense cyclic case belongs to the classical R-harmonious group
+problem studied by Beals, Gallian, Headley and Jungreis, Harmonious
+groups, Journal of Combinatorial Theory Series A 56 (1991), 223–238.
+We give an explicit construction and prove it in Lean. For the full
+conjecture the outstanding cases now have at least nine points and
+admit no such modular interval labelling.
 
 Credit: Zhi-Wei Sun posed the conjecture and cited Yu-Xuan Ji's tests
 on groups of order below 30. marbin2050 submitted cases through six
@@ -1273,22 +1291,354 @@ theorem progression_order {G : Type} [AddCommGroup G] [Fintype G] (A : Finset G)
 
 end CircularSums
 
+namespace CircularSums
+
+theorem rotate_value {n : ℕ} (i : Fin n) :
+    (finRotate n i).val=if i.val+1<n then i.val+1 else 0 := by
+  cases n with
+  | zero => exact Fin.elim0 i
+  | succ m =>
+    rw [coe_finRotate]
+    split_ifs with h q q <;> simp_all [Fin.ext_iff] <;> omega
+
+/-- Two nonnegative representatives below twice the modulus differ by at most one period. -/
+theorem one_period {M a b : ℕ} (ha : a<2*M) (hb : b<2*M) (h : a ≡ b [MOD M]) :
+    a=b ∨ a=b+M ∨ b=a+M := by
+  change a%M=b%M at h
+  by_cases la : a<M
+  · rw [Nat.mod_eq_of_lt la] at h
+    by_cases lb : b<M
+    · rw [Nat.mod_eq_of_lt lb] at h
+      omega
+    · rw [Nat.mod_eq_sub_mod (by omega : M≤b),Nat.mod_eq_of_lt (by omega)] at h
+      omega
+  · rw [Nat.mod_eq_sub_mod (by omega : M≤a),Nat.mod_eq_of_lt (by omega)] at h
+    by_cases lb : b<M
+    · rw [Nat.mod_eq_of_lt lb] at h
+      omega
+    · rw [Nat.mod_eq_sub_mod (by omega : M≤b),Nat.mod_eq_of_lt (by omega)] at h
+      omega
+
+/-- Convert any permutation with distinct modular edge sums into an ordering of an arithmetic progression. -/
+theorem lift_progression {G : Type} [AddCommGroup G] {A : Finset G} {n : ℕ} (size : A.card=n)
+    (e : Fin A.card ≃ A) (b x : G) (point : ∀ i, (e i : G)=b+i.val • x)
+    (p : Fin n → Fin n) (pi : Function.Injective p)
+    (rainbow : ∀ i j : Fin n, (p i).val+(p (finRotate n i)).val ≡
+      (p j).val+(p (finRotate n j)).val [MOD addOrderOf x] → i=j) :
+    ∃ f : Fin A.card ≃ A, Function.Injective (fun i => (f i : G)+(f (finRotate _ i) : G)) := by
+  let g := Equiv.ofBijective p ⟨pi,Finite.surjective_of_injective pi⟩
+  let t := finCongr size
+  let f := ((t.trans g).trans t.symm).trans e
+  refine ⟨f,?_⟩
+  intro i j h
+  apply t.injective
+  apply rainbow
+  apply nsmul_eq_nsmul_iff_modEq.mp
+  change (e (t.symm (p (finCongr size i))) : G)+(e (t.symm (p (finCongr size (finRotate _ i)))) : G) =
+    (e (t.symm (p (finCongr size j))) : G)+(e (t.symm (p (finCongr size (finRotate _ j)))) : G) at h
+  simp only [rotate_transport,point] at h
+  change (b+(p (t i)).val • x)+(b+(p (finRotate n (t i))).val • x) =
+    (b+(p (t j)).val • x)+(b+(p (finRotate n (t j))).val • x) at h
+  rw [add_nsmul,add_nsmul]
+  linear_combination (norm := abel) h
+
+end CircularSums
+
+namespace CircularSums
+
+/-- Swapping two middle entries repairs an even progression when its period leaves two spare places. -/
+theorem sparse_progression (k M : ℕ) (large : 3≤k) (room : 2*k+3≤M) (odd : Odd M) :
+    ∃ p : Fin (2*k) → Fin (2*k), Function.Injective p ∧ ∀ i j : Fin (2*k),
+      (p i).val+(p (finRotate _ i)).val ≡ (p j).val+(p (finRotate _ j)).val [MOD M] → i=j := by
+  let swap (i : ℕ) := if i=k then k+1 else if i=k+1 then k else i
+  have bound (i : Fin (2*k)) : swap i.val<2*k := by
+    have := i.isLt
+    simp only [swap]
+    split_ifs <;> omega
+  let p (i : Fin (2*k)) : Fin (2*k) := ⟨swap i.val,bound i⟩
+  have undo (i : ℕ) : swap (swap i)=i := by
+    simp only [swap]
+    split_ifs <;> omega
+  refine ⟨p,?_,?_⟩
+  · intro i j eq
+    apply Fin.ext
+    have h : swap i.val=swap j.val := congrArg Fin.val eq
+    simpa only [undo] using congrArg swap h
+  let score (a : ℕ) := if a+1=2*k then 2*k-1 else if a+1=k then 2*k else
+    if a=k+1 then 2*k+2 else 2*a+1
+  have edge (i : Fin (2*k)) : (p i).val+(p (finRotate _ i)).val=score i.val := by
+    change swap i.val+swap (finRotate _ i).val=_
+    rw [rotate_value]
+    have := i.isLt
+    simp only [swap,score]
+    split_ifs <;> (first | contradiction | omega)
+  have limit (i : Fin (2*k)) : score i.val<2*M := by
+    have := i.isLt
+    simp only [score]
+    split_ifs <;> omega
+  intro i j h
+  rw [edge,edge] at h
+  have close := one_period (limit i) (limit j) h
+  obtain ⟨m,hm⟩ := odd
+  have ib := i.isLt
+  have jb := j.isLt
+  apply Fin.ext
+  simp only [score] at close
+  split_ifs at close <;> omega
+
+end CircularSums
+
+namespace CircularSums
+
+/-- A translated cyclic group of odd order with one point removed.
+Start the positive half just after its midpoint and follow it by its negative. -/
+theorem dense_progression (k : ℕ) (large : 2≤k) :
+    ∃ p : Fin (2*k) → Fin (2*k), Function.Injective p ∧ ∀ i j : Fin (2*k),
+      (p i).val+(p (finRotate _ i)).val ≡ (p j).val+(p (finRotate _ j)).val [MOD 2*k+1] → i=j := by
+  let t := k/2
+  have middle : 1≤t ∧ t<k ∧ (k=2*t ∨ k=2*t+1) := by dsimp [t]; omega
+  let half (i : ℕ) := if i<k then i else i-k
+  let rangeVal (a : ℕ) := if t+a<k then t+a+1 else t+a+1-k
+  let r (i : Fin (2*k)) := rangeVal (half i.val)
+  have half_lt (i : Fin (2*k)) : half i.val<k := by
+    have := i.isLt
+    simp only [half]
+    split_ifs <;> omega
+  have bounds (i : Fin (2*k)) : 1≤r i ∧ r i≤k := by
+    have := half_lt i
+    simp only [r,rangeVal]
+    split_ifs <;> omega
+  have r_inj (i j : Fin (2*k)) (h : r i=r j) : half i.val=half j.val := by
+    have := half_lt i
+    have := half_lt j
+    simp only [r,rangeVal] at h
+    split_ifs at h <;> omega
+  have boundary (i : Fin (2*k)) : r i=t ↔ i.val+1=k ∨ i.val+1=2*k := by
+    have := i.isLt
+    simp only [r,rangeVal,half]
+    split_ifs <;> omega
+  have advance (i : Fin (2*k)) :
+      r (finRotate _ i)=if r i=k then 1 else r i+1 := by
+    have := i.isLt
+    simp only [r,rangeVal,half,rotate_value]
+    split_ifs <;> omega
+  let label (i : Fin (2*k)) := if i.val<k then r i-1 else 2*k-r i
+  have label_lt (i : Fin (2*k)) : label i<2*k := by
+    have := bounds i
+    simp only [label]
+    split_ifs <;> omega
+  let p (i : Fin (2*k)) : Fin (2*k) := ⟨label i,label_lt i⟩
+  refine ⟨p,?_,?_⟩
+  · intro i j eq
+    have h : label i=label j := congrArg Fin.val eq
+    have := bounds i
+    have := bounds j
+    have ib := i.isLt
+    have jb := j.isLt
+    apply Fin.ext
+    simp only [label] at h
+    split_ifs at h with a b b
+    · have sub := r_inj i j (by omega)
+      simpa [half,a,b] using sub
+    · omega
+    · omega
+    · have sub := r_inj i j (by omega)
+      simp [half,a,b] at sub
+      omega
+  let score (u : ℕ) := if u=t then 2*k else if u=k then k+1 else 2*u+1
+  let code (i : Fin (2*k)) := if i.val<k then score (r i) else 2*k+1-score (r i)
+  have score_bounds (i : Fin (2*k)) : 0<score (r i) ∧ score (r i)<2*k+1 := by
+    have := bounds i
+    simp only [score]
+    split_ifs <;> omega
+  have small (i : Fin (2*k)) : code i<2*k+1 := by
+    have := score_bounds i
+    simp only [code]
+    split_ifs <;> omega
+  have separate (i j : Fin (2*k)) :
+      (score (r i)=score (r j) → r i=r j) ∧ score (r i)+score (r j)≠2*k+1 := by
+    have := bounds i
+    have := bounds j
+    simp only [score]
+    split_ifs <;> omega
+  have edge (i : Fin (2*k)) :
+      (p i).val+(p (finRotate _ i)).val+2 ≡ code i [MOD 2*k+1] := by
+    let raw := label i+label (finRotate _ i)+2
+    have hb := boundary i
+    have br := bounds i
+    have ib := i.isLt
+    have hc : raw=code i ∨ raw=code i+(2*k+1) := by
+      simp only [raw,code,label,score,advance,rotate_value]
+      split_ifs <;> omega
+    change raw ≡ code i [MOD 2*k+1]
+    rcases hc with a|a
+    · rw [a]
+    · rw [a]
+      simp [Nat.ModEq]
+  intro i j h
+  have h' := (edge i).symm.trans ((h.add_right 2).trans (edge j))
+  have eq := h'.eq_of_lt_of_lt (small i) (small j)
+  have sep := separate i j
+  have ib := i.isLt
+  have jb := j.isLt
+  have := score_bounds i
+  have := score_bounds j
+  apply Fin.ext
+  simp only [code] at eq
+  split_ifs at eq with a b b
+  · have sub := r_inj i j (sep.1 (by omega))
+    simpa [half,a,b] using sub
+  · omega
+  · omega
+  · have sub := r_inj i j (sep.1 (by omega))
+    simp [half,a,b] at sub
+    omega
+
+end CircularSums
+
+namespace CircularSums
+
+/-- A progression of distinct elements contains at most one period of its common difference. -/
+theorem length_le_period {G : Type} [AddCommGroup G] [Fintype G] (A : Finset G)
+    (e : Fin A.card ≃ A) (b x : G) (point : ∀ i, (e i : G)=b+i.val • x) :
+    A.card≤addOrderOf x := by
+  by_contra! h
+  let i : Fin A.card := ⟨addOrderOf x,h⟩
+  let j : Fin A.card := ⟨0,by omega⟩
+  have same : (e i : G)=(e j : G) := by
+    rw [point,point]
+    change b+addOrderOf x • x=b+(0:ℕ) • x
+    simp
+  have eq := congrArg Fin.val (e.injective (Subtype.ext same))
+  change addOrderOf x=0 at eq
+  have := addOrderOf_pos x
+  omega
+
+/-- Every arithmetic progression in a finite abelian group of odd order admits the requested circle. -/
+theorem all_progressions {G : Type} [AddCommGroup G] [Fintype G] (A : Finset G)
+    (odd : Odd (Fintype.card G)) (lo : 2<A.card)
+    (progression : ∃ (e : Fin A.card ≃ A) (b x : G), ∀ i, (e i : G)=b+i.val • x) :
+    ∃ f : Fin A.card ≃ A, Function.Injective (fun i => (f i : G)+(f (finRotate _ i) : G)) := by
+  rcases Nat.even_or_odd A.card with ev|od
+  · by_cases small : A.card≤8
+    · exact through_eight odd A lo small
+    obtain ⟨k,hk⟩ := ev
+    have size : A.card=2*k := by omega
+    obtain ⟨e,b,x,point⟩ := progression
+    have period := length_le_period A e b x point
+    have periodOdd : Odd (addOrderOf x) := odd.of_dvd_nat (addOrderOf_dvd_card (x := x))
+    by_cases dense : addOrderOf x=2*k+1
+    · obtain ⟨p,pi,rainbow⟩ := dense_progression k (by omega)
+      apply lift_progression size e b x point p pi
+      simpa only [dense] using rainbow
+    · obtain ⟨m,hm⟩ := periodOdd
+      obtain ⟨p,pi,rainbow⟩ := sparse_progression k (addOrderOf x) (by omega) (by omega) ⟨m,hm⟩
+      exact lift_progression size e b x point p pi rainbow
+  · exact progression_order A odd od progression
+
+end CircularSums
+
+namespace CircularSums
+
+/-- The natural order of an odd interval works modulo every odd period at least its length. -/
+theorem odd_interval {n M : ℕ} (length : Odd n) (period : Odd M) (room : n≤M) :
+    ∀ i j : Fin n, i.val+(finRotate n i).val ≡ j.val+(finRotate n j).val [MOD M] → i=j := by
+  let score (a : ℕ) := if a+1<n then 2*a+1 else n-1
+  have edge (i : Fin n) : i.val+(finRotate n i).val=score i.val := by
+    rw [rotate_value]
+    have := i.isLt
+    simp only [score]
+    split_ifs <;> omega
+  have limit (i : Fin n) : score i.val<2*M := by
+    have := i.isLt
+    simp only [score]
+    split_ifs <;> omega
+  intro i j h
+  rw [edge,edge] at h
+  have close := one_period (limit i) (limit j) h
+  obtain ⟨k,hk⟩ := length
+  obtain ⟨m,hm⟩ := period
+  have ib := i.isLt
+  have jb := j.isLt
+  apply Fin.ext
+  simp only [score] at close
+  split_ifs at close <;> omega
+
+/-- A bijection to an interval modulo an odd integer only has to preserve equal pair sums
+in the forward direction. It need not extend to a homomorphism on the ambient group. -/
+theorem interval_model {G : Type} [AddCommGroup G] [Fintype G] (A : Finset G)
+    (odd : Odd (Fintype.card G)) (lo : 2<A.card)
+    (model : ∃ (M : ℕ) (e : Fin A.card ≃ A), Odd M ∧ A.card≤M ∧
+      ∀ i j k l : Fin A.card, (e i : G)+(e j : G)=(e k : G)+(e l : G) →
+        i.val+j.val ≡ k.val+l.val [MOD M]) :
+    ∃ f : Fin A.card ≃ A, Function.Injective (fun i => (f i : G)+(f (finRotate _ i) : G)) := by
+  by_cases small : A.card≤8
+  · exact through_eight odd A lo small
+  obtain ⟨M,e,period,room,respects⟩ := model
+  have transfer {n : ℕ} (size : A.card=n) (p : Fin n → Fin n) (pi : Function.Injective p)
+      (good : ∀ i j : Fin n, (p i).val+(p (finRotate _ i)).val ≡
+          (p j).val+(p (finRotate _ j)).val [MOD M] → i=j) :
+      ∃ f : Fin A.card ≃ A, Function.Injective (fun i => (f i : G)+(f (finRotate _ i) : G)) := by
+    let g := Equiv.ofBijective p ⟨pi,Finite.surjective_of_injective pi⟩
+    let t := finCongr size
+    let f := ((t.trans g).trans t.symm).trans e
+    refine ⟨f,?_⟩
+    intro i j h
+    apply t.injective
+    apply good
+    have z := respects (t.symm (p (t i))) (t.symm (p (t (finRotate _ i))))
+      (t.symm (p (t j))) (t.symm (p (t (finRotate _ j)))) h
+    change (p (finCongr size i)).val+(p (finCongr size (finRotate _ i))).val ≡
+      (p (finCongr size j)).val+(p (finCongr size (finRotate _ j))).val [MOD M] at z
+    simpa only [rotate_transport] using z
+  rcases Nat.even_or_odd A.card with ev|od
+  · obtain ⟨k,hk⟩ := ev
+    have size : A.card=2*k := by omega
+    by_cases dense : M=2*k+1
+    · obtain ⟨p,pi,good⟩ := dense_progression k (by omega)
+      exact transfer size p pi (by simpa only [dense] using good)
+    · obtain ⟨m,hm⟩ := period
+      obtain ⟨p,pi,good⟩ := sparse_progression k M (by omega) (by omega) ⟨m,hm⟩
+      exact transfer size p pi good
+  · exact transfer rfl id Function.injective_id (odd_interval od period room)
+
+/-- Every arithmetic progression is an interval model at the period of its common difference. -/
+theorem progression_model {G : Type} [AddCommGroup G] [Fintype G] (A : Finset G)
+    (odd : Odd (Fintype.card G)) (e : Fin A.card ≃ A) (b x : G)
+    (point : ∀ i, (e i : G)=b+i.val • x) :
+    ∃ (M : ℕ) (f : Fin A.card ≃ A), Odd M ∧ A.card≤M ∧
+      ∀ i j k l : Fin A.card, (f i : G)+(f j : G)=(f k : G)+(f l : G) →
+        i.val+j.val ≡ k.val+l.val [MOD M] := by
+  refine ⟨addOrderOf x,e,odd.of_dvd_nat (addOrderOf_dvd_card (x := x)),length_le_period A e b x point,?_⟩
+  intro i j k l h
+  simp only [point] at h
+  apply nsmul_eq_nsmul_iff_modEq.mp
+  rw [add_nsmul,add_nsmul]
+  linear_combination (norm := abel) h
+
+end CircularSums
+
 namespace OMA.R_mo_363834_R3
 
-/-- Even-cardinality subsets of size at least ten. -/
+/-- Even-cardinality subsets of size at least ten without a modular interval model. -/
 def H1 : Prop := ∀ (G : Type) [AddCommGroup G] [Fintype G], Odd (Fintype.card G) →
     ∀ A : Finset G, 10≤A.card → Even A.card →
+      (¬ ∃ (M : ℕ) (e : Fin A.card ≃ A), Odd M ∧ A.card≤M ∧
+        ∀ i j k l : Fin A.card, (e i : G)+(e j : G)=(e k : G)+(e l : G) →
+          i.val+j.val ≡ k.val+l.val [MOD M]) →
       ∃ f : Fin A.card ≃ A, Function.Injective (fun i => (f i : G)+(f (finRotate _ i) : G))
 
-/-- Odd-cardinality subsets of size at least nine that do not form an arithmetic progression. -/
+/-- Odd-cardinality subsets of size at least nine without a modular interval model. -/
 def H2 : Prop := ∀ (G : Type) [AddCommGroup G] [Fintype G], Odd (Fintype.card G) →
     ∀ A : Finset G, 9≤A.card → Odd A.card →
-      (¬ ∃ (e : Fin A.card ≃ A) (b x : G), ∀ i, (e i : G)=b+i.val • x) →
+      (¬ ∃ (M : ℕ) (e : Fin A.card ≃ A), Odd M ∧ A.card≤M ∧
+        ∀ i j k l : Fin A.card, (e i : G)+(e j : G)=(e k : G)+(e l : G) →
+          i.val+j.val ≡ k.val+l.val [MOD M]) →
       ∃ f : Fin A.card ≃ A, Function.Injective (fun i => (f i : G)+(f (finRotate _ i) : G))
 
 theorem necessary (h : type_of% @OMA.S_mo_363834.main) : H1 ∧ H2 := by
   constructor
-  · intro G _ _ odd A big _
+  · intro G _ _ odd A big _ _
     exact h G odd A (by omega)
   · intro G _ _ odd A big _ _
     exact h G odd A (by omega)
@@ -1298,11 +1648,13 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_363834.main := by
   intro evenCase oddCase G _ _ odd A lo
   by_cases small : A.card≤8
   · exact CircularSums.through_eight odd A lo small
+  by_cases model : ∃ (M : ℕ) (e : Fin A.card ≃ A), Odd M ∧ A.card≤M ∧
+      ∀ i j k l : Fin A.card, (e i : G)+(e j : G)=(e k : G)+(e l : G) →
+        i.val+j.val ≡ k.val+l.val [MOD M]
+  · exact CircularSums.interval_model A odd lo model
   rcases Nat.even_or_odd A.card with ev|od
   · obtain ⟨k,hk⟩ := ev
-    exact evenCase G odd A (by omega) ⟨k,hk⟩
-  · by_cases progression : ∃ (e : Fin A.card ≃ A) (b x : G), ∀ i, (e i : G)=b+i.val • x
-    · exact CircularSums.progression_order A odd od progression
-    · exact oddCase G odd A (by omega) od progression
+    exact evenCase G odd A (by omega) ⟨k,hk⟩ model
+  · exact oddCase G odd A (by omega) od model
 
 end OMA.R_mo_363834_R3
