@@ -2,20 +2,22 @@ import OMAStatements.S_oeis_a000961
 import Mathlib
 
 /-!
-# The forced last prime has infinite reciprocal mass
+# The forced last prime is large, so the retained mass is large
 
 Removing the largest prime from a hypothetical squarefree support leaves a
 set T that determines that prime uniquely, as the quotient
   p = ((n - a) / gap).toNat,   gap = (b / n + 1) * n - b.
 H1 is the quadratic reciprocity identity for arbitrary odd squarefree supports.
-H2 is a strict weakening of the exclusion of R2: only supports whose retained
-primes already carry reciprocal mass at least one,
-  sum_{r in T} 1/r >= 1,   that is   prod_{r in T} r <= sum_r prod_{q != r} q,
-still have to be excluded.  The complementary case is closed here: the
-retained defect `b - n` lies in [0, n), the quotient `b / n` is one, and the
-forced candidate is zero, hence composite (see p_zero).  In particular the
-surviving supports have at least nine primes, since eight odd primes carry
-reciprocal sum below one.
+H2 is a strict weakening of the exclusion of R2.  Write
+  s = sum_r prod_{q != r} q,   a = prod_r (r - 1),   n = prod_r r.
+The vector of hypotheses never holds when 5 s + 4 a < 9 n, and that case is
+proved here (lemma q_le_four): the defect b - n = s - (n - a) then lies in
+[0, n), so b / n = 1, gap = 2n - b, and n - a < 5 gap, so the forced
+candidate is at most four.  But every r in T is a prime at least three and
+r < p, so p is at least four; hence p = 4, not prime.  What survives,
+ 9 n <= 5 s + 4 a,
+is a reciprocal-mass condition: sum_{r in T} 1/r is about 9/5, so the support
+is large (and no longer small-prime sets), while H2 has to exclude it.
 
 The local power-sum count and support divisibility argument are adapted
 from merged contributions by @GarnetCullet and the R1.H1 contributors,
@@ -39,7 +41,7 @@ def H2 : Prop := ∀ T : Finset ℕ, T.Nonempty → (∀ r ∈ T, r.Prime ∧ Od
   let gap := (b / n + 1) * n - b
   let p := ((n - a) / gap).toNat
   let t := ((insert p T).filter fun q => q % 4 = 3).card
-  n ≤ ∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ) → gap ∣ n-a → (∀ r ∈ T, r < p) →
+  9 * n ≤ 5 * (∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)) + 4 * a → gap ∣ n-a → (∀ r ∈ T, r < p) →
   jacobiSym (((p : ℤ)-1)*a) (p * n.toNat) = (-1 : ℤ)^(t+1).choose 2 →
   ¬ p.Prime
 
@@ -274,13 +276,14 @@ lemma b_ge_n (U : Finset ℕ) (h3 : ∀ r ∈ U, 3 ≤ r) :
     have hmul := mul_le_mul_of_nonneg_left hih hnon
     nlinarith [hmul, ha_le]
 
-lemma p_zero (T : Finset ℕ) (hT : T.Nonempty) (hall : ∀ r ∈ T, r.Prime ∧ Odd r)
-    (hS : (∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)) < ∏ r ∈ T, (r : ℤ)) :
-    ¬ (let n := ∏ r ∈ T, (r : ℤ)
-       let a := ∏ r ∈ T, ((r : ℤ) - 1)
-       let b := a + ∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)
-       let gap := (b / n + 1) * n - b
-       ((n - a) / gap).toNat).Prime := by
+lemma q_le_four (T : Finset ℕ) (hT : T.Nonempty) (hall : ∀ r ∈ T, r.Prime ∧ Odd r)
+    (hS : 5 * (∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)) +
+        4 * (∏ r ∈ T, ((r : ℤ) - 1)) < 9 * (∏ r ∈ T, (r : ℤ))) :
+    (let n := ∏ r ∈ T, (r : ℤ)
+     let a := ∏ r ∈ T, ((r : ℤ) - 1)
+     let b := a + ∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)
+     let gap := (b / n + 1) * n - b
+     (n - a) / gap) ≤ 4 := by
   have h3 : ∀ r ∈ T, 3 ≤ r := three_le T hall
   dsimp only
   set n : ℤ := ∏ r ∈ T, (r : ℤ) with hn
@@ -305,28 +308,19 @@ lemma p_zero (T : Finset ℕ) (hT : T.Nonempty) (hall : ∀ r ∈ T, r.Prime ∧
       linarith
     · obtain ⟨r, hr⟩ := hT
       exact ⟨r, hr, by omega⟩
+  have hS' : 5 * s + 4 * a < 9 * n := by rw [hs, ha, hn]; exact hS
   have hbge : n ≤ b := by
     rw [hb, ha, hs, hn]
     exact b_ge_n T h3
-  have hS' : s < n := by rw [hs, hn]; exact hS
-  have hdiff : b - n = s - (n - a) := by rw [hb]; ring
-  have hb1 : b - n < n := by rw [hdiff]; linarith
+  have hb2 : b < 2 * n := by linarith
   have hbdiv : b / n = 1 := by
     rw [Int.ediv_eq_iff_of_pos hnpos]
-    constructor
-    · linarith
-    · linarith
-  have hpz : (n - a) / ((b / n + 1) * n - b) = 0 := by
-    rw [hbdiv]
-    have hpos : (0 : ℤ) < (1 + 1) * n - b := by linarith
-    apply Int.ediv_eq_zero_of_lt_abs (by linarith)
-    rw [abs_of_pos hpos]
-    have hs_eq : b - a = s := by rw [hb]; ring
+    constructor <;> linarith
+  have hpos : (0 : ℤ) < (1 + 1) * n - b := by linarith
+  rw [hbdiv]
+  have h5 : (n - a) / ((1 + 1) * n - b) < 5 := by
+    rw [Int.ediv_lt_iff_lt_mul hpos]
     linarith
-  show ¬ (((n - a) / ((b / n + 1) * n - b)).toNat).Prime
-  rw [hpz]
-  intro h
-  have := h.two_le
   omega
 
 theorem exclude (h1 : H1) (h2 : H2) (S : Finset ℕ)
@@ -405,10 +399,23 @@ theorem exclude (h1 : H1) (h2 : H2) (S : Finset ℕ)
     exact hlt r hr
   have hz : ¬ z.Prime := by
     have hx := h2 T hT hall
-    by_cases hcase : (∏ r ∈ T, (r : ℤ)) ≤ ∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)
+    by_cases hcase : 9 * (∏ r ∈ T, (r : ℤ)) ≤
+        5 * (∑ r ∈ T, ∏ q ∈ T.erase r, (q : ℤ)) + 4 * (∏ r ∈ T, ((r : ℤ) - 1))
     · exact hx hcase hrec.1 hlt' hzjac
     · rw [not_le] at hcase
-      exact p_zero T hT hall hcase
+      have hq : ((N - A) / ((B/N+1)*N-B)) ≤ 4 := q_le_four T hT hall (by simpa using hcase)
+      have hz4 : z ≤ 4 := by
+        show ((N - A) / ((B/N+1)*N-B)).toNat ≤ 4
+        rw [Int.toNat_le]
+        exact hq
+      have hge : 4 ≤ z := by
+        obtain ⟨r, hr⟩ := hT
+        have h1 := hlt' r hr
+        have h3 := three_le T hall r hr
+        omega
+      have hz4' : z = 4 := by omega
+      rw [hz4']
+      norm_num
   rw [heqp] at hz
   exact hz hp
 
