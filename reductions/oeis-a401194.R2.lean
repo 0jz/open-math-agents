@@ -12,10 +12,10 @@ corresponding declarations and the final prime-factor argument are reused
 here with attribution.
 
 We prove the complete twice-prime classification and the occurrence of
-every product of 5 with a prime congruent to 5 or 7 modulo 8. Rectangular
-pigeonhole bounds and a unit of the real quadratic field of discriminant 5
-give explicit tangent lengths. The remaining cases are separated by the
-residue of the smaller odd prime.
+every product of 5 or 7 with a prime congruent to 5 or 7 modulo 8. Short
+vectors and elementary reduction of the indefinite forms of discriminants
+5, 28 and 140 give explicit tangent lengths. The remaining cases involve
+two widely separated exceptional primes, both at least 13.
 
 Sources:
 * https://oeis.org/A401193
@@ -1170,6 +1170,594 @@ theorem twice_prime_residual {p : ℕ} (hp : p.Prime) (hc : p%8=5 ∨ p%8=7)
     · exact False.elim (h (two_prime_of_seven hp hh))
   · exact fun h ht => hr (range_of_thirteen hp h ht)
 
+
+private theorem weighted_vector {p a U V : ℕ} (hp : p.Prime) (ha : 0 < a) (hap : a < p)
+    (hu : 0 < U) (hv : 0 < V) (b : ℤ) (hs : IsSquare (-((a:ℤ)*b):ZMod p)) :
+    ∃ x y t : ℤ, (x≠0 ∨ y≠0) ∧ (V:ℤ)*x^2≤U*p ∧ (U:ℤ)*y^2≤V*p ∧
+      (a:ℤ)*x^2+b*y^2=p*t := by
+  classical
+  let _ : Fact p.Prime := ⟨hp⟩
+  obtain ⟨r,hr⟩ := hs
+  have haz : (a:ZMod p)≠0 := by
+    intro hh
+    have hd := (ZMod.natCast_eq_zero_iff _ _).mp hh
+    exact (not_le_of_gt hap) (Nat.le_of_dvd ha hd)
+  obtain ⟨x,y,hne,hx,hy,he⟩ := short_vector (U:=U) (V:=V) hp hu hv (r/a)
+  have hm : (((a:ℤ)*x^2+b*y^2:ℤ):ZMod p)=0 := by
+    push_cast
+    rw [he]
+    field_simp [haz]
+    push_cast at hr
+    linear_combination -(y:ZMod p)^2*hr
+  obtain ⟨t,ht⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hm
+  exact ⟨x,y,t,hne,hx,hy,ht⟩
+
+private theorem mod_obstruction {p : ℕ} {A B x y t : ℤ}
+    (h : A*x^2+B*y^2=(p:ℤ)*t) (d : ℕ) (P : ZMod d → Prop) (hp : P p)
+    (hi : ∀ u v z : ZMod d, P z → (A:ZMod d)*u^2+(B:ZMod d)*v^2≠z*(t:ZMod d)) :
+    False := by
+  apply hi x y p hp
+  simpa using congrArg (fun n:ℤ => (n:ZMod d)) h
+
+private theorem seven_weighted {p : ℕ} (hp : p.Prime) (hlarge : 14 < p)
+    (hp8 : (p:ZMod 8)=5) (hp7 : (p:ZMod 7)=3 ∨ (p:ZMod 7)=5 ∨ (p:ZMod 7)=6)
+    {b : ℤ} (hb : b=14 ∨ b=(-7))
+    (hp5 : (b=14 → (p:ZMod 5)=1 ∨ (p:ZMod 5)=4) ∧
+       (b=(-7) → (p:ZMod 5)=2 ∨ (p:ZMod 5)=3))
+    (hs : IsSquare (-((5:ℤ)*b):ZMod p)) :
+    ∃ x y : ℤ, 5*x^2+b*y^2=p := by
+  have oddp := hp.odd_of_ne_two (by omega)
+  have hpz : (0:ℤ) < p := by exact_mod_cast hp.pos
+  have small (z : ℤ) (h : z^2≤p) : z^2 < p := by
+    apply lt_of_le_of_ne h
+    intro hh
+    exact hp.not_isSquare ⟨z.natAbs,by
+      exact_mod_cast (show (p:ℤ)=(z.natAbs:ℤ)*z.natAbs by simpa [←sq] using hh.symm)⟩
+  have sieve {x y t : ℤ} (he : 5*x^2+b*y^2=p*t) (nb : -7 < t ∧ t < 17) :
+      (b=14 → t=1 ∨ t=4 ∨ t=9 ∨ t=14 ∨ t=15 ∨ t=16 ∨ t < 0 ∨ t=0) ∧
+      (b=(-7) → t=0 ∨ t=1 ∨ t=4 ∨ 4 < t) := by
+    obtain ⟨nl,nu⟩ := nb
+    constructor <;> intro hz <;> subst b
+    · have h5 := hp5.1 rfl
+      interval_cases t <;> first | decide |
+        exact False.elim (mod_obstruction he 8 (fun z => z=5) hp8 (by decide)) |
+        exact False.elim (mod_obstruction he 5 (fun z => z=1 ∨ z=4) h5 (by decide)) |
+        exact False.elim (mod_obstruction he 7 (fun z => z=3 ∨ z=5 ∨ z=6) hp7 (by decide))
+    · have h5 := hp5.2 rfl
+      interval_cases t <;> first | decide |
+        exact False.elim (mod_obstruction he 8 (fun z => z=5) hp8 (by decide)) |
+        exact False.elim (mod_obstruction he 5 (fun z => z=2 ∨ z=3) h5 (by decide)) |
+        exact False.elim (mod_obstruction he 7 (fun z => z=3 ∨ z=5 ∨ z=6) hp7 (by decide))
+  have reduce4 (b : ℤ) (hb : b=14 ∨ b=(-7)) {x y h : ℤ} (he : 5*x^2+b*y^2=4*h) :
+      ∃ a c : ℤ, 5*a^2+b*c^2=h := by
+    have hz : ∀ B u v : ZMod 4, (B=14 ∨ B=(-7)) → 5*u^2+B*v^2=0 →
+        (u=0 ∨ u=2) ∧ (v=0 ∨ v=2) := by decide
+    have hmod := congrArg (fun z:ℤ => (z:ZMod 4)) he
+    push_cast at hmod
+    rw [show (4:ZMod 4)=0 by decide,zero_mul] at hmod
+    have hev (z : ℤ) (hz : (z:ZMod 4)=0 ∨ (z:ZMod 4)=2) : Even z := by
+      rcases hz with h|h
+      · obtain ⟨u,hu⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h
+        exact ⟨2*u,by omega⟩
+      · have hd : ((z-2:ℤ):ZMod 4)=0 := by push_cast;rw [h];ring
+        obtain ⟨u,hu⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hd
+        exact ⟨2*u+1,by omega⟩
+    obtain ⟨hu,hv⟩ := hz b x y (by rcases hb with rfl|rfl <;> norm_num) hmod
+    obtain ⟨a,ha⟩ := hev x hu
+    obtain ⟨c,hc⟩ := hev y hv
+    refine ⟨a,c,?_⟩
+    rw [ha,hc] at he;nlinarith only [he]
+  rcases hb with rfl|rfl
+  · obtain ⟨x,y,t,hne,hx,hy,he⟩ := weighted_vector (a:=5) (U:=5) (V:=3) hp (by decide)
+      (by omega) (by decide) (by decide) 14 hs
+    norm_num at hx hy he
+    have hlow : 0 < t := by
+      by_contra! hn
+      rcases hne with hh|hh <;> nlinarith [sq_nonneg x,sq_nonneg y,
+        sq_pos_of_ne_zero hh,mul_nonpos_of_nonneg_of_nonpos hpz.le hn]
+    have hhigh : t < 17 := by
+      by_contra! hn
+      nlinarith [mul_le_mul_of_nonneg_left hn hpz.le]
+    have ht := (sieve he (by omega)).1 rfl
+    have rr3 (v : ℤ) (htv : t=3*v) : ∃ a c : ℤ, 3*(5*a^2+14*c^2)=(p:ℤ)*v := by
+      have hz : ∀ u v : ZMod 3, 5*u^2+14*v^2=0 → u=0 ∧ v=0 := by decide
+      have hm := congrArg (fun z:ℤ => (z:ZMod 3)) he
+      rw [htv] at hm;push_cast at hm
+      simp only [show (3:ZMod 3)=0 by decide,zero_mul,mul_zero] at hm
+      obtain ⟨a,ha⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (hz x y hm).1
+      obtain ⟨c,hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (hz x y hm).2
+      norm_num at ha hc
+      exact ⟨a,c,by rw [ha,hc,htv] at he;nlinarith only [he]⟩
+    rcases ht with ht|ht|ht|ht|ht|ht|hh|hh <;> first | omega | skip
+    · exact ⟨x,y,by rw [ht] at he;linarith⟩
+    · exact reduce4 14 (Or.inl rfl) (by rw [ht] at he;linarith : 5*x^2+14*y^2=4*(p:ℤ))
+    · obtain ⟨a,c,h⟩ := rr3 3 (by omega)
+      exact ⟨a,c,by linarith⟩
+    · rw [ht] at he
+      have hd2 : (2:ℤ)∣x^2 := by omega
+      have hd7 : (7:ℤ)∣x^2 := by omega
+      obtain ⟨a,ha⟩ := (show Prime (2:ℤ) by norm_num).dvd_of_dvd_pow hd2
+      obtain ⟨d,hd⟩ := (show Prime (7:ℤ) by norm_num).dvd_of_dvd_pow hd7
+      have h14 : (14:ℤ)∣x := by omega
+      obtain ⟨v,hv⟩ := h14
+      have hp' : (p:ℤ)=70*v^2+y^2 := by rw [hv] at he;nlinarith only [he]
+      have hm := congrArg (fun z:ℤ => (z:ZMod 8)) hp'
+      push_cast at hm
+      have hi : ∀ a b : ZMod 8, 70*a^2+b^2≠5 := by decide
+      exact False.elim (hi v y (by rw [hp8] at hm;exact hm.symm))
+    · obtain ⟨a,c,h⟩ := rr3 5 (by omega)
+      have hd : (3:ℤ)∣(p:ℤ)*5 := ⟨_,h.symm⟩
+      have hpd := ((show Prime (3:ℤ) by norm_num).dvd_mul.mp hd).resolve_right (by decide)
+      have hd' : 3∣p := by exact_mod_cast hpd
+      rcases (Nat.dvd_prime hp).mp hd' with hh|hh <;> omega
+    · obtain ⟨a,c,h⟩ := reduce4 14 (Or.inl rfl) (by rw [ht] at he;linarith :
+        5*x^2+14*y^2=4*(4*(p:ℤ)))
+      exact reduce4 14 (Or.inl rfl) h
+  · obtain ⟨x,y,t,hne,hx,hy,he⟩ := weighted_vector (a:=5) (U:=1) (V:=1) hp (by decide)
+      (by omega) (by decide) (by decide) (-7) hs
+    norm_num at hx hy he
+    have hx' := small x hx
+    have hy' := small y hy
+    have hl : -7 < t := by by_contra! hn;nlinarith [mul_le_mul_of_nonneg_left hn hpz.le,sq_nonneg x]
+    have hu : t < 5 := by by_contra! hn;nlinarith [mul_le_mul_of_nonneg_left hn hpz.le,sq_nonneg y]
+    have he' : 5*x^2+(-7)*y^2=(p:ℤ)*t := by linarith
+    have ht := (sieve he' (by omega)).2 rfl
+    rcases ht with ht|ht|ht|hl
+    · have hy0 : y≠0 := by
+        rintro rfl
+        rw [ht] at he
+        norm_num at he
+        rcases hne with hh|hh <;> simp_all
+      have hq : IsSquare (35:ℚ) := by
+        refine ⟨5*(x:ℚ)/y,?_⟩
+        have hyy : (y:ℚ)≠0 := by exact_mod_cast hy0
+        field_simp
+        rw [ht] at he
+        norm_num
+        exact_mod_cast (show 35*y^2=25*x^2 by nlinarith)
+      norm_num at hq
+    · exact ⟨x,y,by rw [ht] at he;linarith⟩
+    · exact reduce4 (-7) (Or.inr rfl) (by rw [ht] at he;linarith : 5*x^2+(-7)*y^2=4*(p:ℤ))
+    · omega
+
+private theorem no_inert_division {p d : ℕ} (hp : p.Prime) (hd : d.Prime) (hdp : d < p)
+    {a b x y t : ℤ} (h : a*x^2+b*y^2=(p:ℤ)*(d*t))
+    (ht : ¬(d:ℤ)∣t)
+    (hinert : ∀ u v : ZMod d, (a:ZMod d)*u^2+b*v^2=0 → u=0 ∧ v=0) : False := by
+  have hm := congrArg (fun z:ℤ => (z:ZMod d)) h
+  push_cast at hm
+  simp only [ZMod.natCast_self,zero_mul,mul_zero] at hm
+  obtain ⟨X,hX⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (hinert x y hm).1
+  obtain ⟨Y,hY⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (hinert x y hm).2
+  have hdz : (0:ℤ) < d := by exact_mod_cast hd.pos
+  have hdiv : (d:ℤ)∣(p:ℤ)*t := by
+    refine ⟨a*X^2+b*Y^2,?_⟩
+    apply Int.eq_of_mul_eq_mul_left (ne_of_gt hdz)
+    rw [hX,hY] at h
+    nlinarith only [h]
+  have hdZ : Prime (d:ℤ) := Nat.prime_iff_prime_int.mp hd
+  have hd' : d∣p := by exact_mod_cast (hdZ.dvd_mul.mp hdiv).resolve_right ht
+  have := hd.two_le
+  rcases (Nat.dvd_prime hp).mp hd' with h|h <;> omega
+
+private theorem seven_pos_norm {p : ℕ} (hp : p.Prime) (hp40 : 40 < p)
+    (hs : IsSquare (-7:ZMod p)) : ∃ x y : ℤ, x^2+7*y^2=p := by
+  obtain ⟨x,y,t,ht,htb,h⟩ := pos_form_vector (D:=7) hp (hp.odd_of_ne_two (by omega))
+    (by decide) (by simpa using hs)
+  norm_num at h htb
+  have hmax : t≤5 := by omega
+  have hodd := hp.odd_of_ne_two (by omega)
+  obtain ⟨k,hk⟩ := hodd
+  have hp8 : (p:ZMod 8)=1 ∨ (p:ZMod 8)=3 ∨ (p:ZMod 8)=5 ∨ (p:ZMod 8)=7 := by
+    rw [← ZMod.natCast_mod p 8]
+    rcases (show p%8=1 ∨ p%8=3 ∨ p%8=5 ∨ p%8=7 by omega) with hh|hh|hh|hh <;> simp [hh]
+  interval_cases t
+  · exact ⟨x,y,by linarith⟩
+  · exact False.elim (mod_obstruction (A:=1) (B:=7) (x:=x) (y:=y) (t:=2) (p:=p)
+      (by norm_num;linarith) 8 (fun z => z=1 ∨ z=3 ∨ z=5 ∨ z=7) hp8 (by decide))
+  · exact False.elim (no_inert_division (d:=3) (a:=1) (b:=7) (x:=x) (y:=y) (t:=1) hp
+      (by decide) (by omega) (by norm_num;linarith) (by decide) (by decide))
+  · have hz : ∀ u v z : ZMod 8, (z=1 ∨ z=3 ∨ z=5 ∨ z=7) → u^2+7*v^2=z*4 →
+        (u=0 ∨ u=2 ∨ u=4 ∨ u=6) ∧ (v=0 ∨ v=2 ∨ v=4 ∨ v=6) := by decide
+    have hmod := congrArg (fun z:ℤ => (z:ZMod 8)) h
+    push_cast at hmod
+    have hEven (z : ℤ) (hh : (z:ZMod 8)=0 ∨ (z:ZMod 8)=2 ∨ (z:ZMod 8)=4 ∨ (z:ZMod 8)=6) :
+        Even z := by
+      have helper (c : ℤ) (hc : (z:ZMod 8)=(c:ZMod 8)) (e : Even c) : Even z := by
+        have hw : ((z-c:ℤ):ZMod 8)=0 := by push_cast;rw [hc];ring
+        obtain ⟨v,hv⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hw
+        obtain ⟨k,hk⟩ := e
+        exact ⟨4*v+k,by omega⟩
+      rcases hh with h0|h2|h4|h6
+      · exact helper 0 (by simpa using h0) (by decide)
+      · exact helper 2 (by simpa using h2) (by decide)
+      · exact helper 4 (by simpa using h4) (by decide)
+      · exact helper 6 (by simpa using h6) (by decide)
+    obtain ⟨a,ha⟩ := hEven x (hz x y p hp8 hmod).1
+    obtain ⟨b,hb⟩ := hEven y (hz x y p hp8 hmod).2
+    exact ⟨a,b,by rw [ha,hb] at h;nlinarith only [h]⟩
+  · exact False.elim (no_inert_division (d:=5) (a:=1) (b:=7) (x:=x) (y:=y) (t:=1) hp
+      (by decide) (by omega) (by norm_num;linarith) (by decide) (by decide))
+
+private theorem seven_neg_norm {p : ℕ} (hp : p.Prime) (hp40 : 40 < p)
+    (hs : IsSquare (7:ZMod p)) :
+    ∃ x y : ℤ, (x^2-7*y^2=p ∨ x^2-7*y^2= -(p:ℤ)) ∨
+      (x^2-7*y^2=2*p ∨ x^2-7*y^2= -2*(p:ℤ)) := by
+  obtain ⟨x,y,t,hne,hx,hy,h⟩ := weighted_vector (a:=1) (U:=1) (V:=1) hp (by decide)
+    (by omega) (by decide) (by decide) (-7) (by norm_num;exact hs)
+  norm_num at hx hy h
+  have hstrict (z : ℤ) (h : z^2≤p) : z^2 < p := by
+    apply lt_of_le_of_ne h
+    intro hh
+    exact hp.not_isSquare ⟨z.natAbs,by
+      exact_mod_cast (show (p:ℤ)=(z.natAbs:ℤ)*z.natAbs by simpa [←sq] using hh.symm)⟩
+  have hx' := hstrict x hx
+  have hy' := hstrict y hy
+  have hpz : (0:ℤ) < p := by exact_mod_cast hp.pos
+  have hlow : -7 < t := by by_contra! hn; nlinarith [mul_le_mul_of_nonneg_left hn hpz.le,sq_nonneg x]
+  have hhigh : t < 1 := by by_contra! hn; nlinarith [mul_le_mul_of_nonneg_left hn hpz.le,sq_nonneg y]
+  have third (e : ℤ) (ht : t= -3*e) : ∃ a b : ℤ, a^2-7*b^2=e*p := by
+    have h3 : ∀ u v : ZMod 3, u^2-7*v^2=0 → u=v ∨ u= -v := by decide
+    have hm := congrArg (fun z:ℤ => (z:ZMod 3)) h
+    rw [ht] at hm;push_cast at hm
+    simp only [show (-3:ZMod 3)=0 by decide,zero_mul,mul_zero] at hm
+    obtain ⟨z,hd,hz⟩ : ∃ z : ℤ, (3:ℤ)∣x-z ∧ z^2=y^2 := by
+      rcases h3 x y (by linear_combination hm) with hh|hh
+      · exact ⟨y,(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+          (show ((x-y:ℤ):ZMod 3)=0 by push_cast;rw [hh];ring),rfl⟩
+      · exact ⟨-y,(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+          (show ((x- -y:ℤ):ZMod 3)=0 by push_cast;rw [hh];ring),by ring⟩
+    obtain ⟨v,hv⟩ := hd
+    have hu : 2*x+7*z=3*(3*z+2*v) := by linarith
+    have hw : x+2*z=3*(z+v) := by linarith
+    refine ⟨3*z+2*v,z+v,?_⟩
+    rw [ht] at h
+    nlinarith only [h,hz,congrArg (fun a:ℤ => a^2) hu,congrArg (fun a:ℤ => a^2) hw]
+  interval_cases t
+  · obtain ⟨a,b,hab⟩ := third 2 (by decide)
+    exact ⟨a,b,Or.inr (Or.inl hab)⟩
+  · exact False.elim (no_inert_division (d:=5) (a:=1) (b:=-7) (x:=x) (y:=y) (t:=-1) hp
+      (by decide) (by omega) (by norm_num;linarith) (by decide) (by decide))
+  · have hd : ∀ u v z : ZMod 8, (z=1 ∨ z=3 ∨ z=5 ∨ z=7) → u^2-7*v^2=z*(-4) →
+        (u=0 ∨ u=2 ∨ u=4 ∨ u=6) ∧ (v=0 ∨ v=2 ∨ v=4 ∨ v=6) := by decide
+    obtain ⟨q,hq⟩ := hp.odd_of_ne_two (by omega)
+    have hp8 : (p:ZMod 8)=1 ∨ (p:ZMod 8)=3 ∨ (p:ZMod 8)=5 ∨ (p:ZMod 8)=7 := by
+      rw [← ZMod.natCast_mod p 8]
+      rcases (show p%8=1 ∨ p%8=3 ∨ p%8=5 ∨ p%8=7 by omega) with hh|hh|hh|hh <;> simp [hh]
+    have hm := congrArg (fun z:ℤ => (z:ZMod 8)) h
+    push_cast at hm
+    obtain ⟨h1,h2⟩ := hd x y p hp8 (by linear_combination hm)
+    have hEven (z : ℤ) (hh : (z:ZMod 8)=0 ∨ (z:ZMod 8)=2 ∨ (z:ZMod 8)=4 ∨ (z:ZMod 8)=6) :
+        Even z := by
+      have helper (c : ℤ) (hc : (z:ZMod 8)=(c:ZMod 8)) (e : Even c) : Even z := by
+        have hw : ((z-c:ℤ):ZMod 8)=0 := by push_cast;rw [hc];ring
+        obtain ⟨v,hv⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hw
+        obtain ⟨k,hk⟩ := e
+        exact ⟨4*v+k,by omega⟩
+      rcases hh with h0|h2|h4|h6
+      · exact helper 0 (by simpa using h0) (by decide)
+      · exact helper 2 (by simpa using h2) (by decide)
+      · exact helper 4 (by simpa using h4) (by decide)
+      · exact helper 6 (by simpa using h6) (by decide)
+    obtain ⟨a,ha⟩ := hEven x h1
+    obtain ⟨b,hb⟩ := hEven y h2
+    exact ⟨a,b,Or.inl (Or.inr (by rw [ha,hb] at h;nlinarith only [h]))⟩
+  · obtain ⟨a,b,hab⟩ := third 1 (by decide)
+    exact ⟨a,b,Or.inl (Or.inl (by simpa using hab))⟩
+  · exact ⟨x,y,Or.inr (Or.inr (by linarith))⟩
+  · exact ⟨x,y,Or.inl (Or.inr (by linarith))⟩
+  · have hy0 : y≠0 := by rintro rfl;norm_num at h;rcases hne with hh|hh <;> simp_all
+    have hq : IsSquare (7:ℚ) := by
+      refine ⟨(x:ℚ)/y,?_⟩
+      have hyy : (y:ℚ)≠0 := by exact_mod_cast hy0
+      field_simp
+      exact_mod_cast (show 7*y^2=x^2 by nlinarith)
+    norm_num at hq
+
+private theorem reduced_seven {p : ℕ} (hp : p.Prime) (hp40 : 40 < p) (h : IsSquare (7:ZMod p)) :
+    ∃ X Y T : ℕ, (T=1 ∨ T=2) ∧
+      ((X:ℤ)^2-7*(Y:ℤ)^2=T*p ∨ (X:ℤ)^2-7*(Y:ℤ)^2= -(T*(p:ℤ))) ∧
+      2*(Y:ℤ)^2≤((X:ℤ)-3*Y)^2 := by
+  classical
+  let P (n : ℕ) : Prop := ∃ x y : ℤ,
+    ((x^2-7*y^2=p ∨ x^2-7*y^2= -(p:ℤ)) ∧ n=2*y.natAbs^2) ∨
+    ((x^2-7*y^2=2*p ∨ x^2-7*y^2= -2*(p:ℤ)) ∧ n=y.natAbs^2)
+  have ex : ∃ n, P n := by
+    obtain ⟨x,y,hh|hh⟩ := seven_neg_norm hp hp40 h
+    · exact ⟨_,x,y,Or.inl ⟨hh,rfl⟩⟩
+    · exact ⟨_,x,y,Or.inr ⟨hh,rfl⟩⟩
+  obtain ⟨x,y,hw⟩ := Nat.find_spec ex
+  let X := x.natAbs
+  let Y := y.natAbs
+  let a : ℤ := 3*(X:ℤ)-7*Y
+  let b : ℤ := (X:ℤ)-3*Y
+  have ht : a^2-7*b^2=2*((X:ℤ)^2-7*(Y:ℤ)^2) := by dsimp [a,b];ring
+  rcases hw with ⟨hc,hm⟩ | ⟨hc,hm⟩
+  · have hc' : (X:ℤ)^2-7*(Y:ℤ)^2=p ∨ (X:ℤ)^2-7*(Y:ℤ)^2= -(p:ℤ) := by
+      simpa [X,Y] using hc
+    have hh : P (b.natAbs^2) := by
+      refine ⟨a,b,Or.inr ⟨?_,rfl⟩⟩
+      rcases hc' with hz|hz
+      · exact Or.inl (by rw [ht,hz])
+      · exact Or.inr (by rw [ht,hz];ring)
+    have hi := Nat.find_min' ex hh
+    rw [hm] at hi
+    have hh' : 2*(Y:ℤ)^2≤(b.natAbs:ℤ)^2 := by exact_mod_cast hi
+    exact ⟨X,Y,1,Or.inl rfl,by simpa using hc',by simpa [b] using hh'⟩
+  · have hc' : (X:ℤ)^2-7*(Y:ℤ)^2=2*p ∨ (X:ℤ)^2-7*(Y:ℤ)^2= -2*(p:ℤ) := by
+      simpa [X,Y] using hc
+    have h02 : ((X:ZMod 2)^2-7*(Y:ZMod 2)^2)=0 := by
+      rcases hc' with hz|hz <;> have hh := congrArg (fun v:ℤ => (v:ZMod 2)) hz <;>
+        push_cast at hh <;> simpa only [show (2:ZMod 2)=0 by decide,neg_zero,zero_mul] using hh
+    have hz : ∀ u v : ZMod 2, u^2-7*v^2=0 → 3*u-7*v=0 ∧ u-3*v=0 := by decide
+    obtain ⟨ha,hb⟩ := hz X Y h02
+    have hda : (2:ℤ)∣a := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by simpa [a] using ha)
+    have hdb : (2:ℤ)∣b := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by simpa [b] using hb)
+    obtain ⟨A,hA⟩ := hda
+    obtain ⟨B,hB⟩ := hdb
+    rw [hA,hB] at ht
+    have hh : P (2*B.natAbs^2) := by
+      refine ⟨A,B,Or.inl ⟨?_,rfl⟩⟩
+      rcases hc' with h|h
+      · exact Or.inl (by nlinarith only [h,ht])
+      · exact Or.inr (by nlinarith only [h,ht])
+    have hi := Nat.find_min' ex hh
+    rw [hm] at hi
+    have hi' : (Y:ℤ)^2≤2*(B.natAbs:ℤ)^2 := by exact_mod_cast hi
+    have hz' : 2*(Y:ℤ)^2≤b^2 := by simp only [Int.natCast_natAbs,sq_abs] at hi';rw [hB];nlinarith
+    exact ⟨X,Y,2,Or.inr rfl,by simpa using hc',hz'⟩
+
+private theorem seven_geom_norm {p : ℕ} (hp : p.Prime) (hp40 : 40 < p) (h : IsSquare (7:ZMod p)) :
+    Attained (7*p) := by
+  obtain ⟨X,Y,T,hT,hN,hm⟩ := reduced_seven hp hp40 h
+  obtain ⟨d,hd,hdt⟩ : ∃ d : ℕ, 0 < d ∧ d*T=8 := by
+    rcases hT with rfl|rfl
+    · exact ⟨8,by decide,by decide⟩
+    · exact ⟨4,by decide,by decide⟩
+  have htp : 0 < T*p := Nat.mul_pos (by omega) hp.pos
+  have htpz : (0:ℤ) < T*p := by exact_mod_cast htp
+  have hxz : (0:ℤ)≤X := Nat.cast_nonneg _
+  have hyz : (0:ℤ)≤Y := Nat.cast_nonneg _
+  rcases hN with hN|hN
+  · have hxy : 2*(Y:ℤ)≤X := by
+      by_contra! hh
+      have hs := pow_lt_pow_left₀ hh hxz (by decide : 2≠0)
+      nlinarith [sq_nonneg (Y:ℤ)]
+    have hfour : 4*(Y:ℤ)≤X := by
+      by_contra! hh
+      have hf := mul_nonneg (show (0:ℤ)≤X-2*Y by linarith) (show (0:ℤ)≤4*Y-X by linarith)
+      nlinarith [sq_nonneg (Y:ℤ)]
+    have hf := pow_le_pow_left₀ (by positivity : (0:ℤ)≤4*Y) hfour 2
+    have hbound : 8*Y^2≤T*p := by exact_mod_cast (show 8*(Y:ℤ)^2≤T*p by nlinarith [sq_nonneg (Y:ℤ)])
+    have hbd : 7*d*Y^2 ≤ 7*p := by
+      have hh := Nat.mul_le_mul_left d hbound
+      have h8 : d*(T*p)=8*p := by rw [←Nat.mul_assoc,hdt]
+      rw [h8] at hh
+      nlinarith only [hh]
+    have he : X^2=T*p+7*Y^2 := by exact_mod_cast (show (X:ℤ)^2=T*p+7*(Y:ℤ)^2 by linarith)
+    have hY : 0 < Y := by
+      by_contra! hh
+      simp [show Y=0 by omega] at he
+      exact axis_impossible (z:=X) (t:=T) hp (by decide : 0<1) (by omega) (by omega) (by omega)
+        (by simpa using he)
+    have hs : 8*p+7*d*Y^2=d*X^2 := by rw [he,←hdt];ring
+    apply attained_unordered (k:=p) (m:=7*d*Y^2) (A:=7*d*p*X*Y) hp.pos (by positivity)
+      (by omega) hbd
+    calc
+      _ = 49*d*p^2*Y^2*(8*p+7*d*Y^2) := by ring
+      _ = _ := by rw [hs];ring
+  · have hxy : (X:ℤ)≤3*Y := by
+      by_contra! hh
+      have hs := pow_lt_pow_left₀ hh (by positivity : (0:ℤ)≤3*Y) (by decide : 2≠0)
+      nlinarith [sq_nonneg (Y:ℤ)]
+    have hthree : 3*(X:ℤ)≤5*Y := by
+      by_contra! hh
+      have hlt : 3*(3*(Y:ℤ)-X)<4*Y := by linarith
+      have hs := pow_lt_pow_left₀ hlt (by nlinarith : (0:ℤ)≤3*(3*Y-X)) (by decide : 2≠0)
+      nlinarith [sq_nonneg (Y:ℤ)]
+    have hf := pow_le_pow_left₀ (by positivity : (0:ℤ)≤3*X) hthree 2
+    have hbound : 8*X^2≤7*(T*p) := by
+      exact_mod_cast (show 8*(X:ℤ)^2≤7*(T*p) by nlinarith [sq_nonneg (Y:ℤ)])
+    have hbd : d*X^2≤7*p := by
+      have hh := Nat.mul_le_mul_left d hbound
+      have hh' : d*(7*(T*p))=56*p := by rw [show d*(7*(T*p))=7*(d*T)*p by ring,hdt]
+      rw [hh'] at hh
+      nlinarith only [hh]
+    have he : 7*Y^2=T*p+X^2 := by exact_mod_cast (show 7*(Y:ℤ)^2=T*p+(X:ℤ)^2 by linarith)
+    have hX : 0 < X := by
+      by_contra! hh
+      simp [show X=0 by omega] at he
+      exact axis_impossible (z:=Y) (t:=T) hp (by decide : 0<7) (by omega) (by omega) (by omega) he
+    have hsum : 8*p+d*X^2=7*d*Y^2 := by
+      calc
+        _ = d*(T*p+X^2) := by rw [←hdt];ring
+        _ = _ := by rw [←he];ring
+    apply attained_unordered (k:=p) (m:=d*X^2) (A:=7*d*p*X*Y) hp.pos (by positivity)
+      (by omega) hbd
+    calc
+      _ = 7*d*p^2*X^2*(8*p+d*X^2) := by ring
+      _ = _ := by rw [hsum];ring
+
+private theorem seven_geom_def {p : ℕ} (hp : p.Prime) (hp40 : 40 < p) (h : IsSquare (-7:ZMod p)) :
+    Attained (7*p) := by
+  obtain ⟨x,y,he⟩ := seven_pos_norm hp hp40 h
+  let X := x.natAbs
+  let Y := y.natAbs
+  have hnat : X^2+7*Y^2=p := by
+    exact_mod_cast (show (X:ℤ)^2+7*(Y:ℤ)^2=p by simpa [X,Y] using he)
+  have hX : 0 < X := by
+    by_contra! hn
+    simp [show X=0 by omega] at hnat
+    exact axis_impossible (z:=Y) (t:=1) hp (by decide : 0<7) (by decide) (by omega) (by omega)
+      (by simpa using hnat)
+  have hY : 0 < Y := by
+    by_contra! hn
+    simp [show Y=0 by omega] at hnat
+    exact hp.not_isSquare ⟨X,by simpa [sq] using hnat.symm⟩
+  apply attained_unordered (k:=2*X^2) (m:=14*Y^2) (A:=42*p*X*Y) (by positivity)
+    (by positivity) (by omega) (by omega)
+  rw [←hnat];ring
+
+private theorem seven_positive_seventy {p : ℕ} (hp : p.Prime) (hp40 : 40 < p)
+    {x y : ℤ} (he : 5*x^2+14*y^2=p) : Attained (7*p) := by
+  let X := x.natAbs
+  let Y := y.natAbs
+  have hnat : 5*X^2+14*Y^2=p := by
+    exact_mod_cast (show 5*(X:ℤ)^2+14*(Y:ℤ)^2=p by simpa [X,Y] using he)
+  have hX : 0 < X := by
+    by_contra! hn
+    simp [show X=0 by omega] at hnat
+    exact axis_impossible (z:=Y) hp (by decide : 0<14) (by decide : 0<1) (by omega)
+      (by omega) (by simpa using hnat)
+  have hY : 0 < Y := by
+    by_contra! hn
+    simp [show Y=0 by omega] at hnat
+    exact axis_impossible (p:=p) (d:=5) (t:=1) (z:=X) hp (by decide) (by decide) (by omega)
+      (by omega) (by simpa using hnat)
+  apply attained_unordered (k:=15*X^2) (m:=42*Y^2) (A:=210*p*X*Y) (by positivity)
+    (by positivity) (by omega) (by omega)
+  rw [←hnat];ring
+
+private theorem choose35 {p : ℕ} {x y : ℤ} (he : 5*x^2+(-7)*y^2=p) :
+    ∃ X Y : ℕ, 5*X^2=p+7*Y^2 ∧ (Y:ℤ)≤|6*(Y:ℤ)-5*(X:ℤ)| := by
+  classical
+  let P (n : ℕ) : Prop := ∃ z : ℤ, 5*z^2-7*(n:ℤ)^2=p
+  have ex : ∃ n, P n := ⟨y.natAbs,x,by simpa [sub_eq_add_neg] using he⟩
+  let Y := Nat.find ex
+  obtain ⟨z,hz⟩ := Nat.find_spec ex
+  let X := z.natAbs
+  have hw : 5*(X:ℤ)^2-7*(Y:ℤ)^2=p := by simpa [X,Y] using hz
+  have hnat : 5*X^2=p+7*Y^2 := by exact_mod_cast (show 5*(X:ℤ)^2=p+7*(Y:ℤ)^2 by linarith)
+  let V : ℤ := 6*(Y:ℤ)-5*(X:ℤ)
+  have hv : P V.natAbs := by
+    refine ⟨6*(X:ℤ)-7*(Y:ℤ),?_⟩
+    simp only [Int.natCast_natAbs,sq_abs]
+    dsimp [V];nlinarith only [hw]
+  have hmin : (Y:ℤ)≤|V| := by rw [←Int.natCast_natAbs];exact_mod_cast (Nat.find_min' ex hv)
+  exact ⟨X,Y,hnat,hmin⟩
+
+private theorem seven_positive_thirtyfive {p : ℕ} (hp : p.Prime) (hp40 : 40 < p)
+    {x y : ℤ} (he : 5*x^2+(-7)*y^2=p) : Attained (7*p) := by
+  obtain ⟨X,Y,hnat,hmin⟩ := choose35 he
+  have hw : 5*(X:ℤ)^2-7*(Y:ℤ)^2=p := by
+    have h : 5*(X:ℤ)^2=p+7*(Y:ℤ)^2 := by exact_mod_cast hnat
+    linarith
+  let V : ℤ := 6*(Y:ℤ)-5*(X:ℤ)
+  change (Y:ℤ)≤|V| at hmin
+  have hY0 : 0 < Y := by
+    by_contra! hy
+    simp [show Y=0 by omega] at hnat
+    exact axis_impossible (z:=X) hp (by decide : 0<5) (by decide : 0<1) (by omega)
+      (by omega) (by simpa using hnat)
+  have h5x : (7:ℤ)*Y ≤ 5*X := by
+    by_cases h : 0≤V
+    · rw [abs_of_nonneg h] at hmin
+      dsimp [V] at hmin
+      have hxy : X≤Y := by omega
+      have hsq := Nat.pow_le_pow_left hxy 2
+      have hpz := hp.pos
+      nlinarith only [hsq,hnat,hpz]
+    · rw [abs_of_nonpos (by omega : V≤0)] at hmin
+      dsimp [V] at hmin;omega
+  by_cases hy : 12*Y^2≤p
+  · apply attained_unordered (k:=5*p) (m:=84*Y^2) (A:=420*p*X*Y) (by have := hp.pos; positivity)
+      (by positivity) (by omega) (by omega)
+    calc
+      _ = 35280*p^2*Y^2*(p+7*Y^2) := by ring
+      _ = _ := by rw [←hnat];ring
+  · have hxy : (X:ℤ) ≤ 2*Y := by
+      by_contra! hn
+      have hs := pow_lt_pow_left₀ hn (by positivity : (0:ℤ)≤2*Y) (by decide : 2≠0)
+      have hlt : (p:ℤ) < 12*(Y:ℤ)^2 := by exact_mod_cast (show p < 12*Y^2 by omega)
+      nlinarith [sq_nonneg (Y:ℤ)]
+    let a : ℤ := 5*(X:ℤ)-7*Y
+    let b : ℤ := (X:ℤ)-Y
+    have heq : 35*b^2=2*(p:ℤ)+a^2 := by dsimp [a,b];nlinarith only [hw]
+    have hab : 6*a^2≤7*(p:ℤ) := by
+      have hA : 0≤5*(X:ℤ)-7*Y := by linarith
+      have hB : 0≤2*(Y:ℤ)-X := by linarith
+      have hC : 0≤(X:ℤ)-Y := by omega
+      dsimp [a]
+      nlinarith [mul_nonneg hA hB, mul_nonneg hC (show 0≤(Y:ℤ) by positivity),sq_nonneg (Y:ℤ)]
+    let A := a.natAbs
+    let B := b.natAbs
+    have heqn : 35*B^2=2*p+A^2 := by
+      exact_mod_cast (show 35*(B:ℤ)^2=2*(p:ℤ)+(A:ℤ)^2 by simpa [A,B] using heq)
+    have habn : 6*A^2≤7*p := by
+      exact_mod_cast (show 6*(A:ℤ)^2≤7*(p:ℤ) by simpa [A] using hab)
+    have ha0 : 0 < A := by
+      by_contra! hn
+      simp [show A=0 by omega] at heqn
+      exact axis_impossible (t:=2) (z:=B) hp (by decide : 0<35) (by decide)
+        (by omega) (by omega) heqn
+    apply attained_unordered (k:=5*p) (m:=6*A^2) (A:=210*p*A*B) (by have := hp.pos; positivity)
+      (by positivity) (by omega) habn
+    calc
+      _ = 1260*p^2*A^2*(2*p+A^2) := by ring
+      _ = _ := by rw [←heqn];ring
+
+
+/-- The products of 7 with the two exceptional prime classes also occur. The
+four forms have discriminants -28, 28, -280 and 140. -/
+theorem attained_seven_prime {p : ℕ} (hp : p.Prime) (hc : p%8=5 ∨ p%8=7) :
+    Attained (7*p) := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  let _ : Fact (Nat.Prime 5) := ⟨by decide⟩
+  let _ : Fact (Nat.Prime 7) := ⟨by decide⟩
+  by_cases hlarge : 40 < p
+  · by_cases hn : IsSquare (-7:ZMod p)
+    · exact seven_geom_def hp hlarge hn
+    by_cases hpos : IsSquare (7:ZMod p)
+    · exact seven_geom_norm hp hlarge hpos
+    have hp8 : p%8=5 := by
+      rcases hc with h|h
+      · exact h
+      exfalso
+      have hm : ¬IsSquare (-1:ZMod p) := by rw [ZMod.exists_sq_eq_neg_one_iff];omega
+      have hs := mul_nonsquares hp (a:=-7) (b:=-1) (by simpa using hn) (by simpa using hm)
+      exact hpos (by norm_num at hs ⊢;exact hs)
+    have hm4 : p%4=1 := by omega
+    have h8z : (p:ZMod 8)=5 := by
+      have h := congrArg (fun z:ℕ => (z:ZMod 8)) hp8
+      simpa using h
+    have h7ns : ¬IsSquare (p:ZMod 7) := by
+      intro h
+      exact hpos (by simpa using (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one (q:=7)
+        hm4 (by decide)).mpr h)
+    have h7s := (show ∀ z : ZMod 7, ¬IsSquare z → z=3 ∨ z=5 ∨ z=6 by decide) p h7ns
+    have h5nz : (p:ZMod 5)≠0 := by
+      intro h
+      rcases (Nat.dvd_prime hp).mp ((ZMod.natCast_eq_zero_iff _ _).mp h) with hh|hh <;> omega
+    have hf := ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one (q:=5) hm4 (by decide)
+    by_cases h5 : IsSquare (5:ZMod p)
+    · have h5s : IsSquare (p:ZMod 5) := hf.mp (by simpa using h5)
+      have h5r := (show ∀ z : ZMod 5, z≠0 → IsSquare z → z=1 ∨ z=4 by decide) p h5nz h5s
+      have h2 : ¬IsSquare (2:ZMod p) := by rw [ZMod.exists_sq_eq_two_iff (by omega : p≠2)];omega
+      have hh := mul_nonsquares hp (a:=-7) (b:=2) (by simpa using hn) (by simpa using h2)
+      have hh' := hh.mul h5
+      obtain ⟨x,y,he⟩ := seven_weighted hp (by omega) h8z h7s (b:=14) (Or.inl rfl)
+        ⟨fun _ => h5r,by omega⟩ (by norm_num at hh' ⊢;exact hh')
+      exact seven_positive_seventy hp hlarge he
+    · have h5s : ¬IsSquare (p:ZMod 5) := fun h => h5 (by simpa using hf.mpr h)
+      have h5r := (show ∀ z : ZMod 5, ¬IsSquare z → z=2 ∨ z=3 by decide) p h5s
+      have hh := mul_nonsquares hp (a:=5) (b:=7) (by simpa using h5) (by simpa using hpos)
+      obtain ⟨x,y,he⟩ := seven_weighted hp (by omega) h8z h7s (b:=-7) (Or.inr rfl)
+        ⟨by omega,fun _ => h5r⟩ (by norm_num at hh ⊢;exact hh)
+      exact seven_positive_thirtyfive hp hlarge he
+  · have h : p=5 ∨ p=7 ∨ p=13 ∨ p=23 ∨ p=29 ∨ p=31 ∨ p=37 := by
+      have h15 : p ≠ 15 := by rintro rfl; norm_num at hp
+      have h21 : p ≠ 21 := by rintro rfl; norm_num at hp
+      have h39 : p ≠ 39 := by rintro rfl; norm_num at hp
+      omega
+    rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    · exact ⟨15,6,420,by decide,by decide,by decide,by decide⟩
+    · exact ⟨3,2,126,by decide,by decide,by decide,by decide⟩
+    · exact ⟨26,9,1638,by decide,by decide,by decide,by decide⟩
+    · exact ⟨14,9,1932,by decide,by decide,by decide,by decide⟩
+    · exact ⟨56,2,2436,by decide,by decide,by decide,by decide⟩
+    · exact ⟨31,4,2604,by decide,by decide,by decide,by decide⟩
+    · exact ⟨37,28,9324,by decide,by decide,by decide,by decide⟩
+
 end HeronPrime
 
 namespace OMA.R_oeis_a401194_R2
@@ -1177,12 +1765,12 @@ open OMA.S_oeis_a401194 HeronianTangent
 
 /-- Widely separated odd primes with smaller prime congruent to five modulo eight. -/
 def H1 : Prop :=
-  ∀ p t : ℕ, 5 < p → 0 < t → p.Prime → (p+2*t).Prime → p%8=5 →
+  ∀ p t : ℕ, 7 < p → 0 < t → p.Prime → (p+2*t).Prime → p%8=5 →
     ((p+2*t)%8=5 ∨ (p+2*t)%8=7) → p*(p+2*t) < 2*t^2 → Attained (p*(p+2*t))
 
 /-- Widely separated odd primes with smaller prime congruent to seven modulo eight. -/
 def H2 : Prop :=
-  ∀ p t : ℕ, 5 < p → 0 < t → p.Prime → (p+2*t).Prime → p%8=7 →
+  ∀ p t : ℕ, 7 < p → 0 < t → p.Prime → (p+2*t).Prime → p%8=7 →
     ((p+2*t)%8=5 ∨ (p+2*t)%8=7) → p*(p+2*t) < 2*t^2 → Attained (p*(p+2*t))
 
 theorem ordered_pair (h1 : H1) (h2 : H2) {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
@@ -1206,7 +1794,10 @@ theorem ordered_pair (h1 : H1) (h2 : H2) {p q : ℕ} (hp : p.Prime) (hq : q.Prim
     by_cases hfive : p = 5
     · subst p
       exact HeronPrime.attained_five_prime hq hb'
-    have hbig : 5 < p := by omega
+    by_cases hseven : p = 7
+    · subst p
+      exact HeronPrime.attained_seven_prime hq hb'
+    have hbig : 7 < p := by omega
     rcases hb with hp5 | hp7
     · exact h1 p t hbig ht hp hq hp5 hb' (by omega)
     · exact h2 p t hbig ht hp hq hp7 hb' (by omega)
