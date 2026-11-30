@@ -13,7 +13,8 @@ triples has a connected disjointness graph. Greedy extension and a Hall
 matching colour all pair subfamilies having at most one point of degree
 at least four after repeated greedy deletion. Four-cycle deletion also
 removes any quadrilateral whose four edges each have as many allowed
-colours as neighbouring edges. Colouring the remaining
+colours as neighbouring edges. A finite list-colouring argument also
+handles two adjacent centres with five common neighbours. Colouring the remaining
 two-point blocks and treating other orders and block shapes are the
 two inputs. Written arguments for the edge colourings appear in desk
 notes 755986, 758316, 761922, 763616 and 763661.
@@ -54,6 +55,9 @@ def H2 : Prop := ∀ (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 
       (∀ q : Fin 4 → Finset (Fin 13), Function.Injective q → (∀ i, q i ∈ S) →
         (∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty) → Disjoint (q 0) (q 2) → Disjoint (q 1) (q 3) →
         ∃ i, 14 ≤ ((q i).biUnion F).card + ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card) →
+      (¬ ∃ (u v : Fin 13) (f : Fin 5 → Fin 13), u ≠ v ∧ Function.Injective f ∧
+        (∀ i, f i ≠ u ∧ f i ≠ v) ∧ (∀ e, e ∈ S ↔ e = ({u,v} : Finset (Fin 13)) ∨
+          (∃ i, e = {u,f i}) ∨ (∃ i, e = {v,f i}))) →
       ∃ g : Finset (Fin 13) → Fin 13, (∀ e ∈ S, ∀ x ∈ e, g e ∉ F x) ∧
         ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b
 
@@ -1569,6 +1573,564 @@ lemma square_extend (S : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 1
   obtain ⟨h, fresh, inside⟩ := square_assign q inj dis02 dis13 A enough
   exact square_paste S Q F g h hQS oldA oldP fresh inside
 
+lemma kernel_list_color {α : Type} [DecidableEq α] (R : α → α → Prop) [DecidableRel R]
+    (ker : ∀ T : Finset α, ∃ K ⊆ T, (∀ a ∈ K, ∀ b ∈ K, ¬ R a b) ∧
+      ∀ a ∈ T, a ∉ K → ∃ b ∈ K, R a b)
+    (S : Finset α) (L : α → Finset (Fin 13))
+    (enough : ∀ a ∈ S, (S.filter (R a)).card < (L a).card) :
+    ∃ c : α → Fin 13, (∀ a ∈ S, c a ∈ L a) ∧
+      ∀ a ∈ S, ∀ b ∈ S, R a b → c a ≠ c b := by
+  classical
+  revert L
+  induction S using Finset.strongInductionOn with
+  | _ S ih =>
+    intro L enough
+    by_cases hs : S.Nonempty
+    · obtain ⟨v, hv⟩ := hs
+      have hpos : 0 < (L v).card := Nat.lt_of_le_of_lt (Nat.zero_le _) (enough v hv)
+      obtain ⟨k, hk⟩ := Finset.card_pos.mp hpos
+      let T := S.filter (fun a => k ∈ L a)
+      obtain ⟨K, hKT, independent, absorbs⟩ := ker T
+      have hvT : v ∈ T := Finset.mem_filter.mpr ⟨hv, hk⟩
+      have hK : K.Nonempty := by
+        by_cases hvK : v ∈ K
+        · exact ⟨v, hvK⟩
+        · obtain ⟨b, hb, _⟩ := absorbs v hvT hvK
+          exact ⟨b, hb⟩
+      let D := S \ K
+      have proper : D ⊂ S := by
+        apply Finset.ssubset_iff_subset_ne.mpr
+        refine ⟨Finset.sdiff_subset, ?_⟩
+        obtain ⟨b, hb⟩ := hK
+        have hbS : b ∈ S := (Finset.mem_filter.mp (hKT hb)).1
+        intro h
+        have hbD : b ∈ D := h.symm ▸ hbS
+        exact (Finset.mem_sdiff.mp hbD).2 hb
+      let L' := fun a => (L a).erase k
+      have smaller (a : α) (ha : a ∈ D) : (D.filter (R a)).card < (L' a).card := by
+        obtain ⟨haS, haK⟩ := Finset.mem_sdiff.mp ha
+        have hprev := enough a haS
+        have sub : D.filter (R a) ⊆ S.filter (R a) := by
+          intro b hb
+          obtain ⟨hbD, hab⟩ := Finset.mem_filter.mp hb
+          exact Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hbD).1, hab⟩
+        change (D.filter (R a)).card < ((L a).erase k).card
+        by_cases hak : k ∈ L a
+        · obtain ⟨b, hb, hab⟩ := absorbs a (Finset.mem_filter.mpr ⟨haS, hak⟩) haK
+          have hbS : b ∈ S := (Finset.mem_filter.mp (hKT hb)).1
+          have strict : D.filter (R a) ⊂ S.filter (R a) := by
+            apply Finset.ssubset_iff_subset_ne.mpr
+            refine ⟨sub, ?_⟩
+            intro h
+            have hbOld : b ∈ S.filter (R a) := Finset.mem_filter.mpr ⟨hbS, hab⟩
+            have hbNew : b ∈ D.filter (R a) := h.symm ▸ hbOld
+            exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp hbNew).1).2 hb
+          have hdrop := Finset.card_lt_card strict
+          rw [Finset.card_erase_of_mem hak]
+          omega
+        · rw [Finset.erase_eq_of_notMem hak]
+          exact Nat.lt_of_le_of_lt (Finset.card_le_card sub) hprev
+      obtain ⟨f, allowed, distinct⟩ := ih D proper L' smaller
+      let c : α → Fin 13 := fun a => if a ∈ K then k else f a
+      have rest (a : α) (ha : a ∈ S) (haK : a ∉ K) : f a ≠ k ∧ f a ∈ L a :=
+        Finset.mem_erase.mp (allowed a (Finset.mem_sdiff.mpr ⟨ha, haK⟩))
+      refine ⟨c, ?_, ?_⟩
+      · intro a ha
+        by_cases haK : a ∈ K
+        · simpa only [c, if_pos haK] using (Finset.mem_filter.mp (hKT haK)).2
+        · simpa only [c, if_neg haK] using (rest a ha haK).2
+      · intro a ha b hb hab
+        by_cases haK : a ∈ K <;> by_cases hbK : b ∈ K
+        · exact (independent a haK b hbK hab).elim
+        · simpa only [c, if_pos haK, if_neg hbK] using (rest b hb hbK).1.symm
+        · simpa only [c, if_neg haK, if_pos hbK] using (rest a ha haK).1
+        · simpa only [c, if_neg haK, if_neg hbK] using
+            distinct a (Finset.mem_sdiff.mpr ⟨ha, haK⟩) b (Finset.mem_sdiff.mpr ⟨hb, hbK⟩) hab
+    · refine ⟨fun _ => 0, ?_, ?_⟩
+      · intro a ha
+        exact (hs ⟨a, ha⟩).elim
+      · intro a ha
+        exact (hs ⟨a, ha⟩).elim
+
+lemma five_orientation :
+    ∃ R : Fin 10 → Fin 10 → Prop,
+      (∀ T : Finset (Fin 10), ∃ K ⊆ T,
+        (∀ a ∈ K, ∀ b ∈ K, ¬ R a b) ∧ ∀ a ∈ T, a ∉ K → ∃ b ∈ K, R a b) ∧
+      (∀ i j : Fin 10, i ≠ j →
+        (i.val / 5 = j.val / 5 ∨ i.val % 5 = j.val % 5) → R i j ∨ R j i) ∧
+      (∀ i : Fin 10, (Finset.univ.filter (fun j => R i j)).card <
+        (if i = 0 ∨ i = 6 then 5 else 4)) := by
+  let out : Fin 10 → Finset (Fin 10) :=
+    ![{1, 2, 3, 4}, {6}, {1, 3, 4}, {1, 8}, {1, 3},
+      {0}, {5, 7, 8, 9}, {2, 5}, {5, 7, 9}, {4, 5, 7}]
+  refine ⟨fun i j => j ∈ out i, ?_, ?_, ?_⟩
+  · intro T
+    -- Outside B, every vertex either belongs to K or points to K.
+    have cert (K B : Finset (Fin 10))
+        (check : (∀ a ∈ K, ∀ b ∈ K, b ∉ out a) ∧
+          ∀ a : Fin 10, a ∈ B ∨ a ∈ K ∨ ∃ b ∈ K, b ∈ out a)
+        (present : ∀ a ∈ K, a ∈ T) (absent : ∀ a ∈ B, a ∉ T) :
+        ∃ S ⊆ T, (∀ a ∈ S, ∀ b ∈ S, b ∉ out a) ∧
+          ∀ a ∈ T, a ∉ S → ∃ b ∈ S, b ∈ out a := by
+      refine ⟨K, ?_, check.1, ?_⟩
+      · intro a ha
+        exact present a ha
+      · intro a ha hn
+        rcases check.2 a with hb | hk | hed
+        · exact (absent a hb ha).elim
+        · exact (hn hk).elim
+        · exact hed
+    by_cases h1 : (1 : Fin 10) ∈ T
+    · by_cases h5 : (5 : Fin 10) ∈ T
+      · exact cert {1, 5} ∅ (by dsimp only [out]; decide)
+          (by simp [Finset.forall_mem_insert, h1, h5]) (by simp)
+      · by_cases h7 : (7 : Fin 10) ∈ T
+        · exact cert {1, 7} {5} (by dsimp only [out]; decide)
+            (by simp [Finset.forall_mem_insert, h1, h7]) (by simp [h5])
+        · by_cases h9 : (9 : Fin 10) ∈ T
+          · exact cert {1, 9} {5, 7} (by dsimp only [out]; decide)
+              (by simp [Finset.forall_mem_insert, h1, h9]) (by simp [Finset.forall_mem_insert, h5, h7])
+          · by_cases h8 : (8 : Fin 10) ∈ T
+            · exact cert {1, 8} {5, 7, 9} (by dsimp only [out]; decide)
+                (by simp [Finset.forall_mem_insert, h1, h8]) (by simp [Finset.forall_mem_insert, h5, h7, h9])
+            · by_cases h6 : (6 : Fin 10) ∈ T
+              · by_cases h3 : (3 : Fin 10) ∈ T
+                · exact cert {3, 6} {5, 7, 8, 9} (by dsimp only [out]; decide)
+                    (by simp [Finset.forall_mem_insert, h3, h6]) (by simp [Finset.forall_mem_insert, h5, h7, h8, h9])
+                · by_cases h4 : (4 : Fin 10) ∈ T
+                  · exact cert {4, 6} {3, 5, 7, 8} (by dsimp only [out]; decide)
+                      (by simp [Finset.forall_mem_insert, h4, h6]) (by simp [Finset.forall_mem_insert, h3, h5, h7, h8])
+                  · by_cases h2 : (2 : Fin 10) ∈ T
+                    · exact cert {2, 6} {3, 4, 5, 8, 9} (by dsimp only [out]; decide)
+                        (by simp [Finset.forall_mem_insert, h2, h6]) (by simp [Finset.forall_mem_insert, h3, h4, h5, h8, h9])
+                    · by_cases h0 : (0 : Fin 10) ∈ T
+                      · exact cert {0, 6} {2, 3, 4, 7, 8, 9} (by dsimp only [out]; decide)
+                          (by simp [Finset.forall_mem_insert, h0, h6]) (by simp [Finset.forall_mem_insert, h2, h3, h4, h7, h8, h9])
+                      · exact cert {6} {0, 2, 3, 4, 5, 7, 8, 9} (by dsimp only [out]; decide)
+                          (by simp [h6]) (by simp [Finset.forall_mem_insert, h0, h2, h3, h4, h5, h7, h8, h9])
+              · exact cert {1} {5, 6, 7, 8, 9} (by dsimp only [out]; decide)
+                  (by simp [h1]) (by simp [Finset.forall_mem_insert, h5, h6, h7, h8, h9])
+    · by_cases h3 : (3 : Fin 10) ∈ T
+      · by_cases h5 : (5 : Fin 10) ∈ T
+        · exact cert {3, 5} {1} (by dsimp only [out]; decide)
+            (by simp [Finset.forall_mem_insert, h3, h5]) (by simp [h1])
+        · by_cases h7 : (7 : Fin 10) ∈ T
+          · exact cert {3, 7} {1, 5} (by dsimp only [out]; decide)
+              (by simp [Finset.forall_mem_insert, h3, h7]) (by simp [Finset.forall_mem_insert, h1, h5])
+          · by_cases h9 : (9 : Fin 10) ∈ T
+            · exact cert {3, 9} {1, 5, 7} (by dsimp only [out]; decide)
+                (by simp [Finset.forall_mem_insert, h3, h9]) (by simp [Finset.forall_mem_insert, h1, h5, h7])
+            · by_cases h8 : (8 : Fin 10) ∈ T
+              · by_cases h4 : (4 : Fin 10) ∈ T
+                · exact cert {4, 8} {1, 5, 7} (by dsimp only [out]; decide)
+                    (by simp [Finset.forall_mem_insert, h4, h8]) (by simp [Finset.forall_mem_insert, h1, h5, h7])
+                · by_cases h2 : (2 : Fin 10) ∈ T
+                  · exact cert {2, 8} {1, 4, 5, 9} (by dsimp only [out]; decide)
+                      (by simp [Finset.forall_mem_insert, h2, h8]) (by simp [Finset.forall_mem_insert, h1, h4, h5, h9])
+                  · by_cases h0 : (0 : Fin 10) ∈ T
+                    · exact cert {0, 8} {1, 2, 4, 7, 9} (by dsimp only [out]; decide)
+                        (by simp [Finset.forall_mem_insert, h0, h8]) (by simp [Finset.forall_mem_insert, h1, h2, h4, h7, h9])
+                    · exact cert {8} {0, 1, 2, 4, 5, 7, 9} (by dsimp only [out]; decide)
+                        (by simp [h8]) (by simp [Finset.forall_mem_insert, h0, h1, h2, h4, h5, h7, h9])
+              · by_cases h6 : (6 : Fin 10) ∈ T
+                · exact cert {3, 6} {5, 7, 8, 9} (by dsimp only [out]; decide)
+                    (by simp [Finset.forall_mem_insert, h3, h6]) (by simp [Finset.forall_mem_insert, h5, h7, h8, h9])
+                · exact cert {3} {1, 5, 6, 7, 8, 9} (by dsimp only [out]; decide)
+                    (by simp [h3]) (by simp [Finset.forall_mem_insert, h1, h5, h6, h7, h8, h9])
+      · by_cases h4 : (4 : Fin 10) ∈ T
+        · by_cases h5 : (5 : Fin 10) ∈ T
+          · exact cert {4, 5} {1, 3} (by dsimp only [out]; decide)
+              (by simp [Finset.forall_mem_insert, h4, h5]) (by simp [Finset.forall_mem_insert, h1, h3])
+          · by_cases h7 : (7 : Fin 10) ∈ T
+            · exact cert {4, 7} {1, 3, 5} (by dsimp only [out]; decide)
+                (by simp [Finset.forall_mem_insert, h4, h7]) (by simp [Finset.forall_mem_insert, h1, h3, h5])
+            · by_cases h8 : (8 : Fin 10) ∈ T
+              · exact cert {4, 8} {1, 5, 7} (by dsimp only [out]; decide)
+                  (by simp [Finset.forall_mem_insert, h4, h8]) (by simp [Finset.forall_mem_insert, h1, h5, h7])
+              · by_cases h6 : (6 : Fin 10) ∈ T
+                · exact cert {4, 6} {3, 5, 7, 8} (by dsimp only [out]; decide)
+                    (by simp [Finset.forall_mem_insert, h4, h6]) (by simp [Finset.forall_mem_insert, h3, h5, h7, h8])
+                · exact cert {4} {1, 3, 5, 6, 7, 8} (by dsimp only [out]; decide)
+                    (by simp [h4]) (by simp [Finset.forall_mem_insert, h1, h3, h5, h6, h7, h8])
+        · by_cases h2 : (2 : Fin 10) ∈ T
+          · by_cases h5 : (5 : Fin 10) ∈ T
+            · exact cert {2, 5} {1, 3, 4} (by dsimp only [out]; decide)
+                (by simp [Finset.forall_mem_insert, h2, h5]) (by simp [Finset.forall_mem_insert, h1, h3, h4])
+            · by_cases h9 : (9 : Fin 10) ∈ T
+              · exact cert {2, 9} {1, 3, 4, 5} (by dsimp only [out]; decide)
+                  (by simp [Finset.forall_mem_insert, h2, h9]) (by simp [Finset.forall_mem_insert, h1, h3, h4, h5])
+              · by_cases h8 : (8 : Fin 10) ∈ T
+                · exact cert {2, 8} {1, 4, 5, 9} (by dsimp only [out]; decide)
+                    (by simp [Finset.forall_mem_insert, h2, h8]) (by simp [Finset.forall_mem_insert, h1, h4, h5, h9])
+                · by_cases h6 : (6 : Fin 10) ∈ T
+                  · exact cert {2, 6} {3, 4, 5, 8, 9} (by dsimp only [out]; decide)
+                      (by simp [Finset.forall_mem_insert, h2, h6]) (by simp [Finset.forall_mem_insert, h3, h4, h5, h8, h9])
+                  · exact cert {2} {1, 3, 4, 5, 6, 8, 9} (by dsimp only [out]; decide)
+                      (by simp [h2]) (by simp [Finset.forall_mem_insert, h1, h3, h4, h5, h6, h8, h9])
+          · by_cases h0 : (0 : Fin 10) ∈ T
+            · by_cases h7 : (7 : Fin 10) ∈ T
+              · exact cert {0, 7} {1, 2, 3, 4} (by dsimp only [out]; decide)
+                  (by simp [Finset.forall_mem_insert, h0, h7]) (by simp [Finset.forall_mem_insert, h1, h2, h3, h4])
+              · by_cases h9 : (9 : Fin 10) ∈ T
+                · exact cert {0, 9} {1, 2, 3, 4, 7} (by dsimp only [out]; decide)
+                    (by simp [Finset.forall_mem_insert, h0, h9]) (by simp [Finset.forall_mem_insert, h1, h2, h3, h4, h7])
+                · by_cases h8 : (8 : Fin 10) ∈ T
+                  · exact cert {0, 8} {1, 2, 4, 7, 9} (by dsimp only [out]; decide)
+                      (by simp [Finset.forall_mem_insert, h0, h8]) (by simp [Finset.forall_mem_insert, h1, h2, h4, h7, h9])
+                  · by_cases h6 : (6 : Fin 10) ∈ T
+                    · exact cert {0, 6} {2, 3, 4, 7, 8, 9} (by dsimp only [out]; decide)
+                        (by simp [Finset.forall_mem_insert, h0, h6]) (by simp [Finset.forall_mem_insert, h2, h3, h4, h7, h8, h9])
+                    · exact cert {0} {1, 2, 3, 4, 6, 7, 8, 9} (by dsimp only [out]; decide)
+                        (by simp [h0]) (by simp [Finset.forall_mem_insert, h1, h2, h3, h4, h6, h7, h8, h9])
+            · by_cases h5 : (5 : Fin 10) ∈ T
+              · exact cert {5} {0, 1, 2, 3, 4} (by dsimp only [out]; decide)
+                  (by simp [h5]) (by simp [Finset.forall_mem_insert, h0, h1, h2, h3, h4])
+              · by_cases h7 : (7 : Fin 10) ∈ T
+                · exact cert {7} {0, 1, 2, 3, 4, 5} (by dsimp only [out]; decide)
+                    (by simp [h7]) (by simp [Finset.forall_mem_insert, h0, h1, h2, h3, h4, h5])
+                · by_cases h9 : (9 : Fin 10) ∈ T
+                  · exact cert {9} {0, 1, 2, 3, 4, 5, 7} (by dsimp only [out]; decide)
+                      (by simp [h9]) (by simp [Finset.forall_mem_insert, h0, h1, h2, h3, h4, h5, h7])
+                  · by_cases h8 : (8 : Fin 10) ∈ T
+                    · exact cert {8} {0, 1, 2, 4, 5, 7, 9} (by dsimp only [out]; decide)
+                        (by simp [h8]) (by simp [Finset.forall_mem_insert, h0, h1, h2, h4, h5, h7, h9])
+                    · by_cases h6 : (6 : Fin 10) ∈ T
+                      · exact cert {6} {0, 2, 3, 4, 5, 7, 8, 9} (by dsimp only [out]; decide)
+                          (by simp [h6]) (by simp [Finset.forall_mem_insert, h0, h2, h3, h4, h5, h7, h8, h9])
+                      · exact cert ∅ {0, 1, 2, 3, 4, 5, 6, 7, 8, 9} (by dsimp only [out]; decide)
+                          (by simp) (by simp [Finset.forall_mem_insert, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9])
+  · dsimp only [out]
+    decide
+  · have bound : ∀ i : Fin 10, (out i).card < (if i = 0 ∨ i = 6 then 5 else 4) := by
+      dsimp only [out]
+      decide
+    intro i
+    apply lt_of_le_of_lt ?_ (bound i)
+    apply Finset.card_le_card
+    intro j hj
+    exact (Finset.mem_filter.mp hj).2
+
+lemma five_normalized_lists (A B : Fin 5 → Finset (Fin 13))
+    (ha : ∀ i, 4 ≤ (A i).card) (hb : ∀ i, 4 ≤ (B i).card)
+    (h0 : 5 ≤ (A 0).card) (h1 : 5 ≤ (B 1).card) :
+    ∃ a b : Fin 5 → Fin 13, Function.Injective a ∧ Function.Injective b ∧
+      ∀ i, a i ∈ A i ∧ b i ∈ B i ∧ a i ≠ b i := by
+  classical
+  obtain ⟨R, ker, cover, bound⟩ := five_orientation
+  let L : Fin 10 → Finset (Fin 13) :=
+    ![A 0, A 1, A 2, A 3, A 4, B 0, B 1, B 2, B 3, B 4]
+  have enough (x : Fin 10) (_ : x ∈ (Finset.univ : Finset (Fin 10))) :
+      ((Finset.univ : Finset (Fin 10)).filter (R x)).card < (L x).card := by
+    apply (bound x).trans_le
+    fin_cases x <;> simp [L] <;> first | exact h0 | exact h1 | apply ha | apply hb
+  obtain ⟨c, hc, hp⟩ := kernel_list_color R ker Finset.univ L enough
+  let u (i : Fin 5) : Fin 10 := ⟨i.val, by have := i.isLt; omega⟩
+  let v (i : Fin 5) : Fin 10 := ⟨i.val + 5, by have := i.isLt; omega⟩
+  have conflict {x y : Fin 10} (hne : x ≠ y)
+      (h : x.val / 5 = y.val / 5 ∨ x.val % 5 = y.val % 5) : c x ≠ c y := by
+    rcases cover x y hne h with hxy | hyx
+    · exact hp x (Finset.mem_univ _) y (Finset.mem_univ _) hxy
+    · exact (hp y (Finset.mem_univ _) x (Finset.mem_univ _) hyx).symm
+  have hu : Function.Injective u := fun _ _ h => Fin.ext (congrArg Fin.val h)
+  have hv : Function.Injective v := by
+    intro i j h
+    have hval : i.val + 5 = j.val + 5 := congrArg Fin.val h
+    exact Fin.ext (Nat.add_right_cancel hval)
+  have urow (i j : Fin 5) : (u i).val / 5 = (u j).val / 5 := by
+    change i.val / 5 = j.val / 5
+    have := i.isLt
+    have := j.isLt
+    omega
+  have vrow (i j : Fin 5) : (v i).val / 5 = (v j).val / 5 := by
+    change (i.val + 5) / 5 = (j.val + 5) / 5
+    have := i.isLt
+    have := j.isLt
+    omega
+  have col (i : Fin 5) : u i ≠ v i ∧ (u i).val % 5 = (v i).val % 5 := by
+    constructor
+    · intro h
+      have abs : i.val = i.val + 5 := congrArg Fin.val h
+      omega
+    · change i.val % 5 = (i.val + 5) % 5
+      omega
+  have Lu (i : Fin 5) : L (u i) = A i := by fin_cases i <;> rfl
+  have Lv (i : Fin 5) : L (v i) = B i := by fin_cases i <;> rfl
+  refine ⟨fun i => c (u i), fun i => c (v i), ?_, ?_, ?_⟩
+  · intro i j h
+    by_contra hij
+    exact conflict (fun h => hij (hu h)) (Or.inl (urow i j)) h
+  · intro i j h
+    by_contra hij
+    exact conflict (fun h => hij (hv h)) (Or.inl (vrow i j)) h
+  · intro i
+    exact ⟨Lu i ▸ hc (u i) (Finset.mem_univ _), Lv i ▸ hc (v i) (Finset.mem_univ _),
+      conflict (col i).1 (Or.inr (col i).2)⟩
+
+lemma five_long_lists (A B : Fin 5 → Finset (Fin 13))
+    (ha : ∀ i, 4 ≤ (A i).card) (hb : ∀ i, 4 ≤ (B i).card)
+    (p q : Fin 5) (hpq : p ≠ q) (hp : 5 ≤ (A p).card) (hq : 5 ≤ (B q).card) :
+    ∃ a b : Fin 5 → Fin 13, Function.Injective a ∧ Function.Injective b ∧
+      ∀ i, a i ∈ A i ∧ b i ∈ B i ∧ a i ≠ b i := by
+  classical
+  let τ := Equiv.swap (0 : Fin 5) p
+  let j := τ.symm q
+  have hzero : τ 0 = p := by simp [τ]
+  have hj : j ≠ 0 := by
+    intro h
+    have e : τ j = q := τ.apply_symm_apply q
+    exact hpq (hzero.symm.trans ((congrArg τ h).symm.trans e))
+  let σ := (Equiv.swap (1 : Fin 5) j).trans τ
+  have hσ0 : σ 0 = p := by
+    change τ (Equiv.swap 1 j 0) = p
+    rw [Equiv.swap_apply_of_ne_of_ne (by decide : (0 : Fin 5) ≠ 1) hj.symm]
+    exact hzero
+  have hσ1 : σ 1 = q := by
+    change τ (Equiv.swap 1 j 1) = q
+    rw [Equiv.swap_apply_left]
+    exact τ.apply_symm_apply _
+  obtain ⟨a, b, hia, hib, h⟩ := five_normalized_lists (fun i => A (σ i)) (fun i => B (σ i))
+    (fun i => ha _) (fun i => hb _) (hσ0.symm ▸ hp) (hσ1.symm ▸ hq)
+  refine ⟨a ∘ σ.symm, b ∘ σ.symm, hia.comp σ.symm.injective, hib.comp σ.symm.injective, ?_⟩
+  intro i
+  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using h (σ.symm i)
+
+lemma five_reserve (U V : Finset (Fin 13)) (F : Fin 5 → Finset (Fin 13))
+    (hu : U.card ≤ 3) (hv : V.card ≤ 3) (hf : ∀ i, (F i).card ≤ 5) :
+    ∃ t : Fin 13, t ∉ U ∧ t ∉ V ∧ ∃ p q : Fin 5, p ≠ q ∧
+      (insert t (U ∪ F p)).card ≤ 8 ∧ (insert t (V ∪ F q)).card ≤ 8 := by
+  classical
+  have outside (X Y : Finset (Fin 13)) (h : Y.card < X.card) : ∃ t ∈ X, t ∉ Y := by
+    by_contra hn
+    have sub : X ⊆ Y := by
+      intro t ht
+      by_contra hY
+      exact hn ⟨t, ht, hY⟩
+    exact (Nat.not_le_of_lt h) (Finset.card_le_card sub)
+  have tight (W : Finset (Fin 13)) (hw : W.card ≤ 3) (i : Fin 5) (h : ¬ (W ∪ F i).card ≤ 7) :
+      (F i).card = 5 ∧ Disjoint W (F i) := by
+    have add := Finset.card_union_le W (F i)
+    have hi := hf i
+    exact ⟨by omega, Finset.card_union_eq_card_add_card.mp (by omega)⟩
+  have good (W : Finset (Fin 13)) (hw : W.card ≤ 3) (i : Fin 5) {t : Fin 13} (ht : t ∈ F i) :
+      (insert t (W ∪ F i)).card ≤ 8 := by
+    rw [Finset.insert_eq_of_mem (Finset.mem_union.mpr (Or.inr ht) : t ∈ W ∪ F i)]
+    have add := Finset.card_union_le W (F i)
+    have hi := hf i
+    omega
+  have one_row (W Z : Finset (Fin 13)) (hw : W.card ≤ 3) (hz : Z.card ≤ 3) (i : Fin 5) :
+      ∃ t : Fin 13, t ∉ W ∧ t ∉ Z ∧ (insert t (W ∪ F i)).card ≤ 8 := by
+    by_cases h : (W ∪ F i).card ≤ 7
+    · have lt : (W ∪ Z).card < (Finset.univ : Finset (Fin 13)).card := by
+        have add := Finset.card_union_le W Z
+        simp only [Finset.card_univ, Fintype.card_fin]
+        omega
+      obtain ⟨t, _, ht⟩ := outside Finset.univ (W ∪ Z) lt
+      exact ⟨t, fun hW => ht (Finset.mem_union.mpr (Or.inl hW)),
+        fun hZ => ht (Finset.mem_union.mpr (Or.inr hZ)),
+        (Finset.card_insert_le _ _).trans (by omega)⟩
+    · obtain ⟨hcard, hd⟩ := tight W hw i h
+      obtain ⟨t, ht, hZ⟩ := outside (F i) Z (by omega)
+      exact ⟨t, fun hW => Finset.disjoint_left.mp hd hW ht, hZ, good W hw i ht⟩
+  have step : ∀ i : Fin 5, i ≠ i + 1 := by decide
+  by_cases easyU : ∃ p, (U ∪ F p).card ≤ 7
+  · obtain ⟨p, hp⟩ := easyU
+    obtain ⟨t, htV, htU, hq⟩ := one_row V U hv hu (p + 1)
+    exact ⟨t, htU, htV, p, p + 1, step p, (Finset.card_insert_le _ _).trans (by omega), hq⟩
+  by_cases easyV : ∃ q, (V ∪ F q).card ≤ 7
+  · obtain ⟨q, hq⟩ := easyV
+    obtain ⟨t, htU, htV, hp⟩ := one_row U V hu hv (q + 1)
+    exact ⟨t, htU, htV, q + 1, q, (step q).symm, hp, (Finset.card_insert_le _ _).trans (by omega)⟩
+  have hardU (i : Fin 5) := tight U hu i (fun h => easyU ⟨i, h⟩)
+  have hardV (i : Fin 5) := tight V hv i (fun h => easyV ⟨i, h⟩)
+  have sizes (i : Fin 5) : (F i).card = 5 := (hardU i).1
+  have overlap : ∃ p q : Fin 5, p ≠ q ∧ ∃ t ∈ F p, t ∈ F q := by
+    by_contra hn
+    have hd : ((Finset.univ : Finset (Fin 5)) : Set (Fin 5)).PairwiseDisjoint F := by
+      intro p _ q _ hpq
+      change Disjoint (F p) (F q)
+      rw [Finset.disjoint_left]
+      intro t htp htq
+      exact hn ⟨p, q, hpq, t, htp, htq⟩
+    have hcard : ((Finset.univ : Finset (Fin 5)).biUnion F).card = 25 := by
+      rw [Finset.card_biUnion hd]
+      simp [sizes]
+    have hle := Finset.card_le_card (Finset.subset_univ ((Finset.univ : Finset (Fin 5)).biUnion F))
+    simp only [Finset.card_univ, Fintype.card_fin] at hle
+    omega
+  obtain ⟨p, q, hpq, t, htp, htq⟩ := overlap
+  exact ⟨t, fun h => Finset.disjoint_left.mp (hardU p).2 h htp,
+    fun h => Finset.disjoint_left.mp (hardV q).2 h htq, p, q, hpq, good U hu p htp, good V hv q htq⟩
+
+lemma five_edge_budgets (P S : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
+    (u v : Fin 13) (f : Fin 5 → Fin 13) (hSP : S ⊆ P) (huv : u ≠ v)
+    (fi : Function.Injective f) (off : ∀ i, f i ≠ u ∧ f i ≠ v)
+    (shape : ∀ e, e ∈ S ↔ e = ({u, v} : Finset (Fin 13)) ∨
+      (∃ i, e = {u, f i}) ∨ (∃ i, e = {v, f i}))
+    (budget : ∀ x, (P.filter (fun b => x ∈ b)).card + 2 * (F x).card ≤ 12) :
+    (F u).card ≤ 3 ∧ (F v).card ≤ 3 ∧ ∀ i, (F (f i)).card ≤ 5 := by
+  classical
+  have central : ({u, v} : Finset (Fin 13)) ∈ P := hSP ((shape _).mpr (Or.inl rfl))
+  have left (i : Fin 5) : ({u, f i} : Finset (Fin 13)) ∈ P :=
+    hSP ((shape _).mpr (Or.inr (Or.inl ⟨i, rfl⟩)))
+  have right (i : Fin 5) : ({v, f i} : Finset (Fin 13)) ∈ P :=
+    hSP ((shape _).mpr (Or.inr (Or.inr ⟨i, rfl⟩)))
+  have center_bound (z w : Fin 13) (hw : w ≠ z) (hz : ∀ i, f i ≠ z) (hf : ∀ i, f i ≠ w)
+      (hc : ({z, w} : Finset (Fin 13)) ∈ P) (hs : ∀ i, ({z, f i} : Finset (Fin 13)) ∈ P) :
+      (F z).card ≤ 3 := by
+    let edge (i : Fin 5) : Finset (Fin 13) := {z, f i}
+    have inj : Function.Injective edge := by
+      intro i j h
+      have hm : f i ∈ edge j := by rw [← h]; simp [edge]
+      have he : f i = z ∨ f i = f j := by
+        simpa only [edge, Finset.mem_insert, Finset.mem_singleton] using hm
+      exact fi (he.resolve_left (hz i))
+    let E := Finset.univ.image edge
+    have hnot : ({z, w} : Finset (Fin 13)) ∉ E := by
+      intro h
+      obtain ⟨i, _, he⟩ := Finset.mem_image.mp h
+      have hm : w ∈ edge i := by rw [he]; simp
+      have heq : w = z ∨ w = f i := by
+        simpa only [edge, Finset.mem_insert, Finset.mem_singleton] using hm
+      exact (hf i) (heq.resolve_left hw).symm
+    have hcard : (insert ({z, w} : Finset (Fin 13)) E).card = 6 := by
+      rw [Finset.card_insert_of_notMem hnot]
+      simp only [E, Finset.card_image_of_injective _ inj, Finset.card_univ, Fintype.card_fin]
+    have sub : insert ({z, w} : Finset (Fin 13)) E ⊆ P.filter (fun b => z ∈ b) := by
+      intro e he
+      rcases Finset.mem_insert.mp he with rfl | h
+      · exact Finset.mem_filter.mpr ⟨hc, by simp⟩
+      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp h
+        exact Finset.mem_filter.mpr ⟨hs i, by simp [edge]⟩
+    have hdeg := Finset.card_le_card sub
+    have hbudget := budget z
+    omega
+  refine ⟨center_bound u v huv.symm (fun i => (off i).1) (fun i => (off i).2) central left,
+    center_bound v u huv (fun i => (off i).2) (fun i => (off i).1) ?_ right, ?_⟩
+  · rw [Finset.pair_comm v u]
+    exact central
+  · intro i
+    have hpos : 0 < (P.filter (fun b => f i ∈ b)).card :=
+      Finset.card_pos.mpr ⟨{u, f i}, Finset.mem_filter.mpr ⟨left i, by simp⟩⟩
+    have hbudget := budget (f i)
+    omega
+
+lemma five_edges_paste (S : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
+    (u v : Fin 13) (f : Fin 5 → Fin 13) (huv : u ≠ v) (fi : Function.Injective f)
+    (off : ∀ i, f i ≠ u ∧ f i ≠ v)
+    (shape : ∀ e, e ∈ S ↔ e = ({u,v} : Finset (Fin 13)) ∨
+      (∃ i, e = {u,f i}) ∨ (∃ i, e = {v,f i}))
+    (t : Fin 13) (tu : t ∉ F u) (tv : t ∉ F v)
+    (a b : Fin 5 → Fin 13) (ia : Function.Injective a) (ib : Function.Injective b)
+    (mem : ∀ i, (a i ∉ insert t (F u ∪ F (f i))) ∧
+      (b i ∉ insert t (F v ∪ F (f i))) ∧ a i ≠ b i) :
+    ∃ c : Finset (Fin 13) → Fin 13, (∀ e ∈ S, ∀ x ∈ e, c e ∉ F x) ∧
+      ∀ e ∈ S, ∀ b ∈ S, e ≠ b → (e ∩ b).Nonempty → c e ≠ c b := by
+  classical
+  let idx (e : Finset (Fin 13)) : Fin 5 := if h : ∃ i, f i ∈ e then h.choose else 0
+  have index (w : Fin 13) (hw : ∀ j, f j ≠ w) (i : Fin 5) :
+      idx ({w, f i} : Finset (Fin 13)) = i := by
+    have h : ∃ j, f j ∈ ({w, f i} : Finset (Fin 13)) := ⟨i, by simp⟩
+    change (if h' : ∃ j, f j ∈ ({w, f i} : Finset (Fin 13)) then h'.choose else 0) = i
+    rw [dif_pos h]
+    apply fi
+    have hm := h.choose_spec
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    exact hm.resolve_left (hw _)
+  let c : Finset (Fin 13) → Fin 13 := fun e =>
+    if u ∈ e then (if v ∈ e then t else a (idx e)) else b (idx e)
+  have middle : c {u,v} = t := by simp [c]
+  have leftRow (i : Fin 5) : c {u,f i} = a i := by
+    have hv : v ∉ ({u,f i} : Finset (Fin 13)) := by simp [huv.symm, (off i).2.symm]
+    simp only [c, Finset.mem_insert_self, if_true, if_neg hv, index u (fun j => (off j).1) i]
+  have rightRow (i : Fin 5) : c {v,f i} = b i := by
+    have hu : u ∉ ({v,f i} : Finset (Fin 13)) := by simp [huv, (off i).1.symm]
+    simp only [c, if_neg hu, index v (fun j => (off j).2) i]
+  have unpack (q w z : Fin 13) (h : q ∉ insert t (F w ∪ F z)) :
+      q ≠ t ∧ q ∉ F w ∧ q ∉ F z := by
+    simpa only [Finset.mem_insert, Finset.mem_union, not_or] using h
+  have leftGood (i : Fin 5) := unpack (a i) u (f i) (mem i).1
+  have rightGood (i : Fin 5) := unpack (b i) v (f i) (mem i).2.1
+  have allowed (q w z : Fin 13) (hw : q ∉ F w) (hz : q ∉ F z) :
+      ∀ x ∈ ({w,z} : Finset (Fin 13)), q ∉ F x := by
+    intro x hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with h | h
+    · exact h.symm ▸ hw
+    · exact h.symm ▸ hz
+  have cross (i j : Fin 5)
+      (hit : (({u,f i} : Finset (Fin 13)) ∩ {v,f j}).Nonempty) : i = j := by
+    obtain ⟨x, hx⟩ := hit
+    obtain ⟨hl, hr⟩ := Finset.mem_inter.mp hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hl hr
+    rcases hl with hl | hl <;> rcases hr with hr | hr
+    · exact (huv (hl.symm.trans hr)).elim
+    · exact ((off j).1 (hr.symm.trans hl)).elim
+    · exact ((off i).2 (hl.symm.trans hr)).elim
+    · exact fi (hl.symm.trans hr)
+  refine ⟨c, ?_, ?_⟩
+  · intro e he
+    rcases (shape e).mp he with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
+    · rw [middle]
+      exact allowed t u v tu tv
+    · rw [leftRow]
+      exact allowed (a i) u (f i) (leftGood i).2.1 (leftGood i).2.2
+    · rw [rightRow]
+      exact allowed (b i) v (f i) (rightGood i).2.1 (rightGood i).2.2
+  · intro e he d hd hne hit
+    rcases (shape e).mp he with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩ <;>
+      rcases (shape d).mp hd with rfl | ⟨j, rfl⟩ | ⟨j, rfl⟩
+    · exact (hne rfl).elim
+    · simpa only [middle, leftRow] using (leftGood j).1.symm
+    · simpa only [middle, rightRow] using (rightGood j).1.symm
+    · simpa only [leftRow, middle] using (leftGood i).1
+    · intro hc
+      have heq : a i = a j := by simpa only [leftRow] using hc
+      exact hne (congrArg (fun k => ({u,f k} : Finset (Fin 13))) (ia heq))
+    · have hij := cross i j hit
+      subst j
+      simpa only [leftRow, rightRow] using (mem i).2.2
+    · simpa only [rightRow, middle] using (rightGood i).1
+    · have hflip : (({u,f j} : Finset (Fin 13)) ∩ {v,f i}).Nonempty := by
+        rwa [Finset.inter_comm]
+      have hij := (cross j i hflip).symm
+      subst j
+      simpa only [rightRow, leftRow] using (mem i).2.2.symm
+    · intro hc
+      have heq : b i = b j := by simpa only [rightRow] using hc
+      exact hne (congrArg (fun k => ({v,f k} : Finset (Fin 13))) (ib heq))
+
+lemma five_hubs_colour (P S : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
+    (u v : Fin 13) (f : Fin 5 → Fin 13) (hSP : S ⊆ P) (huv : u ≠ v)
+    (fi : Function.Injective f) (off : ∀ i, f i ≠ u ∧ f i ≠ v)
+    (shape : ∀ e, e ∈ S ↔ e = ({u,v} : Finset (Fin 13)) ∨
+      (∃ i, e = {u,f i}) ∨ (∃ i, e = {v,f i}))
+    (budget : ∀ x, (P.filter (fun b => x ∈ b)).card + 2 * (F x).card ≤ 12) :
+    ∃ c : Finset (Fin 13) → Fin 13, (∀ e ∈ S, ∀ x ∈ e, c e ∉ F x) ∧
+      ∀ e ∈ S, ∀ b ∈ S, e ≠ b → (e ∩ b).Nonempty → c e ≠ c b := by
+  classical
+  obtain ⟨hu, hv, hf⟩ := five_edge_budgets P S F u v f hSP huv fi off shape budget
+  obtain ⟨t, tu, tv, p, q, hpq, longerU, longerV⟩ := five_reserve (F u) (F v) (fun i => F (f i)) hu hv hf
+  let A (z : Fin 13) (i : Fin 5) := (Finset.univ : Finset (Fin 13)) \ insert t (F z ∪ F (f i))
+  have total (z : Fin 13) (i : Fin 5) :
+      (A z i).card + (insert t (F z ∪ F (f i))).card = 13 := calc
+    _ = (Finset.univ : Finset (Fin 13)).card :=
+      Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _)
+    _ = 13 := by simp
+  have four (z : Fin 13) (hz : (F z).card ≤ 3) (i : Fin 5) : 4 ≤ (A z i).card := by
+    have h := total z i
+    have union := Finset.card_union_le (F z) (F (f i))
+    have ins := Finset.card_insert_le t (F z ∪ F (f i))
+    have leaf := hf i
+    omega
+  have h1 := total u p
+  have h2 := total v q
+  obtain ⟨a, b, ia, ib, allowed⟩ := five_long_lists (A u) (A v) (four u hu) (four v hv)
+    p q hpq (by omega) (by omega)
+  apply five_edges_paste S F u v f huv fi off shape t tu tv a b ia ib
+  intro i
+  obtain ⟨hai, hbi, distinct⟩ := allowed i
+  exact ⟨(Finset.mem_sdiff.mp hai).2, (Finset.mem_sdiff.mp hbi).2, distinct⟩
+
 lemma edge_core_suffices (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (Fin 13))
     (sz : ∀ e ∈ P, e.card = 2)
     (budget : ∀ x, (P.filter (fun b => x ∈ b)).card + 2 * (F x).card ≤ 12)
@@ -1580,6 +2142,9 @@ lemma edge_core_suffices (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (
       (∀ q : Fin 4 → Finset (Fin 13), Function.Injective q → (∀ i, q i ∈ S) →
         (∀ i : Fin 4, (q i ∩ q (i+1)).Nonempty) → Disjoint (q 0) (q 2) → Disjoint (q 1) (q 3) →
         ∃ i, 14 ≤ ((q i).biUnion F).card + ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card) →
+      (¬ ∃ (u v : Fin 13) (f : Fin 5 → Fin 13), u ≠ v ∧ Function.Injective f ∧
+        (∀ i, f i ≠ u ∧ f i ≠ v) ∧ (∀ e, e ∈ S ↔ e = ({u,v} : Finset (Fin 13)) ∨
+          (∃ i, e = {u,f i}) ∨ (∃ i, e = {v,f i}))) →
       ∃ g : Finset (Fin 13) → Fin 13, (∀ e ∈ S, ∀ x ∈ e, g e ∉ F x) ∧
         ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (a ∩ b).Nonempty → g a ≠ g b) :
     ∃ g : Finset (Fin 13) → Fin 13, (∀ e ∈ P, ∀ x ∈ e, g e ∉ F x) ∧
@@ -1622,8 +2187,13 @@ lemma edge_core_suffices (P : Finset (Finset (Fin 13))) (F : Fin 13 → Finset (
             ((S.erase (q i)).filter (fun b => (q i ∩ b).Nonempty)).card := by
         by_contra! none
         exact hasSquare ⟨q, inj, mem, hit, dis02, dis13, fun i => by have := none i; omega⟩
+      by_cases hubs : ∃ (u v : Fin 13) (f : Fin 5 → Fin 13), u ≠ v ∧ Function.Injective f ∧
+        (∀ i, f i ≠ u ∧ f i ≠ v) ∧ (∀ e, e ∈ S ↔ e = ({u,v} : Finset (Fin 13)) ∨
+          (∃ i, e = {u,f i}) ∨ (∃ i, e = {v,f i}))
+      · obtain ⟨u, v, f, huv, fi, off, shape⟩ := hubs
+        exact five_hubs_colour P S F u v f hSP huv fi off shape budget
       by_cases many : 2 ≤ K.card
-      · exact core S hSP hard many witness
+      · exact core S hSP hard many witness hubs
       have small : K.card ≤ 1 := by omega
       obtain ⟨v, hv⟩ := Finset.card_le_one_iff_subset_singleton.mp small
       apply colour_star P S F v hSP sz _ budget overlap
