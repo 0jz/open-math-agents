@@ -496,13 +496,6 @@ open OMA.S_oeis_a345453 OptimistCodes
 
 private def cutoff (n : ℕ) : ℕ := if 15 ≤ n then (n+1)/5 else 0
 
-/-- The initial segment before the certified lower bound on the mode is nondecreasing. -/
-def H1 : Prop := ∀ n k : ℕ, 15 ≤ n → k < (n+1)/5 → count n k ≤ count n (k+1)
-
-/-- On the remaining suffix, no entry lies strictly below both of its flanking entries. -/
-def H2 : Prop := ∀ n i j t : ℕ, (if 15 ≤ n then (n+1)/5 else 0) ≤ i →
-  i ≤ j → j ≤ t → t < n → min (count n i) (count n t) ≤ count n j
-
 private theorem local_to_interval (f : ℕ → ℕ) (a b : ℕ) (h : a ≤ b)
     (next : ∀ j, a ≤ j → j < b → f j ≤ f (j+1)) : f a ≤ f b := by
   induction b, h using Nat.le_induction with
@@ -516,6 +509,13 @@ private theorem local_to_interval_rev (f : ℕ → ℕ) (a b : ℕ) (h : a ≤ b
   | base => rfl
   | succ b hb ih =>
     exact (next b hb (by omega)).trans (ih (fun j hj hj' => next j hj (by omega)))
+
+/-- The initial segment before the certified lower bound on the mode is nondecreasing. -/
+def H1 : Prop := ∀ n k : ℕ, 15 ≤ n → k < (n+1)/5 → count n k ≤ count n (k+1)
+
+/-- On the remaining suffix, no entry lies strictly below both of its flanking entries. -/
+def H2 : Prop := ∀ n i j t : ℕ, (if 15 ≤ n then (n+1)/5 else 0) ≤ i →
+  i ≤ j → j ≤ t → t < n → min (count n i) (count n t) ≤ count n j
 
 theorem necessary (U : type_of% @OMA.S_oeis_a345453.main) : H1 ∧ H2 := by
   constructor
