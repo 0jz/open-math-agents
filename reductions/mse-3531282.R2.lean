@@ -20,6 +20,8 @@ comparison bounds the vertical extent below by the maximum radial reference heig
 Separate lemmas identify the relation of the input and output angles in regular coordinates.
 
 The sharp endpoint of the full translated polar family is formalized at the end of the file.
+The same threshold classifies all normalized smooth regular fields of complete straight
+compressive chords, including impossibility at equality.
 It is the unique critical scale at which the continuous strictly increasing first-quadrant
 height equals one. Equality already prevents every positive exterior source shift.
 
@@ -137,23 +139,20 @@ private theorem hasFDerivAt_angle {a s : ℝ} {x : R2} (hx : x ∈ domain a) (hs
   field_simp [hw.ne', hs.ne', (squared_radius_pos hx).ne']
 
 
-/-- The differential in radial and angular orthonormal frames is
-`diag(s, s⁻¹)`. Its Cartesian matrix has determinant one and the stated
-sum of squared entries. -/
-theorem diskMap_jacobian {a c s : ℝ} {x : R2} (hx : x ∈ domain a) (hs : 0 < s) :
-    let M := matrixOfCLM (fderiv ℝ (diskMap a c s) x)
-    M.det = 1 ∧
-      (∑ i : Fin 2, ∑ j : Fin 2, (M i j)^2) = s^2 + 1/s^2 := by
+private theorem diskMap_components {a c s : ℝ} {x : R2} (hx : x ∈ domain a) (hs : 0 < s) :
+    let u := (a + x 0) / radius a x
+    let v := x 1 / radius a x
+    let C := Real.cos (angle a s x)
+    let S := Real.sin (angle a s x)
+    ∀ z : R2, (fderiv ℝ (diskMap a c s) x z) 0 =
+      (s*C*u+s⁻¹*S*v)*z 0 + (s*C*v-s⁻¹*S*u)*z 1 ∧
+      (fderiv ℝ (diskMap a c s) x z) 1 =
+      (s*S*u-s⁻¹*C*v)*z 0 + (s*S*v+s⁻¹*C*u)*z 1 := by
   let u := (a + x 0) / radius a x
   let v := x 1 / radius a x
   let C := Real.cos (angle a s x)
   let S := Real.sin (angle a s x)
   have hr := radius_pos hx
-  have huv : u^2 + v^2 = 1 := by
-    dsimp [u,v]
-    field_simp [hr.ne']
-    exact (radius_sq a x).symm
-  have hCS : C^2 + S^2 = 1 := Real.cos_sq_add_sin_sq _
   have hf : DifferentiableAt ℝ (diskMap a c s) x :=
     ((diskMap_smooth a c s).differentiableOn (by simp) x hx).differentiableAt
       ((domain_open a).mem_nhds hx)
@@ -183,6 +182,27 @@ theorem diskMap_jacobian {a c s : ℝ} {x : R2} (hx : x ∈ domain a) (hs : 0 < 
     dsimp [C,S,u,v]
     field_simp [hs.ne', hr.ne']
     ring
+  exact fun z => ⟨h0 z,h1 z⟩
+
+/-- The differential in radial and angular orthonormal frames is
+`diag(s, s⁻¹)`. Its Cartesian matrix has determinant one and the stated
+sum of squared entries. -/
+theorem diskMap_jacobian {a c s : ℝ} {x : R2} (hx : x ∈ domain a) (hs : 0 < s) :
+    let M := matrixOfCLM (fderiv ℝ (diskMap a c s) x)
+    M.det = 1 ∧
+      (∑ i : Fin 2, ∑ j : Fin 2, (M i j)^2) = s^2 + 1/s^2 := by
+  let u := (a + x 0) / radius a x
+  let v := x 1 / radius a x
+  let C := Real.cos (angle a s x)
+  let S := Real.sin (angle a s x)
+  have hr := radius_pos hx
+  have huv : u^2 + v^2 = 1 := by
+    dsimp [u,v]
+    field_simp [hr.ne']
+    exact (radius_sq a x).symm
+  have hCS : C^2 + S^2 = 1 := Real.cos_sq_add_sin_sq _
+  have h0 (z : R2) := (diskMap_components (c:=c) hx hs z).1
+  have h1 (z : R2) := (diskMap_components (c:=c) hx hs z).2
   let A : Matrix (Fin 2) (Fin 2) ℝ :=
     !![s*C*u+s⁻¹*S*v, s*C*v-s⁻¹*S*u; s*S*u-s⁻¹*C*v, s*S*v+s⁻¹*C*u]
   have hA : matrixOfCLM (fderiv ℝ (diskMap a c s) x) = A := by
@@ -640,6 +660,89 @@ theorem main : H1 → H2 → type_of% @OMA.S_mse_3531282.main := by
   · exact h2 s S hs hlt hp (lt_of_not_ge mid)
 end OMA.R_mse_3531282_R2
 
+namespace OMA.PolarCutoff
+open Real Set
+
+private noncomputable def sample (s w : ℝ) : ℝ := 2*s*cos (s^2*w)*sin w
+
+/-- The maximum upward extent of Panov's limiting polar construction in its first quadrant. -/
+private noncomputable def height (s : ℝ) : ℝ := sSup (sample s '' Icc 0 (π/2))
+
+theorem height_attained (s : ℝ) :
+    ∃ w ∈ Icc 0 (π/2), height s = sample s w ∧ ∀ u ∈ Icc 0 (π/2), sample s u ≤ sample s w :=
+  isCompact_Icc.exists_sSup_image_eq_and_ge ⟨0,⟨le_rfl,by linarith [Real.pi_pos]⟩⟩
+    (by unfold sample; fun_prop)
+
+theorem sample_le_height (s : ℝ) {w : ℝ} (hw : w∈Icc 0 (π/2)) : sample s w ≤ height s := by
+  obtain ⟨_,_,e,hm⟩ := height_attained s
+  rw [e]
+  exact hm w hw
+
+theorem height_continuous : Continuous height := by
+  apply isCompact_Icc.continuous_sSup (f := sample)
+  unfold sample
+  fun_prop
+
+theorem height_pos {s : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000) : 0 < height s := by
+  have sm : s^2 < 1 := by nlinarith [sq_le_sq₀ (by linarith : 0 ≤ s) (by norm_num : (0:ℝ)≤561/1000) |>.mpr hi]
+  have hsc : 0 < cos (s^2*(π/2)) := by
+    apply cos_pos_of_mem_Ioo
+    constructor
+    · nlinarith [mul_nonneg (sq_nonneg s) pi_pos.le,pi_pos]
+    · nlinarith [mul_pos (sub_pos.mpr sm) pi_pos]
+  have h := sample_le_height s (w:=π/2) ⟨by linarith [pi_pos],le_rfl⟩
+  rw [sample, sin_pi_div_two,mul_one] at h
+  exact lt_of_lt_of_le (mul_pos (by linarith) hsc) h
+
+theorem height_strictMono : StrictMonoOn height (Icc (14/25) (561/1000)) := by
+  intro a ha b hb hab
+  obtain ⟨w,hw,e,hm⟩ := height_attained a
+  have hp := height_pos ha.1 ha.2
+  have hwpos : 0<w := lt_of_le_of_ne hw.1 (by rintro rfl; simp [sample] at e; linarith)
+  have sw : 0<sin w := sin_pos_of_pos_of_lt_pi hwpos (by linarith [hw.2,pi_pos])
+  have mono : StrictMonoOn (fun s => sample s w) (Icc (14/25) (561/1000)) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc _ _) (by unfold sample; fun_prop)
+    intro s h
+    rw [interior_Icc] at h
+    have hs : 0<s := by linarith [h.1]
+    have wlo : 0 ≤ s^2*w := mul_nonneg (sq_nonneg _) hw.1
+    have wup : s^2*w ≤ 1/2 := by
+      have hh := mul_le_mul ((sq_le_sq₀ hs.le (by norm_num : (0:ℝ)≤561/1000)).2 h.2.le)
+        (hw.2.trans (show π/2 ≤ 315/200 by linarith [pi_lt_d2])) hw.1 (by norm_num)
+      linarith
+    have d : deriv (fun s => sample s w) s =
+        2*sin w*(cos (s^2*w) - 2*(s^2*w)*sin (s^2*w)) := by
+      unfold sample
+      simp (disch := fun_prop)
+      ring
+    rw [d]
+    apply mul_pos (by positivity)
+    have hsq := (sq_le_sq₀ wlo (by norm_num : (0:ℝ)≤1/2)).2 wup
+    have hmul := mul_le_mul_of_nonneg_left (Real.sin_le wlo) wlo
+    nlinarith [one_sub_sq_div_two_le_cos (x:=s^2*w)]
+  exact e.trans_lt ((mono ha hb hab).trans_le (sample_le_height b hw))
+
+/-- The same height dominates every sample before the first zero of the angular sine. -/
+theorem first_halfwave {s t : ℝ} (hs : 0<s) (ht : 0≤t) (ht' : t≤π/2) (hw : t/s^2≤π) :
+    2*s*cos t*sin (t/s^2) ≤ height s := by
+  let w := t/s^2
+  have hw0 : 0≤w := div_nonneg ht (sq_nonneg _)
+  have eq : s^2*w=t := by dsimp [w]; field_simp
+  by_cases h : w≤π/2
+  · have hh := sample_le_height s (w:=w) ⟨hw0,h⟩
+    simpa only [sample,eq] using hh
+  · have h' : π-w ∈ Icc 0 (π/2) := ⟨by change 0 ≤ π-(t/s^2); linarith, by linarith⟩
+    have low := mul_nonneg (sq_nonneg s) h'.1
+    have cmp : s^2*(π-w) ≤ t := eq ▸ mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
+    have cm := cos_le_cos_of_nonneg_of_le_pi low (by linarith [pi_pos] : t≤π) cmp
+    have sn := sin_nonneg_of_nonneg_of_le_pi hw0 hw
+    have hh := sample_le_height s h'
+    rw [sample,sin_pi_sub] at hh
+    change 2*s*cos t*sin w ≤ height s
+    exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left cm (by linarith)) sn).trans hh
+
+end OMA.PolarCutoff
+
 namespace OMA.ChordBarrier
 open Real Set
 private noncomputable def rootNorm (s v : ℝ) := √(cos v^2+s^4*sin v^2)
@@ -793,12 +896,12 @@ private lemma incr {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
 
 /-- A straight-chord field on one half-disk incurs at least the vertical height of
 the radial construction at any test angle t. -/
-theorem one_side_barrier {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2))
+theorem one_side_sharp {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2))
     (hk : t/s^2 ≤ π) {θ F : ℝ→ℝ} (hc : ContinuousOn θ (Icc 0 (π/2)))
     (bound : ∀ v∈Icc 0 (π/2), |θ v|≤v) (fc : ContinuousOn F (Icc 0 (π/2))) (zero : F 0=0)
     (der : ∀ v∈Ioo 0 (π/2), HasDerivAt F ((1/s-s^3)*cos v*cos (θ v/s^2)) v) :
-    ∃ b∈Icc 0 (π/2), 2*s*cos t*sin (t/s^2) ≤
-      F b + s^3*sin b*cos (θ b/s^2) + s*cos b*|sin (θ b/s^2)| := by
+    ∃ b∈Icc 0 (π/2), (2*s*cos t*sin (t/s^2) ≤ F b + s^3*sin b*cos (θ b/s^2) + s*cos b*|sin (θ b/s^2)|) ∧
+      (0 < t → (∀ x∈Ioo 0 (π/2), |θ x|<x) → 2*s*cos t*sin (t/s^2) < F b + s^3*sin b*cos (θ b/s^2) + s*cos b*|sin (θ b/s^2)|) := by
   let J := Icc (0:ℝ) (π/2)
   have zJ : (0:ℝ)∈J := ⟨le_rfl,by linarith [pi_pos]⟩
   have t0 : θ 0=0 := abs_nonpos_iff.mp (bound 0 zJ)
@@ -832,6 +935,32 @@ theorem one_side_barrier {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2
             (mul_nonneg coef (cos_nonneg_J ⟨hx.1.le,hx.2.le.trans (hu.2.trans ht.2)⟩)))
       simpa [zero,polarCenter] using result
     linarith
+  have strict_compare {u : ℝ} (hu : 0 < u) (hut : u ≤ t)
+      (strict : ∀ x∈Ioo 0 (π/2), |θ x| < x) : polarCenter s u < F u := by
+    have cp : 0 < 1/s-s^3 := by
+      have hh := pow_lt_pow_left₀ h1 hs.le (by decide : 4 ≠ 0)
+      rw [sub_pos,lt_div_iff₀ hs]
+      nlinarith
+    have mono : StrictMonoOn (fun x => F x-polarCenter s x) (Icc 0 u) := by
+      apply strictMonoOn_of_deriv_pos (convex_Icc _ _)
+        ((fc.mono (Icc_subset_Icc le_rfl (hut.trans ht.2))).sub (continuous_center hs).continuousOn)
+      intro x hx
+      rw [interior_Icc] at hx
+      have hh : x∈Ioo 0 (π/2) := ⟨hx.1,hx.2.trans_le (hut.trans ht.2)⟩
+      rw [((der x hh).sub (center_der hs x)).deriv]
+      apply sub_pos.mpr
+      apply mul_lt_mul_of_pos_left _ (mul_pos cp (cos_pos_of_mem_Ioo ⟨by linarith [hh.1,pi_pos],hh.2⟩))
+      rw [←cos_abs (θ x/s^2)]
+      apply cos_lt_cos_of_nonneg_of_le_pi (abs_nonneg _)
+        ((div_le_div_of_nonneg_right (hx.2.le.trans hut) (sq_nonneg s)).trans hk)
+      rw [abs_div,abs_of_pos (sq_pos_of_pos hs)]
+      exact div_lt_div_of_pos_right (strict x hh) (sq_pos_of_pos hs)
+    have hh := mono (a:=0) (b:=u) ⟨le_rfl,hu.le⟩ ⟨hu.le,le_rfl⟩ hu
+    simpa [zero,polarCenter] using hh
+  have bpos : 0 < b := lt_of_le_of_ne hb.1 (by
+    rintro rfl
+    simp [t0,cutoff] at contact)
+
   have polar_height : 2*s*cos t*sin (t/s^2) ≤ polarCenter s t+envelope s t := by
     have h := projection_le hs t (t/s^2)
     dsimp [polarCenter]
@@ -847,7 +976,10 @@ theorem one_side_barrier {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2
         change 0 ≤ cos (θ x/s^2)-cutoff s x at before
         have p := mul_nonneg (mul_nonneg coef (cos_nonneg_J ⟨ht.1.trans hx.1.le,hx.2.le.trans hb.2⟩)) before
         linarith)
-    linarith [compare (u:=t) ⟨ht.1,le_rfl⟩]
+    constructor
+    · linarith [compare (u:=t) ⟨ht.1,le_rfl⟩]
+    · intro tp strict
+      linarith [strict_compare tp le_rfl strict]
   · have dec := incr (f:=fun x => -(polarCenter s x + envelope s x)) bt
       (((continuous_center hs).add (continuous_env hs)).neg.continuousOn)
       (by
@@ -862,7 +994,19 @@ theorem one_side_barrier {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2
         have mid := cutoff_mono hs hb jx hx.1.le
         have nn := mul_nonneg (mul_nonneg coef (cos_nonneg_J jx)) (sub_nonneg.mpr (part.trans (cmp.trans mid)))
         linarith)
-    linarith [compare (u:=b) ⟨hb.1,bt⟩]
+    constructor
+    · linarith [compare (u:=b) ⟨hb.1,bt⟩]
+    · intro _ strict
+      linarith [strict_compare bpos bt strict]
+theorem one_side_barrier {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2))
+    (hk : t/s^2 ≤ π) {θ F : ℝ→ℝ} (hc : ContinuousOn θ (Icc 0 (π/2)))
+    (bound : ∀ v∈Icc 0 (π/2), |θ v|≤v) (fc : ContinuousOn F (Icc 0 (π/2))) (zero : F 0=0)
+    (der : ∀ v∈Ioo 0 (π/2), HasDerivAt F ((1/s-s^3)*cos v*cos (θ v/s^2)) v) :
+    ∃ b∈Icc 0 (π/2), 2*s*cos t*sin (t/s^2) ≤
+      F b + s^3*sin b*cos (θ b/s^2) + s*cos b*|sin (θ b/s^2)| := by
+  obtain ⟨b,hb,h,_⟩ := one_side_sharp hs h1 ht hk hc bound fc zero der
+  exact ⟨b,hb,h⟩
+
 end OMA.ChordBarrier
 
 namespace OMA.ChordRegularity
@@ -1404,11 +1548,33 @@ private theorem one_side_endpoint_excess (hb : OneSideBarrier)
   dsimp [F]
   ring
 
-/-- The two ends of a chord have vertical coordinates m(v) plus or minus
-s cos(v) sin(θ(v)/s²). If all these ends lie in the vertical projection of
-the unit disk, no such family exists in the certified upper range. -/
-theorem no_contained_vertical_chords (hb : OneSideBarrier)
-    {s : ℝ} {θ q m : ℝ → ℝ} (hlo : 56068/100000 ≤ s) (h1 : s < 1)
+private theorem signed_endpoint_strict
+    {s t : ℝ} {θ q m : ℝ → ℝ} (hs : 0 < s) (h1 : s < 1)
+    (ht : t ∈ Icc 0 (Real.pi/2)) (hk : t/s^2 ≤ Real.pi)
+    (hθ : ContinuousOn θ (Icc 0 (Real.pi/2)))
+    (bound : ∀ v ∈ Icc 0 (Real.pi/2), |θ v| ≤ v)
+    (tp : 0<t) (strict : ∀ x∈Ioo 0 (Real.pi/2), |θ x|<x)
+    (hm : ContinuousOn m (Icc 0 (Real.pi/2)))
+    (hθ' : ∀ v ∈ Ioo 0 (Real.pi/2), HasDerivAt θ (q v) v)
+    (hm' : ∀ v ∈ Ioo 0 (Real.pi/2), HasDerivAt m (midpointSlope s v (θ v) (q v)) v) :
+    ∃ b ∈ Icc 0 (Real.pi/2),
+      2*s*Real.cos t*Real.sin (t/s^2) <
+        m b - m 0 + s*Real.cos b*|Real.sin (θ b/s^2)| := by
+  let F : ℝ → ℝ := fun v => m v - m 0 - s^3 * (Real.sin v * Real.cos (θ v / s^2))
+  have hF : ContinuousOn F (Icc 0 (Real.pi/2)) := by
+    dsimp [F]
+    fun_prop
+  obtain ⟨b, hbi, _, hval⟩ :=
+    OMA.ChordBarrier.one_side_sharp hs h1 ht hk hθ bound hF (by simp [F])
+      (fun v hv => hasDerivAt_primitive hs (hθ' v hv) (hm' v hv))
+  refine ⟨b, hbi, (hval tp strict).trans_eq ?_⟩
+  dsimp [F]
+  ring
+
+theorem no_contained_vertical_at_test (hb : OneSideBarrier)
+    {s t : ℝ} {θ q m : ℝ → ℝ} (hs : 0<s) (h1 : s < 1)
+    (ht : t∈Icc 0 (Real.pi/2)) (hk : t/s^2≤Real.pi) (hheight : 1≤2*s*Real.cos t*Real.sin (t/s^2))
+    (equality : 1=2*s*Real.cos t*Real.sin (t/s^2) → ∀ x∈Ioo 0 (Real.pi/2), |θ x|<x)
     (hθ : ContinuousOn θ (Icc (-(Real.pi/2)) (Real.pi/2)))
     (hm : ContinuousOn m (Icc (-(Real.pi/2)) (Real.pi/2)))
     (bound : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |θ v| ≤ |v|)
@@ -1418,8 +1584,6 @@ theorem no_contained_vertical_chords (hb : OneSideBarrier)
     (endpoints : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2),
       |m v + s*Real.cos v*Real.sin (θ v/s^2)| ≤ 1 ∧
       |m v - s*Real.cos v*Real.sin (θ v/s^2)| ≤ 1) : False := by
-  have hs : 0 < s := by linarith
-  obtain ⟨t, ht, hk, hstrict⟩ := strict_sample_height hlo h1
   let I := Icc (-(Real.pi/2)) (Real.pi/2)
   let J := Icc 0 (Real.pi/2)
   have hsub : J ⊆ I := fun v hv => ⟨by linarith [hv.1, Real.pi_pos], hv.2⟩
@@ -1435,9 +1599,17 @@ theorem no_contained_vertical_chords (hb : OneSideBarrier)
   have hbound : ∀ v ∈ J, |θ v| ≤ v := by
     intro v hv
     simpa only [abs_of_nonneg hv.1] using bound v (hsub hv)
-  obtain ⟨v, hv, hvb⟩ := one_side_endpoint_excess hb hs h1 ht hk
-    (hθ.mono hsub) hbound (hm.mono hsub)
-    (fun v hv => hθ' v (hsubo hv)) (fun v hv => hm' v (hsubo hv))
+  have pos : ∃ v∈J, 1 < m v-m 0+s*Real.cos v*|Real.sin (θ v/s^2)| := by
+    rcases hheight.lt_or_eq with hh | e
+    · obtain ⟨v,hv,hvb⟩ := one_side_endpoint_excess hb hs h1 ht hk
+        (hθ.mono hsub) hbound (hm.mono hsub)
+        (fun v hv => hθ' v (hsubo hv)) (fun v hv => hm' v (hsubo hv))
+      exact ⟨v,hv,hh.trans_le hvb⟩
+    · have tp : 0<t := lt_of_le_of_ne ht.1 (by rintro rfl; norm_num at e)
+      obtain ⟨v,hv,hvb⟩ := signed_endpoint_strict hs h1 ht hk (hθ.mono hsub) hbound tp
+        (equality e) (hm.mono hsub) (fun v hv => hθ' v (hsubo hv)) (fun v hv => hm' v (hsubo hv))
+      exact ⟨v,hv,e.trans_lt hvb⟩
+  obtain ⟨v,hv,hvb⟩ := pos
   let θr := fun v : ℝ => -θ (-v)
   let mr := fun v : ℝ => -m (-v)
   have hθr : ContinuousOn θr J := (hθ.comp (continuous_neg.continuousOn) href).neg
@@ -1481,6 +1653,27 @@ theorem no_contained_vertical_chords (hb : OneSideBarrier)
   dsimp only [mr] at hwb
   rw [neg_zero] at hwb
   linarith
+
+
+
+/-- The two ends of a chord have vertical coordinates m(v) plus or minus
+s cos(v) sin(θ(v)/s²). If all these ends lie in the vertical projection of
+the unit disk, no such family exists in the certified upper range. -/
+theorem no_contained_vertical_chords (hb : OneSideBarrier)
+    {s : ℝ} {θ q m : ℝ → ℝ} (hlo : 56068/100000 ≤ s) (h1 : s < 1)
+    (hθ : ContinuousOn θ (Icc (-(Real.pi/2)) (Real.pi/2)))
+    (hm : ContinuousOn m (Icc (-(Real.pi/2)) (Real.pi/2)))
+    (bound : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |θ v| ≤ |v|)
+    (hθ' : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hm' : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2),
+      HasDerivAt m (midpointSlope s v (θ v) (q v)) v)
+    (endpoints : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2),
+      |m v + s*Real.cos v*Real.sin (θ v/s^2)| ≤ 1 ∧
+      |m v - s*Real.cos v*Real.sin (θ v/s^2)| ≤ 1) : False := by
+  have hs : 0 < s := by linarith
+  obtain ⟨t,ht,hk,h⟩ := strict_sample_height hlo h1
+  exact no_contained_vertical_at_test hb hs h1 ht hk h.le (fun eq => False.elim (by linarith))
+    hθ hm bound hθ' hm' endpoints
 
 end OMA.ChordBridge
 
@@ -1578,12 +1771,73 @@ private theorem vertical_affine {a : ℝ} {f : ℝ → ℝ} {b r : ℝ}
   dsimp [H] at he
   linarith
 
-/-- A map that scales the chord tangent and oriented normal by s and 1/s,
-with turned angle θ/s², fails to map the whole disk into itself in the upper
-range. It suffices to know the differential along the parameterized chords. -/
-theorem no_contained_chord_map
+open Real Set
+/-- At a point whose differential already contracts the horizontal axis and expands
+the vertical axis, every other contracting direction has zero vertical component. -/
+private theorem unique_contracting_line {s θ φ : ℝ} (hs : 0<s) (h1 : s<1)
+    {D : Plane →L[ℝ] Plane}
+    (hx : D axisX = s • axisX) (hy : D axisY = (1/s) • axisY)
+    (ht : D (tangent θ) = s • tangent φ) : sin θ = 0 := by
+  have e : s • tangent φ = cos θ • s • axisX + sin θ • (1/s) • axisY := by
+    rw [←ht,tangent,D.map_add,D.map_smul,D.map_smul,hx,hy]
+  have x := congrArg (fun z : Plane => z 0) e
+  have y := congrArg (fun z : Plane => z 1) e
+  change s*(cos φ*1+sin φ*0) = cos θ*(s*1)+sin θ*((1/s)*0) at x
+  change s*(cos φ*0+sin φ*1) = cos θ*(s*0)+sin θ*((1/s)*1) at y
+  simp only [mul_zero,mul_one,add_zero,zero_add] at x y
+  have hx2 := congrArg (fun z : ℝ => z^2) x
+  have hy2 := congrArg (fun z : ℝ => z^2) y
+  have eq : ((1/s)^2-s^2)*sin θ^2=0 := by
+    linear_combination -hx2-hy2 + s^2*(Real.cos_sq_add_sin_sq φ) - s^2*(Real.cos_sq_add_sin_sq θ)
+  have hi : 1<(1/s) := (one_lt_div hs).2 h1
+  have gap : 0<(1/s)^2-s^2 := by nlinarith [mul_pos (by linarith : 0<1/s-s) (by linarith : 0<1/s+s)]
+  exact sq_eq_zero_iff.mp ((mul_eq_zero.mp eq).resolve_left gap.ne')
+
+/-- Extremal turning makes the chord share an endpoint with the central diameter.
+Smoothness there would give two distinct compressed principal directions. -/
+theorem strict_turning {s : ℝ} {θ : ℝ→ℝ} {F : Plane→Plane} (hs : 0<s) (h1 : s<1)
+    (h0 : θ 0=0)
+    (hF : ∀ v ∈ Icc (-(π/2)) (π/2), ∀ r ∈ Icc (-(cos v)) (cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (θ v/s^2) ∧
+        D (normal (θ v)) = (1/s) • normal (θ v/s^2))
+    {v : ℝ} (hv : v∈Ioo 0 (π/2)) (bound : |θ v|≤v) : |θ v|<v := by
+  apply lt_of_le_of_ne bound
+  intro eq
+  have vc := Real.cos_pos_of_mem_Ioo (show v∈Ioo (-(π/2)) (π/2) from ⟨by linarith [hv.1,pi_pos],hv.2⟩)
+  have basis : tangent 0=axisX ∧ normal 0=axisY := by simp [tangent,normal]
+  have impossible {r r₀ : ℝ} (hr : r∈Icc (-cos v) (cos v)) (hr₀ : r₀∈Icc (-1:ℝ) 1)
+      (collide : chord θ v r=chord θ 0 r₀) : sin (θ v)=0 := by
+    obtain ⟨D,hD,ht,_⟩ := hF v ⟨by linarith [hv.1,pi_pos],hv.2.le⟩ r hr
+    obtain ⟨E,hE,hx,hy⟩ := hF 0 ⟨by linarith [pi_pos],by linarith [pi_pos]⟩ r₀ (by simpa using hr₀)
+    rw [collide] at hD
+    have same := hD.unique hE
+    rw [same] at ht
+    simp only [h0,zero_div,basis.1,basis.2] at hx hy
+    exact unique_contracting_line hs h1 hx hy ht
+  have sv := sin_pos_of_pos_of_lt_pi hv.1 (by linarith [hv.2,pi_pos])
+  rcases le_total 0 (θ v) with e|e
+  · rw [abs_of_nonneg e] at eq
+    have coll : chord θ v (-cos v)=chord θ 0 (-1) := by
+      ext i
+      fin_cases i <;> simp [chord,tangent,normal,axisX,axisY,eq,h0] <;> nlinarith [cos_sq_add_sin_sq v]
+    have bad := impossible (show -cos v ∈ Icc (-cos v) (cos v) from ⟨le_rfl,by linarith⟩)
+      (show (-1:ℝ)∈Icc (-1) 1 from ⟨le_rfl,by norm_num⟩) coll
+    rw [eq] at bad
+    linarith
+  · rw [abs_of_nonpos e] at eq
+    have ev : θ v = -v := by linarith
+    have coll : chord θ v (cos v)=chord θ 0 1 := by
+      ext i
+      fin_cases i <;> simp [chord,tangent,normal,axisX,axisY,ev,h0] <;> nlinarith [cos_sq_add_sin_sq v]
+    have bad := impossible (show cos v ∈ Icc (-cos v) (cos v) from ⟨by linarith,le_rfl⟩)
+      (show (1:ℝ)∈Icc (-1) 1 from ⟨by norm_num,le_rfl⟩) coll
+    rw [ev,sin_neg] at bad
+    linarith
+
+theorem no_contained_chord_at_height
     {s : ℝ} {θ q : ℝ → ℝ} {F : Plane → Plane}
-    (hlo : 56068/100000 ≤ s) (h1 : s < 1)
+    (hs : 0<s) (h1 : s < 1) (threshold : 1 ≤ PolarCutoff.height s)
     (h0 : θ 0 = 0)
     (hθ : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
     (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
@@ -1606,7 +1860,20 @@ theorem no_contained_chord_map
     rw [D.map_add, D.map_smul, D.map_smul, hn, ht]
     simp [midpointSlope, smul_eq_mul]
     ring
-  apply no_contained_vertical_chords barrier hlo h1
+  obtain ⟨w,hw,atw,_⟩ := PolarCutoff.height_attained s
+  let t := s^2*w
+  have eqw : t/s^2=w := by dsimp [t]; field_simp
+  have ts : t∈Icc 0 (Real.pi/2) := by
+    refine ⟨mul_nonneg (sq_nonneg _) hw.1,?_⟩
+    have sm : s^2≤1 := by nlinarith [mul_pos (sub_pos.mpr h1) (by linarith : 0<s+1)]
+    exact (mul_le_of_le_one_left hw.1 sm).trans hw.2
+  have strictTurn : ∀ x∈Ioo 0 (Real.pi/2), |θ x|<x := by
+    intro x h
+    apply strict_turning hs h1 h0 hF h
+    have b := angle_bound_of_slope h0 hθ hq x ⟨by linarith [h.1,Real.pi_pos],h.2.le⟩
+    simpa [abs_of_pos h.1] using b
+  apply no_contained_vertical_at_test barrier hs h1 ts (by rw [eqw]; linarith [hw.2,Real.pi_pos])
+      (by rw [eqw]; simpa [atw,PolarCutoff.sample,t] using threshold) (fun _ => strictTurn)
       (fun v hv => (hθ v hv).continuousAt.continuousWithinAt)
       (fun v hv => (hmd v hv).continuousAt.continuousWithinAt)
       (angle_bound_of_slope h0 hθ hq)
@@ -1638,6 +1905,27 @@ theorem no_contained_chord_map
   · have h := hbound (-Real.cos v) ⟨le_rfl, by linarith⟩
     convert h using 3
     ring
+
+
+
+/-- A map that scales the chord tangent and oriented normal by s and 1/s,
+with turned angle θ/s², fails to map the whole disk into itself in the upper
+range. It suffices to know the differential along the parameterized chords. -/
+theorem no_contained_chord_map
+    {s : ℝ} {θ q : ℝ → ℝ} {F : Plane → Plane}
+    (hlo : 56068/100000 ≤ s) (h1 : s < 1)
+    (h0 : θ 0 = 0)
+    (hθ : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
+    (hF : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (θ v/s^2) ∧
+        D (normal (θ v)) = (1/s) • normal (θ v/s^2)) :
+    ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
+  have hs : 0 < s := by linarith
+  obtain ⟨t,ht,hk,h⟩ := strict_sample_height hlo h1
+  have hh := h.trans_le (PolarCutoff.first_halfwave hs ht.1 ht.2 hk)
+  exact no_contained_chord_at_height hs h1 hh.le h0 hθ hq hF
 
 end OMA.ChordBridge
 
@@ -1876,6 +2164,32 @@ theorem angle_transport {F : Plane → Plane} {θ q : ℝ → ℝ} {φ : ℝ × 
     linarith [(abs_lt.mp habs).1]
   exact output_angle_partials hs hreg (hG v r hp) hpv.hasDerivAt hpr.hasDerivAt hR hV
 
+theorem no_contained_smooth_at_height
+    {s : ℝ} {θ q : ℝ → ℝ} {φ : ℝ × ℝ → ℝ} {F : Plane → Plane}
+    (hs : 0<s) (h1 : s < 1) (threshold : 1 ≤ PolarCutoff.height s)
+    (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
+    (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
+    (hd : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
+    (hF₂ : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      ContDiffAt ℝ 2 F (chord θ v r))
+    (hF : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
+        D (normal (θ v)) = (1/s) • normal (φ (v,r))) :
+    ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
+  have hφeq := angle_transport hs hθ₀ hφ₀ hθ hφ hd hq hF₂ (F := F)
+    (fun v hv r hr => by
+      obtain ⟨D, hD, ht, hn⟩ := hF v ⟨hv.1.le, hv.2.le⟩ r (abs_le.mp hr.le)
+      simpa only [hD.fderiv] using (show D (tangent (θ v)) = _ ∧ D (normal (θ v)) = _ from ⟨ht, hn⟩))
+  apply no_contained_chord_at_height hs h1 threshold hθ₀ hd hq
+  intro v hv r hr
+  obtain ⟨D, hD, ht, hn⟩ := hF v hv r hr
+  rw [hφeq v hv r hr] at ht hn
+  exact ⟨D, hD, ht, hn⟩
+
+
+
 /-- With a smooth choice of the normalized oriented output angle, the
 Jacobian's singular-vector frame along the straight chords is sufficient.
 The transport law is derived from the symmetry of the second derivative. -/
@@ -1893,21 +2207,41 @@ theorem no_contained_smooth_chord_map
         D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
         D (normal (θ v)) = (1/s) • normal (φ (v,r))) :
     ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
-  have hφeq := angle_transport (by linarith : 0 < s) hθ₀ hφ₀ hθ hφ hd hq hF₂ (F := F)
-    (fun v hv r hr => by
-      obtain ⟨D, hD, ht, hn⟩ := hF v ⟨hv.1.le, hv.2.le⟩ r (abs_le.mp hr.le)
-      simpa only [hD.fderiv] using (show D (tangent (θ v)) = _ ∧ D (normal (θ v)) = _ from ⟨ht, hn⟩))
-  apply no_contained_chord_map hlo h1 hθ₀ hd hq
-  intro v hv r hr
-  obtain ⟨D, hD, ht, hn⟩ := hF v hv r hr
-  rw [hφeq v hv r hr] at ht hn
-  exact ⟨D, hD, ht, hn⟩
+  have hs : 0 < s := by linarith
+  obtain ⟨t,ht,hk,h⟩ := strict_sample_height hlo h1
+  have hh := h.trans_le (PolarCutoff.first_halfwave hs ht.1 ht.2 hk)
+  exact no_contained_smooth_at_height hs h1 hh.le hθ₀ hφ₀ hθ hφ hd hq hF₂ hF
 
 end OMA.ChordBridge
 
 
 namespace OMA.ChordBridge
 open Set
+
+theorem no_contained_regular_at_height {s : ℝ} {θ : ℝ → ℝ} {φ : ℝ × ℝ → ℝ} {F : Plane → Plane}
+    (hs : 0<s) (h1 : s < 1) (threshold : 1 ≤ PolarCutoff.height s)
+    (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
+    (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
+    (hreg : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ t ∈ Ioo (-1:ℝ) 1,
+      Real.cos v ^ 2 * (1+t*deriv θ v) ≠ 0)
+    (hF₂ : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      ContDiffAt ℝ 2 F (chord θ v r))
+    (hF : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
+        D (normal (θ v)) = (1/s) • normal (φ (v,r))) :
+    ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
+  apply no_contained_smooth_at_height hs h1 threshold hθ₀ hφ₀ hθ hφ (q := deriv θ)
+    (fun v _ => (hθ.differentiable (by norm_num) v).hasDerivAt) _ hF₂ hF
+  have hcont : Continuous (fun v => |deriv θ v|) := (hθ.continuous_deriv (by norm_num)).abs
+  have hsub : Ioo (-(Real.pi/2)) (Real.pi/2) ⊆ {v | |deriv θ v| ≤ 1} := by
+    intro v hv
+    apply OMA.ChordRegularity.slope_of_regular
+    intro t ht hz
+    exact hreg v hv t ht (by rw [hz,mul_zero])
+  have cl := closure_minimal hsub (isClosed_le hcont continuous_const)
+  rw [closure_Ioo (by linarith [Real.pi_pos])] at cl
+  exact fun _ hv => cl hv
 
 /-- The open chord Jacobian is sufficient. Continuous differentiability of the
 source angle extends its turning-rate estimate to the two collapsed endpoint chords. -/
@@ -1924,17 +2258,11 @@ theorem no_contained_regular_map {s : ℝ} {θ : ℝ → ℝ} {φ : ℝ × ℝ �
         D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
         D (normal (θ v)) = (1/s) • normal (φ (v,r))) :
     ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
-  apply no_contained_smooth_chord_map hlo h1 hθ₀ hφ₀ hθ hφ (q := deriv θ)
-    (fun v _ => (hθ.differentiable (by norm_num) v).hasDerivAt) _ hF₂ hF
-  have hcont : Continuous (fun v => |deriv θ v|) := (hθ.continuous_deriv (by norm_num)).abs
-  have hsub : Ioo (-(Real.pi/2)) (Real.pi/2) ⊆ {v | |deriv θ v| ≤ 1} := by
-    intro v hv
-    apply OMA.ChordRegularity.slope_of_regular
-    intro t ht hz
-    exact hreg v hv t ht (by rw [hz,mul_zero])
-  have cl := closure_minimal hsub (isClosed_le hcont continuous_const)
-  rw [closure_Ioo (by linarith [Real.pi_pos])] at cl
-  exact fun _ hv => cl hv
+  have hs : 0 < s := by linarith
+  obtain ⟨t,ht,hk,h⟩ := strict_sample_height hlo h1
+  have hh := h.trans_le (PolarCutoff.first_halfwave hs ht.1 ht.2 hk)
+  exact no_contained_regular_at_height hs h1 hh.le hθ₀ hφ₀ hθ hφ hreg hF₂ hF
+
 end OMA.ChordBridge
 
 namespace OMA.DiskObstruction
@@ -2594,87 +2922,7 @@ end OMA.PolarCutoff
 
 
 open Real Set
-namespace OMA.PolarCutoff
 
-private noncomputable def sample (s w : ℝ) : ℝ := 2*s*cos (s^2*w)*sin w
-
-/-- The maximum upward extent of Panov's limiting polar construction in its first quadrant. -/
-private noncomputable def height (s : ℝ) : ℝ := sSup (sample s '' Icc 0 (π/2))
-
-theorem height_attained (s : ℝ) :
-    ∃ w ∈ Icc 0 (π/2), height s = sample s w ∧ ∀ u ∈ Icc 0 (π/2), sample s u ≤ sample s w :=
-  isCompact_Icc.exists_sSup_image_eq_and_ge ⟨0,⟨le_rfl,by linarith [Real.pi_pos]⟩⟩
-    (by unfold sample; fun_prop)
-
-theorem sample_le_height (s : ℝ) {w : ℝ} (hw : w∈Icc 0 (π/2)) : sample s w ≤ height s := by
-  obtain ⟨_,_,e,hm⟩ := height_attained s
-  rw [e]
-  exact hm w hw
-
-theorem height_continuous : Continuous height := by
-  apply isCompact_Icc.continuous_sSup (f := sample)
-  unfold sample
-  fun_prop
-
-theorem height_pos {s : ℝ} (lo : 14/25 ≤ s) (hi : s ≤ 561/1000) : 0 < height s := by
-  have sm : s^2 < 1 := by nlinarith [sq_le_sq₀ (by linarith : 0 ≤ s) (by norm_num : (0:ℝ)≤561/1000) |>.mpr hi]
-  have hsc : 0 < cos (s^2*(π/2)) := by
-    apply cos_pos_of_mem_Ioo
-    constructor
-    · nlinarith [mul_nonneg (sq_nonneg s) pi_pos.le,pi_pos]
-    · nlinarith [mul_pos (sub_pos.mpr sm) pi_pos]
-  have h := sample_le_height s (w:=π/2) ⟨by linarith [pi_pos],le_rfl⟩
-  rw [sample, sin_pi_div_two,mul_one] at h
-  exact lt_of_lt_of_le (mul_pos (by linarith) hsc) h
-
-theorem height_strictMono : StrictMonoOn height (Icc (14/25) (561/1000)) := by
-  intro a ha b hb hab
-  obtain ⟨w,hw,e,hm⟩ := height_attained a
-  have hp := height_pos ha.1 ha.2
-  have hwpos : 0<w := lt_of_le_of_ne hw.1 (by rintro rfl; simp [sample] at e; linarith)
-  have sw : 0<sin w := sin_pos_of_pos_of_lt_pi hwpos (by linarith [hw.2,pi_pos])
-  have mono : StrictMonoOn (fun s => sample s w) (Icc (14/25) (561/1000)) := by
-    apply strictMonoOn_of_deriv_pos (convex_Icc _ _) (by unfold sample; fun_prop)
-    intro s h
-    rw [interior_Icc] at h
-    have hs : 0<s := by linarith [h.1]
-    have wlo : 0 ≤ s^2*w := mul_nonneg (sq_nonneg _) hw.1
-    have wup : s^2*w ≤ 1/2 := by
-      have hh := mul_le_mul ((sq_le_sq₀ hs.le (by norm_num : (0:ℝ)≤561/1000)).2 h.2.le)
-        (hw.2.trans (show π/2 ≤ 315/200 by linarith [pi_lt_d2])) hw.1 (by norm_num)
-      linarith
-    have d : deriv (fun s => sample s w) s =
-        2*sin w*(cos (s^2*w) - 2*(s^2*w)*sin (s^2*w)) := by
-      unfold sample
-      simp (disch := fun_prop)
-      ring
-    rw [d]
-    apply mul_pos (by positivity)
-    have hsq := (sq_le_sq₀ wlo (by norm_num : (0:ℝ)≤1/2)).2 wup
-    have hmul := mul_le_mul_of_nonneg_left (Real.sin_le wlo) wlo
-    nlinarith [one_sub_sq_div_two_le_cos (x:=s^2*w)]
-  exact e.trans_lt ((mono ha hb hab).trans_le (sample_le_height b hw))
-
-/-- The same height dominates every sample before the first zero of the angular sine. -/
-theorem first_halfwave {s t : ℝ} (hs : 0<s) (ht : 0≤t) (ht' : t≤π/2) (hw : t/s^2≤π) :
-    2*s*cos t*sin (t/s^2) ≤ height s := by
-  let w := t/s^2
-  have hw0 : 0≤w := div_nonneg ht (sq_nonneg _)
-  have eq : s^2*w=t := by dsimp [w]; field_simp
-  by_cases h : w≤π/2
-  · have hh := sample_le_height s (w:=w) ⟨hw0,h⟩
-    simpa only [sample,eq] using hh
-  · have h' : π-w ∈ Icc 0 (π/2) := ⟨by change 0 ≤ π-(t/s^2); linarith, by linarith⟩
-    have low := mul_nonneg (sq_nonneg s) h'.1
-    have cmp : s^2*(π-w) ≤ t := eq ▸ mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
-    have cm := cos_le_cos_of_nonneg_of_le_pi low (by linarith [pi_pos] : t≤π) cmp
-    have sn := sin_nonneg_of_nonneg_of_le_pi hw0 hw
-    have hh := sample_le_height s h'
-    rw [sample,sin_pi_sub] at hh
-    change 2*s*cos t*sin w ≤ height s
-    exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left cm (by linarith)) sn).trans hh
-
-end OMA.PolarCutoff
 
 
 
@@ -2809,5 +3057,234 @@ theorem unique_threshold :
   · intro y hy
     exact height_strictMono.injOn (inc ⟨hy.1.1.le,hy.1.2.1.le⟩) vJ (hy.1.2.2.trans eq.symm)
 
+end OMA.PolarCutoff
+
+
+open Real Set
+namespace OMA.PolarCutoff
+open S_mse_3531282 DiskConstruction ChordBridge
+
+private noncomputable def sourceAngle (a v : ℝ) := arcsin (sin v/a)
+
+private theorem inner_angle {a : ℝ} (ha : 1<a) (v : ℝ) :
+    -(1:ℝ)<sin v/a ∧ sin v/a<1 := by
+  have hp : 0<a := by linarith
+  constructor
+  · rw [lt_div_iff₀ hp]; linarith [neg_one_le_sin v]
+  · rw [div_lt_iff₀ hp]; linarith [sin_le_one v]
+
+private theorem angle_data {a : ℝ} (ha : 1<a) (v : ℝ) :
+    sin (sourceAngle a v) = sin v/a ∧ sourceAngle a v ∈ Ioo (-(π/2)) (π/2) := by
+  obtain ⟨hl,hu⟩ := inner_angle ha v
+  exact ⟨sin_arcsin hl.le hu.le,
+    lt_of_not_ge (fun h => (not_le_of_gt hl) (arcsin_le_neg_pi_div_two.mp h)),
+    lt_of_not_ge (fun h => (not_le_of_gt hu) (pi_div_two_le_arcsin.mp h))⟩
+
+theorem angle_smooth {a : ℝ} (ha : 1<a) : ContDiff ℝ 2 (sourceAngle a) := by
+  rw [contDiff_iff_contDiffAt]
+  intro v
+  obtain ⟨hl,hu⟩ := inner_angle ha v
+  exact (contDiffAt_arcsin hl.ne' hu.ne).comp v (contDiff_sin.div_const a).contDiffAt
+
+private theorem radial_margin {a : ℝ} (ha : 1<a) (v : ℝ) :
+    |cos v| < a*cos (sourceAngle a v) := by
+  obtain ⟨h,hh⟩ := angle_data ha v
+  have ca := cos_pos_of_mem_Ioo hh
+  have hp : 0<a := by linarith
+  have e : sin (sourceAngle a v)*a=sin v := (eq_div_iff (by linarith)).mp h
+  have sq : (a*cos (sourceAngle a v))^2 - (cos v)^2 = a^2-1 := by
+    have e' := congrArg (fun x : ℝ => x^2) e
+    linear_combination a^2*(Real.cos_sq_add_sin_sq (sourceAngle a v)) -
+      (Real.cos_sq_add_sin_sq v) - e'
+  apply (sq_lt_sq₀ (abs_nonneg _) (mul_nonneg hp.le ca.le)).mp
+  rw [sq_abs]
+  nlinarith [mul_pos (by linarith : 0 < a-1) (by linarith : 0 < a+1)]
+
+theorem chart_regular {a : ℝ} (ha : 1<a) :
+    ∀ v ∈ Ioo (-(π/2)) (π/2), ∀ r ∈ Ioo (-1:ℝ) 1,
+      cos v^2 * (1+r*deriv (sourceAngle a) v) ≠ 0 := by
+  intro v hv r hr
+  have hd := ((angle_smooth ha).differentiable (by norm_num) v).hasDerivAt
+  have hd' := hd.sin
+  have eq : (fun x => sin (sourceAngle a x)) = (fun x => sin x/a) :=
+    funext fun x => (angle_data ha x).1
+  change HasDerivAt (fun x => sin (sourceAngle a x)) _ v at hd'
+  rw [eq] at hd'
+  have d := hd'.unique ((hasDerivAt_sin v).div_const a)
+  have hc := cos_pos_of_mem_Ioo (angle_data ha v).2
+  have hp : 0<a := by linarith
+  have dv : deriv (sourceAngle a) v = cos v/(a*cos (sourceAngle a v)) := by
+    apply (eq_div_iff (mul_pos hp hc).ne').mpr
+    have e := (eq_div_iff hp.ne').mp d
+    linarith
+  have db : |deriv (sourceAngle a) v|<1 := by
+    rw [dv,abs_div,abs_of_pos (mul_pos hp hc),div_lt_one (mul_pos hp hc)]
+    exact radial_margin ha v
+  have er : |r*deriv (sourceAngle a) v| < 1 := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (abs_lt.mpr hr).le).trans_lt db
+  exact mul_ne_zero (pow_ne_zero 2 (cos_pos_of_mem_Ioo hv).ne')
+    (by linarith [(abs_lt.mp er).1])
+
+private theorem polar_frame {s θ φ : ℝ} {D : Plane →L[ℝ] Plane}
+    (comp : ∀ z : Plane, (D z) 0 =
+      (s*cos φ*cos θ+s⁻¹*sin φ*sin θ)*z 0 + (s*cos φ*sin θ-s⁻¹*sin φ*cos θ)*z 1 ∧
+      (D z) 1 =
+      (s*sin φ*cos θ-s⁻¹*cos φ*sin θ)*z 0 + (s*sin φ*sin θ+s⁻¹*cos φ*cos θ)*z 1) :
+    D (tangent θ)=s • tangent φ ∧ D (normal θ)=(1/s) • normal φ := by
+  have t0 : tangent θ 0=cos θ := by simp [tangent,axisX,axisY]
+  have t1 : tangent θ 1=sin θ := by simp [tangent,axisX,axisY]
+  have n0 : normal θ 0= -sin θ := by simp [normal,axisX,axisY]
+  have n1 : normal θ 1=cos θ := by simp [normal,axisX,axisY]
+  have e0 := (comp (tangent θ)).1
+  have e1 := (comp (tangent θ)).2
+  have f0 := (comp (normal θ)).1
+  have f1 := (comp (normal θ)).2
+  rw [t0,t1] at e0 e1
+  rw [n0,n1] at f0 f1
+  constructor
+  · ext i
+    fin_cases i
+    · change (D (tangent θ)) 0 = s*(cos φ*1+sin φ*0)
+      linear_combination e0 + s*cos φ*(Real.cos_sq_add_sin_sq θ)
+    · change (D (tangent θ)) 1 = s*(cos φ*0+sin φ*1)
+      linear_combination e1 + s*sin φ*(Real.cos_sq_add_sin_sq θ)
+  · ext i
+    fin_cases i
+    · change (D (normal θ)) 0 = (1/s)*(-sin φ*1+cos φ*0)
+      rw [one_div]; linear_combination f0 - s⁻¹*sin φ*(Real.cos_sq_add_sin_sq θ)
+    · change (D (normal θ)) 1 = (1/s)*(-sin φ*0+cos φ*1)
+      rw [one_div]; linear_combination f1 + s⁻¹*cos φ*(Real.cos_sq_add_sin_sq θ)
+
+theorem polar_chart_frame {a s c : ℝ} (ha : 1<a) (hs : 0<s) (v r : ℝ)
+    (hr : -(cos v) ≤ r) :
+    let θ := sourceAngle a
+    let x := chord θ v r
+    ∃ D : Plane →L[ℝ] Plane, HasFDerivAt (diskMap a c s) D x ∧
+      D (tangent (θ v)) = s • tangent (θ v/s^2) ∧
+      D (normal (θ v)) = (1/s) • normal (θ v/s^2) := by
+  let θ := sourceAngle a v
+  let x := chord (sourceAngle a) v r
+  let R := a*cos θ+r
+  have m := radial_margin ha v
+  have hR : 0<R := by dsimp [R,θ]; linarith [le_abs_self (cos v)]
+  obtain ⟨si,ang⟩ := angle_data ha v
+  change sin θ=sin v/a at si
+  have ya : sin v=sin θ*a := ((eq_div_iff (by linarith)).mp si).symm
+  have hc : 0<cos θ := cos_pos_of_mem_Ioo ang
+  have ex : a+x 0 = R*cos θ := by
+    change a + (sin v*(-sin θ*1+cos θ*0)+r*(cos θ*1+sin θ*0))=_
+    rw [ya]; dsimp [R]
+    linear_combination -a*(Real.cos_sq_add_sin_sq θ)
+  have ey : x 1 = R*sin θ := by
+    change sin v*(-sin θ*0+cos θ*1)+r*(cos θ*0+sin θ*1)=_
+    rw [ya]; dsimp [R]; ring
+  have hx : x∈domain a := show 0<a+x 0 from ex ▸ mul_pos hR hc
+  have er : radius a x=R := by
+    apply (sq_eq_sq₀ (radius_pos hx).le hR.le).mp
+    rw [radius_sq,ex,ey]
+    linear_combination R^2*(Real.cos_sq_add_sin_sq θ)
+  have ea : angle a s x=θ/s^2 := by
+    unfold angle
+    rw [ey,ex,mul_div_mul_left _ _ hR.ne',← Real.tan_eq_sin_div_cos,Real.arctan_tan ang.1 ang.2]
+  have hf := ((diskMap_smooth a c s).differentiableOn (by simp) x hx).differentiableAt
+    ((domain_open a).mem_nhds hx)
+  refine ⟨fderiv ℝ (diskMap a c s) x,hf.hasFDerivAt,?_⟩
+  apply polar_frame
+  intro z
+  have H := diskMap_components (c:=c) hx hs z
+  dsimp only at H
+  rw [er,ex,ey,ea] at H
+  simpa only [mul_div_cancel_left₀ _ hR.ne'] using H
+
+end OMA.PolarCutoff
+
+
+
+open Real Set
+namespace OMA.PolarCutoff
+open S_mse_3531282 DiskConstruction ChordBridge
+
+/-- A disk map with normalized regular coordinates by full straight compressive chords
+and a smooth oriented choice of angle for their images. -/
+private def RegularChordFits (s : ℝ) : Prop :=
+  ∃ (θ : ℝ→ℝ) (φ : ℝ×ℝ→ℝ) (F : Plane→Plane),
+    θ 0=0 ∧ φ (0,0)=0 ∧ ContDiff ℝ 2 θ ∧ ContDiff ℝ 1 φ ∧
+    (∀ v ∈ Ioo (-(π/2)) (π/2), ∀ r ∈ Ioo (-1:ℝ) 1, cos v^2*(1+r*deriv θ v) ≠ 0) ∧
+    (∀ v ∈ Ioo (-(π/2)) (π/2), ∀ r, |r|<cos v → ContDiffAt ℝ 2 F (chord θ v r)) ∧
+    (∀ v ∈ Icc (-(π/2)) (π/2), ∀ r ∈ Icc (-cos v) (cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
+        D (normal (θ v)) = (1/s) • normal (φ (v,r))) ∧
+    MapsTo F (Metric.closedBall (0:Plane) 1) (Metric.closedBall (0:Plane) 1)
+
+/-- The exterior source point produces straight chords with angle arcsin(sin v/a).
+Positive distance of the source point from the disk makes the coordinates regular. -/
+theorem regular_of_translated {a s : ℝ} (ha : 1<a) (hs : 0<s) (d : Plane)
+    (contained : MapsTo (fun x => diskMap a 0 s x+d) closedDisk closedDisk) :
+    RegularChordFits s := by
+  let θ := sourceAngle a
+  let φ : ℝ×ℝ→ℝ := fun z => θ z.1/s^2
+  let F : Plane→Plane := fun x => diskMap a 0 s x+d
+  have sm : ContDiff ℝ 2 θ := angle_smooth ha
+  have sm1 : ContDiff ℝ 1 θ := sm.of_le (by norm_num)
+  refine ⟨θ,φ,F,by simp [θ,sourceAngle],by simp [φ,θ,sourceAngle],sm,?_,chart_regular ha,?_,?_,contained⟩
+  · exact (sm1.comp contDiff_fst).div_const _
+  · intro v hv r hr
+    have mem := chord_mem_disk (θ:=θ) hr.le
+    have hx := disk_subset_domain ha mem
+    have sf := ((diskMap_smooth a 0 s).contDiffAt ((domain_open a).mem_nhds hx)).of_le
+      (show (2 : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) from WithTop.coe_le_coe.mpr (le_top (a := (2 : ℕ∞))))
+    exact sf.add contDiffAt_const
+  · intro v hv r hr
+    obtain ⟨D,hD,ht,hn⟩ := polar_chart_frame (c:=0) ha hs v r hr.1
+    exact ⟨D,hD.add_const d,ht,hn⟩
+
+theorem regular_requires_height {s : ℝ} (hs : 0<s) (h1 : s<1) (fits : RegularChordFits s) :
+    PolarCutoff.height s < 1 := by
+  obtain ⟨θ,φ,F,h0,p0,smθ,smφ,reg,smF,hF,map⟩ := fits
+  by_contra! h
+  exact no_contained_regular_at_height hs h1 h h0 p0 smθ smφ reg smF hF map
+end OMA.PolarCutoff
+
+
+namespace OMA.PolarCutoff
+open Real Set S_mse_3531282 DiskConstruction
+
+/-- A global form of the polar height criterion for every nonisometric scale. -/
+theorem global_iff_height {s : ℝ} (hs : 0<s) (h1 : s<1) : PolarFits s ↔ height s<1 := by
+  refine ⟨necessary hs h1, fun h => ?_⟩
+  by_cases low : s≤56067/100000
+  · exact fits_below hs low
+  by_cases mid : s≤561/1000
+  · exact (fits_iff_height (by linarith) mid).mpr h
+  obtain ⟨t,ht,hw,hh⟩ := ChordBridge.strict_sample_height (by linarith : 56068/100000 ≤ s) h1
+  exact False.elim ((not_lt_of_ge ((first_halfwave hs ht.1 ht.2 hw).trans h.le)) hh)
+
+/-- Arbitrary normalized smooth regular straight-chord fields and translated polar
+fields have exactly the same admissible scales. -/
+theorem regular_iff_polar {s : ℝ} (hs : 0<s) (h1 : s<1) : RegularChordFits s ↔ PolarFits s := by
+  refine ⟨fun h => (global_iff_height hs h1).mpr (regular_requires_height hs h1 h),?_⟩
+  rintro ⟨a,ha,d,hd⟩
+  exact regular_of_translated ha hs d hd
+
+/-- The polar threshold classifies the entire normalized smooth regular chord class,
+including exclusion at the threshold. Unrestricted maps exist at every smaller scale. -/
+theorem regular_threshold :
+    ∃! v : ℝ, (56067/100000 < v ∧ v < 56068/100000 ∧ height v=1) ∧
+      (∀ s : ℝ, 0<s → s<1 → (RegularChordFits s ↔ s<v)) ∧
+      (∀ s S : ℝ, 0<s → s<v → s*S=1 → R_mse_3531282_R2.Admits s S) := by
+  obtain ⟨v,hv,un⟩ := unique_threshold
+  refine ⟨v,⟨hv.1,fun s hs h1 => (regular_iff_polar hs h1).trans (hv.2 s hs h1),?_⟩,?_⟩
+  · intro s S hs sv hp
+    by_cases small : s≤56067/100000
+    · exact R_mse_3531282_R2.up_to_56067 hs hp small
+    have mid : s ≤ 561/1000 := by linarith [hv.1.2.1]
+    have fits := (hv.2 s hs (by linarith)).mpr sv
+    obtain ⟨a,c,ha,hm⟩ := positive_construction (by linarith) mid (necessary hs (by linarith) fits)
+    exact R_mse_3531282_R2.from_diskMap ha hs hp hm
+  · intro y hy
+    apply un y
+    exact ⟨hy.1,fun s hs h1 => (regular_iff_polar hs h1).symm.trans (hy.2.1 s hs h1)⟩
 end OMA.PolarCutoff
 
