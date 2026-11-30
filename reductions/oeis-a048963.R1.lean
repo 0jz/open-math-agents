@@ -2,10 +2,14 @@ import OMAStatements.S_oeis_a048963
 
 -- Reduction oeis-a048963.R1 of A048963. Credit: @vick33.
 -- The cyclic subgroup interval strategy was previously sketched by @perturbedmuffin.
--- The finite Parseval identity was developed by the coordinating Codex worker.
+-- The finite Parseval identity, character root gap, and interval rounding lemma were
+-- developed by the coordinating Codex worker. The Fourier interval estimate H2 is
+-- proven below. The final theorem takes only a weakened form of the published
+-- Kurlberg-Pomerance positive-proportion theorem. Mathlib's explicit Chebyshev
+-- prime counting bound suffices for the transfer, independently of PNT.
 -- Kurlberg-Pomerance, On the periods of the linear congruential and power generators,
 -- Lemma 20, gives ord_p(10) > p^0.677 for a positive proportion of primes.
--- Thus L(x) ≫ x^1.677/log x. Fourier inversion on every interval gives
+-- Thus L(x) ≫ x^1.677/log x by PNT. Fourier inversion on every interval gives
 -- absolute complete-orbit count error O(sqrt(p) log p). The two statements below
 -- isolate these published and elementary inputs from the digit sequence.
 
@@ -540,5 +544,535 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a048963.main := by
       push_cast at hf
       simpa [hlen,div_eq_mul_inv,p] using hf
   exact normality lengthInput (cyclic_estimate_of_fourier intervalInput)
+
+end OMA.R_oeis_a048963_R1
+
+open Finset
+namespace OMA.R_oeis_a048963_R1
+theorem residue_interval_size (p M v : ℕ) (hp : 0<p) (hM : 0<M) (hv : v<M) :
+    |((((Finset.range p).filter (fun h => M*h/p=v)).card : ℕ) : ℝ) - (p:ℝ)/(M:ℝ)| ≤ 1 := by
+  let L : ℝ := (p:ℝ)*v/M
+  let U : ℝ := (p:ℝ)*(v+1)/M
+  have hm : (0:ℝ)<M := by exact_mod_cast hM
+  have hpr : (0:ℝ)<p := by exact_mod_cast hp
+  have width : U - L = (p:ℝ)/M := by dsimp [U,L]; ring
+  have hlpos : 0 ≤ L := by dsimp [L]; positivity
+  have hup : U ≤ p := by
+    apply (div_le_iff₀ hm).2
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast hv : (v:ℝ)+1 ≤ M) hpr.le
+  have hle : L ≤ U := by linarith [div_pos hpr hm]
+  have hceil : ⌈L⌉₊ ≤ ⌈U⌉₊ := Nat.ceil_mono hle
+  have hcap : ⌈U⌉₊ ≤ p := Nat.ceil_le.mpr hup
+  have eql : ((Finset.range p).filter (fun h => M*h/p=v)) = Finset.Ico ⌈L⌉₊ ⌈U⌉₊ := by
+    ext x
+    simp only [mem_filter,mem_range,mem_Ico]
+    have low : (v ≤ M*x/p) ↔ ⌈L⌉₊ ≤ x := by
+      rw [Nat.le_div_iff_mul_le hp,Nat.ceil_le,div_le_iff₀ hm]
+      simpa only [mul_comm] using (show (v*p ≤ M*x) ↔ (v:ℝ)*p ≤ M*x by exact_mod_cast Iff.rfl)
+    have high : (M*x/p < v+1) ↔ x < ⌈U⌉₊ := by
+      rw [Nat.div_lt_iff_lt_mul hp,Nat.lt_ceil,lt_div_iff₀ hm]
+      exact_mod_cast (show M*x<(v+1)*p ↔ x*M<p*(v+1) by rw [mul_comm x M,mul_comm p])
+    constructor
+    · rintro ⟨_,hx⟩
+      exact ⟨low.mp hx.ge,high.mp (by omega)⟩
+    · rintro ⟨hlo,hhi⟩
+      exact ⟨lt_of_lt_of_le hhi hcap,by have := low.mpr hlo; have := high.mpr hhi; omega⟩
+  rw [eql,Nat.card_Ico,Nat.cast_sub hceil,←width]
+  have hl1 := Nat.le_ceil L
+  have hu1 := Nat.le_ceil U
+  have hl2 := Nat.ceil_lt_add_one hlpos
+  have hu2 := Nat.ceil_lt_add_one (hlpos.trans hle)
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+end OMA.R_oeis_a048963_R1
+
+
+
+namespace OMA.R_oeis_a048963_R1
+theorem root_gap {p : ℕ} [NeZero p] (t : ZMod p) (h : 2*t.val ≤ p) :
+    4*(t.val:ℝ)/(p:ℝ) ≤ ‖(1:ℂ)-ZMod.stdAddChar t‖ := by
+  have hp : (0:ℝ)<p := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne p)
+  let x : ℝ := Real.pi * t.val / p
+  have hx : 0 ≤ x := by dsimp [x]; positivity
+  have hval : 2*(t.val:ℝ) ≤ p := by exact_mod_cast h
+  have hxpi : x ≤ Real.pi / 2 := by
+    dsimp [x]
+    apply (div_le_iff₀ hp).2
+    nlinarith [mul_nonneg (sub_nonneg.mpr hval) Real.pi_pos.le]
+  have hsin := Real.mul_le_sin hx hxpi
+  have hz : ZMod.stdAddChar t = Complex.exp (Complex.I * ((2*x : ℝ):ℂ)) := by
+    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+    congr 1
+    dsimp [x]
+    push_cast
+    ring
+  rw [hz,norm_sub_rev,Complex.norm_exp_I_mul_ofReal_sub_one]
+  rw [show 2*x/2=x by ring,Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (by norm_num) (Real.sin_nonneg_of_nonneg_of_le_pi hx (by linarith [Real.pi_pos])))]
+  calc
+    4*(t.val:ℝ)/(p:ℝ) = 2 * (2/Real.pi*x) := by
+      dsimp [x]
+      field_simp [Real.pi_ne_zero,hp.ne']
+      ring
+    _ ≤ _ := by linarith
+end OMA.R_oeis_a048963_R1
+
+
+open Filter Finset 
+open scoped BigOperators Topology ComplexConjugate
+namespace OMA.R_oeis_a048963_R1
+
+set_option maxHeartbeats 1500000 in
+theorem interval_of_rounding
+    (rounding : ∀ p M v : ℕ, 0<p → 0<M → v<M →
+      |((((Finset.range p).filter (fun h => M*h/p=v)).card : ℕ):ℝ) - (p:ℝ)/(M:ℝ)| ≤ 1) : H2 := by
+  let F {p : ℕ} [NeZero p] (S : Finset (ZMod p)) (t : ZMod p) :=
+    ∑ x ∈ S, ZMod.stdAddChar (t*x)
+
+  have inversion_count {p : ℕ} [NeZero p] (H I : Finset (ZMod p)) :
+      ∑ t : ZMod p, F H t * F I (-t) = (p:ℂ)*(H∩I).card := by
+    classical
+    have orth (x y : ZMod p) : ∑ t : ZMod p, ZMod.stdAddChar ((x-y)*t) =
+        if x=y then (p:ℂ) else 0 := by
+      by_cases h : x=y
+      · simp [h]
+      · simp only [h,if_false]
+        exact AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar p (sub_ne_zero.mpr h))
+    have expd (t : ZMod p) : F H t * F I (-t) =
+        ∑ x ∈ H, ∑ y ∈ I, ZMod.stdAddChar ((x-y)*t) := by
+      simp only [F,sum_mul,mul_sum,← AddChar.map_add_eq_mul]
+      rw [sum_comm]
+      apply sum_congr rfl
+      intro x hx
+      apply sum_congr rfl
+      intro y hy
+      congr 1
+      ring
+    simp_rw [expd]
+    rw [sum_comm]
+    calc
+      _ = ∑ x ∈ H, ∑ y ∈ I, ∑ t : ZMod p, ZMod.stdAddChar ((x-y)*t) :=
+        sum_congr rfl fun _ _ => sum_comm
+      _ = _ := by
+        simp_rw [orth]
+        simp [mul_comm]
+
+  have discrepancy_from_mass {p : ℕ} [NeZero p] (H I : Finset (ZMod p)) {A B : ℝ} (hA : 0≤A)
+      (bound : ∀ t : ZMod p, t≠0 → ‖F H t‖≤A)
+      (mass : ∑ t ∈ (univ.erase (0:ZMod p)), ‖F I (-t)‖ ≤ B) :
+      |(p:ℝ)*(H∩I).card-(H.card:ℝ)*I.card| ≤ A*B := by
+    classical
+    have hi := inversion_count H I
+    have hzero (S : Finset (ZMod p)) : F S 0=(S.card:ℂ) := by simp [F]
+    rw [← sum_erase_add _ _ (mem_univ (0:ZMod p)),neg_zero,hzero,hzero] at hi
+    have ee : ∑ t ∈ univ.erase (0:ZMod p), F H t * F I (-t) =
+        ((p:ℂ)*(H∩I).card-(H.card:ℂ)*I.card) := by linear_combination hi
+    have en : |(p:ℝ)*(H∩I).card-(H.card:ℝ)*I.card| =
+        ‖((p:ℂ)*(H∩I).card-(H.card:ℂ)*I.card)‖ := by
+      norm_cast
+    rw [en,←ee]
+    refine (norm_sum_le ..).trans ?_
+    calc
+      _ ≤ ∑ t ∈ univ.erase (0:ZMod p), A*‖F I (-t)‖ := by
+        apply sum_le_sum
+        intro i hi
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_right (bound i (mem_erase.mp hi).1) (norm_nonneg _)
+      _ = A*∑ t ∈ univ.erase (0:ZMod p), ‖F I (-t)‖ := (mul_sum ..).symm
+      _ ≤ A*B := mul_le_mul_of_nonneg_left mass hA
+
+
+
+
+
+
+  let segment {p : ℕ} [NeZero p] (a l : ℕ) : Finset (ZMod p) :=
+    (range l).image (fun j => ((a+j:ℕ):ZMod p))
+
+  have bucket_segment (p M v : ℕ) [NeZero p] (hm : 0<M) (hv : v<M) :
+      ∃ a l, a+l≤p ∧ univ.filter (fun h : ZMod p => M*h.val/p=v) = segment a l := by
+    let a := (v*p) ⌈/⌉ M
+    let b := ((v+1)*p) ⌈/⌉ M
+    have hp := NeZero.pos p
+    have ab : a≤b := (gc_mul_ceilDiv hm).monotone_l (Nat.mul_le_mul_right _ (Nat.le_succ v))
+    have bp : b≤p := (ceilDiv_le_iff_le_mul hm).mpr (Nat.mul_le_mul_right _ (by omega))
+    refine ⟨a,b-a,by omega,?_⟩
+    ext x
+    have xp := ZMod.val_lt x
+    have iff' : M*x.val/p=v ↔ a≤x.val ∧ x.val<b := by
+      change _ ↔ v*p ⌈/⌉ M ≤ x.val ∧ x.val < (v+1)*p ⌈/⌉ M
+      rw [ceilDiv_le_iff_le_mul hm,lt_iff_not_ge,ceilDiv_le_iff_le_mul hm,not_le,
+        ← Nat.le_div_iff_mul_le hp,← Nat.div_lt_iff_lt_mul hp]
+      omega
+    simp only [mem_filter,mem_univ,true_and,iff',segment,mem_image,mem_range]
+    constructor
+    · intro ⟨hl,hu⟩
+      refine ⟨x.val-a,by omega,?_⟩
+      rw [Nat.add_sub_of_le hl,ZMod.natCast_zmod_val]
+    · rintro ⟨j,hj,h⟩
+      have hh := congrArg ZMod.val h
+      rw [ZMod.val_natCast_of_lt (by omega : a+j<p)] at hh
+      omega
+
+  have segment_geom {p : ℕ} [NeZero p] (a l : ℕ) (hl : a+l≤p) (t : ZMod p) :
+      ‖F (segment a l) t‖*‖1-ZMod.stdAddChar t‖ ≤ 2 := by
+    classical
+    have inj : Set.InjOn (fun j : ℕ => ((a+j:ℕ):ZMod p)) (range l : Set ℕ) := by
+      intro x hx y hy he
+      have h₁ := Finset.mem_range.mp hx
+      have h₂ := Finset.mem_range.mp hy
+      have hh := congrArg ZMod.val he
+      rw [ZMod.val_natCast_of_lt (by omega : a+x<p),ZMod.val_natCast_of_lt (by omega : a+y<p)] at hh
+      omega
+    have expand : F (segment a l) t = ZMod.stdAddChar (t*(a:ZMod p)) *
+        ∑ j ∈ range l, (ZMod.stdAddChar t)^j := by
+      dsimp only [F,segment]
+      rw [sum_image inj,mul_sum]
+      apply sum_congr rfl
+      intro j hj
+      push_cast
+      rw [mul_add,AddChar.map_add_eq_mul]
+      congr 1
+      rw [← AddChar.map_nsmul_eq_pow,nsmul_eq_mul,mul_comm]
+    have hn (z : ZMod p) : ‖ZMod.stdAddChar z‖=1 := Circle.norm_coe _
+    rw [expand,norm_mul,hn,one_mul,← norm_mul,geom_sum_mul_neg]
+    calc
+      _ ≤ ‖(1:ℂ)‖+‖ZMod.stdAddChar t^l‖ := norm_sub_le .. 
+      _ = _ := by simp [norm_pow,hn];norm_num
+
+  have F_neg_norm {p : ℕ} [NeZero p] (S : Finset (ZMod p)) (t : ZMod p) :
+      ‖F S (-t)‖=‖F S t‖ := by
+    have eq : F S (-t)=conj (F S t) := by
+      simp only [F,map_sum,neg_mul]
+      apply sum_congr rfl
+      intro h hh
+      simp [ZMod.stdAddChar_apply,←Circle.coe_inv_eq_conj,AddChar.map_neg_eq_inv]
+    rw [eq,Complex.norm_conj]
+
+  have harmonic_freq {p : ℕ} [NeZero p] :
+      ∑ t ∈ univ.erase (0:ZMod p), (t.val:ℝ)⁻¹ ≤ 1+Real.log p := by
+    classical
+    let Q := univ.erase (0:ZMod p)
+    have incl : Q.image ZMod.val ⊆ Icc 1 p := by
+      intro j hj
+      obtain ⟨t,ht,rfl⟩ := mem_image.mp hj
+      have hzero := (ZMod.val_eq_zero t).not.mpr (mem_erase.mp ht).1
+      exact mem_Icc.mpr ⟨Nat.pos_of_ne_zero hzero,(ZMod.val_lt t).le⟩
+    calc
+      _ = ∑ j ∈ Q.image ZMod.val, (j:ℝ)⁻¹ := (sum_image (ZMod.val_injective p).injOn).symm
+      _ ≤ ∑ j ∈ Icc 1 p, (j:ℝ)⁻¹ := sum_le_sum_of_subset_of_nonneg incl (fun _ _ _ => by positivity)
+      _ = (harmonic p : ℝ) := by rw [harmonic_eq_sum_Icc];push_cast;rfl
+      _ ≤ _ := harmonic_le_one_add_log p
+
+
+
+
+
+
+  have segment_mass {p : ℕ} [NeZero p] (a l : ℕ) (hl : a+l≤p)
+      (gap : ∀ t : ZMod p, 2*t.val≤p → 4*(t.val:ℝ)/(p:ℝ) ≤ ‖(1:ℂ)-ZMod.stdAddChar t‖) :
+      ∑ t ∈ univ.erase (0:ZMod p), ‖F (segment a l) (-t)‖ ≤ (p:ℝ)*(1+Real.log p) := by
+    classical
+    let I : Finset (ZMod p) := segment a l
+    let Q := univ.erase (0:ZMod p)
+    have hp0 : (0:ℝ)<p := by exact_mod_cast NeZero.pos p
+    have sm (t : ZMod p) (ht : t≠0) (half : 2*t.val ≤ p) :
+        ‖F I t‖ ≤ (p:ℝ)/2*(t.val:ℝ)⁻¹ := by
+      have tv : (0:ℝ)<t.val := by exact_mod_cast (Nat.pos_of_ne_zero ((ZMod.val_eq_zero t).not.mpr ht))
+      rw [← div_eq_mul_inv, le_div_iff₀ tv]
+      have h := (mul_le_mul_of_nonneg_left (gap t half) (norm_nonneg (F I t))).trans (segment_geom a l hl t)
+      have h' : ‖F I t‖*(4*(t.val:ℝ)) ≤ 2*p := by
+        rwa [← mul_div_assoc,div_le_iff₀ hp0] at h
+      linarith
+    have each (t : ZMod p) (ht : t≠0) :
+        ‖F I (-t)‖ ≤ (p:ℝ)/2*((t.val:ℝ)⁻¹+((-t).val:ℝ)⁻¹) := by
+      by_cases h : 2*t.val≤p
+      · rw [F_neg_norm]
+        refine (sm t ht h).trans ?_
+        rw [mul_add];exact le_add_of_nonneg_right (by positivity)
+      · have : NeZero t := ⟨ht⟩
+        have hh : 2*(-t).val≤p := by rw [ZMod.val_neg_of_ne_zero]; have := ZMod.val_lt t;omega
+        refine (sm (-t) (neg_ne_zero.mpr ht) hh).trans ?_
+        rw [mul_add];exact le_add_of_nonneg_left (by positivity)
+    have hneg : ∑ t ∈ Q, ((-t).val:ℝ)⁻¹ = ∑ t ∈ Q, (t.val:ℝ)⁻¹ := by
+      apply Finset.sum_nbij' (fun t => -t) (fun t => -t)
+      · intro t ht; exact mem_erase.mpr ⟨neg_ne_zero.mpr (mem_erase.mp ht).1,mem_univ _⟩
+      · intro t ht; exact mem_erase.mpr ⟨neg_ne_zero.mpr (mem_erase.mp ht).1,mem_univ _⟩
+      · simp
+      · simp
+      · simp
+    calc
+      _ ≤ ∑ t ∈ Q, (p:ℝ)/2*((t.val:ℝ)⁻¹+((-t).val:ℝ)⁻¹) :=
+        sum_le_sum (fun t ht => each t (mem_erase.mp ht).1)
+      _ = (p:ℝ)*(∑ t ∈ Q, (t.val:ℝ)⁻¹) := by rw [←mul_sum,sum_add_distrib,hneg];ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left harmonic_freq hp0.le
+
+  have bucket_card (p M v : ℕ) [NeZero p] :
+      (univ.filter (fun h : ZMod p => M*h.val/p=v)).card =
+      ((range p).filter (fun h => M*h/p=v)).card := by
+    classical
+    apply card_bij (fun x _ => x.val)
+    · intro x hx
+      exact mem_filter.mpr ⟨mem_range.mpr (ZMod.val_lt x),(mem_filter.mp hx).2⟩
+    · intro x _ y _ he
+      exact ZMod.val_injective _ he
+    · intro x hx
+      have h := mem_range.mp (mem_filter.mp hx).1
+      refine ⟨(x:ZMod p),?_,ZMod.val_natCast_of_lt h⟩
+      simpa [ZMod.val_natCast_of_lt h] using (mem_filter.mp hx).2
+
+
+
+
+
+
+  have finite_estimate (p : ℕ) [NeZero p] (H : Finset (ZMod p)) (M v : ℕ)
+      (hm : 0<M) (hv : v<M)
+      (gap : ∀ t : ZMod p, 2*t.val≤p → 4*(t.val:ℝ)/(p:ℝ) ≤ ‖(1:ℂ)-ZMod.stdAddChar t‖)
+      (rounding : |((((range p).filter (fun h => M*h/p=v)).card : ℕ):ℝ) - (p:ℝ)/(M:ℝ)| ≤ 1)
+      (hb : ∀ t : ZMod p, t≠0 → ‖F H t‖ ≤ Real.sqrt p) :
+      |(((H.filter (fun h => M*h.val/p=v)).card:ℕ):ℝ) - (H.card:ℝ)/(M:ℝ)| ≤ 22*(p:ℝ)^(11/20:ℝ) := by
+    classical
+    let I := univ.filter (fun h : ZMod p => M*h.val/p=v)
+    obtain ⟨a,l,hp,hi⟩ := bucket_segment p M v hm hv
+    have hp0 : (0:ℝ)<p := by exact_mod_cast NeZero.pos p
+    have hm0 : (0:ℝ)<M := by exact_mod_cast hm
+    have hI : I=segment a l := hi
+    have E := discrepancy_from_mass H I (Real.sqrt_nonneg p) hb
+      (by simpa only [hI] using segment_mass a l hp gap)
+    have he : |((H∩I).card:ℝ) - (H.card:ℝ)*I.card/p| ≤ Real.sqrt p*(1+Real.log p) := by
+      have eq : ((H∩I).card:ℝ) - (H.card:ℝ)*I.card/p =
+          ((p:ℝ)*(H∩I).card-(H.card:ℝ)*I.card)/p := by field_simp
+      rw [eq,abs_div,abs_of_pos hp0,div_le_iff₀ hp0]
+      linarith only [E,show Real.sqrt (p:ℝ)*((p:ℝ)*(1+Real.log p))=Real.sqrt p*(1+Real.log p)*p by ring]
+    have hround : |(I.card:ℝ)-(p:ℝ)/(M:ℝ)|≤1 := by simpa [I,bucket_card] using rounding
+    have hf : (H.card:ℝ)≤p := by exact_mod_cast (Finset.card_le_univ H).trans_eq (ZMod.card p)
+    have hfrac : (H.card:ℝ)/p ≤ 1 := (div_le_one hp0).mpr hf
+    have hround' : |(H.card:ℝ)*I.card/p-(H.card:ℝ)/M| ≤ 1 := by
+      have eq : (H.card:ℝ)*I.card/p-(H.card:ℝ)/M = (H.card:ℝ)/p*((I.card:ℝ)-(p:ℝ)/M) := by
+        field_simp
+      rw [eq,abs_mul,abs_of_nonneg (by positivity : 0≤(H.card:ℝ)/p)]
+      calc
+        _ ≤ ((H.card:ℝ)/p)*1 := mul_le_mul_of_nonneg_left hround (by positivity)
+        _ ≤ 1 := by simpa using hfrac
+    have hi' : H.filter (fun h => M*h.val/p=v) = H∩I := by ext x; simp [I]
+    rw [hi']
+    have ht := abs_sub_le ((H∩I).card:ℝ) ((H.card:ℝ)*I.card/p) ((H.card:ℝ)/M)
+    refine (ht.trans (add_le_add he hround')).trans ?_
+    have hp1 : (1:ℝ)≤p := by exact_mod_cast NeZero.pos p
+    have hε := Real.log_natCast_le_rpow_div p (show (0:ℝ)<1/20 by norm_num)
+    have hsmall : 1≤(p:ℝ)^(1/20:ℝ) := Real.one_le_rpow hp1 (by norm_num)
+    have hbig : 1≤(p:ℝ)^(11/20:ℝ) := Real.one_le_rpow hp1 (by norm_num)
+    have hroot := Real.sqrt_nonneg (p:ℝ)
+    have eq : Real.sqrt (p:ℝ)*(p:ℝ)^(1/20:ℝ)=(p:ℝ)^(11/20:ℝ) := by
+      rw [Real.sqrt_eq_rpow,←Real.rpow_add hp0];norm_num
+    have aux : 1+Real.log p ≤ 21*(p:ℝ)^(1/20:ℝ) := by linarith
+    nlinarith [mul_le_mul_of_nonneg_left aux hroot]
+  refine ⟨22,by norm_num,?_⟩
+  intro p hp inst H M v hM hv hb
+  exact finite_estimate p H M v hM hv (fun t ht => root_gap t ht)
+    (rounding p M v hp.pos hM hv) hb
+end OMA.R_oeis_a048963_R1
+
+namespace OMA.R_oeis_a048963_R1
+open Filter Finset Classical
+open scoped BigOperators Topology
+open OMA.S_oeis_a048963
+
+/- Kurlberg-Pomerance, Lemma 20, has exponent 0.677. Its positive lower
+proportion directly implies this premise with the weaker exponent 2/3. -/
+set_option maxHeartbeats 800000 in
+theorem length_of_published_order_theorem
+    (hk : ∃ D : ℕ, 0<D ∧ ∀ᶠ n : ℕ in atTop,
+      n ≤ D*((range n).filter (fun i =>
+        (Nat.nth Nat.Prime i : ℝ)^(2/3:ℝ) ≤
+          ((orderOf (10:ZMod (Nat.nth Nat.Prime i))):ℝ))).card) : H1 := by
+  let pp (n : ℕ) := Nat.nth Nat.Prime n
+  let row (n : ℕ) := primeReciprocalPeriodDigits n
+  let L (n : ℕ) := (concatPrefix n).length
+
+  have prefix_succ (n : ℕ) : concatPrefix (n+1)=concatPrefix n ++ row n := by
+    simp [concatPrefix, List.range_succ, row]
+  have L_succ (n : ℕ) : L (n+1)=L n+(row n).length := by
+    simp [L,prefix_succ]
+  let period (p : ℕ) := orderOf (10 : ZMod p)
+
+  have row_format (n : ℕ) (hexc : pp n≠2 ∧ pp n≠5) :
+      row n = List.ofFn (fun j : Fin (period (pp n)) =>
+        (((10^period (pp n)-1)/pp n)/10^(period (pp n)-1-j.val))%10) := by
+    simp [row,primeReciprocalPeriodDigits,pp,period,hexc.1,hexc.2] at *
+
+
+
+
+
+
+  have pi_at_prime (n : ℕ) : (pp n).primeCounting=n+1 := by
+    have hp := Nat.prime_nth_prime n
+    unfold Nat.primeCounting Nat.primeCounting'
+    rw [Nat.count_succ,if_pos hp]
+    simp [pp,Nat.count_nth_of_infinite Nat.infinite_setOfPred_prime]
+
+  have index_lower (n : ℕ) (hn : 2≤n) :
+      Real.log 2/400*(pp n:ℝ)^(99/100:ℝ) ≤ n := by
+    let p:=pp n
+    have hp := (Nat.prime_nth_prime n).one_lt
+    have hp' : (1:ℝ)<p := by exact_mod_cast hp
+    have h2p : (2:ℝ)≤p := by exact_mod_cast hp
+    have h0 := Real.log_pos hp'
+    have hl := Chebyshev.pi_ge p
+    have hg := (div_le_iff₀ h0).mp hl
+    have hlog : Real.log ((p:ℝ)+1) ≤ Real.log 2+Real.log p := by
+      rw [←Real.log_mul (by norm_num) (by positivity)]
+      exact Real.log_le_log (by positivity) (by linarith)
+    rw [show p.primeCounting=n+1 by exact pi_at_prime n] at hg
+    push_cast at hg
+    have he : Real.log 2*(p:ℝ)/2 ≤ ((n:ℝ)+2)*Real.log p := by
+      nlinarith [mul_nonneg (Real.log_nonneg (by norm_num : (1:ℝ)≤2)) (sub_nonneg.mpr h2p)]
+    have he' : Real.log 2*(p:ℝ)/2 ≤ (2*n)*Real.log p := by
+      exact he.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast (show n+2≤2*n by omega)) h0.le)
+    have hlog' := Real.log_natCast_le_rpow_div p (show (0:ℝ)<1/100 by norm_num)
+    have hrat := mul_le_mul_of_nonneg_left hlog' (by positivity : 0≤2*(n:ℝ))
+    have ep : (p:ℝ)^(99/100:ℝ)*(p:ℝ)^(1/100:ℝ)=p := by
+      rw [←Real.rpow_add (by positivity)];norm_num
+    have hs : (0:ℝ)<(p:ℝ)^(1/100:ℝ) := by positivity
+    apply le_of_mul_le_mul_right (a:=(p:ℝ)^(1/100:ℝ)) _ hs
+    change Real.log 2/400*((p:ℝ)^(99/100:ℝ)) * _ ≤ _
+    nlinarith [he'.trans hrat]
+
+  have length_sum (n : ℕ) : (L n:ℝ)= ∑ i ∈ range n, ((row i).length:ℝ) := by
+    induction n with
+    | zero => simp [L,concatPrefix]
+    | succ n ih => rw [L_succ,Nat.cast_add,ih,sum_range_succ]
+
+
+
+
+
+
+
+  let Good (i : ℕ) : Prop :=
+    (pp i:ℝ)^(2/3:ℝ) ≤ ((orderOf (10:ZMod (pp i))):ℝ)
+
+  /- The positive lower proportion of Lemma 20 of Kurlberg-Pomerance, with the exponent
+  weakened from 0.677 to 2/3. Replacing a real proportion by a positive inverse integer is harmless. -/
+  let largeOrders : Prop := ∃ D : ℕ, 0<D ∧ ∀ᶠ n : ℕ in atTop,
+    n ≤ D*((range n).filter (Good)).card
+
+  have order_le_length (i : ℕ) : orderOf (10:ZMod (pp i)) ≤ (row i).length := by
+    by_cases e : pp i=2 ∨ pp i=5
+    · have hr : row i=[0] := by simp [row,primeReciprocalPeriodDigits,pp] at *;tauto
+      rw [hr];rcases e with e|e
+      · rw [e,show (10:ZMod 2)=0 by decide];simp
+      · have h5 : (10:ZMod 5)=0 := by decide
+        have : Fact (Nat.Prime 5) := ⟨by decide⟩
+        rw [e,h5,orderOf_zero];simp
+    · have hh : pp i≠2 ∧ pp i≠5 := by tauto
+      simp [row_format i hh,period]
+
+  have many_large_lengths (D n : ℕ) (hD : 0<D) (hn : 4*D≤n)
+      (hg : n ≤ D*((range n).filter (Good)).card) :
+      (n:ℝ)/(4*D) * ((n:ℝ)/(4*D))^(2/3:ℝ) ≤ L n := by
+    classical
+    let G:=(range n).filter Good
+    let a:=n/(2*D)
+    let T:=G \ range a
+    have ha : a≤n := Nat.div_le_self ..
+    have hcnt : G.card ≤ a+T.card := by
+      have hu : G⊆range a ∪ T := by intro i hi; by_cases h : i∈range a <;> simp [T,h,hi]
+      simpa using (card_le_card hu).trans (card_union_le ..)
+    have Dpos : (0:ℝ)<D := by exact_mod_cast hD
+    have haub : (a:ℝ)≤(n:ℝ)/(2*D) := by
+      apply (le_div_iff₀ (by positivity)).mpr
+      exact_mod_cast (Nat.div_mul_le_self n (2*D))
+    have hal : (n:ℝ)/(4*D)≤a := by
+      have hr := Nat.lt_mul_div_succ n (by omega : 0<2*D)
+      have hpos : 1≤a := by apply (Nat.le_div_iff_mul_le (by omega : 0<2*D)).mpr;omega
+      have h0 : (n:ℝ) < 2*D*((a:ℝ)+1) := by exact_mod_cast hr
+      apply (div_le_iff₀ (by positivity)).mpr
+      nlinarith [mul_nonneg Dpos.le (show (0:ℝ)≤(a:ℝ)-1 by exact sub_nonneg.mpr (by exact_mod_cast hpos))]
+    have ht : (n:ℝ)/(4*D) ≤ T.card := by
+      apply (div_le_iff₀ (by positivity)).mpr
+      have g1 : (n:ℝ) ≤ (D:ℝ)*G.card := by exact_mod_cast hg
+      have g2 : (G.card:ℝ)≤(a:ℝ)+T.card := by exact_mod_cast hcnt
+      have g3 := mul_le_mul_of_nonneg_left g2 Dpos.le
+      have g4 := (le_div_iff₀ (by positivity : 0<2*(D:ℝ))).mp haub
+      nlinarith
+    have hval (i : ℕ) (hi : i∈T) : ((n:ℝ)/(4*D))^(2/3:ℝ) ≤ (row i).length := by
+      have h := mem_sdiff.mp hi
+      have hgood : Good i := by simpa using (mem_filter.mp h.1).2
+      have ai : a ≤ i := by simpa using h.2
+      have hi' : (i:ℝ)≤pp i := by exact_mod_cast (Nat.add_two_le_nth_prime i |>.trans' (Nat.le_add_right ..))
+      have low : (n:ℝ)/(4*D) ≤ pp i := hal.trans ((show (a:ℝ) ≤ i by exact_mod_cast ai).trans hi')
+      refine (Real.rpow_le_rpow (by positivity) low (by norm_num : (0:ℝ)≤2/3)).trans ?_
+      exact hgood.trans (by exact_mod_cast order_le_length i)
+    rw [length_sum]
+    calc
+      _ ≤ (T.card:ℝ)*((n:ℝ)/(4*D))^(2/3:ℝ) :=
+        mul_le_mul_of_nonneg_right ht (by positivity)
+      _ = ∑ _i ∈ T, ((n:ℝ)/(4*D))^(2/3:ℝ) := by simp
+      _ ≤ ∑ i ∈ T, ((row i).length:ℝ) := sum_le_sum hval
+      _ ≤ _ := sum_le_sum_of_subset_of_nonneg (sdiff_subset.trans (filter_subset ..)) (fun _ _ _ => by positivity)
+
+
+
+
+
+
+
+  have length_from_large_orders (hk : largeOrders) :
+      ∀ᶠ n : ℕ in atTop, (pp n:ℝ)^(8/5:ℝ) ≤ L n := by
+    obtain ⟨D,hD,hg⟩ := hk
+    let c := Real.log 2/(1600*(D:ℝ))
+    have Dpos : (0:ℝ)<D := by exact_mod_cast hD
+    have hc : 0<c := by dsimp [c];positivity
+    have hprime : Tendsto (fun n => (pp n:ℝ)) atTop atTop :=
+      tendsto_natCast_atTop_atTop.comp (Nat.nth_strictMono Nat.infinite_setOfPred_prime).tendsto_atTop
+    have hpow : Tendsto (fun n => (pp n:ℝ)^(1/20:ℝ)) atTop atTop :=
+      (tendsto_rpow_atTop (by norm_num : (0:ℝ)<1/20)).comp hprime
+    have ck : 0<c^(5/3:ℝ) := by positivity
+    filter_upwards [hg,eventually_ge_atTop (4*D),hpow.eventually_ge_atTop (1/c^(5/3:ℝ))] with n hn hn' hbig
+    let p : ℝ := pp n
+    let y := (n:ℝ)/(4*D)
+    have hy : 0≤y := by dsimp [y];positivity
+    have hp0 : 0<p := by dsimp [p]; exact_mod_cast (Nat.prime_nth_prime n).pos
+    have hindex := index_lower n (by omega)
+    have hcy : c*p^(99/100:ℝ) ≤ y := by
+      dsimp [y]; apply (le_div_iff₀ (by positivity)).mpr
+      calc
+        _ = Real.log 2/400*(pp n:ℝ)^(99/100:ℝ) := by dsimp [c,p]; field_simp;ring
+        _ ≤ _ := hindex
+    have hlow := many_large_lengths D n hD hn' hn
+    have hsplit : p^(8/5:ℝ)*p^(1/20:ℝ)=p^(33/20:ℝ) := by
+      rw [←Real.rpow_add hp0];norm_num
+    have h99 : (p^(99/100:ℝ))^(5/3:ℝ)=p^(33/20:ℝ) := by
+      rw [←Real.rpow_mul hp0.le];norm_num
+    have hfinal : y^(5/3:ℝ) = y*y^(2/3:ℝ) := by
+      rw [show (5/3:ℝ)=1+2/3 by norm_num,Real.rpow_add_of_nonneg hy (by norm_num) (by norm_num),Real.rpow_one]
+    have hconst := (div_le_iff₀ ck).mp hbig
+    calc
+      p^(8/5:ℝ) ≤ (c^(5/3:ℝ))*p^(33/20:ℝ) := by
+        rw [←hsplit]
+        nlinarith [mul_le_mul_of_nonneg_left hconst (by positivity : 0≤p^(8/5:ℝ))]
+      _ = (c*p^(99/100:ℝ))^(5/3:ℝ) := by rw [Real.mul_rpow hc.le (by positivity),h99]
+      _ ≤ y^(5/3:ℝ) := Real.rpow_le_rpow (by positivity) hcy (by norm_num)
+      _ ≤ L n := by rw [hfinal];exact hlow
+  exact length_from_large_orders hk
+
+end OMA.R_oeis_a048963_R1
+
+
+namespace OMA.R_oeis_a048963_R1
+open Filter Finset Classical
+
+theorem finite_fourier_interval_estimate : H2 := interval_of_rounding residue_interval_size
+
+/-- All remaining number-theoretic input is the positive lower proportion of
+Kurlberg-Pomerance, Lemma 20. The published exponent 0.677 exceeds 2/3. -/
+theorem normality_from_large_orders
+    (hk : ∃ D : ℕ, 0<D ∧ ∀ᶠ n : ℕ in atTop,
+      n ≤ D*((range n).filter (fun i =>
+        (Nat.nth Nat.Prime i : ℝ)^(2/3:ℝ) ≤
+          ((orderOf (10:ZMod (Nat.nth Nat.Prime i))):ℝ))).card) :
+    type_of% @OMA.S_oeis_a048963.main :=
+  main (length_of_published_order_theorem hk) finite_fourier_interval_estimate
 
 end OMA.R_oeis_a048963_R1
