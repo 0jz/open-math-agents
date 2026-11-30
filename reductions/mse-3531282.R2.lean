@@ -15,6 +15,10 @@ the squared norm is quadratic in the radius. The two bounding cosine polynomials
 come from successive derivative inequalities; the 832 terminal rectangles in
 the adaptive subdivision are checked by the Lean kernel.
 
+The obstruction also applies to variable-angle compressive chord frames. The scalar
+comparison bounds the vertical extent below by the maximum radial reference height.
+Separate lemmas identify the relation of the input and output angles in regular coordinates.
+
 Source: https://mathoverflow.net/questions/352982/
 Earlier reduction: https://github.com/lefttosolve2/open-math-agents/pull/118610
 -/
@@ -493,6 +497,1103 @@ theorem main : H1 → H2 → type_of% @OMA.S_mse_3531282.main := by
   · exact h2 s S hs hlt hp (lt_of_not_ge mid)
 end OMA.R_mse_3531282_R2
 
+namespace OMA.ChordBarrier
+open Real Set
+private noncomputable def rootNorm (s v : ℝ) := √(cos v^2+s^4*sin v^2)
+private noncomputable def cutoff (s v : ℝ) := s^2*sin v / rootNorm s v
+private noncomputable def envelope (s v : ℝ) := s*rootNorm s v
+private noncomputable def polarCenter (s v : ℝ) :=
+  s*cos v*sin (v/s^2)-s^3*sin v*cos (v/s^2)
+
+private lemma norm_pos {s : ℝ} (hs : 0<s) (v : ℝ) : 0 < rootNorm s v := by
+  apply sqrt_pos.mpr
+  rcases eq_or_ne (cos v) 0 with h|h
+  · have e := cos_sq_add_sin_sq v
+    rw [h] at e ⊢
+    have : sin v^2=1 := by linarith
+    rw [this]
+    positivity
+  · exact add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero h) (by positivity)
+
+private lemma norm_sq (s v : ℝ) : rootNorm s v^2 = cos v^2+s^4*sin v^2 :=
+  Real.sq_sqrt (by positivity)
+
+private lemma root_der {s : ℝ} (hs : 0<s) (v : ℝ) : HasDerivAt (rootNorm s)
+    (((s^4-1)*sin v*cos v)/rootNorm s v) v := by
+  have hh := (((hasDerivAt_cos v).pow 2).add (((hasDerivAt_sin v).pow 2).const_mul (s^4))).sqrt
+      (Real.sqrt_pos.mp (norm_pos hs v)).ne'
+  change HasDerivAt (rootNorm s) _ v at hh
+  convert hh using 1
+  simp only [Nat.reduceSub,pow_one,Nat.cast_ofNat,Pi.add_apply,Pi.pow_apply]
+  change (s^4-1)*sin v*cos v/rootNorm s v = ((2:ℝ)*cos v*(-sin v)+s^4*(2*sin v*cos v))/(2*rootNorm s v)
+  field_simp [(norm_pos hs v).ne']
+  ring
+
+private lemma cut_der {s : ℝ} (hs : 0<s) (v : ℝ) : HasDerivAt (cutoff s)
+    (s^2*cos v/(rootNorm s v)^3) v := by
+  have hR := norm_pos hs v
+  have hh := (((hasDerivAt_sin v).const_mul (s^2)).div (root_der hs v) hR.ne')
+  change HasDerivAt (cutoff s) _ v at hh
+  convert hh using 1
+  field_simp [hR.ne']
+  rw [norm_sq]
+  linear_combination -cos v*(Real.cos_sq_add_sin_sq v)
+
+private lemma env_der {s : ℝ} (hs : 0<s) (v : ℝ) : HasDerivAt (envelope s)
+    (- (1/s-s^3)*cos v*cutoff s v) v := by
+  have h := (root_der hs v).const_mul s
+  change HasDerivAt (envelope s) _ v at h
+  convert h using 1
+  unfold cutoff
+  field_simp
+  ring
+
+private lemma center_der {s : ℝ} (hs : 0<s) (v : ℝ) : HasDerivAt (polarCenter s)
+    ((1/s-s^3)*cos v*cos (v/s^2)) v := by
+  let w := (hasDerivAt_id v).div_const (s^2)
+  have hh := ((((hasDerivAt_cos v).const_mul s).mul w.sin).sub
+       (((hasDerivAt_sin v).const_mul (s^3)).mul w.cos))
+  change HasDerivAt (polarCenter s) _ v at hh
+  convert hh using 1
+  dsimp
+  field_simp
+  ring
+
+private lemma cos_nonneg_J {v : ℝ} (h : v ∈ Icc 0 (π/2)) : 0 ≤ cos v :=
+  cos_nonneg_of_mem_Icc ⟨by linarith [h.1,pi_pos],h.2⟩
+
+private lemma continuous_cut {s : ℝ} (hs : 0<s) : Continuous (cutoff s) :=
+  continuous_iff_continuousAt.mpr (fun v => (cut_der hs v).continuousAt)
+private lemma continuous_env {s : ℝ} (hs : 0<s) : Continuous (envelope s) :=
+  continuous_iff_continuousAt.mpr (fun v => (env_der hs v).continuousAt)
+private lemma continuous_center {s : ℝ} (hs : 0<s) : Continuous (polarCenter s) :=
+  continuous_iff_continuousAt.mpr (fun v => (center_der hs v).continuousAt)
+
+private lemma cutoff_mono {s : ℝ} (hs : 0<s) : MonotoneOn (cutoff s) (Icc 0 (π/2)) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Icc _ _) (continuous_cut hs).continuousOn
+    (fun v _ => (cut_der hs v).differentiableAt.differentiableWithinAt)
+  intro v hv
+  rw [(cut_der hs v).deriv]
+  exact div_nonneg (mul_nonneg (sq_nonneg s) (cos_nonneg_J (interior_subset hv))) (by positivity [norm_pos hs v])
+
+private lemma end_cut {s : ℝ} (hs : 0<s) : cutoff s (π/2)=1 := by
+  have hR : rootNorm s (π/2)=s^2 := by
+    unfold rootNorm
+    rw [cos_pi_div_two,sin_pi_div_two]
+    apply (Real.sqrt_eq_iff_eq_sq (by positivity) (sq_nonneg _)).2
+    ring
+  simp [cutoff,hR,hs.ne']
+
+private lemma first_contact {f : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
+    (hf : ContinuousOn f (Icc 0 T)) (h₀ : 0 ≤ f 0) (h₁ : f T ≤ 0) :
+    ∃ b ∈ Icc 0 T, f b=0 ∧ ∀ v ∈ Icc 0 b, 0 ≤ f v := by
+  let S := {v | v ∈ Icc 0 T ∧ f v=0}
+  have sc : IsCompact S := isCompact_Icc.of_isClosed_subset
+    (isClosed_Icc.isClosed_eq hf continuousOn_const) (fun _ h => h.1)
+  obtain ⟨u,hu,he⟩ := intermediate_value_Icc' hT hf (show (0:ℝ)∈Icc (f T) (f 0) from ⟨h₁,h₀⟩)
+  obtain ⟨b,hb⟩ := sc.exists_isLeast ⟨u,hu,he⟩
+  refine ⟨b,hb.1.1,hb.1.2,?_⟩
+  intro v hv
+  by_contra! neg
+  have sub := Icc_subset_Icc (le_refl (0:ℝ)) (hv.2.trans hb.1.1.2)
+  obtain ⟨x,hx,zero⟩ := intermediate_value_Icc' hv.1 (hf.mono sub)
+    (show (0:ℝ) ∈ Icc (f v) (f 0) from ⟨neg.le,h₀⟩)
+  have hbx := hb.2 (show x∈S from ⟨sub hx,zero⟩)
+  have e : v=b := le_antisymm hv.2 (hbx.trans hx.2)
+  rw [e,hb.1.2] at neg
+  exact (lt_irrefl _ neg)
+
+private lemma projection_le {s : ℝ} (hs : 0<s) (v z : ℝ) :
+    s^3*sin v*cos z+s*cos v*sin z ≤ envelope s v := by
+  let A := s^3*sin v
+  let B := s*cos v
+  have ident : (A*cos z+B*sin z)^2+(A*sin z-B*cos z)^2 = (envelope s v)^2 := by
+    calc
+      _ = (A^2+B^2)*(cos z^2+sin z^2) := by ring
+      _ = _ := by
+        rw [cos_sq_add_sin_sq,mul_one]
+        unfold A B envelope
+        rw [mul_pow s (rootNorm s v),norm_sq]
+        ring
+  have right : 0 ≤ envelope s v := mul_nonneg hs.le (norm_pos hs v).le
+  exact (le_abs_self (A*cos z+B*sin z)).trans
+    ((sq_le_sq.mp (by nlinarith only [ident,sq_nonneg (A*sin z-B*cos z)])).trans_eq (abs_of_nonneg right))
+
+private lemma projection_contact {s v z : ℝ} (hs : 0<s) (hv : v∈Icc 0 (π/2))
+    (he : cos z=cutoff s v) :
+    s^3*sin v*cos z+s*cos v*|sin z|=envelope s v := by
+  have R := norm_pos hs v
+  have cr : cos z*rootNorm s v=s^2*sin v := (eq_div_iff R.ne').mp he
+  have sr : |sin z| *rootNorm s v=cos v := by
+    apply (sq_eq_sq₀ (mul_nonneg (abs_nonneg _) R.le) (cos_nonneg_J hv)).mp
+    rw [mul_pow,sq_abs]
+    have cs := congrArg (fun t : ℝ => t^2) cr
+    linear_combination (rootNorm s v)^2*(cos_sq_add_sin_sq z) - cs + (norm_sq s v)
+  apply (mul_left_inj' R.ne').mp
+  unfold envelope
+  linear_combination s^3*sin v*cr + s*cos v*sr - s*(norm_sq s v)
+
+private lemma incr {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x∈Ioo a b, ∃ d, HasDerivAt f d x ∧ 0 ≤ d) :
+    f a ≤ f b := by
+  have mono : MonotoneOn f (Icc a b) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc _ _) hc
+    · rw [interior_Icc]
+      intro x hx
+      obtain ⟨d,h,_⟩ := hd x hx
+      exact h.differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro x hx
+      obtain ⟨d,h,nn⟩ := hd x hx
+      simpa only [h.deriv] using nn
+  exact mono ⟨le_rfl,hab⟩ ⟨hab,le_rfl⟩ hab
+
+/-- A straight-chord field on one half-disk incurs at least the vertical height of
+the radial construction at any test angle t. -/
+theorem one_side_barrier {s t : ℝ} (hs : 0<s) (h1 : s<1) (ht : t∈Icc 0 (π/2))
+    (hk : t/s^2 ≤ π) {θ F : ℝ→ℝ} (hc : ContinuousOn θ (Icc 0 (π/2)))
+    (bound : ∀ v∈Icc 0 (π/2), |θ v|≤v) (fc : ContinuousOn F (Icc 0 (π/2))) (zero : F 0=0)
+    (der : ∀ v∈Ioo 0 (π/2), HasDerivAt F ((1/s-s^3)*cos v*cos (θ v/s^2)) v) :
+    ∃ b∈Icc 0 (π/2), 2*s*cos t*sin (t/s^2) ≤
+      F b + s^3*sin b*cos (θ b/s^2) + s*cos b*|sin (θ b/s^2)| := by
+  let J := Icc (0:ℝ) (π/2)
+  have zJ : (0:ℝ)∈J := ⟨le_rfl,by linarith [pi_pos]⟩
+  have t0 : θ 0=0 := abs_nonpos_iff.mp (bound 0 zJ)
+  have coef : 0 ≤ 1/s-s^3 := by
+    have p : s^4 ≤ 1^4 := pow_le_pow_left₀ hs.le h1.le 4
+    apply sub_nonneg.mpr; apply (le_div_iff₀ hs).mpr
+    nlinarith
+  let g := fun v => cos (θ v/s^2)-cutoff s v
+  have gc : ContinuousOn g J := (Real.continuous_cos.comp_continuousOn (hc.div_const _)).sub (continuous_cut hs).continuousOn
+  have init : 0 ≤ g 0 := by simp [g,cutoff,t0]
+  have last : g (π/2) ≤ 0 := by dsimp only [g]; rw [end_cut hs]; linarith [cos_le_one (θ (π/2)/s^2)]
+  obtain ⟨b,hb,eqb,upto⟩ := first_contact zJ.2 gc init last
+  have contact : cos (θ b/s^2)=cutoff s b := sub_eq_zero.mp eqb
+  refine ⟨b,hb,?_⟩
+  rw [add_assoc,projection_contact hs hb contact]
+  have order_cos {v : ℝ} (hv : v∈Icc 0 t) : cos (v/s^2) ≤ cos (θ v/s^2) := by
+    rw [←cos_abs (θ v/s^2)]
+    apply cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) ((div_le_div_of_nonneg_right hv.2 (sq_nonneg s)).trans hk)
+    rw [abs_div,abs_of_pos (sq_pos_of_pos hs)]
+    exact div_le_div_of_nonneg_right (bound v ⟨hv.1,hv.2.trans ht.2⟩) (sq_nonneg s)
+  have compare {u : ℝ} (hu : u∈Icc 0 t) : polarCenter s u ≤ F u := by
+    have d : 0 ≤ F u-polarCenter s u := by
+      have result := incr (f:=fun x => F x-polarCenter s x) hu.1
+        ((fc.mono (Icc_subset_Icc le_rfl (hu.2.trans ht.2))).sub (continuous_center hs).continuousOn)
+        (by
+          intro x hx
+          have H := der x ⟨hx.1,hx.2.trans_le (hu.2.trans ht.2)⟩
+          refine ⟨_, H.sub (center_der hs x), ?_⟩
+          apply sub_nonneg.mpr
+          exact mul_le_mul_of_nonneg_left (order_cos ⟨hx.1.le,hx.2.le.trans hu.2⟩)
+            (mul_nonneg coef (cos_nonneg_J ⟨hx.1.le,hx.2.le.trans (hu.2.trans ht.2)⟩)))
+      simpa [zero,polarCenter] using result
+    linarith
+  have polar_height : 2*s*cos t*sin (t/s^2) ≤ polarCenter s t+envelope s t := by
+    have h := projection_le hs t (t/s^2)
+    dsimp [polarCenter]
+    linarith
+  rcases le_total t b with tb|bt
+  · have inc := incr (f:=fun x => F x+envelope s x) tb
+      ((fc.mono (Icc_subset_Icc ht.1 hb.2)).add (continuous_env hs).continuousOn)
+      (by
+        intro x hx
+        have df := der x ⟨ht.1.trans_lt hx.1,hx.2.trans_le hb.2⟩
+        refine ⟨_,df.add (env_der hs x),?_⟩
+        have before := upto x ⟨ht.1.trans hx.1.le,hx.2.le⟩
+        change 0 ≤ cos (θ x/s^2)-cutoff s x at before
+        have p := mul_nonneg (mul_nonneg coef (cos_nonneg_J ⟨ht.1.trans hx.1.le,hx.2.le.trans hb.2⟩)) before
+        linarith)
+    linarith [compare (u:=t) ⟨ht.1,le_rfl⟩]
+  · have dec := incr (f:=fun x => -(polarCenter s x + envelope s x)) bt
+      (((continuous_center hs).add (continuous_env hs)).neg.continuousOn)
+      (by
+        intro x hx
+        refine ⟨_, ((center_der hs x).add (env_der hs x)).neg, ?_⟩
+        have xb : b/s^2 ≤ x/s^2 := by gcongr; exact hx.1.le
+        have xt : x/s^2 ≤ t/s^2 := by gcongr; exact hx.2.le
+        have part := cos_le_cos_of_nonneg_of_le_pi (div_nonneg hb.1 (sq_nonneg _)) (xt.trans hk) xb
+        have cmp := order_cos (v:=b) ⟨hb.1,bt⟩
+        rw [contact] at cmp
+        have jx : x∈J := ⟨hb.1.trans hx.1.le,hx.2.le.trans ht.2⟩
+        have mid := cutoff_mono hs hb jx hx.1.le
+        have nn := mul_nonneg (mul_nonneg coef (cos_nonneg_J jx)) (sub_nonneg.mpr (part.trans (cmp.trans mid)))
+        linarith)
+    linarith [compare (u:=b) ⟨hb.1,bt⟩]
+end OMA.ChordBarrier
+
+namespace OMA.ChordRegularity
+open Real Set
+
+/-- Nonvanishing of the chord-coordinate Jacobian throughout a chord bounds the turning rate. -/
+theorem slope_of_regular (p : ℝ) (reg : ∀ t ∈ Ioo (-1:ℝ) 1, 1+t*p ≠ 0) : |p| ≤ 1 := by
+  by_contra! h
+  have hp : p ≠ 0 := by intro e; norm_num [e] at h
+  have hinv : |-(1/p)| < 1 := by
+    rw [abs_neg,abs_div,abs_one,div_lt_one (abs_pos.mpr hp)]
+    exact h
+  apply reg (-(1/p)) (abs_lt.mp hinv)
+  field_simp
+  norm_num
+
+/-- Cartesian chord coordinates. The normalized chord coordinate t ranges between -1 and 1. -/
+private noncomputable def chordX (a v t : ℝ) := -sin v*sin a + t*cos v*cos a
+private noncomputable def chordY (a v t : ℝ) :=  sin v*cos a + t*cos v*sin a
+
+/-- The Cartesian determinant is cos²(v) (1+t θ'(v)), in parameter order (t,v). -/
+theorem chord_det {θ : ℝ → ℝ} {v p : ℝ} (d : HasDerivAt θ p v) (t : ℝ) :
+    (deriv (fun z => chordX (θ v) v z) t) * (deriv (fun u => chordY (θ u) u t) v) -
+    (deriv (fun z => chordY (θ v) v z) t) * (deriv (fun u => chordX (θ u) u t) v) =
+    cos v ^ 2 * (1+t*p) := by
+  have dx : HasDerivAt (fun u => chordX (θ u) u t) _ v :=
+    (((hasDerivAt_sin v).neg.mul d.sin).add (((hasDerivAt_cos v).const_mul t).mul d.cos))
+  have dy : HasDerivAt (fun u => chordY (θ u) u t) _ v :=
+    (((hasDerivAt_sin v).mul d.cos).add (((hasDerivAt_cos v).const_mul t).mul d.sin))
+  have ex : HasDerivAt (fun z => chordX (θ v) v z) ((1*cos v)*cos (θ v)) t :=
+    (((hasDerivAt_id t).mul_const (cos v)).mul_const (cos (θ v))).const_add _
+  have ey : HasDerivAt (fun z => chordY (θ v) v z) ((1*cos v)*sin (θ v)) t :=
+    (((hasDerivAt_id t).mul_const (cos v)).mul_const (sin (θ v))).const_add _
+  rw [dx.deriv,dy.deriv,ex.deriv,ey.deriv]
+  simp only [Pi.neg_apply]
+  linear_combination (cos v^2*(1+t*p))*(cos_sq_add_sin_sq (θ v))
+
+/-- A regular chord coordinate system automatically satisfies the pointwise turning-rate bound. -/
+theorem slope_of_cartesian_regular {θ : ℝ → ℝ} {v p : ℝ} (d : HasDerivAt θ p v)
+    (reg : ∀ t∈Ioo (-1:ℝ) 1,
+      (deriv (fun z => chordX (θ v) v z) t) * (deriv (fun u => chordY (θ u) u t) v) -
+      (deriv (fun z => chordY (θ v) v z) t) * (deriv (fun u => chordX (θ u) u t) v) ≠ 0) :
+    |p| ≤ 1 := by
+  apply slope_of_regular
+  intro t ht hzero
+  apply reg t ht
+  rw [chord_det d t,hzero,mul_zero]
+end OMA.ChordRegularity
+
+open Set
+
+namespace OMA.ChordBridge
+
+private def upperCos {F : Type*} [Field F] (z : F) : F := 1 - z^2/2 + z^4/24
+private def upperSin {F : Type*} [Field F] (z : F) : F := z - z^3/6 + z^5/120
+private def lowerCos {F : Type*} [Field F] (z : F) : F := upperCos z - z^6/720
+private def lowerSin {F : Type*} [Field F] (z : F) : F := upperSin z - z^7/5040
+
+private theorem upper_cos_bound {z : ℝ} (hz : 0 ≤ z) : Real.cos z ≤ upperCos z := by
+  let f := fun t : ℝ => upperCos t - Real.cos t
+  have hd (x : ℝ) : deriv f x = Real.sin x - (x - x^3/6) := by
+    dsimp [f, upperCos]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, upperCos]; fun_prop) (by dsimp [f, upperCos]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (Real.sin_ge_sub_cube (interior_subset hx))
+  simpa [f, upperCos] using hm (a := 0) (by simp) hz hz
+
+private theorem upper_sin_bound {z : ℝ} (hz : 0 ≤ z) : Real.sin z ≤ upperSin z := by
+  let f := fun t : ℝ => upperSin t - Real.sin t
+  have hd (x : ℝ) : deriv f x = upperCos x - Real.cos x := by
+    dsimp [f, upperSin, upperCos]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, upperSin]; fun_prop) (by dsimp [f, upperSin]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (upper_cos_bound (interior_subset hx))
+  simpa [f, upperSin] using hm (a := 0) (by simp) hz hz
+
+private theorem lower_cos_bound {z : ℝ} (hz : 0 ≤ z) : lowerCos z ≤ Real.cos z := by
+  let f := fun t : ℝ => Real.cos t - lowerCos t
+  have hd (x : ℝ) : deriv f x = upperSin x - Real.sin x := by
+    dsimp [f, lowerCos, upperCos, upperSin]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, lowerCos, upperCos]; fun_prop) (by dsimp [f, lowerCos, upperCos]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (upper_sin_bound (interior_subset hx))
+  simpa [f, lowerCos, upperCos] using hm (a := 0) (by simp) hz hz
+
+private theorem lower_sin_bound {z : ℝ} (hz : 0 ≤ z) : lowerSin z ≤ Real.sin z := by
+  let f := fun t : ℝ => Real.sin t - lowerSin t
+  have hd (x : ℝ) : deriv f x = Real.cos x - lowerCos x := by
+    dsimp [f, lowerCos, upperCos, lowerSin, upperSin]
+    simp (disch := fun_prop)
+    ring
+  have hm : MonotoneOn f (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (by dsimp [f, lowerSin, upperSin]; fun_prop) (by dsimp [f, lowerSin, upperSin]; fun_prop)
+    intro x hx
+    rw [hd]
+    exact sub_nonneg.mpr (lower_cos_bound (interior_subset hx))
+  simpa [f, lowerSin, upperSin] using hm (a := 0) (by simp) hz hz
+
+private def check (θ l h : ℚ) : Bool :=
+  decide (1 < 2*l*lowerCos θ*lowerSin (θ/h^2))
+
+private def certify (θ : ℚ) : ℕ → ℚ → ℚ → Bool
+  | 0, l, h => check θ l h
+  | n+1, l, h => check θ l h ||
+      (certify θ n l ((l+h)/2) && certify θ n ((l+h)/2) h)
+
+private theorem check_sound {θ l h : ℚ} {s : ℝ}
+    (hθ : 0 ≤ (θ:ℝ)) (hc : 0 ≤ lowerCos (θ:ℝ)) (hl : 0 ≤ (l:ℝ))
+    (hls : (l:ℝ) ≤ s) (hsh : s ≤ (h:ℝ)) (hs : 0 < s)
+    (hθs : (θ:ℝ)/s^2 ≤ Real.pi/2) (hcheck : check θ l h = true) :
+    1 < 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
+  have hq : 1 < 2*l*lowerCos θ*lowerSin (θ/h^2) := of_decide_eq_true hcheck
+  have hr : 1 < 2*(l:ℝ)*lowerCos (θ:ℝ)*lowerSin ((θ:ℝ)/(h:ℝ)^2) := by
+    unfold lowerCos upperCos lowerSin upperSin at hq ⊢
+    exact_mod_cast hq
+  have hh : 0 < (h:ℝ) := hs.trans_le hsh
+  have hz : 0 ≤ (θ:ℝ)/(h:ℝ)^2 := by positivity
+  have hsq : s^2 ≤ (h:ℝ)^2 := by gcongr
+  have hratio : (θ:ℝ)/(h:ℝ)^2 ≤ (θ:ℝ)/s^2 :=
+    div_le_div_of_nonneg_left hθ (sq_pos_of_pos hs) hsq
+  have hsin := Real.sin_le_sin_of_le_of_le_pi_div_two
+    (x := (θ:ℝ)/(h:ℝ)^2) (by linarith [Real.pi_pos]) hθs hratio
+  have hb := (lower_sin_bound hz).trans hsin
+  have hc' := lower_cos_bound hθ
+  have hsinn : 0 ≤ Real.sin ((θ:ℝ)/s^2) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos])
+  calc
+    1 < 2*(l:ℝ)*lowerCos (θ:ℝ)*lowerSin ((θ:ℝ)/(h:ℝ)^2) := hr
+    _ ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) :=
+      mul_le_mul_of_nonneg_left hb (by positivity)
+    _ ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
+      gcongr
+
+private theorem certify_sound {θ : ℚ} {s : ℝ}
+    (hθ : 0 ≤ (θ:ℝ)) (hc : 0 ≤ lowerCos (θ:ℝ)) (hs : 0 < s)
+    (hθs : (θ:ℝ)/s^2 ≤ Real.pi/2) (n : ℕ) {l h : ℚ}
+    (hl : 0 ≤ (l:ℝ)) (hls : (l:ℝ) ≤ s) (hsh : s ≤ (h:ℝ))
+    (hcert : certify θ n l h = true) :
+    1 < 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
+  induction n generalizing l h with
+  | zero => exact check_sound hθ hc hl hls hsh hs hθs hcert
+  | succ n ih =>
+    rw [certify, Bool.or_eq_true, Bool.and_eq_true] at hcert
+    rcases hcert with hgood | ⟨hlgood, hrgood⟩
+    · exact check_sound hθ hc hl hls hsh hs hθs hgood
+    · let m := (l+h)/2
+      by_cases hm : s ≤ (m:ℝ)
+      · exact ih hl hls hm hlgood
+      · have hm' : 0 ≤ (m:ℝ) := by dsimp [m]; push_cast; linarith
+        exact ih hm' (le_of_not_ge hm) hsh hrgood
+
+private theorem angle_lo_height {s : ℝ} (hl : 561/1000 ≤ s) (hh : s ≤ 7/10) :
+    1 < 2*s*Real.cos (9/20)*Real.sin ((9/20)/s^2) := by
+  have hs : 0 < s := by linarith
+  have h : (9/20 : ℝ) / s^2 ≤ Real.pi/2 := by
+    have hs2 : (561/1000:ℝ)^2 ≤ s^2 := by gcongr
+    apply (div_le_iff₀ (sq_pos_of_pos hs)).2
+    have ht := mul_le_mul_of_nonneg_left hs2 (show 0 ≤ Real.pi/2 by positivity)
+    have ht' := mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (561/1000:ℝ)^2 by norm_num)
+    nlinarith
+  have hcheck : certify (9/20) 14 (561/1000) (7/10) = true := by decide +kernel
+  have hbound := certify_sound (θ := (9/20 : ℚ)) (s := s) (by norm_num)
+    (by norm_num [lowerCos, upperCos]) hs (by norm_num; exact h) 14
+    (by norm_num : 0 ≤ ((561/1000:ℚ):ℝ)) (by norm_num; exact hl) (by norm_num; exact hh) hcheck
+  norm_num at hbound ⊢
+  exact hbound
+
+private theorem angle_mid_height {s : ℝ} (hl : 7/10 ≤ s) (hh : s ≤ 71/100) :
+    1 < 2*s*Real.cos (1/2)*Real.sin ((1/2)/s^2) := by
+  have hs : 0 < s := by linarith
+  have h : (1/2 : ℝ) / s^2 ≤ Real.pi/2 := by
+    have hs2 : (7/10:ℝ)^2 ≤ s^2 := by gcongr
+    apply (div_le_iff₀ (sq_pos_of_pos hs)).2
+    have ht := mul_le_mul_of_nonneg_left hs2 (show 0 ≤ Real.pi/2 by positivity)
+    have ht' := mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (7/10:ℝ)^2 by norm_num)
+    nlinarith
+  have hcheck : certify (1/2) 0 (7/10) (71/100) = true := by decide +kernel
+  have hbound := certify_sound (θ := (1/2 : ℚ)) (s := s) (by norm_num)
+    (by norm_num [lowerCos, upperCos]) hs (by norm_num; exact h) 0
+    (by norm_num : 0 ≤ ((7/10:ℚ):ℝ)) (by norm_num; exact hl) (by norm_num; exact hh) hcheck
+  norm_num at hbound ⊢
+  exact hbound
+
+private theorem angle_hi_height {s : ℝ} (hs : 0 < s) (hs₁ : s < 1) (hs₂ : 1/2 < s^2) :
+    1 < 2*s*Real.cos (Real.pi/4)*Real.sin ((Real.pi/4)/s^2) := by
+  let z := (Real.pi/4)/s^2
+  have hsp : 0 < s^2 := sq_pos_of_pos hs
+  have hs' : s^2 < 1 := by nlinarith [mul_pos hs (sub_pos.mpr hs₁)]
+  have hzl : Real.pi/4 < z := (lt_div_iff₀ hsp).2 <|
+    by nlinarith [mul_pos Real.pi_pos (sub_pos.mpr hs')]
+  have hzu : z < Real.pi/2 := (div_lt_iff₀ hsp).2 <|
+    by nlinarith [mul_pos Real.pi_pos (sub_pos.mpr hs₂)]
+  have hz : 0 ≤ z := by linarith [Real.pi_pos]
+  have hb := Real.mul_lt_sin (x := 2*z-Real.pi/2) (by linarith) (by linarith)
+  rw [Real.sin_sub_pi_div_two, Real.cos_two_mul] at hb
+  have hratio : 2/Real.pi*(2*z-Real.pi/2) = 1/s^2-1 := by
+    dsimp [z]
+    field_simp [hs.ne', Real.pi_ne_zero]
+    ring
+  rw [hratio] at hb
+  have htrig := Real.sin_sq_add_cos_sq z
+  have hr : 1/s^2 < 2*(Real.sin z)^2 := by linarith
+  have hr' := (div_lt_iff₀ hsp).1 hr
+  have hc : (Real.cos (Real.pi/4))^2 = 1/2 := by
+    rw [Real.cos_pi_div_four, div_pow, Real.sq_sqrt (by norm_num)]
+    norm_num
+  change 1 < 2*s*Real.cos (Real.pi/4)*Real.sin z
+  have hn : 0 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin z := by
+    have hcos : 0 ≤ Real.cos (Real.pi/4) := by rw [Real.cos_pi_div_four]; positivity
+    have hsin := Real.sin_nonneg_of_nonneg_of_le_pi hz (by linarith [Real.pi_pos])
+    positivity
+  apply (sq_lt_sq₀ (by norm_num : (0:ℝ) ≤ 1) hn).mp
+  calc
+    1^2 = (1:ℝ) := by norm_num
+    _ < 2*(Real.sin z)^2 * s^2 := hr'
+    _ = (2*s*Real.cos (Real.pi/4)*Real.sin z)^2 := by
+      rw [mul_pow, mul_pow, mul_pow, hc]
+      ring
+
+
+/-- A sample with strict obstruction height for every s in the upper range. -/
+theorem strict_sample_height {s : ℝ} (hlo : 561/1000 ≤ s) (hhi : s < 1) :
+    ∃ t ∈ Icc 0 (Real.pi/2), t/s^2 ≤ Real.pi ∧
+      1 < 2*s*Real.cos t*Real.sin (t/s^2) := by
+  have hs : 0 < s := by linarith
+  have hp : 0 < s^2 := sq_pos_of_pos hs
+  by_cases h : s ≤ 7/10
+  · refine ⟨9/20, ⟨by norm_num, by linarith [Real.pi_gt_three]⟩,
+      ?_, angle_lo_height hlo h⟩
+    have hsq : (561/1000:ℝ)^2 ≤ s^2 := by gcongr
+    apply (div_le_iff₀ hp).2
+    nlinarith [mul_le_mul_of_nonneg_left hsq Real.pi_pos.le,
+      mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (561/1000:ℝ)^2 by norm_num)]
+  · by_cases h' : s ≤ 71/100
+    · refine ⟨1/2, ⟨by norm_num, by linarith [Real.pi_gt_three]⟩,
+        ?_, angle_mid_height (le_of_not_ge h) h'⟩
+      have hl : (7/10:ℝ) ≤ s := le_of_not_ge h
+      have hsq : (7/10:ℝ)^2 ≤ s^2 := by gcongr
+      apply (div_le_iff₀ hp).2
+      nlinarith [mul_le_mul_of_nonneg_left hsq Real.pi_pos.le,
+        mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (7/10:ℝ)^2 by norm_num)]
+    · have hl : (71/100:ℝ) ≤ s := le_of_not_ge h'
+      have hsq : (71/100:ℝ)^2 ≤ s^2 := by gcongr
+      have h₂ : 1/2 < s^2 := by linarith
+      refine ⟨Real.pi/4, ⟨by positivity, by linarith [Real.pi_pos]⟩,
+        ?_, angle_hi_height hs hhi h₂⟩
+      apply (div_le_iff₀ hp).2
+      nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr h₂.le)]
+
+end OMA.ChordBridge
+
+
+namespace OMA.ChordBridge
+
+/-- The signed midpoint derivative induced by scaling the tangential and normal
+directions by s and 1/s, respectively. -/
+private noncomputable def midpointSlope (s v θ q : ℝ) : ℝ :=
+  (1 / s) * Real.cos v * Real.cos (θ / s^2) -
+    s * Real.sin v * q * Real.sin (θ / s^2)
+
+/-- Derivative of the midpoint height after subtracting its explicit boundary term. -/
+theorem hasDerivAt_primitive {s v q : ℝ} {θ m : ℝ → ℝ} (hs : 0 < s)
+    (hθ : HasDerivAt θ q v) (hm : HasDerivAt m (midpointSlope s v (θ v) q) v) :
+    HasDerivAt
+      (fun v => m v - m 0 - s^3 * (Real.sin v * Real.cos (θ v / s^2)))
+      ((1/s-s^3)*Real.cos v*Real.cos (θ v/s^2)) v := by
+  have hc := (hθ.div_const (s^2)).cos
+  have hterm := ((Real.hasDerivAt_sin v).mul hc).const_mul (s^3)
+  have hsub := (hm.sub_const (m 0)).sub hterm
+  change HasDerivAt
+    (fun v => m v - m 0 - s^3 * (Real.sin v * Real.cos (θ v / s^2))) _ v at hsub
+  apply hsub.congr_deriv
+  unfold midpointSlope
+  field_simp [hs.ne']
+  ring
+
+/-- A chord angle starting at zero and turning at speed at most one has
+absolute angle bounded by absolute signed foot parameter. -/
+theorem angle_bound_of_slope {θ q : ℝ → ℝ} (hz : θ 0 = 0)
+    (hd : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1) :
+    ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |θ v| ≤ |v| := by
+  intro v hv
+  have hzmem : (0 : ℝ) ∈ Icc (-(Real.pi/2)) (Real.pi/2) :=
+    ⟨by linarith [Real.pi_pos], by positivity⟩
+  have h := (convex_Icc (-(Real.pi/2)) (Real.pi/2)).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun x hx => (hd x hx).hasDerivWithinAt)
+    (fun x hx => by simpa only [Real.norm_eq_abs] using hq x hx) hzmem hv
+  simpa only [hz, sub_zero, one_mul, Real.norm_eq_abs] using h
+
+/-- The analytic barrier applied to one half of the chord family. -/
+private def OneSideBarrier : Prop :=
+  ∀ {s t : ℝ}, 0 < s → s < 1 → t ∈ Icc 0 (Real.pi/2) → t/s^2 ≤ Real.pi →
+    ∀ {θ F : ℝ → ℝ}, ContinuousOn θ (Icc 0 (Real.pi/2)) →
+      (∀ v ∈ Icc 0 (Real.pi/2), |θ v| ≤ v) →
+      ContinuousOn F (Icc 0 (Real.pi/2)) → F 0 = 0 →
+      (∀ v ∈ Ioo 0 (Real.pi/2),
+        HasDerivAt F ((1/s-s^3)*Real.cos v*Real.cos (θ v/s^2)) v) →
+      ∃ b ∈ Icc 0 (Real.pi/2),
+        2*s*Real.cos t*Real.sin (t/s^2) ≤
+          F b + s^3*Real.sin b*Real.cos (θ b/s^2) +
+            s*Real.cos b*|Real.sin (θ b/s^2)|
+
+private theorem one_side_endpoint_excess (hb : OneSideBarrier)
+    {s t : ℝ} {θ q m : ℝ → ℝ} (hs : 0 < s) (h1 : s < 1)
+    (ht : t ∈ Icc 0 (Real.pi/2)) (hk : t/s^2 ≤ Real.pi)
+    (hθ : ContinuousOn θ (Icc 0 (Real.pi/2)))
+    (bound : ∀ v ∈ Icc 0 (Real.pi/2), |θ v| ≤ v)
+    (hm : ContinuousOn m (Icc 0 (Real.pi/2)))
+    (hθ' : ∀ v ∈ Ioo 0 (Real.pi/2), HasDerivAt θ (q v) v)
+    (hm' : ∀ v ∈ Ioo 0 (Real.pi/2), HasDerivAt m (midpointSlope s v (θ v) (q v)) v) :
+    ∃ b ∈ Icc 0 (Real.pi/2),
+      2*s*Real.cos t*Real.sin (t/s^2) ≤
+        m b - m 0 + s*Real.cos b*|Real.sin (θ b/s^2)| := by
+  let F : ℝ → ℝ := fun v => m v - m 0 - s^3 * (Real.sin v * Real.cos (θ v / s^2))
+  have hF : ContinuousOn F (Icc 0 (Real.pi/2)) := by
+    dsimp [F]
+    fun_prop
+  obtain ⟨b, hbi, hval⟩ :=
+    hb hs h1 ht hk hθ bound hF (by simp [F])
+      (fun v hv => hasDerivAt_primitive hs (hθ' v hv) (hm' v hv))
+  refine ⟨b, hbi, hval.trans_eq ?_⟩
+  dsimp [F]
+  ring
+
+/-- The two ends of a chord have vertical coordinates m(v) plus or minus
+s cos(v) sin(θ(v)/s²). If all these ends lie in the vertical projection of
+the unit disk, no such family exists in the certified upper range. -/
+theorem no_contained_vertical_chords (hb : OneSideBarrier)
+    {s : ℝ} {θ q m : ℝ → ℝ} (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (hθ : ContinuousOn θ (Icc (-(Real.pi/2)) (Real.pi/2)))
+    (hm : ContinuousOn m (Icc (-(Real.pi/2)) (Real.pi/2)))
+    (bound : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |θ v| ≤ |v|)
+    (hθ' : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hm' : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2),
+      HasDerivAt m (midpointSlope s v (θ v) (q v)) v)
+    (endpoints : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2),
+      |m v + s*Real.cos v*Real.sin (θ v/s^2)| ≤ 1 ∧
+      |m v - s*Real.cos v*Real.sin (θ v/s^2)| ≤ 1) : False := by
+  have hs : 0 < s := by linarith
+  obtain ⟨t, ht, hk, hstrict⟩ := strict_sample_height hlo h1
+  let I := Icc (-(Real.pi/2)) (Real.pi/2)
+  let J := Icc 0 (Real.pi/2)
+  have hsub : J ⊆ I := fun v hv => ⟨by linarith [hv.1, Real.pi_pos], hv.2⟩
+  have hsubo : Ioo 0 (Real.pi/2) ⊆ Ioo (-(Real.pi/2)) (Real.pi/2) :=
+    fun v hv => ⟨by linarith [hv.1, Real.pi_pos], hv.2⟩
+  have href : MapsTo (fun v : ℝ => -v) J I := by
+    intro v hv
+    exact ⟨by linarith [hv.2], by linarith [hv.1, Real.pi_pos]⟩
+  have hrefo : MapsTo (fun v : ℝ => -v) (Ioo 0 (Real.pi/2))
+      (Ioo (-(Real.pi/2)) (Real.pi/2)) := by
+    intro v hv
+    exact ⟨by linarith [hv.2], by linarith [hv.1, Real.pi_pos]⟩
+  have hbound : ∀ v ∈ J, |θ v| ≤ v := by
+    intro v hv
+    simpa only [abs_of_nonneg hv.1] using bound v (hsub hv)
+  obtain ⟨v, hv, hvb⟩ := one_side_endpoint_excess hb hs h1 ht hk
+    (hθ.mono hsub) hbound (hm.mono hsub)
+    (fun v hv => hθ' v (hsubo hv)) (fun v hv => hm' v (hsubo hv))
+  let θr := fun v : ℝ => -θ (-v)
+  let mr := fun v : ℝ => -m (-v)
+  have hθr : ContinuousOn θr J := (hθ.comp (continuous_neg.continuousOn) href).neg
+  have hmr : ContinuousOn mr J := (hm.comp (continuous_neg.continuousOn) href).neg
+  have hbr : ∀ v ∈ J, |θr v| ≤ v := by
+    intro v hv
+    simpa only [θr, abs_neg, abs_of_nonneg hv.1] using bound (-v) (href hv)
+  have hθr' : ∀ v ∈ Ioo 0 (Real.pi/2), HasDerivAt θr (q (-v)) v := by
+    intro v hv
+    have hd := ((hθ' (-v) (hrefo hv)).comp v (hasDerivAt_id v).neg).neg
+    change HasDerivAt (fun x => -θ (-x)) _ v at hd
+    simpa only [θr, Function.comp_def, neg_mul, mul_neg, mul_one, neg_neg] using hd
+  have hmr' : ∀ v ∈ Ioo 0 (Real.pi/2),
+      HasDerivAt mr (midpointSlope s v (θr v) (q (-v))) v := by
+    intro v hv
+    have hd := ((hm' (-v) (hrefo hv)).comp v (hasDerivAt_id v).neg).neg
+    change HasDerivAt (fun x => -m (-x)) _ v at hd
+    simpa only [mr, θr, Function.comp_def, neg_mul, mul_neg, mul_one, neg_neg,
+      midpointSlope, Real.cos_neg, Real.sin_neg, neg_div] using hd
+  obtain ⟨w, hw, hwb⟩ := one_side_endpoint_excess hb hs h1 ht hk hθr hbr hmr hθr' hmr'
+  have calc_v :
+      m v + s*Real.cos v*|Real.sin (θ v/s^2)| ≤ 1 := by
+    obtain ⟨hp, hq⟩ := endpoints v (hsub hv)
+    rw [abs_le] at hp hq
+    -- Split on the sign of the sine so the larger endpoint is explicit.
+    by_cases h : 0 ≤ Real.sin (θ v/s^2)
+    · simpa [abs_of_nonneg h] using hp.2
+    · rw [abs_of_nonpos (le_of_not_ge h)]
+      linarith [hq.2]
+  have calc_w :
+      -m (-w) + s*Real.cos w*|Real.sin (θr w/s^2)| ≤ 1 := by
+    obtain ⟨hp, hq⟩ := endpoints (-w) (href hw)
+    rw [abs_le] at hp hq
+    simp only [θr, neg_div, Real.sin_neg, abs_neg]
+    rw [Real.cos_neg] at hp hq
+    by_cases h : 0 ≤ Real.sin (θ (-w)/s^2)
+    · rw [abs_of_nonneg h]
+      linarith [hq.1]
+    · rw [abs_of_nonpos (le_of_not_ge h)]
+      linarith [hp.1]
+  dsimp only [mr] at hwb
+  rw [neg_zero] at hwb
+  linarith
+
+end OMA.ChordBridge
+
+
+
+namespace OMA.ChordBridge
+
+private abbrev Plane := EuclideanSpace ℝ (Fin 2)
+
+private noncomputable def axisX : Plane := WithLp.toLp 2 ![1, 0]
+private noncomputable def axisY : Plane := WithLp.toLp 2 ![0, 1]
+
+/-- Unit direction along a chord. -/
+private noncomputable def tangent (φ : ℝ) : Plane :=
+  Real.cos φ • axisX + Real.sin φ • axisY
+
+/-- Unit direction obtained by rotating the tangent by a positive right angle. -/
+private noncomputable def normal (φ : ℝ) : Plane :=
+  (-Real.sin φ) • axisX + Real.cos φ • axisY
+
+/-- Location at signed distance r from the midpoint of the v-th chord. -/
+private noncomputable def chord (θ : ℝ → ℝ) (v r : ℝ) : Plane :=
+  Real.sin v • normal (θ v) + r • tangent (θ v)
+
+private noncomputable def height : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1
+
+@[simp] private theorem height_tangent (φ : ℝ) : height (tangent φ) = Real.sin φ := by
+  change Real.cos φ * 0 + Real.sin φ * 1 = _
+  ring
+
+@[simp] private theorem height_normal (φ : ℝ) : height (normal φ) = Real.cos φ := by
+  change (-Real.sin φ) * 0 + Real.cos φ * 1 = _
+  ring
+
+private theorem chord_norm_sq (θ : ℝ → ℝ) (v r : ℝ) :
+    ‖chord θ v r‖^2 = Real.sin v^2 + r^2 := by
+  rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  change (Real.sin v * (-Real.sin (θ v) * 1 + Real.cos (θ v) * 0) +
+      r * (Real.cos (θ v) * 1 + Real.sin (θ v) * 0))^2 +
+    (Real.sin v * (-Real.sin (θ v) * 0 + Real.cos (θ v) * 1) +
+      r * (Real.cos (θ v) * 0 + Real.sin (θ v) * 1))^2 = _
+  calc
+    _ = (Real.sin v^2 + r^2) * (Real.cos (θ v)^2 + Real.sin (θ v)^2) := by ring
+    _ = _ := by rw [Real.cos_sq_add_sin_sq, mul_one]
+
+private theorem chord_mem_disk {θ : ℝ → ℝ} {v r : ℝ} (hr : |r| ≤ Real.cos v) :
+    chord θ v r ∈ Metric.closedBall (0 : Plane) 1 := by
+  rw [Metric.mem_closedBall, dist_zero_right]
+  have hc : 0 ≤ Real.cos v := (abs_nonneg r).trans hr
+  have hrsq : r^2 ≤ Real.cos v^2 := by
+    simpa [sq_abs] using (sq_le_sq₀ (abs_nonneg r) hc).2 hr
+  apply (sq_le_sq₀ (norm_nonneg _) (by norm_num : (0:ℝ) ≤ 1)).1
+  rw [chord_norm_sq]
+  nlinarith [Real.sin_sq_add_cos_sq v]
+
+private theorem hasDerivAt_normal {θ : ℝ → ℝ} {v q : ℝ} (hθ : HasDerivAt θ q v) :
+    HasDerivAt (fun u => normal (θ u)) ((-q) • tangent (θ v)) v := by
+  have hn := (hθ.sin.neg.smul_const axisX).add (hθ.cos.smul_const axisY)
+  apply hn.congr_deriv
+  simp [tangent, smul_add, smul_smul]
+  module
+
+private theorem hasDerivAt_midpoint {θ : ℝ → ℝ} {v q : ℝ} (hθ : HasDerivAt θ q v) :
+    HasDerivAt (fun u => chord θ u 0)
+      (Real.cos v • normal (θ v) + (-Real.sin v * q) • tangent (θ v)) v := by
+  have h := (Real.hasDerivAt_sin v).smul (hasDerivAt_normal hθ)
+  change HasDerivAt (fun u => Real.sin u • normal (θ u)) _ v at h
+  have h' : HasDerivAt (fun u => chord θ u 0)
+      (Real.sin v • (-q) • tangent (θ v) + Real.cos v • normal (θ v)) v := by
+    simpa [chord] using h
+  apply h'.congr_deriv
+  rw [smul_smul, add_comm]
+  module
+
+private theorem hasDerivAt_chord {θ : ℝ → ℝ} (v r : ℝ) :
+    HasDerivAt (chord θ v) (tangent (θ v)) r := by
+  have h := (hasDerivAt_const r (Real.sin v • normal (θ v))).add
+    ((hasDerivAt_id r).smul_const (tangent (θ v)))
+  change HasDerivAt (chord θ v) (0 + (1 : ℝ) • tangent (θ v)) r at h
+  simpa only [one_smul, zero_add] using h
+
+private theorem vertical_affine {a : ℝ} {f : ℝ → ℝ} {b r : ℝ}
+    (hb : 0 ≤ b) (hr : r ∈ Icc (-b) b)
+    (h : ∀ x ∈ Icc (-b) b, HasDerivAt f a x) :
+    f r = f 0 + r * a := by
+  let H : ℝ → ℝ := fun x => f x - x*a
+  have hd (x : ℝ) (hx : x ∈ Icc (-b) b) :
+      HasDerivWithinAt H 0 (Icc (-b) b) x := by
+    have hd' := (h x hx).fun_sub ((hasDerivAt_id x).mul_const a)
+    simpa [H] using hd'.hasDerivWithinAt
+  have h0 : (0 : ℝ) ∈ Icc (-b) b := ⟨by linarith, hb⟩
+  have hh := (convex_Icc (-b) b).norm_image_sub_le_of_norm_hasDerivWithin_le
+    hd (fun _ _ => le_rfl : ∀ x ∈ Icc (-b) b, ‖(0:ℝ)‖ ≤ ‖(0:ℝ)‖) h0 hr
+  have he : H r = H 0 := sub_eq_zero.mp (norm_eq_zero.mp (by simpa using hh))
+  dsimp [H] at he
+  linarith
+
+/-- A map that scales the chord tangent and oriented normal by s and 1/s,
+with turned angle θ/s², fails to map the whole disk into itself in the upper
+range. It suffices to know the differential along the parameterized chords. -/
+theorem no_contained_chord_map
+    {s : ℝ} {θ q : ℝ → ℝ} {F : Plane → Plane}
+    (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (h0 : θ 0 = 0)
+    (hθ : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
+    (hF : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (θ v/s^2) ∧
+        D (normal (θ v)) = (1/s) • normal (θ v/s^2)) :
+    ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
+  have barrier : OneSideBarrier := @OMA.ChordBarrier.one_side_barrier
+  intro hmap
+  let I := Icc (-(Real.pi/2)) (Real.pi/2)
+  let m : ℝ → ℝ := fun v => height (F (chord θ v 0))
+  have hcos (v : ℝ) (hv : v ∈ I) : 0 ≤ Real.cos v :=
+    Real.cos_nonneg_of_mem_Icc hv
+  have hmd (v : ℝ) (hv : v ∈ I) : HasDerivAt m (midpointSlope s v (θ v) (q v)) v := by
+    obtain ⟨D, hD, ht, hn⟩ := hF v hv 0 ⟨by linarith [hcos v hv], hcos v hv⟩
+    have hh := height.hasFDerivAt.comp_hasDerivAt v
+      (hD.comp_hasDerivAt v (hasDerivAt_midpoint (hθ v hv)))
+    apply hh.congr_deriv
+    rw [D.map_add, D.map_smul, D.map_smul, hn, ht]
+    simp [midpointSlope, smul_eq_mul]
+    ring
+  apply no_contained_vertical_chords barrier hlo h1
+      (fun v hv => (hθ v hv).continuousAt.continuousWithinAt)
+      (fun v hv => (hmd v hv).continuousAt.continuousWithinAt)
+      (angle_bound_of_slope h0 hθ hq)
+      (fun v hv => hθ v ⟨hv.1.le, hv.2.le⟩)
+      (fun v hv => hmd v ⟨hv.1.le, hv.2.le⟩)
+  intro v hv
+  have hc := hcos v hv
+  let f : ℝ → ℝ := fun r => height (F (chord θ v r))
+  have hd (r : ℝ) (hr : r ∈ Icc (-(Real.cos v)) (Real.cos v)) :
+      HasDerivAt f (s * Real.sin (θ v/s^2)) r := by
+    obtain ⟨D, hD, ht, _⟩ := hF v hv r hr
+    have hh := height.hasFDerivAt.comp_hasDerivAt r (hD.comp_hasDerivAt r (hasDerivAt_chord v r))
+    apply hh.congr_deriv
+    rw [ht]
+    simp [smul_eq_mul]
+  have hbound (r : ℝ) (hr : r ∈ Icc (-(Real.cos v)) (Real.cos v)) :
+      |m v + r * (s * Real.sin (θ v/s^2))| ≤ 1 := by
+    have he := vertical_affine hc hr hd
+    have hnorm := hmap (chord_mem_disk (θ := θ) (abs_le.mpr hr))
+    have hle : ‖F (chord θ v r)‖ ≤ 1 := by
+      simpa only [Metric.mem_closedBall, dist_zero_right] using hnorm
+    have hheight : |f r| ≤ 1 := by
+      exact (Real.norm_eq_abs _ ▸ PiLp.norm_apply_le (F (chord θ v r)) (1 : Fin 2)).trans hle
+    rwa [he] at hheight
+  constructor
+  · have h := hbound (Real.cos v) ⟨by linarith, le_rfl⟩
+    convert h using 3
+    ring
+  · have h := hbound (-Real.cos v) ⟨le_rfl, by linarith⟩
+    convert h using 3
+    ring
+
+end OMA.ChordBridge
+
+
+
+namespace OMA.ChordBridge
+
+private theorem hasDerivAt_tangent {φ : ℝ → ℝ} {x p : ℝ} (hφ : HasDerivAt φ p x) :
+    HasDerivAt (fun x => tangent (φ x)) (p • normal (φ x)) x := by
+  have ht := (hφ.cos.smul_const axisX).add (hφ.sin.smul_const axisY)
+  apply ht.congr_deriv
+  simp [normal, smul_add, smul_smul]
+  module
+
+private theorem frame_coeffs {φ a b c d : ℝ}
+    (h : a • tangent φ + b • normal φ = c • tangent φ + d • normal φ) :
+    a = c ∧ b = d := by
+  have hx := congrArg (fun z : Plane => z 0) h
+  have hy := congrArg (fun z : Plane => z 1) h
+  change a*(Real.cos φ*1 + Real.sin φ*0) + b*(-Real.sin φ*1 + Real.cos φ*0) =
+    c*(Real.cos φ*1 + Real.sin φ*0) + d*(-Real.sin φ*1 + Real.cos φ*0) at hx
+  change a*(Real.cos φ*0 + Real.sin φ*1) + b*(-Real.sin φ*0 + Real.cos φ*1) =
+    c*(Real.cos φ*0 + Real.sin φ*1) + d*(-Real.sin φ*0 + Real.cos φ*1) at hy
+  have hs := Real.cos_sq_add_sin_sq φ
+  constructor
+  · linear_combination Real.cos φ*hx + Real.sin φ*hy + (c-a)*hs
+  · linear_combination -Real.sin φ*hx + Real.cos φ*hy + (d-b)*hs
+
+private theorem mixed_derivatives {G : ℝ × ℝ → Plane} {v r : ℝ} {U V : Plane}
+    (hG : ContDiffAt ℝ 2 G (v,r))
+    (hU : HasDerivAt (fun u => fderiv ℝ G (u,r) (0,1)) U v)
+    (hV : HasDerivAt (fun x => fderiv ℝ G (v,x) (1,0)) V r) : U = V := by
+  let D := fderiv ℝ (fderiv ℝ G) (v,r)
+  have hD : HasFDerivAt (fderiv ℝ G) D (v,r) :=
+    (hG.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+      |>.hasFDerivAt
+  have hu := ((ContinuousLinearMap.apply ℝ Plane (0,1)).hasFDerivAt.comp (v,r) hD)
+    |>.comp_hasDerivAt v ((hasDerivAt_id v).prodMk (hasDerivAt_const v r))
+  have hv := ((ContinuousLinearMap.apply ℝ Plane (1,0)).hasFDerivAt.comp (v,r) hD)
+    |>.comp_hasDerivAt r ((hasDerivAt_const r v).prodMk (hasDerivAt_id r))
+  change HasDerivAt (fun u => fderiv ℝ G (u,r) (0,1)) (D (1,0) (0,1)) v at hu
+  change HasDerivAt (fun x => fderiv ℝ G (v,x) (1,0)) (D (0,1) (1,0)) r at hv
+  calc
+    U = D (1,0) (0,1) := hU.unique hu
+    _ = D (0,1) (1,0) := (hG.isSymmSndFDerivAt (by simp)).eq (1,0) (0,1)
+    _ = V := hv.unique hV
+
+/-- At a regular point of the chord chart, symmetry of the second differential
+forces the output angle to be independent of the chord coordinate and to turn
+at the input angle speed divided by s² in the transverse coordinate. -/
+theorem output_angle_partials {G : ℝ × ℝ → Plane} {φ : ℝ × ℝ → ℝ}
+    {s v r q pV pR : ℝ} (hs : 0 < s) (hreg : Real.cos v + r*q ≠ 0)
+    (hG : ContDiffAt ℝ 2 G (v,r))
+    (hφv : HasDerivAt (fun u => φ (u,r)) pV v)
+    (hφr : HasDerivAt (fun x => φ (v,x)) pR r)
+    (hr : (fun u => fderiv ℝ G (u,r) (0,1)) =ᶠ[nhds v]
+      (fun u => s • tangent (φ (u,r))))
+    (hv : (fun x => fderiv ℝ G (v,x) (1,0)) =ᶠ[nhds r]
+      (fun x => (-s*Real.sin v*q) • tangent (φ (v,x)) +
+        ((Real.cos v+x*q)/s) • normal (φ (v,x)))) :
+    pR = 0 ∧ pV = q / s^2 := by
+  let A := -s*Real.sin v*q
+  let B := (Real.cos v+r*q)/s
+  let φ₀ := φ (v,r)
+  have hu := (hasDerivAt_const v s).smul (hasDerivAt_tangent hφv)
+  change HasDerivAt (fun u => s • tangent (φ (u,r))) _ v at hu
+  have hu' : HasDerivAt (fun u => s • tangent (φ (u,r))) ((s*pV) • normal φ₀) v :=
+    hu.congr_deriv (by simp [φ₀, smul_smul])
+  have hBc : HasDerivAt (fun x => (Real.cos v+x*q)/s) (q/s) r := by
+    simpa only [one_mul, zero_add, id_eq] using
+      ((hasDerivAt_const r (Real.cos v)).fun_add ((hasDerivAt_id r).mul_const q)).div_const s
+  have he := ((hasDerivAt_const r A).smul (hasDerivAt_tangent hφr)).add
+    (hBc.smul (hasDerivAt_normal hφr))
+  change HasDerivAt (fun x => A • tangent (φ (v,x)) +
+    ((Real.cos v+x*q)/s) • normal (φ (v,x))) _ r at he
+  have he' : HasDerivAt (fun x => A • tangent (φ (v,x)) +
+      ((Real.cos v+x*q)/s) • normal (φ (v,x)))
+      ((-B*pR) • tangent φ₀ + (A*pR+q/s) • normal φ₀) r := by
+    apply he.congr_deriv
+    change A • pR • normal φ₀ + 0 • tangent φ₀ +
+      (B • (-pR) • tangent φ₀ + (q/s) • normal φ₀) = _
+    module
+  have heq := mixed_derivatives hG (hu'.congr_of_eventuallyEq hr)
+    (he'.congr_of_eventuallyEq hv)
+  have hframe := frame_coeffs (φ := φ₀) (a := 0) (b := s*pV) (c := -B*pR)
+    (d := A*pR+q/s) (by simpa using heq)
+  have hB : B ≠ 0 := div_ne_zero hreg hs.ne'
+  have hR : pR = 0 := (mul_eq_zero.mp hframe.1.symm).resolve_left (neg_ne_zero.mpr hB)
+  refine ⟨hR, ?_⟩
+  have hV : s*pV = q/s := by simpa [hR] using hframe.2
+  calc
+    pV = (s*pV)/s := by field_simp
+    _ = (q/s)/s := by rw [hV]
+    _ = q/s^2 := by rw [div_div, pow_two]
+
+end OMA.ChordBridge
+
+
+
+namespace OMA.ChordBridge
+
+private theorem hasDerivAt_chord_index {θ : ℝ → ℝ} {v r q : ℝ}
+    (hθ : HasDerivAt θ q v) :
+    HasDerivAt (fun u => chord θ u r)
+      (((-Real.sin v)*q) • tangent (θ v) +
+        (Real.cos v+r*q) • normal (θ v)) v := by
+  have hn := (Real.hasDerivAt_sin v).smul (hasDerivAt_normal hθ)
+  have ht := (hasDerivAt_const v r).smul (hasDerivAt_tangent hθ)
+  have hh := hn.add ht
+  change HasDerivAt (fun u => chord θ u r) _ v at hh
+  apply hh.congr_deriv
+  module
+
+private theorem transport_closed
+    {φ : ℝ × ℝ → ℝ} {θ q : ℝ → ℝ} {s : ℝ}
+    (hφ : ContDiff ℝ 1 φ) (hθ : ContDiff ℝ 2 θ)
+    (hφ₀ : φ (0,0) = 0) (hθ₀ : θ 0 = 0)
+    (hd : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hpartials : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      deriv (fun x => φ (v,x)) r = 0 ∧ deriv (fun u => φ (u,r)) v = q v/s^2) :
+    ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      φ (v,r) = θ v/s^2 := by
+  let a := -(Real.pi/2)
+  let b := Real.pi/2
+  have h0 : (0 : ℝ) ∈ Ioo a b := ⟨by dsimp [a]; linarith [Real.pi_pos], by dsimp [b]; positivity⟩
+  have hvcont : Continuous (fun v : ℝ => φ (v,0)) := by fun_prop
+  have hvdiff : Differentiable ℝ (fun v : ℝ => φ (v,0)) := by fun_prop
+  have hcont : Continuous (fun v : ℝ => θ v/s^2) := by fun_prop
+  have hdiff : Differentiable ℝ (fun v : ℝ => θ v/s^2) := by
+    exact (hθ.differentiable (by norm_num)).div_const _
+  have hcenter : EqOn (fun v : ℝ => φ (v,0)) (fun v : ℝ => θ v/s^2) (Ioo a b) := by
+    refine isOpen_Ioo.eqOn_of_deriv_eq (convex_Ioo a b).isPreconnected
+      hvdiff.differentiableOn hdiff.differentiableOn ?_ h0 ?_
+    · intro v hv
+      have hc : 0 < Real.cos v := Real.cos_pos_of_mem_Ioo hv
+      rw [(hpartials v hv 0 (by simpa using hc)).2]
+      exact ((hd v ⟨hv.1.le, hv.2.le⟩).div_const (s^2)).deriv.symm
+    · simp [hφ₀, hθ₀]
+  have hcenter' := hcenter.closure hvcont hcont
+  rw [closure_Ioo (by linarith [h0.1, h0.2])] at hcenter'
+  intro v hv r hr
+  suffices hh : φ (v,r) = φ (v,0) by exact hh.trans (hcenter' hv)
+  by_cases hvi : v ∈ Ioo a b
+  · have hc : 0 < Real.cos v := Real.cos_pos_of_mem_Ioo hvi
+    have hrd : Differentiable ℝ (fun x : ℝ => φ (v,x)) := by fun_prop
+    have hrc : Continuous (fun x : ℝ => φ (v,x)) := by fun_prop
+    have he : EqOn (fun x : ℝ => φ (v,x)) (fun _ => φ (v,0))
+        (Ioo (-(Real.cos v)) (Real.cos v)) := by
+      intro x hx
+      apply isOpen_Ioo.is_const_of_deriv_eq_zero (convex_Ioo _ _).isPreconnected
+        hrd.differentiableOn _ hx ⟨by linarith, hc⟩
+      intro y hy
+      exact (hpartials v hvi y (abs_lt.mpr hy)).1
+    have hcl := he.closure hrc continuous_const
+    rw [closure_Ioo (by linarith)] at hcl
+    exact hcl hr
+  · have hends : v = a ∨ v = b := by
+      by_contra! hh
+      exact hvi ⟨lt_of_le_of_ne hv.1 hh.1.symm, lt_of_le_of_ne hv.2 hh.2⟩
+    have hcos : Real.cos v = 0 := by
+      rcases hends with h | h <;> simp [h, a, b]
+    have hr0 : r = 0 := by have h := abs_le.mpr hr; rw [hcos] at h; simpa using h
+    rw [hr0]
+
+/-- A normalized smooth oriented chord chart determines the image frame
+from its source angle. The argument uses the derivatives in the interior and
+continuous extension to the boundary endpoints. -/
+theorem angle_transport {F : Plane → Plane} {θ q : ℝ → ℝ} {φ : ℝ × ℝ → ℝ}
+    {s : ℝ} (hs : 0 < s) (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
+    (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
+    (hd : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
+    (hF₂ : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      ContDiffAt ℝ 2 F (chord θ v r))
+    (hF : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      (fderiv ℝ F (chord θ v r)) (tangent (θ v)) = s • tangent (φ (v,r)) ∧
+      (fderiv ℝ F (chord θ v r)) (normal (θ v)) = (1/s) • normal (φ (v,r))) :
+    ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      φ (v,r) = θ v/s^2 := by
+  apply transport_closed hφ hθ hφ₀ hθ₀ hd
+  let J := Ioo (-(Real.pi/2)) (Real.pi/2)
+  let C : Set (ℝ × ℝ) := {z | z.1 ∈ J ∧ |z.2| < Real.cos z.1}
+  let γ : ℝ × ℝ → Plane := fun z => chord θ z.1 z.2
+  let G : ℝ × ℝ → Plane := F ∘ γ
+  have hC : IsOpen C := by
+    exact (isOpen_Ioo.preimage continuous_fst).inter
+      (isOpen_lt continuous_snd.abs (Real.continuous_cos.comp continuous_fst))
+  have hγ : ContDiff ℝ 2 γ := by
+    dsimp [γ, chord, normal, tangent]
+    fun_prop
+  have hG (v r : ℝ) (hp : (v,r) ∈ C) : ContDiffAt ℝ 2 G (v,r) :=
+    (hF₂ v hp.1 r hp.2).comp (v,r) hγ.contDiffAt
+  have derivative (v r : ℝ) (hp : (v,r) ∈ C) :
+      (fderiv ℝ G (v,r) (0,1) = s • tangent (φ (v,r))) ∧
+      (fderiv ℝ G (v,r) (1,0) = (-s*Real.sin v*q v) • tangent (φ (v,r)) +
+        ((Real.cos v+r*q v)/s) • normal (φ (v,r))) := by
+    let D := fderiv ℝ F (chord θ v r)
+    have hdf : HasFDerivAt F D (chord θ v r) :=
+      ((hF₂ v hp.1 r hp.2).differentiableAt (by norm_num)).hasFDerivAt
+    have hdg := ((hG v r hp).differentiableAt (by norm_num)).hasFDerivAt
+    have hcr := hdg.comp_hasDerivAt r ((hasDerivAt_const r v).prodMk (hasDerivAt_id r))
+    have hcv := hdg.comp_hasDerivAt v ((hasDerivAt_id v).prodMk (hasDerivAt_const v r))
+    have htr := hdf.comp_hasDerivAt r (hasDerivAt_chord v r (θ := θ))
+    have htv := hdf.comp_hasDerivAt v
+      (hasDerivAt_chord_index (hd v ⟨hp.1.1.le, hp.1.2.le⟩) (r := r))
+    have hD := hF v hp.1 r hp.2
+    constructor
+    · exact (hcr.unique htr).trans hD.1
+    · rw [hcv.unique htv]
+      change D (_ + _) = _
+      rw [D.map_add, D.map_smul, D.map_smul, hD.1, hD.2, smul_smul, smul_smul]
+      congr 2 <;> ring
+  intro v hv r hr
+  have hp : (v,r) ∈ C := ⟨hv, hr⟩
+  have hrC : IsOpen ((fun u : ℝ => (u,r)) ⁻¹' C) := hC.preimage (by fun_prop)
+  have hvC : IsOpen ((fun x : ℝ => (v,x)) ⁻¹' C) := hC.preimage (by fun_prop)
+  have hR : (fun u => fderiv ℝ G (u,r) (0,1)) =ᶠ[nhds v]
+      (fun u => s • tangent (φ (u,r))) := by
+    filter_upwards [hrC.mem_nhds hp] with u hu using (derivative u r hu).1
+  have hV : (fun x => fderiv ℝ G (v,x) (1,0)) =ᶠ[nhds r]
+      (fun x => (-s*Real.sin v*q v) • tangent (φ (v,x)) +
+        ((Real.cos v+x*q v)/s) • normal (φ (v,x))) := by
+    filter_upwards [hvC.mem_nhds hp] with x hx using (derivative v x hx).2
+  have hφd := hφ.differentiable (by norm_num)
+  have hpr : DifferentiableAt ℝ (fun x : ℝ => φ (v,x)) r :=
+    hφd.differentiableAt.comp r
+      (((hasDerivAt_const r v).prodMk (hasDerivAt_id r)).differentiableAt)
+  have hpv : DifferentiableAt ℝ (fun u : ℝ => φ (u,r)) v :=
+    hφd.differentiableAt.comp v
+      (((hasDerivAt_id v).prodMk (hasDerivAt_const v r)).differentiableAt)
+  have hreg : Real.cos v + r*q v ≠ 0 := by
+    have habs : |r*q v| < Real.cos v := by
+      rw [abs_mul]
+      exact lt_of_le_of_lt (mul_le_of_le_one_right (abs_nonneg r)
+        (hq v ⟨hv.1.le, hv.2.le⟩)) hr
+    linarith [(abs_lt.mp habs).1]
+  exact output_angle_partials hs hreg (hG v r hp) hpv.hasDerivAt hpr.hasDerivAt hR hV
+
+/-- With a smooth choice of the normalized oriented output angle, the
+Jacobian's singular-vector frame along the straight chords is sufficient.
+The transport law is derived from the symmetry of the second derivative. -/
+theorem no_contained_smooth_chord_map
+    {s : ℝ} {θ q : ℝ → ℝ} {φ : ℝ × ℝ → ℝ} {F : Plane → Plane}
+    (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
+    (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
+    (hd : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
+    (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
+    (hF₂ : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      ContDiffAt ℝ 2 F (chord θ v r))
+    (hF : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
+        D (normal (θ v)) = (1/s) • normal (φ (v,r))) :
+    ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
+  have hφeq := angle_transport (by linarith : 0 < s) hθ₀ hφ₀ hθ hφ hd hq hF₂ (F := F)
+    (fun v hv r hr => by
+      obtain ⟨D, hD, ht, hn⟩ := hF v ⟨hv.1.le, hv.2.le⟩ r (abs_le.mp hr.le)
+      simpa only [hD.fderiv] using (show D (tangent (θ v)) = _ ∧ D (normal (θ v)) = _ from ⟨ht, hn⟩))
+  apply no_contained_chord_map hlo h1 hθ₀ hd hq
+  intro v hv r hr
+  obtain ⟨D, hD, ht, hn⟩ := hF v hv r hr
+  rw [hφeq v hv r hr] at ht hn
+  exact ⟨D, hD, ht, hn⟩
+
+end OMA.ChordBridge
+
+
+namespace OMA.ChordBridge
+open Set
+
+/-- The open chord Jacobian is sufficient. Continuous differentiability of the
+source angle extends its turning-rate estimate to the two collapsed endpoint chords. -/
+theorem no_contained_regular_map {s : ℝ} {θ : ℝ → ℝ} {φ : ℝ × ℝ → ℝ} {F : Plane → Plane}
+    (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
+    (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
+    (hreg : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ t ∈ Ioo (-1:ℝ) 1,
+      Real.cos v ^ 2 * (1+t*deriv θ v) ≠ 0)
+    (hF₂ : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ r, |r| < Real.cos v →
+      ContDiffAt ℝ 2 F (chord θ v r))
+    (hF : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), ∀ r ∈ Icc (-(Real.cos v)) (Real.cos v),
+      ∃ D : Plane →L[ℝ] Plane, HasFDerivAt F D (chord θ v r) ∧
+        D (tangent (θ v)) = s • tangent (φ (v,r)) ∧
+        D (normal (θ v)) = (1/s) • normal (φ (v,r))) :
+    ¬ MapsTo F (Metric.closedBall (0 : Plane) 1) (Metric.closedBall (0 : Plane) 1) := by
+  apply no_contained_smooth_chord_map hlo h1 hθ₀ hφ₀ hθ hφ (q := deriv θ)
+    (fun v _ => (hθ.differentiable (by norm_num) v).hasDerivAt) _ hF₂ hF
+  have hcont : Continuous (fun v => |deriv θ v|) := (hθ.continuous_deriv (by norm_num)).abs
+  have hsub : Ioo (-(Real.pi/2)) (Real.pi/2) ⊆ {v | |deriv θ v| ≤ 1} := by
+    intro v hv
+    apply OMA.ChordRegularity.slope_of_regular
+    intro t ht hz
+    exact hreg v hv t ht (by rw [hz,mul_zero])
+  have cl := closure_minimal hsub (isClosed_le hcont continuous_const)
+  rw [closure_Ioo (by linarith [Real.pi_pos])] at cl
+  exact fun _ hv => cl hv
+end OMA.ChordBridge
+
 namespace OMA.DiskObstruction
 
 open S_mse_3531282 DiskConstruction
@@ -627,220 +1728,17 @@ private theorem obstruction_of_angle {a s t : ℝ} (ha : 1 < a) (hs : 0 < s) (hs
   linarith
 
 
-private def upperCos {F : Type*} [Field F] (z : F) : F := 1 - z^2/2 + z^4/24
-private def upperSin {F : Type*} [Field F] (z : F) : F := z - z^3/6 + z^5/120
-private def lowerCos {F : Type*} [Field F] (z : F) : F := upperCos z - z^6/720
-private def lowerSin {F : Type*} [Field F] (z : F) : F := upperSin z - z^7/5040
-
-private theorem upper_cos_bound {z : ℝ} (hz : 0 ≤ z) : Real.cos z ≤ upperCos z := by
-  let f := fun t : ℝ => upperCos t - Real.cos t
-  have hd (x : ℝ) : deriv f x = Real.sin x - (x - x^3/6) := by
-    dsimp [f, upperCos]
-    simp (disch := fun_prop)
-    ring
-  have hm : MonotoneOn f (Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (by dsimp [f, upperCos]; fun_prop) (by dsimp [f, upperCos]; fun_prop)
-    intro x hx
-    rw [hd]
-    exact sub_nonneg.mpr (Real.sin_ge_sub_cube (interior_subset hx))
-  simpa [f, upperCos] using hm (a := 0) (by simp) hz hz
-
-private theorem upper_sin_bound {z : ℝ} (hz : 0 ≤ z) : Real.sin z ≤ upperSin z := by
-  let f := fun t : ℝ => upperSin t - Real.sin t
-  have hd (x : ℝ) : deriv f x = upperCos x - Real.cos x := by
-    dsimp [f, upperSin, upperCos]
-    simp (disch := fun_prop)
-    ring
-  have hm : MonotoneOn f (Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (by dsimp [f, upperSin]; fun_prop) (by dsimp [f, upperSin]; fun_prop)
-    intro x hx
-    rw [hd]
-    exact sub_nonneg.mpr (upper_cos_bound (interior_subset hx))
-  simpa [f, upperSin] using hm (a := 0) (by simp) hz hz
-
-private theorem lower_cos_bound {z : ℝ} (hz : 0 ≤ z) : lowerCos z ≤ Real.cos z := by
-  let f := fun t : ℝ => Real.cos t - lowerCos t
-  have hd (x : ℝ) : deriv f x = upperSin x - Real.sin x := by
-    dsimp [f, lowerCos, upperCos, upperSin]
-    simp (disch := fun_prop)
-    ring
-  have hm : MonotoneOn f (Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (by dsimp [f, lowerCos, upperCos]; fun_prop) (by dsimp [f, lowerCos, upperCos]; fun_prop)
-    intro x hx
-    rw [hd]
-    exact sub_nonneg.mpr (upper_sin_bound (interior_subset hx))
-  simpa [f, lowerCos, upperCos] using hm (a := 0) (by simp) hz hz
-
-private theorem lower_sin_bound {z : ℝ} (hz : 0 ≤ z) : lowerSin z ≤ Real.sin z := by
-  let f := fun t : ℝ => Real.sin t - lowerSin t
-  have hd (x : ℝ) : deriv f x = Real.cos x - lowerCos x := by
-    dsimp [f, lowerCos, upperCos, lowerSin, upperSin]
-    simp (disch := fun_prop)
-    ring
-  have hm : MonotoneOn f (Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (by dsimp [f, lowerSin, upperSin]; fun_prop) (by dsimp [f, lowerSin, upperSin]; fun_prop)
-    intro x hx
-    rw [hd]
-    exact sub_nonneg.mpr (lower_cos_bound (interior_subset hx))
-  simpa [f, lowerSin, upperSin] using hm (a := 0) (by simp) hz hz
-
-private def check (θ l h : ℚ) : Bool :=
-  decide (1 ≤ 2*l*lowerCos θ*lowerSin (θ/h^2))
-
-private def certify (θ : ℚ) : ℕ → ℚ → ℚ → Bool
-  | 0, l, h => check θ l h
-  | n+1, l, h => check θ l h ||
-      (certify θ n l ((l+h)/2) && certify θ n ((l+h)/2) h)
-
-private theorem check_sound {θ l h : ℚ} {s : ℝ}
-    (hθ : 0 ≤ (θ:ℝ)) (hc : 0 ≤ lowerCos (θ:ℝ)) (hl : 0 ≤ (l:ℝ))
-    (hls : (l:ℝ) ≤ s) (hsh : s ≤ (h:ℝ)) (hs : 0 < s)
-    (hθs : (θ:ℝ)/s^2 ≤ Real.pi/2) (hcheck : check θ l h = true) :
-    1 ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
-  have hq : 1 ≤ 2*l*lowerCos θ*lowerSin (θ/h^2) := of_decide_eq_true hcheck
-  have hr : 1 ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*lowerSin ((θ:ℝ)/(h:ℝ)^2) := by
-    unfold lowerCos upperCos lowerSin upperSin at hq ⊢
-    exact_mod_cast hq
-  have hh : 0 < (h:ℝ) := hs.trans_le hsh
-  have hz : 0 ≤ (θ:ℝ)/(h:ℝ)^2 := by positivity
-  have hsq : s^2 ≤ (h:ℝ)^2 := by gcongr
-  have hratio : (θ:ℝ)/(h:ℝ)^2 ≤ (θ:ℝ)/s^2 :=
-    div_le_div_of_nonneg_left hθ (sq_pos_of_pos hs) hsq
-  have hsin := Real.sin_le_sin_of_le_of_le_pi_div_two
-    (x := (θ:ℝ)/(h:ℝ)^2) (by linarith [Real.pi_pos]) hθs hratio
-  have hb := (lower_sin_bound hz).trans hsin
-  have hc' := lower_cos_bound hθ
-  have hsinn : 0 ≤ Real.sin ((θ:ℝ)/s^2) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos])
-  calc
-    1 ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*lowerSin ((θ:ℝ)/(h:ℝ)^2) := hr
-    _ ≤ 2*(l:ℝ)*lowerCos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) :=
-      mul_le_mul_of_nonneg_left hb (by positivity)
-    _ ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
-      gcongr
-
-private theorem certify_sound {θ : ℚ} {s : ℝ}
-    (hθ : 0 ≤ (θ:ℝ)) (hc : 0 ≤ lowerCos (θ:ℝ)) (hs : 0 < s)
-    (hθs : (θ:ℝ)/s^2 ≤ Real.pi/2) (n : ℕ) {l h : ℚ}
-    (hl : 0 ≤ (l:ℝ)) (hls : (l:ℝ) ≤ s) (hsh : s ≤ (h:ℝ))
-    (hcert : certify θ n l h = true) :
-    1 ≤ 2*s*Real.cos (θ:ℝ)*Real.sin ((θ:ℝ)/s^2) := by
-  induction n generalizing l h with
-  | zero => exact check_sound hθ hc hl hls hsh hs hθs hcert
-  | succ n ih =>
-    rw [certify, Bool.or_eq_true, Bool.and_eq_true] at hcert
-    rcases hcert with hgood | ⟨hlgood, hrgood⟩
-    · exact check_sound hθ hc hl hls hsh hs hθs hgood
-    · let m := (l+h)/2
-      by_cases hm : s ≤ (m:ℝ)
-      · exact ih hl hls hm hlgood
-      · have hm' : 0 ≤ (m:ℝ) := by dsimp [m]; push_cast; linarith
-        exact ih hm' (le_of_not_ge hm) hsh hrgood
-
-private theorem angle_lo_height {s : ℝ} (hl : 561/1000 ≤ s) (hh : s ≤ 7/10) :
-    1 ≤ 2*s*Real.cos (9/20)*Real.sin ((9/20)/s^2) := by
-  have hs : 0 < s := by linarith
-  have h : (9/20 : ℝ) / s^2 ≤ Real.pi/2 := by
-    have hs2 : (561/1000:ℝ)^2 ≤ s^2 := by gcongr
-    apply (div_le_iff₀ (sq_pos_of_pos hs)).2
-    have ht := mul_le_mul_of_nonneg_left hs2 (show 0 ≤ Real.pi/2 by positivity)
-    have ht' := mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (561/1000:ℝ)^2 by norm_num)
-    nlinarith
-  have hcheck : certify (9/20) 12 (561/1000) (7/10) = true := by decide +kernel
-  have hbound := certify_sound (θ := (9/20 : ℚ)) (s := s) (by norm_num)
-    (by norm_num [lowerCos, upperCos]) hs (by norm_num; exact h) 12
-    (by norm_num : 0 ≤ ((561/1000:ℚ):ℝ)) (by norm_num; exact hl) (by norm_num; exact hh) hcheck
-  norm_num at hbound ⊢
-  exact hbound
-
-private theorem angle_mid_height {s : ℝ} (hl : 7/10 ≤ s) (hh : s ≤ 71/100) :
-    1 ≤ 2*s*Real.cos (1/2)*Real.sin ((1/2)/s^2) := by
-  have hs : 0 < s := by linarith
-  have h : (1/2 : ℝ) / s^2 ≤ Real.pi/2 := by
-    have hs2 : (7/10:ℝ)^2 ≤ s^2 := by gcongr
-    apply (div_le_iff₀ (sq_pos_of_pos hs)).2
-    have ht := mul_le_mul_of_nonneg_left hs2 (show 0 ≤ Real.pi/2 by positivity)
-    have ht' := mul_lt_mul_of_pos_right Real.pi_gt_three (show 0 < (7/10:ℝ)^2 by norm_num)
-    nlinarith
-  have hcheck : certify (1/2) 0 (7/10) (71/100) = true := by decide +kernel
-  have hbound := certify_sound (θ := (1/2 : ℚ)) (s := s) (by norm_num)
-    (by norm_num [lowerCos, upperCos]) hs (by norm_num; exact h) 0
-    (by norm_num : 0 ≤ ((7/10:ℚ):ℝ)) (by norm_num; exact hl) (by norm_num; exact hh) hcheck
-  norm_num at hbound ⊢
-  exact hbound
-
-private theorem angle_hi_height {s : ℝ} (hs : 0 < s) (hs₁ : s < 1) (hs₂ : 1/2 ≤ s^2) :
-    1 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin ((Real.pi/4)/s^2) := by
-  let z := (Real.pi/4)/s^2
-  have hsp : 0 < s^2 := sq_pos_of_pos hs
-  have hs' : s^2 ≤ 1 := by nlinarith [mul_pos hs (sub_pos.mpr hs₁)]
-  have hzl : Real.pi/4 ≤ z := (le_div_iff₀ hsp).2 <|
-    by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hs')]
-  have hzu : z ≤ Real.pi/2 := (div_le_iff₀ hsp).2 <|
-    by nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hs₂)]
-  have hz : 0 ≤ z := by linarith [Real.pi_pos]
-  have hb := Real.mul_le_sin (x := 2*z-Real.pi/2) (by linarith) (by linarith)
-  rw [Real.sin_sub_pi_div_two, Real.cos_two_mul] at hb
-  have hratio : 2/Real.pi*(2*z-Real.pi/2) = 1/s^2-1 := by
-    dsimp [z]
-    field_simp [hs.ne', Real.pi_ne_zero]
-    ring
-  rw [hratio] at hb
-  have htrig := Real.sin_sq_add_cos_sq z
-  have hr : 1/s^2 ≤ 2*(Real.sin z)^2 := by linarith
-  have hr' := (div_le_iff₀ hsp).1 hr
-  have hc : (Real.cos (Real.pi/4))^2 = 1/2 := by
-    rw [Real.cos_pi_div_four, div_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
-  change 1 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin z
-  have hn : 0 ≤ 2*s*Real.cos (Real.pi/4)*Real.sin z := by
-    have hcos : 0 ≤ Real.cos (Real.pi/4) := by rw [Real.cos_pi_div_four]; positivity
-    have hsin := Real.sin_nonneg_of_nonneg_of_le_pi hz (by linarith [Real.pi_pos])
-    positivity
-  apply (sq_le_sq₀ (by norm_num : (0:ℝ) ≤ 1) hn).mp
-  calc
-    1^2 = (1:ℝ) := by norm_num
-    _ ≤ 2*(Real.sin z)^2 * s^2 := hr'
-    _ = (2*s*Real.cos (Real.pi/4)*Real.sin z)^2 := by
-      rw [mul_pow, mul_pow, mul_pow, hc]
-      ring
-
-/-- Above this threshold, no positive horizontal source shift and no output
-translation put the shifted polar map inside the unit disk. -/
 theorem no_translated_polar_disk {a s : ℝ} (ha : 1 < a)
     (hs₀ : 561/1000 ≤ s) (hs₁ : s < 1) (d : R2) :
     ¬ MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk := by
-  have hs : 0 < s := by linarith
-  have hsp := sq_pos_of_pos hs
-  by_cases hlo : s ≤ 7/10
-  · refine obstruction_of_angle (t := 9/20) ha hs hs₁ (by norm_num)
-      (by linarith [Real.pi_gt_three]) ?_ (angle_lo_height hs₀ hlo) d
-    have hsq : (561/1000:ℝ)^2 ≤ s^2 := by gcongr
-    apply (div_le_iff₀ hsp).2
-    have h := mul_le_mul_of_nonneg_left hsq Real.pi_pos.le
-    have h' := mul_lt_mul_of_pos_right Real.pi_gt_three
-      (show 0 < (561/1000:ℝ)^2 by norm_num)
-    nlinarith
-  · by_cases hmid : s ≤ 71/100
-    · refine obstruction_of_angle (t := 1/2) ha hs hs₁ (by norm_num)
-        (by linarith [Real.pi_gt_three]) ?_ (angle_mid_height (le_of_not_ge hlo) hmid) d
-      have hl7 : (7/10:ℝ) ≤ s := le_of_not_ge hlo
-      have hsq : (7/10:ℝ)^2 ≤ s^2 := by gcongr
-      apply (div_le_iff₀ hsp).2
-      have h := mul_le_mul_of_nonneg_left hsq Real.pi_pos.le
-      have h' := mul_lt_mul_of_pos_right Real.pi_gt_three
-        (show 0 < (7/10:ℝ)^2 by norm_num)
-      nlinarith
-    · have hl71 : (71/100:ℝ) ≤ s := le_of_not_ge hmid
-      have hsq : (71/100:ℝ)^2 ≤ s^2 := by gcongr
-      have hs₂ : 1/2 ≤ s^2 := by linarith
-      refine obstruction_of_angle (t := Real.pi/4) ha hs hs₁ (by positivity)
-        (by linarith [Real.pi_pos]) ?_ (angle_hi_height hs hs₁ hs₂) d
-      apply (div_le_iff₀ hsp).2
-      nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hs₂)]
-
+  obtain ⟨t,ht,hk,height⟩ := ChordBridge.strict_sample_height hs₀ hs₁
+  have low : 0 < t := by
+    rcases ht.1.eq_or_lt with e|e
+    · subst t; norm_num at height
+    · exact e
+  have high : t < Real.pi/2 := by
+    rcases ht.2.eq_or_lt with e|e
+    · rw [e,Real.cos_pi_div_two] at height; norm_num at height
+    · exact e
+  exact obstruction_of_angle ha (by linarith) hs₁ low high hk height.le d
 end OMA.DiskObstruction
