@@ -653,6 +653,75 @@ theorem root_iff_parameter (E : WeierstrassCurve ℚ) [E.IsElliptic]
     refine ⟨0,?_⟩
     simp [IsRoot,W,Ψ₃,b₈]
 
+/- Apply the integral root theorem to the quartic equation for t, then enumerate the signed divisors of 729. -/
+set_option maxRecDepth 8000 in
+theorem integral_parameter_iff (j : ℤ) :
+    (∃ t : ℚ, t ≠ 0 ∧ (j:ℚ)*t = (t+27)*(t+3)^3) ↔
+    j ∈ ([-368484688,-12288000,-316368,-208,0,432,1792,2160,6912,54000,790272,16541040,406749952] : List ℤ) := by
+  let ts : List ℤ := [-729,-243,-81,-27,-9,-3,-1,1,3,9,27,81,243,729]
+  let js : List ℤ := [-368484688,-12288000,-316368,-208,0,432,1792,2160,6912,54000,790272,16541040,406749952]
+  change _ ↔ j ∈ js
+  constructor
+  · rintro ⟨t,ht,he⟩
+    let P : ℤ[X] := X^4 + C 36*X^3 + C 270*X^2 + C (756-j)*X + C 729
+    have hm : P.Monic := by unfold P; monicity!
+    have hv : aeval t P = 0 := by
+      simp only [P,map_add,map_mul,map_pow,aeval_X,aeval_C, map_sub,map_ofNat]
+      change t^4+36*t^3+270*t^2+(756-(j:ℚ))*t+729=0
+      linear_combination -he
+    obtain ⟨u,hu,hdiv⟩ := exists_integer_of_is_root_of_monic hm hv
+    change t = (u:ℚ) at hu
+    subst t
+    have hd : u ∣ (729:ℤ) := by simpa [P] using hdiv
+    have hbound := Int.natAbs_le_of_dvd_ne_zero hd (by decide : (729:ℤ) ≠ 0)
+    have hmemb : u ∈ (Finset.Icc (-729:ℤ) 729).filter (fun n => n ∣ 729) := by
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_Icc.mpr ?_,hd⟩
+      change u.natAbs ≤ 729 at hbound
+      omega
+    have all : (Finset.Icc (-729:ℤ) 729).filter (fun n => n ∣ 729) = ts.toFinset := by decide
+    rw [all,List.mem_toFinset] at hmemb
+    have hformula : j*u = (u+27)*(u+3)^3 := by exact_mod_cast he
+    have hu0 : u ≠ 0 := by exact_mod_cast ht
+    have hj : j = ((u+27)*(u+3)^3)/u := by rw [← hformula,Int.mul_ediv_cancel _ hu0]
+    rw [hj]
+    exact (by decide : ∀ n ∈ ts, ((n+27)*(n+3)^3)/n ∈ js) u hmemb
+  · intro hj
+    obtain ⟨t,_,ht,he⟩ := (by decide : ∀ n ∈ js, ∃ t ∈ ts, t ≠ 0 ∧ n*t = (t+27)*(t+3)^3) j hj
+    exact ⟨t,by exact_mod_cast ht,by exact_mod_cast he⟩
+
+theorem switch_of_integral_j (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic] (j : ℤ)
+    (hj : E.j = j) (hn : ¬ ∃ u : ℤ, u^3 = j)
+    (hout : j ∉ ([-368484688,-12288000,-316368,-208,432,1792,2160,6912,54000,790272,16541040,406749952] : List ℤ)) :
+    ∃ E' : WeierstrassCurve.Affine ℚ, ∃ _ : E'.IsElliptic,
+      ((¬∃ H : AddSubgroup E'.galoisRepresentation.V, Nat.card H = 3 ∧
+        ∀ σ : Field.absoluteGaloisGroup ℚ, ∀ x ∈ H, E'.galoisRepresentation.ρ σ x ∈ H) ∧
+      ∃ σ τ : Field.absoluteGaloisGroup ℚ,
+        (∀ w : AlgebraicClosure ℚ, w ^ 2 = -3 → σ.toAlgHom w = w ∧ τ.toAlgHom w = w) ∧
+        ∃ x : E'.galoisRepresentation.V, 3 • x = 0 ∧
+          E'.galoisRepresentation.ρ σ (E'.galoisRepresentation.ρ τ x) ≠
+            E'.galoisRepresentation.ρ τ (E'.galoisRepresentation.ρ σ x)) ∧
+      ∃ e : (nsmulAddMonoidHom (α := E.galoisRepresentation.V) 5).ker ≃+ (nsmulAddMonoidHom (α := E'.galoisRepresentation.V) 5).ker, ∀ (σ : Field.absoluteGaloisGroup ℚ) (x y : (nsmulAddMonoidHom (α := E.galoisRepresentation.V) 5).ker),
+      (y : E.galoisRepresentation.V) = E.galoisRepresentation.ρ σ x →
+      (e y : E'.galoisRepresentation.V) = E'.galoisRepresentation.ρ σ (e x) := by
+  have hnc : ¬ ∃ u : ℚ, u^3 = E.j := by
+    rintro ⟨u,hu⟩
+    let P : ℤ[X] := X^3-C j
+    have hm : P.Monic := by unfold P; monicity!
+    have hv : aeval u P = 0 := by simp [P,hu,hj]
+    obtain ⟨v,hv,_⟩ := exists_integer_of_is_root_of_monic hm hv
+    change u = (v:ℚ) at hv
+    rw [hv,hj] at hu
+    exact hn ⟨v, by exact_mod_cast hu⟩
+  apply general_noncube E hnc
+  intro x hx
+  have h := parameter_of_root E x hx
+  rw [hj] at h
+  have hm := (integral_parameter_iff j).mp h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm hout
+  have h0 : j ≠ 0 := fun h => hn ⟨0,by simp [h]⟩
+  tauto
+
 theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H3_R1.H1 := by
   intro cube root E hE
   by_cases hc : ∃ t : ℚ, t^3 = E.j
