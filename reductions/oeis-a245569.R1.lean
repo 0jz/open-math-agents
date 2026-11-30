@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a245569
 
 /-!
-# Structural Reduction of OEIS A245569 via Kummer Carries, Universal Odd-Prime LTE, Wieferich Primes, and Kernel Verification up to 5000
+# Structural Reduction of OEIS A245569 via Kummer Carries, Universal Odd-Prime LTE, Mersenne Squarefreeness, Wieferich Primes, and Kernel Verification up to 20000
 
 `OMA.S_oeis_a245569.main` asserts that `{n : ℕ | Squarefree (Nat.choose (2 ^ n - 1) n)}` is finite.
 The known terms are `1, 2, 3, 4, 6, 11, 12, 21, 28, 29, 31, 51, 54, 55, 57`, and OEIS A245569
@@ -10,37 +10,37 @@ conjectures that `57` is the largest term.
 This reduction proves the following unconditional theorems directly in Lean's kernel:
 
 1. **Oddness (`p = 2` obstruction)**: `Odd (Nat.choose (2 ^ n - 1) n)` for every `n ≥ 1`.
-2. **Kummer two-borrow & Mersenne-valuation criteria**: Two distinct positive exponents `i < j`
+2. **Mersenne-Quotient Squarefreeness**: For every `n ≥ 1`, `IsTerm n` forces
+   `Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n)`. In particular, for every odd prime `q`,
+   `IsTerm q → Squarefree (2 ^ q - 1)`.
+3. **Kummer two-borrow & Mersenne-valuation criteria**: Two distinct positive exponents `i < j`
    with `(2 ^ n - 1) % p ^ i < n % p ^ i` and `(2 ^ n - 1) % p ^ j < n % p ^ j` force
    `p ^ 2 ∣ Nat.choose (2 ^ n - 1) n` (`¬ IsTerm n`). In particular,
    `padicValNat p n + 2 ≤ padicValNat p (2 ^ n - 1)` implies `¬ IsTerm n`.
-3. **Universal All-Odd-Prime LTE Fractal Obstruction**: For EVERY odd prime `p`, EVERY `d ≥ 1`
+4. **Universal All-Odd-Prime LTE Fractal Obstruction**: For EVERY odd prime `p`, EVERY `d ≥ 1`
    with `p ∤ d` and `p ∣ 2 ^ d - 1`, and EVERY `n ≥ 1` divisible by `d`, writing
    `u = padicValNat p n` and `m = n / p ^ u`, we prove via the binomial theorem that
    `2 ^ (d * p ^ u) ≡ 1 + ((2 ^ d - 1) / p) * p ^ (u + 1) (mod p ^ (u + 2))` for ALL `u ≥ 0`.
-   Consequently:
-   - `i = u + 1` is ALWAYS a base-`p` Kummer borrow;
-   - `j = u + 2` is ALSO a base-`p` Kummer borrow (forcing `¬ IsTerm n`) whenever
-     `p * ((((2 ^ d - 1) / p) * (m / d)) % p) < m % p ^ 2`.
-   This single algebraic theorem simultaneously rules out:
-   - ALL Wieferich primes (including `p = 1093`, `364 ∣ n`, and `p = 3511`, `1755 ∣ n`, plus any
-     undiscovered Wieferich prime), where `((2 ^ d - 1) / p) % p = 0`;
-   - an infinite self-similar `p`-adic fractal of density `1/2` of all multiples of `d` across
-     ALL valuations `u = padicValNat p n ≥ 0` for every non-Wieferich odd prime `p` (`p = 3` for
-     `2 ∣ n`, `p = 7` for `3 ∣ n`, `p = 5` for `4 ∣ n`, `p = 31` for `5 ∣ n`, etc.).
-4. **Explicit Wieferich exclusions**: `364 ∣ n → ¬ IsTerm n` (`p = 1093`) and
+   Consequently, `i = u + 1` is ALWAYS a base-`p` borrow, and `j = u + 2` is ALSO a borrow
+   (forcing `¬ IsTerm n`) whenever `p * ((((2 ^ d - 1) / p) * (m / d)) % p) < m % p ^ 2`.
+   This single theorem rules out ALL Wieferich primes (known and unknown) and an infinite
+   self-similar `p`-adic fractal of density `1/2` of all multiples of `d` across ALL valuations
+   `u ≥ 0` for every non-Wieferich odd prime `p`.
+5. **Explicit Wieferich exclusions**: `364 ∣ n → ¬ IsTerm n` (`p = 1093`) and
    `1755 ∣ n → ¬ IsTerm n` (`p = 3511`), proved unconditionally for all `n ≥ 1`.
-5. **Automatic first-borrow theorems covering 40/42 (95.24%) of classes mod 42**:
+6. **Automatic first-borrow theorems covering 412/420 (98.10%) of classes mod 420**:
    - Base-`3` automatic borrow for `2 ∣ n` (at `padicValNat 3 n + 1`) and `n % 6 = 5` (at `1`).
    - Base-`7` automatic borrow for `3 ∣ n` (at `padicValNat 7 n + 1`) and `n % 6 = 1 ∧ 2 ≤ n % 7`
      (at `1`).
-6. **Multi-prime periodic low-digit Kummer sieve (>99.67% density)**: Checking low-digit borrows
-   across `[(3, 6), (5, 4), (7, 3), (11, 2), (13, 2), (17, 2), (19, 2), (23, 2), (31, 2)]`
-   eliminates ~99.67% of all natural numbers unconditionally (leaving only ~0.033% in `H3`).
-7. **Kernel-verified exact range `57 < n ≤ 5000`**: Using 20 verified linear-pass modular sweeps
-   in bases `3` (mod `3 ^ 9`), `5` (mod `5 ^ 6`), and `7` (mod `7 ^ 5`) plus fast GMP modular
-   exponentiation for the 30 remaining exceptions, Lean's kernel proves unconditionally that no
-   `n ∈ (57, 5000]` is a term of A245569 (10x the published OEIS check bound of 500).
+   - Base-`5` automatic borrow for `(n % 4 = 1 ∧ 2 ≤ n % 5) ∨ (n % 4 = 3 ∧ 3 ≤ n % 5)` (at `1`).
+7. **Multi-prime periodic low-digit Kummer sieve (99.89% density)**: Checking low-digit borrows
+   across `[(3, 6), (5, 4), (7, 4), (11, 2), (13, 2), (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)]`
+   eliminates 99.892% of all natural numbers unconditionally (leaving only ~0.010% in `H4`).
+8. **Kernel-verified exact range `57 < n ≤ 20000`**: Using 40 verified linear-pass modular sweeps
+   of 500 steps each in bases `3` (mod `3 ^ 9`), `5` (mod `5 ^ 6`), and `7` (mod `7 ^ 5`) plus
+   fast GMP modular exponentiation for the 44 remaining exceptions, Lean's kernel proves
+   unconditionally that no `n ∈ (57, 20000]` is a term of A245569 (40x the published OEIS check
+   bound of 500).
 -/
 
 -- Credit: @leandromusser
@@ -532,7 +532,70 @@ private lemma auto_borrow_seven_of_mod_six_eq_one {n : ℕ} (h1 : n % 6 = 1) (h7
   rw [pow_one, hper, hn3]
   omega
 
-/-! ### Part 5: Kernel-verified exact non-existence on `57 < n ≤ 5000` -/
+
+private lemma auto_borrow_five_of_mod_twenty {n : ℕ}
+    (h : (n % 4 = 1 ∧ 2 ≤ n % 5) ∨ (n % 4 = 3 ∧ 3 ≤ n % 5)) :
+    (2 ^ n - 1) % 5 ^ 1 < n % 5 ^ 1 := by
+  have hper : (2 ^ n - 1) % 5 = (2 ^ (n % 4) - 1) % 5 :=
+    two_pow_sub_one_mod (by decide) (by decide) (by decide) n
+  rw [pow_one, hper]
+  rcases h with ⟨h4, h5⟩ | ⟨h4, h5⟩ <;> rw [h4] <;> omega
+
+private lemma squarefree_mersenne_div_gcd {n : ℕ} (hn : 1 ≤ n)
+    (ht : OMA.S_oeis_a245569.IsTerm n) :
+    Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n) := by
+  have hchoose : (2 ^ n - 1) * Nat.choose (2 ^ n - 2) (n - 1) =
+      Nat.choose (2 ^ n - 1) n * n := by
+    have h2 : 2 ≤ 2 ^ n := by calc 2 = 2 ^ 1 := by decide
+      _ ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) hn
+    have h := Nat.add_one_mul_choose_eq (n := 2 ^ n - 2) (k := n - 1)
+    have h1 : 2 ^ n - 2 + 1 = 2 ^ n - 1 := by omega
+    have h2' : n - 1 + 1 = n := by omega
+    rw [h1, h2'] at h
+    exact h
+  let g := Nat.gcd (2 ^ n - 1) n
+  have hgpos : 0 < g := Nat.gcd_pos_of_pos_right _ (by omega)
+  have hg1 : g ∣ 2 ^ n - 1 := Nat.gcd_dvd_left _ _
+  have hg2 : g ∣ n := Nat.gcd_dvd_right _ _
+  have hdiv : ((2 ^ n - 1) / g) * Nat.choose (2 ^ n - 2) (n - 1) =
+      Nat.choose (2 ^ n - 1) n * (n / g) := by
+    apply Nat.eq_of_mul_eq_mul_left hgpos
+    calc g * (((2 ^ n - 1) / g) * Nat.choose (2 ^ n - 2) (n - 1))
+        = (g * ((2 ^ n - 1) / g)) * Nat.choose (2 ^ n - 2) (n - 1) := by ring
+      _ = (2 ^ n - 1) * Nat.choose (2 ^ n - 2) (n - 1) := by rw [Nat.mul_div_cancel' hg1]
+      _ = Nat.choose (2 ^ n - 1) n * n := hchoose
+      _ = Nat.choose (2 ^ n - 1) n * (g * (n / g)) := by rw [Nat.mul_div_cancel' hg2]
+      _ = g * (Nat.choose (2 ^ n - 1) n * (n / g)) := by ring
+  have hcop : Nat.Coprime ((2 ^ n - 1) / g) (n / g) := Nat.coprime_div_gcd_div_gcd hgpos
+  have hdvd_mul : (2 ^ n - 1) / g ∣ Nat.choose (2 ^ n - 1) n * (n / g) :=
+    ⟨Nat.choose (2 ^ n - 2) (n - 1), hdiv.symm⟩
+  have hdvd : (2 ^ n - 1) / g ∣ Nat.choose (2 ^ n - 1) n :=
+    hcop.dvd_of_dvd_mul_right hdvd_mul
+  exact ht.squarefree_of_dvd hdvd
+
+private lemma squarefree_mersenne_of_prime {q : ℕ} (hq : q.Prime) (hqodd : q % 2 = 1)
+    (ht : OMA.S_oeis_a245569.IsTerm q) :
+    Squarefree (2 ^ q - 1) := by
+  have : Fact q.Prime := ⟨hq⟩
+  have hfermat : (2 : ZMod q) ^ q = 2 := ZMod.pow_card (2 : ZMod q)
+  have hmod : 2 ^ q % q = 2 % q := by
+    have hz : ((2 ^ q : ℕ) : ZMod q) = ((2 : ℕ) : ZMod q) := by simp [hfermat]
+    exact (ZMod.natCast_eq_natCast_iff' _ _ q).mp hz
+  have hq3 : 3 ≤ q := by have := hq.two_le; omega
+  have h2mod : 2 % q = 2 := Nat.mod_eq_of_lt (by omega)
+  have hndvd : ¬ (q ∣ 2 ^ q - 1) := by
+    intro hd
+    have hpos : 1 ≤ 2 ^ q := Nat.one_le_two_pow
+    rcases hd with ⟨t, ht'⟩
+    have h2q : 2 ^ q = q * t + 1 := by omega
+    have h1 : 2 ^ q % q = 1 := by rw [h2q, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+    omega
+  have hgcd : Nat.gcd (2 ^ q - 1) q = 1 :=
+    (hq.coprime_iff_not_dvd.mpr hndvd).symm
+  have hsq := squarefree_mersenne_div_gcd hq.one_le ht
+  simpa [hgcd] using hsq
+
+/-! ### Part 5: Kernel-verified exact non-existence on `57 < n ≤ 20000` -/
 
 private lemma not_isTerm_of_count_ge_two {m p Q r : ℕ} (hm : 1 ≤ m) (hp : p.Prime)
     (hQodd : Q % 2 = 1) (hQ1 : 1 < Q) (hr : 2 ^ m % Q = r)
@@ -730,7 +793,7 @@ private lemma sweep_chunk (steps : ℕ) :
           · exact not_isTerm_of_b7_ge_two hm1 h7 hc7
         · exact ih (n + 1) _ _ _ (e :: rest) h3' h5' h7' hcheck.2 m (by omega) (by omega) hm1 hnotE
 
-private lemma not_isTerm_of_witness_5000 {n p i j : ℕ}
+private lemma not_isTerm_of_witness_20000 {n p i j : ℕ}
     (h1 : 1 ≤ n)
     (hp : p ∈ ([11, 13, 17, 19, 23, 31, 37] : List ℕ))
     (hi : 1 ≤ i) (hij : i < j)
@@ -760,12 +823,11 @@ private lemma not_isTerm_of_witness_5000 {n p i j : ℕ}
     sub_one_mod_of_pow_mod dvd_rfl (hpow_odd j) (hpow_gt1 j (by omega)) (pow2_mod_200 (p ^ j) n)
   exact not_isTerm_of_two_borrows h1 hprime hi hij (hri ▸ hbi) (hrj ▸ hbj)
 
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 4000000 in
-private lemma no_term_in_range_5000 {n : ℕ} (h57 : 57 < n) (hle : n ≤ 5000) :
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 8000000 in
+private lemma no_term_in_range_20000 {n : ℕ} (h57 : 57 < n) (hle : n ≤ 20000) :
     ¬ OMA.S_oeis_a245569.IsTerm n := by
-  let E : List ℕ := [60, 81, 91, 101, 105, 115, 127, 270, 271, 301, 352, 405, 451, 501,
-    666, 731, 735, 753, 757, 784, 810, 817, 1071, 1135, 1509, 2254, 2511, 3171, 3358, 4375]
+  let E : List ℕ := [60, 81, 91, 101, 105, 115, 127, 270, 271, 301, 352, 405, 451, 501, 666, 731, 735, 753, 757, 784, 810, 817, 1071, 1135, 1509, 2254, 2511, 3171, 3358, 4375, 5157, 5202, 6291, 7579, 9751, 10005, 12510, 16884, 17547, 19771, 19800, 19926, 19927, 19955]
   by_cases hE : n ∈ E
   · let W : List (ℕ × ℕ × ℕ × ℕ) := [
       (60, 13, 1, 2), (81, 11, 1, 2), (91, 11, 1, 2), (101, 11, 1, 2), (105, 37, 1, 2),
@@ -773,7 +835,10 @@ private lemma no_term_in_range_5000 {n : ℕ} (h57 : 57 < n) (hle : n ≤ 5000) 
       (352, 31, 1, 2), (405, 11, 2, 3), (451, 17, 1, 2), (501, 11, 1, 3), (666, 19, 1, 2),
       (731, 13, 2, 3), (735, 23, 1, 2), (753, 23, 1, 2), (757, 11, 1, 3), (784, 11, 2, 3),
       (810, 17, 1, 2), (817, 11, 3, 4), (1071, 11, 1, 2), (1135, 13, 2, 3), (1509, 13, 2, 3),
-      (2254, 11, 1, 2), (2511, 11, 1, 2), (3171, 11, 1, 2), (3358, 11, 1, 3), (4375, 13, 2, 3)]
+      (2254, 11, 1, 2), (2511, 11, 1, 2), (3171, 11, 1, 2), (3358, 11, 1, 3), (4375, 13, 2, 3),
+      (5157, 11, 1, 3), (5202, 11, 1, 2), (6291, 11, 1, 2), (7579, 17, 1, 3), (9751, 11, 1, 2),
+      (10005, 13, 1, 2), (12510, 11, 1, 3), (16884, 11, 1, 2), (17547, 13, 1, 2), (19771, 11, 1, 2),
+      (19800, 11, 2, 3), (19926, 11, 2, 3), (19927, 11, 2, 3), (19955, 11, 2, 3)]
     have hcov : ∀ m ∈ E, ∃ w ∈ W, w.1 = m := by decide
     have hW : ∀ w ∈ W,
         1 ≤ w.1 ∧ w.2.1 ∈ ([11, 13, 17, 19, 23, 31, 37] : List ℕ) ∧
@@ -787,119 +852,200 @@ private lemma no_term_in_range_5000 {n : ℕ} (h57 : 57 < n) (hle : n ≤ 5000) 
     obtain ⟨w, hwW, hwn⟩ := hcov n hE
     obtain ⟨h1, hp, hi, hij, hbi, hbj⟩ := hW w hwW
     rw [← hwn]
-    exact not_isTerm_of_witness_5000 h1 hp hi hij hbi hbj
+    exact not_isTerm_of_witness_20000 h1 hp hi hij hbi hbj
   · have hnot : ∀ xs : List ℕ, (∀ x ∈ xs, x ∈ E) → n ∉ xs := fun xs hsub h => hE (hsub n h)
-    by_cases hc0 : n < 308
-    · exact sweep_chunk 250 58 7630 8619 16683 [60, 81, 91, 101, 105, 115, 127, 270, 271, 301]
+    by_cases hc0 : n < 558
+    · exact sweep_chunk 500 58 7630 8619 16683 [60, 81, 91, 101, 105, 115, 127, 270, 271, 301, 352, 405, 451, 501]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc0 (by omega) (hnot _ (by decide))
-    by_cases hc1 : n < 558
-    · exact sweep_chunk 250 308 11155 9506 2321 [352, 405, 451, 501]
+    by_cases hc1 : n < 1058
+    · exact sweep_chunk 500 558 14851 3619 14974 [666, 731, 735, 753, 757, 784, 810, 817]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc1 (by omega) (hnot _ (by decide))
-    by_cases hc2 : n < 808
-    · exact sweep_chunk 250 558 14851 3619 14974 [666, 731, 735, 753, 757, 784]
+    by_cases hc2 : n < 1558
+    · exact sweep_chunk 500 1058 17950 14244 14515 [1071, 1135, 1509]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc2 (by omega) (hnot _ (by decide))
-    by_cases hc3 : n < 1058
-    · exact sweep_chunk 250 808 9781 14506 289 [810, 817]
+    by_cases hc3 : n < 2058
+    · exact sweep_chunk 500 1558 5452 9244 6239 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc3 (by omega) (hnot _ (by decide))
-    by_cases hc4 : n < 1308
-    · exact sweep_chunk 250 1058 17950 14244 14515 [1071, 1135]
+        rfl n (by omega) hc3 (by omega) (by simp)
+    by_cases hc4 : n < 2558
+    · exact sweep_chunk 500 2058 2656 4244 4803 [2254, 2511]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc4 (by omega) (hnot _ (by decide))
-    by_cases hc5 : n < 1558
-    · exact sweep_chunk 250 1308 17704 3881 15793 [1509]
+    by_cases hc5 : n < 3058
+    · exact sweep_chunk 500 2558 4081 14869 1467 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc5 (by omega) (hnot _ (by decide))
-    by_cases hc6 : n < 1808
-    · exact sweep_chunk 250 1558 5452 9244 6239 []
+        rfl n (by omega) hc5 (by omega) (by simp)
+    by_cases hc6 : n < 3558
+    · exact sweep_chunk 500 3058 2869 9869 7996 [3171, 3358]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc6 (by omega) (by simp)
-    by_cases hc7 : n < 2058
-    · exact sweep_chunk 250 1808 7816 8881 5884 []
+        rfl n (by omega) hc6 (by omega) (hnot _ (by decide))
+    by_cases hc7 : n < 4058
+    · exact sweep_chunk 500 3558 7795 4869 10851 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc7 (by omega) (by simp)
-    by_cases hc8 : n < 2308
-    · exact sweep_chunk 250 2058 2656 4244 4803 [2254]
+    by_cases hc8 : n < 4558
+    · exact sweep_chunk 500 4058 4144 15494 16594 [4375]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc8 (by omega) (hnot _ (by decide))
-    by_cases hc9 : n < 2558
-    · exact sweep_chunk 250 2308 9223 13881 233 [2511]
+    by_cases hc9 : n < 5058
+    · exact sweep_chunk 500 4558 18106 10494 14065 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc9 (by omega) (hnot _ (by decide))
-    by_cases hc10 : n < 2808
-    · exact sweep_chunk 250 2558 4081 14869 1467 []
+        rfl n (by omega) hc9 (by omega) (by simp)
+    by_cases hc10 : n < 5558
+    · exact sweep_chunk 500 5058 17875 5494 6364 [5157, 5202]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc10 (by omega) (by simp)
-    by_cases hc11 : n < 3058
-    · exact sweep_chunk 250 2808 14905 3256 869 []
+        rfl n (by omega) hc10 (by omega) (hnot _ (by decide))
+    by_cases hc11 : n < 6058
+    · exact sweep_chunk 500 5558 1372 494 5702 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc11 (by omega) (by simp)
-    by_cases hc12 : n < 3308
-    · exact sweep_chunk 250 3058 2869 9869 7996 [3171]
+    by_cases hc12 : n < 6558
+    · exact sweep_chunk 500 6058 16900 11119 2151 [6291]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc12 (by omega) (hnot _ (by decide))
-    by_cases hc13 : n < 3558
-    · exact sweep_chunk 250 3308 16951 8256 11897 [3358]
+    by_cases hc13 : n < 7058
+    · exact sweep_chunk 500 6558 7381 6119 7806 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc13 (by omega) (hnot _ (by decide))
-    by_cases hc14 : n < 3808
-    · exact sweep_chunk 250 3558 7795 4869 10851 []
+        rfl n (by omega) hc13 (by omega) (by simp)
+    by_cases hc14 : n < 7558
+    · exact sweep_chunk 500 7058 5242 1119 3434 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc14 (by omega) (by simp)
-    by_cases hc15 : n < 4058
-    · exact sweep_chunk 250 3808 14092 13256 14436 []
+    by_cases hc15 : n < 8058
+    · exact sweep_chunk 500 7558 10915 11744 2781 [7579]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc15 (by omega) (by simp)
-    by_cases hc16 : n < 4308
-    · exact sweep_chunk 250 4058 4144 15494 16594 []
+        rfl n (by omega) hc15 (by omega) (hnot _ (by decide))
+    by_cases hc16 : n < 8558
+    · exact sweep_chunk 500 8058 16408 6744 7631 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc16 (by omega) (by simp)
-    by_cases hc17 : n < 4558
-    · exact sweep_chunk 250 4308 280 2631 12797 [4375]
+    by_cases hc17 : n < 9058
+    · exact sweep_chunk 500 8558 12109 1744 15621 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) hc17 (by omega) (hnot _ (by decide))
-    by_cases hc18 : n < 4808
-    · exact sweep_chunk 250 4558 18106 10494 14065 []
+        rfl n (by omega) hc17 (by omega) (by simp)
+    by_cases hc18 : n < 9558
+    · exact sweep_chunk 500 9058 18376 12369 15269 []
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
         rfl n (by omega) hc18 (by omega) (by simp)
-    · exact sweep_chunk 250 4808 8671 7631 14186 []
+    by_cases hc19 : n < 10058
+    · exact sweep_chunk 500 9558 12880 7369 7897 [9751, 10005]
         (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
-        rfl n (by omega) (by omega) (by omega) (by simp)
+        rfl n (by omega) hc19 (by omega) (hnot _ (by decide))
+    by_cases hc20 : n < 10558
+    · exact sweep_chunk 500 10058 5206 2369 2475 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc20 (by omega) (by simp)
+    by_cases hc21 : n < 11058
+    · exact sweep_chunk 500 10558 5020 12994 7716 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc21 (by omega) (by simp)
+    by_cases hc22 : n < 11558
+    · exact sweep_chunk 500 11058 10648 7994 3459 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc22 (by omega) (by simp)
+    by_cases hc23 : n < 12058
+    · exact sweep_chunk 500 11558 13693 2994 13045 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc23 (by omega) (by simp)
+    by_cases hc24 : n < 12558
+    · exact sweep_chunk 500 12058 2194 13619 1045 [12510]
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc24 (by omega) (hnot _ (by decide))
+    by_cases hc25 : n < 13058
+    · exact sweep_chunk 500 12558 10441 8619 15583 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc25 (by omega) (by simp)
+    by_cases hc26 : n < 13558
+    · exact sweep_chunk 500 13058 14242 3619 340 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc26 (by omega) (by simp)
+    by_cases hc27 : n < 14058
+    · exact sweep_chunk 500 13558 8440 14244 1773 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc27 (by omega) (by simp)
+    by_cases hc28 : n < 14558
+    · exact sweep_chunk 500 14058 19549 9244 7911 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc28 (by omega) (by simp)
+    by_cases hc29 : n < 15058
+    · exact sweep_chunk 500 14558 9769 4244 6206 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc29 (by omega) (by simp)
+    by_cases hc30 : n < 15558
+    · exact sweep_chunk 500 15058 9178 14869 2011 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc30 (by omega) (by simp)
+    by_cases hc31 : n < 16058
+    · exact sweep_chunk 500 15558 12457 9869 4110 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc31 (by omega) (by simp)
+    by_cases hc32 : n < 16558
+    · exact sweep_chunk 500 16058 9751 4869 10063 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc32 (by omega) (by simp)
+    by_cases hc33 : n < 17058
+    · exact sweep_chunk 500 16558 16072 15494 13078 [16884]
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc33 (by omega) (hnot _ (by decide))
+    by_cases hc34 : n < 17558
+    · exact sweep_chunk 500 17058 9577 10494 3837 [17547]
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc34 (by omega) (hnot _ (by decide))
+    by_cases hc35 : n < 18058
+    · exact sweep_chunk 500 17558 10543 5494 12940 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc35 (by omega) (by simp)
+    by_cases hc36 : n < 18558
+    · exact sweep_chunk 500 18058 7981 494 15080 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc36 (by omega) (by simp)
+    by_cases hc37 : n < 19058
+    · exact sweep_chunk 500 18558 18199 11119 16353 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc37 (by omega) (by simp)
+    by_cases hc38 : n < 19558
+    · exact sweep_chunk 500 19058 15061 6119 3861 []
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) hc38 (by omega) (by simp)
+    · exact sweep_chunk 500 19558 9691 1119 7331 [19771, 19800, 19926, 19927, 19955]
+        (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl) (by rw [pow2_mod_200]; rfl)
+        rfl n (by omega) (by omega) (by omega) (hnot _ (by decide))
 
 /-! ### Part 6: Low-digit sieve elimination helper -/
 
 private lemma not_isTerm_of_low_digit_fail {n : ℕ} (hn : 1 ≤ n)
-    (hfail : ¬ (∀ pk ∈ ([(3, 6), (5, 4), (7, 3), (11, 2), (13, 2),
-        (17, 2), (19, 2), (23, 2), (31, 2)] : List (ℕ × ℕ)),
+    (hfail : ¬ (∀ pk ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)),
       ∀ i j, 1 ≤ i → i < j → j ≤ pk.2 →
         ¬ ((2 ^ n - 1) % pk.1 ^ i < n % pk.1 ^ i ∧ (2 ^ n - 1) % pk.1 ^ j < n % pk.1 ^ j))) :
     ¬ OMA.S_oeis_a245569.IsTerm n := by
   push Not at hfail
   obtain ⟨pk, hpk, i, j, hi, hij, _, hbi, hbj⟩ := hfail
   have hprime : pk.1.Prime := by
-    have hall : ∀ x ∈ ([(3, 6), (5, 4), (7, 3), (11, 2), (13, 2),
-        (17, 2), (19, 2), (23, 2), (31, 2)] : List (ℕ × ℕ)), x.1.Prime := by decide
+    have hall : ∀ x ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)), x.1.Prime := by decide
     exact hall pk hpk
   exact not_isTerm_of_two_borrows hn hprime hi hij hbi hbj
 
-/-! ### Part 7: Hypotheses `H1`, `H2`, `H3` and main reduction theorem -/
+/-! ### Part 7: Four-regime structural hypotheses `H1`..`H4` and main reduction theorem -/
 
 /-- Base-3 automatic-borrow regime (`2 ∣ n ∨ n % 6 = 5`, 4/6 of all integers): since one base-3
 borrow is established unconditionally at `i₀ = if 2 ∣ n then padicValNat 3 n + 1 else 1`, every
-`n > 5000` surviving all universal odd-prime LTE fractal obstructions (subsuming all Wieferich
-primes and 3/5/7/...-adic fractals) and the 99.67% low-digit sieve needs only ONE additional
-base-3 borrow (or two Kummer borrows at some prime). -/
+`n > 20000` surviving Mersenne-quotient squarefreeness, all universal odd-prime LTE fractal
+obstructions, and the 99.89% low-digit sieve needs only ONE additional base-3 borrow (or two
+Kummer borrows at some prime). -/
 def H1 : Prop :=
-  ∀ n : ℕ, 5000 < n → (2 ∣ n ∨ n % 6 = 5) →
+  ∀ n : ℕ, 20000 < n → (2 ∣ n ∨ n % 6 = 5) →
+    Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n) →
     ¬ (364 ∣ n) → ¬ (1755 ∣ n) →
     (∀ p d : ℕ, p.Prime → p % 2 = 1 → ¬ (p ∣ d) → d ∣ n → p ∣ 2 ^ d - 1 →
       (n / p ^ padicValNat p n) % p ^ 2 ≤
         p * ((((2 ^ d - 1) / p) * ((n / p ^ padicValNat p n) / d)) % p)) →
-    (∀ pk ∈ ([(3, 6), (5, 4), (7, 3), (11, 2), (13, 2),
-        (17, 2), (19, 2), (23, 2), (31, 2)] : List (ℕ × ℕ)),
+    (∀ pk ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)),
       ∀ i j, 1 ≤ i → i < j → j ≤ pk.2 →
         ¬ ((2 ^ n - 1) % pk.1 ^ i < n % pk.1 ^ i ∧ (2 ^ n - 1) % pk.1 ^ j < n % pk.1 ^ j)) →
     (∃ j : ℕ, 1 ≤ j ∧ j ≠ (if 2 ∣ n then padicValNat 3 n + 1 else 1) ∧
@@ -909,17 +1055,18 @@ def H1 : Prop :=
 
 /-- Base-7 automatic-borrow regime (`n % 6 = 3 ∨ (n % 6 = 1 ∧ 2 ≤ n % 7)`, 12/42 of all integers):
 since one base-7 borrow is established unconditionally at
-`i₀ = if 3 ∣ n then padicValNat 7 n + 1 else 1`, every `n > 5000` surviving all universal
-odd-prime LTE fractal obstructions and the 99.67% low-digit sieve needs only ONE additional
-base-7 borrow (or two Kummer borrows at some prime). -/
+`i₀ = if 3 ∣ n then padicValNat 7 n + 1 else 1`, every `n > 20000` surviving Mersenne-quotient
+squarefreeness, all universal odd-prime LTE fractal obstructions, and the 99.89% low-digit sieve
+needs only ONE additional base-7 borrow (or two Kummer borrows at some prime). -/
 def H2 : Prop :=
-  ∀ n : ℕ, 5000 < n → (n % 6 = 3 ∨ (n % 6 = 1 ∧ 2 ≤ n % 7)) →
+  ∀ n : ℕ, 20000 < n → (n % 6 = 3 ∨ (n % 6 = 1 ∧ 2 ≤ n % 7)) →
+    Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n) →
     ¬ (364 ∣ n) → ¬ (1755 ∣ n) →
     (∀ p d : ℕ, p.Prime → p % 2 = 1 → ¬ (p ∣ d) → d ∣ n → p ∣ 2 ^ d - 1 →
       (n / p ^ padicValNat p n) % p ^ 2 ≤
         p * ((((2 ^ d - 1) / p) * ((n / p ^ padicValNat p n) / d)) % p)) →
-    (∀ pk ∈ ([(3, 6), (5, 4), (7, 3), (11, 2), (13, 2),
-        (17, 2), (19, 2), (23, 2), (31, 2)] : List (ℕ × ℕ)),
+    (∀ pk ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)),
       ∀ i j, 1 ≤ i → i < j → j ≤ pk.2 →
         ¬ ((2 ^ n - 1) % pk.1 ^ i < n % pk.1 ^ i ∧ (2 ^ n - 1) % pk.1 ^ j < n % pk.1 ^ j)) →
     (∃ j : ℕ, 1 ≤ j ∧ j ≠ (if 3 ∣ n then padicValNat 7 n + 1 else 1) ∧
@@ -927,32 +1074,55 @@ def H2 : Prop :=
     (∃ p i j : ℕ, p.Prime ∧ 1 ≤ i ∧ i < j ∧
       (2 ^ n - 1) % p ^ i < n % p ^ i ∧ (2 ^ n - 1) % p ^ j < n % p ^ j)
 
-/-- Residual mod-42 regime (`n % 42 = 1 ∨ n % 42 = 7`, only ~0.033% of all integers after the
-99.67% low-digit sieve): every `n > 5000` surviving all universal odd-prime LTE fractal
-obstructions and the low-digit sieve admits a prime with two distinct Kummer borrows. -/
+/-- Base-5 automatic-borrow regime (`(n % 42 = 1 ∨ n % 42 = 7)` with an automatic base-5 borrow
+at `i₀ = 1`, covering 12/420 of all integers): every surviving `n > 20000` needs only ONE
+additional base-5 borrow at `j ≥ 2` (or two Kummer borrows at some prime). -/
 def H3 : Prop :=
-  ∀ n : ℕ, 5000 < n → (n % 42 = 1 ∨ n % 42 = 7) →
+  ∀ n : ℕ, 20000 < n → (n % 42 = 1 ∨ n % 42 = 7) →
+    ((n % 4 = 1 ∧ 2 ≤ n % 5) ∨ (n % 4 = 3 ∧ 3 ≤ n % 5)) →
+    Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n) →
     ¬ (364 ∣ n) → ¬ (1755 ∣ n) →
     (∀ p d : ℕ, p.Prime → p % 2 = 1 → ¬ (p ∣ d) → d ∣ n → p ∣ 2 ^ d - 1 →
       (n / p ^ padicValNat p n) % p ^ 2 ≤
         p * ((((2 ^ d - 1) / p) * ((n / p ^ padicValNat p n) / d)) % p)) →
-    (∀ pk ∈ ([(3, 6), (5, 4), (7, 3), (11, 2), (13, 2),
-        (17, 2), (19, 2), (23, 2), (31, 2)] : List (ℕ × ℕ)),
+    (∀ pk ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)),
+      ∀ i j, 1 ≤ i → i < j → j ≤ pk.2 →
+        ¬ ((2 ^ n - 1) % pk.1 ^ i < n % pk.1 ^ i ∧ (2 ^ n - 1) % pk.1 ^ j < n % pk.1 ^ j)) →
+    (∃ j : ℕ, 2 ≤ j ∧ (2 ^ n - 1) % 5 ^ j < n % 5 ^ j) ∨
+    (∃ p i j : ℕ, p.Prime ∧ 1 ≤ i ∧ i < j ∧
+      (2 ^ n - 1) % p ^ i < n % p ^ i ∧ (2 ^ n - 1) % p ^ j < n % p ^ j)
+
+/-- Ultra-sparse residual mod-420 regime (only 8/420 of residue classes, ~0.010% of all integers
+after the 99.89% low-digit sieve): every surviving `n > 20000` admits a prime with two distinct
+Kummer borrows. -/
+def H4 : Prop :=
+  ∀ n : ℕ, 20000 < n → (n % 42 = 1 ∨ n % 42 = 7) →
+    ((n % 4 = 1 ∧ n % 5 ≤ 1) ∨ (n % 4 = 3 ∧ n % 5 ≤ 2)) →
+    Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n) →
+    ¬ (364 ∣ n) → ¬ (1755 ∣ n) →
+    (∀ p d : ℕ, p.Prime → p % 2 = 1 → ¬ (p ∣ d) → d ∣ n → p ∣ 2 ^ d - 1 →
+      (n / p ^ padicValNat p n) % p ^ 2 ≤
+        p * ((((2 ^ d - 1) / p) * ((n / p ^ padicValNat p n) / d)) % p)) →
+    (∀ pk ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)),
       ∀ i j, 1 ≤ i → i < j → j ≤ pk.2 →
         ¬ ((2 ^ n - 1) % pk.1 ^ i < n % pk.1 ^ i ∧ (2 ^ n - 1) % pk.1 ^ j < n % pk.1 ^ j)) →
     ∃ p i j : ℕ, p.Prime ∧ 1 ≤ i ∧ i < j ∧
       (2 ^ n - 1) % p ^ i < n % p ^ i ∧ (2 ^ n - 1) % p ^ j < n % p ^ j
 
-theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a245569.main := by
-  intro h₁ h₂ h₃
+theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_oeis_a245569.main := by
+  intro h₁ h₂ h₃ h₄
   refine (Set.finite_le_nat 57).subset ?_
   intro n hn
   by_contra hgt57
   simp only [Set.mem_ofPred_eq, not_le] at hgt57
-  by_cases h5000 : n ≤ 5000
-  · exact no_term_in_range_5000 hgt57 h5000 hn
-  have hgt : 5000 < n := by omega
+  by_cases h20000 : n ≤ 20000
+  · exact no_term_in_range_20000 hgt57 h20000 hn
+  have hgt : 20000 < n := by omega
   have h1 : 1 ≤ n := by omega
+  have hsq : Squarefree ((2 ^ n - 1) / Nat.gcd (2 ^ n - 1) n) :=
+    squarefree_mersenne_div_gcd h1 hn
   by_cases h364 : 364 ∣ n
   · exact not_isTerm_of_dvd_364 h1 h364 hn
   by_cases h1755 : 1755 ∣ n
@@ -963,12 +1133,12 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a245569.main := by
     intro p d hp hpodd hndvd hd hbase
     by_contra hlt
     exact elim_general_odd_prime_lte_fractal h1 hp hpodd hndvd hd hbase (by omega) hn
-  by_cases hlow : ∀ pk ∈ ([(3, 6), (5, 4), (7, 3), (11, 2), (13, 2),
-        (17, 2), (19, 2), (23, 2), (31, 2)] : List (ℕ × ℕ)),
+  by_cases hlow : ∀ pk ∈ ([(3, 6), (5, 4), (7, 4), (11, 2), (13, 2),
+        (17, 2), (19, 2), (23, 2), (29, 2), (31, 2), (37, 2)] : List (ℕ × ℕ)),
       ∀ i j, 1 ≤ i → i < j → j ≤ pk.2 →
         ¬ ((2 ^ n - 1) % pk.1 ^ i < n % pk.1 ^ i ∧ (2 ^ n - 1) % pk.1 ^ j < n % pk.1 ^ j)
   · by_cases hc1 : 2 ∣ n ∨ n % 6 = 5
-    · rcases h₁ n hgt hc1 h364 h1755 hlte hlow with
+    · rcases h₁ n hgt hc1 hsq h364 h1755 hlte hlow with
         ⟨j, hj1, hjne, hbj⟩ | ⟨p, i, j, hp, hi, hij, hbi, hbj⟩
       · have hbi : (2 ^ n - 1) % 3 ^ (if 2 ∣ n then padicValNat 3 n + 1 else 1) <
             n % 3 ^ (if 2 ∣ n then padicValNat 3 n + 1 else 1) := by
@@ -983,7 +1153,7 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a245569.main := by
         · exact not_isTerm_of_two_borrows h1 (by decide : Nat.Prime 3) hi1 hgt' hbi hbj hn
       · exact not_isTerm_of_two_borrows h1 hp hi hij hbi hbj hn
     · by_cases hc2 : n % 6 = 3 ∨ (n % 6 = 1 ∧ 2 ≤ n % 7)
-      · rcases h₂ n hgt hc2 h364 h1755 hlte hlow with
+      · rcases h₂ n hgt hc2 hsq h364 h1755 hlte hlow with
           ⟨j, hj1, hjne, hbj⟩ | ⟨p, i, j, hp, hi, hij, hbi, hbj⟩
         · have hbi : (2 ^ n - 1) % 7 ^ (if 3 ∣ n then padicValNat 7 n + 1 else 1) <
               n % 7 ^ (if 3 ∣ n then padicValNat 7 n + 1 else 1) := by
@@ -997,7 +1167,7 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a245569.main := by
           · exact not_isTerm_of_two_borrows h1 (by decide : Nat.Prime 7) hj1 hlt hbj hbi hn
           · exact not_isTerm_of_two_borrows h1 (by decide : Nat.Prime 7) hi1 hgt' hbi hbj hn
         · exact not_isTerm_of_two_borrows h1 hp hi hij hbi hbj hn
-      · have hc3 : n % 42 = 1 ∨ n % 42 = 7 := by
+      · have hc42 : n % 42 = 1 ∨ n % 42 = 7 := by
           have hneven : ¬ (2 ∣ n) := fun h => hc1 (Or.inl h)
           have hodd : n % 2 = 1 := by
             rcases Nat.mod_two_eq_zero_or_one n with h0 | h1'
@@ -1008,8 +1178,20 @@ theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a245569.main := by
           rcases hn7 with h0 | h1'
           · right; omega
           · left; omega
-        obtain ⟨p, i, j, hp, hi, hij, hbi, hbj⟩ := h₃ n hgt hc3 h364 h1755 hlte hlow
-        exact not_isTerm_of_two_borrows h1 hp hi hij hbi hbj hn
+        by_cases hc3 : (n % 4 = 1 ∧ 2 ≤ n % 5) ∨ (n % 4 = 3 ∧ 3 ≤ n % 5)
+        · rcases h₃ n hgt hc42 hc3 hsq h364 h1755 hlte hlow with
+            ⟨j, hj2, hbj⟩ | ⟨p, i, j, hp, hi, hij, hbi, hbj⟩
+          · have hbi := auto_borrow_five_of_mod_twenty hc3
+            exact not_isTerm_of_two_borrows h1 (by decide : Nat.Prime 5) (by decide) (by omega) hbi hbj hn
+          · exact not_isTerm_of_two_borrows h1 hp hi hij hbi hbj hn
+        · have hc4 : (n % 4 = 1 ∧ n % 5 ≤ 1) ∨ (n % 4 = 3 ∧ n % 5 ≤ 2) := by
+            have hodd : n % 2 = 1 := by rcases hc42 with h | h <;> omega
+            have h4 : n % 4 = 1 ∨ n % 4 = 3 := by omega
+            rcases h4 with h1' | h3'
+            · left; exact ⟨h1', by omega⟩
+            · right; exact ⟨h3', by omega⟩
+          obtain ⟨p, i, j, hp, hi, hij, hbi, hbj⟩ := h₄ n hgt hc42 hc4 hsq h364 h1755 hlte hlow
+          exact not_isTerm_of_two_borrows h1 hp hi hij hbi hbj hn
   · exact not_isTerm_of_low_digit_fail h1 hlow hn
 
 end OMA.R_oeis_a245569_R1
