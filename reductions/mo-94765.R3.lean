@@ -16,6 +16,21 @@ while its product with a has strictly smaller digit sum. If e differs
 from t, equality at all three multipliers 1, m and Q-m contradicts
 the decimal decrement formula. These four probes suffice.
 
+We improve the universal bound to n<100*lcm(a,b)≤100ab by shortening
+decimal suffixes while preserving both multiplication carries. Let D be
+a common multiple and Q the first power of ten at least D. Every one
+of the D half-open cells of [0,1) contains a point on the Q-grid.
+For a suffix r below 10Q, select u below Q in the same cell. Its cell
+index is floor(D r/(10Q)) = floor(D u/Q). Dividing by D/a or D/b shows
+that the high carries of multiplication by a and b match at both cuts.
+If all multipliers below 10Q failed, they would in particular fail at
+r and u. The decimal block identity then transfers equality for the
+shorter multiplier H Q+u to the original H(10Q)+r, for every positive
+prefix H. Strong induction would imply equality for every multiplier,
+contradicting the explicit construction above. Taking D=lcm(a,b)
+yields the claimed polynomial bound. This bound also improves the
+field widths needed by the unconditional block and reflection families.
+
 For a concatenation of decimal fields that can contain every product up to
 a given multiplier, the digit sum is the sum of the individual digit sums.
 Fields may be reordered and unrelated common fields may be inserted.
@@ -289,6 +304,157 @@ end DecimalSeparation
 namespace DecimalSeparation
 open OMA.S_mo_94765
 
+/-- Every cell of a uniform D-cell partition is hit on a grid of Q≥D intervals. -/
+theorem meet_cell {D Q p : ℕ} (dp : 0<D) (room : D≤Q) (small : p<D) :
+    ∃ u : ℕ, u<Q ∧ D*u/Q=p := by
+  let u := (p*Q+D-1)/D
+  have lower := Nat.lt_mul_div_succ (p*Q+D-1) dp
+  have upper := Nat.div_mul_le_self (p*Q+D-1) D
+  change p*Q+D-1<D*(u+1) at lower
+  change u*D≤p*Q+D-1 at upper
+  rw [Nat.mul_add,Nat.mul_one] at lower
+  rw [Nat.mul_comm u D] at upper
+  have lo : p*Q≤D*u := by omega
+  have hi : D*u<(p+1)*Q := by rw [Nat.add_mul,one_mul]; omega
+  have maxp := Nat.mul_le_mul_right Q (show p+1≤D by omega)
+  exact ⟨u,(Nat.mul_lt_mul_left dp).mp (hi.trans_le maxp),Nat.div_eq_of_lt_le lo hi⟩
+
+/-- If d divides D, the index of the fine cell determines the multiplication carry for d. -/
+theorem cell_carry {D d : ℕ} (dp : 0<D) (div : d∣D) {r s T Q : ℕ}
+    (cell : D*r/T=D*s/Q) : r*d/T=s*d/Q := by
+  obtain ⟨c,eq⟩ := div
+  have cp : 0<c := by
+    by_contra! hz
+    have z : c=0 := by omega
+    rw [z,Nat.mul_zero] at eq
+    omega
+  have get (x P : ℕ) : (D*x/P)/c=x*d/P := by
+    rw [Nat.div_div_eq_div_mul,eq,show d*c*x=(x*d)*c by ring,Nat.mul_div_mul_right _ _ cp]
+  rw [←get r T,←get s Q,cell]
+
+/-- In a decimal product only the high carry enters the digit sum above a cut. -/
+theorem product_cut (k h r d : ℕ) :
+    digitSum ((h*10^k+r)*d) + digitSum (r*d/10^k) =
+      digitSum (r*d) + digitSum (h*d+r*d/10^k) := by
+  let Q := 10^k
+  let i := r*d/Q
+  let v := r*d%Q
+  have vlim : v<10^k := Nat.mod_lt _ (by positivity)
+  have eq : r*d=10^k*i+v := (Nat.div_add_mod (r*d) Q).symm
+  have low : digitSum (r*d)=digitSum i+digitSum v := by
+    calc
+      digitSum (r*d)=digitSum (10^k*i+v) := congrArg digitSum eq
+      _ = _ := ds_block _ _ _ vlim
+  have full : (h*10^k+r)*d=10^k*(h*d+i)+v := by
+    calc
+      (h*10^k+r)*d=10^k*(h*d)+r*d := by ring
+      _=10^k*(h*d+i)+v := by rw [eq]; ring
+  rw [full,ds_block _ _ _ vlim,low]
+  change _ + digitSum i = _ + digitSum (h*d+i)
+  omega
+
+/-- Any witness can be shortened to at most one digit beyond a grid covering
+a common multiple. Equal low-block digit sums and matching carries make the
+replacement preserve the high-block comparison for every possible prefix. -/
+theorem compress_separator {a b D k : ℕ} (dp : 0<D) (ad : a∣D) (bd : b∣D) (room : D≤10^k)
+    (witness : ∃ z : ℕ, digitSum (z*a)≠digitSum (z*b)) :
+    ∃ n : ℕ, 0<n ∧ n<10^(k+1) ∧ digitSum (n*a)≠digitSum (n*b) := by
+  let Q := 10^k
+  let T := 10^(k+1)
+  have qp : 0<Q := by dsimp [Q]; positivity
+  have tp : 0<T := by dsimp [T]; positivity
+  have ten : T=Q*10 := pow_succ _ _
+  by_contra! no
+  have base (n : ℕ) (lim : n<T) : digitSum (n*a)=digitSum (n*b) := by
+    by_cases z : n=0
+    · simp [z]
+    · exact no n (by omega) lim
+  have all (n : ℕ) : digitSum (n*a)=digitSum (n*b) := by
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      by_cases small : n<T
+      · exact base n small
+      let H := n/T
+      let r := n%T
+      have hp : 0<H := (Nat.le_div_iff_mul_le tp).mpr (by simpa using (Nat.le_of_not_gt small))
+      have rl : r<T := Nat.mod_lt _ tp
+      have decomp : H*T+r=n := Nat.div_add_mod' n T
+      have psmall : D*r/T<D := (Nat.div_lt_iff_lt_mul tp).mpr (Nat.mul_lt_mul_of_pos_left rl dp)
+      obtain ⟨u,ul,cell⟩ := meet_cell dp room psmall
+      have ca := cell_carry dp ad cell.symm
+      have cb := cell_carry dp bd cell.symm
+      have ux := base u (show u<T by change u<Q at ul; omega)
+      have rx := base r rl
+      have short : H*Q+u<n := by
+        rw [←decomp,ten]
+        have hq : Q≤H*Q := Nat.le_mul_of_pos_left Q hp
+        change u<Q at ul
+        nlinarith
+      have sx := ih (H*Q+u) short
+      have la := product_cut (k+1) H r a
+      have lb := product_cut (k+1) H r b
+      have sa := product_cut k H u a
+      have sb := product_cut k H u b
+      change digitSum ((H*T+r)*a) + digitSum (r*a/T) = _ at la
+      change digitSum ((H*T+r)*b) + digitSum (r*b/T) = _ at lb
+      rw [decomp] at la lb
+      change digitSum ((H*Q+u)*a) + digitSum (u*a/Q) = digitSum (u*a)+digitSum (H*a+u*a/Q) at sa
+      change digitSum ((H*Q+u)*b) + digitSum (u*b/Q) = digitSum (u*b)+digitSum (H*b+u*b/Q) at sb
+      change r*a/T=u*a/Q at ca
+      change r*b/T=u*b/Q at cb
+      change digitSum (n*a)+digitSum (r*a/T)=digitSum (r*a)+digitSum (H*a+r*a/T) at la
+      change digitSum (n*b)+digitSum (r*b/T)=digitSum (r*b)+digitSum (H*b+r*b/T) at lb
+      rw [ca] at la
+      rw [cb] at lb
+      omega
+  obtain ⟨z,sep⟩ := witness
+  exact sep (all z)
+
+theorem decimal_cover {D : ℕ} (dp : 0<D) : ∃ k : ℕ, D≤10^k ∧ 10^k<10*D := by
+  have ex : ∃ k : ℕ, D≤10^k := ⟨D,(Nat.lt_pow_self (by decide)).le⟩
+  let k := Nat.find ex
+  refine ⟨k,Nat.find_spec ex,?_⟩
+  cases eq : k with
+  | zero => simp; omega
+  | succ j =>
+    have small : j < Nat.find ex := by change j<k; omega
+    have h := Nat.find_min ex small
+    change ¬D≤10^j at h
+    rw [pow_succ]
+    omega
+
+/-- The first distinguishing multiplier is below one hundred times the least
+common multiple of the inputs, in particular below one hundred times their product. -/
+theorem lcm_separator {a b : ℕ} (ab : a<b) (au : a%10≠0) (bu : b%10≠0) :
+    ∃ n : ℕ, 0<n ∧ n<100*(a.lcm b) ∧ digitSum (n*a)≠digitSum (n*b) := by
+  have dp := Nat.lcm_pos (show 0<a by omega) (show 0<b by omega)
+  obtain ⟨k,room,cap⟩ := decimal_cover dp
+  obtain ⟨z,_,_,sep⟩ := exponential_separator ab au bu
+  obtain ⟨n,np,lim,neq⟩ := compress_separator dp (Nat.dvd_lcm_left a b) (Nat.dvd_lcm_right a b)
+    room ⟨z,sep⟩
+  rw [pow_succ] at lim
+  exact ⟨n,np,by omega,neq⟩
+
+
+theorem quadratic_separator {a b : ℕ} (ab : a<b) (au : a%10≠0) (bu : b%10≠0) :
+    ∃ n : ℕ, 0<n ∧ n<100*(a*b) ∧ digitSum (n*a)≠digitSum (n*b) := by
+  obtain ⟨n,np,lim,sep⟩ := lcm_separator ab au bu
+  have bound := Nat.lcm_le_mul (show 0<a by omega) (show 0<b by omega)
+  exact ⟨n,np,lim.trans_le (Nat.mul_le_mul_left 100 bound),sep⟩
+
+theorem minimum_separator {a b : ℕ} (ab : a<b) (au : a%10≠0) (bu : b%10≠0) :
+    ∃ n : ℕ, 0<n ∧ n < min (10^b) (100*(a.lcm b)) ∧ digitSum (n*a)≠digitSum (n*b) := by
+  by_cases h : 10^b ≤ 100*(a.lcm b)
+  · rw [min_eq_left h]
+    exact exponential_separator ab au bu
+  · rw [min_eq_right (by omega)]
+    exact lcm_separator ab au bu
+
+end DecimalSeparation
+
+namespace DecimalSeparation
+open OMA.S_mo_94765
+
 /-- Concatenating blocks adds their digit sums as long as each product fits in its field. -/
 theorem block_product (n : ℕ) (xs : List (ℕ × ℕ))
     (fits : ∀ r ∈ xs, n * r.1 < 10 ^ r.2) :
@@ -325,18 +491,18 @@ theorem block_transfer {n x y h : ℕ} (hp : 0 < h) (xs ys : List (ℕ × ℕ))
 /-- The registered bound holds whenever the two larger numbers contain
 isolated blocks with a single repeated imbalance and the guard fields are wide enough. -/
 theorem wide_blocks {a b x y h : ℕ} (xy : x<y) (xu : x%10≠0) (yu : y%10≠0)
-    (hp : 0 < h) (large : 10^y ≤ b) (xs ys : List (ℕ × ℕ))
-    (fits : ∀ r ∈ xs ++ ys, (10^y-1) * r.1 < 10 ^ r.2)
+    (hp : 0 < h) (large : min (10^y) (100*(x.lcm y)) ≤ b) (xs ys : List (ℕ × ℕ))
+    (fits : ∀ r ∈ xs ++ ys, (min (10^y) (100*(x.lcm y))-1) * r.1 < 10 ^ r.2)
     (balance : ((xs.map Prod.fst) ++ List.replicate h y).Perm
       ((ys.map Prod.fst) ++ List.replicate h x))
     (da : a = xs.foldr (fun r t => 10 ^ r.2 * t + r.1) 0)
     (db : b = ys.foldr (fun r t => 10 ^ r.2 * t + r.1) 0) :
     ∃ n : ℕ, 0<n ∧ n<b ∧ digitSum (n*a)≠digitSum (n*b) := by
-  obtain ⟨n,np,lim,neq⟩ := exponential_separator xy xu yu
+  obtain ⟨n,np,lim,neq⟩ := minimum_separator xy xu yu
   refine ⟨n,np,lim.trans_le large,?_⟩
   rw [da,db]
   exact block_transfer hp xs ys
-    (fun r hr => (Nat.mul_le_mul_right r.1 (show n ≤ 10^y-1 by omega)).trans_lt (fits r hr))
+    (fun r hr => (Nat.mul_le_mul_right r.1 (show n ≤ min (10^y) (100*(x.lcm y))-1 by omega)).trans_lt (fits r hr))
     balance neq
 
 /-- All sufficiently long common prefixes separated from the final cores by zeros
@@ -357,6 +523,24 @@ theorem same_prefix (x y w k : ℕ) (xy : x<y) (xu : x%10≠0) (yu : y%10≠0)
   have block (z : ℕ) (fit : n*z<10^k) :
       digitSum (n*(10^k*w+z)) = digitSum (n*w)+digitSum (n*z) := by
     rw [show n*(10^k*w+z)=10^k*(n*w)+n*z by ring,ds_block _ _ _ fit]
+  rw [block x ((Nat.mul_le_mul_left n xy.le).trans_lt bound),block y bound]
+  omega
+
+
+/-- A polynomial guard is sufficient to append either core to any positive common prefix. -/
+theorem polynomial_prefix (x y w k : ℕ) (xy : x<y) (xu : x%10≠0) (yu : y%10≠0)
+    (wp : 0<w) (fit : 100*(x.lcm y)*y≤10^k) :
+    ∃ n : ℕ, 0<n ∧ n<10^k*w+y ∧
+      digitSum (n*(10^k*w+x))≠digitSum (n*(10^k*w+y)) := by
+  obtain ⟨n,np,lim,neq⟩ := lcm_separator xy xu yu
+  have yp : 0<y := by omega
+  have bound := (Nat.mul_lt_mul_of_pos_right lim yp).trans_le fit
+  have small := (Nat.le_mul_of_pos_right n yp).trans_lt bound
+  have field := Nat.le_mul_of_pos_right (10^k) wp
+  refine ⟨n,np,by omega,?_⟩
+  have block (z : ℕ) (room : n*z<10^k) :
+      digitSum (n*(10^k*w+z))=digitSum (n*w)+digitSum (n*z) := by
+    rw [show n*(10^k*w+z)=10^k*(n*w)+n*z by ring,ds_block _ _ _ room]
   rw [block x ((Nat.mul_le_mul_left n xy.le).trans_lt bound),block y bound]
   omega
 
@@ -416,7 +600,7 @@ theorem mirror_transfer {x y n w k : ℕ} (xy : x<y) (xu : x.Coprime 10) (yu : y
 /-- Reflection gives another unconditional infinite family satisfying the original
 strict bound; the two reflected cores may be any distinct units modulo ten. -/
 theorem wide_reflection {x y w k : ℕ} (xy : x<y) (xu : x.Coprime 10) (yu : y.Coprime 10)
-    (wp : 0<w) (room : (10^y-1)*y ≤ 10^k) (large : 10^y≤10^k*w-x) :
+    (wp : 0<w) (room : (min (10^y) (100*(x.lcm y))-1)*y ≤ 10^k) (large : min (10^y) (100*(x.lcm y))≤10^k*w-x) :
     ∃ n : ℕ, 0<n ∧ n<10^k*w-x ∧
       digitSum (n*(10^k*w-y))≠digitSum (n*(10^k*w-x)) := by
   have nz (u : ℕ) (co : u.Coprime 10) : u%10≠0 := by
@@ -424,9 +608,9 @@ theorem wide_reflection {x y w k : ℕ} (xy : x<y) (xu : x.Coprime 10) (yu : y.C
     have := Nat.gcd_eq_right (Nat.dvd_of_mod_eq_zero h)
     have := co.gcd_eq_one
     omega
-  obtain ⟨n,np,lim,neq⟩ := exponential_separator xy (nz x xu) (nz y yu)
+  obtain ⟨n,np,lim,neq⟩ := minimum_separator xy (nz x xu) (nz y yu)
   obtain ⟨m,mp,ml,sep⟩ := mirror_transfer xy xu yu wp np
-    ((Nat.mul_le_mul_right y (show n ≤ 10^y-1 by omega)).trans room) neq
+    ((Nat.mul_le_mul_right y (show n ≤ min (10^y) (100*(x.lcm y))-1 by omega)).trans room) neq
   exact ⟨m,mp,ml.trans_lt (lim.trans_le large),sep⟩
 
 end DecimalSeparation
