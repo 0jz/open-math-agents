@@ -52,6 +52,14 @@ disk or on its boundary, even radial dependence of the output norm alone forces 
 to be conformal at that origin. Three explicit inward unit directions give this local
 obstruction using only first derivatives.
 
+Finally, radial dependence of the output norm alone forces the affine angular law on an
+exterior disk. Nondegeneracy excludes collapsed interior circles; a smooth angle lift
+exists on the disk interior. Area fixes its angular derivative at each radius. Energy at
+three angles shows that this derivative is constant across radii. Continuity and a uniform
+lower bound on the angular stretch extend the representation to the boundary. The theorem
+OMA.Concentric.concentric_threshold gives the same sharp range under this geometric
+hypothesis without any angular ansatz.
+
 Source: https://mathoverflow.net/questions/352982/
 Earlier reduction: https://github.com/lefttosolve2/open-math-agents/pull/118610
 -/
@@ -5318,3 +5326,592 @@ theorem all_polar_threshold :
     · exact ⟨by linarith [hy.1.1],by linarith [hy.1.2.1]⟩
     · exact ⟨by linarith [hv.1.1],by linarith [hv.1.2.1]⟩
 end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant
+
+private noncomputable def width (a r : ℝ) : ℝ := arccos ((r^2+a^2-1)/(2*a*r))
+private def sector (a : ℝ) : Set (ℝ×ℝ) := {p | p.1∈Ioo (a-1) (a+1) ∧ |p.2|<width a p.1}
+
+theorem width_bounds {a r : ℝ} (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) :
+    0<width a r ∧ width a r<π/2 ∧ cos (width a r)=(r^2+a^2-1)/(2*a*r) := by
+  have rp : 0<r := by linarith [hr.1]
+  have dp : 0<2*a*r := by have ap : 0<a := by linarith
+                          positivity
+  have cp : 0<(r^2+a^2-1)/(2*a*r) := div_pos (by nlinarith [sq_nonneg r,mul_pos (sub_pos.mpr ha) (by linarith : 0<a+1)]) dp
+  have cu : (r^2+a^2-1)/(2*a*r)<1 := (div_lt_one dp).mpr (by nlinarith [mul_pos (sub_pos.mpr hr.1) (sub_pos.mpr hr.2)])
+  exact ⟨arccos_pos.mpr cu,arccos_lt_pi_div_two.mpr cp,cos_arccos (by linarith) cu.le⟩
+
+theorem sector_open {a : ℝ} (ha : 1<a) : IsOpen (sector a) := by
+  rw [isOpen_iff_mem_nhds]
+  intro p hp
+  obtain ⟨hr,ht⟩ := hp
+  have rp : 0<p.1 := by linarith [hr.1]
+  have dp : 2*a*p.1≠0 := by positivity
+  have wc : ContinuousAt (fun q : ℝ×ℝ => width a q.1) p := by unfold width; fun_prop (disch := assumption)
+  have m₁ := continuous_fst.continuousAt.preimage_mem_nhds (isOpen_Ioo.mem_nhds hr)
+  have m₂ := (continuous_snd.continuousAt.abs).eventually_lt wc ht
+  exact Filter.mem_of_superset (Filter.inter_mem m₁ m₂) (fun _ x => x)
+
+private theorem dist_polar_sq (a r t : ℝ) : dist (polar r t) (a:ℂ)^2=r^2+a^2-2*a*r*cos t := by
+  rw [Complex.dist_eq,Complex.sq_norm,Complex.normSq_apply]
+  simp [polar]
+  linear_combination r^2*(cos_sq_add_sin_sq t)
+
+theorem sector_inside {a r t : ℝ} (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) (ht : |t|<width a r) :
+    polar r t∈ball (a:ℂ) 1 := by
+  obtain ⟨wp,wu,ce⟩ := width_bounds ha hr
+  have d : 0<2*a*r := mul_pos (by linarith) (by linarith [hr.1])
+  have eq := (eq_div_iff d.ne').mp ce
+  have co := cos_lt_cos_of_nonneg_of_le_pi (abs_nonneg t) (by linarith [pi_pos] : width a r≤π) ht
+  rw [cos_abs] at co
+  have sq := dist_polar_sq a r t
+  change dist (polar r t) (a:ℂ)<1
+  nlinarith only [sq,eq,mul_lt_mul_of_pos_left co d,(dist_nonneg : 0≤dist (polar r t) (a:ℂ))]
+
+theorem sector_closed_angle {a r t : ℝ} (ha : 1<a) (hr : r∈Ioo (a-1) (a+1))
+    (ang : |t|<π/2) (hz : polar r t∈closedBall (a:ℂ) 1) : |t|≤width a r := by
+  obtain ⟨w0,w1,ce⟩ := width_bounds ha hr
+  have d : 0<2*a*r := mul_pos (by linarith) (by linarith [hr.1])
+  have eq := (eq_div_iff d.ne').mp ce
+  by_contra! h
+  have co := cos_lt_cos_of_nonneg_of_le_pi w0.le (by linarith [pi_pos] : |t|≤π) h
+  rw [cos_abs] at co
+  have sq := dist_polar_sq a r t
+  have ub := (sq_le_sq₀ ((dist_nonneg : 0≤dist (polar r t) (a:ℂ))) (by norm_num : (0:ℝ)≤1)).mpr hz
+  nlinarith only [sq,ub,eq,mul_lt_mul_of_pos_left co d]
+
+theorem sector_axis {a r : ℝ} (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) : (r,0)∈sector a :=
+  ⟨hr,by simpa using (width_bounds ha hr).1⟩
+
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant
+
+private theorem phase_lift_smooth {F l : ℂ→ℂ} {z : ℂ}
+    (hF : ContDiffAt ℝ ∞ F z) (hl : ContinuousAt l z)
+    (he : (fun x => Complex.exp (l x)) =ᶠ[𝓝 z] F) : ContDiffAt ℝ ∞ l z := by
+  have ez := he.eq_of_nhds
+  have nz : F z≠0 := ez ▸ Complex.exp_ne_zero _
+  let g := fun x => F x/F z
+  have one : g z=1 := div_self nz
+  have sm : ContDiffAt ℝ ∞ (fun x => l z+Complex.log (g x)) z := by
+    have sl : ContDiffAt ℝ ∞ Complex.log (g z) := (Complex.contDiffAt_log (one ▸ Complex.one_mem_slitPlane)).restrict_scalars ℝ
+    have sg : ContDiffAt ℝ ∞ g z := hF.div_const _
+    exact contDiffAt_const.add (sl.comp z sg)
+  apply sm.congr_of_eventuallyEq
+  have near : ∀ᶠ x in 𝓝 z, (l x-l z).im∈Ioo (-π) π :=
+    (Complex.imCLM.continuous.continuousAt.comp (hl.sub continuousAt_const)).eventually_mem
+      (isOpen_Ioo.mem_nhds (by simpa using (show (0:ℝ)∈Ioo (-π) π from ⟨neg_lt_zero.mpr pi_pos,pi_pos⟩)))
+  filter_upwards [near,he] with x hx ex
+  have e : g x=Complex.exp (l x-l z) := by rw [Complex.exp_sub,ex,ez]
+  rw [e,Complex.log_exp hx.1 hx.2.le]
+  abel
+
+/-- A nonzero smooth complex-valued function on an open disk has a smooth real angle lift there. -/
+theorem smooth_phase_on_ball {F : ℂ→ℂ} {a : ℂ}
+    (hF : ∀ z∈ball a 1, ContDiffAt ℝ ∞ F z) (hn : ∀ z∈ball a 1,F z≠0) :
+    ∃ φ : ℂ→ℝ, (∀ z∈ball a 1,ContDiffAt ℝ ∞ φ z) ∧
+      ∀ z∈ball a 1,F z=polar ‖F z‖ (φ z) := by
+  haveI : ContractibleSpace (ball a 1) := (convex_ball a 1).contractibleSpace ⟨a,by simp⟩
+  have simply : IsSimplyConnected (ball a 1) := by unfold IsSimplyConnected; infer_instance
+  obtain ⟨l,hl,e⟩ := Complex.exists_continuousOn_eqOn_exp_comp simply isOpen_ball
+    (show ContinuousOn F (ball a 1) from fun z hz => (hF z hz).continuousAt.continuousWithinAt)
+    (show (0:ℂ)∉F '' ball a 1 from fun ⟨z,hz,eq⟩ => hn z hz eq)
+  refine ⟨fun z => (l z).im,?_,?_⟩
+  · intro z hz
+    apply Complex.imCLM.contDiff.contDiffAt.comp z
+    apply phase_lift_smooth (hF z hz) (hl.continuousAt (isOpen_ball.mem_nhds hz))
+    filter_upwards [isOpen_ball.mem_nhds hz] with x hx
+    exact e hx
+  · intro z hz
+    have eq := e hz
+    change Complex.exp (l z)=F z at eq
+    rw [← eq,Complex.norm_exp]
+    apply Complex.ext <;> simp [polar,Complex.exp_re,Complex.exp_im]
+
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant
+
+private theorem unit_frame (D : ℂ→L[ℝ]ℂ) (t : ℝ) :
+    let U := D (polar 1 t); let V := D (Complex.I*polar 1 t)
+    U.re*V.im - V.re*U.im=D.det ∧ ‖U‖^2+‖V‖^2=‖D 1‖^2+‖D Complex.I‖^2 := by
+  let X := D 1
+  let Y := D Complex.I
+  have U : polar 1 t=cos t • (1:ℂ)+sin t • Complex.I := by
+    apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+  have V : Complex.I*polar 1 t=(-sin t) • (1:ℂ)+cos t • Complex.I := by
+    apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+  have u := congrArg D U
+  have v := congrArg D V
+  rw [map_add,map_smul,map_smul] at u v
+  dsimp only
+  rw [u,v,polar_determinant]
+  constructor
+  · simp [Complex.real_smul,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+    linear_combination ((D 1).re*(D Complex.I).im - (D Complex.I).re*(D 1).im)*(cos_sq_add_sin_sq t)
+  · simp [Complex.sq_norm,Complex.normSq_apply,Complex.real_smul,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+    linear_combination ((D 1).re^2+(D 1).im^2+(D Complex.I).re^2+(D Complex.I).im^2)*(cos_sq_add_sin_sq t)
+
+theorem frame_laws {D : ℂ→L[ℝ]ℂ} {r b v A t p E : ℝ} (rp : 0<r)
+    (det : D.det=1) (en : ‖D 1‖^2+‖D Complex.I‖^2=E)
+    (h₁ : D (polar 1 t)=polar b p+Complex.I*polar v p)
+    (h₂ : D (r • (Complex.I*polar 1 t))=Complex.I*polar (A*r) p) :
+    b*A=1 ∧ b^2+v^2+A^2=E := by
+  obtain ⟨de,ener⟩ := unit_frame D t
+  have e : D (Complex.I*polar 1 t)=Complex.I*polar A p := by
+    apply smul_right_injective _ rp.ne'
+    change r • D (Complex.I*polar 1 t)=r • (Complex.I*polar A p)
+    rw [← map_smul,h₂]
+    apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin] <;> ring
+  rw [h₁,e,det] at de
+  rw [h₁,e,en] at ener
+  simp [polar,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin] at de
+  simp [Complex.sq_norm,Complex.normSq_apply,polar,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin] at ener
+  exact ⟨by linear_combination de-b*A*(cos_sq_add_sin_sq p),
+    by linear_combination ener-(b^2+v^2+A^2)*(cos_sq_add_sin_sq p)⟩
+
+theorem polar_curve_deriv {R φ : ℝ→ℝ} {r' p' x : ℝ} (hR : HasDerivAt R r' x) (hφ : HasDerivAt φ p' x) :
+    HasDerivAt (fun t => polar (R t) (φ t))
+      (polar r' (φ x)+Complex.I*polar (R x*p') (φ x)) x := by
+  apply (Equivariant.mk_deriv (hR.mul hφ.cos) (hR.mul hφ.sin)).congr_deriv
+  apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im] <;> ring
+
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant
+
+theorem polar_smooth : ContDiff ℝ ∞ (fun p : ℝ×ℝ => polar p.1 p.2) := by
+  have E : (fun p : ℝ×ℝ => polar p.1 p.2) = fun p =>
+      (((p.1*cos p.2:ℝ):ℂ)+((p.1*sin p.2:ℝ):ℂ)*Complex.I) := by
+    funext p; exact Complex.mk_eq_add_mul_I _ _
+  rw [E]
+  apply ContDiff.add
+  · exact Complex.ofRealCLM.contDiff.comp (contDiff_fst.mul contDiff_snd.cos)
+  · exact (Complex.ofRealCLM.contDiff.comp (contDiff_fst.mul contDiff_snd.sin)).mul contDiff_const
+
+theorem angular_curve (r t : ℝ) : HasDerivAt (fun u => polar r u) (r • (Complex.I*polar 1 t)) t := by
+  have h := polar_curve_deriv (hasDerivAt_const t r) (hasDerivAt_id' t)
+  apply h.congr_deriv
+  apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin] <;> ring
+
+private theorem radial_curve (r t : ℝ) : HasDerivAt (fun u => polar u t) (polar 1 t) r := by
+  have h := polar_curve_deriv (hasDerivAt_id' r) (hasDerivAt_const r t)
+  apply h.congr_deriv
+  apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+
+theorem chart_laws {F : ℂ→ℂ} {a E : ℝ} {D : ℂ→ℂ→L[ℝ]ℂ} {R : ℝ→ℝ} {φ : ℝ×ℝ→ℝ}
+    (ha : 1<a) (hR : ∀ r∈Ioo (a-1) (a+1), ContDiffAt ℝ ∞ R r)
+    (hφ : ∀ p∈sector a,ContDiffAt ℝ ∞ φ p)
+    (value : ∀ r t, (r,t)∈sector a → F (polar r t)=polar (R r) (φ (r,t)))
+    (hd : ∀ z∈ball (a:ℂ) 1, HasFDerivAt F (D z) z)
+    (det : ∀ z∈ball (a:ℂ) 1,(D z).det=1)
+    (en : ∀ z∈ball (a:ℂ) 1,‖D z 1‖^2+‖D z Complex.I‖^2=E) :
+    ∀ r t, (r,t)∈sector a →
+      deriv R r*(R r * deriv (fun u => φ (r,u)) t/r)=1 ∧
+      (deriv R r)^2+(R r*deriv (fun u => φ (u,t)) r)^2+(R r*deriv (fun u => φ (r,u)) t/r)^2=E := by
+  intro r t sec
+  have rp : 0<r := by linarith [sec.1.1]
+  have zmem := sector_inside ha sec.1 sec.2
+  have R' := ((hR r sec.1).differentiableAt (by simp)).hasDerivAt
+  have φr : DifferentiableAt ℝ (fun u => φ (u,t)) r :=
+    ((hφ _ sec).differentiableAt (by simp)).comp r (differentiableAt_id.prodMk (differentiableAt_const t))
+  have φt : DifferentiableAt ℝ (fun u => φ (r,u)) t :=
+    ((hφ _ sec).differentiableAt (by simp)).comp t ((differentiableAt_const r).prodMk differentiableAt_id)
+  have er : (fun u => F (polar u t)) =ᶠ[𝓝 r] (fun u => polar (R u) (φ (u,t))) := by
+    have nb := (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds ((sector_open ha).mem_nhds sec)
+    filter_upwards [nb] with u hu; exact value u t hu
+  have et : (fun u => F (polar r u)) =ᶠ[𝓝 t] (fun u => polar (R r) (φ (r,u))) := by
+    have nb := (continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds ((sector_open ha).mem_nhds sec)
+    filter_upwards [nb] with u hu; exact value r u hu
+  have r₁ := (hd _ zmem).comp_hasDerivAt r (radial_curve r t)
+  have r₂ := polar_curve_deriv R' φr.hasDerivAt
+  have t₁ := (hd _ zmem).comp_hasDerivAt t (angular_curve r t)
+  have t₂ := polar_curve_deriv (hasDerivAt_const t (R r)) φt.hasDerivAt
+  have je := t₁.unique (t₂.congr_of_eventuallyEq et)
+  apply frame_laws rp (det _ zmem) (en _ zmem) (r₁.unique (r₂.congr_of_eventuallyEq er))
+  have zero : polar 0 (φ (r,t))=0 := by apply Complex.ext <;> simp [polar]
+  rw [div_mul_cancel₀ _ rp.ne']
+  simpa only [zero,zero_add] using je
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+
+/-- With radial output norm, the area equation fixes the angular derivative on each radius.
+Constant energy then forces its slope to be independent of that radius. -/
+theorem affine_phase {a E : ℝ} {R : ℝ→ℝ} {φ : ℝ×ℝ→ℝ} (ha : 1<a)
+    (hp : ∀ r∈Ioo (a-1) (a+1), 0<R r)
+    (hR : ∀ r∈Ioo (a-1) (a+1), ContDiffAt ℝ ∞ R r)
+    (hφ : ∀ p∈sector a, ContDiffAt ℝ ∞ φ p)
+    (laws : ∀ r t, (r,t)∈sector a →
+      deriv R r*(R r * deriv (fun u => φ (r,u)) t/r)=1 ∧
+      (deriv R r)^2+(R r*deriv (fun u => φ (u,t)) r)^2+(R r*deriv (fun u => φ (r,u)) t/r)^2=E) :
+    ∃ (k : ℝ) (ψ : ℝ→ℝ), k≠0 ∧ DifferentiableOn ℝ ψ (Ioo (a-1) (a+1)) ∧
+      ∀ r t, (r,t)∈sector a → φ (r,t)=ψ r+k*t := by
+  let I := Ioo (a-1) (a+1)
+  let K := fun r => r/(R r*deriv R r)
+  let ψ := fun r => φ (r,0)
+  have nonzero (r : ℝ) (hr : r∈I) : deriv R r≠0 := by
+    intro e
+    have d := (laws r 0 (sector_axis ha hr)).1
+    rw [e,zero_mul] at d
+    norm_num at d
+  have kd (r : ℝ) (hr : r∈I) : DifferentiableAt ℝ K r := by
+    apply differentiableAt_id.div
+    · apply (hR _ hr).differentiableAt (by simp) |>.mul
+      exact ((hR _ hr).derivWithin (m:=1) (by change ((2:ℕ∞):WithTop ℕ∞) ≤ ((⊤:ℕ∞):WithTop ℕ∞); exact WithTop.coe_le_coe.mpr le_top)).differentiableAt (by norm_num)
+    · exact mul_ne_zero (hp r hr).ne' (nonzero r hr)
+  have angleDiff {r t : ℝ} (h : (r,t)∈sector a) : DifferentiableAt ℝ (fun u => φ (r,u)) t :=
+    (hφ _ h).differentiableAt (by simp) |>.comp t (differentiableAt_const r |>.prodMk differentiableAt_id)
+  have radDiff {r t : ℝ} (h : (r,t)∈sector a) : DifferentiableAt ℝ (fun u => φ (u,t)) r :=
+    (hφ _ h).differentiableAt (by simp) |>.comp r (differentiableAt_id.prodMk (differentiableAt_const t))
+  have angle {r t : ℝ} (h : (r,t)∈sector a) : deriv (fun u => φ (r,u)) t=K r := by
+    have rr : 0<r := by linarith [h.1.1]
+    have d := (laws r t h).1
+    field_simp [rr.ne'] at d
+    apply (eq_div_iff (mul_ne_zero (hp r h.1).ne' (nonzero r h.1))).mpr
+    linarith
+  have affine {r t : ℝ} (h : (r,t)∈sector a) : φ (r,t)=ψ r+K r*t := by
+    let W := width a r
+    have zmem : (0:ℝ)∈Ioo (-W) W := abs_lt.mp (by simpa [W] using (width_bounds ha h.1).1)
+    have hsec {u : ℝ} (hu : u∈Ioo (-W) W) : (r,u)∈sector a := ⟨h.1,abs_lt.mpr hu⟩
+    have dif (u : ℝ) (hu : u∈Ioo (-W) W) : HasDerivAt (fun v => φ (r,v)-K r*v) 0 u := by
+      have g := (angleDiff (hsec hu)).hasDerivAt
+      rw [angle (hsec hu)] at g
+      simpa [Pi.sub_def] using! g.sub ((hasDerivAt_id' u).const_mul (K r))
+    have co := isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
+      (fun u hu => (dif u hu).differentiableAt.differentiableWithinAt) (fun u hu => (dif u hu).deriv)
+      (abs_lt.mp h.2) zmem
+    dsimp [ψ] at *
+    linarith
+  have ψd (r : ℝ) (hr : r∈I) : DifferentiableAt ℝ ψ r := radDiff (sector_axis ha hr)
+  have kr (r : ℝ) (hr : r∈I) : deriv K r=0 := by
+    let u := width a r/2
+    have wu : 0<width a r := (width_bounds ha hr).1
+    have up : 0<u := by dsimp [u]; linarith
+    have hp' : (r,u)∈sector a := ⟨hr,by rw [abs_of_pos up]; dsimp [u]; linarith⟩
+    have hm' : (r,-u)∈sector a := ⟨hr,by rw [abs_neg]; exact hp'.2⟩
+    have en (t : ℝ) (h : (r,t)∈sector a) :
+        (deriv R r)^2+(R r*(deriv ψ r+deriv K r*t))^2+(R r*K r/r)^2=E := by
+      have near : (fun x => φ (x,t)) =ᶠ[𝓝 r] (fun x => ψ x+K x*t) := by
+        have nb := (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds ((sector_open ha).mem_nhds h)
+        filter_upwards [nb] with x hx
+        exact affine hx
+      have dt := ((ψd r hr).hasDerivAt.add ((kd r hr).hasDerivAt.mul_const t)).deriv
+      change deriv (fun x => ψ x+K x*t) r=_ at dt
+      have et := (laws r t h).2
+      rw [angle h,near.deriv_eq,dt] at et
+      exact et
+    have Eq : 2*(R r*u*deriv K r)^2=0 := by
+      linear_combination (en u hp')+(en (-u) hm')-2*(en 0 (sector_axis ha hr))
+    rcases mul_eq_zero.mp Eq with h|h
+    · norm_num at h
+    · exact (mul_eq_zero.mp (pow_eq_zero_iff (by norm_num : 2≠0) |>.mp h)).resolve_left (mul_ne_zero (hp r hr).ne' up.ne')
+  obtain ⟨k,con⟩ := isOpen_Ioo.exists_is_const_of_deriv_eq_zero isPreconnected_Ioo
+    (fun r hr => (kd r hr).differentiableWithinAt) kr
+  have haI : a∈I := ⟨by linarith,by linarith⟩
+  refine ⟨k,ψ,?_,(fun r hr => (ψd r hr).differentiableWithinAt),?_⟩
+  · rw [← con a haI]
+    exact div_ne_zero (by linarith) (mul_ne_zero (hp a haI).ne' (nonzero a haI))
+  · intro r t h
+    rw [affine h,con r h.1]
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant
+
+theorem axis_in_ball {a r : ℝ} (hr : r∈Ioo (a-1) (a+1)) : (r:ℂ)∈ball (a:ℂ) 1 := by
+  rw [mem_ball,Complex.dist_eq,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
+  exact abs_lt.mpr ⟨by linarith [hr.1],by linarith [hr.2]⟩
+
+theorem axis_in_closed {a r : ℝ} (hr : r∈Icc (a-1) (a+1)) : (r:ℂ)∈closedBall (a:ℂ) 1 := by
+  rw [mem_closedBall,Complex.dist_eq,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
+  exact abs_le.mpr ⟨by linarith [hr.1],by linarith [hr.2]⟩
+
+theorem open_radii {a : ℝ} (ha : 1<a) {z : ℂ} (hz : z∈ball (a:ℂ) 1) :
+    ‖z‖∈Ioo (a-1) (a+1) := by
+  change dist z (a:ℂ)<1 at hz
+  rw [dist_eq_norm] at hz
+  have h := norm_sub_norm_le z (a:ℂ)
+  have g := norm_sub_norm_le (a:ℂ) z
+  rw [norm_sub_rev] at g
+  simp [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith : 0<a)] at h g
+  exact ⟨by linarith,by linarith⟩
+
+/-- An invertible differential excludes a collapsed circle of positive radius in the disk
+interior. The radial norm function is then automatically smooth at every interior radius. -/
+theorem radial_regularity {a : ℝ} {F : ℂ→ℂ} {D : ℂ→ℂ→L[ℝ]ℂ} {R : ℝ→ℝ} (ha : 1<a)
+    (smooth : ∀z∈closedBall (a:ℂ) 1,ContDiffAt ℝ ∞ F z)
+    (hd : ∀z∈closedBall (a:ℂ) 1,HasFDerivAt F (D z) z)
+    (hj : ∀z∈closedBall (a:ℂ) 1,(D z).det=1)
+    (rad : ∀z∈closedBall (a:ℂ) 1, ‖F z‖=R ‖z‖) :
+    ContinuousOn R (Icc (a-1) (a+1)) ∧ (∀r∈Ioo (a-1) (a+1),0<R r ∧ ContDiffAt ℝ ∞ R r) ∧
+    ∀z∈ball (a:ℂ) 1,F z≠0 := by
+  have eq (r : ℝ) (hr : r∈Icc (a-1) (a+1)) : ‖F (r:ℂ)‖=R r := by
+    have e := rad _ (axis_in_closed hr)
+    simpa [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith [hr.1] : 0<r)] using e
+  have nz (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) : 0<R r := by
+    have rp : 0<r := by linarith [hr.1]
+    have J := axis_in_closed (show r∈Icc (a-1) (a+1) from ⟨hr.1.le,hr.2.le⟩)
+    have val := eq r ⟨hr.1.le,hr.2.le⟩
+    rw [← val]
+    by_contra! h
+    have zero := le_antisymm h (norm_nonneg _)
+    have pol : polar r 0=(r:ℂ) := by apply Complex.ext <;> simp [polar]
+    have mem : polar r 0∈ball (a:ℂ) 1 := pol ▸ axis_in_ball hr
+    have nb := (angular_curve r 0).continuousAt.preimage_mem_nhds (isOpen_ball.mem_nhds mem)
+    have ident : (fun t => F (polar r t)) =ᶠ[𝓝 0] (fun _ => 0) := by
+      filter_upwards [nb] with t ht
+      apply norm_eq_zero.mp
+      rw [rad _ (ball_subset_closedBall ht),norm_polar,abs_of_pos rp,←val,zero]
+    have hpol : HasFDerivAt F (D (r:ℂ)) (polar r 0) := by rw [pol]; exact hd _ J
+    have jet := hpol.comp_hasDerivAt 0 (angular_curve r 0)
+    have dr := jet.unique ((hasDerivAt_const (0:ℝ) (0:ℂ)).congr_of_eventuallyEq ident)
+    have p1 : polar 1 0=(1:ℂ) := by apply Complex.ext <;> norm_num [polar]
+    rw [p1,mul_one,map_smul] at dr
+    have zeroI : D (r:ℂ) Complex.I=0 := (smul_eq_zero.mp dr).resolve_left rp.ne'
+    have det := hj _ J
+    rw [polar_determinant,zeroI] at det
+    norm_num at det
+  refine ⟨?_,?_,?_⟩
+  · have c : ContinuousOn (fun r : ℝ => ‖F (r:ℂ)‖) (Icc (a-1) (a+1)) := fun r hr =>
+      ((smooth _ (axis_in_closed hr)).continuousAt.comp Complex.continuous_ofReal.continuousAt).norm.continuousWithinAt
+    exact c.congr (fun r hr => (eq r hr).symm)
+  · intro r hr
+    have val := nz r hr
+    have zmem := axis_in_closed (show r∈Icc (a-1) (a+1) from ⟨hr.1.le,hr.2.le⟩)
+    have nf : F (r:ℂ)≠0 := norm_pos_iff.mp ((eq r ⟨hr.1.le,hr.2.le⟩).symm ▸ val)
+    refine ⟨val,?_⟩
+    have c := ((smooth _ zmem).comp r Complex.ofRealCLM.contDiff.contDiffAt).norm ℝ nf
+    apply c.congr_of_eventuallyEq
+    filter_upwards [isOpen_Ioo.mem_nhds hr] with t ht
+    exact (eq t ⟨ht.1.le,ht.2.le⟩).symm
+  · intro z hz
+    exact norm_pos_iff.mp ((rad _ (ball_subset_closedBall hz)).symm ▸ nz _ (open_radii ha hz))
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+
+/-- Bounded energy and the area equation prevent collapse at either end radius. -/
+theorem ends_positive {a E k : ℝ} {R ψ : ℝ→ℝ} {φ : ℝ×ℝ→ℝ} (ha : 1<a)
+    (hc : ContinuousOn R (Icc (a-1) (a+1)))
+    (hn : ∀r∈Icc (a-1) (a+1),0≤R r)
+    (eq : ∀r t,(r,t)∈sector a → φ (r,t)=ψ r+k*t)
+    (laws : ∀ r t, (r,t)∈sector a →
+      deriv R r*(R r * deriv (fun u => φ (r,u)) t/r)=1 ∧
+      (deriv R r)^2+(R r*deriv (fun u => φ (u,t)) r)^2+(R r*deriv (fun u => φ (r,u)) t/r)^2=E) :
+    ∀r∈Icc (a-1) (a+1),0<R r := by
+  have lower (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) : r^2≤E*(k*R r)^2 := by
+    have mem := sector_axis ha hr
+    have near : (fun t => φ (r,t)) =ᶠ[𝓝 0] (fun t => ψ r+k*t) := by
+      have nb := (continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds ((sector_open ha).mem_nhds mem)
+      filter_upwards [nb] with t ht; exact eq r t ht
+    have angle : deriv (fun t => φ (r,t)) 0=k := by
+      rw [near.deriv_eq]
+      simpa using ((hasDerivAt_const (0:ℝ) (ψ r)).add ((hasDerivAt_id' 0).const_mul k)).deriv
+    obtain ⟨j,e⟩ := laws r 0 mem
+    rw [angle] at j e
+    have rp : r≠0 := by linarith [hr.1]
+    field_simp [rp] at j
+    have b : (deriv R r)^2≤E := by nlinarith only [e,sq_nonneg (R r*deriv (fun u => φ (u,0)) r),sq_nonneg (R r*k/r)]
+    calc r^2 = (deriv R r)^2*(k*R r)^2 := by linear_combination -(r+deriv R r*R r*k)*j
+         _ ≤ _ := mul_le_mul_of_nonneg_right b (sq_nonneg _)
+  have cl := closure_minimal (s:=Ioo (a-1) (a+1)) (t:={r∈Icc (a-1) (a+1) | r^2≤E*(k*R r)^2})
+    (fun r hr => ⟨⟨hr.1.le,hr.2.le⟩,lower r hr⟩) (isClosed_Icc.isClosed_le (by fun_prop) (by fun_prop))
+  rw [closure_Ioo (by linarith : a-1≠a+1)] at cl
+  intro r hr
+  have p := (cl hr).2
+  have rp : 0<r := by linarith [hr.1]
+  by_contra! h
+  rw [le_antisymm h (hn r hr)] at p
+  nlinarith [sq_pos_of_pos rp]
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant
+
+private theorem from_angle (z : ℂ) : polar ‖z‖ z.arg=z :=
+  Complex.ext (Complex.norm_mul_cos_arg z) (Complex.norm_mul_sin_arg z)
+
+private theorem closed_radii {a : ℝ} (ha : 1<a) {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) :
+    ‖z‖∈Icc (a-1) (a+1) := by
+  change dist z (a:ℂ)≤1 at hz
+  rw [dist_eq_norm] at hz
+  have h := norm_sub_norm_le z (a:ℂ)
+  have g := norm_sub_norm_le (a:ℂ) z
+  rw [norm_sub_rev] at g
+  simp [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith : 0<a)] at h g
+  exact ⟨by linarith,by linarith⟩
+
+private theorem endpoint_axis {a : ℝ} (ha : 1<a) {z : ℂ} (hz : z∈closedBall (a:ℂ) 1)
+    (endpt : ‖z‖=a-1 ∨ ‖z‖=a+1) : z=(‖z‖:ℂ) := by
+  change dist z (a:ℂ)≤1 at hz
+  rw [dist_eq_norm] at hz
+  have ub := (sq_le_sq₀ (norm_nonneg (z-(a:ℂ))) (by norm_num : (0:ℝ)≤1)).mpr hz
+  rw [Complex.sq_norm,Complex.normSq_apply] at ub
+  simp only [Complex.sub_re,Complex.ofReal_re,Complex.sub_im,Complex.ofReal_im,sub_zero,one_pow] at ub
+  have normsq := Complex.sq_norm z
+  rw [Complex.normSq_apply] at normsq
+  have reub := Complex.re_le_norm z
+  have eq : z.re=‖z‖ := by
+    apply le_antisymm reub
+    by_contra! h
+    have pos := mul_pos (show 0<a by linarith) (sub_pos.mpr h)
+    rcases endpt with l|u
+    · rw [l] at normsq pos
+      nlinarith only [ub,normsq,pos]
+    · rw [u] at normsq pos
+      nlinarith only [ub,normsq,pos]
+  apply Complex.ext
+  · exact eq
+  · change z.im=0
+    rw [eq] at normsq
+    nlinarith [sq_nonneg z.im]
+
+/-- An affine angular formula on the open disk extends to its boundary. The two
+end circles meet the disk only at a positive point of the real axis. -/
+theorem extend_phase {a k : ℝ} {F : ℂ→ℂ} {R ψ : ℝ→ℝ} (ha : 1<a)
+    (hs : ∀z∈closedBall (a:ℂ) 1, ContDiffAt ℝ ∞ F z)
+    (rad : ∀z∈closedBall (a:ℂ) 1, ‖F z‖=R ‖z‖)
+    (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1)))
+    (eq : ∀r t, (r,t)∈sector a → F (polar r t)=polar (R r) (ψ r+k*t)) :
+    ∃ p : ℝ→ℝ, DifferentiableOn ℝ p (Ioo (a-1) (a+1)) ∧
+      ∀z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (p ‖z‖+k*z.arg) := by
+  let I := Ioo (a-1) (a+1)
+  let p := fun r => if r∈I then ψ r else (F (r:ℂ)).arg
+  refine ⟨p,hψ.congr (fun r hr => by change (if r∈I then ψ r else (F (r:ℂ)).arg)=ψ r; exact if_pos hr),?_⟩
+  intro z hz
+  let r := ‖z‖
+  have rc : r∈Icc (a-1) (a+1) := closed_radii ha hz
+  by_cases hr : r∈I
+  · have zp : 0<z.re := by
+      have t := Complex.abs_re_le_norm (z-(a:ℂ))
+      have b : ‖z-(a:ℂ)‖≤1 := by simpa only [mem_closedBall,dist_eq_norm] using hz
+      simp only [Complex.sub_re,Complex.ofReal_re] at t
+      linarith [(abs_le.mp (t.trans b)).1]
+    have w := (width_bounds ha hr).1
+    have clos : closure (Ioo (-width a r) (width a r))=Icc (-width a r) (width a r) := closure_Ioo (by linarith)
+    have polarcont : Continuous (fun t => polar r t) := continuous_iff_continuousAt.mpr (fun t => (angular_curve r t).continuousAt)
+    have closedmem : ∀t∈Icc (-width a r) (width a r),polar r t∈closedBall (a:ℂ) 1 := by
+      have c := closure_minimal (s:=Ioo (-width a r) (width a r)) (t:=(fun t => polar r t) ⁻¹' closedBall (a:ℂ) 1)
+        (fun t ht => ball_subset_closedBall (sector_inside ha hr (abs_lt.mpr ht))) (isClosed_closedBall.preimage polarcont)
+      rwa [clos] at c
+    have E : EqOn (fun t => F (polar r t)) (fun t => polar (R r) (ψ r+k*t)) (Ioo (-width a r) (width a r)) :=
+      fun t ht => eq r t ⟨hr,abs_lt.mpr ht⟩
+    have EC : EqOn (fun t => F (polar r t)) (fun t => polar (R r) (ψ r+k*t)) (Icc (-width a r) (width a r)) := by
+      apply E.of_subset_closure
+      · intro t ht; exact ((hs _ (closedmem t ht)).continuousAt.comp polarcont.continuousAt).continuousWithinAt
+      · exact (polar_smooth.continuous.comp (continuous_const.prodMk (continuous_const.add (continuous_const.mul continuous_id)))).continuousOn
+      · exact Ioo_subset_Icc_self
+      · rw [clos]
+    have hangle := sector_closed_angle ha hr (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl zp))
+      (show polar r z.arg∈closedBall (a:ℂ) 1 by rw [show polar r z.arg=z from from_angle z]; exact hz)
+    have atz := EC (abs_le.mp hangle)
+    change F (polar r z.arg)=polar (R r) (ψ r+k*z.arg) at atz
+    rw [show polar r z.arg=z from from_angle z] at atz
+    change F z=polar (R r) (p r+k*z.arg)
+    simpa only [p,if_pos hr] using atz
+  · have ep : r=a-1 ∨ r=a+1 := by
+      by_cases l : r=a-1
+      · exact Or.inl l
+      · exact Or.inr (rc.2.eq_of_not_lt (fun u => hr ⟨lt_of_le_of_ne rc.1 (Ne.symm l),u⟩))
+    have zx := endpoint_axis ha hz ep
+    have rp : 0<r := by linarith [rc.1]
+    have za : z.arg=0 := by
+      calc z.arg = (r:ℂ).arg := congrArg Complex.arg zx
+           _ = 0 := Complex.arg_ofReal_of_nonneg rp.le
+    change F z=polar (R r) (p r+k*z.arg)
+    rw [za,mul_zero,add_zero,show p r=(F (r:ℂ)).arg by simp [p,hr],← zx,←rad z hz]
+    exact (from_angle (F z)).symm
+end OMA.Concentric
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Concentric
+open Equivariant PolarCutoff
+
+/-- Arcs about the source origin have constant distance from the target origin.
+The source unit disk has center a≥0 after rotation; the target unit disk has
+arbitrary center c after translation. There is no assumption on the phase. -/
+private def ConcentricFits (s : ℝ) : Prop :=
+  ∃ (a : ℝ) (c : ℂ) (R : ℝ→ℝ) (F : ℂ→ℂ) (D : ℂ→ℂ→L[ℝ]ℂ), 0≤a ∧
+    (∀ z∈closedBall (a:ℂ) 1, ContDiffAt ℝ ∞ F z) ∧
+    (∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z) ∧
+    (∀ z∈closedBall (a:ℂ) 1, (D z).det=1) ∧
+    (∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2) ∧
+    (∀ z∈closedBall (a:ℂ) 1, ‖F z‖=R ‖z‖) ∧
+    MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1)
+
+private theorem all_of_concentric {s : ℝ} (hs : 0<s) (hu : s<1) (h : ConcentricFits s) : AllPolarFits s := by
+  obtain ⟨a,c,R,F,D,ha,smooth,hd,det,en,rad,hm⟩ := h
+  by_cases inside : a≤1
+  · have h0 : (0:ℂ)∈closedBall (a:ℂ) 1 := by simpa [Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg ha] using inside
+    have ctr := center_conformal ha inside (hd _ h0) (det _ h0) R rad
+    have e := en _ h0
+    rw [ctr.2] at e
+    field_simp [hs.ne'] at e
+    have q : 0<1-s^2 := by nlinarith [mul_pos (sub_pos.mpr hu) (by linarith : 0<s+1)]
+    exact False.elim (by nlinarith only [e,sq_pos_of_pos q])
+  have ext := lt_of_not_ge inside
+  obtain ⟨hc,reg,nz⟩ := radial_regularity ext smooth hd det rad
+  obtain ⟨l,ls,lv⟩ := smooth_phase_on_ball (fun z hz => smooth z (ball_subset_closedBall hz)) nz
+  let φ := fun p : ℝ×ℝ => l (polar p.1 p.2)
+  have ps (p : ℝ×ℝ) (hp : p∈sector a) : ContDiffAt ℝ ∞ φ p :=
+    (ls _ (sector_inside ext hp.1 hp.2)).comp p polar_smooth.contDiffAt
+  have pv (r t : ℝ) (sec : (r,t)∈sector a) : F (polar r t)=polar (R r) (φ (r,t)) := by
+    have zz := sector_inside ext sec.1 sec.2
+    have n := rad _ (ball_subset_closedBall zz)
+    rw [norm_polar,abs_of_pos (by linarith [sec.1.1] : 0<r)] at n
+    exact (lv _ zz).trans (congrArg (fun q => polar q (φ (r,t))) n)
+  have law := chart_laws ext (fun r hr => (reg r hr).2) ps pv (fun z hz => hd z (ball_subset_closedBall hz))
+    (fun z hz => det z (ball_subset_closedBall hz)) (fun z hz => en z (ball_subset_closedBall hz))
+  obtain ⟨k,ψ,_,dψ,aff⟩ := affine_phase ext (fun r hr => (reg r hr).1) (fun r hr => (reg r hr).2) ps law
+  obtain ⟨p,dp,rep⟩ := extend_phase ext smooth rad dψ (fun r t sec => by rw [pv r t sec,aff r t sec])
+  have rn (r : ℝ) (hr : r∈Icc (a-1) (a+1)) : 0≤R r := by
+    have z := rad _ (axis_in_closed hr)
+    rw [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith [hr.1] : 0<r)] at z
+    exact z ▸ norm_nonneg _
+  have rp := ends_positive ext hc rn aff law
+  refine ⟨a,k,c,R,p,F,D,ha,?_⟩
+  rw [max_eq_right (by linarith : 0≤a-1)]
+  exact ⟨hc,(fun r hr => ((reg r hr).2.differentiableAt (by simp)).differentiableWithinAt),dp,
+    (fun r hr _ => rp r hr),smooth,hd,det,en,rep,hm⟩
+
+/-- The angular dependence is forced by the prescribed differential invariants.
+The same strict critical parameter therefore classifies all candidates that carry
+concentric source arcs into concentric target circles, regardless of winding. -/
+theorem concentric_threshold :
+    ∃! v : ℝ, (56067/100000 < v ∧ v < 56068/100000 ∧ height v=1) ∧
+      ∀ s : ℝ, 0<s → s<1 → (ConcentricFits s ↔ s<v) := by
+  obtain ⟨v,hv,_⟩ := all_polar_threshold
+  refine ⟨v,⟨hv.1,?_⟩,?_⟩
+  · intro s hs hu
+    refine ⟨fun h => (hv.2 s hs hu).mp (all_of_concentric hs hu h),?_⟩
+    intro sv
+    obtain ⟨a,k,c,R,ψ,F,D,ha,_,_,_,_,sm,hd,hj,en,val,hm⟩ := (hv.2 s hs hu).mpr sv
+    exact ⟨a,c,fun r => |R r|,F,D,ha,sm,hd,hj,en,(fun z hz => by rw [val _ hz,norm_polar]),hm⟩
+  · intro y hy
+    apply height_strictMono.injOn (x₁:=y) (x₂:=v) _ _ (hy.1.2.2.trans hv.1.2.2.symm)
+    · exact ⟨by linarith [hy.1.1],by linarith [hy.1.2.1]⟩
+    · exact ⟨by linarith [hv.1.1],by linarith [hv.1.2.1]⟩
+end OMA.Concentric
