@@ -771,6 +771,200 @@ end OMA.ChordRegularity
 
 open Set
 
+
+open Set
+
+namespace OMA.NearThresholdSample
+
+private noncomputable def cos4 (x : ℝ) : ℝ := 1-x^2/2+x^4/24
+private noncomputable def sin5 (x : ℝ) : ℝ := x-x^3/6+x^5/120
+private noncomputable def cos6 (x : ℝ) : ℝ := cos4 x-x^6/720
+private noncomputable def sin7 (x : ℝ) : ℝ := sin5 x-x^7/5040
+private noncomputable def cos8 (x : ℝ) : ℝ := cos6 x+x^8/40320
+private noncomputable def sin9 (x : ℝ) : ℝ := sin7 x+x^9/362880
+private noncomputable def cos10 (x : ℝ) : ℝ := cos8 x-x^10/3628800
+private noncomputable def sin11 (x : ℝ) : ℝ := sin9 x-x^11/39916800
+
+private theorem nonneg_from_deriv {f : ℝ → ℝ} (h0 : f 0 = 0) (hc : Continuous f)
+    (hd : Differentiable ℝ f) (hder : ∀ t ≥ 0, 0 ≤ deriv f t) {x : ℝ} (hx : 0 ≤ x) :
+    0 ≤ f x := by
+  rw [← h0]
+  have hm : MonotoneOn f (Ici 0) := monotoneOn_of_deriv_nonneg (convex_Ici 0)
+    hc.continuousOn hd.differentiableOn (fun t ht => hder t (interior_subset ht))
+  exact hm (mem_Ici.mpr le_rfl) (mem_Ici.mpr hx) hx
+
+private theorem cos4_upper {x : ℝ} (hx : 0 ≤ x) : Real.cos x ≤ cos4 x := by
+  let f := fun t : ℝ => cos4 t - Real.cos t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4])
+    (by dsimp [f, cos4]; fun_prop)
+    (by dsimp [f, cos4]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = Real.sin t - (t-t^3/6) := by
+    dsimp [f, cos4]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (Real.sin_ge_sub_cube ht)
+
+private theorem sin5_upper {x : ℝ} (hx : 0 ≤ x) : Real.sin x ≤ sin5 x := by
+  let f := fun t : ℝ => sin5 t - Real.sin t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, sin5])
+    (by dsimp [f, cos4, sin5]; fun_prop)
+    (by dsimp [f, cos4, sin5]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = cos4 t - Real.cos t := by
+    dsimp [f, cos4, sin5]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (cos4_upper ht)
+
+private theorem cos6_lower {x : ℝ} (hx : 0 ≤ x) : cos6 x ≤ Real.cos x := by
+  let f := fun t : ℝ => Real.cos t - cos6 t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, cos6, sin5])
+    (by dsimp [f, cos4, cos6, sin5]; fun_prop)
+    (by dsimp [f, cos4, cos6, sin5]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = sin5 t - Real.sin t := by
+    dsimp [f, cos4, cos6, sin5]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (sin5_upper ht)
+
+private theorem sin7_lower {x : ℝ} (hx : 0 ≤ x) : sin7 x ≤ Real.sin x := by
+  let f := fun t : ℝ => Real.sin t - sin7 t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, cos6, sin5, sin7])
+    (by dsimp [f, cos4, cos6, sin5, sin7]; fun_prop)
+    (by dsimp [f, cos4, cos6, sin5, sin7]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = Real.cos t - cos6 t := by
+    dsimp [f, cos4, cos6, sin5, sin7]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (cos6_lower ht)
+
+private theorem cos8_upper {x : ℝ} (hx : 0 ≤ x) : Real.cos x ≤ cos8 x := by
+  let f := fun t : ℝ => cos8 t - Real.cos t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, cos6, cos8, sin5, sin7])
+    (by dsimp [f, cos4, cos6, cos8, sin5, sin7]; fun_prop)
+    (by dsimp [f, cos4, cos6, cos8, sin5, sin7]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = Real.sin t - sin7 t := by
+    dsimp [f, cos4, cos6, cos8, sin5, sin7]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (sin7_lower ht)
+
+private theorem sin9_upper {x : ℝ} (hx : 0 ≤ x) : Real.sin x ≤ sin9 x := by
+  let f := fun t : ℝ => sin9 t - Real.sin t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, cos6, cos8, sin5, sin7, sin9])
+    (by dsimp [f, cos4, cos6, cos8, sin5, sin7, sin9]; fun_prop)
+    (by dsimp [f, cos4, cos6, cos8, sin5, sin7, sin9]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = cos8 t - Real.cos t := by
+    dsimp [f, cos4, cos6, cos8, sin5, sin7, sin9]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (cos8_upper ht)
+
+private theorem cos10_lower {x : ℝ} (hx : 0 ≤ x) : cos10 x ≤ Real.cos x := by
+  let f := fun t : ℝ => Real.cos t - cos10 t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9])
+    (by dsimp [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9]; fun_prop)
+    (by dsimp [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = sin9 t - Real.sin t := by
+    dsimp [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (sin9_upper ht)
+
+private theorem sin11_lower {x : ℝ} (hx : 0 ≤ x) : sin11 x ≤ Real.sin x := by
+  let f := fun t : ℝ => Real.sin t - sin11 t
+  refine sub_nonneg.mp (nonneg_from_deriv (f := f) (by norm_num [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9, sin11])
+    (by dsimp [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9, sin11]; fun_prop)
+    (by dsimp [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9, sin11]; fun_prop) (fun t ht => ?_) hx)
+  have h : deriv f t = Real.cos t - cos10 t := by
+    dsimp [f, cos4, cos6, cos8, cos10, sin5, sin7, sin9, sin11]
+    simp (disch := fun_prop)
+    ring
+  rw [h]
+  exact sub_nonneg.mpr (cos10_lower ht)
+
+
+private noncomputable def left : ℝ := 56068/100000
+private noncomputable def right : ℝ := 561/1000
+private noncomputable def w : ℝ := 14213/10000
+
+private theorem height_left : 1 < 2*left*Real.cos (w*left^2)*Real.sin w := by
+  have hT : 0 ≤ w*left^2 := by norm_num [w, left]
+  have hw : 0 ≤ w := by norm_num [w]
+  have hsin : 0 ≤ sin11 w := by norm_num [w, sin11, sin9, sin7, sin5]
+  have hcos : 0 ≤ cos10 (w*left^2) := by norm_num [w, left, cos10, cos8, cos6, cos4]
+  have hc : cos10 (w*left^2) ≤ Real.cos (w*left^2) := cos10_lower hT
+  have hs : sin11 w ≤ Real.sin w := sin11_lower hw
+  have h2 : 0 ≤ 2*left := by norm_num [left]
+  calc
+    1 < 2*left*cos10 (w*left^2)*sin11 w := by
+      norm_num [left, w, cos10, cos8, cos6, cos4, sin11, sin9, sin7, sin5]
+    _ ≤ 2*left*Real.cos (w*left^2)*sin11 w :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hc h2) hsin
+    _ ≤ _ := mul_le_mul_of_nonneg_left hs (mul_nonneg h2 (hcos.trans hc))
+
+private theorem t_bounds {s : ℝ} (hs : s ∈ Icc left right) : 0 ≤ w*s^2 ∧ w*s^2 ≤ 1/2 := by
+  have hw : 0 ≤ w := by norm_num [w]
+  constructor
+  · exact mul_nonneg hw (sq_nonneg _)
+  · have hlo : 0 ≤ s := (by norm_num [left] : 0 ≤ left).trans hs.1
+    have hhi : 0 ≤ right := by norm_num [right]
+    have h := mul_le_mul_of_nonneg_left ((sq_le_sq₀ hlo hhi).2 hs.2) hw
+    exact h.trans (by norm_num [w, right])
+
+private theorem g_mono : MonotoneOn (fun s : ℝ => s*Real.cos (w*s^2)) (Icc left right) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Icc left right) (by fun_prop) (by fun_prop)
+  intro s hs
+  have hd : deriv (fun s : ℝ => s*Real.cos (w*s^2)) s =
+      Real.cos (w*s^2)-(2*(w*s^2))*Real.sin (w*s^2) := by
+    simp (disch := fun_prop)
+    ring
+  rw [hd]
+  let t := w*s^2
+  have ht := t_bounds (interior_subset hs)
+  change 0 ≤ t ∧ t ≤ 1/2 at ht
+  change 0 ≤ Real.cos t-2*t*Real.sin t
+  have hc0 : 1-t^2/2 ≤ Real.cos t := Real.one_sub_sq_div_two_le_cos
+  have hsin : 2*t*Real.sin t ≤ 2*t*t :=
+    mul_le_mul_of_nonneg_left (Real.sin_le ht.1) (mul_nonneg (by norm_num) ht.1)
+  have hsq : t^2 ≤ (1/2:ℝ)^2 := (sq_le_sq₀ ht.1 (by norm_num)).2 ht.2
+  nlinarith
+
+/-- The rational sample t = 1.4213 s² has strict height above one throughout
+the interval from 0.56068 to 0.561. -/
+theorem strict_sample_height_near_threshold {s : ℝ}
+    (hs : 56068/100000 ≤ s) (hs' : s ≤ 561/1000) :
+    ∃ t ∈ Icc 0 (Real.pi/2), t/s^2 ≤ Real.pi ∧
+      1 < 2*s*Real.cos t*Real.sin (t/s^2) := by
+  have hm : s ∈ Icc left right := ⟨hs, hs'⟩
+  have hsp : 0 < s := lt_of_lt_of_le (by norm_num [left] : 0 < left) hm.1
+  have ht := t_bounds hm
+  have he : w*s^2/s^2 = w := by field_simp [hsp.ne']
+  refine ⟨w*s^2, ⟨ht.1, by linarith [ht.2, Real.pi_gt_three]⟩, ?_, ?_⟩
+  · rw [he]
+    have hw : w ≤ 3 := by norm_num [w]
+    linarith [Real.pi_gt_three]
+  · rw [he]
+    have hL : left ∈ Icc left right := ⟨le_rfl, by norm_num [left,right]⟩
+    have h := g_mono hL hm hm.1
+    have hsin : 0 ≤ Real.sin w := Real.sin_nonneg_of_nonneg_of_le_pi (by norm_num [w])
+      (by
+        have hw : w ≤ 3 := by norm_num [w]
+        linarith [Real.pi_gt_three])
+    exact height_left.trans_le (by
+      have hh := mul_le_mul_of_nonneg_right h (show 0 ≤ 2*Real.sin w by positivity)
+      linarith [hh])
+
+end OMA.NearThresholdSample
+
+
+
 namespace OMA.ChordBridge
 
 private def upperCos {F : Type*} [Field F] (z : F) : F := 1 - z^2/2 + z^4/24
@@ -957,7 +1151,7 @@ private theorem angle_hi_height {s : ℝ} (hs : 0 < s) (hs₁ : s < 1) (hs₂ : 
 
 
 /-- A sample with strict obstruction height for every s in the upper range. -/
-theorem strict_sample_height {s : ℝ} (hlo : 561/1000 ≤ s) (hhi : s < 1) :
+private theorem strict_sample_height_coarse {s : ℝ} (hlo : 561/1000 ≤ s) (hhi : s < 1) :
     ∃ t ∈ Icc 0 (Real.pi/2), t/s^2 ≤ Real.pi ∧
       1 < 2*s*Real.cos t*Real.sin (t/s^2) := by
   have hs : 0 < s := by linarith
@@ -984,6 +1178,12 @@ theorem strict_sample_height {s : ℝ} (hlo : 561/1000 ≤ s) (hhi : s < 1) :
         ?_, angle_hi_height hs hhi h₂⟩
       apply (div_le_iff₀ hp).2
       nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr h₂.le)]
+
+theorem strict_sample_height {s : ℝ} (hlo : 56068/100000 ≤ s) (hhi : s < 1) :
+    ∃ t ∈ Icc 0 (Real.pi/2), t/s^2 ≤ Real.pi ∧ 1 < 2*s*Real.cos t*Real.sin (t/s^2) := by
+  by_cases h : s ≤ 561/1000
+  · exact OMA.NearThresholdSample.strict_sample_height_near_threshold hlo h
+  · exact strict_sample_height_coarse (le_of_not_ge h) hhi
 
 end OMA.ChordBridge
 
@@ -1065,7 +1265,7 @@ private theorem one_side_endpoint_excess (hb : OneSideBarrier)
 s cos(v) sin(θ(v)/s²). If all these ends lie in the vertical projection of
 the unit disk, no such family exists in the certified upper range. -/
 theorem no_contained_vertical_chords (hb : OneSideBarrier)
-    {s : ℝ} {θ q m : ℝ → ℝ} (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    {s : ℝ} {θ q m : ℝ → ℝ} (hlo : 56068/100000 ≤ s) (h1 : s < 1)
     (hθ : ContinuousOn θ (Icc (-(Real.pi/2)) (Real.pi/2)))
     (hm : ContinuousOn m (Icc (-(Real.pi/2)) (Real.pi/2)))
     (bound : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |θ v| ≤ |v|)
@@ -1240,7 +1440,7 @@ with turned angle θ/s², fails to map the whole disk into itself in the upper
 range. It suffices to know the differential along the parameterized chords. -/
 theorem no_contained_chord_map
     {s : ℝ} {θ q : ℝ → ℝ} {F : Plane → Plane}
-    (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (hlo : 56068/100000 ≤ s) (h1 : s < 1)
     (h0 : θ 0 = 0)
     (hθ : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
     (hq : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), |q v| ≤ 1)
@@ -1538,7 +1738,7 @@ Jacobian's singular-vector frame along the straight chords is sufficient.
 The transport law is derived from the symmetry of the second derivative. -/
 theorem no_contained_smooth_chord_map
     {s : ℝ} {θ q : ℝ → ℝ} {φ : ℝ × ℝ → ℝ} {F : Plane → Plane}
-    (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (hlo : 56068/100000 ≤ s) (h1 : s < 1)
     (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
     (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
     (hd : ∀ v ∈ Icc (-(Real.pi/2)) (Real.pi/2), HasDerivAt θ (q v) v)
@@ -1569,7 +1769,7 @@ open Set
 /-- The open chord Jacobian is sufficient. Continuous differentiability of the
 source angle extends its turning-rate estimate to the two collapsed endpoint chords. -/
 theorem no_contained_regular_map {s : ℝ} {θ : ℝ → ℝ} {φ : ℝ × ℝ → ℝ} {F : Plane → Plane}
-    (hlo : 561/1000 ≤ s) (h1 : s < 1)
+    (hlo : 56068/100000 ≤ s) (h1 : s < 1)
     (hθ₀ : θ 0 = 0) (hφ₀ : φ (0,0) = 0)
     (hθ : ContDiff ℝ 2 θ) (hφ : ContDiff ℝ 1 φ)
     (hreg : ∀ v ∈ Ioo (-(Real.pi/2)) (Real.pi/2), ∀ t ∈ Ioo (-1:ℝ) 1,
@@ -1667,10 +1867,10 @@ private theorem vertical_reflection (a s t : ℝ) :
   simp [diskMap_one, radius, angle, e, Real.arctan_neg, neg_div]
 
 /-- One symmetric pair on the source circle rules out every translation of the image. -/
-private theorem obstruction_of_angle {a s t : ℝ} (ha : 1 < a) (hs : 0 < s) (hs₁ : s < 1)
+private theorem height_of_angle {a s t : ℝ} (ha : 1 < a) (hs : 0 < s) (hs₁ : s < 1)
     (ht : 0 < t) (htπ : t < Real.pi / 2) (hkt : t / s^2 ≤ Real.pi)
-    (height : 1 ≤ 2*s*Real.cos t*Real.sin (t/s^2)) (d : R2) :
-    ¬ MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk := by
+    (height : 1 ≤ 2*s*Real.cos t*Real.sin (t/s^2)) :
+    1 < diskMap a 0 s (point t) 1 := by
   let y := Real.sin (2*t)
   let w := a + Real.cos (2*t)
   let w₀ := 1 + Real.cos (2*t)
@@ -1716,21 +1916,10 @@ private theorem obstruction_of_angle {a s t : ℝ} (ha : 1 < a) (hs : 0 < s) (hs
       _ = _ := by
         rw [show k * τ = τ/s^2 by dsimp [k]; ring]
         field_simp [hτsin.ne']
-  have coordinate_bound {z : R2} (hz : z ∈ closedDisk) : |z 1| ≤ 1 := by
-    have hnorm : ‖z‖ ≤ 1 := by simpa only [closedDisk, Metric.mem_closedBall, dist_zero_right] using hz
-    exact (Real.norm_eq_abs (z 1) ▸ PiLp.norm_apply_le z (1 : Fin 2)).trans hnorm
-  intro h
-  have hplus := (abs_le.mp (coordinate_bound (h (point_in_disk t)))).2
-  have hminus := (abs_le.mp (coordinate_bound (h (point_in_disk (-t))))).1
-  change diskMap a 0 s (point t) 1 + d 1 ≤ 1 at hplus
-  change -1 ≤ diskMap a 0 s (point (-t)) 1 + d 1 at hminus
-  rw [vertical_reflection] at hminus
-  linarith
+  exact hhigh
 
-
-theorem no_translated_polar_disk {a s : ℝ} (ha : 1 < a)
-    (hs₀ : 561/1000 ≤ s) (hs₁ : s < 1) (d : R2) :
-    ¬ MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk := by
+private theorem high_pair {a s : ℝ} (ha : 1 < a)
+    (hs₀ : 56068/100000 ≤ s) (hs₁ : s < 1) : ∃ t, 1 < diskMap a 0 s (point t) 1 := by
   obtain ⟨t,ht,hk,height⟩ := ChordBridge.strict_sample_height hs₀ hs₁
   have low : 0 < t := by
     rcases ht.1.eq_or_lt with e|e
@@ -1740,5 +1929,256 @@ theorem no_translated_polar_disk {a s : ℝ} (ha : 1 < a)
     rcases ht.2.eq_or_lt with e|e
     · rw [e,Real.cos_pi_div_two] at height; norm_num at height
     · exact e
-  exact obstruction_of_angle ha (by linarith) hs₁ low high hk height.le d
+  exact ⟨t, height_of_angle ha (by linarith) hs₁ low high hk height.le⟩
+
+private noncomputable def rotateImage (u : ℝ) (x : R2) : R2 :=
+  WithLp.toLp 2 ![Real.cos u*x 0 - Real.sin u*x 1, Real.sin u*x 0 + Real.cos u*x 1]
+
+private theorem rotate_norm (u : ℝ) (x : R2) : ‖rotateImage u x‖ = ‖x‖ := by
+  have he : ‖rotateImage u x‖^2 = ‖x‖^2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two,
+      Fin.sum_univ_two]
+    change (_ - _)^2 + (_ + _)^2 = _
+    dsimp [rotateImage]
+    linear_combination ((x 0)^2+(x 1)^2) * (Real.cos_sq_add_sin_sq u)
+  nlinarith [norm_nonneg (rotateImage u x),norm_nonneg x]
+
+private theorem rotate_dist (u : ℝ) (x y : R2) :
+    dist (rotateImage u x) (rotateImage u y) = dist x y := by
+  have h : rotateImage u x - rotateImage u y = rotateImage u (x-y) := by
+    ext i
+    fin_cases i <;> simp [rotateImage] <;> ring
+  simpa only [dist_eq_norm,h] using rotate_norm u (x-y)
+
+private theorem diameter {x y : R2} (hx : x ∈ closedDisk) (hy : y ∈ closedDisk) :
+    dist x y ≤ 2 := by
+  change dist x 0 ≤ 1 at hx
+  change dist y 0 ≤ 1 at hy
+  linarith [dist_triangle x 0 y,dist_comm y 0]
+
+private theorem reflected_radius (a t : ℝ) : radius a (point (-t)) = radius a (point t) := by
+  simp [radius,show 2*(-t) = -(2*t) by ring]
+
+/-- Arbitrary rotations depending on the polar radius preserve the distance of every
+symmetric boundary pair. This includes logarithmic spirals with curved principal directions. -/
+theorem no_translated_radial_twist {a s : ℝ} (ha : 1 < a)
+    (hs₀ : 56068/100000 ≤ s) (hs₁ : s < 1) (ψ : ℝ → ℝ) (d : R2) :
+    ¬ MapsTo (fun x => rotateImage (ψ (radius a x)) (diskMap a 0 s x) + d) closedDisk closedDisk := by
+  intro h
+  obtain ⟨t,ht⟩ := high_pair ha hs₀ hs₁
+  have hd := diameter (h (point_in_disk t)) (h (point_in_disk (-t)))
+  change dist (rotateImage (ψ (radius a (point t))) (diskMap a 0 s (point t)) + d)
+    (rotateImage (ψ (radius a (point (-t)))) (diskMap a 0 s (point (-t))) + d) ≤ 2 at hd
+  rw [dist_add_right,reflected_radius,rotate_dist, dist_eq_norm] at hd
+  have hc := PiLp.norm_apply_le (diskMap a 0 s (point t) - diskMap a 0 s (point (-t))) (1 : Fin 2)
+  change ‖diskMap a 0 s (point t) 1 - diskMap a 0 s (point (-t)) 1‖ ≤ _ at hc
+  rw [Real.norm_eq_abs, vertical_reflection] at hc
+  linarith [(abs_le.mp (hc.trans hd)).2]
+
+theorem no_translated_polar_disk {a s : ℝ} (ha : 1 < a)
+    (hs₀ : 56068/100000 ≤ s) (hs₁ : s < 1) (d : R2) :
+    ¬ MapsTo (fun x => diskMap a 0 s x + d) closedDisk closedDisk := by
+  have rot (x : R2) : rotateImage 0 x = x := by ext i; fin_cases i <;> simp [rotateImage]
+  simpa only [rot] using no_translated_radial_twist ha hs₀ hs₁ (fun _ => 0) d
+
+private theorem polar_norm {s : ℝ} (hs : 0 ≤ s) (a : ℝ) (x : R2) :
+    ‖diskMap a 0 s x‖ = s*radius a x := by
+  have hsq := EuclideanSpace.real_norm_sq_eq (diskMap a 0 s x)
+  rw [Fin.sum_univ_two,diskMap_one,diskMap_zero] at hsq
+  have e := Real.cos_sq_add_sin_sq (angle a s x)
+  have hp : 0 ≤ s*radius a x := mul_nonneg hs (Real.sqrt_nonneg _)
+  have h : ‖diskMap a 0 s x‖^2 = (s*radius a x)^2 := by
+    rw [hsq, sub_zero]
+    linear_combination (s*radius a x)^2 * e
+  nlinarith [norm_nonneg (diskMap a 0 s x)]
+
+/-- Radial expansion alone obstructs containment, regardless of the choice of phase. -/
+theorem no_translated_radial_expansion {a s : ℝ} (ha : 1 < a) (hs : 1 < s)
+    (ψ : ℝ → ℝ) (d : R2) :
+    ¬ MapsTo (fun x => rotateImage (ψ (radius a x)) (diskMap a 0 s x) + d) closedDisk closedDisk := by
+  intro h
+  have hd := diameter (h (point_in_disk 0)) (h (point_in_disk (Real.pi/2)))
+  let f := fun x : R2 => rotateImage (ψ (radius a x)) (diskMap a 0 s x)
+  change dist (f (point 0)+d) (f (point (Real.pi/2))+d) ≤ 2 at hd
+  rw [dist_add_right,dist_eq_norm] at hd
+  have hp := norm_sub_norm_le (f (point 0)) (f (point (Real.pi/2)))
+  have rad (x : R2) : ‖f x‖ = s*radius a x := (rotate_norm _ _).trans (polar_norm (by linarith) _ _)
+  rw [rad,rad] at hp
+  have h0 : radius a (point 0) = a+1 := by simp [radius, Real.sqrt_sq (by linarith : 0 ≤ a+1)]
+  have hπ : radius a (point (Real.pi/2)) = a-1 := by
+    simp [radius,show 2*(Real.pi/2)=Real.pi by ring,sub_eq_add_neg,Real.sqrt_sq (by linarith : 0 ≤ a+ -1)]
+  rw [h0,hπ] at hp
+  linarith [hp.trans hd]
+
+/-- In a logarithmic spiral with constant singular values s,1/s the Frobenius equation
+forces the radial scale to be at least s. -/
+theorem spiral_radial_scale {s k b : ℝ} (hs : 0 < s) (hs₁ : s < 1) (hk : 0 < k)
+    (frob : k^2+(k*b)^2+1/k^2 = s^2+1/s^2) : s ≤ k := by
+  by_contra! h
+  have hi : 1 < 1/s := by rw [one_lt_div hs]; exact hs₁
+  have hprod : 0 < (s^2-k^2)*((1/s)^2-k^2) :=
+    mul_pos (by nlinarith) (by nlinarith)
+  field_simp at frob hprod
+  nlinarith [sq_nonneg (k^2*b*s)]
 end OMA.DiskObstruction
+
+
+open Set
+
+namespace OMA.RadialTwist
+
+/-- Unit rotation at distance r from the origin. -/
+private noncomputable def spin (b r : ℝ) : ℂ :=
+  Complex.exp ((b : ℂ) * Complex.I * (Real.log r : ℂ))
+
+/-- The logarithmic rotation at unit radial scale. -/
+private noncomputable def twist (b : ℝ) (z : ℂ) : ℂ := z * spin b ‖z‖
+
+@[simp] theorem norm_spin (b r : ℝ) : ‖spin b r‖ = 1 := by
+  rw [spin, Complex.norm_exp]
+  simp [Complex.mul_re, Complex.mul_im]
+
+@[simp] theorem norm_twist (b : ℝ) (z : ℂ) : ‖twist b z‖ = ‖z‖ := by
+  simp [twist]
+
+private theorem norm_between_centers {a b : ℝ} {C : ℂ} (ha : 1 < a)
+    (h : MapsTo (twist b) (Metric.closedBall (a:ℂ) 1) (Metric.closedBall C 1)) :
+    ‖C‖ = a := by
+  let zPlus := ((a+1:ℝ):ℂ)
+  let zMinus := ((a-1:ℝ):ℂ)
+  have hmPlus : zPlus ∈ Metric.closedBall (a:ℂ) 1 := by
+    rw [Metric.mem_closedBall, Complex.dist_eq]
+    have he : zPlus - (a:ℂ) = 1 := by dsimp [zPlus]; push_cast; ring
+    rw [he, norm_one]
+  have hmMinus : zMinus ∈ Metric.closedBall (a:ℂ) 1 := by
+    rw [Metric.mem_closedBall, Complex.dist_eq]
+    have he : zMinus - (a:ℂ) = -1 := by dsimp [zMinus]; push_cast; ring
+    rw [he, norm_neg, norm_one]
+  have hp : ‖twist b zPlus - C‖ ≤ 1 := by simpa only [Metric.mem_closedBall, Complex.dist_eq] using h hmPlus
+  have hm : ‖twist b zMinus - C‖ ≤ 1 := by simpa only [Metric.mem_closedBall, Complex.dist_eq] using h hmMinus
+  have hnPlus : ‖twist b zPlus‖ = a+1 := by
+    rw [norm_twist, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  have hnMinus : ‖twist b zMinus‖ = a-1 := by
+    rw [norm_twist, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  have hlo := (norm_sub_norm_le (twist b zPlus) C).trans hp
+  have hhi := norm_sub_norm_le C (twist b zMinus)
+  rw [norm_sub_rev] at hhi
+  linarith
+
+private theorem choose_boundary_pair {a r : ℝ} (ha : 1 < a)
+    (hr : r ∈ Ioo (a-1) (a+1)) :
+    ∃ x y : ℝ, 0 < x ∧ x^2+y^2 = r^2 ∧ x^2+y^2-2*a*x+a^2 = 1 := by
+  let x := (r^2+a^2-1)/(2*a)
+  have hx : 0 < x := by
+    dsimp [x]
+    apply div_pos (by nlinarith [sq_nonneg r]) (by positivity)
+  have hrp : 0 < r := by linarith [hr.1]
+  have hd : |r-a| ≤ 1 := abs_le.mpr ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hds : (r-a)^2 ≤ 1 := by
+    simpa [sq_abs] using (sq_le_sq₀ (abs_nonneg (r-a)) (by norm_num : (0:ℝ) ≤ 1)).2 hd
+  have hxle : x ≤ r := (div_le_iff₀ (by positivity : 0 < 2*a)).2 (by nlinarith)
+  have hdiff : 0 ≤ r^2-x^2 := sub_nonneg.mpr ((sq_le_sq₀ hx.le hrp.le).2 hxle)
+  refine ⟨x, Real.sqrt (r^2-x^2), hx, ?_, ?_⟩
+  · rw [Real.sq_sqrt hdiff]
+    ring
+  · rw [Real.sq_sqrt hdiff]
+    dsimp [x]
+    field_simp [show a ≠ 0 by linarith]
+    ring
+
+private theorem norm_mk_sq (x y : ℝ) : ‖(⟨x,y⟩ : ℂ)‖^2 = x^2+y^2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  change x*x+y*y = _
+  ring
+
+private theorem norm_sub_mk_sq (x y : ℝ) (U : ℂ) :
+    ‖(⟨x,y⟩ : ℂ)-U‖^2 = (x-U.re)^2+(y-U.im)^2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  change (x-U.re)*(x-U.re)+(y-U.im)*(y-U.im) = _
+  ring
+
+private theorem spin_fixed {a b : ℝ} {C : ℂ} (ha : 1 < a)
+    (h : MapsTo (twist b) (Metric.closedBall (a:ℂ) 1) (Metric.closedBall C 1)) :
+    ∀ r ∈ Ioo (a-1) (a+1), spin b r = C/(a:ℂ) := by
+  intro r hr
+  have hrp : 0 < r := by linarith [hr.1]
+  obtain ⟨x,y,hx,hrxy,hxy⟩ := choose_boundary_pair ha hr
+  let w := spin b r
+  let U := C * (starRingEnd ℂ) w
+  have hw : ‖w‖ = 1 := norm_spin _ _
+  have hwstar : (starRingEnd ℂ) w * w = 1 := by
+    have hwq : Complex.normSq w = 1 := by rw [Complex.normSq_eq_norm_sq, hw]; norm_num
+    rw [mul_comm, Complex.mul_conj, hwq, Complex.ofReal_one]
+  have hU : U*w=C := by dsimp [U]; rw [mul_assoc, hwstar, mul_one]
+  have hU_norm : ‖U‖ = a := by
+    simp [U, hw, norm_between_centers ha h]
+  have hnorm_z (e : ℝ) (he : e^2 = y^2) : ‖(⟨x,e⟩ : ℂ)‖ = r := by
+    have heq : ‖(⟨x,e⟩ : ℂ)‖^2 = r^2 := by rw [norm_mk_sq, he, hrxy]
+    exact le_antisymm ((sq_le_sq₀ (norm_nonneg _) hrp.le).1 heq.le)
+      ((sq_le_sq₀ hrp.le (norm_nonneg _)).1 heq.ge)
+  have hboundary (e : ℝ) (he : e^2 = y^2) :
+      (⟨x,e⟩ : ℂ) ∈ Metric.closedBall (a:ℂ) 1 := by
+    rw [Metric.mem_closedBall, Complex.dist_eq]
+    apply (sq_le_sq₀ (norm_nonneg _) (by norm_num : (0:ℝ) ≤ 1)).1
+    rw [norm_sub_mk_sq, Complex.ofReal_re, Complex.ofReal_im, sub_zero, he]
+    nlinarith
+  have hdis (e : ℝ) (he : e^2 = y^2) :
+      (x-U.re)^2 + (e-U.im)^2 ≤ 1 := by
+    let z : ℂ := ⟨x,e⟩
+    have hz := h (hboundary e he)
+    have hz' : ‖z*w-C‖ ≤ 1 := by
+      simpa only [Metric.mem_closedBall, Complex.dist_eq, twist, hnorm_z e he] using hz
+    have heq : (z-U)*w = z*w-C := by rw [sub_mul, hU]
+    rw [← heq, Complex.norm_mul, hw, mul_one] at hz'
+    have hsq := (sq_le_sq₀ (norm_nonneg (z-U)) (by norm_num : (0:ℝ) ≤ 1)).2 hz'
+    rw [norm_sub_mk_sq] at hsq
+    linarith
+  have hPlus := hdis y rfl
+  have hMinus := hdis (-y) (neg_sq _)
+  have hUsq : U.re^2+U.im^2 = a^2 := by
+    have e := Complex.sq_norm U
+    rw [hU_norm, Complex.normSq_apply] at e
+    linarith [pow_two U.re, pow_two U.im]
+  have hprod : 0 ≤ x * (U.re-a) := by nlinarith [hPlus,hMinus,hUsq,hxy]
+  have hre : a ≤ U.re := sub_nonneg.mp (nonneg_of_mul_nonneg_right hprod hx)
+  have hre' : U.re ≤ a := by
+    have hUa : 0 ≤ U.re := by linarith
+    apply (sq_le_sq₀ hUa (by linarith : 0 ≤ a)).1
+    nlinarith [sq_nonneg U.im]
+  have hreq := le_antisymm hre' hre
+  have hie : U.im = 0 := by
+    rw [hreq] at hUsq
+    have hsquare : U.im^2 = 0 := by linarith
+    exact (mul_eq_zero.mp (show U.im * U.im = 0 by simpa [pow_two] using hsquare)).elim id id
+  have heq : U = (a:ℂ) := by
+    apply Complex.ext
+    · simpa using hreq
+    · simpa using hie
+  rw [heq] at hU
+  apply (eq_div_iff (show (a:ℂ) ≠ 0 by exact_mod_cast (show a ≠ 0 by linarith))).2
+  change w*(a:ℂ) = C
+  rwa [mul_comm]
+
+/-- An offset unit disk can be contained in a unit disk after a logarithmic
+rotation of unit radial scale only at zero angular twist. -/
+theorem twist_eq_zero_of_mapsTo {a b : ℝ} {C : ℂ} (ha : 1 < a)
+    (h : MapsTo (twist b) (Metric.closedBall (a:ℂ) 1) (Metric.closedBall C 1)) :
+    b = 0 := by
+  have hab : a ∈ Ioo (a-1) (a+1) := ⟨by linarith, by linarith⟩
+  have hfix : spin b =ᶠ[nhds a] fun _ => C/(a:ℂ) := by
+    filter_upwards [isOpen_Ioo.mem_nhds hab] with r hr using spin_fixed ha h r hr
+  have hc := (hasDerivAt_const a (C/(a:ℂ))).congr_of_eventuallyEq hfix
+  have hapos : a ≠ 0 := by linarith
+  have hl := Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt a (Real.hasDerivAt_log hapos)
+  change HasDerivAt (fun x : ℝ => (Real.log x:ℂ)) ((a⁻¹:ℝ):ℂ) a at hl
+  have hd := (hl.const_mul ((b:ℂ)*Complex.I)).cexp
+  change HasDerivAt (spin b) (spin b a * ((b:ℂ)*Complex.I*((a⁻¹:ℝ):ℂ))) a at hd
+  have hz := hd.unique hc
+  by_contra hbn
+  exact (mul_ne_zero (Complex.exp_ne_zero _)
+    (mul_ne_zero (mul_ne_zero (by exact_mod_cast hbn) Complex.I_ne_zero)
+       (by exact_mod_cast inv_ne_zero hapos))) hz
+
+end OMA.RadialTwist
+
+
