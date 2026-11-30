@@ -6,10 +6,10 @@ For every positive integer `n` divisible by `4`, every prime power factor contri
 summand `(n / p) * v_p(n)` to the arithmetic derivative `D(n) = arithDeriv n`:
 - at `p = 2`, `4 ∣ n` implies `2 ∣ n / 2`;
 - at odd primes `p ∣ n`, coprimality of `2` and `p` together with `2 ∣ n` implies `2 ∣ n / p`.
-Hence `4 ∣ n → Even (arithDeriv n)`. This unconditionally resolves two infinite families of the
-conjecture `inA342923 k → inA347878 k` (covering all eight known terms of A342923):
-1. All `k` with `4 ∣ k`: both `k` and `arithDeriv k` are even, so `A342925 k = k + 3 * arithDeriv k`
-   is even.
+Hence `4 ∣ n → Even (arithDeriv n)`. The following two cases of the conjecture
+cover the first eight terms listed in OEIS A342923.
+1. Suppose `inA342923 k` and `4 ∣ k`. Membership gives `A342925 k = k + 3 * arithDeriv k`.
+   Both `k` and `arithDeriv k` are even, so `A342925 k` is even.
 2. All odd `k` with `4 ∣ σ(k)`: `A342925 k = arithDeriv (σ(k))` is directly even.
 What remains are the two genuinely open regimes (the first of which contains `k = 2m` for any odd
 perfect number `m`, as noted in OEIS A347870):
