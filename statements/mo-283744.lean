@@ -31,10 +31,10 @@ def supportCondition {n : ℕ} (r : ℕ → ℝ) (s : Fin n → ℝ) (W : ℕ �
 many columns, and positive real margins of total mass one? -/
 theorem main : ∀ (n : ℕ) (r : ℕ → ℝ) (s : Fin n → ℝ) (W : ℕ → Fin n → Prop),
     (∀ i, 0 < r i) → (∀ j, 0 < s j) → HasSum r 1 → (∑ j, s j) = 1 →
-    (∃ A : Matrix ℕ (Fin n) ℝ,
+    ((∃ A : Matrix ℕ (Fin n) ℝ,
       (∀ i j, 0 ≤ A i j) ∧ (∀ i j, 0 < A i j ↔ W i j) ∧
       (∀ i, ∑ j, A i j = r i) ∧ (∀ j, HasSum (fun i => A i j) (s j))) ↔
-      supportCondition r s W := by
+      supportCondition r s W) := by
   sorry
 
 end OMA.S_mo_283744
