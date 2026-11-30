@@ -221,6 +221,9 @@ theorem main : H1 → H2 → OMA.R_Erdos23_erdos_23_variants_n5_R2_H1_R1.H2 := b
     exact excludes_dense G G.edgeFinset.card (by omega) (by omega) mass cap
   by_cases inLower : S ≤ 224
   · exact lowerRange G tri lower inLower noMap cap induced a b c x e hab hbc hcx hxe hea undominated
-  · exact upperRange G tri (by omega) retained noMap cap induced a b c x e hab hbc hcx hxe hea undominated
+  · have inUpper : 226 ≤ S := by
+      rw [mass] at inLower ⊢
+      omega
+    exact upperRange G tri inUpper retained noMap cap induced a b c x e hab hbc hcx hxe hea undominated
 
 end OMA.R_Erdos23_erdos_23_variants_n5_R2_H1_R1_H2_R1
