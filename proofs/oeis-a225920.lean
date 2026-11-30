@@ -4834,7 +4834,387 @@ theorem merge {fuel : ℕ} {rev os : List ℕ}
 end PackedSchur
 end
 
-namespace PackedSchur
+
+namespace PackedSchur.Light
+open SchurCheck
+
+def lp (a b x : ℤ) := if 0 ≤ x then a*x else b*x
+def hp (a b x : ℤ) := if 0 ≤ x then b*x else a*x
+
+theorem floorEq (x : ℤ) : x >>> bits = x/s := by rw [Int.shiftRight_eq_div_pow]; rfl
+theorem upEq (x : ℤ) : ce x = ceilDiv x s := by rw [ce,floorEq]; rfl
+
+theorem positive_product {a b c d : ℤ} (a0 : 0 ≤ a) (ab : a ≤ b) (cd : c ≤ d) :
+  (mul s ⟨a,b⟩ ⟨c,d⟩) = ⟨lp a b c >>> bits, ce (hp a b d)⟩ := by
+  have b0 := a0.trans ab
+  rw [floorEq,upEq]
+  simp only [mul,lp,hp,Box.mk.injEq]
+  rw [min_eq_left (mul_le_mul_of_nonneg_left cd a0),min_eq_left (mul_le_mul_of_nonneg_left cd b0),
+      max_eq_right (mul_le_mul_of_nonneg_left cd a0),max_eq_right (mul_le_mul_of_nonneg_left cd b0)]
+  constructor
+  · split
+    next h => rw [min_eq_left (mul_le_mul_of_nonneg_right ab h)]
+    next h => rw [min_eq_right (mul_le_mul_of_nonpos_right ab (by omega))]
+  · split
+    next h => rw [max_eq_right (mul_le_mul_of_nonneg_right ab h)]
+    next h => rw [max_eq_left (mul_le_mul_of_nonpos_right ab (by omega))]
+
+theorem mul_comm_box (a b : Box) : mul s a b = mul s b a := by
+  simp only [mul,mul_comm b.lo _,mul_comm b.hi _]
+  apply congrArg₂ Box.mk
+  · congr 1; omega
+  · congr 1; omega
+
+private theorem shiftScale (v : ℤ) : v <<< bits=v*s := by rw [Int.shiftLeft_eq]; rfl
+
+def range (st : S) (m : Box) : ℤ × ℤ :=
+  let d := st.previous <<< bits
+  let left := (lp l.lo l.hi (d+m.lo) >>> bits)-st.value.hi
+  let right := ce (hp l.lo l.hi (d+m.hi))-st.value.lo
+  let wd := ce (l.hi*st.rad.hi)
+  (ce (left-wd),(right+wd) >>> bits)
+
+theorem range_eq (st : S) (m : Box) (hm : m.lo ≤ m.hi) (hr : 0 ≤ st.rad.lo) (hrr : st.rad.lo ≤ st.rad.hi) :
+    range st m = bounds st m := by
+  have lv : 0 ≤ l.lo := by decide
+  have ord : l.lo ≤ l.hi := by decide
+  have first := positive_product (a:=l.lo) (b:=l.hi) (c:=st.previous*s+m.lo) (d:=st.previous*s+m.hi) lv ord (by omega)
+  have second := positive_product (a:=l.lo) (b:=l.hi) (c:=st.rad.lo) (d:=st.rad.hi) lv ord hrr
+  unfold bounds range; dsimp only [exactInt,add]
+  rw [first,second,shiftScale]
+  simp only [sub,hp,if_pos (hr.trans hrr)]
+
+private theorem timesL (v : ℤ) : timesInt l v =
+    ⟨l.lo*v+min v 0,l.lo*v+max v 0⟩ := by
+  have h : l.hi=l.lo+1 := by decide
+  simp only [timesInt,h,mul_add,mul_one,mul_comm v l.lo]
+  congr 1 <;> omega
+
+private theorem ordered (a b c d : ℤ) (ha : 0 ≤ a) (hab : a ≤ b) (hcd : c ≤ d) :
+    lp a b c ≤ hp a b d := by
+  have aa := mul_le_mul_of_nonneg_left hcd ha
+  have bb := mul_le_mul_of_nonneg_left hcd (ha.trans hab)
+  unfold lp hp
+  split_ifs with hc hd hd
+  · exact aa.trans (mul_le_mul_of_nonneg_right hab hd)
+  · omega
+  · exact bb
+  · exact bb.trans (mul_le_mul_of_nonpos_right hab (by omega))
+
+theorem floor_le_up (x y : ℤ) (h : x ≤ y) : x >>> bits ≤ ce y := by
+  rw [floorEq,upEq]
+  have sp : 0 < s := by decide
+  have lo := Int.ediv_mul_le x sp.ne'
+  have hi := Int.ediv_mul_le (-y) sp.ne'
+  unfold ceilDiv
+  by_contra! hh
+  have := mul_lt_mul_of_pos_right hh sp
+  nlinarith
+
+def invert (r : Box) : Box :=
+  let k := (1:ℤ) <<< (2*bits)
+  ⟨k/r.hi,-((-k)/r.lo)⟩
+
+private theorem invert_eq (r : Box) : invert r=positiveInv s r := by
+  have k : (1:ℤ) <<< (2*bits)=s^2 := by decide
+  simp only [invert,positiveInv,ceilDiv,k]
+
+def child (st : S) (m : Box) (v : ℤ) : Box × Box :=
+  let baseVal := (v <<< bits)-l.lo*st.previous
+  let lo := lp j.lo j.hi (baseVal-(max st.previous 0)+st.value.lo) >>> bits
+  let hi := ce (hp j.lo j.hi (baseVal-(min st.previous 0)+st.value.hi))
+  let inv := invert st.rad
+  (⟨lo,hi⟩,⟨lp inv.lo inv.hi (lo-m.hi) >>> bits, ce (hp inv.lo inv.hi (hi-m.lo))⟩)
+
+theorem child_eq (st : S) (m : Box) (v : ℤ) (hm : m.lo ≤ m.hi)
+    (hy : st.value.lo ≤ st.value.hi) (hi : 0 ≤ (invert st.rad).lo)
+    (hii : (invert st.rad).lo ≤ (invert st.rad).hi) :
+    child st m v = PackedSchur.child st m v := by
+  have jp : 0 ≤ j.lo := by decide
+  have jle : j.lo ≤ j.hi := by decide
+  let a := v*s-l.lo*st.previous-max st.previous 0+st.value.lo
+  let b := v*s-l.lo*st.previous-min st.previous 0+st.value.hi
+  have h : a ≤ b := by dsimp [a,b]; omega
+  let lo := lp j.lo j.hi a >>> bits
+  let hi' := ce (hp j.lo j.hi b)
+  have lohi : lo ≤ hi' := floor_le_up _ _ (ordered _ _ _ _ jp jle h)
+  have first := positive_product jp jle h
+  have second := positive_product hi hii (show lo-m.hi ≤ hi'-m.lo by omega)
+  unfold PackedSchur.child
+  rw [timesL]
+  simp only [exactInt,sub,add]
+  rw [mul_comm_box _ j]
+  simp only [←sub_sub]
+  change child st m v = (mul s j ⟨a,b⟩,mul s (sub (mul s j ⟨a,b⟩) m) (positiveInv s st.rad))
+  rw [first,mul_comm_box _ (positiveInv s st.rad),←invert_eq]
+  change child st m v = (⟨lo,hi'⟩,mul s (invert st.rad) ⟨lo-m.hi,hi'-m.lo⟩)
+  rw [second]
+  simp only [child,shiftScale,lo,hi',a,b]
+
+theorem inv_ok (r : Box) (hr : 0 < r.lo) (hrr : r.lo ≤ r.hi) :
+    0 ≤ (invert r).lo ∧ (invert r).lo ≤ (invert r).hi := by
+  let k := (1:ℤ) <<< (2*bits)
+  have pos : 0 ≤ k := by decide
+  have rh := hr.trans_le hrr
+  change 0 ≤ k/r.hi ∧ k/r.hi ≤ -((-k)/r.lo)
+  have il := Int.ediv_nonneg pos rh.le
+  refine ⟨il,?_⟩
+  have lo := Int.ediv_mul_le k rh.ne'
+  have hi := Int.ediv_mul_le (-k) hr.ne'
+  have scaled := mul_le_mul_of_nonneg_left hrr il
+  by_contra! h
+  have := mul_lt_mul_of_pos_right h hr
+  nlinarith
+
+end PackedSchur.Light
+
+namespace PackedSchur.Light
+open SchurCheck
+
+theorem self_product (g : Box) (h : g.lo ≤ g.hi) :
+  mul s g g =
+    ⟨(if 0 ≤ g.lo then g.lo*g.lo else if g.hi ≤ 0 then g.hi*g.hi else g.lo*g.hi) >>> bits,
+      ce (max (g.lo*g.lo) (g.hi*g.hi))⟩ := by
+  obtain ⟨u,v⟩ := g
+  change u ≤ v at h
+  rw [floorEq,upEq]
+  simp only [mul,mul_comm v u,Box.mk.injEq]
+  by_cases hu : 0 ≤ u
+  · have hv := hu.trans h
+    have z := mul_le_mul_of_nonneg_left h hu
+    have w := mul_le_mul_of_nonneg_right h hv
+    simp [hu,min_eq_left z,min_eq_left w,max_eq_right z,max_eq_right w,min_eq_left (z.trans w),max_eq_right (z.trans w)]
+  · by_cases hv : v ≤ 0
+    · have z := mul_le_mul_of_nonpos_left h (h.trans hv)
+      have w := mul_le_mul_of_nonpos_right h hv
+      simp [hu,hv,min_eq_right z,min_eq_right w,max_eq_left z,max_eq_left w,min_eq_right (w.trans z),max_eq_left (w.trans z)]
+    · have z := mul_le_mul_of_nonpos_left h (le_of_not_ge hu)
+      have w := mul_le_mul_of_nonneg_right h (le_of_not_ge hv)
+      simp [hu,hv,min_eq_right z,min_eq_left w,max_eq_left z,max_eq_right w]
+
+theorem ce_le_of_le_mul (x y : ℤ) (h : x ≤ y*s) : ce x ≤ y := by
+  rw [upEq]
+  change -(-x/s) ≤ y
+  have sp : 0 < s := by decide
+  have hq := Int.lt_ediv_add_one_mul_self (-x) sp
+  by_contra! h'
+  have hg : -x/s+1 ≤ -y := by omega
+  have := mul_le_mul_of_nonneg_right hg sp.le
+  nlinarith
+
+def rad (st : S) (g : Box) : Box :=
+  let u := g.lo*g.lo
+  let v := g.hi*g.hi
+  let w := if 0 ≤ g.lo then u else if g.hi ≤ 0 then v else g.lo*g.hi
+  ⟨(st.rad.lo*(s-ce (max u v))) >>> bits, ce (st.rad.hi*(s-(w >>> bits)))⟩
+
+theorem rad_eq (st : S) (g : Box) (r0 : 0 ≤ st.rad.lo) (rr : st.rad.lo ≤ st.rad.hi)
+    (h : g.lo ≤ g.hi) (gl : -s < g.lo) (gu : g.hi < s) :
+    rad st g = mul s st.rad (sub (exactInt s 1) (mul s g g)) := by
+  let w := if 0 ≤ g.lo then g.lo*g.lo else if g.hi ≤ 0 then g.hi*g.hi else g.lo*g.hi
+  let mx := max (g.lo*g.lo) (g.hi*g.hi)
+  have ord : w ≤ mx := by
+    dsimp [w,mx]
+    split
+    · exact le_max_left _ _
+    · split
+      · exact le_max_right _ _
+      · exact (mul_le_mul_of_nonpos_left h (by omega)).trans (le_max_left _ _)
+  have ub : mx ≤ s*s := by
+    have ll := mul_nonneg (a:=s-g.lo) (b:=s+g.lo) (by omega) (by omega)
+    have uu := mul_nonneg (a:=s-g.hi) (b:=s+g.hi) (by omega) (by omega)
+    exact max_le (by nlinarith) (by nlinarith)
+  have nonneg : 0 ≤ s-ce mx := by linarith [ce_le_of_le_mul mx s ub]
+  have ord2 : s-ce mx ≤ s-(w >>> bits) := by linarith [floor_le_up w mx ord]
+  rw [self_product g h]
+  simp only [sub,exactInt,one_mul]
+  change rad st g = mul s st.rad ⟨s-ce mx,s-(w >>> bits)⟩
+  rw [positive_product r0 rr ord2]
+  simp only [rad,lp,hp,if_pos nonneg,if_pos (nonneg.trans ord2),mx,w]
+
+end PackedSchur.Light
+
+namespace PackedSchur.Light
+open SchurCheck
+
+def next (st : S) (v : ℤ) (y g : Box) : S :=
+  let ga := center g
+  let va := center y
+  let ge := g.hi-ga
+  let r := (st.ones <<< width)+1
+  let power := 1 <<< (width*st.depth)
+  let p := st.p+bias*power
+  let q := (st.q <<< width)+bias
+  let pn := if st.depth=0 then (ga+bias).toNat else linear p q r ga
+  let qn := if st.depth=0 then s.toNat + bias else linear q p r ga
+  let e := if st.depth=0 then ge else ce ((s+|ga|)*st.err+ge*st.norm)+st.depth+1
+  let norm := if st.depth=0 then s else ce ((s + max (-g.lo) g.hi)*st.norm)
+  ⟨st.depth+1,v,y,r,pn,qn,(st.c <<< width)+va,e,norm,max st.cmax (max (-y.lo) y.hi),
+   max st.cerr (y.hi-va),rad st g⟩
+theorem next_eq (st : S) (v : ℤ) (y g : Box)
+    (r0 : 0 ≤ st.rad.lo) (rr : st.rad.lo ≤ st.rad.hi)
+    (h : g.lo ≤ g.hi) (gl : -s < g.lo) (gu : g.hi < s) :
+    next st v y g = adv st v y g := by
+  simp only [next,adv,rad_eq st g r0 rr h gl gu]
+
+def check : ℕ → S → Bool
+  | 0,_ => false
+  | k+1,st =>
+    if !safe st then false else
+    let m := middle st
+    let (a,b) := range st m
+    let count := (b-a+1).toNat
+    if 12<count then false else
+    (List.range count).all fun i =>
+      let v := a+i
+      if skip st v then true else
+      let (y,g) := child st m v
+      if g.hi < -s ∨ s<g.lo then true else
+      if -s<g.lo ∧ g.hi<s then check k (next st v y g) else false
+
+
+end PackedSchur.Light
+
+namespace PackedSchur.Light
+
+def move (st : S) (i : ℕ) : S :=
+  let m := middle st
+  let v := (range st m).1+i
+  let (y,g) := child st m v
+  next st v y g
+
+def active (st : S) (offsets : List ℕ) : Bool :=
+  if !safe st then false else
+  let m := middle st
+  let (a,b) := range st m
+  let count := (b-a+1).toNat
+  if 12<count then false else
+  (List.range count).all fun i =>
+    let v := a+i
+    if skip st v then true else
+    let g := (child st m v).2
+    if g.hi < -s ∨ s<g.lo then true else
+    if -s<g.lo ∧ g.hi<s then decide (i∈offsets) else false
+
+theorem join {st : S} {k : ℕ} {os : List ℕ} (h : active st os = true)
+    (hc : ∀ i ∈ os, check k (move st i) = true) : check (k+1) st=true := by
+  unfold active at h
+  rw [check]
+  split at h <;> rename_i ht
+  · contradiction
+  rw [if_neg ht]
+  dsimp only at h ⊢
+  split at h <;> rename_i ht
+  · contradiction
+  rw [if_neg ht]
+  apply List.all_eq_true.mpr
+  intro i hi
+  have hh := List.all_eq_true.mp h i hi
+  try dsimp only at hh ⊢
+  split at hh <;> rename_i h1
+  · rw [if_pos h1]
+  rw [if_neg h1]
+  try dsimp only at hh ⊢
+  split at hh <;> rename_i h2
+  · rw [if_pos h2]
+  rw [if_neg h2]
+  split at hh <;> rename_i h3
+  · rw [if_pos h3]; exact hc _ (of_decide_eq_true hh)
+  · contradiction
+
+def branch (xs : List ℕ) : S := xs.foldl move st0
+
+def P (fuel : ℕ) (rev : List ℕ) := check fuel (branch rev.reverse)
+
+def Children (fuel : ℕ) (rev : List ℕ) : List ℕ → Prop
+  | [] => True
+  | o::os => P fuel (o::rev)=true ∧ Children fuel rev os
+
+theorem merge {fuel : ℕ} {rev os : List ℕ}
+    (h : active (branch rev.reverse) os = true) (hc : Children fuel rev os) :
+    P (fuel+1) rev = true := by
+  apply join h
+  intro o ho
+  suffices P fuel (o::rev) = true by
+    simpa only [P,branch,List.reverse_cons,List.foldl_append,List.foldl_cons,List.foldl_nil] using this
+  clear h
+  induction os with
+  | nil => simp at ho
+  | cons a os ih =>
+    rcases List.mem_cons.mp ho with he|ht
+    · exact he ▸ hc.1
+    · exact ih hc.2 ht
+
+end PackedSchur.Light
+namespace PackedSchur.Light
+open SchurCheck
+theorem no_path {L st e} (hL : 0<L) (hl : Covers s l L) (k : ℕ) (h : Tracks st e)
+    (hc : check k st = true) : ¬ Path L k e := by
+  induction k generalizing st e with
+  | zero => simp [check] at hc
+  | succ k ih =>
+    obtain ⟨p,q,c,h⟩ := h
+    intro path
+    cases path
+    rename_i v hallowed hr hg hpath
+    rw [check] at hc
+    split at hc <;> rename_i hs
+    · contradiction
+    have good : safe st=true := by simpa using hs
+    have boundsC (box : Box) (x : ℝ) (hx : Covers s box x) : box.lo ≤ box.hi := by
+      exact_mod_cast hx.1.trans hx.2
+    have yOrd := boundsC _ _ h.val
+    have rOrd := boundsC _ _ h.rad
+    have mOrd := boundsC _ _ (middle_sound h good)
+    have rPos := (of_decide_eq_true good).1
+    dsimp only at hc
+    rw [range_eq st (middle st) mOrd rPos.le rOrd] at hc
+    split at hc
+    · contradiction
+    · let m := middle st
+      let range := PackedSchur.bounds st m
+      have hh := covering hL hl h good hr hg
+      change range.1 ≤ v ∧ v ≤ range.2 at hh
+      let off := (v-range.1).toNat
+      have hoff : range.1 + (off:ℤ) = v := by dsimp [off]; omega
+      have hmem : off ∈ List.range ((range.2-range.1+1).toNat) := by
+        rw [List.mem_range]; dsimp [off]; omega
+      have hh' := List.all_eq_true.mp hc off hmem
+      change (if skip st (range.1+off) then true else _) = true at hh'
+      rw [hoff,permitted h hallowed] at hh'
+      obtain ⟨hb,hg'⟩ := child_sound (v:=v) h good hl
+      have cE := child_eq st m v mOrd yOrd (inv_ok st.rad rPos rOrd).1 (inv_ok st.rad rPos rOrd).2
+      rw [cE] at hh'
+      let g := (PackedSchur.child st m v).2
+      change Covers s g (e.parameter L v) at hg'
+      have h0 : (0:ℝ) < s := srpos
+      have g1 := hg'.1
+      have g2 := hg'.2
+      have hab := abs_le.mp hg
+      have hx : ¬(g.hi < -s ∨ s < g.lo) := by
+        rintro (ht|ht)
+        · have hn : (g.hi:ℝ) < -(s:ℝ) := by exact_mod_cast ht
+          linarith [mul_le_mul_of_nonneg_right hab.1 h0.le]
+        · have hn : (s:ℝ) < g.lo := by exact_mod_cast ht
+          linarith [mul_le_mul_of_nonneg_right hab.2 h0.le]
+      change (if g.hi < -s ∨ s < g.lo then true else if -s < g.lo ∧ g.hi < s then _ else false) = true at hh'
+      rw [if_neg hx] at hh'
+      split at hh' <;> rename_i ht
+      · have hstrict : |e.parameter L v| < 1 := by
+          have hl' : -(s:ℝ) < g.lo := by exact_mod_cast ht.1
+          have hh'' : (g.hi:ℝ) < s := by exact_mod_cast ht.2
+          apply abs_lt.mpr
+          constructor
+          · apply (mul_lt_mul_iff_left₀ h0).mp; linarith
+          · apply (mul_lt_mul_iff_left₀ h0).mp; linarith
+        have stepEq := next_eq st v (PackedSchur.child st m v).1 g
+          rPos.le rOrd (boundsC _ _ hg') ht.1 ht.2
+        rw [stepEq] at hh'
+        exact ih (advance_sound ⟨p,q,c,h⟩ good hb hg' ht) hh' (hpath hstrict)
+      · contradiction
+end PackedSchur.Light
+
+namespace PackedSchur.Light
 open SchurCheck HarmonicBlocks HarmonicSchur
 private theorem source_closed (h : check 61 st0=true) (src : SourceSeed OMA.S_oeis_a225920.a digitFive) : False := by
   obtain ⟨L,_,lo,hi,seed⟩ := src
@@ -4845,54 +5225,56 @@ private theorem source_closed (h : check 61 st0=true) (src : SourceSeed OMA.S_oe
   have lb : (1:ℝ) < (l.lo:ℝ)/s := by norm_num [l,s,Int.ofNat_eq_natCast,bits,Nat.shiftLeft_eq]
   have h1 := lb.trans_le ll
   exact no_path (by linarith) ⟨(div_le_iff₀ srpos).mp ll,(le_div_iff₀ srpos).mp rr⟩ 61 initial_tracks h (seed_path h1 seed 61)
-end PackedSchur
+end PackedSchur.Light
 
-
-namespace PackedSchur
+namespace PackedSchur.Quick
 open SchurCheck
-
-def fastMul (a b : Box) : Box :=
-  let A := a.lo; let B := a.hi; let C := b.lo; let D := b.hi
-  if A≤B ∧ C≤D then
-    let (x,y) := if 0≤A then
-                   if 0≤C then (A*C,B*D) else if D≤0 then (B*C,A*D) else (B*C,B*D)
-                 else if B≤0 then
-                   if 0≤C then (A*D,B*C) else if D≤0 then (B*D,A*C) else (A*D,A*C)
-                 else if 0≤C then (A*D,B*D) else if D≤0 then (B*C,A*C)
-                 else (min (A*D) (B*C), max (A*C) (B*D))
-    ⟨x >>> bits, ce y⟩
-  else mul s a b
-
-theorem fastMul_eq (left right : Box) : fastMul left right=mul s left right := by
-  obtain ⟨a,b⟩ := left; obtain ⟨c,d⟩ := right
-  simp only [fastMul]
-  split <;> rename_i h
-  · obtain ⟨hab,hcd⟩ := h
-    have floor (x : ℤ) : x >>> bits=x/s := by rw [Int.shiftRight_eq_div_pow]; push_cast; rw [s_two]
-    have ceil (x : ℤ) : ce x=ceilDiv x s := by simp [ce,ceilDiv,floor]
-    unfold mul
-    dsimp only
-    have mA : (0 ≤ a → a*c ≤ a*d) ∧ (a ≤ 0 → a*d ≤ a*c) :=
-      ⟨fun h => mul_le_mul_of_nonneg_left hcd h,fun h => mul_le_mul_of_nonpos_left hcd h⟩
-    have mB : (0 ≤ b → b*c ≤ b*d) ∧ (b ≤ 0 → b*d ≤ b*c) :=
-      ⟨fun h => mul_le_mul_of_nonneg_left hcd h,fun h => mul_le_mul_of_nonpos_left hcd h⟩
-    have mC : (0 ≤ c → a*c ≤ b*c) ∧ (c ≤ 0 → b*c ≤ a*c) :=
-      ⟨fun h => mul_le_mul_of_nonneg_right hab h,fun h => mul_le_mul_of_nonpos_right hab h⟩
-    have mD : (0 ≤ d → a*d ≤ b*d) ∧ (d ≤ 0 → b*d ≤ a*d) :=
-      ⟨fun h => mul_le_mul_of_nonneg_right hab h,fun h => mul_le_mul_of_nonpos_right hab h⟩
-    split_ifs <;> dsimp only <;> rw [floor,ceil] <;> congr 2 <;> omega
-  · rfl
-end PackedSchur
-
-namespace PackedSchur.Fast
-open SchurCheck
+def bits : ℕ := 248
+def s : ℤ := 0x100000000000000000000000000000000000000000000000000000000000000
+def width : ℕ := 512
+def base : ℕ := 0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+def bias : ℕ := 0x400000000000000000000000000000000000000000000000000000000000000000
+def mask : ℕ := 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+def l : Box := ⟨1317238507909944705125823073493769329659541870656483725618517413275438617639,1317238507909944705125823073493769329659541870656483725618517413275438617640⟩
+def j : Box := ⟨0x57e7b9ee586c57847b173469f2309973128f6eb571022956889a654900d0d8,0x57e7b9ee586c57847b173469f2309973128f6eb571022956889a654900d0d9⟩
+def ce (v : ℤ) : ℤ := -((-v) >>> bits)
+def center (a : Box) : ℤ := (a.lo+a.hi) >>> 1
+def st0 : S := ⟨0,0,zero,0,0,0,0,0,0,0,0,exactInt s 1⟩
+def middle (st : S) : Box :=
+  let k := width*(st.depth-2)
+  let raw := ((st.q:ℤ) - (bias*st.ones:ℕ))*st.c
+  let mod := (((raw + (Int.ofNat (1 <<< k) >>> 1)) >>> k) + (base >>> 1)) % base - (base >>> 1)
+  let v := if st.depth<2 then 0 else -(mod >>> bits)
+  let e := ce (st.err*st.cmax+(st.norm+st.err)*st.cerr)
+  ⟨v-e-1,v+e⟩
+def up (a : ℤ) : ℤ := -((-a) >>> bits)
+def lowProd (lo hi x : ℤ) : ℤ := if 0≤x then lo*x else hi*x
+def hiProd (lo hi x : ℤ) : ℤ := if 0≤x then hi*x else lo*x
 def bounds (st : S) (m : Box) : ℤ × ℤ :=
-  let center := sub (fastMul l (add (exactInt s st.previous) m)) st.value
-  let wd := fastMul l st.rad
-  (ce (center.lo-wd.hi),(center.hi+wd.hi) >>> bits)
+  let d := st.previous <<< bits
+  let left := (lowProd l.lo l.hi (d+m.lo) >>> bits) - st.value.hi
+  let right := up (hiProd l.lo l.hi (d+m.hi)) - st.value.lo
+  let wd := up (l.hi*st.rad.hi)
+  (up (left-wd),(right+wd) >>> bits)
 def child (st : S) (m : Box) (v : ℤ) : Box × Box :=
-  let val := fastMul (add (sub (exactInt s v) (timesInt l st.previous)) st.value) j
-  (val,fastMul (sub val m) (positiveInv s st.rad))
+  let baseVal := (v <<< bits) - l.lo*st.previous
+  let lo := lowProd j.lo j.hi (baseVal-(max st.previous 0)+st.value.lo) >>> bits
+  let hi := up (hiProd j.lo j.hi (baseVal-(min st.previous 0)+st.value.hi))
+  let left := lo-m.hi
+  let right := hi-m.lo
+  let positive := (1:ℤ) <<< (2*bits)
+  let il := positive/st.rad.hi
+  let ih := -((-positive)/st.rad.lo)
+  (⟨lo,hi⟩,⟨lowProd il ih left >>> bits,up (hiProd il ih right)⟩)
+def rad (st : S) (g : Box) : Box :=
+  let lg := g.lo*g.lo
+  let hg := g.hi*g.hi
+  let mx := max lg hg
+  let mn := if 0≤g.lo then lg else if g.hi≤0 then hg else g.lo*g.hi
+  ⟨(st.rad.lo*(s-up mx)) >>> bits,up (st.rad.hi*(s-(mn >>> bits)))⟩
+def linear (p q r : ℕ) (g : ℤ) : ℕ :=
+  let val := (Int.ofNat p <<< bits) + g * ((q:ℤ)-(bias*r:ℕ))
+  (val.toNat >>> bits) &&& (mask*r)
 def adv (st : S) (v : ℤ) (y g : Box) : S :=
   let ga := center g
   let va := center y
@@ -4906,7 +5288,14 @@ def adv (st : S) (v : ℤ) (y g : Box) : S :=
   let e := if st.depth=0 then ge else ce ((s+|ga|)*st.err+ge*st.norm)+st.depth+1
   let norm := if st.depth=0 then s else ce ((s + max (-g.lo) g.hi)*st.norm)
   ⟨st.depth+1,v,y,r,pn,qn,(st.c <<< width)+va,e,norm,max st.cmax (max (-y.lo) y.hi),
-   max st.cerr (y.hi-va),fastMul st.rad (sub (exactInt s 1) (fastMul g g))⟩
+   max st.cerr (y.hi-va),rad st g⟩
+def skip (st : S) (v : ℤ) : Bool :=
+  st.depth==0 && decide (v≤0) || st.depth==1 && st.previous==1 && v==0
+def safe (st : S) : Bool :=
+  let M := st.norm+st.err
+  decide (0 < st.rad.lo ∧ 2*M ≤ bias ∧ ((bias:ℤ)+2*M)*s < base ∧
+       4*M*(st.cmax+st.cerr) < base)
+
 def check : ℕ → S → Bool
   | 0,_ => false
   | k+1,st =>
@@ -4922,22 +5311,16 @@ def check : ℕ → S → Bool
       if g.hi < -s ∨ s<g.lo then true else
       if -s<g.lo ∧ g.hi<s then check k (adv st v y g) else false
 
-def stateWith (path : List ℕ) : S := path.foldl (fun st i =>
-    let m := middle st
-    let v := (bounds st m).1 + i
-    let (y,g) := child st m v
-    adv st v y g) st0
 
-theorem bounds_eq (st m) : bounds st m=PackedSchur.bounds st m := by simp only [bounds,PackedSchur.bounds,fastMul_eq]
-theorem child_eq (st m v) : child st m v=PackedSchur.child st m v := by simp only [child,PackedSchur.child,fastMul_eq]
-theorem adv_eq (st v y g) : adv st v y g=PackedSchur.adv st v y g := by simp only [adv,PackedSchur.adv,fastMul_eq]
-theorem check_eq (k st) : check k st=PackedSchur.check k st := by
+theorem same (k : ℕ) (st : S) : check k st = Light.check k st := by
   induction k generalizing st with
   | zero => rfl
-  | succ n ih => simp only [check,PackedSchur.check,bounds_eq,child_eq,adv_eq,ih]
-end PackedSchur.Fast
-
-namespace PackedSchur.Fast
+  | succ k ih =>
+    rw [check,Light.check]
+    simp only [ih]
+    rfl
+end PackedSchur.Quick
+namespace PackedSchur.Quick
 
 def move (st : S) (i : ℕ) : S :=
   let m := middle st
@@ -5007,9 +5390,254 @@ theorem merge {fuel : ℕ} {rev os : List ℕ}
     · exact he ▸ hc.1
     · exact ih hc.2 ht
 
-end PackedSchur.Fast
+end PackedSchur.Quick
+namespace PackedSchur.Slim
+open SchurCheck
+def bits : ℕ := 248
+def s : ℤ := 0x100000000000000000000000000000000000000000000000000000000000000
+def width : ℕ := 512
+def base : ℕ := 0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+def bias : ℕ := 0x400000000000000000000000000000000000000000000000000000000000000000
+def mask : ℕ := 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+def l : Box := ⟨1317238507909944705125823073493769329659541870656483725618517413275438617639,1317238507909944705125823073493769329659541870656483725618517413275438617640⟩
+def j : Box := ⟨0x57e7b9ee586c57847b173469f2309973128f6eb571022956889a654900d0d8,0x57e7b9ee586c57847b173469f2309973128f6eb571022956889a654900d0d9⟩
+def ce (v : ℤ) : ℤ := -((-v) >>> bits)
+def center (a : Box) : ℤ := (a.lo+a.hi) >>> 1
+def st0 : S := ⟨0,0,zero,0,0,0,0,0,0,0,0,exactInt s 1⟩
+def residue (z : ℤ) : ℤ := match z with
+    | .ofNat n => Int.ofNat (n &&& 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff)
+    | .negSucc n => Int.ofNat (0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff - (n &&& 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff))
+def middle (st : S) : Box :=
+  let k := width*(st.depth-2)
+  let raw := ((st.q:ℤ) - (st.ones <<< 262 : ℕ))*st.c
+  let z := ((raw + (Int.ofNat (1 <<< k) >>> 1)) >>> k)+(base >>> 1)
+  let mod := residue z-(base >>> 1)
+  let v := if st.depth<2 then 0 else -(mod >>> bits)
+  let e := ce (st.err*st.cmax+(st.norm+st.err)*st.cerr)
+  ⟨v-e-1,v+e⟩
+def up (a : ℤ) : ℤ := -((-a) >>> bits)
+def lowProd (lo hi x : ℤ) : ℤ := if 0≤x then lo*x else hi*x
+def hiProd (lo hi x : ℤ) : ℤ := if 0≤x then hi*x else lo*x
+def bounds (st : S) (m : Box) : ℤ × ℤ :=
+  let d := st.previous <<< bits
+  let left := (lowProd l.lo l.hi (d+m.lo) >>> bits) - st.value.hi
+  let right := up (hiProd l.lo l.hi (d+m.hi)) - st.value.lo
+  let wd := up (l.hi*st.rad.hi)
+  (up (left-wd),(right+wd) >>> bits)
+def child (st : S) (m : Box) (v : ℤ) : Box × Box :=
+  let baseVal := (v <<< bits) - l.lo*st.previous
+  let lo := lowProd j.lo j.hi (baseVal-(max st.previous 0)+st.value.lo) >>> bits
+  let hi := up (hiProd j.lo j.hi (baseVal-(min st.previous 0)+st.value.hi))
+  let left := lo-m.hi
+  let right := hi-m.lo
+  let positive := (1:ℤ) <<< (2*bits)
+  let il := positive/st.rad.hi
+  let ih := -((-positive)/st.rad.lo)
+  (⟨lo,hi⟩,⟨lowProd il ih left >>> bits,up (hiProd il ih right)⟩)
+def rad (st : S) (g : Box) : Box :=
+  let lg := g.lo*g.lo
+  let hg := g.hi*g.hi
+  let mx := max lg hg
+  let mn := if 0≤g.lo then lg else if g.hi≤0 then hg else g.lo*g.hi
+  ⟨(st.rad.lo*(s-up mx)) >>> bits,up (st.rad.hi*(s-(mn >>> bits)))⟩
+def linear (p q r : ℕ) (g : ℤ) : ℕ :=
+  let val := (Int.ofNat p <<< bits) + g * ((q:ℤ)-(r <<< 262 : ℕ))
+  (val.toNat >>> bits) &&& ((r <<< 264)-r)
+def adv (st : S) (v : ℤ) (y g : Box) : S :=
+  let ga := center g
+  let va := center y
+  let ge := g.hi-ga
+  let r := (st.ones <<< width)+1
+  let power := 1 <<< (width*st.depth)
+  let p := st.p+(power <<< 262)
+  let q := (st.q <<< width)+bias
+  let pn := if st.depth=0 then (ga+bias).toNat else linear p q r ga
+  let qn := if st.depth=0 then s.toNat + bias else linear q p r ga
+  let e := if st.depth=0 then ge else ce ((s+|ga|)*st.err+ge*st.norm)+st.depth+1
+  let norm := if st.depth=0 then s else ce ((s + max (-g.lo) g.hi)*st.norm)
+  ⟨st.depth+1,v,y,r,pn,qn,(st.c <<< width)+va,e,norm,max st.cmax (max (-y.lo) y.hi),
+   max st.cerr (y.hi-va),rad st g⟩
+def skip (st : S) (v : ℤ) : Bool :=
+  st.depth==0 && decide (v≤0) || st.depth==1 && st.previous==1 && v==0
+def safe (st : S) : Bool :=
+  let M := st.norm+st.err
+  decide (0<st.rad.lo ∧ |M|<(0x100000000000000000000000000000000000000000000000000000000000000000 : ℤ) ∧ |st.cmax+st.cerr| < (0x200000000000000000000000000000000000000000000000000000000000000 : ℤ))
 
-namespace PackedSchur.Fast
+def check : ℕ → S → Bool
+  | 0,_ => false
+  | k+1,st =>
+    if !safe st then false else
+    let m := middle st
+    let (a,b) := bounds st m
+    let count := (b-a+1).toNat
+    if 12<count then false else
+    (List.range count).all fun i =>
+      let v := a+i
+      if skip st v then true else
+      let (y,g) := child st m v
+      if g.hi < -s ∨ s<g.lo then true else
+      if -s<g.lo ∧ g.hi<s then check k (adv st v y g) else false
+
+
+end PackedSchur.Slim
+
+namespace PackedSchur.Slim
+open SchurCheck
+set_option maxRecDepth 10000 in
+private theorem shift (n : ℕ) : n <<< 262 = Quick.bias*n := by
+  rw [Nat.shiftLeft_eq, Nat.mul_comm]; rfl
+set_option maxRecDepth 10000 in
+private theorem mask_shift (n : ℕ) : (n <<< 264)-n = Quick.mask*n := by
+  change (n <<< 264)-n=(2^264-1)*n
+  rw [Nat.sub_mul,one_mul,Nat.shiftLeft_eq,Nat.mul_comm n]
+set_option maxRecDepth 10000 in
+private theorem residue_eq (z : ℤ) : residue z=z%(2^512:ℤ) := by
+  cases z with
+  | ofNat n =>
+    change ((n &&& (2^512-1):ℕ):ℤ)=(n:ℤ)%(2^512:ℤ)
+    rw [Nat.and_two_pow_sub_one_eq_mod,Int.natCast_mod]; rfl
+  | negSucc n =>
+    change ((2^512-1-(n &&& (2^512-1)):ℕ):ℤ)=Int.negSucc n%(2^512:ℤ)
+    rw [Nat.and_two_pow_sub_one_eq_mod,Int.negSucc_emod _ (by positivity)]
+    have h := Nat.mod_lt n (show 0 < 2^512 by decide)
+    rw [Int.ofNat_sub (by omega),Int.natCast_mod]
+    norm_num
+set_option maxRecDepth 10000 in
+theorem middle_eq (st : S) : middle st = Quick.middle st := by
+  unfold middle Quick.middle
+  simp only [residue_eq,shift]
+  rfl
+set_option maxRecDepth 10000 in
+theorem linear_eq (p q r : ℕ) (g : ℤ) : linear p q r g=Quick.linear p q r g := by
+  simp only [linear,Quick.linear,shift,mask_shift]; rfl
+set_option maxRecDepth 10000 in
+theorem adv_eq (st : S) (v : ℤ) (y g : Box) : adv st v y g=Quick.adv st v y g := by
+  simp only [adv,Quick.adv,linear_eq,shift]; rfl
+set_option maxRecDepth 10000 in
+theorem safe_ok (st : S) (h : safe st=true) : Quick.safe st=true := by
+  let m := st.norm+st.err
+  let c := st.cmax+st.cerr
+  change decide (0<st.rad.lo ∧ |m|<(1852673427797059126777135760139006525652319754650249024631321344126610074238976:ℤ) ∧ |c|<(904625697166532776746648320380374280103671755200316906558262375061821325312:ℤ)) = true at h
+  obtain ⟨rad,hm,hc⟩ := of_decide_eq_true h
+  change decide (0 < st.rad.lo ∧ 2*m≤7410693711188236507108543040556026102609279018600996098525285376506440296955904 ∧ (7410693711188236507108543040556026102609279018600996098525285376506440296955904+2*m)*452312848583266388373324160190187140051835877600158453279131187530910662656 < 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084096 ∧ 4*m*c < 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084096) = true
+  apply decide_eq_true
+  have hab := mul_le_mul_of_nonneg_left hc.le (abs_nonneg m)
+  have hm' := mul_lt_mul_of_pos_right hm (show (0:ℤ)<904625697166532776746648320380374280103671755200316906558262375061821325312 by positivity)
+  have hz : m*c ≤ |m| * |c| := by rw [←abs_mul]; exact le_abs_self _
+  have hz' := le_abs_self m
+  refine ⟨rad,?_,?_,?_⟩ <;> norm_num at * <;> linarith
+end PackedSchur.Slim
+
+namespace PackedSchur.Slim
+private theorem bounds_eq : bounds = Quick.bounds := rfl
+private theorem child_eq : child = Quick.child := rfl
+private theorem skip_eq : skip = Quick.skip := rfl
+private theorem s_eq : s = Quick.s := rfl
+theorem covers (k : ℕ) (st : S) (h : check k st = true) : Quick.check k st = true := by
+  induction k generalizing st with
+  | zero => exact h
+  | succ k ih =>
+    rw [check] at h
+    split at h <;> rename_i hs
+    · contradiction
+    have s1 : safe st=true := by simpa using hs
+    have s2 := safe_ok st s1
+    rw [Quick.check]
+    simp only [s2,Bool.not_true,Bool.false_eq_true,if_false]
+    dsimp only at h ⊢
+    simp only [middle_eq,bounds_eq,child_eq,skip_eq,s_eq] at h
+    change (if _ then false else (List.range _).all _) = true at h
+    split at h <;> rename_i hb
+    · contradiction
+    rw [if_neg hb]
+    apply List.all_eq_true.mpr
+    intro i hi
+    have hi' := List.all_eq_true.mp h i hi
+    try dsimp only at hi' ⊢
+    split at hi' <;> rename_i h1
+    · rw [if_pos h1]
+    rw [if_neg h1]
+    split at hi' <;> rename_i h2
+    · rw [if_pos h2]
+    rw [if_neg h2]
+    split at hi' <;> rename_i h3
+    · rw [if_pos h3]
+      rw [adv_eq] at hi'
+      exact ih _ hi'
+    · contradiction
+end PackedSchur.Slim
+namespace PackedSchur.Slim
+
+def move (st : S) (i : ℕ) : S :=
+  let m := middle st
+  let v := (bounds st m).1+i
+  let (y,g) := child st m v
+  adv st v y g
+
+def active (st : S) (offsets : List ℕ) : Bool :=
+  if !safe st then false else
+  let m := middle st
+  let (a,b) := bounds st m
+  let count := (b-a+1).toNat
+  if 12<count then false else
+  (List.range count).all fun i =>
+    let v := a+i
+    if skip st v then true else
+    let g := (child st m v).2
+    if g.hi < -s ∨ s<g.lo then true else
+    if -s<g.lo ∧ g.hi<s then decide (i∈offsets) else false
+
+theorem join {st : S} {k : ℕ} {os : List ℕ} (h : active st os = true)
+    (hc : ∀ i ∈ os, check k (move st i) = true) : check (k+1) st=true := by
+  unfold active at h
+  rw [check]
+  split at h <;> rename_i ht
+  · contradiction
+  rw [if_neg ht]
+  dsimp only at h ⊢
+  split at h <;> rename_i ht
+  · contradiction
+  rw [if_neg ht]
+  apply List.all_eq_true.mpr
+  intro i hi
+  have hh := List.all_eq_true.mp h i hi
+  try dsimp only at hh ⊢
+  split at hh <;> rename_i h1
+  · rw [if_pos h1]
+  rw [if_neg h1]
+  try dsimp only at hh ⊢
+  split at hh <;> rename_i h2
+  · rw [if_pos h2]
+  rw [if_neg h2]
+  split at hh <;> rename_i h3
+  · rw [if_pos h3]; exact hc _ (of_decide_eq_true hh)
+  · contradiction
+
+def branch (xs : List ℕ) : S := xs.foldl move st0
+
+def P (fuel : ℕ) (rev : List ℕ) := check fuel (branch rev.reverse)
+
+def Children (fuel : ℕ) (rev : List ℕ) : List ℕ → Prop
+  | [] => True
+  | o::os => P fuel (o::rev)=true ∧ Children fuel rev os
+
+theorem merge {fuel : ℕ} {rev os : List ℕ}
+    (h : active (branch rev.reverse) os = true) (hc : Children fuel rev os) :
+    P (fuel+1) rev = true := by
+  apply join h
+  intro o ho
+  suffices P fuel (o::rev) = true by
+    simpa only [P,branch,List.reverse_cons,List.foldl_append,List.foldl_cons,List.foldl_nil] using this
+  clear h
+  induction os with
+  | nil => simp at ho
+  | cons a os ih =>
+    rcases List.mem_cons.mp ho with he|ht
+    · exact he ▸ hc.1
+    · exact ih hc.2 ht
+
+end PackedSchur.Slim
+namespace PackedSchur.Slim
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem region162551 : P 54 [2, 2, 2, 2, 2, 3, 3]=true :=
@@ -5038,7 +5666,7 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem completed : P 61 []=true :=
  (merge (os:=[3, 4]) (by decide +kernel) ⟨(merge (os:=[1, 2, 3, 4, 5]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), region5974, region39181, (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), region74629, region102500, (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), region134988, (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), region162551, (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩)
-end PackedSchur.Fast
+end PackedSchur.Slim
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a225920.main) := fun h =>
-  PackedSchur.source_closed (PackedSchur.Fast.check_eq 61 PackedSchur.st0 ▸ PackedSchur.Fast.completed) (HarmonicSchur.selected_seed h)
+  PackedSchur.Light.source_closed (by rw [← PackedSchur.Quick.same]; exact PackedSchur.Slim.covers _ _ PackedSchur.Slim.completed) (HarmonicSchur.selected_seed h)
