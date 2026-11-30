@@ -18,7 +18,8 @@ def H1 : Prop := ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic], (∃ t : 
       (y : E.galoisRepresentation.V) = E.galoisRepresentation.ρ σ x →
       (e y : E'.galoisRepresentation.V) = E'.galoisRepresentation.ρ σ (e x)
 
-def H2 : Prop := ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic], (∃ x : ℚ, E.Ψ₃.IsRoot x) →
+def H2 : Prop := ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic], (¬ ∃ u : ℚ, u^3 = E.j) →
+    (∃ t : ℚ, t ≠ 0 ∧ E.j*t = (t+27)*(t+3)^3) →
     ∃ E' : WeierstrassCurve.Affine ℚ, ∃ _ : E'.IsElliptic,
       ((¬∃ H : AddSubgroup E'.galoisRepresentation.V, Nat.card H = 3 ∧
         ∀ σ : Field.absoluteGaloisGroup ℚ, ∀ x ∈ H, E'.galoisRepresentation.ρ σ x ∈ H) ∧
@@ -537,11 +538,127 @@ theorem general_noncube (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic]
       refine ⟨E.b₄-3*y,?_⟩
       linear_combination division_resolvent E y - 27*hy
   simp [he,irreducible_mul_iff,hu,hp]
+/-- Translating a rational division root to zero yields a rational parameter on the 3-isogeny locus. -/
+theorem parameter_of_root (E : WeierstrassCurve ℚ) [E.IsElliptic] (x : ℚ) (hx : E.Ψ₃.IsRoot x) :
+    ∃ t : ℚ, t ≠ 0 ∧ E.j*t = (t+27)*(t+3)^3 := by
+  let D : VariableChange ℚ := ⟨1,x,0,0⟩
+  let W := D • E
+  have h8 : W.b₈ = 0 := by
+    rw [show W.b₈ = _ from variableChange_b₈ ..]
+    simp only [D,inv_one,Units.val_one,one_pow,one_mul]
+    simp only [IsRoot,Ψ₃,eval_add,eval_mul,eval_pow,eval_C,eval_X,eval_ofNat] at hx
+    linear_combination hx
+  have rel := W.b_relation
+  rw [h8, mul_zero] at rel
+  have delta : W.Δ = W.b₆*(W.b₂*W.b₄-27*W.b₆) := by
+    unfold WeierstrassCurve.Δ
+    rw [h8]; linear_combination -8*W.b₄*rel
+  have hΔ : W.Δ ≠ 0 := W.Δ'.ne_zero
+  have h6 : W.b₆ ≠ 0 := by intro h; simp [delta,h] at hΔ
+  let q := W.b₂*W.b₄/W.b₆
+  have den : W.Δ = W.b₆^2*(q-27) := by rw [delta]; dsimp [q]; field_simp
+  have eq1 : W.c₄ = W.b₄*(q-24) := by
+    dsimp [q,WeierstrassCurve.c₄]; field_simp; linear_combination -W.b₂*rel
+  have eq2 : W.b₄^3 = W.b₆^2*q := by
+    dsimp [q]; field_simp; linear_combination W.b₄*rel
+  refine ⟨q-27, fun h => hΔ (by rw [den,h,mul_zero]), ?_⟩
+  rw [← E.variableChange_j D]
+  change W.j*(q-27) = _
+  rw [j,Units.val_inv_eq_inv_val,coe_Δ',den,eq1,mul_pow,eq2]
+  have hq : q-27 ≠ 0 := fun h => hΔ (by rw [den,h,mul_zero])
+  field_simp; ring
+
+theorem change_root {E : WeierstrassCurve ℚ} (D : VariableChange ℚ) (h : (∃ x : ℚ, (E).Ψ₃.IsRoot x)) :
+    (∃ x : ℚ, ((D • E)).Ψ₃.IsRoot x) := by
+  obtain ⟨x,hx⟩ := h
+  refine ⟨((D.u⁻¹:ℚˣ):ℚ)^2*(x-D.r),?_⟩
+  simp only [IsRoot,Ψ₃,eval_add,eval_mul,eval_pow,eval_C,eval_X,eval_ofNat,
+    variableChange_b₂,variableChange_b₄,variableChange_b₆,variableChange_b₈] at *
+  linear_combination ((D.u⁻¹:ℚˣ):ℚ)^8*hx
+
+private theorem twist_root {a b d : ℚ} (_hd : d ≠ 0)
+    (h : (∃ x : ℚ, ((⟨0,0,0,a,b⟩ : WeierstrassCurve ℚ)).Ψ₃.IsRoot x)) : (∃ x : ℚ, ((⟨0,0,0,(d^2*a),(d^3*b)⟩ : WeierstrassCurve ℚ)).Ψ₃.IsRoot x) := by
+  obtain ⟨x,hx⟩ := h
+  refine ⟨d*x,?_⟩
+  simp only [IsRoot,Ψ₃,b₂,b₄,b₆,b₈,eval_add,eval_mul,eval_pow,eval_C,eval_X,eval_ofNat] at *
+  linear_combination d^4*hx
+private theorem as_short (E : WeierstrassCurve ℚ) [E.IsShortNF] : E = (⟨0,0,0,E.a₄,E.a₆⟩ : WeierstrassCurve ℚ) := by
+  ext <;> simp
+
+private theorem short_twist {a b A B : ℚ} (ha : a ≠ 0) (hb : b ≠ 0)
+    (hA : A ≠ 0) (hB : B ≠ 0) (h : a^3*B^2 = A^3*b^2) :
+    ∃ d : ℚ, d ≠ 0 ∧ A = d^2*a ∧ B = d^3*b := by
+  refine ⟨a*B/(A*b), by positivity, ?_, ?_⟩
+  · field_simp
+    linear_combination -h
+  · field_simp
+    linear_combination -h
+
+private theorem short_transfer (E F : WeierstrassCurve ℚ) [E.IsShortNF] [F.IsShortNF]
+    [E.IsElliptic] [F.IsElliptic] (hj : E.j = F.j) (h0 : E.j ≠ 0) (h1728 : E.j ≠ 1728)
+    (h : (∃ x : ℚ, (E).Ψ₃.IsRoot x)) : (∃ x : ℚ, (F).Ψ₃.IsRoot x) := by
+  have den (W : WeierstrassCurve ℚ) [W.IsShortNF] [W.IsElliptic] :
+      4*W.a₄^3+27*W.a₆^2 ≠ 0 := by
+    have hh := W.Δ'.ne_zero
+    rw [coe_Δ', Δ_of_isShortNF] at hh
+    exact right_ne_zero_of_mul hh
+  have nonzero (W : WeierstrassCurve ℚ) [W.IsShortNF] [W.IsElliptic]
+      (hz : W.j ≠ 0) (hs : W.j ≠ 1728) : W.a₄ ≠ 0 ∧ W.a₆ ≠ 0 := by
+    rw [j_of_isShortNF] at hz hs
+    constructor
+    · intro hc; simp [hc] at hz
+    · intro hc; apply hs
+      apply (div_eq_iff (den W)).mpr
+      rw [hc]; ring
+  obtain ⟨ha,hb⟩ := nonzero E h0 h1728
+  obtain ⟨hA,hB⟩ := nonzero F (hj ▸ h0) (hj ▸ h1728)
+  rw [j_of_isShortNF,j_of_isShortNF,div_eq_div_iff (den E) (den F)] at hj
+  obtain ⟨d,hd,h₁,h₂⟩ := short_twist ha hb hA hB (by linear_combination hj/186624)
+  have he : (∃ x : ℚ, ((⟨0,0,0,E.a₄,E.a₆⟩ : WeierstrassCurve ℚ)).Ψ₃.IsRoot x) := as_short E ▸ h
+  have hf := twist_root hd he
+  rw [← h₁, ← h₂, ← as_short F] at hf
+  exact hf
+
+theorem root_of_same_j (E F : WeierstrassCurve ℚ) [E.IsElliptic] [F.IsElliptic]
+    (hj : E.j = F.j) (h0 : E.j ≠ 0) (hs : E.j ≠ 1728)
+    (h : (∃ x : ℚ, (E).Ψ₃.IsRoot x)) : (∃ x : ℚ, (F).Ψ₃.IsRoot x) := by
+  let W := F.toShortNF • F
+  have hw : (∃ x : ℚ, (W).Ψ₃.IsRoot x) := short_transfer (E.toShortNF • E) W
+    (by simpa [W, variableChange_j] using hj) (by simpa [variableChange_j] using h0)
+    (by simpa [variableChange_j] using hs) (change_root _ h)
+  simpa [W, inv_smul_smul] using change_root F.toShortNF⁻¹ hw
+
+
+theorem root_iff_parameter (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    (h0 : E.j ≠ 0) (hs : E.j ≠ 1728) :
+    (∃ x : ℚ, (E).Ψ₃.IsRoot x) ↔ ∃ t : ℚ, t ≠ 0 ∧ E.j*t = (t+27)*(t+3)^3 := by
+  constructor
+  · rintro ⟨x,hx⟩; exact parameter_of_root E x hx
+  · rintro ⟨t,ht,hj⟩
+    let q := t+27
+    have hq : q ≠ 0 := by
+      intro h; change t+27=0 at h
+      rw [h,zero_mul] at hj
+      exact (mul_ne_zero h0 ht) hj
+    let W : WeierstrassCurve ℚ := ⟨q,0,q^2,0,0⟩
+    have hd : W.Δ = q^8*t := by
+      simp [W,WeierstrassCurve.Δ,b₂,b₄,b₆,b₈,q]; ring
+    letI : W.IsElliptic := (W.isElliptic_iff).mpr (isUnit_iff_ne_zero.mpr (hd ▸ mul_ne_zero (pow_ne_zero _ hq) ht))
+    have hW : W.j = E.j := by
+      rw [j,Units.val_inv_eq_inv_val,coe_Δ',hd]
+      have hc : W.c₄ = q^3*(t+3) := by simp [W,c₄,b₂,b₄,q]; ring
+      rw [hc]; field_simp
+      linear_combination -hj
+    apply root_of_same_j W E hW (hW ▸ h0) (hW ▸ hs)
+    refine ⟨0,?_⟩
+    simp [IsRoot,W,Ψ₃,b₈]
+
 theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H3_R1.H1 := by
   intro cube root E hE
   by_cases hc : ∃ t : ℚ, t^3 = E.j
   · exact cube E hc
   by_cases hr : ∃ x : ℚ, E.Ψ₃.IsRoot x
-  · exact root E hr
+  · obtain ⟨x,hx⟩ := hr
+    exact root E hc (parameter_of_root E x hx)
   exact general_noncube E hc (fun x hx => hr ⟨x,hx⟩)
 end OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H3_R1_H1_R2
