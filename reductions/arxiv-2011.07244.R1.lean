@@ -11,7 +11,7 @@ open OMA.S_arxiv_2011_07244
 
 /-- Compare a body at its own inradius to the equally spaced three caps. -/
 def H1 : Prop :=
-  ∀ K : Set Plane, IsUnitWidthBody K → ∀ p : ℝ, 1 ≤ p →
+  ∀ K : Set Plane, IsUnitWidthBody K → ∀ p : ℝ, 1 < p →
     ∃ u : Fin 3 → Plane, (∀ i, ‖u i‖ = 1) ∧
       (∀ i j, i ≠ j → dist (u i) (u j) = Real.sqrt 3) ∧
       let r := inradius K
@@ -26,7 +26,7 @@ def H2 : Prop :=
     ∀ u : Fin 3 → Plane, (∀ i, ‖u i‖ = 1) →
       (∀ i j, i ≠ j → dist (u i) (u j) = Real.sqrt 3) →
       ∀ v : Fin 3 → Plane, (∀ i j, i ≠ j → dist (v i) (v j) = 1) →
-        ∀ p : ℝ, 1 ≤ p → firstEigenvalue
+        ∀ p : ℝ, 1 < p → firstEigenvalue
           (⋃ i : Fin 3, {x : Plane | ∀ c : Plane,
             Metric.closedBall 0 r ⊆ Metric.closedBall c 1 →
             (1 - r) • u i ∈ Metric.closedBall c 1 → x ∈ Metric.closedBall c 1}) p
@@ -346,18 +346,311 @@ lemma equilateral_inradius (v : Fin 3 → Plane)
     linarith [radius_add_dist_le_of_subset hr (hd.trans_le hi) hsub]
   exact le_antisymm (csSup_le ⟨_, hmem⟩ hub) (le_csSup ⟨_, hub⟩ hmem)
 
+lemma reuleaux_compact (v : Fin 3 → Plane) : IsCompact (reuleaux v) :=
+  (isCompact_closedBall (v 0) 1).of_isClosed_subset (isClosed_iInter fun _ => isClosed_closedBall)
+    (Set.iInter_subset _ 0)
+
+lemma interior_nonempty_of_inradius_pos {K : Set Plane} (hp : 0 < inradius K) :
+    (interior K).Nonempty := by
+  let radii := {r : ℝ | 0 ≤ r ∧ ∃ x : Plane, Metric.closedBall x r ⊆ K}
+  change 0 < sSup radii at hp
+  have hne : radii.Nonempty := by
+    by_contra hn
+    rw [Set.not_nonempty_iff_eq_empty.mp hn, Real.sSup_empty] at hp
+    exact lt_irrefl _ hp
+  obtain ⟨t, ⟨_, c, hc⟩, ht⟩ := exists_lt_of_lt_csSup hne hp
+  have hb : Metric.ball c t ⊆ K := Metric.ball_subset_closedBall.trans hc
+  exact ⟨c, (Metric.isOpen_ball.subset_interior_iff.mpr hb) (Metric.mem_ball_self ht)⟩
+
+open MeasureTheory Filter Topology
+open scoped ContDiff
+
+lemma continuousOn_integral_rpow {g : Plane → ℝ}
+    (hg : Continuous g) (hc : HasCompactSupport g) :
+    ContinuousOn (fun p : ℝ => ∫ x, g x ^ p) (Ioi 0) := by
+  apply continuousOn_integral_of_compact_support (k := tsupport g) hc
+  · exact (hg.comp continuous_snd).continuousOn.rpow continuous_fst.continuousOn
+      (fun z hz => Or.inr hz.1)
+  · intro p x hp hx
+    rw [image_eq_zero_of_notMem_tsupport hx, Real.zero_rpow hp.ne']
+
+theorem smoothRayleigh_den_pos {f : Plane → ℝ}
+    (hf : ContDiff ℝ ∞ f) (hc : HasCompactSupport f) (hne : f ≠ 0)
+    {q : ℝ} (hq : 0 < q) : 0 < ∫ x, |f x| ^ q := by
+  obtain ⟨x, hx⟩ := Function.ne_iff.mp hne
+  change f x ≠ 0 at hx
+  have hc' : HasCompactSupport (fun x => |f x| ^ q) :=
+    hc.comp_left (g := fun t : ℝ => |t| ^ q) (by simp [Real.zero_rpow hq.ne'])
+  exact (hf.continuous.abs.rpow_const (fun _ => Or.inr hq.le)
+      ).integral_pos_of_hasCompactSupport_nonneg_nonzero hc'
+        (fun y => Real.rpow_nonneg (abs_nonneg _) _) (Real.rpow_pos_of_pos (abs_pos.mpr hx) q).ne'
+
+theorem exists_smooth_trial {K : Set Plane} (hi : (interior K).Nonempty) :
+    ∃ f : Plane → ℝ, f ≠ 0 ∧ ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧
+      tsupport f ⊆ interior K := by
+  obtain ⟨x, hx⟩ := hi
+  obtain ⟨f, hsub, hc, hf, _, hfx⟩ := exists_contDiff_tsupport_subset (n := ⊤)
+    (isOpen_interior.mem_nhds hx)
+  refine ⟨f, ?_, hf, hc, hsub⟩
+  intro h
+  simp [h] at hfx
+
+lemma trialValues_nonempty {K : Set Plane} (hi : (interior K).Nonempty) (p : ℝ) :
+    {y : ℝ | ∃ f : Plane → ℝ, f ≠ 0 ∧ ContDiff ℝ ∞ f ∧ tsupport f ⊆ interior K ∧
+      y = (∫ x, ‖fderiv ℝ f x‖ ^ p) / (∫ x, |f x| ^ p)}.Nonempty := by
+  obtain ⟨f, hne, hf, _, hsub⟩ := exists_smooth_trial hi
+  exact ⟨(∫ x, ‖fderiv ℝ f x‖ ^ p) / (∫ x, |f x| ^ p), f, hne, hf, hsub, rfl⟩
+
+theorem firstEigenvalue_eventually_lt_add {K : Set Plane} (hK : IsCompact K)
+    (hi : (interior K).Nonempty) {q ε : ℝ} (hq : 0 < q) (hε : 0 < ε) :
+    ∀ᶠ p in 𝓝 q, firstEigenvalue K p < firstEigenvalue K q + ε := by
+  let smoothRayleigh (f : Plane → ℝ) (p : ℝ) : ℝ :=
+    (∫ x, ‖fderiv ℝ f x‖ ^ p) / (∫ x, |f x| ^ p)
+  have continuousAt_smoothRayleigh {f : Plane → ℝ}
+      (hf : ContDiff ℝ ∞ f) (hc : HasCompactSupport f) (hne : f ≠ 0)
+      {q : ℝ} (hq : 0 < q) : ContinuousAt (smoothRayleigh f) q := by
+    have hn := continuousOn_integral_rpow (hf.continuous_fderiv (by simp)).norm
+      (hc.fderiv ℝ).norm
+    have hd := continuousOn_integral_rpow hf.continuous.abs hc.abs
+    exact (hn.continuousAt (isOpen_Ioi.mem_nhds hq)).div
+      (hd.continuousAt (isOpen_Ioi.mem_nhds hq)) (smoothRayleigh_den_pos hf hc hne hq).ne'
+  let trialValues (K : Set Plane) (p : ℝ) : Set ℝ :=
+    {y | ∃ f : Plane → ℝ, f ≠ 0 ∧ ContDiff ℝ ∞ f ∧ tsupport f ⊆ interior K ∧
+      y = smoothRayleigh f p}
+  have trialValues_bddBelow (K : Set Plane) (p : ℝ) : BddBelow (trialValues K p) := by
+    refine ⟨0, ?_⟩
+    rintro y ⟨f, _, _, _, rfl⟩
+    exact div_nonneg (integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg _) _)
+      (integral_nonneg fun x => Real.rpow_nonneg (abs_nonneg _) _)
+  have firstEigenvalue_le_smoothRayleigh {K : Set Plane} {f : Plane → ℝ}
+      (hne : f ≠ 0) (hf : ContDiff ℝ ∞ f) (hsub : tsupport f ⊆ interior K) (p : ℝ) :
+      firstEigenvalue K p ≤ smoothRayleigh f p := by
+    exact csInf_le (trialValues_bddBelow K p) ⟨f, hne, hf, hsub, rfl⟩
+  obtain ⟨y, ⟨f, hne, hf, hsub, rfl⟩, hy⟩ :=
+    Real.lt_sInf_add_pos (trialValues_nonempty hi q) hε
+  have hc : HasCompactSupport f :=
+    hK.of_isClosed_subset (isClosed_tsupport _) (hsub.trans interior_subset)
+  have hevent := (continuousAt_smoothRayleigh hf hc hne hq).tendsto.eventually_lt_const hy
+  filter_upwards [hevent] with p hp
+  exact lt_of_le_of_lt (firstEigenvalue_le_smoothRayleigh hne hf hsub p) hp
+
+lemma eigen_one_power_test {K : Set Plane} {f : Plane → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hc : HasCompactSupport f) (hs : tsupport f ⊆ interior K) (hn : f ≠ 0)
+    {p : ℝ} (hp : 1 < p) (hp2 : p ≤ 2) :
+    firstEigenvalue K 1 * (∫ x, |f x| ^ p) ≤ p * ∫ x, |f x|^(p-1) * ‖fderiv ℝ f x‖ := by
+  let regularizedPower (p ε t : ℝ) : ℝ :=
+    (t ^ 2 + ε) ^ (p / 2) - ε ^ (p / 2)
+  have regularizedPower_zero (p ε : ℝ) : regularizedPower p ε 0 = 0 := by
+    simp [regularizedPower]
+  have regularizedPower_nonneg {p ε : ℝ} (hp : 0 ≤ p) (hε : 0 < ε) (t : ℝ) :
+      0 ≤ regularizedPower p ε t :=
+    sub_nonneg.mpr (Real.rpow_le_rpow hε.le (by nlinarith [sq_nonneg t]) (by linarith))
+  have regularizedPower_pos {p ε t : ℝ} (hp : 0 < p) (hε : 0 < ε) (ht : t ≠ 0) :
+      0 < regularizedPower p ε t :=
+    sub_pos.mpr (Real.rpow_lt_rpow hε.le (by nlinarith [sq_pos_of_ne_zero ht]) (by linarith))
+  have regularizedPower_smooth {p ε : ℝ} (hε : 0 < ε) : ContDiff ℝ ∞ (regularizedPower p ε) :=
+    ((((contDiff_id.pow 2).add contDiff_const).rpow_const_of_ne
+      (fun x : ℝ => by change x^2 + ε ≠ 0; positivity)).sub contDiff_const)
+  have regularizedPower_derivative {p ε : ℝ} (hε : 0 < ε) (t : ℝ) :
+      HasDerivAt (regularizedPower p ε) (p*t*(t^2+ε)^(p/2-1)) t := by
+    have h0 : HasDerivAt (fun s : ℝ => s^2+ε) (2*t) t := by
+      simpa using ((hasDerivAt_pow 2 t).add_const ε)
+    have hd := (h0.rpow_const (p := p/2) (Or.inl (by positivity))).sub_const (ε^(p/2))
+    rw [show p*t = 2*t*(p/2) by ring]
+    exact hd
+  have regularizedPower_sq_rpow (t q : ℝ) : (t^2) ^ q = |t| ^ (2*q) := by
+    rw [Real.rpow_mul (abs_nonneg t), Real.rpow_two, sq_abs]
+  have regularizedPower_derivative_bound {p ε : ℝ} (hp : 1 < p) (hp2 : p ≤ 2) (hε : 0 < ε)
+      (t : ℝ) : |p*t*(t^2+ε)^(p/2-1)| ≤ p*|t|^(p-1) := by
+    by_cases ht : t=0
+    · subst t; simp [Real.zero_rpow (by linarith : p-1 ≠ 0)]
+    have hr : 0 < t^2 := sq_pos_of_ne_zero ht
+    have h := Real.rpow_le_rpow_of_nonpos hr (by linarith : t^2 ≤ t^2+ε) (by linarith : p/2-1 ≤ 0)
+    rw [abs_mul, abs_mul, abs_of_pos (by linarith : 0 < p), abs_of_nonneg (Real.rpow_nonneg (by positivity : 0 ≤ t^2+ε) (p/2-1))]
+    calc
+      p * |t| * (t^2+ε)^(p/2-1) ≤ p * |t| * (t^2)^(p/2-1) :=
+        mul_le_mul_of_nonneg_left h (by positivity)
+      _ = p * |t|^(p-1) := by
+        rw [regularizedPower_sq_rpow, mul_assoc, mul_comm |t|,
+          ← Real.rpow_add_one (abs_ne_zero.mpr ht)]
+        congr 2
+        ring
+  have regularizedPower_le {p ε : ℝ} (hp : 1 < p) (hp2 : p ≤ 2) (hε : 0 < ε) (t : ℝ) :
+      regularizedPower p ε t ≤ |t|^p := by
+    have h := Real.rpow_add_le_add_rpow (sq_nonneg t) hε.le (by linarith : 0 ≤ p/2) (by linarith)
+    rw [regularizedPower_sq_rpow, show 2*(p/2)=p by ring] at h
+    unfold regularizedPower
+    linarith
+  have regularized_fderiv_le {f : Plane → ℝ} (hf : ContDiff ℝ ∞ f)
+      {p ε : ℝ} (hp : 1 < p) (hp2 : p ≤ 2) (hε : 0 < ε) (x : Plane) :
+      ‖fderiv ℝ (regularizedPower p ε ∘ f) x‖ ≤ p * |f x|^(p-1) * ‖fderiv ℝ f x‖ := by
+    have hd := (regularizedPower_derivative hε (f x) (p := p)).comp_hasFDerivAt x
+      ((hf.differentiable (by simp)).differentiableAt.hasFDerivAt)
+    rw [hd.fderiv, norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (regularizedPower_derivative_bound hp hp2 hε _) (norm_nonneg _)
+  have eigen_one_regularized {K : Set Plane} {f : Plane → ℝ} (hf : ContDiff ℝ ∞ f)
+      (hc : HasCompactSupport f) (hs : tsupport f ⊆ interior K) (hn : f ≠ 0)
+      {p ε : ℝ} (hp : 1 < p) (hp2 : p ≤ 2) (hε : 0 < ε) :
+      firstEigenvalue K 1 * (∫ x, regularizedPower p ε (f x)) ≤
+        p * ∫ x, |f x|^(p-1) * ‖fderiv ℝ f x‖ := by
+    let g := regularizedPower p ε ∘ f
+    have hg : ContDiff ℝ ∞ g := (regularizedPower_smooth hε).comp hf
+    have hcG : HasCompactSupport g := hc.comp_left (regularizedPower_zero _ _)
+    have hsG : tsupport g ⊆ interior K := (tsupport_comp_subset (regularizedPower_zero _ _) f).trans hs
+    have hG0 : ∀ x, 0 ≤ g x := fun x => regularizedPower_nonneg (by linarith) hε _
+    obtain ⟨y,hy⟩ : ∃ y, f y ≠ 0 := by simpa only [Function.ne_iff, Pi.zero_apply] using hn
+    have hyG : g y ≠ 0 := (regularizedPower_pos (by linarith : 0 < p) hε hy).ne'
+    have hG : g ≠ 0 := fun he => hyG (congrFun he y)
+    have hden : 0 < ∫ x, g x := hg.continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
+      hcG hG0 hyG
+    have hq : firstEigenvalue K 1 ≤ (∫ x, ‖fderiv ℝ g x‖) / ∫ x, g x := by
+      apply csInf_le
+      · refine ⟨0, ?_⟩
+        rintro q ⟨v,_,_,_,rfl⟩
+        exact div_nonneg (integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg _) _)
+          (integral_nonneg fun x => Real.rpow_nonneg (abs_nonneg _) _)
+      · refine ⟨g,hG,hg,hsG,?_⟩
+        simp only [Real.rpow_eq_pow, Real.rpow_one, abs_of_nonneg (hG0 _)]
+    have hW : Continuous (fun x => |f x|^(p-1) * ‖fderiv ℝ f x‖) :=
+      (hf.continuous.abs.rpow_const fun _ => Or.inr (by linarith)).mul (hf.continuous_fderiv (by simp)).norm
+    have hWt : HasCompactSupport (fun x => |f x|^(p-1) * ‖fderiv ℝ f x‖) :=
+      (HasCompactSupport.comp_left (g := fun s : ℝ => |s|^(p-1)) hc
+        (by simp [Real.zero_rpow (by linarith : p-1 ≠ 0)])).mul_right
+    calc
+      firstEigenvalue K 1 * (∫ x, regularizedPower p ε (f x)) ≤ ∫ x, ‖fderiv ℝ g x‖ :=
+        (le_div_iff₀ hden).mp hq
+      _ ≤ ∫ x, p * (|f x|^(p-1) * ‖fderiv ℝ f x‖) := by
+        apply integral_mono
+        · exact (hg.continuous_fderiv (by simp)).norm.integrable_of_hasCompactSupport
+            ((hcG.fderiv ℝ).comp_left norm_zero)
+        · exact (hW.integrable_of_hasCompactSupport hWt).const_mul _
+        · intro x
+          simpa only [mul_assoc] using regularized_fderiv_le hf hp hp2 hε x
+      _ = _ := integral_const_mul _ _
+  let e (n : ℕ) := (1/2 : ℝ)^n
+  have he : ∀ n, 0 < e n := fun n => by dsimp [e]; positivity
+  have ht : Tendsto e atTop (𝓝 0) := tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hp0 : 0 < p/2 := by linarith
+  have hall : Tendsto (fun n => ∫ x, regularizedPower p (e n) (f x)) atTop
+      (𝓝 (∫ x, |f x|^p)) := by
+    apply tendsto_integral_of_dominated_convergence (fun x => |f x|^p)
+    · exact fun n => ((regularizedPower_smooth (he n)).comp hf).continuous.aestronglyMeasurable
+    · exact (hf.continuous.abs.rpow_const (fun _ => Or.inr (by linarith))).integrable_of_hasCompactSupport
+        (hc.comp_left (g := fun t : ℝ => |t|^p) (by simp [Real.zero_rpow (by linarith : p ≠ 0)]))
+    · intro n
+      apply Eventually.of_forall
+      intro x
+      rw [Real.norm_eq_abs, abs_of_nonneg (regularizedPower_nonneg (by linarith) (he n) _)]
+      exact regularizedPower_le hp hp2 (he n) _
+    · apply Eventually.of_forall
+      intro x
+      have h1 := ((ht.const_add ((f x)^2)).rpow_const (Or.inr hp0.le)).sub
+        (ht.rpow_const (Or.inr hp0.le))
+      simpa only [add_zero, Real.zero_rpow hp0.ne', sub_zero, regularizedPower_sq_rpow,
+        show 2*(p/2)=p by ring, regularizedPower] using h1
+  exact le_of_tendsto_of_tendsto (hall.const_mul (firstEigenvalue K 1)) tendsto_const_nhds
+    (Eventually.of_forall fun n => eigen_one_regularized hf hc hs hn hp hp2 (he n))
+
+theorem holder_for_test {f : Plane → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hc : HasCompactSupport f) {p : ℝ} (hp : 1 < p) :
+    (∫ x, |f x| ^ (p-1) * ‖fderiv ℝ f x‖) ≤
+      (∫ x, |f x| ^ p) ^ (1 - 1/p) * (∫ x, ‖fderiv ℝ f x‖ ^ p) ^ (1/p) := by
+  have hq := (Real.HolderConjugate.conjExponent hp).symm
+  have hp0 : 0 < p := by linarith
+  have hpos : 0 < p - 1 := by linarith
+  have hcont : Continuous (fun x => |f x| ^ (p-1)) :=
+    hf.continuous.abs.rpow_const (fun _ => Or.inr hpos.le)
+  have hc' : HasCompactSupport (fun x => |f x| ^ (p-1)) :=
+    hc.abs.rpow_const hpos.ne'
+  have ha : MemLp (fun x => |f x| ^ (p-1)) (ENNReal.ofReal (Real.conjExponent p)) volume :=
+    hcont.memLp_of_hasCompactSupport hc'
+  have hb : MemLp (fun x => ‖fderiv ℝ f x‖) (ENNReal.ofReal p) volume :=
+    (hf.continuous_fderiv (by simp)).norm.memLp_of_hasCompactSupport (hc.fderiv (𝕜 := ℝ)).norm
+  have h := integral_mul_le_Lp_mul_Lq_of_nonneg hq
+    (Filter.Eventually.of_forall (fun x => Real.rpow_nonneg (abs_nonneg (f x)) _))
+    (Filter.Eventually.of_forall (fun x => norm_nonneg (fderiv ℝ f x))) ha hb
+  have hprod : (p - 1) * Real.conjExponent p = p := by
+    rw [Real.conjExponent]; field_simp
+  have hinv : 1 / Real.conjExponent p = 1 - 1 / p := by
+    rw [Real.conjExponent]; field_simp
+  simpa only [← Real.rpow_mul (abs_nonneg _), hprod, hinv] using h
+
+theorem quotient_lower_of_power_test {M N C p : ℝ} (hM : 0 < M) (hN : 0 ≤ N)
+    (hC : 0 ≤ C) (hp : 0 < p)
+    (h : C*M ≤ p * (M ^ (1 - 1/p) * N ^ (1/p))) :
+    (C/p)^p ≤ N/M := by
+  have hh : C / p ≤ (N/M) ^ p⁻¹ := by
+    rw [Real.div_rpow hN hM.le, le_div_iff₀ (Real.rpow_pos_of_pos hM _),
+      div_mul_eq_mul_div, div_le_iff₀ hp]
+    have hpow : M ^ (1-1/p) * M ^ p⁻¹ = M := by
+      rw [← Real.rpow_add hM, one_div, sub_add_cancel, Real.rpow_one]
+    have he := mul_le_mul_of_nonneg_right h (Real.rpow_nonneg hM.le p⁻¹)
+    have hfact : (C * M ^ p⁻¹) * M ≤ (N ^ p⁻¹ * p) * M := by
+      calc
+        _ = C*M * M ^ p⁻¹ := by ring
+        _ ≤ _ := he
+        _ = (N ^ p⁻¹ * p) * (M ^ (1-1/p) * M ^ p⁻¹) := by rw [one_div p]; ring
+        _ = _ := by rw [hpow]
+    exact (le_of_mul_le_mul_right hfact hM)
+  exact (Real.le_rpow_inv_iff_of_pos (div_nonneg hC hp.le) (div_nonneg hN hM.le) hp).mp hh
+
+theorem power_lower_firstEigenvalue {K : Set Plane} (hk : IsCompact K)
+    (hi : (interior K).Nonempty) {p : ℝ} (hp : 1 < p) (hp2 : p ≤ 2) :
+    (firstEigenvalue K 1 / p)^p ≤ firstEigenvalue K p := by
+  have hnonneg : 0 ≤ firstEigenvalue K 1 := by
+    apply le_csInf (trialValues_nonempty hi 1)
+    rintro q ⟨f, _, _, _, rfl⟩
+    exact div_nonneg (integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg _) _)
+      (integral_nonneg fun x => Real.rpow_nonneg (abs_nonneg _) _)
+  apply le_csInf (trialValues_nonempty hi p)
+  rintro q ⟨f, hne, hf, hsub, rfl⟩
+  have hc : HasCompactSupport f := hk.of_isClosed_subset (isClosed_tsupport _) (hsub.trans interior_subset)
+  have hpos : 0 < p := by linarith
+  have hbound := eigen_one_power_test hf hc hsub hne hp hp2
+  apply quotient_lower_of_power_test (smoothRayleigh_den_pos hf hc hne hpos)
+    (integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg _) p) hnonneg hpos
+  exact hbound.trans (mul_le_mul_of_nonneg_left (holder_for_test hf hc hp) hpos.le)
+
+theorem tendsto_firstEigenvalue_one {K : Set Plane} (hk : IsCompact K)
+    (hi : (interior K).Nonempty) :
+    Tendsto (firstEigenvalue K) (𝓝[>] (1 : ℝ)) (𝓝 (firstEigenvalue K 1)) := by
+  refine tendsto_order.mpr ⟨fun a ha => ?_, fun b hb => ?_⟩
+  · have hc : ContinuousAt (fun p : ℝ => (firstEigenvalue K 1 / p)^p) 1 :=
+      (continuousAt_const.div continuousAt_id one_ne_zero).rpow continuousAt_id (Or.inr zero_lt_one)
+    have hφ : a < (firstEigenvalue K 1 / (1:ℝ))^(1:ℝ) := by simpa using ha
+    have hnear := hc.tendsto.eventually_const_lt hφ
+    filter_upwards [hnear.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin,
+      (gt_mem_nhds (show (1:ℝ) < 2 by norm_num)).filter_mono nhdsWithin_le_nhds] with p h h1 h2
+    exact h.trans_le (power_lower_firstEigenvalue hk hi h1 h2.le)
+  · have he := firstEigenvalue_eventually_lt_add hk hi (q := 1) zero_lt_one (sub_pos.mpr hb)
+    simp only [add_sub_cancel] at he
+    exact he.filter_mono nhdsWithin_le_nhds
+
+theorem firstEigenvalue_one_le_of_forall_gt_one {A B : Set Plane}
+    (ha : IsCompact A) (hiA : (interior A).Nonempty)
+    (hb : IsCompact B) (hiB : (interior B).Nonempty)
+    (h : ∀ p : ℝ, 1 < p → firstEigenvalue A p ≤ firstEigenvalue B p) :
+    firstEigenvalue A 1 ≤ firstEigenvalue B 1 := by
+  apply le_of_tendsto_of_tendsto (tendsto_firstEigenvalue_one ha hiA) (tendsto_firstEigenvalue_one hb hiB)
+  filter_upwards [self_mem_nhdsWithin] with p hp using h p hp
+
 theorem main : H1 → H2 → type_of% @OMA.S_arxiv_2011_07244.main := by
   intro h1 h2 v hv K hK
   obtain ⟨hlo, hhi⟩ := sharp_inradius_bounds hK
-  constructor
-  · intro p hp
+  have hs : 1 < Real.sqrt 3 := by
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_nonneg 3]
+  have hpos : 0 < 1 - 1 / Real.sqrt 3 :=
+    sub_pos.mpr ((div_lt_iff₀ (by linarith : 0 < Real.sqrt 3)).2 (by linarith))
+  have spectral (p : ℝ) (hp : 1 < p) : firstEigenvalue K p ≤ firstEigenvalue (reuleaux v) p := by
     obtain ⟨u, hu, hside, hcap⟩ := h1 K hK p hp
     exact hcap.trans (h2 (inradius K) hlo hhi u hu hside v hv p hp)
+  constructor
+  · intro p hp
+    rcases hp.eq_or_lt with rfl | hp
+    · apply firstEigenvalue_one_le_of_forall_gt_one hK.1 hK.2.2.1 (reuleaux_compact v) _ spectral
+      exact interior_nonempty_of_inradius_pos ((equilateral_inradius v hv).symm ▸ hpos)
+    · exact spectral p hp
   · rw [equilateral_inradius v hv]
-    have hs : 1 < Real.sqrt 3 := by
-      nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_nonneg 3]
-    have hpos : 0 < 1 - 1 / Real.sqrt 3 :=
-      sub_pos.mpr ((div_lt_iff₀ (by linarith : 0 < Real.sqrt 3)).2 (by linarith))
     exact inv_anti₀ hpos hlo
 
 end OMA.R_arxiv_2011_07244_R1
