@@ -4710,5 +4710,36 @@ theorem finite_weight_ten :
 end LocalA261593Final
 end
 
+
+/- Aloui, Jamet, Kaneko, Kopecki, Popoli and Stoll proved mathematical
+finiteness at weights 9, 10 and 11. Conjecture 1 of their paper
+"On the binary digits of n and n²" (arXiv:2203.05451) predicts finiteness
+at weights 14 and 15. The following explicit family refutes the weight-15
+case. Its separated square blocks have weights 3, 5 and 7. -/
+namespace A261593Weight
+open OMA.S_oeis_a261593
+
+theorem fifteen_family (h : ℕ) (hh : 59 ≤ h) :
+    let n := 524289 + 2^h * 275414254593
+    Odd n ∧ s2 n = 15 ∧ s2 (n^2) = 15 := by
+  dsimp only
+  have bound : (2 : ℕ)^59 ≤ 2^h := Nat.pow_le_pow_right (by decide) hh
+  have h0 : 524289 < 2^h := lt_of_lt_of_le (by decide) bound
+  have h1 : 524289^2 < 2^h := lt_of_lt_of_le (by decide) bound
+  have h2 : 2*524289*275414254593 < 2^h := lt_of_lt_of_le (by decide) bound
+  constructor
+  · obtain ⟨t, ht⟩ : ∃ t, h=t+1 := ⟨h-1,by omega⟩
+    refine ⟨262144+2^t*275414254593,?_⟩
+    rw [ht,pow_succ]
+    ring
+  · exact ⟨(separated_weight h0).trans (by decide +kernel),
+      (separated_square h1 h2).trans (by decide +kernel)⟩
+
+theorem weight_fifteen_infinite : {n : ℕ | Odd n ∧ s2 n=15 ∧ s2 (n^2)=15}.Infinite :=
+  pair_implies_infinite (a:=524289) (b:=275414254593)
+    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+
+end A261593Weight
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a261593.main :=
   LocalA261593Final.finite_weight_nine_and_ten
