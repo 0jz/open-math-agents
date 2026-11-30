@@ -13,6 +13,7 @@ below `y` for every `q` (the class has stopping time at most `s`). The map is `y
 * `H2`: the remaining lifts (the open core).
 -/
 -- Credit: @EtienneLefranc
+-- Checker retrigger: no check-proof run was queued on the original opening.
 
 namespace OMA.R_oeis_a081169_R1_H2_R1
 
