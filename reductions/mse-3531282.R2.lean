@@ -30,12 +30,20 @@ The critical value lies strictly between 0.5606799478209215303605 and
 rational bounds for the sine and cosine series. Arbitrary radial changes of phase and
 pointwise radial dilations cannot extend the range of the translated polar construction.
 
-The final obstruction also covers injective maps with an arbitrary positive radial profile,
-an arbitrary radial phase and a positive angular multiplier about an exterior point. An
-injective, area-preserving map must cover the target disk and preserve its boundary.
-Reflected boundary pairs then force the radial phase to be constant. The area and energy
-equations make the radius a fixed multiple of the source radius. The equal disk widths
-force that multiple to be one, which excludes distinct singular values.
+The same sharp cutoff classifies all smooth exterior equivariant maps with positive radial
+profile, arbitrary radial twist and positive angular multiplier, including noninjective maps.
+The main statements are OMA.Equivariant.equivariant_threshold and
+OMA.PolarCutoff.critical_value_bounds. A smooth injective, area-preserving map would have
+to cover the target disk and preserve its boundary. Reflected boundary pairs would then
+force the radial phase to be constant. The two singular values would force a linear
+radial profile, and the equal disk widths would force its scale to be one.
+
+A noninjective map must wrap around the polar origin. The Jacobian supplies a first
+integral for the squared radial profile, and the angular stretch bounds constrain the
+location of the source center. At the stationary angle of the critical translated map,
+a symmetric pair of source boundary points has image separation strictly greater than
+the target diameter at every scale at or above the cutoff. The translated construction
+itself supplies the converse below the cutoff.
 
 Source: https://mathoverflow.net/questions/352982/
 Earlier reduction: https://github.com/lefttosolve2/open-math-agents/pull/118610
@@ -3880,23 +3888,25 @@ private theorem polar_determinant (D : ℂ→L[ℝ]ℂ) :
   rw [← LinearMap.det_toMatrix Complex.basisOneI,Matrix.det_fin_two]
   simp [LinearMap.toMatrix_apply,Complex.coe_basisOneI,Complex.coe_basisOneI_repr]
 
-/-- At each point of the positive real axis, differentiating the radial and angular curves
-gives both columns of the full real-linear differential. -/
-theorem derivative_columns {F : ℂ→ℂ} {a k p r : ℝ} {R : ℝ→ℝ} {D : ℂ→L[ℝ]ℂ}
-    (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) (hR : DifferentiableAt ℝ R r) (hD : HasFDerivAt F D (r:ℂ))
+/-- Differentiating radial and angular curves for a variable radial phase. -/
+theorem variable_columns {F : ℂ→ℂ} {a k r : ℝ} {R ψ : ℝ→ℝ} {D : ℂ→L[ℝ]ℂ}
+    (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) (hR : DifferentiableAt ℝ R r) (hψ : DifferentiableAt ℝ ψ r) (hD : HasFDerivAt F D (r:ℂ))
     (hf : ∀ t∈Ioo (a-1) (a+1), ∀ u∈Ioo (-(π/2)) (π/2),
-      polar t u∈closedBall (a:ℂ) 1 → F (polar t u)=polar (R t) (p+k*u)) :
-    D 1=polar (deriv R r) p ∧ (r:ℝ) • D Complex.I=Complex.I*polar (k*R r) p := by
+      polar t u∈closedBall (a:ℂ) 1 → F (polar t u)=polar (R t) (ψ t+k*u)) :
+    D 1=polar (deriv R r) (ψ r)+Complex.I*polar (R r*deriv ψ r) (ψ r) ∧ (r:ℝ) • D Complex.I=Complex.I*polar (k*R r) (ψ r) := by
   have h0 : (0:ℝ)∈Ioo (-(π/2)) (π/2) := ⟨by linarith [pi_pos],by linarith [pi_pos]⟩
   have po (t : ℝ) : polar t 0=(t:ℂ) := by apply Complex.ext <;> simp [polar]
   have axis {t : ℝ} (ht : t∈Ioo (a-1) (a+1)) : (t:ℂ)∈ball (a:ℂ) 1 := by
     rw [mem_ball,Complex.dist_eq,← Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
     exact abs_lt.mpr ⟨by linarith [ht.1],by linarith [ht.2]⟩
-  have rad : (fun t : ℝ => F (t:ℂ)) =ᶠ[𝓝 r] (fun t => polar (R t) p) := by
+  have rad : (fun t : ℝ => F (t:ℂ)) =ᶠ[𝓝 r] (fun t => polar (R t) (ψ t)) := by
     filter_upwards [isOpen_Ioo.mem_nhds hr] with t ht
     simpa [po] using hf t ht 0 h0 (by rw [po]; exact ball_subset_closedBall (axis ht))
   have hd := hD.comp_hasDerivAt r Complex.ofRealCLM.hasDerivAt
-  have rd := mk_deriv (hR.hasDerivAt.mul_const (cos p)) (hR.hasDerivAt.mul_const (sin p))
+  have rd : HasDerivAt (fun t => polar (R t) (ψ t))
+      (polar (deriv R r) (ψ r)+Complex.I*polar (R r*deriv ψ r) (ψ r)) r := by
+    apply (mk_deriv (hR.hasDerivAt.mul hψ.hasDerivAt.cos) (hR.hasDerivAt.mul hψ.hasDerivAt.sin)).congr_deriv
+    apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im] <;> ring
   have hd' : HasDerivAt (fun t : ℝ => F (t:ℂ)) (D 1) r := hd
   refine ⟨hd'.unique (rd.congr_of_eventuallyEq rad),?_⟩
   have po' := (angular_deriv r 0 1)
@@ -3904,13 +3914,39 @@ theorem derivative_columns {F : ℂ→ℂ} {a k p r : ℝ} {R : ℝ→ℝ} {D : 
     simpa [po,Complex.real_smul,mul_comm] using po'
   have zin : polar r 0∈ball (a:ℂ) 1 := po r ▸ axis hr
   have nh := circ.continuousAt.preimage_mem_nhds (isOpen_ball.mem_nhds zin)
-  have ang : (fun u => F (polar r u)) =ᶠ[𝓝 0] (fun u => polar (R r) (p+k*u)) := by
+  have ang : (fun u => F (polar r u)) =ᶠ[𝓝 0] (fun u => polar (R r) (ψ r+k*u)) := by
     filter_upwards [nh,isOpen_Ioo.mem_nhds h0] with u hu hi
     exact hf r hr u hi (ball_subset_closedBall hu)
   have hD' : HasFDerivAt F D (polar r 0) := po r ▸ hD
   have d₁ := hD'.comp_hasDerivAt 0 circ
-  have eq := d₁.unique ((angular_deriv (R r) p k).congr_of_eventuallyEq ang)
+  have eq := d₁.unique ((angular_deriv (R r) (ψ r) k).congr_of_eventuallyEq ang)
   rwa [map_smul] at eq
+
+
+/-- The area equation determines the derivative of the positive radius independently of the twist. -/
+theorem variable_area {D : ℂ→L[ℝ]ℂ} {r b A p v : ℝ} (hr : 0<r)
+    (h₁ : D 1=polar b p+Complex.I*polar v p)
+    (h₂ : (r:ℝ) • D Complex.I=Complex.I*polar (A*r) p) (hdet : D.det=1) :
+    b*A=1 := by
+  have e : D Complex.I=Complex.I*polar A p := by
+    apply (smul_right_injective _ hr.ne')
+    change r • D Complex.I=r • (Complex.I*polar A p)
+    rw [h₂]
+    apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im] <;> ring
+  rw [polar_determinant,h₁,e] at hdet
+  simp [polar,Complex.mul_re,Complex.mul_im] at hdet
+  linear_combination hdet-b*A*(cos_sq_add_sin_sq p)
+
+/-- At each point of the positive real axis, differentiating the radial and angular curves
+gives both columns of the full real-linear differential. -/
+theorem derivative_columns {F : ℂ→ℂ} {a k p r : ℝ} {R : ℝ→ℝ} {D : ℂ→L[ℝ]ℂ}
+    (ha : 1<a) (hr : r∈Ioo (a-1) (a+1)) (hR : DifferentiableAt ℝ R r) (hD : HasFDerivAt F D (r:ℂ))
+    (hf : ∀ t∈Ioo (a-1) (a+1), ∀ u∈Ioo (-(π/2)) (π/2),
+      polar t u∈closedBall (a:ℂ) 1 → F (polar t u)=polar (R t) (p+k*u)) :
+    D 1=polar (deriv R r) p ∧ (r:ℝ) • D Complex.I=Complex.I*polar (k*R r) p := by
+  have hh := variable_columns (ψ:=fun _ => p) ha hr hR (differentiableAt_const p) hD hf
+  have zero : polar 0 p=0 := by apply Complex.ext <;> simp [polar]
+  simpa only [deriv_const,mul_zero,zero,add_zero] using hh
 
 theorem equations_of_columns {D : ℂ→L[ℝ]ℂ} {r b A p s : ℝ} (hr : 0<r)
     (h₁ : D 1=polar b p) (h₂ : (r:ℝ) • D Complex.I=Complex.I*polar (A*r) p)
@@ -4022,3 +4058,793 @@ theorem critical_value_bounds {v : ℝ} (hv : v∈Set.Icc (14/25) (561/1000)) (e
     exact hu
 
 end OMA.PolarCutoff
+
+open Real Set Metric Filter
+namespace OMA.Equivariant
+
+private theorem as_polar (z : ℂ) : polar ‖z‖ z.arg=z := by
+  apply Complex.ext
+  · exact Complex.norm_mul_cos_arg z
+  · exact Complex.norm_mul_sin_arg z
+
+private theorem polar_arg_wide {v : ℝ} (hv : v∈Ioc (-π) π) : (polar 1 v).arg=v := by
+  have E : polar 1 v = ((Real.cos v:ℝ):ℂ)+((Real.sin v:ℝ):ℂ)*Complex.I := by
+    apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+  rw [E]
+  simpa only [← Complex.ofReal_cos,← Complex.ofReal_sin] using Complex.arg_cos_add_sin_mul_I hv
+
+private theorem polar_add (r p t : ℝ) : polar r (p+t)=polar r p*polar 1 t := by
+  apply Complex.ext <;> simp [polar,Complex.mul_re,Complex.mul_im,cos_add,sin_add] <;> ring
+
+/-- The polar angles visible from an exterior origin form an interval of half-width arcsin(1/a). -/
+theorem angle_aperture {a : ℝ} (ha : 1<a) {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) :
+    |z.arg|≤arcsin (1/a) := by
+  have ap : 0<a := by linarith
+  change dist z (a:ℂ)≤1 at hz
+  rw [dist_eq_norm] at hz
+  have hr := Complex.abs_re_le_norm (z-(a:ℂ))
+  simp only [Complex.sub_re,Complex.ofReal_re] at hr
+  have xpos : 0<z.re := by linarith [(abs_le.mp (hr.trans hz)).1]
+  have angle := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl xpos))
+  have b := (sq_le_sq₀ (norm_nonneg (z-(a:ℂ))) (by norm_num : (0:ℝ)≤1)).mpr hz
+  rw [Complex.sq_norm,Complex.normSq_apply] at b
+  simp only [Complex.sub_re,Complex.sub_im,Complex.ofReal_re,Complex.ofReal_im,sub_zero,one_pow] at b
+  rw [← Complex.norm_mul_cos_arg z,← Complex.norm_mul_sin_arg z] at b
+  have small : (a*sin z.arg)^2 ≤ 1 := by
+    have eq : (‖z‖*cos z.arg-a)^2+(‖z‖*sin z.arg)^2 = (‖z‖-a*cos z.arg)^2+(a*sin z.arg)^2 := by
+      linear_combination (‖z‖^2-a^2)*(cos_sq_add_sin_sq z.arg)
+    nlinarith only [b,eq,sq_nonneg (‖z‖-a*cos z.arg)]
+  have smax : sin z.arg ≤ 1/a := (le_div_iff₀ ap).mpr (by nlinarith [sq_nonneg (a*sin z.arg-1)])
+  have smin : -(1/a) ≤ sin z.arg := by
+    rw [← neg_div,div_le_iff₀ ap]
+    nlinarith [sq_nonneg (a*sin z.arg+1)]
+  have l := arcsin_le_arcsin smin
+  have u := arcsin_le_arcsin smax
+  rw [arcsin_neg,arcsin_sin angle.1.le angle.2.le] at l
+  rw [arcsin_sin angle.1.le angle.2.le] at u
+  exact abs_le.mpr ⟨l,u⟩
+
+/-- Before the image angular interval can wrap once around its polar origin, an increasing
+positive radial profile makes the equivariant map injective. -/
+theorem inj_of_narrow_angles {F : ℂ→ℂ} {a k : ℝ} {R ψ : ℝ→ℝ} (ha : 1<a) (hk : 0<k)
+    (narrow : k*arcsin (1/a)<π) (hR : StrictMonoOn R (Icc (a-1) (a+1)))
+    (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (radii : ∀ z∈closedBall (a:ℂ) 1, ‖z‖∈Icc (a-1) (a+1))
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg)) :
+    InjOn F (closedBall (a:ℂ) 1) := by
+  intro z hz w hw eq
+  have e := congrArg norm eq
+  rw [hf z hz,hf w hw,norm_polar,norm_polar,abs_of_pos (hp _ (radii _ hz)),abs_of_pos (hp _ (radii _ hw))] at e
+  have er := hR.injOn (radii z hz) (radii w hw) e
+  rw [hf z hz,hf w hw,er,polar_add,polar_add] at eq
+  have nz : polar (R ‖w‖) (ψ ‖w‖)≠0 := by
+    apply norm_pos_iff.mp
+    rw [norm_polar,abs_of_pos (hp _ (radii _ hw))]
+    exact hp _ (radii _ hw)
+  have ea := mul_left_cancel₀ nz eq
+  have wide {y : ℂ} (hy : y∈closedBall (a:ℂ) 1) : k*y.arg∈Ioc (-π) π := by
+    have q := mul_le_mul_of_nonneg_left (angle_aperture ha hy) hk.le
+    rw [← abs_of_pos hk,← abs_mul,abs_of_pos hk] at q
+    exact ⟨(abs_lt.mp (q.trans_lt narrow)).1,(abs_lt.mp (q.trans_lt narrow)).2.le⟩
+  have ea' := congrArg Complex.arg ea
+  rw [polar_arg_wide (wide hz),polar_arg_wide (wide hw)] at ea'
+  have eqarg : z.arg=w.arg := mul_left_cancel₀ hk.ne' ea'
+  rw [← as_polar z,er,eqarg,as_polar]
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+
+private theorem angular_bounds {D : ℂ→L[ℝ]ℂ} {r b A p v s : ℝ} (hr : 0<r) (ha : 0<A) (hs : 0<s) (hu : s<1)
+    (h₁ : D 1=polar b p+Complex.I*polar v p)
+    (h₂ : (r:ℝ) • D Complex.I=Complex.I*polar (A*r) p) (hdet : D.det=1)
+    (hen : ‖D 1‖^2+‖D Complex.I‖^2=s^2+(1/s)^2) :
+    b*A=1 ∧ s≤A ∧ A≤1/s := by
+  have det := variable_area hr h₁ h₂ hdet
+  have e : D Complex.I=Complex.I*polar A p := by
+    apply (smul_right_injective _ hr.ne')
+    change r • D Complex.I=r • (Complex.I*polar A p)
+    rw [h₂]
+    apply Complex.ext <;> simp [polar,Complex.real_smul,Complex.mul_re,Complex.mul_im] <;> ring
+  have normcol : ‖polar b p+Complex.I*polar v p‖^2=b^2+v^2 := by
+    rw [Complex.sq_norm,Complex.normSq_apply]
+    simp [polar,Complex.mul_re,Complex.mul_im]
+    linear_combination (b^2+v^2)*(cos_sq_add_sin_sq p)
+  rw [h₁,normcol,e,norm_mul,Complex.norm_I,one_mul,norm_polar,sq_abs] at hen
+  have be : b=1/A := (eq_div_iff ha.ne').mpr det
+  rw [be] at hen
+  field_simp [hs.ne',ha.ne'] at hen
+  have prod : ((A*s)^2-1)*(A^2-s^2) ≤ 0 := by
+    nlinarith only [hen,sq_nonneg (A*s*v)]
+  have sinv : s<1/s := (lt_div_iff₀ hs).mpr (by nlinarith [mul_pos (sub_pos.mpr hu) (by linarith : 0<s+1)])
+  refine ⟨det,?_,?_⟩
+  · by_contra! h
+    have mulsm : A*s<1 := (lt_div_iff₀ hs).mp (h.trans sinv)
+    have z := mul_pos_of_neg_of_neg (show (A*s)^2-1<0 by nlinarith [mul_pos (sub_pos.mpr mulsm) (by positivity : 0<A*s+1)])
+      (show A^2-s^2<0 by nlinarith [mul_pos (sub_pos.mpr h) (by positivity : 0<s+A)])
+    linarith
+  · by_contra! h
+    have mulhi : 1<A*s := (div_lt_iff₀ hs).mp h
+    have z := mul_pos (show 0<(A*s)^2-1 by nlinarith [mul_pos (sub_pos.mpr mulhi) (by positivity : 0<A*s+1)])
+      (show 0<A^2-s^2 by nlinarith [mul_pos (sub_pos.mpr (sinv.trans h)) (by positivity : 0<A+s)])
+    linarith
+
+/-- The area and energy identities force a constant in R(r)^2-r^2/k and bound the
+tangential stretch at both boundary radii. -/
+theorem radial_invariant {F : ℂ→ℂ} {a k s : ℝ} {R ψ : ℝ→ℝ} {D : ℂ→ℂ→L[ℝ]ℂ}
+    (ha : 1<a) (hk : 0<k) (hs : 0<s) (hu : s<1)
+    (hR : ContinuousOn R (Icc (a-1) (a+1))) (hR' : DifferentiableOn ℝ R (Ioo (a-1) (a+1)))
+    (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1))) (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (hd : ∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z)
+    (hdet : ∀ z∈closedBall (a:ℂ) 1, (D z).det=1)
+    (hen : ∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2)
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg)) :
+    ∃ B, ∀ r∈Icc (a-1) (a+1), (R r)^2=r^2/k+B ∧ s*r≤k*R r ∧ k*R r≤r/s := by
+  have local_eq (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) :
+      deriv R r*(k*R r/r)=1 ∧ s ≤ k*R r/r ∧ k*R r/r ≤ 1/s := by
+    have rp : 0<r := by linarith [hr.1]
+    have hz : (r:ℂ)∈closedBall (a:ℂ) 1 := by
+      rw [mem_closedBall,Complex.dist_eq,← Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
+      exact abs_le.mpr ⟨by linarith [hr.1],by linarith [hr.2]⟩
+    obtain ⟨j₁,j₂⟩ := variable_columns ha hr (hR'.differentiableAt (isOpen_Ioo.mem_nhds hr))
+      (hψ.differentiableAt (isOpen_Ioo.mem_nhds hr)) (hd (r:ℂ) hz) (k:=k)
+      (fun t ht u hu hz => by
+        have tp : 0<t := by linarith [ht.1]
+        rw [hf _ hz,norm_polar,abs_of_pos tp,arg_polar tp hu])
+    apply angular_bounds rp (div_pos (mul_pos hk (hp _ ⟨hr.1.le,hr.2.le⟩)) rp) hs hu j₁ _ (hdet _ hz) (hen _ hz)
+    rwa [div_mul_cancel₀ _ rp.ne']
+  let f := fun r => (R r)^2-r^2/k
+  have zder (r : ℝ) (hr : r∈Ioo (a-1) (a+1)) : deriv f r=0 := by
+    have h := (local_eq r hr).1
+    have rp : 0<r := by linarith [hr.1]
+    field_simp [rp.ne'] at h
+    have d := (((hR'.differentiableAt (isOpen_Ioo.mem_nhds hr)).hasDerivAt.pow 2).sub (((hasDerivAt_id r).pow 2).div_const k)).deriv
+    change deriv f r=_ at d
+    rw [d]
+    simp only [Nat.cast_ofNat,Nat.add_one_sub_one,pow_one,id_eq]
+    field_simp [hk.ne']
+    linarith
+  have hfd : DifferentiableOn ℝ f (Ioo (a-1) (a+1)) := by dsimp [f]; fun_prop
+  obtain ⟨B,hB⟩ := isOpen_Ioo.exists_is_const_of_deriv_eq_zero isPreconnected_Ioo hfd zder
+  have close : closure (Ioo (a-1) (a+1))=Icc (a-1) (a+1) := closure_Ioo (by linarith)
+  have fconst : EqOn f (fun _ => B) (Icc (a-1) (a+1)) := by
+    apply (show EqOn f (fun _ => B) (Ioo (a-1) (a+1)) from hB).of_subset_closure (by dsimp [f]; fun_prop) continuousOn_const Ioo_subset_Icc_self
+    rw [close]
+  have low : ∀ r∈Ioo (a-1) (a+1), s*r≤k*R r := by
+    intro r hr
+    exact (le_div_iff₀ (by linarith [hr.1])).mp (local_eq r hr).2.1
+  have upper : ∀ r∈Ioo (a-1) (a+1), k*R r≤r/s := by
+    intro r hr
+    have x := (div_le_iff₀ (by linarith [hr.1])).mp (local_eq r hr).2.2
+    simpa [div_eq_mul_inv,mul_comm] using x
+  have extend {g h : ℝ→ℝ} (hg : ContinuousOn g (Icc (a-1) (a+1)))
+      (hh : ContinuousOn h (Icc (a-1) (a+1))) (ineq : ∀ r∈Ioo (a-1) (a+1),g r≤h r) :
+      ∀ r∈Icc (a-1) (a+1),g r≤h r := by
+    have cl := closure_minimal (s:=(Ioo (a-1) (a+1))) (t:={r∈Icc (a-1) (a+1) | g r≤h r})
+      (fun r hr => ⟨⟨hr.1.le,hr.2.le⟩,ineq r hr⟩) (isClosed_Icc.isClosed_le hg hh)
+    rw [close] at cl
+    exact fun r hr => (cl hr).2
+  refine ⟨B,fun r hr => ⟨?_,extend (by fun_prop) (by fun_prop) low r hr,extend (by fun_prop) (by fun_prop) upper r hr⟩⟩
+  have ee := fconst hr
+  change (R r)^2-r^2/k=B at ee
+  linarith
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+/-- Every admissible equivariant map must turn through a complete circle. -/
+theorem must_wrap {F : ℂ→ℂ} {a k s : ℝ} {c : ℂ} {R ψ : ℝ→ℝ}
+    {D : ℂ→ℂ→L[ℝ]ℂ} (ha : 1<a) (hk : 0<k) (hs : 0<s) (hu : s<1)
+    (hR : ContinuousOn R (Icc (a-1) (a+1))) (hR' : DifferentiableOn ℝ R (Ioo (a-1) (a+1)))
+    (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1))) (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (hd : ∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z)
+    (hdet : ∀ z∈closedBall (a:ℂ) 1, (D z).det=1)
+    (hen : ∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2)
+    (hsm : ∀ z∈sphere (a:ℂ) 1, ContDiffAt ℝ 1 F z)
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg))
+    (hm : MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1)) :
+    π ≤ k*arcsin (1/a) ∧ 2<k := by
+  obtain ⟨B,hB⟩ := radial_invariant ha hk hs hu hR hR' hψ hp hd hdet hen hf
+  have mono : StrictMonoOn R (Icc (a-1) (a+1)) := by
+    intro r hr t ht rt
+    have rp : 0≤r := by linarith [hr.1]
+    have inc := div_lt_div_of_pos_right ((sq_lt_sq₀ rp (rp.trans rt.le)).mpr rt) hk
+    apply (sq_lt_sq₀ (hp r hr).le (hp t ht).le).mp
+    rw [(hB _ hr).1,(hB _ ht).1]
+    linarith
+  have noinj := no_injective_equivariant ha hk hs hu hR hR' hψ hp hd hdet hen hsm hf hm
+  have wind : π ≤ k*arcsin (1/a) := by
+    by_contra! h
+    exact noinj (inj_of_narrow_angles ha hk h mono hp (fun _ hz => all_radii ha hz) hf)
+  have asin := arcsin_lt_pi_div_two.mpr ((div_lt_one (show 0<a by linarith)).mpr ha)
+  have prod := mul_lt_mul_of_pos_left asin hk
+  refine ⟨wind,?_⟩
+  by_contra! small
+  nlinarith [mul_le_mul_of_nonneg_right small pi_pos.le]
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+/-- Every solution in the exterior equivariant class satisfies these restrictions on its
+center, angular multiplier and smaller singular value. -/
+theorem scale_range {F : ℂ→ℂ} {a k s : ℝ} {c : ℂ} {R ψ : ℝ→ℝ}
+    {D : ℂ→ℂ→L[ℝ]ℂ} (ha : 1<a) (hk : 0<k) (hs : 0<s) (hu : s<1)
+    (hR : ContinuousOn R (Icc (a-1) (a+1))) (hR' : DifferentiableOn ℝ R (Ioo (a-1) (a+1)))
+    (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1))) (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (hd : ∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z)
+    (hdet : ∀ z∈closedBall (a:ℂ) 1, (D z).det=1)
+    (hen : ∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2)
+    (hsm : ∀ z∈sphere (a:ℂ) 1, ContDiffAt ℝ 1 F z)
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg))
+    (hm : MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1)) :
+    2*a≤k ∧ 4*a*k*s^2+s^4*(a-1)^2≤(a+1)^2 ∧ s^2<1/2 := by
+  have ap : 0<a := by linarith
+  have wind := (must_wrap ha hk hs hu hR hR' hψ hp hd hdet hen hsm hf hm).1
+  obtain ⟨B,hB⟩ := radial_invariant ha hk hs hu hR hR' hψ hp hd hdet hen hf
+  have ainv : (1:ℝ)/a≤1 := (div_le_one ap).mpr ha.le
+  have anz : 0≤(1:ℝ)/a := by positivity
+  have bound := mul_le_sin (arcsin_nonneg.mpr anz) (arcsin_le_pi_div_two (1/a))
+  rw [sin_arcsin (by linarith) ainv] at bound
+  field_simp [pi_pos.ne',ap.ne'] at bound
+  have kaw : 2*a≤k := by
+    have e₁ := mul_le_mul_of_nonneg_left wind (by positivity : 0≤2*a)
+    have e₂ := mul_le_mul_of_nonneg_left bound hk.le
+    apply (le_of_mul_le_mul_right (a:=π) _ pi_pos)
+    linarith
+  have lo : a-1∈Icc (a-1) (a+1) := ⟨le_rfl,by linarith⟩
+  have hi : a+1∈Icc (a-1) (a+1) := ⟨by linarith,le_rfl⟩
+  have E : ((R (a+1))^2-(R (a-1))^2)*k=4*a := by
+    rw [(hB _ hi).1,(hB _ lo).1]
+    field_simp [hk.ne']
+    ring
+  have L := (sq_le_sq₀ (mul_nonneg hs.le (by linarith : 0≤a-1)) (mul_nonneg hk.le (hp _ lo).le)).mpr (hB _ lo).2.1
+  have U₁ := (le_div_iff₀ hs).mp (hB _ hi).2.2
+  have U := (sq_le_sq₀ (mul_nonneg (mul_nonneg hk.le (hp _ hi).le) hs.le) (by linarith : 0≤a+1)).mpr U₁
+  have exactB : 4*a*k*s^2+s^4*(a-1)^2≤(a+1)^2 := by
+    calc
+      _ ≤ 4*a*k*s^2+(k*R (a-1))^2*s^2 := by nlinarith only [mul_le_mul_of_nonneg_right L (sq_nonneg s)]
+      _ = (k*R (a+1)*s)^2 := by linear_combination -k*s^2*E
+      _ ≤ _ := U
+  refine ⟨kaw,exactB,?_⟩
+  by_contra! h
+  have q₁ := mul_le_mul_of_nonneg_left kaw (by positivity : 0≤4*a*s^2)
+  have q₂ := mul_le_mul_of_nonneg_left h (by positivity : 0≤8*a^2)
+  nlinarith only [q₁,q₂,exactB,mul_nonneg (pow_nonneg hs.le 4) (sq_nonneg (a-1)),mul_pos (sub_pos.mpr ha) (by linarith : 0<3*a+1)]
+
+end OMA.Equivariant
+
+open Real Set
+namespace OMA.PolarCutoff
+
+/-- The stationary angle at the threshold lies strictly between 1.4 and 1.45 radians. -/
+theorem peak_angle_bounds {v w : ℝ} (vl : 14/25≤v) (vh : v≤561/1000)
+    (hw : w∈Ioo 0 (π/2)) (critical : sampleSlope v w=0) :
+    7/5<w ∧ w<29/20 := by
+  have vp : 0<v := by linarith
+  have vq := (sq_le_sq₀ (by norm_num : (0:ℝ)≤14/25) vp.le).mpr vl
+  have vQ := (sq_le_sq₀ vp.le (by norm_num : (0:ℝ)≤561/1000)).mpr vh
+  have wx := mul_pos (sq_pos_of_pos vp) hw.1
+  have ur : w<315/200 := by linarith [hw.2,pi_lt_d2]
+  have xh : v^2*w≤1/2 := by
+    nlinarith only [mul_le_mul vQ ur.le hw.1.le (by norm_num)]
+  have sx : 0≤ sin (v^2*w) := sin_nonneg_of_nonneg_of_le_pi wx.le (by linarith [pi_gt_three])
+  have sw : 0≤ sin w := sin_nonneg_of_nonneg_of_le_pi hw.1.le (by linarith [pi_pos,hw.2])
+  have cw : 0≤cos w := (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos,hw.1],hw.2⟩).le
+  have cx : 0≤cos (v^2*w) := (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],by linarith [pi_gt_three]⟩).le
+  have eq : cos (v^2*w)*cos w = v^2*(sin (v^2*w)*sin w) := by
+    unfold sampleSlope at critical
+    rcases mul_eq_zero.mp critical with h|h
+    · nlinarith
+    · linarith
+  constructor
+  · by_contra! h
+    have ub : v^2*w≤45/100 := by nlinarith only [mul_le_mul vQ h hw.1.le (by norm_num)]
+    have cb : 89/100≤cos (v^2*w) := by
+      nlinarith only [one_sub_sq_div_two_le_cos (x:=v^2*w),(sq_le_sq₀ wx.le (by norm_num : (0:ℝ)≤45/100)).mpr ub]
+    have cc : 165/1000≤cos w := by
+      have hh := cos_le_cos_of_nonneg_of_le_pi hw.1.le (by linarith [pi_gt_three] : (7/5:ℝ)≤π) h
+      have e : (0:ℝ)≤π/2-7/5 := by linarith [pi_gt_d2]
+      have f : π/2-7/5≤18/100 := by linarith [pi_lt_d2]
+      have g := sin_ge_sub_cube e
+      rw [sin_pi_div_two_sub] at g
+      nlinarith [pow_le_pow_left₀ e f 3,pi_gt_d2]
+    have rr := mul_le_mul vQ ((mul_le_mul (Real.sin_le wx.le |>.trans ub) (sin_le_one w) sw (by norm_num)))
+      (mul_nonneg sx sw) (by norm_num)
+    nlinarith only [eq,mul_le_mul cb cc (by norm_num) cx,rr]
+  · by_contra! h
+    have wc : cos w≤125/1000 := by
+      have hh := Real.sin_le (x:=π/2-w) (by linarith [hw.2])
+      rw [sin_pi_div_two_sub] at hh
+      linarith [pi_lt_d2]
+    have ws : 98/100≤ sin w := by
+      have h := (sq_le_sq₀ cw (by norm_num : (0:ℝ)≤125/1000)).mpr wc
+      by_contra! q
+      nlinarith [sin_sq_add_cos_sq w,(sq_le_sq₀ sw (by norm_num : (0:ℝ)≤98/100)).mpr q.le]
+    have xl : 45/100≤v^2*w := by
+      nlinarith only [mul_le_mul vq h (by norm_num) (sq_nonneg v)]
+    have sl : 42/100≤ sin (v^2*w) := by
+      nlinarith only [xl,sin_ge_sub_cube wx.le,pow_le_pow_left₀ wx.le xh 3]
+    have low := mul_le_mul vq (mul_le_mul sl ws (by norm_num) sx) (by norm_num) (sq_nonneg v)
+    have top := mul_le_mul (cos_le_one (v^2*w)) wc cw (by norm_num)
+    nlinarith only [eq,top,low]
+
+end OMA.PolarCutoff
+
+open Real Set
+namespace OMA.Equivariant
+
+theorem center_bound {a k s : ℝ} (ha : 1<a) (hs : 14/25 ≤ s) (hk : 2*a≤k)
+    (energy : 4*a*k*s^2≤(a+1)^2) (wind : π≤k*arcsin (1/a)) : a<3/2 := by
+  have ap : 0<a := by linarith
+  have sp : 0<s := by linarith
+  have sq := (sq_le_sq₀ (by norm_num : (0:ℝ)≤14/25) sp.le).mpr hs
+  have b : a<7/4 := by
+    by_contra! h
+    have r := (sq_le_sq₀ (by linarith : 0≤a+1) (by positivity : 0≤(11/7:ℝ)*a)).mpr (by linarith)
+    nlinarith only [energy,r,mul_le_mul_of_nonneg_left sq (by positivity : 0≤8*a^2),
+      mul_le_mul_of_nonneg_left hk (by positivity : 0≤4*a*s^2),sq_pos_of_pos ap]
+  have kp : 0<k := by linarith
+  have cc : (a+1)^2≤(4+(3/4:ℝ)^2)*a := by
+    have t := (sq_le_sq₀ (by linarith : 0≤a-1) (by norm_num : (0:ℝ)≤3/4)).mpr (show a-1≤3/4 by linarith)
+    nlinarith
+  have K : k<4 := by
+    by_contra! h
+    have kl := mul_le_mul h sq (sq_nonneg _) kp.le
+    nlinarith only [energy,cc,mul_le_mul_of_nonneg_left kl (by positivity : 0≤4*a),ap]
+  by_contra! big
+  have ia : 1/a≤2/3 := (div_le_iff₀ ap).mpr (by linarith)
+  have st : 2/3≤ sin (3/4:ℝ) := by linarith [sin_ge_sub_cube (by norm_num : (0:ℝ)≤3/4)]
+  have arc := arcsin_le_arcsin (ia.trans st)
+  rw [arcsin_sin (by linarith [pi_pos]) (by linarith [pi_gt_three])] at arc
+  have asc := arcsin_nonneg.mpr (one_div_nonneg.mpr ap.le)
+  nlinarith only [wind,pi_gt_three,mul_le_mul K.le arc asc (by norm_num)]
+
+theorem peak_trig_bounds {w : ℝ} (wl : 7/5≤w) (wh : w≤29/20) :
+    0≤cos w ∧ cos w≤18/100 ∧ 98/100 ≤ sin w := by
+  have e : 0≤π/2-w := by linarith [pi_gt_three]
+  have f : π/2-w≤18/100 := by linarith [pi_lt_d2]
+  have c := Real.sin_le e
+  have s := one_sub_sq_div_two_le_cos (x:=π/2-w)
+  rw [sin_pi_div_two_sub] at c
+  rw [cos_pi_div_two_sub] at s
+  exact ⟨cos_nonneg_of_mem_Icc ⟨by linarith [pi_pos],by linarith⟩,by linarith,
+    by nlinarith [(sq_le_sq₀ e (by norm_num : (0:ℝ)≤18/100)).mpr f]⟩
+
+/-- The nonzero displacement of the exterior center increases the normalized reflected
+height even after the corresponding loss in angle. -/
+theorem angle_compensation {a k w : ℝ} (ha : 1<a) (hau : a<3/2) (hk : 2≤k)
+    (wl : 7/5≤w) (wh : w≤29/20) :
+    let b := (a-1)/(a+1); let t := w/k
+    sin w < (1+b)*sin (w-k*arctan (b*tan t)) := by
+  let b := (a-1)/(a+1)
+  let t := w/k
+  let y := k*arctan (b*tan t)
+  change sin w < (1+b)*sin (w-y)
+  have kp : 0<k := by linarith
+  have ap : 0<a+1 := by linarith
+  have bp : 0<b := div_pos (by linarith) ap
+  have bu : b<1/5 := (div_lt_iff₀ ap).mpr (by linarith)
+  have tp : 0<t := div_pos (by linarith) kp
+  have tu : t≤29/40 := (div_le_iff₀ kp).mpr (by linarith)
+  have eq : k*t=w := by dsimp [t]; field_simp
+  have ct : 73/100 ≤ cos t := by
+    nlinarith [one_sub_sq_div_two_le_cos (x:=t),(sq_le_sq₀ tp.le (by norm_num : (0:ℝ)≤29/40)).mpr tu]
+  have tn : 0≤tan t := tan_nonneg_of_nonneg_of_le_pi_div_two tp.le (by linarith [pi_gt_three])
+  have kt : k*tan t≤2 := by
+    rw [tan_eq_sin_div_cos,← mul_div_assoc,div_le_iff₀ (by linarith : 0<cos t)]
+    nlinarith [mul_le_mul_of_nonneg_left (Real.sin_le tp.le) kp.le]
+  have atan0 := arctan_nonneg.mpr (mul_nonneg bp.le tn)
+  have atan := le_tan atan0 (arctan_lt_pi_div_two _)
+  rw [tan_arctan] at atan
+  have yp : 0≤y := mul_nonneg kp.le atan0
+  have yu : y≤2*b := by
+    have f := mul_le_mul_of_nonneg_left atan kp.le
+    have g := mul_le_mul_of_nonneg_left kt bp.le
+    dsimp [y]; nlinarith only [f,g]
+  obtain ⟨c0,c1,s0⟩ := peak_trig_bounds wl wh
+  have A := mul_le_mul_of_nonneg_left (one_sub_sq_div_two_le_cos (x:=y)) (by linarith : 0≤ sin w)
+  have B := mul_le_mul c1 (Real.sin_le yp) (sin_nonneg_of_nonneg_of_le_pi yp (by linarith [pi_gt_three])) (by norm_num)
+  have ys := (sq_le_sq₀ yp (by linarith : 0≤2*b)).mpr yu
+  have e1 : sin w*(1-2*b^2)-(36/100)*b≤ sin (w-y) := by
+    rw [sin_sub]
+    nlinarith only [A,B,yu,mul_le_mul_of_nonneg_left ys (by linarith : 0≤ sin w)]
+  have margin : 0 < (1-2*b-2*b^2)*sin w - 36/100*(1+b) := by
+    have bs := (sq_le_sq₀ bp.le (by norm_num : (0:ℝ)≤1/5)).mpr bu.le
+    have bb : (52/100:ℝ)≤1-2*b-2*b^2 := by linarith
+    have hh := mul_le_mul bb s0 (by norm_num) (by linarith)
+    linarith
+  nlinarith only [mul_pos bp margin,mul_le_mul_of_nonneg_left e1 (by linarith : 0≤1+b)]
+
+end OMA.Equivariant
+
+open Real Set
+namespace OMA.Equivariant
+open PolarCutoff
+
+private theorem scale_concave {L w : ℝ} (hL : 0<L) (eL : L^2=1/2) (wl : 7/5≤w) (wh : w≤29/20) :
+    ConcaveOn ℝ (Icc 0 L) (fun u => sample u w) := by
+  let d := fun u => 2*sin w*(cos (u^2*w)-2*u^2*w*sin (u^2*w))
+  have de : deriv (fun u => sample u w)=d := by
+    funext u; unfold sample; dsimp [d]; simp (disch := fun_prop); ring
+  apply concaveOn_of_deriv2_nonpos (convex_Icc _ _) (by unfold sample; fun_prop) (by unfold sample; fun_prop)
+    (by rw [de]; dsimp [d]; fun_prop)
+  intro u hu
+  rw [interior_Icc] at hu
+  have up : 0<u := hu.1
+  have wpos : 0<w := by linarith
+  have wp := (peak_trig_bounds wl wh).2.2
+  have ep : 0≤u^2*w := mul_nonneg (sq_nonneg _) wpos.le
+  have eb : u^2*w ≤ 29/40 := by
+    have uu := (sq_le_sq₀ up.le hL.le).mpr hu.2.le
+    rw [eL] at uu
+    nlinarith only [mul_le_mul uu wh wpos.le (by norm_num)]
+  have cp := cos_nonneg_of_mem_Icc (show u^2*w∈Icc (-(π/2)) (π/2) from ⟨by linarith [pi_pos],by linarith [pi_gt_three]⟩)
+  have ss := sin_nonneg_of_nonneg_of_le_pi ep (by linarith [pi_gt_three])
+  change deriv (deriv (fun u => sample u w)) u ≤0
+  rw [de]
+  have dd : deriv d u = -(2*sin w*(6*u*w*sin (u^2*w)+4*u^3*w^2*cos (u^2*w))) := by
+    dsimp [d]; simp (disch := fun_prop); ring
+  rw [dd,neg_nonpos]
+  have : 0≤ sin w := by linarith
+  positivity
+
+theorem amplitude {a k v s w : ℝ} (ha : 1<a) (hk : 2≤k) (vp : 0<v) (vs : v≤ s)
+    (wl : 7/5≤w) (wh : w≤29/20) (crit : sample v w=1) (close : v≤561/1000)
+    (energy : 4*a*k*s^2≤(a+1)^2) :
+    let b := (a-1)/(a+1); let q := 1/sqrt k
+    1+b ≤ 2*sqrt a*q*cos (w/k)*sin w := by
+  let b := (a-1)/(a+1)
+  let q := 1/sqrt k
+  let L := 1/sqrt 2
+  have ap : 0<a := by linarith
+  have kp : 0<k := by linarith
+  have qp : 0<q := by dsimp [q]; positivity
+  have Lp : 0<L := by dsimp [L]; positivity
+  have qk : q^2=1/k := by dsimp [q]; rw [div_pow,one_pow,sq_sqrt kp.le]
+  have LS : L^2=1/2 := by dsimp [L]; rw [div_pow,one_pow,sq_sqrt (by norm_num)]
+  have qL : q≤L := by
+    have e := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<2) hk
+    rwa [← qk,← LS,sq_le_sq₀ qp.le Lp.le] at e
+  have bp : 0<b := div_pos (by linarith) (by linarith)
+  have eqb : 1+b=2*a/(a+1) := by dsimp [b]; field_simp; ring
+  have b0 : 0≤1+b := by linarith
+  have wpos : 0<w := by linarith
+  have trig := peak_trig_bounds wl wh
+  have sw : 0 < sin w := by linarith [trig.2.2]
+  have qt : q^2*w=w/k := by rw [qk]; ring
+  change 1+b ≤ 2*sqrt a*q*cos (w/k)*sin w
+  by_cases vq : v≤q
+  · have oneL : 1≤ sample L w := by
+      have c : 73/100 ≤ cos (L^2*w) := by
+        rw [LS]
+        have e : (0:ℝ)≤(1/2)*w := by linarith
+        have f : (1/2:ℝ)*w≤29/40 := by linarith
+        nlinarith [one_sub_sq_div_two_le_cos (x:=(1/2)*w),(sq_le_sq₀ e (by norm_num : (0:ℝ)≤29/40)).mpr f]
+      have lg : 70/100≤L := by
+        by_contra! h
+        have e := (sq_lt_sq₀ Lp.le (by norm_num : (0:ℝ)≤70/100)).mpr h
+        linarith
+      unfold sample
+      have H := mul_le_mul (mul_le_mul (show 2*(70/100:ℝ)≤2*L by linarith) c (by norm_num) (by positivity)) trig.2.2 (by norm_num) (by positivity)
+      linarith
+    have sec := (scale_concave Lp LS wl wh).min_le_of_mem_Icc
+      (show v∈Icc 0 L from ⟨vp.le,vq.trans qL⟩) (show L∈Icc 0 L from ⟨Lp.le,le_rfl⟩) (show q∈Icc v L from ⟨vq,qL⟩)
+    rw [crit,min_eq_left oneL] at sec
+    have grow : 1+b≤ sqrt a := by
+      rw [eqb,div_le_iff₀ (by linarith : 0<a+1)]
+      have sa := sq_sqrt ap.le
+      have e : 0≤ sqrt a*(sqrt a-1)^2 := mul_nonneg (sqrt_nonneg _) (sq_nonneg _)
+      nlinarith [show sqrt a^3=a*sqrt a by rw [pow_succ,sa]]
+    have h := mul_le_mul grow sec (by norm_num) (sqrt_nonneg a)
+    unfold sample at h
+    rw [qt] at h
+    linarith
+  · have vq' : q≤v := (le_of_not_ge vq)
+    have cmp : q^2*w≤v^2*w := mul_le_mul_of_nonneg_right ((sq_le_sq₀ qp.le vp.le).mpr vq') wpos.le
+    have high : v^2*w ≤ π := by
+      have e := mul_le_mul ((sq_le_sq₀ vp.le (by norm_num : (0:ℝ)≤561/1000)).mpr close) wh wpos.le (by norm_num)
+      nlinarith [pi_gt_three]
+    have cs := cos_le_cos_of_nonneg_of_le_pi (mul_nonneg (sq_nonneg q) wpos.le) high cmp
+    rw [qt] at cs
+    have vc : 0≤cos (v^2*w) := by
+      unfold sample at crit
+      by_contra! h
+      nlinarith only [crit,mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by linarith : 0<2*v) h) sw]
+    have grow : (1+b)*v≤ sqrt a*q := by
+      rw [eqb,div_mul_eq_mul_div,div_le_iff₀ (by linarith : 0<a+1)]
+      have h := mul_le_mul_of_nonneg_left ((sq_le_sq₀ vp.le (vp.le.trans vs)).mpr vs) (by positivity : 0≤4*a*k)
+      have ea : q^2*k=1 := by rw [qk]; field_simp
+      have e₁ := mul_le_mul_of_nonneg_right (h.trans energy) (by positivity : 0≤a*q^2)
+      have g : (2*a*v)^2≤(sqrt a*q*(a+1))^2 := by
+        simp only [mul_pow,sq_sqrt ap.le]
+        have id := congrArg (fun x : ℝ => 4*a^2*v^2*x) ea
+        nlinarith only [e₁,id]
+      exact (sq_le_sq₀ (by positivity) (by positivity)).mp g
+    have h := mul_le_mul_of_nonneg_right (mul_le_mul grow cs vc (by positivity)) sw.le
+    unfold sample at crit
+    have e := congrArg (fun x : ℝ => (1+b)*x) crit
+    nlinarith only [h,e]
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+namespace OMA.Equivariant
+
+private theorem reflected_coordinates {a t : ℝ} (ha : 1<a) (tp : 0<t) (tu : t<π/2) :
+    let b := (a-1)/(a+1)
+    let u := t-arctan (b*tan t)
+    ∃ r : ℝ, 0<r ∧ u∈Ioo (-(π/2)) (π/2) ∧ r^2-(a-1)^2=4*a*(cos t)^2 ∧
+      polar r u∈closedBall (a:ℂ) 1 ∧ polar r (-u)∈closedBall (a:ℂ) 1 := by
+  let b := (a-1)/(a+1)
+  let A := (a+1)*cos t
+  let B := (a-1)*sin t
+  let Z : ℂ := ⟨A,B⟩
+  let h := arctan (b*tan t)
+  let r := ‖Z‖
+  have ct := cos_pos_of_mem_Ioo (show t∈Ioo (-(π/2)) (π/2) from ⟨by linarith [pi_pos],tu⟩)
+  have st := sin_pos_of_pos_of_lt_pi tp (by linarith [pi_pos])
+  have ap : 0<A := mul_pos (by linarith) ct
+  have bp : 0<B := mul_pos (by linarith) st
+  have rep : Z.re=A := rfl
+  have imp : Z.im=B := rfl
+  have harg : Z.arg=h := by
+    have rr := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (rep ▸ ap)))
+    rw [← arctan_tan rr.1 rr.2,Complex.tan_arg,rep,imp]
+    unfold h
+    congr 1
+    unfold A B b
+    rw [tan_eq_sin_div_cos]
+    field_simp [ct.ne',show a+1≠0 by linarith]
+  have c : r*cos h=A := by rw [←harg]; exact Complex.norm_mul_cos_arg Z
+  have d : r*sin h=B := by rw [←harg]; exact Complex.norm_mul_sin_arg Z
+  have rp : 0<r := norm_pos_iff.mpr (fun z => ap.ne' (rep.symm.trans (congrArg Complex.re z)))
+  have ht0 : 0≤h := arctan_nonneg.mpr (mul_nonneg (div_nonneg (by linarith) (by linarith))
+    (tan_nonneg_of_nonneg_of_le_pi_div_two tp.le tu.le))
+  have ht1 : h<π/2 := arctan_lt_pi_div_two _
+  have ru : polar r (t-h)=(a:ℂ)+polar 1 (2*t) := by
+    apply Complex.ext
+    · simp [polar,cos_sub,cos_two_mul]
+      dsimp [A] at c
+      dsimp [B] at d
+      linear_combination cos t*c+sin t*d+(a-1)*(cos_sq_add_sin_sq t)
+    · simp [polar,sin_sub,sin_two_mul]
+      dsimp [A] at c
+      dsimp [B] at d
+      linear_combination sin t*c-cos t*d
+  have refl (x y : ℝ) : starRingEnd ℂ (polar x y)=polar x (-y) := by
+    apply Complex.ext <;> simp [polar]
+  have rm := congrArg (starRingEnd ℂ) ru
+  rw [map_add,Complex.conj_ofReal,refl,refl] at rm
+  have inside {p : ℂ} {v : ℝ} (e : p=(a:ℂ)+polar 1 v) : p∈closedBall (a:ℂ) 1 := by
+    rw [e,mem_closedBall,dist_eq_norm,add_sub_cancel_left,norm_polar]
+    norm_num
+  have rad : r^2=A^2+B^2 := by rw [show r^2=Complex.normSq Z from Complex.sq_norm Z,Complex.normSq_apply,rep,imp]; ring
+  refine ⟨r,rp,⟨by linarith,by linarith⟩,?_,inside ru,inside rm⟩
+  rw [rad]
+  dsimp [A,B]
+  linear_combination (a-1)^2*(cos_sq_add_sin_sq t)
+
+private theorem pair_output {R p u : ℝ} {c : ℂ} (hR : 0<R)
+    (h₁ : polar R (p+u)∈closedBall c 1) (h₂ : polar R (p-u)∈closedBall c 1) :
+    R*sin u≤1 := by
+  have diam : dist (polar R (p+u)) (polar R (p-u))≤2 := by
+    change dist _ c≤1 at h₁ h₂
+    linarith [dist_triangle (polar R (p+u)) c (polar R (p-u)),dist_comm c (polar R (p-u))]
+  have eq : polar R (p+u)-polar R (p-u)=polar R p*((2*sin u:ℝ):ℂ)*Complex.I := by
+    apply Complex.ext <;> simp [polar,cos_add,cos_sub,sin_add,sin_sub,Complex.mul_re,Complex.mul_im,← Complex.ofReal_sin] <;> ring
+  rw [dist_eq_norm,eq,norm_mul,norm_mul,norm_polar,Complex.norm_I,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hR,mul_one] at diam
+  nlinarith [mul_le_mul_of_nonneg_left (le_abs_self (2*sin u)) hR.le]
+
+/-- Every exterior equivariant disk must satisfy this symmetric-pair inequality. -/
+theorem symmetric_sample {F : ℂ→ℂ} {a k t : ℝ} {R ψ : ℝ→ℝ} {c : ℂ}
+    (ha : 1<a) (tp : 0<t) (tu : t<π/2)
+    (radii : ∀ z∈closedBall (a:ℂ) 1, ‖z‖∈Icc (a-1) (a+1))
+    (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg))
+    (hm : MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1)) :
+    let b := (a-1)/(a+1); let u := t-arctan (b*tan t)
+    ∃ r∈Icc (a-1) (a+1), r^2-(a-1)^2=4*a*(cos t)^2 ∧ R r*sin (k*u)≤1 := by
+  let u := t-arctan ((a-1)/(a+1)*tan t)
+  obtain ⟨r,rp,hu,eq,hi,hj⟩ := reflected_coordinates ha tp tu
+  have h0 := radii _ hi
+  rw [norm_polar,abs_of_pos rp] at h0
+  refine ⟨r,h0,eq,?_⟩
+  change R r*sin (k*u)≤1
+  apply pair_output (p:=ψ r) (c:=c) (hp r h0)
+  · have hh := hm hi
+    rw [hf _ hi,norm_polar,abs_of_pos rp,arg_polar rp hu] at hh
+    exact hh
+  · have hh := hm hj
+    have nh : -u∈Ioo (-(π/2)) (π/2) := ⟨by linarith [hu.2],by linarith [hu.1]⟩
+    rw [hf _ hj,norm_polar,abs_of_pos rp,arg_polar rp nh,mul_neg,← sub_eq_add_neg] at hh
+    exact hh
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology
+namespace OMA.Equivariant
+/-- The polar threshold obstructs every positive radial profile and radial phase for
+an exterior equivariant disk map with the prescribed singular values, even if it is noninjective. -/
+theorem requires_subcritical {F : ℂ→ℂ} {a k s : ℝ} {c : ℂ} {R ψ : ℝ→ℝ}
+    {D : ℂ→ℂ→L[ℝ]ℂ} (ha : 1<a) (hk : 0<k) (hs : 0<s) (hu : s<1)
+    (hR : ContinuousOn R (Icc (a-1) (a+1))) (hR' : DifferentiableOn ℝ R (Ioo (a-1) (a+1)))
+    (hψ : DifferentiableOn ℝ ψ (Ioo (a-1) (a+1))) (hp : ∀ r∈Icc (a-1) (a+1), 0<R r)
+    (hd : ∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z)
+    (hdet : ∀ z∈closedBall (a:ℂ) 1, (D z).det=1)
+    (hen : ∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2)
+    (hsm : ∀ z∈sphere (a:ℂ) 1, ContDiffAt ℝ 1 F z)
+    (hf : ∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg))
+    (hm : MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1))
+    {v : ℝ} (vl : 14/25 ≤ v) (vh : v≤561/1000) (critical : PolarCutoff.height v=1) : s<v := by
+  by_contra! vs
+  have vp : 0<v := by linarith
+  have w' := PolarCutoff.unique_peak vp (by linarith : v<1)
+  obtain ⟨w,⟨hw,zero,peak⟩,_⟩ := w'
+  have sample : PolarCutoff.sample v w=1 := peak.symm.trans critical
+  obtain ⟨wl,wh⟩ := PolarCutoff.peak_angle_bounds vl vh hw zero
+  have wind := (must_wrap ha hk hs hu hR hR' hψ hp hd hdet hen hsm hf hm).1
+  obtain ⟨kaw,E,_⟩ := scale_range ha hk hs hu hR hR' hψ hp hd hdet hen hsm hf hm
+  have ener : 4*a*k*s^2≤(a+1)^2 := by nlinarith [mul_nonneg (pow_nonneg hs.le 4) (sq_nonneg (a-1))]
+  have au := center_bound ha (vl.trans vs) kaw ener wind
+  let b := (a-1)/(a+1)
+  let t := w/k
+  let q := 1/sqrt k
+  have tk : k*t=w := by dsimp [t]; field_simp
+  have tp : 0<t := div_pos hw.1 hk
+  have tu : t<π/2 := (div_lt_iff₀ hk).mpr (by nlinarith [mul_pos (by linarith : 0<k-1) pi_pos,hw.2])
+  have ct := cos_pos_of_mem_Ioo (show t∈Ioo (-(π/2)) (π/2) from ⟨by linarith [pi_pos],tu⟩)
+  have sw := sin_pos_of_pos_of_lt_pi hw.1 (by linarith [pi_pos,hw.2])
+  have bp : 0<b := div_pos (by linarith) (by linarith)
+  have qp : 0<q := by dsimp [q]; positivity
+  have qk : q^2=1/k := by dsimp [q]; rw [div_pow,one_pow,sq_sqrt hk.le]
+  have A := amplitude ha (by linarith : 2≤k) vp vs wl.le wh.le sample vh ener
+  change 1+b≤2*sqrt a*q*cos t*sin w at A
+  have C := angle_compensation ha au (by linarith : 2≤k) wl.le wh.le
+  change sin w < (1+b)*sin (w-k*arctan (b*tan t)) at C
+  obtain ⟨r,hr,er,pair⟩ := symmetric_sample (t:=t) ha tp tu (fun _ hz => all_radii ha hz) hp hf hm
+  change R r*sin (k*(t-arctan (b*tan t)))≤1 at pair
+  rw [mul_sub,tk] at pair
+  obtain ⟨B,hB⟩ := radial_invariant ha hk hs hu hR hR' hψ hp hd hdet hen hf
+  have lo : a-1∈Icc (a-1) (a+1) := ⟨le_rfl,by linarith⟩
+  have dr : (R r)^2-(R (a-1))^2 = (4*a*(cos t)^2)/k := by
+    rw [(hB _ hr).1,(hB _ lo).1,← er]
+    ring
+  have low : 2*sqrt a*q*cos t ≤ R r := by
+    apply (sq_le_sq₀ (by positivity) (hp r hr).le).mp
+    simp only [mul_pow,sq_sqrt (by linarith : 0≤a),qk]
+    simp only [div_eq_mul_inv,one_mul] at dr ⊢
+    nlinarith only [dr,sq_nonneg (R (a-1))]
+  have high := A.trans (mul_le_mul_of_nonneg_right low sw.le)
+  have strict := mul_lt_mul_of_pos_left C (hp r hr)
+  have enclosure := mul_le_mul_of_nonneg_left pair (by linarith : 0≤1+b)
+  nlinarith only [high,strict,enclosure]
+
+end OMA.Equivariant
+
+open Real Set Metric Filter
+open scoped Topology ContDiff
+namespace OMA.Equivariant
+open S_mse_3531282 DiskConstruction PolarCutoff
+
+/-- Smooth equivariant maps about an exterior point. An arbitrary target translation is encoded
+by its disk center. The determinant and two-column energy give singular values s and 1/s. -/
+private def EquivariantFits (s : ℝ) : Prop :=
+  ∃ (a k : ℝ) (c : ℂ) (R ψ : ℝ→ℝ) (F : ℂ→ℂ) (D : ℂ→ℂ→L[ℝ]ℂ), 1<a ∧ 0<k ∧
+    ContinuousOn R (Icc (a-1) (a+1)) ∧ DifferentiableOn ℝ R (Ioo (a-1) (a+1)) ∧
+    DifferentiableOn ℝ ψ (Ioo (a-1) (a+1)) ∧ (∀ r∈Icc (a-1) (a+1), 0<R r) ∧
+    (∀ z∈closedBall (a:ℂ) 1, ContDiffAt ℝ ∞ F z) ∧
+    (∀ z∈closedBall (a:ℂ) 1, HasFDerivAt F (D z) z) ∧
+    (∀ z∈closedBall (a:ℂ) 1, (D z).det=1) ∧
+    (∀ z∈closedBall (a:ℂ) 1, ‖D z 1‖^2+‖D z Complex.I‖^2=s^2+(1/s)^2) ∧
+    (∀ z∈closedBall (a:ℂ) 1, F z=polar (R ‖z‖) (ψ ‖z‖+k*z.arg)) ∧
+    MapsTo F (closedBall (a:ℂ) 1) (closedBall c 1)
+
+private noncomputable abbrev planeIso := Complex.orthonormalBasisOneI.repr
+private noncomputable def liftDifferential (L : R2→L[ℝ]R2) : ℂ→L[ℝ]ℂ :=
+  planeIso.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (L.comp planeIso.toContinuousLinearEquiv.toContinuousLinearMap)
+
+private theorem convert_jacobian (L : R2→L[ℝ]R2) : (liftDifferential L).det=(matrixOfCLM L).det ∧
+    ‖liftDifferential L 1‖^2+‖liftDifferential L Complex.I‖^2=
+      ∑ i : Fin 2,∑ j : Fin 2, (matrixOfCLM L i j)^2 := by
+  let D := liftDifferential L
+  have P (z : ℂ) : planeIso (D z)=L (planeIso z) := planeIso.apply_symm_apply _
+  have E : planeIso (1:ℂ)=EuclideanSpace.single 0 1 := by
+    ext i; fin_cases i <;> simp [planeIso,EuclideanSpace.single,PiLp.single_apply]
+  have J : planeIso Complex.I=EuclideanSpace.single 1 1 := by
+    ext i; fin_cases i <;> simp [planeIso,EuclideanSpace.single,PiLp.single_apply]
+  have h0 := P 1
+  have h1 := P Complex.I
+  rw [E] at h0
+  rw [J] at h1
+  have r₀ : (D 1).re=matrixOfCLM L 0 0 := congrArg (fun x : R2 => x 0) h0
+  have i₀ : (D 1).im=matrixOfCLM L 1 0 := congrArg (fun x : R2 => x 1) h0
+  have r₁ : (D Complex.I).re=matrixOfCLM L 0 1 := congrArg (fun x : R2 => x 0) h1
+  have i₁ : (D Complex.I).im=matrixOfCLM L 1 1 := congrArg (fun x : R2 => x 1) h1
+  change D.det=_ ∧ ‖D 1‖^2+‖D Complex.I‖^2=_
+  constructor
+  · rw [polar_determinant,Matrix.det_fin_two,r₀,i₀,r₁,i₁]
+  · simp only [Complex.sq_norm,Complex.normSq_apply,Fin.sum_univ_two,r₀,i₀,r₁,i₁]
+    ring
+
+theorem equivariant_of_polar {s : ℝ} (hs : 0<s) (fit : PolarFits s) : EquivariantFits s := by
+  obtain ⟨a,ha,d,hd⟩ := fit
+  let x := fun z : ℂ => planeIso (z-(a:ℂ))
+  let G := diskMap a 0 s
+  let F := fun z : ℂ => planeIso.symm (G (x z))
+  let D := fun z : ℂ => liftDifferential (fderiv ℝ G (x z))
+  have inD {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) : x z∈closedDisk := by
+    change dist (planeIso (z-(a:ℂ))) 0 ≤ 1
+    rw [dist_zero_right,planeIso.norm_map,←dist_eq_norm]
+    exact hz
+  have dom {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) := disk_subset_domain ha (inD hz)
+  have dx (z : ℂ) : HasFDerivAt x planeIso.toContinuousLinearEquiv.toContinuousLinearMap z := by
+    have h := planeIso.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const (a:ℂ))
+    apply h.congr_fderiv
+    ext v; rfl
+  have smooth {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) : ContDiffAt ℝ ∞ G (x z) :=
+    (diskMap_smooth a 0 s).contDiffAt ((domain_open a).mem_nhds (dom hz))
+  have deriv {z : ℂ} (hz : z∈closedBall (a:ℂ) 1) : HasFDerivAt F (D z) z := by
+    have dG := ((smooth hz).differentiableAt (by simp)).hasFDerivAt
+    exact planeIso.symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp z (dG.comp z (dx z))
+  refine ⟨a,1/s^2,-planeIso.symm d,(fun r => s*r),(fun _ => 0),F,D,ha,by positivity,
+    (by fun_prop),(by fun_prop),(by fun_prop),(fun r hr => mul_pos hs (by linarith [hr.1])),?_,
+    (fun z hz => deriv hz),?_,?_,?_,?_⟩
+  · intro z hz
+    exact planeIso.symm.toContinuousLinearEquiv.contDiff.contDiffAt.comp z
+      ((smooth hz).comp z (show ContDiffAt ℝ ∞ x z by dsimp [x]; fun_prop))
+  · intro z hz
+    exact (convert_jacobian _).1.trans (diskMap_jacobian (c:=0) (dom hz) hs).1
+  · intro z hz
+    have en := (convert_jacobian _).2.trans (diskMap_jacobian (c:=0) (dom hz) hs).2
+    simpa [D,G,div_pow] using en
+  · intro z hz
+    have x0 : x z 0=z.re-a := rfl
+    have x1 : x z 1=z.im-0 := rfl
+    have zx : a+x z 0=z.re := by rw [x0]; ring
+    have zpos : 0<z.re := zx ▸ dom hz
+    have arg := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl zpos))
+    have ra : radius a (x z)=‖z‖ := by
+      have hh := radius_sq a (x z)
+      rw [zx,x1,sub_zero] at hh
+      have eq := Complex.sq_norm z
+      rw [Complex.normSq_apply] at eq
+      nlinarith [radius_pos (dom hz),norm_nonneg z]
+    have an : angle a s (x z)=z.arg/s^2 := by
+      unfold angle
+      rw [zx,x1,sub_zero,← Complex.tan_arg,arctan_tan arg.1 arg.2]
+    have fac : 0+1/s^2*z.arg=z.arg/s^2 := by ring
+    rw [fac]
+    apply Complex.ext <;> simp [F,G,planeIso,diskMap,polar,ra,an,← Complex.ofReal_cos,← Complex.ofReal_sin]
+  · intro z hz
+    have dmem := hd (inD hz)
+    change dist (G (x z)+d) 0≤1 at dmem
+    change dist (planeIso.symm (G (x z))) (-planeIso.symm d) ≤ 1
+    rwa [dist_eq_norm,sub_neg_eq_add,← map_add,planeIso.symm.norm_map,← dist_zero_right]
+
+/-- The entire smooth exterior equivariant class has the same exact, unattained critical
+singular value as the translated polar construction. This includes arbitrary radial twists
+and nonlinear radius profiles, for either injective or noninjective candidate maps. -/
+theorem equivariant_threshold :
+    ∃! v : ℝ, (56067/100000 < v ∧ v < 56068/100000 ∧ height v=1) ∧
+      ∀ s : ℝ, 0<s → s<1 → (EquivariantFits s ↔ s<v) := by
+  obtain ⟨v,hv,un⟩ := unique_threshold
+  refine ⟨v,⟨hv.1,?_⟩,?_⟩
+  · intro s hs hu
+    refine ⟨?_,fun h => equivariant_of_polar hs ((hv.2 s hs hu).mpr h)⟩
+    rintro ⟨a,k,c,R,ψ,F,D,ha,hk,hR,hR',hψ,hp,hsm,hd,hdet,hen,hf,hm⟩
+    exact requires_subcritical ha hk hs hu hR hR' hψ hp hd hdet hen
+      (fun z hz => (hsm z (sphere_subset_closedBall hz)).of_le (by simp)) hf hm
+      (by linarith [hv.1.1]) (by linarith [hv.1.2.1]) hv.1.2.2
+  · intro y hy
+    apply height_strictMono.injOn (x₁:=y) (x₂:=v) _ _ (hy.1.2.2.trans hv.1.2.2.symm)
+    · exact ⟨by linarith [hy.1.1],by linarith [hy.1.2.1]⟩
+    · exact ⟨by linarith [hv.1.1],by linarith [hv.1.2.1]⟩
+
+end OMA.Equivariant
