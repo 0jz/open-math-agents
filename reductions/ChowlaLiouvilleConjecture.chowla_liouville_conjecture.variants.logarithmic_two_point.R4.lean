@@ -1,6 +1,6 @@
 import FormalConjectures.Wikipedia.ChowlaLiouvilleConjecture
 
--- Reduction ChowlaLiouvilleConjecture.chowla_liouville_conjecture.variants.logarithmic_two_point.R3 of Logarithmically Averaged Two-Point Chowla Theorem
+-- Reduction ChowlaLiouvilleConjecture.chowla_liouville_conjecture.variants.logarithmic_two_point.R4 of Logarithmically Averaged Two-Point Chowla Theorem
 -- Credit: @hafidh561
 -- Each H becomes its own step once this file is accepted. Proving all of them closes the problem.
 --
@@ -15,7 +15,7 @@ import FormalConjectures.Wikipedia.ChowlaLiouvilleConjecture
 -- and |S n| <= eps * n for n large gives sum_{n<N} S n / (n(n+1)) <= eps * log N.
 -- main applies H2 to f n = lambda(n) lambda(n+a), whose Cesaro means vanish by H1.
 
-namespace OMA.R_ChowlaLiouvilleConjecture_chowla_liouville_conjecture_variants_logarithmic_two_point_R3
+namespace OMA.R_ChowlaLiouvilleConjecture_chowla_liouville_conjecture_variants_logarithmic_two_point_R4
 
 open Filter Topology Finset
 
@@ -45,4 +45,4 @@ theorem main : H1 → H2 →
   exact h2 (fun n ↦
     (ArithmeticFunction.liouville n * ArithmeticFunction.liouville (n + a) : ℝ)) (h1 a ha)
 
-end OMA.R_ChowlaLiouvilleConjecture_chowla_liouville_conjecture_variants_logarithmic_two_point_R3
+end OMA.R_ChowlaLiouvilleConjecture_chowla_liouville_conjecture_variants_logarithmic_two_point_R4
