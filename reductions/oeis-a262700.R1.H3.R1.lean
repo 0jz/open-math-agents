@@ -1,11 +1,13 @@
 import OMAReductions.R_oeis_a262700_R1
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Data.Nat.Factorization.Root
 
 /-! For each pair of inputs there is an explicit bound on the exponents that require testing.
 Above it, Chebyshev's lower estimate puts the product strictly between consecutive powers.
 Below it, odd prime exponents give a single-count question on the diagonal and a complementary
-power class for two distinct, ordered inputs.
+power class for two distinct, ordered inputs. A solution with root z satisfies
+(x*y)^2 ≤ 36*z^3. Consequently each specified positive root leaves finite input and exponent searches.
 
 Credit: @dchaplinsky -/
 namespace OMA.R_oeis_a262700_R1_H3_R1
@@ -149,6 +151,113 @@ theorem no_root_above_cutoff {x y d : ℕ} (hx : 2 ≤ x) (hy : 2 ≤ y) (hd : 3
   · exact ne_of_gt ((Nat.pow_le_pow_left hz d).trans_lt hl)
   · exact ne_of_lt (hu.trans_le (Nat.pow_le_pow_left (by omega : x*y ≤ z) d))
 
+private lemma log_ge_one_of_four_le {a : ℝ} (ha : 4 ≤ a) : 1 ≤ log a := by
+  have h4 : (1 : ℝ) ≤ log 4 := by
+    rw [show (4 : ℝ) = 2^2 by norm_num, Real.log_pow]
+    norm_num
+    linarith [log_two_half]
+  exact h4.trans (Real.log_le_log (by norm_num) ha)
+
+/-- A root budget bounds the ratio of the input product to that budget at each exponent. -/
+theorem root_budget_ratio {x y d z Z : ℕ} (hx : 2 ≤ x) (hy : 2 ≤ y) (hd : 3 ≤ d)
+    (hz : 0 < z) (hzZ : z ≤ Z) (he : (x^d).primeCounting * (y^d).primeCounting = z^d) :
+    (((x:ℝ)*y)/Z)^d ≤ 4*(d:ℝ)^2*(log ((x:ℝ)*y))^2 := by
+  have hz0 : (0:ℝ) < z := by exact_mod_cast hz
+  have hZ : (z:ℝ) ≤ Z := by exact_mod_cast hzZ
+  have hlx : 0 ≤ log (x:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ x by omega))
+  have hxL := count_lower hx hd
+  have hyL := count_lower hy hd
+  have hprod := mul_le_mul hxL hyL (by positivity) (by positivity)
+  have hcounts : ((x^d).primeCounting : ℝ) * (y^d).primeCounting = (z:ℝ)^d := by exact_mod_cast he
+  have hb : ((x:ℝ)*y)^d ≤ (16*(d:ℝ)^2*(log x*log y))*(z:ℝ)^d := by
+    rw [mul_pow, ← hcounts]
+    nlinarith only [hprod]
+  have hlogs : 4 * (log (x:ℝ)*log y) ≤ (log ((x:ℝ)*y))^2 := by
+    rw [Real.log_mul (by positivity) (by positivity)]
+    nlinarith only [sq_nonneg (log (x:ℝ)-log y)]
+  calc
+    _ ≤ (((x:ℝ)*y)/z)^d := pow_le_pow_left₀ (by positivity)
+      (div_le_div_of_nonneg_left (by positivity) hz0 hZ) _
+    _ ≤ _ := by
+      rw [div_pow]
+      apply (div_le_iff₀ (pow_pos hz0 d)).mpr
+      apply hb.trans
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      nlinarith only [mul_nonneg (show 0 ≤ 4*(d:ℝ)^2 by positivity) (sub_nonneg.mpr hlogs)]
+
+/-- Once the exponential overtakes the quadratic term above this starting point, it stays ahead. -/
+theorem power_exceeds_quadratic {q c : ℝ} (hq : 1 < q) (hc : 0 < c) {k d : ℕ}
+    (hk : 3 ≤ k) (hkd : k ≤ d) (hstep : 3 ≤ (k:ℝ)*(q-1)) (hfirst : c*(k:ℝ)^2 < q^k) :
+    c*(d:ℝ)^2 < q^d := by
+  induction d, hkd using Nat.le_induction with
+  | base => exact hfirst
+  | succ d hd ih =>
+    have hdR : (k:ℝ) ≤ d := by exact_mod_cast hd
+    have hdk : (3:ℝ) ≤ d := by exact_mod_cast hk.trans hd
+    have hlin := hstep.trans (mul_le_mul_of_nonneg_right hdR (by linarith))
+    have hs : ((d:ℝ)+1)^2 ≤ (d:ℝ)^2*q := by
+      nlinarith only [mul_le_mul_of_nonneg_left hlin (show 0 ≤ (d:ℝ) by positivity), hdk]
+    push_cast
+    calc
+      _ ≤ c * ((d:ℝ)^2*q) := mul_le_mul_of_nonneg_left hs hc.le
+      _ = c*(d:ℝ)^2*q := by ring
+      _ < q^d*q := mul_lt_mul_of_pos_right ih (by linarith)
+      _ = q^(d+1) := (pow_succ q d).symm
+
+/-- The input product admits one bound that is valid for every exponent d ≥ 3. -/
+theorem root_budget_product {x y d z Z : ℕ} (hx : 2 ≤ x) (hy : 2 ≤ y) (hd : 3 ≤ d)
+    (hz : 0 < z) (hzZ : z ≤ Z) (he : (x^d).primeCounting * (y^d).primeCounting = z^d) :
+    ((x:ℝ)*y)^3 ≤ 36*(Z:ℝ)^3*(log ((x:ℝ)*y))^2 := by
+  let a : ℝ := (x:ℝ)*y
+  let q : ℝ := a/Z
+  have ha : 4 ≤ a := by
+    dsimp only [a]
+    exact_mod_cast (show 4 ≤ x*y by nlinarith [Nat.mul_le_mul hx hy])
+  have hZ : (0:ℝ) < Z := by exact_mod_cast hz.trans_le hzZ
+  have hlog := log_ge_one_of_four_le ha
+  have hq0 : 0 ≤ q := div_nonneg (by linarith) hZ.le
+  by_contra! hbad
+  have hcube : 36*(log a)^2 < q^3 := by
+    change _ < (a/Z)^3
+    rw [div_pow]
+    apply (lt_div_iff₀ (pow_pos hZ 3)).mpr
+    change 36*(Z:ℝ)^3*(log a)^2 < a^3 at hbad
+    linarith only [hbad]
+  have hq2 : 2 ≤ q := by
+    by_contra! hsmall
+    have h := pow_le_pow_left₀ hq0 hsmall.le 3
+    nlinarith only [h, hcube, sq_nonneg (log a-1), hlog]
+  have hp := power_exceeds_quadratic (q:=q) (c:=4*(log a)^2) (k:=3) (d:=d)
+    (by linarith) (by positivity) (by decide) hd (by norm_num; linarith) (by norm_num; linarith)
+  exact (not_lt_of_ge (root_budget_ratio hx hy hd hz hzZ he)) (by simpa only [mul_right_comm] using hp)
+
+/-- An integer inequality that bounds both inputs once the positive root is specified. -/
+theorem product_square_le_root_cube {x y d z : ℕ} (hx : 2 ≤ x) (hy : 2 ≤ y) (hd : 3 ≤ d)
+    (hz : 0 < z) (he : (x^d).primeCounting * (y^d).primeCounting = z^d) :
+    (x*y)^2 ≤ 36*z^3 := by
+  let a : ℝ := (x:ℝ)*y
+  have ha : 0 < a := by dsimp only [a]; positivity
+  have ha1 : 1 ≤ a := by
+    dsimp only [a]
+    exact_mod_cast (show 1 ≤ x*y by nlinarith [Nat.mul_le_mul hx hy])
+  have hlog : log a ≤ √a := calc
+    _ = 2*log (√a/2) + 2*log 2 := by
+      rw [Real.log_div (by positivity) (by norm_num), Real.log_sqrt ha.le]
+      ring
+    _ ≤ _ := by linarith only [Real.log_le_sub_one_of_pos (by positivity : 0 < √a/2), Real.log_two_lt_d9]
+  have hsq : (log a)^2 ≤ a := (pow_le_pow_left₀ (Real.log_nonneg ha1) hlog 2).trans_eq
+    (Real.sq_sqrt ha.le)
+  have hb := root_budget_product hx hy hd hz (le_refl z) he
+  change a^3 ≤ 36*(z:ℝ)^3*(log a)^2 at hb
+  have hh : a^2 ≤ 36*(z:ℝ)^3 := by
+    apply le_of_mul_le_mul_right (a := a) _ ha
+    calc
+      a^2*a = a^3 := by ring
+      _ ≤ _ := hb
+      _ ≤ _ := mul_le_mul_of_nonneg_left hsq (by positivity)
+  dsimp only [a] at hh
+  exact_mod_cast hh
+
 lemma eq_power_of_factorization {m d : ℕ} (hm : m ≠ 0)
     (h : ∀ p : ℕ, p.Prime → d ∣ m.factorization p) : ∃ z : ℕ, m = z ^ d := by
   refine ⟨∏ p ∈ m.primeFactors, p ^ (m.factorization p / d), ?_⟩
@@ -162,11 +271,10 @@ lemma eq_power_of_factorization {m d : ℕ} (hm : m ≠ 0)
       rw [← pow_mul, Nat.div_mul_cancel (h p (Nat.prime_of_mem_primeFactors hp))]
 
 lemma partner_of_power {u v z d : ℕ} (hu : 0 < u) (hd : d ≠ 0) (hz : u * v = z ^ d) :
-    ∃ t : ℕ, v = (Nat.ceilRoot d u ^ d / u) * t ^ d := by
-  have hdiv : u ∣ z ^ d := ⟨v, hz.symm⟩
-  obtain ⟨t, ht⟩ := (Nat.dvd_pow_iff_ceilRoot_dvd hd).mp hdiv
-  refine ⟨t, Nat.eq_of_mul_eq_mul_left hu ?_⟩
-  rw [← mul_assoc, Nat.mul_div_cancel' (Nat.dvd_ceilRoot_pow hd), hz, ht, mul_pow]
+    Nat.ceilRoot d u ∣ z ∧ v = (Nat.ceilRoot d u ^ d / u) * (z / Nat.ceilRoot d u) ^ d := by
+  have hdiv := (Nat.dvd_pow_iff_ceilRoot_dvd hd).mp (show u ∣ z^d from ⟨v,hz.symm⟩)
+  refine ⟨hdiv, Nat.eq_of_mul_eq_mul_left hu ?_⟩
+  rw [← mul_assoc, Nat.mul_div_cancel' (Nat.dvd_ceilRoot_pow hd), hz, ← mul_pow, Nat.mul_div_cancel' hdiv]
 
 private lemma count_at_least_two {x p : ℕ} (hx : 2 ≤ x) (hp : 2 < p) :
     2 ≤ (x^p).primeCounting := by
@@ -174,16 +282,17 @@ private lemma count_at_least_two {x p : ℕ} (hx : 2 ≤ x) (hp : 2 < p) :
   apply Nat.monotone_primeCounting
   exact (Nat.pow_le_pow_left hx 3).trans (Nat.pow_le_pow_right (by omega) hp)
 
-/-- At equal inputs, only a nontrivial perfect power of base strictly below x can matter. -/
+/-- At equal inputs, each specified base t leaves a finite range of inputs and exponents. -/
 def H1 : Prop := ∀ p x t : ℕ, p.Prime → 2 < p → 2 ≤ x → 1 < t → t < x →
-    (p : ℝ) < 16 * (x*x : ℝ) * Real.log (2*(x*x : ℝ)) →
+    x^4 ≤ 36*t^6 → (p : ℝ) < 16 * (x*x : ℝ) * Real.log (2*(x*x : ℝ)) →
     (x^p).primeCounting ≠ t^p
 
-/-- For each unequal pair, rule out the unique complementary power class below the cutoff. -/
-def H2 : Prop := ∀ p x y t : ℕ, p.Prime → 2 < p → 2 ≤ x → x < y →
-    (p : ℝ) < 16 * (x*y : ℝ) * Real.log (2*(x*y : ℝ)) →
+/-- For a fixed root, both inputs and the exponent are bounded, and the partner count is specified. -/
+def H2 : Prop := ∀ z p x y : ℕ, p.Prime → 2 < p → 2 ≤ x → x < y →
+    (x*y)^2 ≤ 36*z^3 → (p : ℝ) < 16 * (x*y : ℝ) * Real.log (2*(x*y : ℝ)) →
     let u := (x^p).primeCounting
-    (y^p).primeCounting ≠ (Nat.ceilRoot p u ^ p / u) * t^p
+    let b := Nat.ceilRoot p u
+    b ∣ z → (y^p).primeCounting ≠ (b^p / u) * (z/b)^p
 
 theorem main : H1 → H2 → OMA.R_oeis_a262700_R1.H3 := by
   intro diagonal distinct p x y hp hp2 hx hy
@@ -205,9 +314,14 @@ theorem main : H1 → H2 → OMA.R_oeis_a262700_R1.H3 := by
     apply lt_of_not_ge
     intro hc
     exact no_root_above_cutoff hx hy hp2 hc z hz
+  have hzpos : 0 < z := by
+    by_contra! hz0
+    rw [show z = 0 by omega, zero_pow hp.ne_zero] at hz
+    exact (Nat.mul_ne_zero hu.ne' hv.ne') hz
+  have hsize := product_square_le_root_cube hx hy hp2 hzpos hz
   rcases lt_trichotomy x y with hxy | hxy | hyx
-  · obtain ⟨t, ht⟩ := partner_of_power hu hp.ne_zero hz
-    exact distinct p x y t hp hp2 hx hxy hcut ht
+  · obtain ⟨hdiv, ht⟩ := partner_of_power hu hp.ne_zero hz
+    exact distinct z p x y hp hp2 hx hxy hsize hcut hdiv ht
   · subst y
     have hall (q : ℕ) (hq : q.Prime) : p ∣ u.factorization q := by
       have hh : p ∣ 2 * u.factorization q := by simpa [two_mul, u, v] using hsum q hq
@@ -222,10 +336,13 @@ theorem main : H1 → H2 → OMA.R_oeis_a262700_R1.H3 := by
       by_contra! hlarge
       have hh : x^p ≤ u := (Nat.pow_le_pow_left hlarge p).trans_eq ht.symm
       exact (not_le.mpr (count_lt (pow_pos (show 0 < x by omega) p))) hh
-    exact diagonal p x t hp hp2 hx ht1 htx hcut ht
-  · obtain ⟨t, ht⟩ := partner_of_power hv hp.ne_zero ((Nat.mul_comm v u).trans hz)
+    have hdiag : u*u = (t^2)^p := by rw [ht, pow_two, mul_pow]
+    have hsize' := product_square_le_root_cube hx hx hp2 (show 0 < t^2 by positivity) hdiag
+    have hbound : x^4 ≤ 36*t^6 := by convert hsize' using 1 <;> ring
+    exact diagonal p x t hp hp2 hx ht1 htx hbound hcut ht
+  · obtain ⟨hdiv, ht⟩ := partner_of_power hv hp.ne_zero ((Nat.mul_comm v u).trans hz)
     have hc : (p : ℝ) < 16 * (y*x : ℝ) * Real.log (2*(y*x : ℝ)) := by
       simpa only [mul_comm (y : ℝ) (x : ℝ)] using hcut
-    exact distinct p y x t hp hp2 hy hyx hc ht
+    exact distinct z p y x hp hp2 hy hyx (by simpa only [Nat.mul_comm y x] using hsize) hc hdiv ht
 
 end OMA.R_oeis_a262700_R1_H3_R1
