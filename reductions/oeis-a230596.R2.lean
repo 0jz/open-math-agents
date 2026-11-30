@@ -23,8 +23,8 @@ def H2 : Prop := ∀ n : ℕ, 100 ≤ n →
     ∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2
 
 
-lemma prime_families {p n : ℕ} (hp : p.Prime) (ho : p ≠ 2) (bound : p^2 ≤ n)
-    (hit : p ∣ 8*n-15 ∨ p ∣ 8*n+17) : ∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2 := by
+lemma prescribed_prime {p n : ℕ} (hp : p.Prime) (ho : p ≠ 2) (bound : p^2 ≤ n)
+    (hit : p ∣ 8*n-15 ∨ p ∣ 8*n+17) : ∃ x y z t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ 8*x+1=p^2 := by
   obtain ⟨h, he⟩ := hp.odd_of_ne_two ho
   have h1 : 1 ≤ h := by have := hp.two_le; omega
   let x := h*(h+1)/2
@@ -47,7 +47,7 @@ lemma prime_families {p n : ℕ} (hp : p.Prime) (ho : p ≠ 2) (bound : p^2 ≤ 
       by_contra! bad
       have := Nat.mul_le_mul_left p bad.le
       nlinarith
-    refine ⟨x,h*k+1,(h+1)*k+1,p,h+2*x*k,hxpos,?_,?_,?_,?_,hp,ho,pform⟩
+    refine ⟨x,h*k+1,(h+1)*k+1,h+2*x*k,hxpos,?_,?_,?_,?_,pform⟩
     · nlinarith [Nat.mul_le_mul_left h big]
     · nlinarith
     · nlinarith
@@ -66,7 +66,7 @@ lemma prime_families {p n : ℕ} (hp : p.Prime) (ho : p ≠ 2) (bound : p^2 ≤ 
     have hy : 1 ≤ h*k := by nlinarith [Nat.mul_le_mul_left h big]
     have hz : 1 ≤ (h+1)*k := by nlinarith
     have ht : h+1 ≤ 2*x*k := by nlinarith [Nat.mul_le_mul_left (2*x) big]
-    refine ⟨x,h*k-1,(h+1)*k-1,p,2*x*k-h-1,hxpos,?_,?_,?_,?_,hp,ho,pform⟩
+    refine ⟨x,h*k-1,(h+1)*k-1,2*x*k-h-1,hxpos,?_,?_,?_,?_,pform⟩
     · have := Nat.mul_le_mul_left h big
       omega
     · apply Nat.sub_le_sub_right
@@ -77,6 +77,11 @@ lemma prime_families {p n : ℕ} (hp : p.Prime) (ho : p ≠ 2) (bound : p^2 ≤ 
         zify [show h ≤ 2*x*k by omega, show 1 ≤ 2*x*k-h by omega,hy,hz] at hx ⊢
         linear_combination (2*(x:ℤ)*k^2-1)*hx
       rw [eqt, Nat.mul_div_cancel_left _ (by decide)]
+
+lemma prime_families {p n : ℕ} (hp : p.Prime) (ho : p ≠ 2) (bound : p^2 ≤ n)
+    (hit : p ∣ 8*n-15 ∨ p ∣ 8*n+17) : ∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2 := by
+  obtain ⟨x,y,z,t,hx,hy,hz,hs,ht,he⟩ := prescribed_prime hp ho bound hit
+  exact ⟨x,y,z,p,t,hx,hy,hz,hs,ht,hp,ho,he⟩
 
 /-- An unsieved value of either linear polynomial has at most two prime factors,
 counted with multiplicity, once the input is at least 100. -/
@@ -213,23 +218,47 @@ private lemma totient_sieve (s : Finset Nat.Primes) :
     have i2 := mul_le_mul_of_nonneg_right rat (show 0 ≤ (Q.totient:ℝ) by positivity)
     nlinarith only [i1,i2,T]
 
-lemma arbitrarily_sparse_units (d : ℕ) : ∃ Q : ℕ, 0 < Q ∧ d*Q.totient ≤ Q := by
+/-- The sieve can use only primes above any prescribed cutoff. -/
+lemma sparse_units_above (M d : ℕ) : ∃ Q : ℕ, 0 < Q ∧ d*Q.totient ≤ Q ∧
+    ∀ p : ℕ, p.Prime → p ∣ Q → M < p := by
   classical
-  have ex : ∃ s : Finset Nat.Primes, (d:ℝ) < ∑ p ∈ s, (1:ℝ)/(p:ℕ) := by
-    by_contra! all
-    exact Nat.Primes.not_summable_one_div (summable_of_sum_le (fun i => by positivity) all)
+  have ex : ∃ s : Finset Nat.Primes, (d:ℝ)+M+1 < ∑ p ∈ s, (1:ℝ)/(p:ℕ) := by
+    by_contra! bounded
+    exact Nat.Primes.not_summable_one_div (summable_of_sum_le (fun _ => by positivity) bounded)
   obtain ⟨s,hs⟩ := ex
-  let Q := ∏ p ∈ s, (p:ℕ)
-  refine ⟨Q, Finset.prod_pos (fun p _ => p.property.pos), ?_⟩
-  have h := totient_sieve s
-  change (Q.totient:ℝ) * _ ≤ Q at h
-  have p0 : 0 ≤ (Q.totient:ℝ) := by positivity
-  have hh := mul_le_mul_of_nonneg_left (show (d:ℝ) ≤ 1+∑ p ∈ s, (1:ℝ)/(p:ℕ) by linarith) p0
-  exact_mod_cast (show (d:ℝ)*(Q.totient:ℝ) ≤ Q by linarith)
+  let A := s.filter (fun p : Nat.Primes => (p:ℕ) ≤ M)
+  let B := s.filter (fun p : Nat.Primes => ¬(p:ℕ) ≤ M)
+  have ac : A.card ≤ M+1 := by
+    calc A.card ≤ (range (M+1)).card := by
+          apply card_le_card_of_injOn (fun p : Nat.Primes => (p:ℕ))
+          · exact fun p hp => mem_range.mpr (Nat.lt_succ_of_le (mem_filter.mp hp).2)
+          · exact fun _ _ _ _ h => Subtype.ext h
+      _ = _ := card_range _
+  have asum : (∑ p ∈ A, (1:ℝ)/(p:ℕ)) ≤ (M:ℝ)+1 := by
+    calc _ ≤ ∑ _ ∈ A, (1:ℝ) := by
+           apply sum_le_sum
+           intro p _
+           exact (div_le_one (by exact_mod_cast p.property.pos)).mpr (by exact_mod_cast p.property.one_le)
+      _ = (A.card:ℝ) := by simp
+      _ ≤ _ := by exact_mod_cast ac
+  have partition : (∑ p ∈ A, (1:ℝ)/(p:ℕ)) + (∑ p ∈ B, (1:ℝ)/(p:ℕ)) =
+      ∑ p ∈ s, (1:ℝ)/(p:ℕ) := Finset.sum_filter_add_sum_filter_not ..
+  let Q := ∏ p ∈ B, (p:ℕ)
+  refine ⟨Q, prod_pos (fun _ _ => Nat.Prime.pos (Subtype.property _)), ?_, ?_⟩
+  · have key := totient_sieve B
+    change (Q.totient:ℝ) * _ ≤ Q at key
+    have le : (d:ℝ) ≤ 1+∑ p ∈ B, (1:ℝ)/(p:ℕ) := by linarith
+    have hh := mul_le_mul_of_nonneg_left le (by positivity : 0≤(Q.totient:ℝ))
+    exact_mod_cast (show (d:ℝ)*(Q.totient:ℝ) ≤ Q by linarith)
+  · intro p hp hd
+    obtain ⟨q,hq,hpq⟩ := (hp.prime.dvd_finsetProd_iff (fun q : Nat.Primes => (q:ℕ))).mp hd
+    have e := (Nat.prime_dvd_prime_iff_eq hp q.property).mp hpq
+    exact e ▸ (lt_of_not_ge (mem_filter.mp hq).2)
 
-lemma sieve_count (E : ℕ → Prop) [DecidablePred E]
-    (exclude : ∀ n p : ℕ, E n → p.Prime → p ∣ 8*n+17 → p^2 > n)
-    (Q N : ℕ) (hQ : 0<Q) :
+
+lemma localized_count (E : ℕ → Prop) [DecidablePred E]
+    (Q N : ℕ) (hQ : 0<Q)
+    (exclude : ∀ n p : ℕ, E n → p.Prime → p ∣ Q → p ∣ 8*n+17 → p^2 > n) :
     ((range N).filter E).card ≤ Q^2 + Q.totient * ((8*N+17)/Q+1) := by
   classical
   let A := (range N).filter E
@@ -251,7 +280,7 @@ lemma sieve_count (E : ℕ → Prop) [DecidablePred E]
       obtain ⟨p,hp,hpq,hd⟩ := Nat.Prime.not_coprime_iff_dvd.mp bad
       have le := Nat.le_of_dvd hQ hpq
       have := Nat.pow_le_pow_left le 2
-      have := exclude n p he hp hd
+      have := exclude n p he hp hpq hd
       omega
     · intro n _ m _ e
       dsimp at e
@@ -262,10 +291,10 @@ lemma sieve_count (E : ℕ → Prop) [DecidablePred E]
   change D.card ≤ _ at bound
   omega
 
-lemma density_sieve (E : ℕ → Prop) [DecidablePred E]
-    (exclude : ∀ n p : ℕ, E n → p.Prime → p ∣ 8*n+17 → p^2 > n)
-    (d : ℕ) : ∀ᶠ N : ℕ in atTop, d*((range N).filter E).card ≤ N := by
-  obtain ⟨Q,hQ,wheel⟩ := arbitrarily_sparse_units (32*d)
+lemma localized_sieve (E : ℕ → Prop) [DecidablePred E] (d Q : ℕ) (hQ : 0<Q)
+    (wheel : 32*d*Q.totient ≤ Q)
+    (exclude : ∀ n p : ℕ, E n → p.Prime → p ∣ Q → p ∣ 8*n+17 → p^2 > n) :
+    ∀ᶠ N : ℕ in atTop, d*((range N).filter E).card ≤ N := by
   filter_upwards [eventually_ge_atTop (2*d*Q^2 + Q + 17)] with N hn
   have big : Q*((8*N+17)/Q+1) ≤ 10*N := by
     have h := Nat.div_mul_le_self (8*N+17) Q
@@ -277,38 +306,115 @@ lemma density_sieve (E : ℕ → Prop) [DecidablePred E]
         (2*d*Q.totient)*(Q*((8*N+17)/Q+1)) := by ring
       _ ≤ (2*d*Q.totient)*(10*N) := Nat.mul_le_mul_left _ big
       _ ≤ Q*N := by nlinarith [Nat.mul_le_mul_right N wheel]
-  have count := Nat.mul_le_mul_left d (sieve_count E exclude Q N hQ)
+  have count := Nat.mul_le_mul_left d (localized_count E Q N hQ exclude)
   rw [Nat.mul_add] at count
   nlinarith only [hn,mulb,count,Nat.zero_le Q]
 
-/-- The proportion of inputs below N without a representation tends to zero. -/
-theorem exceptional_density_zero :
-    Tendsto (fun N : ℕ => (({n : ℕ | n<N ∧ ¬ (∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2)} : Set ℕ).ncard : ℝ) / (N:ℝ))
-      atTop (𝓝 0) := by
+/-- Distinct small prime divisors give distinct choices of the least summand. -/
+lemma many_primes_sieve (k b d : ℕ) :
+    ∀ᶠ N : ℕ in atTop, d*({n : ℕ | n<N ∧
+      ¬ ∃ S : Finset ℕ, S.card=k ∧ ∀ p ∈ S, b<p ∧ p.Prime ∧ p^2≤n ∧ p∣8*n+17} : Set ℕ).ncard ≤ N := by
   classical
-  let E := fun n : ℕ => ¬ (∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2)
-  have exclude (n p : ℕ) (hn : E n) (hp : p.Prime) (hd : p ∣ 8*n+17) : p^2>n := by
-    by_contra! le
-    exact hn (prime_families hp (by rintro rfl; omega) le (Or.inr hd))
-  have cardEq (N : ℕ) : ({n : ℕ | n<N ∧ E n} : Set ℕ).ncard = ((range N).filter E).card := by
-    rw [←Set.ncard_coe_finset]
-    congr 1
-    ext; simp
-  change Tendsto (fun N : ℕ => (({n : ℕ | n<N ∧ E n} : Set ℕ).ncard : ℝ) / (N:ℝ)) _ _
-  simp_rw [cardEq]
+  induction k generalizing b d with
+  | zero =>
+    filter_upwards with N
+    have e : {n : ℕ | n<N ∧ ¬ ∃ S : Finset ℕ, S.card=0 ∧ ∀ p ∈ S, b<p ∧ p.Prime ∧ p^2≤n ∧ p∣8*n+17} = ∅ := by
+      ext n; simp
+    rw [e]; simp
+  | succ k ih =>
+    obtain ⟨Q,hQ,hw,above⟩ := sparse_units_above b (32*(2*d))
+    let P := fun cutoff j n : ℕ => ∃ S : Finset ℕ, S.card=j ∧
+      ∀ p ∈ S, cutoff<p ∧ p.Prime ∧ p^2≤n ∧ p∣8*n+17
+    let E := fun n : ℕ => ¬ ∃ p : ℕ, p.Prime ∧ p∣Q ∧ p∣8*n+17 ∧ p^2≤n
+    have small := localized_sieve E (2*d) Q hQ hw
+      (fun n p he hp hdQ hd => by by_contra! le; exact he ⟨p,hp,hdQ,hd,le⟩)
+    have large := ih (max b Q) (2*d)
+    filter_upwards [small,large] with N sm lg
+    have cards (f : ℕ → Prop) [DecidablePred f] :
+        ({n : ℕ | n<N ∧ f n} : Set ℕ).ncard = ((range N).filter f).card := by
+      rw [← Set.ncard_coe_finset]; congr 1; ext; simp
+    change d*({n : ℕ | n<N ∧ ¬P b (k+1) n} : Set ℕ).ncard ≤ N
+    change 2*d*({n : ℕ | n<N ∧ ¬P (max b Q) k n} : Set ℕ).ncard ≤ N at lg
+    rw [cards] at lg ⊢
+    let A := (range N).filter E
+    let B := (range N).filter (fun n => ¬P (max b Q) k n)
+    have sub : (range N).filter (fun n => ¬P b (k+1) n) ⊆ A ∪ B := by
+      intro n hn
+      obtain ⟨nr,no⟩ := mem_filter.mp hn
+      by_cases e : E n
+      · exact mem_union_left _ (mem_filter.mpr ⟨nr,e⟩)
+      apply mem_union_right
+      apply mem_filter.mpr
+      refine ⟨nr,?_⟩
+      rintro ⟨S,cardS,ps⟩
+      change ¬¬ ∃ p : ℕ, p.Prime ∧ p∣Q ∧ p∣8*n+17 ∧ p^2≤n at e
+      obtain ⟨p,hp,hdQ,hd,le⟩ := not_not.mp e
+      have pq := Nat.le_of_dvd hQ hdQ
+      have fresh : p ∉ S := by intro hs; have := (ps p hs).1; omega
+      apply no
+      refine ⟨insert p S, by simp [fresh,cardS], ?_⟩
+      intro q hq
+      rcases mem_insert.mp hq with rfl|h
+      · exact ⟨above _ hp hdQ,hp,le,hd⟩
+      · obtain ⟨cutoff,prime,size,dvd⟩ := ps q h
+        exact ⟨by omega,prime,size,dvd⟩
+    have c := Nat.mul_le_mul_left d ((card_le_card sub).trans (card_union_le ..))
+    change 2*d*A.card ≤ N at sm
+    change 2*d*B.card ≤ N at lg
+    nlinarith only [sm,lg,c]
+/-- For each fixed k, the inputs with fewer than k different admissible prime
+parameters have natural density zero. Distinct primes force distinct x through 8x+1=p². -/
+theorem many_representations_density (k : ℕ) :
+    Tendsto (fun N : ℕ => (({n : ℕ | n<N ∧ ¬∃ S : Finset ℕ, S.card=k ∧
+      ∀ p ∈ S, p.Prime ∧ p≠2 ∧ ∃ x y z t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ 8*x+1=p^2} : Set ℕ).ncard : ℝ) / (N:ℝ)) atTop (𝓝 0) := by
+  classical
+  let E := fun n : ℕ => ¬∃ S : Finset ℕ, S.card=k ∧ ∀ p ∈ S, p.Prime ∧ p≠2 ∧ ∃ x y z t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ 8*x+1=p^2
+  let F := fun n : ℕ => ¬∃ S : Finset ℕ, S.card=k ∧ ∀ p ∈ S, 2<p ∧ p.Prime ∧ p^2≤n ∧ p∣8*n+17
+  have mono (N : ℕ) : ({n : ℕ | n<N ∧ E n} : Set ℕ).ncard ≤ ({n : ℕ | n<N ∧ F n} : Set ℕ).ncard := by
+    apply Set.ncard_le_ncard
+    · rintro n ⟨lt,bad⟩
+      refine ⟨lt,?_⟩
+      rintro ⟨S,sk,qual⟩
+      apply bad
+      refine ⟨S,sk,?_⟩
+      intro p hp
+      obtain ⟨p2,pp,size,dvd⟩ := qual p hp
+      exact ⟨pp,by omega,prescribed_prime pp (by omega) size (Or.inr dvd)⟩
+    · exact (Set.finite_lt_nat N).subset (fun _ h => h.1)
   apply Metric.tendsto_nhds.mpr
   intro ε hε
   obtain ⟨d,hd⟩ := exists_nat_gt (1/ε)
   have dp : (0:ℝ)<d := lt_trans (one_div_pos.mpr hε) hd
-  filter_upwards [density_sieve E exclude d, eventually_ge_atTop 1] with N hb hN
+  filter_upwards [many_primes_sieve k 2 d, eventually_ge_atTop 1] with N hb hN
   have Np : (0:ℝ)<N := by exact_mod_cast (show 0<N by omega)
-  have b : (d:ℝ)*((range N).filter E).card ≤ N := by exact_mod_cast hb
+  have hbd := (Nat.mul_le_mul_left d (mono N)).trans hb
+  have b : (d:ℝ)*({n : ℕ | n<N ∧ E n} : Set ℕ).ncard ≤ N := by exact_mod_cast hbd
   have small : 1/(d:ℝ) < ε := by
     rw [div_lt_iff₀ dp]; have := (div_lt_iff₀ hε).mp hd; linarith
+  change dist ((({n : ℕ | n<N ∧ E n} : Set ℕ).ncard:ℝ)/(N:ℝ)) 0 < ε
   rw [Real.dist_eq,sub_zero,abs_of_nonneg (by positivity)]
   apply lt_of_le_of_lt _ small
   rw [div_le_div_iff₀ Np dp]
   linarith
+
+/-- The conjectured representation exists for a set of natural density one. -/
+theorem exceptional_density_zero :
+    Tendsto (fun N : ℕ => (({n : ℕ | n<N ∧ ¬ (∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2)} : Set ℕ).ncard : ℝ) / (N:ℝ))
+      atTop (𝓝 0) := by
+  classical
+  have single (n : ℕ) : (∃ S : Finset ℕ, S.card=1 ∧ ∀ p ∈ S, p.Prime ∧ p≠2 ∧ ∃ x y z t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ 8*x+1=p^2) ↔ (∃ x y z p t : ℕ, 0 < x ∧ x ≤ y ∧ y ≤ z ∧ x + y + z = n ∧ x*y*z = t*(t+1)/2 ∧ p.Prime ∧ p ≠ 2 ∧ 8*x+1=p^2) := by
+    constructor
+    · rintro ⟨S,card,h⟩
+      obtain ⟨p,hp⟩ := Finset.card_eq_one.mp card
+      subst S
+      obtain ⟨pp,odd,x,y,z,t,hx,hy,hz,hs,ht,he⟩ := h p (by simp)
+      exact ⟨x,y,z,p,t,hx,hy,hz,hs,ht,pp,odd,he⟩
+    · rintro ⟨x,y,z,p,t,hx,hy,hz,hs,ht,pp,odd,he⟩
+      refine ⟨{p},by simp,?_⟩
+      intro q hq
+      obtain rfl := mem_singleton.mp hq
+      exact ⟨pp,odd,x,y,z,t,hx,hy,hz,hs,ht,he⟩
+  simpa only [single] using many_representations_density 1
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a230596.main := by
   intro primes semis
