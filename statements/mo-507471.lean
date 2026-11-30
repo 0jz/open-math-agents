@@ -14,7 +14,6 @@ and the upper bound constrains the product of its entries.
 namespace OMA.S_mo_507471
 
 open scoped BigOperators
-noncomputable section
 
 def cutoff (x : ℕ) : ℕ := (x + 1) ^ 2
 
@@ -25,15 +24,15 @@ def tuples (x m : ℕ) : Finset (Fin (m - 1) → Fin (cutoff x + 1)) :=
 def denominator (x m : ℕ) (k : Fin (m - 1) → Fin (cutoff x + 1)) : ℕ :=
   ∏ i, (k i).val
 
-def weightedSum (x : ℕ) (term : ℕ → ℝ) : ℝ :=
+noncomputable def weightedSum (x : ℕ) (term : ℕ → ℝ) : ℝ :=
   ∑ m ∈ Finset.Icc 2 (Nat.log 2 (cutoff x)),
     ((-1 : ℝ) ^ m / (m : ℝ)) * ∑ k ∈ tuples x m, term (denominator x m k)
 
-def exactSum (x : ℕ) : ℝ :=
+noncomputable def exactSum (x : ℕ) : ℝ :=
   (2 * (x : ℝ) + 1) - weightedSum x (fun d =>
     ((cutoff x / d : ℕ) : ℝ) - ((x ^ 2 / d : ℕ) : ℝ))
 
-def approximateSum (x : ℕ) : ℝ :=
+noncomputable def approximateSum (x : ℕ) : ℝ :=
   (2 * (x : ℝ) + 1) - weightedSum x (fun d =>
     (2 * (x : ℝ) + 1) / (d : ℝ))
 
