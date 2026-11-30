@@ -14,7 +14,7 @@ def H2 : Prop := ∀ n : ℕ, 0 < n → (∀ d : ℕ, 2 ≤ d → ¬ d^12 ∣ n)
     n % 69984 ≠ 0 → n % 8 ≠ 0 → n % 26 ≠ 21 →
     ∃ x y z : ℕ, 0 < x ∧ 0 < y ∧ 0 < z ∧ -(n:ℤ) + (x:ℤ)^2 = (y:ℤ)^3 + (z:ℤ)^4
 
-private lemma signed_witness (m x y z : ℤ) (hx : x ≠ 0) (hy : 0 < y) (hz : z ≠ 0)
+lemma signed_witness (m x y z : ℤ) (hx : x ≠ 0) (hy : 0 < y) (hz : z ≠ 0)
     (eq : m + x^2 = y^3 + z^4) : ∃ x y z : ℕ, 0 < x ∧ 0 < y ∧ 0 < z ∧ m + (x:ℤ)^2 = (y:ℤ)^3 + (z:ℤ)^4 := by
   refine ⟨x.natAbs, y.toNat, z.natAbs, by omega, by omega, by omega, ?_⟩
   rw [Int.natCast_natAbs, sq_abs, Int.toNat_of_nonneg (by omega), Int.natCast_natAbs,
