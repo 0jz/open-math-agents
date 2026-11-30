@@ -37,3 +37,4 @@ theorem main : H1 → H2 → OMA.R_mse_2615963_R2.H2 := by
   · exact h2 n hn odd nc (by omega) ex hyp
 
 end OMA.R_mse_2615963_R2_H2_R1
+
