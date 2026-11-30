@@ -45,3 +45,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a293657_R1.H2 := by
   · exact h2 n hn.1 hn.2 h
 
 end OMA.R_oeis_a293657_R1_H2_R1
+
