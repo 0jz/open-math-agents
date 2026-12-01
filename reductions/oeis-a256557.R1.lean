@@ -36,10 +36,6 @@ namespace OMA.GreedyDivisorWalk
 
 open OMA.S_oeis_a256557
 
-private def Seen (x : ℕ) : Prop := ∃ k, x ∈ tab k
-
-private noncomputable def last (k : ℕ) := (tab k).getLastD 0
-
 private theorem tab_len (k : ℕ) : (tab k).length = k+3 := by
   induction k with
   | zero => rfl
@@ -50,22 +46,22 @@ theorem prefix_monotone {i j x : ℕ} (h : i ≤ j) (hx : x ∈ tab i) : x ∈ t
   | base => exact hx
   | succ j _ ih => simp [tab, ih]
 
-private theorem last_succ (k : ℕ) : last (k+1) = sInf (cand (tab k)) := by
-  simp [last,tab]
+private theorem last_succ (k : ℕ) : (fun (k : ℕ) => (tab k).getLastD 0) (k+1) = sInf (cand (tab k)) := by
+  simp [tab]
 
-private theorem last_mem (k : ℕ) : last k ∈ tab k := by
+private theorem last_mem (k : ℕ) : (fun (k : ℕ) => (tab k).getLastD 0) k ∈ tab k := by
   cases k with
   | zero => decide
-  | succ k => simp [last_succ, tab]
+  | succ k => simp [tab]
 
-private theorem chosen_nonzero {k : ℕ} (nz : last (k+1) ≠ 0) : last (k+1) ∈ cand (tab k) := by
+private theorem chosen_nonzero {k : ℕ} (nz : (fun (k : ℕ) => (tab k).getLastD 0) (k+1) ≠ 0) : (fun (k : ℕ) => (tab k).getLastD 0) (k+1) ∈ cand (tab k) := by
   rw [last_succ] at nz ⊢
   apply Nat.sInf_mem
   by_contra hn
   simp [Set.not_nonempty_iff_eq_empty.mp hn] at nz
 
-private theorem last_inj_nonzero {i j : ℕ} (hi : last i ≠ 0) (eq : last i = last j) : i=j := by
-  have neq : ∀ u v, u < v → last v ≠ 0 → last u ≠ last v := by
+private theorem last_inj_nonzero {i j : ℕ} (hi : (fun (k : ℕ) => (tab k).getLastD 0) i ≠ 0) (eq : (fun (k : ℕ) => (tab k).getLastD 0) i = (fun (k : ℕ) => (tab k).getLastD 0) j) : i=j := by
+  have neq : ∀ u v, u < v → (fun (k : ℕ) => (tab k).getLastD 0) v ≠ 0 → (fun (k : ℕ) => (tab k).getLastD 0) u ≠ (fun (k : ℕ) => (tab k).getLastD 0) v := by
     intro u v huv hv
     obtain ⟨v,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : v ≠ 0)
     intro e; exact (chosen_nonzero hv).2 (e ▸ prefix_monotone (by omega) (last_mem u))
@@ -74,7 +70,7 @@ private theorem last_inj_nonzero {i j : ℕ} (hi : last i ≠ 0) (eq : last i = 
   · exact h
   · exact (neq j i h hi eq.symm).elim
 
-private theorem prefix_cases {k x : ℕ} (hk : x ∈ tab k) : x = 1 ∨ x = 2 ∨ ∃ i ≤ k, last i = x := by
+private theorem prefix_cases {k x : ℕ} (hk : x ∈ tab k) : x = 1 ∨ x = 2 ∨ ∃ i ≤ k, (fun (k : ℕ) => (tab k).getLastD 0) i = x := by
   induction k with
   | zero =>
     change x ∈ [1,2,4] at hk
@@ -101,7 +97,7 @@ theorem divisor_in_prefix (k : ℕ) {x d : ℕ} (pos : 0 < x) (hx : x ∈ tab k)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
     rcases hx with rfl|rfl|rfl <;> first | exact Or.inl (Nat.dvd_one.mp hd) | (have hb := Nat.le_of_dvd (by decide) hd; interval_cases d <;> norm_num at *)
   | succ k ih =>
-    rw [show tab (k+1) = tab k ++ [last (k+1)] by rw [last_succ,tab]] at hx ⊢
+    rw [show tab (k+1) = tab k ++ [(fun (k : ℕ) => (tab k).getLastD 0) (k+1)] by rw [last_succ,tab]] at hx ⊢
     simp only [List.mem_append, List.mem_singleton] at hx ⊢
     rcases hx with old|rfl
     · exact Or.inl (ih old)
@@ -110,7 +106,7 @@ theorem divisor_in_prefix (k : ℕ) {x d : ℕ} (pos : 0 < x) (hx : x ∈ tab k)
       · have hc : d ∈ cand (tab k) := ⟨hd.trans (chosen_nonzero pos.ne').1,old⟩
         apply Or.inr
         exact le_antisymm (Nat.le_of_dvd pos hd)
-          (last_succ k ▸ Nat.sInf_le hc)
+          ((last_succ k).le.trans (Nat.sInf_le hc))
 
 /-- A prefix containing `m+2` distinct values at least three and congruent to
 one modulo `m` must contain `m` by the following step. Each candidate predecessor
@@ -119,34 +115,35 @@ theorem finite_residue_witnesses {m k : ℕ} (w : Fin (m+2) → ℕ) (inj : Func
     (large : ∀ i, 3 ≤ w i) (present : ∀ i, w i ∈ tab k)
     (cong : ∀ i, w i ≡ 1 [MOD m]) : m ∈ tab (k+1) := by
   by_contra miss
-  have inds (i) : ∃ j ≤ k, last j = w i := by
+  have inds (i) : ∃ j ≤ k, (fun (k : ℕ) => (tab k).getLastD 0) j = w i := by
     rcases prefix_cases (present i) with h|h|h
     · have := large i; omega
     · have := large i; omega
     · exact h
   choose j hj eq using inds
-  have next (i) : 0 < last (j i + 1) ∧ last (j i + 1) ≤ m := by
-    have lg : 3 ≤ last (j i) := eq i ▸ large i
-    have hp : 1 ≤ last (j i)^2 := by nlinarith
+  have next (i) : 0 < (fun (k : ℕ) => (tab k).getLastD 0) (j i + 1) ∧ (fun (k : ℕ) => (tab k).getLastD 0) (j i + 1) ≤ m := by
+    have lg : 3 ≤ (fun (k : ℕ) => (tab k).getLastD 0) (j i) := eq i ▸ large i
+    have hp : 1 ≤ (fun (k : ℕ) => (tab k).getLastD 0) (j i)^2 := by nlinarith
     have hc : m ∈ cand (tab (j i)) := by
       refine ⟨?_,fun hm => miss (prefix_monotone (by have := hj i; omega) hm)⟩
-      change m ∣ last (j i)^2 - 1
+      change m ∣ (fun (k : ℕ) => (tab k).getLastD 0) (j i)^2 - 1
       apply (Nat.modEq_iff_dvd' hp).mp
-      simpa [eq i] using (cong i).symm.pow 2
+      rw [eq i]
+      simpa only [one_pow] using (cong i).symm.pow 2
     have sel := Nat.sInf_mem (Set.nonempty_of_mem hc)
     have hd := sel.1
-    change sInf (cand (tab (j i))) ∣ last (j i)^2-1 at hd
+    change sInf (cand (tab (j i))) ∣ (fun (k : ℕ) => (tab k).getLastD 0) (j i)^2-1 at hd
     rw [last_succ]
     refine ⟨?_,Nat.sInf_le hc⟩
     by_contra! hz
     have hzero := Nat.eq_zero_of_le_zero hz
     rw [hzero,zero_dvd_iff] at hd
-    have : 2 ≤ last (j i)^2 := by nlinarith
+    have : 2 ≤ (fun (k : ℕ) => (tab k).getLastD 0) (j i)^2 := by nlinarith
     omega
-  let col (i : Fin (m+2)) : Fin (m+1) := ⟨last (j i+1),by have := (next i).2; omega⟩
+  let col (i : Fin (m+2)) : Fin (m+1) := ⟨(fun (k : ℕ) => (tab k).getLastD 0) (j i+1),by have := (next i).2; omega⟩
   have ci : Function.Injective col := by
     intro a b e
-    have hv := last_inj_nonzero (next a).1.ne' (congrArg Fin.val e : last (j a + 1) = last (j b + 1))
+    have hv := last_inj_nonzero (next a).1.ne' (congrArg Fin.val e : (fun (k : ℕ) => (tab k).getLastD 0) (j a + 1) = (fun (k : ℕ) => (tab k).getLastD 0) (j b + 1))
     have hj' : j a = j b := by omega
     apply inj; rw [← eq a, ← eq b,hj']
   have card := Fintype.card_le_of_injective col ci
@@ -161,7 +158,9 @@ private theorem get_stable {i j n : ℕ} (hij : i ≤ j) (hn : n < (tab i).lengt
     rw [← ih]; simp [tab,List.getD_eq_getElem?_getD, List.getElem?_append_left hn']
 
 /-- Membership in a prefix agrees with the original positive-indexed enumeration. -/
-theorem seen_iff_value {x : ℕ} : Seen x ↔ ∃ n : ℕ, 1 ≤ n ∧ b n = x := by
+theorem seen_iff_value {x : ℕ} : (fun (x : ℕ) => ∃ k, x ∈ tab k) x ↔ ∃ n : ℕ, 1 ≤ n ∧ b n = x := by
+  let Seen : ℕ → Prop := fun (x : ℕ) => ∃ k, x ∈ tab k
+  change Seen x ↔ ∃ n : ℕ, 1 ≤ n ∧ b n = x
   constructor
   · rintro ⟨k,hk⟩
     obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp hk
@@ -203,18 +202,15 @@ private theorem omega_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ) (pr : �
       ArithmeticFunction.cardFactors_mul (pr a).ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ => (pr i).ne_zero),
       ArithmeticFunction.cardFactors_apply_prime (pr a),ih, Nat.add_comm]
 
-/-- A sufficient number of prime factors for forcing the power `2^(h+1)`.
+/- A sufficient number of prime factors for forcing the power `2^(h+1)`.
 The totient is the period in Euler's theorem on odd residues. -/
-private def factorCut (h : ℕ) : ℕ :=
-  let M := 2^(h+1)
-  M * (M.totient * (h+1) * (M+3))
-
 /-- A positive integer with at least `factorCut h` prime factors either contains
 the prescribed power of two or has more than that many distinct positive
 divisors congruent to one modulo that power. -/
-theorem factor_divisor_family (h n : ℕ) (hl : factorCut h ≤ n.primeFactorsList.length) :
+theorem factor_divisor_family (h n : ℕ) (hl : (fun (h : ℕ) => let M := 2^(h+1); M * (M.totient * (h+1) * (M+3))) h ≤ n.primeFactorsList.length) :
     2^(h+1) ∣ n ∨ ∃ w : Fin (2^(h+1)+2) → ℕ, Function.Injective w ∧
       ∀ i, 3 ≤ w i ∧ w i ∣ n ∧ w i ≡ 1 [MOD 2^(h+1)] := by
+  let factorCut : ℕ → ℕ := fun (h : ℕ) => let M := 2^(h+1); M * (M.totient * (h+1) * (M+3))
   classical
   let M := 2^(h+1)
   have hM : 0 < M := by dsimp [M]; positivity
@@ -311,18 +307,15 @@ theorem power_forces_coprime {c m E k : ℕ} (hc : 2 ≤ c) (hm : 1 ≤ m) (cop 
 /-- A finite prefix containing a sufficiently factor-rich integer contains the
 prescribed power of two by its next step. -/
 theorem factors_force_power {h x k : ℕ} (hx : 0 < x) (mem : x ∈ tab k)
-    (enough : factorCut h ≤ x.primeFactorsList.length) : 2^(h+1) ∈ tab (k+1) := by
+    (enough : (fun (h : ℕ) => let M := 2^(h+1); M * (M.totient * (h+1) * (M+3))) h ≤ x.primeFactorsList.length) : 2^(h+1) ∈ tab (k+1) := by
+  let factorCut : ℕ → ℕ := fun (h : ℕ) => let M := 2^(h+1); M * (M.totient * (h+1) * (M+3))
   rcases factor_divisor_family h x enough with dvd|⟨w,inj,divs⟩
   · exact prefix_monotone (Nat.le_succ _) (divisor_in_prefix k hx mem dvd)
   · exact finite_residue_witnesses w inj (fun i => (divs i).1)
       (fun i => divisor_in_prefix k hx mem (divs i).2.1) (fun i => (divs i).2.2)
 
-/-- Explicit sufficient number of prime factors for forcing a prescribed term.
+/- Explicit sufficient number of prime factors for forcing a prescribed term.
 The bound is deliberately elementary and very large. -/
-private def forcingBound (m : ℕ) : ℕ :=
-  let L := 1 + 2*m*(m+2)
-  factorCut (L*(L+3))
-
 /-- If one positive term of a prefix has at least `forcingBound m` prime factors
 counted with multiplicity, then `m` appears by three further steps. This holds
 for the registered recurrence even on a prefix that previously encountered an
@@ -368,7 +361,11 @@ def H2 : Prop := ∀ N : ℕ, ∃ n : ℕ, 1 ≤ n ∧ N ≤ (b n).primeFactorsL
 
 /-- Unbounded multiplicity counts are necessary and sufficient for covering
 all positive integers. This equivalence holds independently of continuation. -/
-theorem cover_iff_unbounded_factors : (∀ m : ℕ, 1 ≤ m → Seen m) ↔ H2 := by
+theorem cover_iff_unbounded_factors : (∀ m : ℕ, 1 ≤ m → (fun (x : ℕ) => ∃ k, x ∈ tab k) m) ↔ H2 := by
+  let Seen : ℕ → Prop := fun (x : ℕ) => ∃ k, x ∈ tab k
+  let factorCut : ℕ → ℕ := fun (h : ℕ) => let M := 2^(h+1); M * (M.totient * (h+1) * (M+3))
+  let forcingBound : ℕ → ℕ := fun (m : ℕ) => let L := 1 + 2*m*(m+2); factorCut (L*(L+3))
+  change (∀ m : ℕ, 1 ≤ m → Seen m) ↔ H2
   constructor
   · intro covers N
     obtain ⟨n,hn,he⟩ := seen_iff_value.mp (covers (2^N) (by have := Nat.lt_two_pow_self (n := N); omega))
@@ -384,7 +381,9 @@ theorem cover_iff_unbounded_factors : (∀ m : ℕ, 1 ≤ m → Seen m) ↔ H2 :
 
 /-- Every power of any fixed integer at least two suffices for coverage. -/
 theorem cover_iff_all_powers {c : ℕ} (hc : 2 ≤ c) :
-    (∀ m : ℕ, 1 ≤ m → Seen m) ↔ (∀ e : ℕ, Seen (c^e)) := by
+    (∀ m : ℕ, 1 ≤ m → (fun (x : ℕ) => ∃ k, x ∈ tab k) m) ↔ (∀ e : ℕ, (fun (x : ℕ) => ∃ k, x ∈ tab k) (c^e)) := by
+  let Seen : ℕ → Prop := fun (x : ℕ) => ∃ k, x ∈ tab k
+  change (∀ m : ℕ, 1 ≤ m → Seen m) ↔ (∀ e : ℕ, Seen (c^e))
   constructor
   · intro all e; exact all _ (Nat.one_le_pow _ _ (by omega))
   · intro all
