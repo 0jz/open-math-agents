@@ -29,25 +29,26 @@ namespace OMA.TotalDivisorSymmetry
 open OMA.S_oeis_a093493
 
 /-- A pair obtained by multiplying two distinct ordered primes by the same coprime factor. -/
-private def Certified (B n r : ℕ) : Prop :=
-  0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧
-    t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q
-
-private noncomputable def radii (B n : ℕ) : Finset ℕ := by
-  classical
-  exact (Finset.range n).filter (Certified B n)
-
-theorem mem_radii {B n r : ℕ} : r ∈ radii B n ↔ Certified B n r := by
+theorem mem_radii {B n r : ℕ} : r ∈ (fun (B n : ℕ) => @Finset.filter ℕ ((fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) B n) (fun _ => Classical.propDecidable _) (Finset.range n)) B n ↔ (fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) B n r := by
+  let Certified : ℕ → ℕ → ℕ → Prop := fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q
+  let radii : ℕ → ℕ → Finset ℕ := fun (B n : ℕ) => @Finset.filter ℕ (Certified B n) (fun _ => Classical.propDecidable _) (Finset.range n)
+  change r ∈ radii B n ↔ Certified B n r
   classical
   simp only [radii, Finset.mem_filter, Finset.mem_range]
   exact ⟨And.right, fun h => ⟨h.2.1,h⟩⟩
 
-theorem radii_mono {B C n : ℕ} (h : B ≤ C) : radii B n ⊆ radii C n := by
+theorem radii_mono {B C n : ℕ} (h : B ≤ C) : (fun (B n : ℕ) => @Finset.filter ℕ ((fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) B n) (fun _ => Classical.propDecidable _) (Finset.range n)) B n ⊆ (fun (B n : ℕ) => @Finset.filter ℕ ((fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) B n) (fun _ => Classical.propDecidable _) (Finset.range n)) C n := by
+  let Certified : ℕ → ℕ → ℕ → Prop := fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q
+  let radii : ℕ → ℕ → Finset ℕ := fun (B n : ℕ) => @Finset.filter ℕ (Certified B n) (fun _ => Classical.propDecidable _) (Finset.range n)
+  change radii B n ⊆ radii C n
   intro r hr
   obtain ⟨hr,hn,p,q,t,hp,hq,lt,hB,ht,e,f⟩ := mem_radii.mp hr
   exact mem_radii.mpr ⟨hr,hn,p,q,t,hp,hq,lt,hB.trans h,ht,e,f⟩
 
-theorem radii_le_total (B n : ℕ) : (radii B n).card ≤ a n := by
+theorem radii_le_total (B n : ℕ) : ((fun (B n : ℕ) => @Finset.filter ℕ ((fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) B n) (fun _ => Classical.propDecidable _) (Finset.range n)) B n).card ≤ a n := by
+  let Certified : ℕ → ℕ → ℕ → Prop := fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q
+  let radii : ℕ → ℕ → Finset ℕ := fun (B n : ℕ) => @Finset.filter ℕ (Certified B n) (fun _ => Classical.propDecidable _) (Finset.range n)
+  change (radii B n).card ≤ a n
   classical
   rw [← Set.ncard_coe_finset]
   apply Set.ncard_le_ncard (t := {r : ℕ | 1 ≤ r ∧ r < n ∧
@@ -95,7 +96,9 @@ theorem prime_midpoint {m : ℕ} (hm : 0 < m) (B : ℕ) :
 
 theorem prime_pair_at_center {p q s n : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hpq : p < q) (hs : 2*s = p+q) (hn : n ≡ s [MOD s*(p*q)]) :
-    ∃ r t : ℕ, Certified p n r ∧ 0 < t ∧ n-r = t*p ∧ n+r = t*q := by
+    ∃ r t : ℕ, (fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) p n r ∧ 0 < t ∧ n-r = t*p ∧ n+r = t*q := by
+  let Certified : ℕ → ℕ → ℕ → Prop := fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q
+  change ∃ r t : ℕ, Certified p n r ∧ 0 < t ∧ n-r = t*p ∧ n+r = t*q
   have sp : p < s := by omega
   have s0 : 0 < s := by omega
   have hn0 : n ≡ 0 [MOD s] :=
@@ -124,7 +127,11 @@ theorem prime_pair_at_center {p q s n : ℕ} (hp : p.Prime) (hq : q.Prime)
 
 theorem refine_radii_progression (k m v : ℕ) (hm : 0 < m) :
     ∃ M w B : ℕ, 0 < M ∧ ∀ n : ℕ, n ≡ w [MOD M] →
-      n ≡ v [MOD m] ∧ k ≤ (radii B n).card := by
+      n ≡ v [MOD m] ∧ k ≤ ((fun (B n : ℕ) => @Finset.filter ℕ ((fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q) B n) (fun _ => Classical.propDecidable _) (Finset.range n)) B n).card := by
+  let Certified : ℕ → ℕ → ℕ → Prop := fun (B n r : ℕ) => 0 < r ∧ r < n ∧ ∃ p q t : ℕ, p.Prime ∧ q.Prime ∧ p < q ∧ p ≤ B ∧ t.Coprime (p*q) ∧ n-r = t*p ∧ n+r = t*q
+  let radii : ℕ → ℕ → Finset ℕ := fun (B n : ℕ) => @Finset.filter ℕ (Certified B n) (fun _ => Classical.propDecidable _) (Finset.range n)
+  change ∃ M w B : ℕ, 0 < M ∧ ∀ n : ℕ, n ≡ w [MOD M] →
+          n ≡ v [MOD m] ∧ k ≤ (radii B n).card
   induction k with
   | zero => exact ⟨m,v,0,hm,fun _ h => ⟨h,Nat.zero_le _⟩⟩
   | succ k ih =>
