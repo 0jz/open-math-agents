@@ -3072,1386 +3072,1487 @@ end
 end D6.NSRaw
 
 namespace D6.NSRaw
-def GoodCode (code : Fin 19683) : Prop :=
- code.val ≠ 0 ∧ topDigit 9 code.val = 1
-instance (code : Fin 19683) : Decidable (GoodCode code) :=
- inferInstanceAs (Decidable (code.val ≠ 0 ∧ topDigit 9 code.val = 1))
-def normalized (code : Fin 19683) : Fin 19683 :=
- ⟨canonicalCode code.val % 19683, Nat.mod_lt _ (by decide +kernel)⟩
-def NormCert (code : Fin 19683) : Prop :=
- code = 0 ∨ (GoodCode (normalized code) ∧
-   (decode code = decode (normalized code) ∨ decode code = -decode (normalized code)))
-instance (code : Fin 19683) : Decidable (NormCert code) :=
- inferInstanceAs (Decidable (code = 0 ∨ (GoodCode (normalized code) ∧
-   (decode code = decode (normalized code) ∨ decode code = -decode (normalized code)))))
-def canonicalCheck (code : Nat) : Bool :=
- if topDigit 9 code == 2 then true else checkCode code
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm0 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*0+r.val)) := by decide +kernel
+theorem c0 : allN 81 (fun r => checkCode (81*0+r)) = true := by decide +kernel
 private theorem nsSync186 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm1 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*1+r.val)) := by decide +kernel
+theorem c1 : allN 81 (fun r => checkCode (81*1+r)) = true := by decide +kernel
 private theorem nsSync187 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm2 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*2+r.val)) := by decide +kernel
+theorem c2 : allN 81 (fun r => checkCode (81*2+r)) = true := by decide +kernel
 private theorem nsSync188 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm3 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*3+r.val)) := by decide +kernel
+theorem c3 : allN 81 (fun r => checkCode (81*3+r)) = true := by decide +kernel
 private theorem nsSync189 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm4 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*4+r.val)) := by decide +kernel
+theorem c4 : allN 81 (fun r => checkCode (81*4+r)) = true := by decide +kernel
 private theorem nsSync190 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm5 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*5+r.val)) := by decide +kernel
+theorem c5 : allN 81 (fun r => checkCode (81*5+r)) = true := by decide +kernel
 private theorem nsSync191 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm6 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*6+r.val)) := by decide +kernel
+theorem c6 : allN 81 (fun r => checkCode (81*6+r)) = true := by decide +kernel
 private theorem nsSync192 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm7 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*7+r.val)) := by decide +kernel
+theorem c7 : allN 81 (fun r => checkCode (81*7+r)) = true := by decide +kernel
 private theorem nsSync193 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm8 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*8+r.val)) := by decide +kernel
+theorem c8 : allN 81 (fun r => checkCode (81*8+r)) = true := by decide +kernel
 private theorem nsSync194 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm9 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*9+r.val)) := by decide +kernel
+theorem c9 : allN 81 (fun r => checkCode (81*9+r)) = true := by decide +kernel
 private theorem nsSync195 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm10 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*10+r.val)) := by decide +kernel
+theorem c10 : allN 81 (fun r => checkCode (81*10+r)) = true := by decide +kernel
 private theorem nsSync196 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm11 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*11+r.val)) := by decide +kernel
+theorem c11 : allN 81 (fun r => checkCode (81*11+r)) = true := by decide +kernel
 private theorem nsSync197 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm12 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*12+r.val)) := by decide +kernel
+theorem c12 : allN 81 (fun r => checkCode (81*12+r)) = true := by decide +kernel
 private theorem nsSync198 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm13 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*13+r.val)) := by decide +kernel
+theorem c13 : allN 81 (fun r => checkCode (81*13+r)) = true := by decide +kernel
 private theorem nsSync199 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm14 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*14+r.val)) := by decide +kernel
+theorem c14 : allN 81 (fun r => checkCode (81*14+r)) = true := by decide +kernel
 private theorem nsSync200 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm15 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*15+r.val)) := by decide +kernel
+theorem c15 : allN 81 (fun r => checkCode (81*15+r)) = true := by decide +kernel
 private theorem nsSync201 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm16 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*16+r.val)) := by decide +kernel
+theorem c16 : allN 81 (fun r => checkCode (81*16+r)) = true := by decide +kernel
 private theorem nsSync202 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm17 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*17+r.val)) := by decide +kernel
+theorem c17 : allN 81 (fun r => checkCode (81*17+r)) = true := by decide +kernel
 private theorem nsSync203 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm18 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*18+r.val)) := by decide +kernel
+theorem c18 : allN 81 (fun r => checkCode (81*18+r)) = true := by decide +kernel
 private theorem nsSync204 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm19 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*19+r.val)) := by decide +kernel
+theorem c19 : allN 81 (fun r => checkCode (81*19+r)) = true := by decide +kernel
 private theorem nsSync205 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm20 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*20+r.val)) := by decide +kernel
+theorem c20 : allN 81 (fun r => checkCode (81*20+r)) = true := by decide +kernel
 private theorem nsSync206 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm21 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*21+r.val)) := by decide +kernel
+theorem c21 : allN 81 (fun r => checkCode (81*21+r)) = true := by decide +kernel
 private theorem nsSync207 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm22 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*22+r.val)) := by decide +kernel
+theorem c22 : allN 81 (fun r => checkCode (81*22+r)) = true := by decide +kernel
 private theorem nsSync208 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm23 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*23+r.val)) := by decide +kernel
+theorem c23 : allN 81 (fun r => checkCode (81*23+r)) = true := by decide +kernel
 private theorem nsSync209 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm24 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*24+r.val)) := by decide +kernel
+theorem c24 : allN 81 (fun r => checkCode (81*24+r)) = true := by decide +kernel
 private theorem nsSync210 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm25 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*25+r.val)) := by decide +kernel
+theorem c25 : allN 81 (fun r => checkCode (81*25+r)) = true := by decide +kernel
 private theorem nsSync211 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm26 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*26+r.val)) := by decide +kernel
+theorem c26 : allN 81 (fun r => checkCode (81*26+r)) = true := by decide +kernel
 private theorem nsSync212 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm27 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*27+r.val)) := by decide +kernel
+theorem c27 : allN 81 (fun r => checkCode (81*27+r)) = true := by decide +kernel
 private theorem nsSync213 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm28 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*28+r.val)) := by decide +kernel
+theorem c28 : allN 81 (fun r => checkCode (81*28+r)) = true := by decide +kernel
 private theorem nsSync214 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm29 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*29+r.val)) := by decide +kernel
+theorem c29 : allN 81 (fun r => checkCode (81*29+r)) = true := by decide +kernel
 private theorem nsSync215 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm30 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*30+r.val)) := by decide +kernel
+theorem c30 : allN 81 (fun r => checkCode (81*30+r)) = true := by decide +kernel
 private theorem nsSync216 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm31 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*31+r.val)) := by decide +kernel
+theorem c31 : allN 81 (fun r => checkCode (81*31+r)) = true := by decide +kernel
 private theorem nsSync217 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm32 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*32+r.val)) := by decide +kernel
+theorem c32 : allN 81 (fun r => checkCode (81*32+r)) = true := by decide +kernel
 private theorem nsSync218 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm33 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*33+r.val)) := by decide +kernel
+theorem c33 : allN 81 (fun r => checkCode (81*33+r)) = true := by decide +kernel
 private theorem nsSync219 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm34 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*34+r.val)) := by decide +kernel
+theorem c34 : allN 81 (fun r => checkCode (81*34+r)) = true := by decide +kernel
 private theorem nsSync220 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm35 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*35+r.val)) := by decide +kernel
+theorem c35 : allN 81 (fun r => checkCode (81*35+r)) = true := by decide +kernel
 private theorem nsSync221 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm36 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*36+r.val)) := by decide +kernel
+theorem c36 : allN 81 (fun r => checkCode (81*36+r)) = true := by decide +kernel
 private theorem nsSync222 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm37 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*37+r.val)) := by decide +kernel
+theorem c37 : allN 81 (fun r => checkCode (81*37+r)) = true := by decide +kernel
 private theorem nsSync223 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm38 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*38+r.val)) := by decide +kernel
+theorem c38 : allN 81 (fun r => checkCode (81*38+r)) = true := by decide +kernel
 private theorem nsSync224 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm39 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*39+r.val)) := by decide +kernel
+theorem c39 : allN 81 (fun r => checkCode (81*39+r)) = true := by decide +kernel
 private theorem nsSync225 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm40 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*40+r.val)) := by decide +kernel
+theorem c40 : allN 81 (fun r => checkCode (81*40+r)) = true := by decide +kernel
 private theorem nsSync226 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm41 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*41+r.val)) := by decide +kernel
+theorem c41 : allN 81 (fun r => checkCode (81*41+r)) = true := by decide +kernel
 private theorem nsSync227 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm42 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*42+r.val)) := by decide +kernel
+theorem c42 : allN 81 (fun r => checkCode (81*42+r)) = true := by decide +kernel
 private theorem nsSync228 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm43 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*43+r.val)) := by decide +kernel
+theorem c43 : allN 81 (fun r => checkCode (81*43+r)) = true := by decide +kernel
 private theorem nsSync229 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm44 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*44+r.val)) := by decide +kernel
+theorem c44 : allN 81 (fun r => checkCode (81*44+r)) = true := by decide +kernel
 private theorem nsSync230 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm45 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*45+r.val)) := by decide +kernel
+theorem c45 : allN 81 (fun r => checkCode (81*45+r)) = true := by decide +kernel
 private theorem nsSync231 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm46 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*46+r.val)) := by decide +kernel
+theorem c46 : allN 81 (fun r => checkCode (81*46+r)) = true := by decide +kernel
 private theorem nsSync232 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm47 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*47+r.val)) := by decide +kernel
+theorem c47 : allN 81 (fun r => checkCode (81*47+r)) = true := by decide +kernel
 private theorem nsSync233 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm48 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*48+r.val)) := by decide +kernel
+theorem c48 : allN 81 (fun r => checkCode (81*48+r)) = true := by decide +kernel
 private theorem nsSync234 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm49 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*49+r.val)) := by decide +kernel
+theorem c49 : allN 81 (fun r => checkCode (81*49+r)) = true := by decide +kernel
 private theorem nsSync235 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm50 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*50+r.val)) := by decide +kernel
+theorem c50 : allN 81 (fun r => checkCode (81*50+r)) = true := by decide +kernel
 private theorem nsSync236 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm51 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*51+r.val)) := by decide +kernel
+theorem c51 : allN 81 (fun r => checkCode (81*51+r)) = true := by decide +kernel
 private theorem nsSync237 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm52 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*52+r.val)) := by decide +kernel
+theorem c52 : allN 81 (fun r => checkCode (81*52+r)) = true := by decide +kernel
 private theorem nsSync238 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm53 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*53+r.val)) := by decide +kernel
+theorem c53 : allN 81 (fun r => checkCode (81*53+r)) = true := by decide +kernel
 private theorem nsSync239 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm54 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*54+r.val)) := by decide +kernel
+theorem c54 : allN 81 (fun r => checkCode (81*54+r)) = true := by decide +kernel
 private theorem nsSync240 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm55 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*55+r.val)) := by decide +kernel
+theorem c55 : allN 81 (fun r => checkCode (81*55+r)) = true := by decide +kernel
 private theorem nsSync241 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm56 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*56+r.val)) := by decide +kernel
+theorem c56 : allN 81 (fun r => checkCode (81*56+r)) = true := by decide +kernel
 private theorem nsSync242 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm57 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*57+r.val)) := by decide +kernel
+theorem c57 : allN 81 (fun r => checkCode (81*57+r)) = true := by decide +kernel
 private theorem nsSync243 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm58 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*58+r.val)) := by decide +kernel
+theorem c58 : allN 81 (fun r => checkCode (81*58+r)) = true := by decide +kernel
 private theorem nsSync244 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm59 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*59+r.val)) := by decide +kernel
+theorem c59 : allN 81 (fun r => checkCode (81*59+r)) = true := by decide +kernel
 private theorem nsSync245 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm60 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*60+r.val)) := by decide +kernel
+theorem c60 : allN 81 (fun r => checkCode (81*60+r)) = true := by decide +kernel
 private theorem nsSync246 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm61 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*61+r.val)) := by decide +kernel
+theorem c61 : allN 81 (fun r => checkCode (81*61+r)) = true := by decide +kernel
 private theorem nsSync247 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm62 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*62+r.val)) := by decide +kernel
+theorem c62 : allN 81 (fun r => checkCode (81*62+r)) = true := by decide +kernel
 private theorem nsSync248 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm63 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*63+r.val)) := by decide +kernel
+theorem c63 : allN 81 (fun r => checkCode (81*63+r)) = true := by decide +kernel
 private theorem nsSync249 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm64 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*64+r.val)) := by decide +kernel
+theorem c64 : allN 81 (fun r => checkCode (81*64+r)) = true := by decide +kernel
 private theorem nsSync250 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm65 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*65+r.val)) := by decide +kernel
+theorem c65 : allN 81 (fun r => checkCode (81*65+r)) = true := by decide +kernel
 private theorem nsSync251 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm66 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*66+r.val)) := by decide +kernel
+theorem c66 : allN 81 (fun r => checkCode (81*66+r)) = true := by decide +kernel
 private theorem nsSync252 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm67 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*67+r.val)) := by decide +kernel
+theorem c67 : allN 81 (fun r => checkCode (81*67+r)) = true := by decide +kernel
 private theorem nsSync253 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm68 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*68+r.val)) := by decide +kernel
+theorem c68 : allN 81 (fun r => checkCode (81*68+r)) = true := by decide +kernel
 private theorem nsSync254 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm69 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*69+r.val)) := by decide +kernel
+theorem c69 : allN 81 (fun r => checkCode (81*69+r)) = true := by decide +kernel
 private theorem nsSync255 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm70 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*70+r.val)) := by decide +kernel
+theorem c70 : allN 81 (fun r => checkCode (81*70+r)) = true := by decide +kernel
 private theorem nsSync256 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm71 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*71+r.val)) := by decide +kernel
+theorem c71 : allN 81 (fun r => checkCode (81*71+r)) = true := by decide +kernel
 private theorem nsSync257 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm72 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*72+r.val)) := by decide +kernel
+theorem c72 : allN 81 (fun r => checkCode (81*72+r)) = true := by decide +kernel
 private theorem nsSync258 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm73 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*73+r.val)) := by decide +kernel
+theorem c73 : allN 81 (fun r => checkCode (81*73+r)) = true := by decide +kernel
 private theorem nsSync259 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm74 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*74+r.val)) := by decide +kernel
+theorem c74 : allN 81 (fun r => checkCode (81*74+r)) = true := by decide +kernel
 private theorem nsSync260 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm75 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*75+r.val)) := by decide +kernel
+theorem c75 : allN 81 (fun r => checkCode (81*75+r)) = true := by decide +kernel
 private theorem nsSync261 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm76 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*76+r.val)) := by decide +kernel
+theorem c76 : allN 81 (fun r => checkCode (81*76+r)) = true := by decide +kernel
 private theorem nsSync262 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm77 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*77+r.val)) := by decide +kernel
+theorem c77 : allN 81 (fun r => checkCode (81*77+r)) = true := by decide +kernel
 private theorem nsSync263 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm78 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*78+r.val)) := by decide +kernel
+theorem c78 : allN 81 (fun r => checkCode (81*78+r)) = true := by decide +kernel
 private theorem nsSync264 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm79 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*79+r.val)) := by decide +kernel
+theorem c79 : allN 81 (fun r => checkCode (81*79+r)) = true := by decide +kernel
 private theorem nsSync265 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem norm80 : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*80+r.val)) := by decide +kernel
+theorem c80 : allN 81 (fun r => checkCode (81*80+r)) = true := by decide +kernel
 private theorem nsSync266 : True := True.intro
 end
 
 mutual
-theorem normChunks (q : Fin 81) : ∀ r : Fin 243, NormCert (Fin.ofNat 19683 (243*q.val+r.val)) := by
- fin_cases q
- · exact norm0
- · exact norm1
- · exact norm2
- · exact norm3
- · exact norm4
- · exact norm5
- · exact norm6
- · exact norm7
- · exact norm8
- · exact norm9
- · exact norm10
- · exact norm11
- · exact norm12
- · exact norm13
- · exact norm14
- · exact norm15
- · exact norm16
- · exact norm17
- · exact norm18
- · exact norm19
- · exact norm20
- · exact norm21
- · exact norm22
- · exact norm23
- · exact norm24
- · exact norm25
- · exact norm26
- · exact norm27
- · exact norm28
- · exact norm29
- · exact norm30
- · exact norm31
- · exact norm32
- · exact norm33
- · exact norm34
- · exact norm35
- · exact norm36
- · exact norm37
- · exact norm38
- · exact norm39
- · exact norm40
- · exact norm41
- · exact norm42
- · exact norm43
- · exact norm44
- · exact norm45
- · exact norm46
- · exact norm47
- · exact norm48
- · exact norm49
- · exact norm50
- · exact norm51
- · exact norm52
- · exact norm53
- · exact norm54
- · exact norm55
- · exact norm56
- · exact norm57
- · exact norm58
- · exact norm59
- · exact norm60
- · exact norm61
- · exact norm62
- · exact norm63
- · exact norm64
- · exact norm65
- · exact norm66
- · exact norm67
- · exact norm68
- · exact norm69
- · exact norm70
- · exact norm71
- · exact norm72
- · exact norm73
- · exact norm74
- · exact norm75
- · exact norm76
- · exact norm77
- · exact norm78
- · exact norm79
- · exact norm80
+theorem c81 : allN 81 (fun r => checkCode (81*81+r)) = true := by decide +kernel
 private theorem nsSync267 : True := True.intro
 end
 
 mutual
-theorem allNorms (code : Fin 19683) : NormCert code := by
- let q : Fin 81 := ⟨code.val/243, by have h := code.isLt; omega⟩
- let r : Fin 243 := ⟨code.val%243, Nat.mod_lt _ (by decide +kernel)⟩
- have he : 243*q.val+r.val = code.val := by dsimp [q,r]; omega
- have heFin : (Fin.ofNat 19683 (243*q.val+r.val)) = code := by
-   apply Fin.ext
-   change (243*q.val+r.val)%19683 = code.val
-   rw [he]
-   exact Nat.mod_eq_of_lt code.isLt
- have hh := normChunks q r
- rw [heFin] at hh
- exact hh
+theorem c82 : allN 81 (fun r => checkCode (81*82+r)) = true := by decide +kernel
 private theorem nsSync268 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon0 : allN 243 (fun r => canonicalCheck (243*0+r)) = true := by decide +kernel
+theorem c83 : allN 81 (fun r => checkCode (81*83+r)) = true := by decide +kernel
 private theorem nsSync269 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon1 : allN 243 (fun r => canonicalCheck (243*1+r)) = true := by decide +kernel
+theorem c84 : allN 81 (fun r => checkCode (81*84+r)) = true := by decide +kernel
 private theorem nsSync270 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon2 : allN 243 (fun r => canonicalCheck (243*2+r)) = true := by decide +kernel
+theorem c85 : allN 81 (fun r => checkCode (81*85+r)) = true := by decide +kernel
 private theorem nsSync271 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon3 : allN 243 (fun r => canonicalCheck (243*3+r)) = true := by decide +kernel
+theorem c86 : allN 81 (fun r => checkCode (81*86+r)) = true := by decide +kernel
 private theorem nsSync272 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon4 : allN 243 (fun r => canonicalCheck (243*4+r)) = true := by decide +kernel
+theorem c87 : allN 81 (fun r => checkCode (81*87+r)) = true := by decide +kernel
 private theorem nsSync273 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon5 : allN 243 (fun r => canonicalCheck (243*5+r)) = true := by decide +kernel
+theorem c88 : allN 81 (fun r => checkCode (81*88+r)) = true := by decide +kernel
 private theorem nsSync274 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon6 : allN 243 (fun r => canonicalCheck (243*6+r)) = true := by decide +kernel
+theorem c89 : allN 81 (fun r => checkCode (81*89+r)) = true := by decide +kernel
 private theorem nsSync275 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon7 : allN 243 (fun r => canonicalCheck (243*7+r)) = true := by decide +kernel
+theorem c90 : allN 81 (fun r => checkCode (81*90+r)) = true := by decide +kernel
 private theorem nsSync276 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon8 : allN 243 (fun r => canonicalCheck (243*8+r)) = true := by decide +kernel
+theorem c91 : allN 81 (fun r => checkCode (81*91+r)) = true := by decide +kernel
 private theorem nsSync277 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon9 : allN 243 (fun r => canonicalCheck (243*9+r)) = true := by decide +kernel
+theorem c92 : allN 81 (fun r => checkCode (81*92+r)) = true := by decide +kernel
 private theorem nsSync278 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon10 : allN 243 (fun r => canonicalCheck (243*10+r)) = true := by decide +kernel
+theorem c93 : allN 81 (fun r => checkCode (81*93+r)) = true := by decide +kernel
 private theorem nsSync279 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon11 : allN 243 (fun r => canonicalCheck (243*11+r)) = true := by decide +kernel
+theorem c94 : allN 81 (fun r => checkCode (81*94+r)) = true := by decide +kernel
 private theorem nsSync280 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon12 : allN 243 (fun r => canonicalCheck (243*12+r)) = true := by decide +kernel
+theorem c95 : allN 81 (fun r => checkCode (81*95+r)) = true := by decide +kernel
 private theorem nsSync281 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon13 : allN 243 (fun r => canonicalCheck (243*13+r)) = true := by decide +kernel
+theorem c96 : allN 81 (fun r => checkCode (81*96+r)) = true := by decide +kernel
 private theorem nsSync282 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon14 : allN 243 (fun r => canonicalCheck (243*14+r)) = true := by decide +kernel
+theorem c97 : allN 81 (fun r => checkCode (81*97+r)) = true := by decide +kernel
 private theorem nsSync283 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon15 : allN 243 (fun r => canonicalCheck (243*15+r)) = true := by decide +kernel
+theorem c98 : allN 81 (fun r => checkCode (81*98+r)) = true := by decide +kernel
 private theorem nsSync284 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon16 : allN 243 (fun r => canonicalCheck (243*16+r)) = true := by decide +kernel
+theorem c99 : allN 81 (fun r => checkCode (81*99+r)) = true := by decide +kernel
 private theorem nsSync285 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon17 : allN 243 (fun r => canonicalCheck (243*17+r)) = true := by decide +kernel
+theorem c100 : allN 81 (fun r => checkCode (81*100+r)) = true := by decide +kernel
 private theorem nsSync286 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon18 : allN 243 (fun r => canonicalCheck (243*18+r)) = true := by decide +kernel
+theorem c101 : allN 81 (fun r => checkCode (81*101+r)) = true := by decide +kernel
 private theorem nsSync287 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon19 : allN 243 (fun r => canonicalCheck (243*19+r)) = true := by decide +kernel
+theorem c102 : allN 81 (fun r => checkCode (81*102+r)) = true := by decide +kernel
 private theorem nsSync288 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon20 : allN 243 (fun r => canonicalCheck (243*20+r)) = true := by decide +kernel
+theorem c103 : allN 81 (fun r => checkCode (81*103+r)) = true := by decide +kernel
 private theorem nsSync289 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon21 : allN 243 (fun r => canonicalCheck (243*21+r)) = true := by decide +kernel
+theorem c104 : allN 81 (fun r => checkCode (81*104+r)) = true := by decide +kernel
 private theorem nsSync290 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon22 : allN 243 (fun r => canonicalCheck (243*22+r)) = true := by decide +kernel
+theorem c105 : allN 81 (fun r => checkCode (81*105+r)) = true := by decide +kernel
 private theorem nsSync291 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon23 : allN 243 (fun r => canonicalCheck (243*23+r)) = true := by decide +kernel
+theorem c106 : allN 81 (fun r => checkCode (81*106+r)) = true := by decide +kernel
 private theorem nsSync292 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon24 : allN 243 (fun r => canonicalCheck (243*24+r)) = true := by decide +kernel
+theorem c107 : allN 81 (fun r => checkCode (81*107+r)) = true := by decide +kernel
 private theorem nsSync293 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon25 : allN 243 (fun r => canonicalCheck (243*25+r)) = true := by decide +kernel
+theorem c108 : allN 81 (fun r => checkCode (81*108+r)) = true := by decide +kernel
 private theorem nsSync294 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon26 : allN 243 (fun r => canonicalCheck (243*26+r)) = true := by decide +kernel
+theorem c109 : allN 81 (fun r => checkCode (81*109+r)) = true := by decide +kernel
 private theorem nsSync295 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon27 : allN 243 (fun r => canonicalCheck (243*27+r)) = true := by decide +kernel
+theorem c110 : allN 81 (fun r => checkCode (81*110+r)) = true := by decide +kernel
 private theorem nsSync296 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon28 : allN 243 (fun r => canonicalCheck (243*28+r)) = true := by decide +kernel
+theorem c111 : allN 81 (fun r => checkCode (81*111+r)) = true := by decide +kernel
 private theorem nsSync297 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon29 : allN 243 (fun r => canonicalCheck (243*29+r)) = true := by decide +kernel
+theorem c112 : allN 81 (fun r => checkCode (81*112+r)) = true := by decide +kernel
 private theorem nsSync298 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon30 : allN 243 (fun r => canonicalCheck (243*30+r)) = true := by decide +kernel
+theorem c113 : allN 81 (fun r => checkCode (81*113+r)) = true := by decide +kernel
 private theorem nsSync299 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon31 : allN 243 (fun r => canonicalCheck (243*31+r)) = true := by decide +kernel
+theorem c114 : allN 81 (fun r => checkCode (81*114+r)) = true := by decide +kernel
 private theorem nsSync300 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon32 : allN 243 (fun r => canonicalCheck (243*32+r)) = true := by decide +kernel
+theorem c115 : allN 81 (fun r => checkCode (81*115+r)) = true := by decide +kernel
 private theorem nsSync301 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon33 : allN 243 (fun r => canonicalCheck (243*33+r)) = true := by decide +kernel
+theorem c116 : allN 81 (fun r => checkCode (81*116+r)) = true := by decide +kernel
 private theorem nsSync302 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon34 : allN 243 (fun r => canonicalCheck (243*34+r)) = true := by decide +kernel
+theorem c117 : allN 81 (fun r => checkCode (81*117+r)) = true := by decide +kernel
 private theorem nsSync303 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon35 : allN 243 (fun r => canonicalCheck (243*35+r)) = true := by decide +kernel
+theorem c118 : allN 81 (fun r => checkCode (81*118+r)) = true := by decide +kernel
 private theorem nsSync304 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon36 : allN 243 (fun r => canonicalCheck (243*36+r)) = true := by decide +kernel
+theorem c119 : allN 81 (fun r => checkCode (81*119+r)) = true := by decide +kernel
 private theorem nsSync305 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon37 : allN 243 (fun r => canonicalCheck (243*37+r)) = true := by decide +kernel
+theorem c120 : allN 81 (fun r => checkCode (81*120+r)) = true := by decide +kernel
 private theorem nsSync306 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon38 : allN 243 (fun r => canonicalCheck (243*38+r)) = true := by decide +kernel
+theorem c121 : allN 81 (fun r => checkCode (81*121+r)) = true := by decide +kernel
 private theorem nsSync307 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon39 : allN 243 (fun r => canonicalCheck (243*39+r)) = true := by decide +kernel
+theorem c122 : allN 81 (fun r => checkCode (81*122+r)) = true := by decide +kernel
 private theorem nsSync308 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon40 : allN 243 (fun r => canonicalCheck (243*40+r)) = true := by decide +kernel
+theorem c123 : allN 81 (fun r => checkCode (81*123+r)) = true := by decide +kernel
 private theorem nsSync309 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon41 : allN 243 (fun r => canonicalCheck (243*41+r)) = true := by decide +kernel
+theorem c124 : allN 81 (fun r => checkCode (81*124+r)) = true := by decide +kernel
 private theorem nsSync310 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon42 : allN 243 (fun r => canonicalCheck (243*42+r)) = true := by decide +kernel
+theorem c125 : allN 81 (fun r => checkCode (81*125+r)) = true := by decide +kernel
 private theorem nsSync311 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon43 : allN 243 (fun r => canonicalCheck (243*43+r)) = true := by decide +kernel
+theorem c126 : allN 81 (fun r => checkCode (81*126+r)) = true := by decide +kernel
 private theorem nsSync312 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon44 : allN 243 (fun r => canonicalCheck (243*44+r)) = true := by decide +kernel
+theorem c127 : allN 81 (fun r => checkCode (81*127+r)) = true := by decide +kernel
 private theorem nsSync313 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon45 : allN 243 (fun r => canonicalCheck (243*45+r)) = true := by decide +kernel
+theorem c128 : allN 81 (fun r => checkCode (81*128+r)) = true := by decide +kernel
 private theorem nsSync314 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon46 : allN 243 (fun r => canonicalCheck (243*46+r)) = true := by decide +kernel
+theorem c129 : allN 81 (fun r => checkCode (81*129+r)) = true := by decide +kernel
 private theorem nsSync315 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon47 : allN 243 (fun r => canonicalCheck (243*47+r)) = true := by decide +kernel
+theorem c130 : allN 81 (fun r => checkCode (81*130+r)) = true := by decide +kernel
 private theorem nsSync316 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon48 : allN 243 (fun r => canonicalCheck (243*48+r)) = true := by decide +kernel
+theorem c131 : allN 81 (fun r => checkCode (81*131+r)) = true := by decide +kernel
 private theorem nsSync317 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon49 : allN 243 (fun r => canonicalCheck (243*49+r)) = true := by decide +kernel
+theorem c132 : allN 81 (fun r => checkCode (81*132+r)) = true := by decide +kernel
 private theorem nsSync318 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon50 : allN 243 (fun r => canonicalCheck (243*50+r)) = true := by decide +kernel
+theorem c133 : allN 81 (fun r => checkCode (81*133+r)) = true := by decide +kernel
 private theorem nsSync319 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon51 : allN 243 (fun r => canonicalCheck (243*51+r)) = true := by decide +kernel
+theorem c134 : allN 81 (fun r => checkCode (81*134+r)) = true := by decide +kernel
 private theorem nsSync320 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon52 : allN 243 (fun r => canonicalCheck (243*52+r)) = true := by decide +kernel
+theorem c135 : allN 81 (fun r => checkCode (81*135+r)) = true := by decide +kernel
 private theorem nsSync321 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon53 : allN 243 (fun r => canonicalCheck (243*53+r)) = true := by decide +kernel
+theorem c136 : allN 81 (fun r => checkCode (81*136+r)) = true := by decide +kernel
 private theorem nsSync322 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon54 : allN 243 (fun r => canonicalCheck (243*54+r)) = true := by decide +kernel
+theorem c137 : allN 81 (fun r => checkCode (81*137+r)) = true := by decide +kernel
 private theorem nsSync323 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon55 : allN 243 (fun r => canonicalCheck (243*55+r)) = true := by decide +kernel
+theorem c138 : allN 81 (fun r => checkCode (81*138+r)) = true := by decide +kernel
 private theorem nsSync324 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon56 : allN 243 (fun r => canonicalCheck (243*56+r)) = true := by decide +kernel
+theorem c139 : allN 81 (fun r => checkCode (81*139+r)) = true := by decide +kernel
 private theorem nsSync325 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon57 : allN 243 (fun r => canonicalCheck (243*57+r)) = true := by decide +kernel
+theorem c140 : allN 81 (fun r => checkCode (81*140+r)) = true := by decide +kernel
 private theorem nsSync326 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon58 : allN 243 (fun r => canonicalCheck (243*58+r)) = true := by decide +kernel
+theorem c141 : allN 81 (fun r => checkCode (81*141+r)) = true := by decide +kernel
 private theorem nsSync327 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon59 : allN 243 (fun r => canonicalCheck (243*59+r)) = true := by decide +kernel
+theorem c142 : allN 81 (fun r => checkCode (81*142+r)) = true := by decide +kernel
 private theorem nsSync328 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon60 : allN 243 (fun r => canonicalCheck (243*60+r)) = true := by decide +kernel
+theorem c143 : allN 81 (fun r => checkCode (81*143+r)) = true := by decide +kernel
 private theorem nsSync329 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon61 : allN 243 (fun r => canonicalCheck (243*61+r)) = true := by decide +kernel
+theorem c144 : allN 81 (fun r => checkCode (81*144+r)) = true := by decide +kernel
 private theorem nsSync330 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon62 : allN 243 (fun r => canonicalCheck (243*62+r)) = true := by decide +kernel
+theorem c145 : allN 81 (fun r => checkCode (81*145+r)) = true := by decide +kernel
 private theorem nsSync331 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon63 : allN 243 (fun r => canonicalCheck (243*63+r)) = true := by decide +kernel
+theorem c146 : allN 81 (fun r => checkCode (81*146+r)) = true := by decide +kernel
 private theorem nsSync332 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon64 : allN 243 (fun r => canonicalCheck (243*64+r)) = true := by decide +kernel
+theorem c147 : allN 81 (fun r => checkCode (81*147+r)) = true := by decide +kernel
 private theorem nsSync333 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon65 : allN 243 (fun r => canonicalCheck (243*65+r)) = true := by decide +kernel
+theorem c148 : allN 81 (fun r => checkCode (81*148+r)) = true := by decide +kernel
 private theorem nsSync334 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon66 : allN 243 (fun r => canonicalCheck (243*66+r)) = true := by decide +kernel
+theorem c149 : allN 81 (fun r => checkCode (81*149+r)) = true := by decide +kernel
 private theorem nsSync335 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon67 : allN 243 (fun r => canonicalCheck (243*67+r)) = true := by decide +kernel
+theorem c150 : allN 81 (fun r => checkCode (81*150+r)) = true := by decide +kernel
 private theorem nsSync336 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon68 : allN 243 (fun r => canonicalCheck (243*68+r)) = true := by decide +kernel
+theorem c151 : allN 81 (fun r => checkCode (81*151+r)) = true := by decide +kernel
 private theorem nsSync337 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon69 : allN 243 (fun r => canonicalCheck (243*69+r)) = true := by decide +kernel
+theorem c152 : allN 81 (fun r => checkCode (81*152+r)) = true := by decide +kernel
 private theorem nsSync338 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon70 : allN 243 (fun r => canonicalCheck (243*70+r)) = true := by decide +kernel
+theorem c153 : allN 81 (fun r => checkCode (81*153+r)) = true := by decide +kernel
 private theorem nsSync339 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon71 : allN 243 (fun r => canonicalCheck (243*71+r)) = true := by decide +kernel
+theorem c154 : allN 81 (fun r => checkCode (81*154+r)) = true := by decide +kernel
 private theorem nsSync340 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon72 : allN 243 (fun r => canonicalCheck (243*72+r)) = true := by decide +kernel
+theorem c155 : allN 81 (fun r => checkCode (81*155+r)) = true := by decide +kernel
 private theorem nsSync341 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon73 : allN 243 (fun r => canonicalCheck (243*73+r)) = true := by decide +kernel
+theorem c156 : allN 81 (fun r => checkCode (81*156+r)) = true := by decide +kernel
 private theorem nsSync342 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon74 : allN 243 (fun r => canonicalCheck (243*74+r)) = true := by decide +kernel
+theorem c157 : allN 81 (fun r => checkCode (81*157+r)) = true := by decide +kernel
 private theorem nsSync343 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon75 : allN 243 (fun r => canonicalCheck (243*75+r)) = true := by decide +kernel
+theorem c158 : allN 81 (fun r => checkCode (81*158+r)) = true := by decide +kernel
 private theorem nsSync344 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon76 : allN 243 (fun r => canonicalCheck (243*76+r)) = true := by decide +kernel
+theorem c159 : allN 81 (fun r => checkCode (81*159+r)) = true := by decide +kernel
 private theorem nsSync345 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon77 : allN 243 (fun r => canonicalCheck (243*77+r)) = true := by decide +kernel
+theorem c160 : allN 81 (fun r => checkCode (81*160+r)) = true := by decide +kernel
 private theorem nsSync346 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon78 : allN 243 (fun r => canonicalCheck (243*78+r)) = true := by decide +kernel
+theorem c161 : allN 81 (fun r => checkCode (81*161+r)) = true := by decide +kernel
 private theorem nsSync347 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon79 : allN 243 (fun r => canonicalCheck (243*79+r)) = true := by decide +kernel
+theorem c162 : allN 81 (fun r => checkCode (81*162+r)) = true := by decide +kernel
 private theorem nsSync348 : True := True.intro
 end
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 mutual
-theorem canon80 : allN 243 (fun r => canonicalCheck (243*80+r)) = true := by decide +kernel
+theorem c163 : allN 81 (fun r => checkCode (81*163+r)) = true := by decide +kernel
 private theorem nsSync349 : True := True.intro
 end
 
 mutual
-theorem canonChunks (q : Fin 81) : allN 243 (fun r => canonicalCheck (243*q.val+r)) = true := by
- fin_cases q
- · exact canon0
- · exact canon1
- · exact canon2
- · exact canon3
- · exact canon4
- · exact canon5
- · exact canon6
- · exact canon7
- · exact canon8
- · exact canon9
- · exact canon10
- · exact canon11
- · exact canon12
- · exact canon13
- · exact canon14
- · exact canon15
- · exact canon16
- · exact canon17
- · exact canon18
- · exact canon19
- · exact canon20
- · exact canon21
- · exact canon22
- · exact canon23
- · exact canon24
- · exact canon25
- · exact canon26
- · exact canon27
- · exact canon28
- · exact canon29
- · exact canon30
- · exact canon31
- · exact canon32
- · exact canon33
- · exact canon34
- · exact canon35
- · exact canon36
- · exact canon37
- · exact canon38
- · exact canon39
- · exact canon40
- · exact canon41
- · exact canon42
- · exact canon43
- · exact canon44
- · exact canon45
- · exact canon46
- · exact canon47
- · exact canon48
- · exact canon49
- · exact canon50
- · exact canon51
- · exact canon52
- · exact canon53
- · exact canon54
- · exact canon55
- · exact canon56
- · exact canon57
- · exact canon58
- · exact canon59
- · exact canon60
- · exact canon61
- · exact canon62
- · exact canon63
- · exact canon64
- · exact canon65
- · exact canon66
- · exact canon67
- · exact canon68
- · exact canon69
- · exact canon70
- · exact canon71
- · exact canon72
- · exact canon73
- · exact canon74
- · exact canon75
- · exact canon76
- · exact canon77
- · exact canon78
- · exact canon79
- · exact canon80
+theorem c164 : allN 81 (fun r => checkCode (81*164+r)) = true := by decide +kernel
 private theorem nsSync350 : True := True.intro
 end
 
 mutual
-theorem allCanonical (code : Fin 19683) : canonicalCheck code.val = true := by
- let q : Fin 81 := ⟨code.val/243, by have h := code.isLt; omega⟩
- let r := code.val%243
- have hr : r < 243 := Nat.mod_lt _ (by decide +kernel)
- have he : 243*q.val+r = code.val := by dsimp [q,r]; omega
- have hc := (allN_spec 243 _).mp (canonChunks q) r hr
- rw [he] at hc
- exact hc
+theorem c165 : allN 81 (fun r => checkCode (81*165+r)) = true := by decide +kernel
 private theorem nsSync351 : True := True.intro
 end
 
 mutual
-theorem checked_of_good (code : Fin 19683) (hc : GoodCode code) :
- checkCode code.val = true := by
- rcases hc with ⟨hn, ht⟩
- have hh := allCanonical code
- simpa [canonicalCheck, ht] using hh
+theorem c166 : allN 81 (fun r => checkCode (81*166+r)) = true := by decide +kernel
 private theorem nsSync352 : True := True.intro
 end
 
 mutual
-theorem beta_nonsingular : ∀ (u : Fin 9 → F) (v : Fin 12 → F),
- (∀ k : Fin 22, (∑ i : Fin 9, ∑ j : Fin 12, u i * v j * β i j k) = 0) → u = 0 ∨ v = 0 := by
- intro u v hv
- let code : Fin 19683 := finFunctionFinEquiv u
- have hd : decode code = u := finFunctionFinEquiv.symm_apply_apply u
- rcases allNorms code with hz | ⟨hc, he | he⟩
- · left
-   rw [← hd, hz, decode_zero]
- · right
-   apply checked_zero_kernel (normalized code) (checked_of_good _ hc) hc.1 v
-   intro k
-   simpa only [← hd, he] using hv k
- · right
-   apply checked_zero_kernel (normalized code) (checked_of_good _ hc) hc.1 v
-   intro k
-   have hh := hv k
-   rw [← hd, he] at hh
-   simpa only [Pi.neg_apply, neg_mul, Finset.sum_neg_distrib, neg_eq_zero] using hh
+theorem c167 : allN 81 (fun r => checkCode (81*167+r)) = true := by decide +kernel
 private theorem nsSync353 : True := True.intro
+end
+
+mutual
+theorem c168 : allN 81 (fun r => checkCode (81*168+r)) = true := by decide +kernel
+private theorem nsSync354 : True := True.intro
+end
+
+mutual
+theorem c169 : allN 81 (fun r => checkCode (81*169+r)) = true := by decide +kernel
+private theorem nsSync355 : True := True.intro
+end
+
+mutual
+theorem c170 : allN 81 (fun r => checkCode (81*170+r)) = true := by decide +kernel
+private theorem nsSync356 : True := True.intro
+end
+
+mutual
+theorem c171 : allN 81 (fun r => checkCode (81*171+r)) = true := by decide +kernel
+private theorem nsSync357 : True := True.intro
+end
+
+mutual
+theorem c172 : allN 81 (fun r => checkCode (81*172+r)) = true := by decide +kernel
+private theorem nsSync358 : True := True.intro
+end
+
+mutual
+theorem c173 : allN 81 (fun r => checkCode (81*173+r)) = true := by decide +kernel
+private theorem nsSync359 : True := True.intro
+end
+
+mutual
+theorem c174 : allN 81 (fun r => checkCode (81*174+r)) = true := by decide +kernel
+private theorem nsSync360 : True := True.intro
+end
+
+mutual
+theorem c175 : allN 81 (fun r => checkCode (81*175+r)) = true := by decide +kernel
+private theorem nsSync361 : True := True.intro
+end
+
+mutual
+theorem c176 : allN 81 (fun r => checkCode (81*176+r)) = true := by decide +kernel
+private theorem nsSync362 : True := True.intro
+end
+
+mutual
+theorem c177 : allN 81 (fun r => checkCode (81*177+r)) = true := by decide +kernel
+private theorem nsSync363 : True := True.intro
+end
+
+mutual
+theorem c178 : allN 81 (fun r => checkCode (81*178+r)) = true := by decide +kernel
+private theorem nsSync364 : True := True.intro
+end
+
+mutual
+theorem c179 : allN 81 (fun r => checkCode (81*179+r)) = true := by decide +kernel
+private theorem nsSync365 : True := True.intro
+end
+
+mutual
+theorem c180 : allN 81 (fun r => checkCode (81*180+r)) = true := by decide +kernel
+private theorem nsSync366 : True := True.intro
+end
+
+mutual
+theorem c181 : allN 81 (fun r => checkCode (81*181+r)) = true := by decide +kernel
+private theorem nsSync367 : True := True.intro
+end
+
+mutual
+theorem c182 : allN 81 (fun r => checkCode (81*182+r)) = true := by decide +kernel
+private theorem nsSync368 : True := True.intro
+end
+
+mutual
+theorem c183 : allN 81 (fun r => checkCode (81*183+r)) = true := by decide +kernel
+private theorem nsSync369 : True := True.intro
+end
+
+mutual
+theorem c184 : allN 81 (fun r => checkCode (81*184+r)) = true := by decide +kernel
+private theorem nsSync370 : True := True.intro
+end
+
+mutual
+theorem c185 : allN 81 (fun r => checkCode (81*185+r)) = true := by decide +kernel
+private theorem nsSync371 : True := True.intro
+end
+
+mutual
+theorem c186 : allN 81 (fun r => checkCode (81*186+r)) = true := by decide +kernel
+private theorem nsSync372 : True := True.intro
+end
+
+mutual
+theorem c187 : allN 81 (fun r => checkCode (81*187+r)) = true := by decide +kernel
+private theorem nsSync373 : True := True.intro
+end
+
+mutual
+theorem c188 : allN 81 (fun r => checkCode (81*188+r)) = true := by decide +kernel
+private theorem nsSync374 : True := True.intro
+end
+
+mutual
+theorem c189 : allN 81 (fun r => checkCode (81*189+r)) = true := by decide +kernel
+private theorem nsSync375 : True := True.intro
+end
+
+mutual
+theorem c190 : allN 81 (fun r => checkCode (81*190+r)) = true := by decide +kernel
+private theorem nsSync376 : True := True.intro
+end
+
+mutual
+theorem c191 : allN 81 (fun r => checkCode (81*191+r)) = true := by decide +kernel
+private theorem nsSync377 : True := True.intro
+end
+
+mutual
+theorem c192 : allN 81 (fun r => checkCode (81*192+r)) = true := by decide +kernel
+private theorem nsSync378 : True := True.intro
+end
+
+mutual
+theorem c193 : allN 81 (fun r => checkCode (81*193+r)) = true := by decide +kernel
+private theorem nsSync379 : True := True.intro
+end
+
+mutual
+theorem c194 : allN 81 (fun r => checkCode (81*194+r)) = true := by decide +kernel
+private theorem nsSync380 : True := True.intro
+end
+
+mutual
+theorem c195 : allN 81 (fun r => checkCode (81*195+r)) = true := by decide +kernel
+private theorem nsSync381 : True := True.intro
+end
+
+mutual
+theorem c196 : allN 81 (fun r => checkCode (81*196+r)) = true := by decide +kernel
+private theorem nsSync382 : True := True.intro
+end
+
+mutual
+theorem c197 : allN 81 (fun r => checkCode (81*197+r)) = true := by decide +kernel
+private theorem nsSync383 : True := True.intro
+end
+
+mutual
+theorem c198 : allN 81 (fun r => checkCode (81*198+r)) = true := by decide +kernel
+private theorem nsSync384 : True := True.intro
+end
+
+mutual
+theorem c199 : allN 81 (fun r => checkCode (81*199+r)) = true := by decide +kernel
+private theorem nsSync385 : True := True.intro
+end
+
+mutual
+theorem c200 : allN 81 (fun r => checkCode (81*200+r)) = true := by decide +kernel
+private theorem nsSync386 : True := True.intro
+end
+
+mutual
+theorem c201 : allN 81 (fun r => checkCode (81*201+r)) = true := by decide +kernel
+private theorem nsSync387 : True := True.intro
+end
+
+mutual
+theorem c202 : allN 81 (fun r => checkCode (81*202+r)) = true := by decide +kernel
+private theorem nsSync388 : True := True.intro
+end
+
+mutual
+theorem c203 : allN 81 (fun r => checkCode (81*203+r)) = true := by decide +kernel
+private theorem nsSync389 : True := True.intro
+end
+
+mutual
+theorem c204 : allN 81 (fun r => checkCode (81*204+r)) = true := by decide +kernel
+private theorem nsSync390 : True := True.intro
+end
+
+mutual
+theorem c205 : allN 81 (fun r => checkCode (81*205+r)) = true := by decide +kernel
+private theorem nsSync391 : True := True.intro
+end
+
+mutual
+theorem c206 : allN 81 (fun r => checkCode (81*206+r)) = true := by decide +kernel
+private theorem nsSync392 : True := True.intro
+end
+
+mutual
+theorem c207 : allN 81 (fun r => checkCode (81*207+r)) = true := by decide +kernel
+private theorem nsSync393 : True := True.intro
+end
+
+mutual
+theorem c208 : allN 81 (fun r => checkCode (81*208+r)) = true := by decide +kernel
+private theorem nsSync394 : True := True.intro
+end
+
+mutual
+theorem c209 : allN 81 (fun r => checkCode (81*209+r)) = true := by decide +kernel
+private theorem nsSync395 : True := True.intro
+end
+
+mutual
+theorem c210 : allN 81 (fun r => checkCode (81*210+r)) = true := by decide +kernel
+private theorem nsSync396 : True := True.intro
+end
+
+mutual
+theorem c211 : allN 81 (fun r => checkCode (81*211+r)) = true := by decide +kernel
+private theorem nsSync397 : True := True.intro
+end
+
+mutual
+theorem c212 : allN 81 (fun r => checkCode (81*212+r)) = true := by decide +kernel
+private theorem nsSync398 : True := True.intro
+end
+
+mutual
+theorem c213 : allN 81 (fun r => checkCode (81*213+r)) = true := by decide +kernel
+private theorem nsSync399 : True := True.intro
+end
+
+mutual
+theorem c214 : allN 81 (fun r => checkCode (81*214+r)) = true := by decide +kernel
+private theorem nsSync400 : True := True.intro
+end
+
+mutual
+theorem c215 : allN 81 (fun r => checkCode (81*215+r)) = true := by decide +kernel
+private theorem nsSync401 : True := True.intro
+end
+
+mutual
+theorem c216 : allN 81 (fun r => checkCode (81*216+r)) = true := by decide +kernel
+private theorem nsSync402 : True := True.intro
+end
+
+mutual
+theorem c217 : allN 81 (fun r => checkCode (81*217+r)) = true := by decide +kernel
+private theorem nsSync403 : True := True.intro
+end
+
+mutual
+theorem c218 : allN 81 (fun r => checkCode (81*218+r)) = true := by decide +kernel
+private theorem nsSync404 : True := True.intro
+end
+
+mutual
+theorem c219 : allN 81 (fun r => checkCode (81*219+r)) = true := by decide +kernel
+private theorem nsSync405 : True := True.intro
+end
+
+mutual
+theorem c220 : allN 81 (fun r => checkCode (81*220+r)) = true := by decide +kernel
+private theorem nsSync406 : True := True.intro
+end
+
+mutual
+theorem c221 : allN 81 (fun r => checkCode (81*221+r)) = true := by decide +kernel
+private theorem nsSync407 : True := True.intro
+end
+
+mutual
+theorem c222 : allN 81 (fun r => checkCode (81*222+r)) = true := by decide +kernel
+private theorem nsSync408 : True := True.intro
+end
+
+mutual
+theorem c223 : allN 81 (fun r => checkCode (81*223+r)) = true := by decide +kernel
+private theorem nsSync409 : True := True.intro
+end
+
+mutual
+theorem c224 : allN 81 (fun r => checkCode (81*224+r)) = true := by decide +kernel
+private theorem nsSync410 : True := True.intro
+end
+
+mutual
+theorem c225 : allN 81 (fun r => checkCode (81*225+r)) = true := by decide +kernel
+private theorem nsSync411 : True := True.intro
+end
+
+mutual
+theorem c226 : allN 81 (fun r => checkCode (81*226+r)) = true := by decide +kernel
+private theorem nsSync412 : True := True.intro
+end
+
+mutual
+theorem c227 : allN 81 (fun r => checkCode (81*227+r)) = true := by decide +kernel
+private theorem nsSync413 : True := True.intro
+end
+
+mutual
+theorem c228 : allN 81 (fun r => checkCode (81*228+r)) = true := by decide +kernel
+private theorem nsSync414 : True := True.intro
+end
+
+mutual
+theorem c229 : allN 81 (fun r => checkCode (81*229+r)) = true := by decide +kernel
+private theorem nsSync415 : True := True.intro
+end
+
+mutual
+theorem c230 : allN 81 (fun r => checkCode (81*230+r)) = true := by decide +kernel
+private theorem nsSync416 : True := True.intro
+end
+
+mutual
+theorem c231 : allN 81 (fun r => checkCode (81*231+r)) = true := by decide +kernel
+private theorem nsSync417 : True := True.intro
+end
+
+mutual
+theorem c232 : allN 81 (fun r => checkCode (81*232+r)) = true := by decide +kernel
+private theorem nsSync418 : True := True.intro
+end
+
+mutual
+theorem c233 : allN 81 (fun r => checkCode (81*233+r)) = true := by decide +kernel
+private theorem nsSync419 : True := True.intro
+end
+
+mutual
+theorem c234 : allN 81 (fun r => checkCode (81*234+r)) = true := by decide +kernel
+private theorem nsSync420 : True := True.intro
+end
+
+mutual
+theorem c235 : allN 81 (fun r => checkCode (81*235+r)) = true := by decide +kernel
+private theorem nsSync421 : True := True.intro
+end
+
+mutual
+theorem c236 : allN 81 (fun r => checkCode (81*236+r)) = true := by decide +kernel
+private theorem nsSync422 : True := True.intro
+end
+
+mutual
+theorem c237 : allN 81 (fun r => checkCode (81*237+r)) = true := by decide +kernel
+private theorem nsSync423 : True := True.intro
+end
+
+mutual
+theorem c238 : allN 81 (fun r => checkCode (81*238+r)) = true := by decide +kernel
+private theorem nsSync424 : True := True.intro
+end
+
+mutual
+theorem c239 : allN 81 (fun r => checkCode (81*239+r)) = true := by decide +kernel
+private theorem nsSync425 : True := True.intro
+end
+
+mutual
+theorem c240 : allN 81 (fun r => checkCode (81*240+r)) = true := by decide +kernel
+private theorem nsSync426 : True := True.intro
+end
+
+mutual
+theorem c241 : allN 81 (fun r => checkCode (81*241+r)) = true := by decide +kernel
+private theorem nsSync427 : True := True.intro
+end
+
+mutual
+theorem c242 : allN 81 (fun r => checkCode (81*242+r)) = true := by decide +kernel
+private theorem nsSync428 : True := True.intro
+end
+
+mutual
+theorem checkChunks (q : Fin 243) : allN 81 (fun r => checkCode (81*q.val+r)) = true := by
+ fin_cases q
+ · exact c0
+ · exact c1
+ · exact c2
+ · exact c3
+ · exact c4
+ · exact c5
+ · exact c6
+ · exact c7
+ · exact c8
+ · exact c9
+ · exact c10
+ · exact c11
+ · exact c12
+ · exact c13
+ · exact c14
+ · exact c15
+ · exact c16
+ · exact c17
+ · exact c18
+ · exact c19
+ · exact c20
+ · exact c21
+ · exact c22
+ · exact c23
+ · exact c24
+ · exact c25
+ · exact c26
+ · exact c27
+ · exact c28
+ · exact c29
+ · exact c30
+ · exact c31
+ · exact c32
+ · exact c33
+ · exact c34
+ · exact c35
+ · exact c36
+ · exact c37
+ · exact c38
+ · exact c39
+ · exact c40
+ · exact c41
+ · exact c42
+ · exact c43
+ · exact c44
+ · exact c45
+ · exact c46
+ · exact c47
+ · exact c48
+ · exact c49
+ · exact c50
+ · exact c51
+ · exact c52
+ · exact c53
+ · exact c54
+ · exact c55
+ · exact c56
+ · exact c57
+ · exact c58
+ · exact c59
+ · exact c60
+ · exact c61
+ · exact c62
+ · exact c63
+ · exact c64
+ · exact c65
+ · exact c66
+ · exact c67
+ · exact c68
+ · exact c69
+ · exact c70
+ · exact c71
+ · exact c72
+ · exact c73
+ · exact c74
+ · exact c75
+ · exact c76
+ · exact c77
+ · exact c78
+ · exact c79
+ · exact c80
+ · exact c81
+ · exact c82
+ · exact c83
+ · exact c84
+ · exact c85
+ · exact c86
+ · exact c87
+ · exact c88
+ · exact c89
+ · exact c90
+ · exact c91
+ · exact c92
+ · exact c93
+ · exact c94
+ · exact c95
+ · exact c96
+ · exact c97
+ · exact c98
+ · exact c99
+ · exact c100
+ · exact c101
+ · exact c102
+ · exact c103
+ · exact c104
+ · exact c105
+ · exact c106
+ · exact c107
+ · exact c108
+ · exact c109
+ · exact c110
+ · exact c111
+ · exact c112
+ · exact c113
+ · exact c114
+ · exact c115
+ · exact c116
+ · exact c117
+ · exact c118
+ · exact c119
+ · exact c120
+ · exact c121
+ · exact c122
+ · exact c123
+ · exact c124
+ · exact c125
+ · exact c126
+ · exact c127
+ · exact c128
+ · exact c129
+ · exact c130
+ · exact c131
+ · exact c132
+ · exact c133
+ · exact c134
+ · exact c135
+ · exact c136
+ · exact c137
+ · exact c138
+ · exact c139
+ · exact c140
+ · exact c141
+ · exact c142
+ · exact c143
+ · exact c144
+ · exact c145
+ · exact c146
+ · exact c147
+ · exact c148
+ · exact c149
+ · exact c150
+ · exact c151
+ · exact c152
+ · exact c153
+ · exact c154
+ · exact c155
+ · exact c156
+ · exact c157
+ · exact c158
+ · exact c159
+ · exact c160
+ · exact c161
+ · exact c162
+ · exact c163
+ · exact c164
+ · exact c165
+ · exact c166
+ · exact c167
+ · exact c168
+ · exact c169
+ · exact c170
+ · exact c171
+ · exact c172
+ · exact c173
+ · exact c174
+ · exact c175
+ · exact c176
+ · exact c177
+ · exact c178
+ · exact c179
+ · exact c180
+ · exact c181
+ · exact c182
+ · exact c183
+ · exact c184
+ · exact c185
+ · exact c186
+ · exact c187
+ · exact c188
+ · exact c189
+ · exact c190
+ · exact c191
+ · exact c192
+ · exact c193
+ · exact c194
+ · exact c195
+ · exact c196
+ · exact c197
+ · exact c198
+ · exact c199
+ · exact c200
+ · exact c201
+ · exact c202
+ · exact c203
+ · exact c204
+ · exact c205
+ · exact c206
+ · exact c207
+ · exact c208
+ · exact c209
+ · exact c210
+ · exact c211
+ · exact c212
+ · exact c213
+ · exact c214
+ · exact c215
+ · exact c216
+ · exact c217
+ · exact c218
+ · exact c219
+ · exact c220
+ · exact c221
+ · exact c222
+ · exact c223
+ · exact c224
+ · exact c225
+ · exact c226
+ · exact c227
+ · exact c228
+ · exact c229
+ · exact c230
+ · exact c231
+ · exact c232
+ · exact c233
+ · exact c234
+ · exact c235
+ · exact c236
+ · exact c237
+ · exact c238
+ · exact c239
+ · exact c240
+ · exact c241
+ · exact c242
+private theorem nsSync429 : True := True.intro
+end
+
+mutual
+theorem allChecked (code : Fin 19683) : checkCode code.val = true := by
+ let q : Fin 243 := ⟨code.val/81, by have h := code.isLt; omega⟩
+ let r := code.val%81
+ have hr : r < 81 := Nat.mod_lt _ (by decide +kernel)
+ have he : 81*q.val+r = code.val := by dsimp [q,r]; omega
+ have hc := (allN_spec 81 _).mp (checkChunks q) r hr
+ rw [he] at hc
+ exact hc
+private theorem nsSync430 : True := True.intro
+end
+
+mutual
+theorem beta_nonsingular : ∀ (u : Fin 9 → F) (v : Fin 12 → F),
+ (∀ k : Fin 22, (∑ i : Fin 9, ∑ j : Fin 12, u i * v j * β i j k) = 0) → u = 0 ∨ v = 0 :=
+ nonsingular_of_checks allChecked
+private theorem nsSync431 : True := True.intro
 end
 
 end D6.NSRaw
