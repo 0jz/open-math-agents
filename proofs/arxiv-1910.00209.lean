@@ -1485,91 +1485,33 @@ def md154 : MD := ⟨3,95362605,pb36,pb37⟩
 def md155 : MD := ⟨3,95362605,pb36,pb38⟩
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-def mD (i : Fin 156) : MD := if i.val<78 then (if i.val<39 then (if i.val<19 then (if i.val<9 then (if i.val<4 then (if i.val<2 then (if i.val<1 then (md0) else (md1)) else (if i.val<3 then (md2) else (md3))) else (if i.val<6 then (if i.val<5 then (md4) else (md5)) else (if i.val<7 then (md6) else (if i.val<8 then (md7) else (md8))))) else (if i.val<14 then (if i.val<11 then (if i.val<10 then (md9) else (md10)) else (if i.val<12 then (md11) else (if i.val<13 then (md12) else (md13)))) else (if i.val<16 then (if i.val<15 then (md14) else (md15)) else (if i.val<17 then (md16) else (if i.val<18 then (md17) else (md18)))))) else (if i.val<29 then (if i.val<24 then (if i.val<21 then (if i.val<20 then (md19) else (md20)) else (if i.val<22 then (md21) else (if i.val<23 then (md22) else (md23)))) else (if i.val<26 then (if i.val<25 then (md24) else (md25)) else (if i.val<27 then (md26) else (if i.val<28 then (md27) else (md28))))) else (if i.val<34 then (if i.val<31 then (if i.val<30 then (md29) else (md30)) else (if i.val<32 then (md31) else (if i.val<33 then (md32) else (md33)))) else (if i.val<36 then (if i.val<35 then (md34) else (md35)) else (if i.val<37 then (md36) else (if i.val<38 then (md37) else (md38))))))) else (if i.val<58 then (if i.val<48 then (if i.val<43 then (if i.val<41 then (if i.val<40 then (md39) else (md40)) else (if i.val<42 then (md41) else (md42))) else (if i.val<45 then (if i.val<44 then (md43) else (md44)) else (if i.val<46 then (md45) else (if i.val<47 then (md46) else (md47))))) else (if i.val<53 then (if i.val<50 then (if i.val<49 then (md48) else (md49)) else (if i.val<51 then (md50) else (if i.val<52 then (md51) else (md52)))) else (if i.val<55 then (if i.val<54 then (md53) else (md54)) else (if i.val<56 then (md55) else (if i.val<57 then (md56) else (md57)))))) else (if i.val<68 then (if i.val<63 then (if i.val<60 then (if i.val<59 then (md58) else (md59)) else (if i.val<61 then (md60) else (if i.val<62 then (md61) else (md62)))) else (if i.val<65 then (if i.val<64 then (md63) else (md64)) else (if i.val<66 then (md65) else (if i.val<67 then (md66) else (md67))))) else (if i.val<73 then (if i.val<70 then (if i.val<69 then (md68) else (md69)) else (if i.val<71 then (md70) else (if i.val<72 then (md71) else (md72)))) else (if i.val<75 then (if i.val<74 then (md73) else (md74)) else (if i.val<76 then (md75) else (if i.val<77 then (md76) else (md77)))))))) else (if i.val<117 then (if i.val<97 then (if i.val<87 then (if i.val<82 then (if i.val<80 then (if i.val<79 then (md78) else (md79)) else (if i.val<81 then (md80) else (md81))) else (if i.val<84 then (if i.val<83 then (md82) else (md83)) else (if i.val<85 then (md84) else (if i.val<86 then (md85) else (md86))))) else (if i.val<92 then (if i.val<89 then (if i.val<88 then (md87) else (md88)) else (if i.val<90 then (md89) else (if i.val<91 then (md90) else (md91)))) else (if i.val<94 then (if i.val<93 then (md92) else (md93)) else (if i.val<95 then (md94) else (if i.val<96 then (md95) else (md96)))))) else (if i.val<107 then (if i.val<102 then (if i.val<99 then (if i.val<98 then (md97) else (md98)) else (if i.val<100 then (md99) else (if i.val<101 then (md100) else (md101)))) else (if i.val<104 then (if i.val<103 then (md102) else (md103)) else (if i.val<105 then (md104) else (if i.val<106 then (md105) else (md106))))) else (if i.val<112 then (if i.val<109 then (if i.val<108 then (md107) else (md108)) else (if i.val<110 then (md109) else (if i.val<111 then (md110) else (md111)))) else (if i.val<114 then (if i.val<113 then (md112) else (md113)) else (if i.val<115 then (md114) else (if i.val<116 then (md115) else (md116))))))) else (if i.val<136 then (if i.val<126 then (if i.val<121 then (if i.val<119 then (if i.val<118 then (md117) else (md118)) else (if i.val<120 then (md119) else (md120))) else (if i.val<123 then (if i.val<122 then (md121) else (md122)) else (if i.val<124 then (md123) else (if i.val<125 then (md124) else (md125))))) else (if i.val<131 then (if i.val<128 then (if i.val<127 then (md126) else (md127)) else (if i.val<129 then (md128) else (if i.val<130 then (md129) else (md130)))) else (if i.val<133 then (if i.val<132 then (md131) else (md132)) else (if i.val<134 then (md133) else (if i.val<135 then (md134) else (md135)))))) else (if i.val<146 then (if i.val<141 then (if i.val<138 then (if i.val<137 then (md136) else (md137)) else (if i.val<139 then (md138) else (if i.val<140 then (md139) else (md140)))) else (if i.val<143 then (if i.val<142 then (md141) else (md142)) else (if i.val<144 then (md143) else (if i.val<145 then (md144) else (md145))))) else (if i.val<151 then (if i.val<148 then (if i.val<147 then (md146) else (md147)) else (if i.val<149 then (md148) else (if i.val<150 then (md149) else (md150)))) else (if i.val<153 then (if i.val<152 then (md151) else (md152)) else (if i.val<154 then (md153) else (if i.val<155 then (md154) else (md155))))))))
+def mDLookup (i : Fin 156) : MD := if i.val<78 then (if i.val<39 then (if i.val<19 then (if i.val<9 then (if i.val<4 then (if i.val<2 then (if i.val<1 then (md0) else (md1)) else (if i.val<3 then (md2) else (md3))) else (if i.val<6 then (if i.val<5 then (md4) else (md5)) else (if i.val<7 then (md6) else (if i.val<8 then (md7) else (md8))))) else (if i.val<14 then (if i.val<11 then (if i.val<10 then (md9) else (md10)) else (if i.val<12 then (md11) else (if i.val<13 then (md12) else (md13)))) else (if i.val<16 then (if i.val<15 then (md14) else (md15)) else (if i.val<17 then (md16) else (if i.val<18 then (md17) else (md18)))))) else (if i.val<29 then (if i.val<24 then (if i.val<21 then (if i.val<20 then (md19) else (md20)) else (if i.val<22 then (md21) else (if i.val<23 then (md22) else (md23)))) else (if i.val<26 then (if i.val<25 then (md24) else (md25)) else (if i.val<27 then (md26) else (if i.val<28 then (md27) else (md28))))) else (if i.val<34 then (if i.val<31 then (if i.val<30 then (md29) else (md30)) else (if i.val<32 then (md31) else (if i.val<33 then (md32) else (md33)))) else (if i.val<36 then (if i.val<35 then (md34) else (md35)) else (if i.val<37 then (md36) else (if i.val<38 then (md37) else (md38))))))) else (if i.val<58 then (if i.val<48 then (if i.val<43 then (if i.val<41 then (if i.val<40 then (md39) else (md40)) else (if i.val<42 then (md41) else (md42))) else (if i.val<45 then (if i.val<44 then (md43) else (md44)) else (if i.val<46 then (md45) else (if i.val<47 then (md46) else (md47))))) else (if i.val<53 then (if i.val<50 then (if i.val<49 then (md48) else (md49)) else (if i.val<51 then (md50) else (if i.val<52 then (md51) else (md52)))) else (if i.val<55 then (if i.val<54 then (md53) else (md54)) else (if i.val<56 then (md55) else (if i.val<57 then (md56) else (md57)))))) else (if i.val<68 then (if i.val<63 then (if i.val<60 then (if i.val<59 then (md58) else (md59)) else (if i.val<61 then (md60) else (if i.val<62 then (md61) else (md62)))) else (if i.val<65 then (if i.val<64 then (md63) else (md64)) else (if i.val<66 then (md65) else (if i.val<67 then (md66) else (md67))))) else (if i.val<73 then (if i.val<70 then (if i.val<69 then (md68) else (md69)) else (if i.val<71 then (md70) else (if i.val<72 then (md71) else (md72)))) else (if i.val<75 then (if i.val<74 then (md73) else (md74)) else (if i.val<76 then (md75) else (if i.val<77 then (md76) else (md77)))))))) else (if i.val<117 then (if i.val<97 then (if i.val<87 then (if i.val<82 then (if i.val<80 then (if i.val<79 then (md78) else (md79)) else (if i.val<81 then (md80) else (md81))) else (if i.val<84 then (if i.val<83 then (md82) else (md83)) else (if i.val<85 then (md84) else (if i.val<86 then (md85) else (md86))))) else (if i.val<92 then (if i.val<89 then (if i.val<88 then (md87) else (md88)) else (if i.val<90 then (md89) else (if i.val<91 then (md90) else (md91)))) else (if i.val<94 then (if i.val<93 then (md92) else (md93)) else (if i.val<95 then (md94) else (if i.val<96 then (md95) else (md96)))))) else (if i.val<107 then (if i.val<102 then (if i.val<99 then (if i.val<98 then (md97) else (md98)) else (if i.val<100 then (md99) else (if i.val<101 then (md100) else (md101)))) else (if i.val<104 then (if i.val<103 then (md102) else (md103)) else (if i.val<105 then (md104) else (if i.val<106 then (md105) else (md106))))) else (if i.val<112 then (if i.val<109 then (if i.val<108 then (md107) else (md108)) else (if i.val<110 then (md109) else (if i.val<111 then (md110) else (md111)))) else (if i.val<114 then (if i.val<113 then (md112) else (md113)) else (if i.val<115 then (md114) else (if i.val<116 then (md115) else (md116))))))) else (if i.val<136 then (if i.val<126 then (if i.val<121 then (if i.val<119 then (if i.val<118 then (md117) else (md118)) else (if i.val<120 then (md119) else (md120))) else (if i.val<123 then (if i.val<122 then (md121) else (md122)) else (if i.val<124 then (md123) else (if i.val<125 then (md124) else (md125))))) else (if i.val<131 then (if i.val<128 then (if i.val<127 then (md126) else (md127)) else (if i.val<129 then (md128) else (if i.val<130 then (md129) else (md130)))) else (if i.val<133 then (if i.val<132 then (md131) else (md132)) else (if i.val<134 then (md133) else (if i.val<135 then (md134) else (md135)))))) else (if i.val<146 then (if i.val<141 then (if i.val<138 then (if i.val<137 then (md136) else (md137)) else (if i.val<139 then (md138) else (if i.val<140 then (md139) else (md140)))) else (if i.val<143 then (if i.val<142 then (md141) else (md142)) else (if i.val<144 then (md143) else (if i.val<145 then (md144) else (md145))))) else (if i.val<151 then (if i.val<148 then (if i.val<147 then (md146) else (md147)) else (if i.val<149 then (md148) else (if i.val<150 then (md149) else (md150)))) else (if i.val<153 then (if i.val<152 then (md151) else (md152)) else (if i.val<154 then (md153) else (if i.val<155 then (md154) else (md155))))))))
+def modelSizeWords : Array ℕ := #[24967670967234646539035713270128141479382848852932668187139871194742985326592,7779545416023702456395387445604042939724050657461638669169829024756413985587,1035755050427105825614746327519505]
+def modelSize (i : Fin 156) : ℕ := mdBits modelSizeWords[i.val/64]! 4 (i.val%64)
+def mD (i : Fin 156) : MD where
+  sizeMinusOne := modelSize i
+  frequency := (mDLookup i).frequency
+  permutation := (mDLookup i).permutation
+  phase := (mDLookup i).phase
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+mutual
+ theorem all_model_sizes_match : ∀ i : Fin 156,modelSize i=(mDLookup i).sizeMinusOne := by decide +kernel
+ theorem modelSizeSync : True := True.intro
+end
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+mutual
+ theorem model_lookup_preserved (i : Fin 156) : mD i=mDLookup i := by
+   unfold mD
+   rw [all_model_sizes_match i]
+ theorem modelLookupSync : True := True.intro
+end
 abbrev ModelPosition (i : Fin 156) := Fin ((mD i).sizeMinusOne+1)
 end D5Character
 namespace D5Character
-def extraGenerator (i : Fin 5) : Extra :=
-  eF ⟨(#[2,4,8,16,1] : Array ℕ)[i.val]!%32,Nat.mod_lt _ (by decide)⟩
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-mutual
- theorem extra_generator_factorization : ∀ h : Extra,
-     extraGenerator 0^h.x0.val * extraGenerator 1^h.x1.val *
-     extraGenerator 2^h.y0.val * extraGenerator 3^h.y1.val * extraGenerator 4^h.z.val=h := by
-   decide +kernel
- theorem k81:True:=True.intro
-end
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-mutual
- theorem extra_generator_spanning (S : Submonoid Extra)
-     (generators : ∀ i : Fin 5,extraGenerator i ∈ S) : ∀ h : Extra,h∈S := by
-   intro h
-   rw [← extra_generator_factorization h]
-   exact S.mul_mem (S.mul_mem (S.mul_mem (S.mul_mem
-     (S.pow_mem (generators 0) _) (S.pow_mem (generators 1) _))
-       (S.pow_mem (generators 2) _)) (S.pow_mem (generators 3) _))
-         (S.pow_mem (generators 4) _)
- theorem k82:True:=True.intro
-end
-def rightCompatible (m : MD) (h : Extra) : Prop :=
-  ∀ g i,
-    pM m (g*h) i=pM m h (pM m g i) ∧
-    pH m (g*h) i=pH m g i+pH m h (pM m g i)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-mutual
- theorem rightCompatible_one (m : MD)
-     (one : ∀ i,pM m 1 i=i ∧ pH m 1 i=0) : rightCompatible m 1 := by
-   intro g i
-   simp only [mul_one,(one (pM m g i)).1,
-     (one (pM m g i)).2,add_zero,and_self]
- theorem k83:True:=True.intro
-end
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-mutual
- theorem rightCompatible_mul (m : MD) (h k : Extra)
-     (hh : rightCompatible m h) (hk : rightCompatible m k) : rightCompatible m (h*k) := by
-   intro g i
-   constructor
-   · calc
-       pM m (g*(h*k)) i=pM m ((g*h)*k) i := by rw [mul_assoc]
-       _=pM m k (pM m (g*h) i) := (hk (g*h) i).1
-       _=pM m k (pM m h (pM m g i)) := by rw [(hh g i).1]
-       _=pM m (h*k) (pM m g i) := (hk h (pM m g i)).1.symm
-   · calc
-       pH m (g*(h*k)) i=pH m (g*h) i+pH m k (pM m (g*h) i) := by
-         rw [← mul_assoc]
-         exact (hk (g*h) i).2
-       _=pH m g i+(pH m h (pM m g i)+
-           pH m k (pM m h (pM m g i))) := by
-         rw [(hh g i).1,(hh g i).2,add_assoc]
-       _=pH m g i+pH m (h*k) (pM m g i) := by
-         rw [(hk h (pM m g i)).2]
- theorem k84:True:=True.intro
-end
-def rightCompatibleSubmonoid (m : MD)
-    (one : ∀ i,pM m 1 i=i ∧ pH m 1 i=0) : Submonoid Extra where
-  carrier := {h | rightCompatible m h}
-  one_mem' := rightCompatible_one m one
-  mul_mem' := fun hh hk => rightCompatible_mul m _ _ hh hk
 end D5Character
 namespace D5Character
-def generatorRightProducts : Array (Array ℕ) := #[#[2,4,8,16,1],#[3,5,9,17,0],#[0,6,10,18,3],#[1,7,11,19,2],#[6,0,12,20,5],#[7,1,13,21,4],#[4,2,14,22,7],#[5,3,15,23,6],#[11,12,0,24,9],#[10,13,1,25,8],#[9,14,2,26,11],#[8,15,3,27,10],#[15,8,4,28,13],#[14,9,5,29,12],#[13,10,6,30,15],#[12,11,7,31,14],#[18,21,24,0,17],#[19,20,25,1,16],#[16,23,26,2,19],#[17,22,27,3,18],#[22,17,28,4,21],#[23,16,29,5,20],#[20,19,30,6,23],#[21,18,31,7,22],#[27,29,16,8,25],#[26,28,17,9,24],#[25,31,18,10,27],#[24,30,19,11,26],#[31,25,20,12,29],#[30,24,21,13,28],#[29,27,22,14,31],#[28,26,23,15,30]]
-def codeForGenerator (j : Fin 5) : Fin 32 :=
-  ⟨(#[2,4,8,16,1] : Array ℕ)[j.val]!%32,Nat.mod_lt _ (by decide)⟩
-def codeForRightProduct (g : Fin 32) (j : Fin 5) : Fin 32 :=
-  ⟨(generatorRightProducts[g.val]!)[j.val]!%32,Nat.mod_lt _ (by decide)⟩
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-mutual
- theorem coded_right_product : ∀ g : Fin 32,∀ j : Fin 5,
-     eF g*extraGenerator j=eF (codeForRightProduct g j) := by
-   decide +kernel
- theorem k86:True:=True.intro
-end
 def generatorPermutation (m : MD) (g : Fin 32) (i : Fin (m.sizeMinusOne+1)) :
     Fin (m.sizeMinusOne+1) :=
   ⟨mdPerm m (g.val) (i.val)%(m.sizeMinusOne+1),Nat.mod_lt _ (Nat.succ_pos _)⟩
@@ -1591,34 +1533,12 @@ mutual
    simp only [pH,generatorPhase,extraCode_extraFromCode]
  theorem k88:True:=True.intro
 end
-def codedGeneratorRight (m : MD) (j : Fin 5) : Prop :=
-  ∀ g : Fin 32,∀ i : Fin (m.sizeMinusOne+1),
-    generatorPermutation m (codeForRightProduct g j) i=
-      generatorPermutation m (codeForGenerator j) (generatorPermutation m g i) ∧
-    generatorPhase m (codeForRightProduct g j) i=
-      generatorPhase m g i+generatorPhase m (codeForGenerator j) (generatorPermutation m g i)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-mutual
- theorem rightCompatible_of_codes (m : MD) (j : Fin 5)
-     (checked : codedGeneratorRight m j) : rightCompatible m (extraGenerator j) := by
-   intro g i
-   have surjective : Function.Surjective eF := fun g => ⟨eC g,extraFromCode_extraCode g⟩
-   obtain ⟨a,rfl⟩ := surjective g
-   rw [coded_right_product]
-   have hg : extraGenerator j=eF (codeForGenerator j) := rfl
-   rw [hg]
-   simpa only [generatorPermutation_sound,generatorPhase_sound] using checked a i
- theorem k89:True:=True.intro
-end
 end D5Character
 namespace D5Character
 def rawPermutation (m : MD) (h i : ℕ) : ℕ :=
   mdPerm m (h) (i)%(m.sizeMinusOne+1)
 def rawPhase (m : MD) (h i : ℕ) : ℕ := mdPhase m (h) (i)%4
 def rawFrequency (m : MD) (i : ℕ) : ℕ := mdFreq m (i)%105
-def rawGeneratorCode (j : ℕ) : ℕ := (#[2,4,8,16,1] : Array ℕ)[j]!%32
-def rawRightProduct (g j : ℕ) : ℕ := (generatorRightProducts[g]!)[j]!%32
 def rawActions : Array ℕ :=
   #[1,1,34,34,1,1,34,34,41,41,29,29,41,41,29,29,
     76,76,64,64,76,76,64,64,71,71,104,104,71,71,104,104]
@@ -1629,16 +1549,6 @@ mutual
      (aS (eF g)).val=rawActions[g.val]! := by decide +kernel
  theorem k91:True:=True.intro
 end
-def rawOneCheck (m : MD) : Bool :=
-  (List.range (m.sizeMinusOne+1)).all (fun i =>
-    decide (rawPermutation m 0 i=i ∧ rawPhase m 0 i=0))
-def rawRightCheck (m : MD) : Bool :=
-  (List.range 32).all (fun g => (List.range 5).all (fun j =>
-    (List.range (m.sizeMinusOne+1)).all (fun i =>
-      decide (rawPermutation m (rawRightProduct g j) i=
-          rawPermutation m (rawGeneratorCode j) (rawPermutation m g i) ∧
-        rawPhase m (rawRightProduct g j) i=
-          (rawPhase m g i+rawPhase m (rawGeneratorCode j) (rawPermutation m g i))%4))))
 def rawFrequencyCheck (m : MD) : Bool :=
   (List.range 32).all (fun g => (List.range (m.sizeMinusOne+1)).all (fun i =>
     decide (rawFrequency m (rawPermutation m g i)=
@@ -5603,7 +5513,6 @@ def orderWordCheck (i : ℕ) : Bool :=
     (Dense.add (orderWordPolynomial i)
       (Dense.scale (-1) (Dense.combination oB orderWordCoordinates[i]!)))
     (Dense.scale (-1) (Dense.mul orderModulus orderWordQuotients[i]!)))
-def orderUnitCheck : Bool := Dense.isZero (Dense.add oB[0]! (Dense.scale (-1) [1]))
 def orderFieldCheck : Bool := Dense.isZero (Dense.add (Dense.scale 6720 [0,1])
   (Dense.scale (-1) (Dense.combination oB orderFieldCoordinates)))
 def integerCoefficientFunctional (p : Dense.Poly) : ℤ :=
