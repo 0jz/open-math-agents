@@ -22,10 +22,7 @@ Registered statement by Sudharsan Rajendiran.
 namespace OMA.AchillesCluster
 open OMA.S_oeis_a394555
 
-/-- The primes in a same-radical partial sum are tested after summing its terms. -/
-private def terms (k : ℕ) := (Finset.Icc 1 k).filter (fun n => rad n = rad k)
-private def mass (k : ℕ) := ∑ n ∈ terms k, n
-
+/- The primes in a same-radical partial sum are tested after summing its terms. -/
 /-- Prime support of the radical, as observed by @RobVanProd in the problem's desk notes. -/
 theorem support_rad (k : ℕ) : (rad k).primeFactors = k.primeFactors :=
   Nat.primeFactors_prod_primeFactors k
@@ -84,7 +81,10 @@ private theorem divisor_count {k D : ℕ} (hD : 0 < D) :
 theorem mass_upper {k p q D : ℕ} (hp : 1 < p) (hD : 0 < D)
     (range : ∀ t ∈ k.primeFactors, p ≤ t ∧ t ≤ q)
     (cut : k < p^(D+1)) :
-    mass k ≤ (D+1)^k.primeFactors.card * k := by
+    (fun (k : ℕ) => ∑ n ∈ (fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)) k, n) k ≤ (D+1)^k.primeFactors.card * k := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  let mass : ℕ → ℕ := fun (k : ℕ) => ∑ n ∈ terms k, n
+  change mass k ≤ (D+1)^k.primeFactors.card * k
   have incl : terms k ⊆ (rad k ^ D).divisors := by
     intro m hm
     obtain ⟨mem,same⟩ := Finset.mem_filter.mp hm
@@ -111,8 +111,11 @@ open OMA.S_oeis_a394555
 total degree when the removed prime occurs at least twice and the smaller one already occurs. -/
 theorem neighboring_monomial {k p q : ℕ} (good : Powerful k) (hp : p ∈ k.primeFactors)
     (hq : q ∈ k.primeFactors) (lt : p < q) :
-    ∃ m ∈ terms k, m < k ∧ m.primeFactors = k.primeFactors ∧
+    ∃ m ∈ (fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)) k, m < k ∧ m.primeFactors = k.primeFactors ∧
       m.primeFactorsList.length = k.primeFactorsList.length := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  change ∃ m ∈ terms k, m < k ∧ m.primeFactors = k.primeFactors ∧
+          m.primeFactorsList.length = k.primeFactorsList.length
   obtain ⟨P,pdvd,c⟩ := Nat.mem_primeFactors.mp hp
   obtain ⟨Q,qdvd,_⟩ := Nat.mem_primeFactors.mp hq
   obtain ⟨s,shape⟩ := good.2 q Q qdvd
@@ -145,13 +148,17 @@ theorem neighboring_monomial {k p q : ℕ} (good : Powerful k) (hp : p ∈ k.pri
 theorem mass_lower {k p q : ℕ} (good : Powerful k) (hp : p ∈ k.primeFactors)
     (hq : q ∈ k.primeFactors) (lt : p < q)
     (range : ∀ t ∈ k.primeFactors, p ≤ t ∧ t ≤ q) :
-    2*p^k.primeFactorsList.length ≤ mass k := by
+    2*p^k.primeFactorsList.length ≤ (fun (k : ℕ) => ∑ n ∈ (fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)) k, n) k := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  let mass : ℕ → ℕ := fun (k : ℕ) => ∑ n ∈ terms k, n
+  change 2*p^k.primeFactorsList.length ≤ mass k
   obtain ⟨m,mem,mlt,supp,deg⟩ := neighboring_monomial good hp hq lt
   have mpos := (Finset.mem_Icc.mp (Finset.mem_filter.mp mem).1).1
   have M := (degree_interval (n:=m) mpos (fun t ht => range t (supp ▸ ht))).1
   rw [deg] at M
   have K := (degree_interval good.1 range).1
   have kmem : k ∈ terms k := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨good.1,le_rfl⟩,rfl⟩
+  change m ∈ terms k at mem
   have sub : ({m,k}:Finset ℕ) ⊆ terms k := by simp [Finset.insert_subset_iff,mem,kmem]
   have both := Finset.sum_le_sum_of_subset_of_nonneg (f:=fun t : ℕ => t) sub (fun _ _ _ => Nat.zero_le _)
   have fresh : m ∉ ({k}:Finset ℕ) := by simpa using mlt.ne
@@ -176,6 +183,8 @@ theorem separated_or_small {k p q : ℕ} (seq : InSeq k) (hp : p ∈ k.primeFact
     (range : ∀ t ∈ k.primeFactors, p ≤ t ∧ t ≤ q) :
     let D := k.primeFactorsList.length
     2*p^D ≤ q^D ∨ p < 2*(D+1)^k.primeFactors.card := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  let mass : ℕ → ℕ := fun (k : ℕ) => ∑ n ∈ terms k, n
   let D := k.primeFactorsList.length
   change 2*p^D ≤ q^D ∨ p < 2*(D+1)^k.primeFactors.card
   by_contra! fail
@@ -266,11 +275,6 @@ namespace OMA.AchillesCluster
 open OMA.S_oeis_a394555
 
 /-- Remove one compulsory copy of every prime before enumerating the permitted cofactors. -/
-private def cofactorSum (k p : ℕ) : ℕ :=
-  let r := rad k
-  let x := k/r
-  ∑ u ∈ (r^(Nat.log p x)).divisors.filter (· ≤ x), u
-
 private theorem normalized {k p u x : ℕ} (hp : 1 < p)
     (low : ∀ t ∈ k.primeFactors, p ≤ t) (hu : 0 < u) (bound : u ≤ x) :
     rad (rad k * u) = rad k ↔ u ∣ (rad k)^(Nat.log p x) := by
@@ -303,7 +307,11 @@ private theorem normalized {k p u x : ℕ} (hp : 1 < p)
 /-- The exact same-radical sum is the radical multiplied by a divisor prefix.
 Only divisors up to k/r in a single finite divisor set need be considered. -/
 theorem mass_eq_cofactor {k p : ℕ} (hp : 1 < p) (low : ∀ t ∈ k.primeFactors, p ≤ t) :
-    mass k = rad k * cofactorSum k p := by
+    (fun (k : ℕ) => ∑ n ∈ (fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)) k, n) k = rad k * (fun (k p : ℕ) => let r := rad k; let x := k/r; ∑ u ∈ (r^(Nat.log p x)).divisors.filter (· ≤ x), u) k p := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  let mass : ℕ → ℕ := fun (k : ℕ) => ∑ n ∈ terms k, n
+  let cofactorSum : ℕ → ℕ → ℕ := fun (k p : ℕ) => let r := rad k; let x := k/r; ∑ u ∈ (r^(Nat.log p x)).divisors.filter (· ≤ x), u
+  change mass k = rad k * cofactorSum k p
   let r := rad k
   let x := k/r
   let s := (r^(Nat.log p x)).divisors.filter (· ≤ x)
@@ -328,7 +336,7 @@ theorem mass_eq_cofactor {k p : ℕ} (hp : 1 < p) (low : ∀ t ∈ k.primeFactor
       have same := (normalized hp low upos ulimit).mpr (Nat.mem_divisors.mp dv).1
       exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos pos upos,
         by simpa [Nat.mul_comm] using (Nat.le_div_iff_mul_le pos).mp ulimit⟩,same⟩
-  unfold mass
+  dsimp only [mass]
   rw [eq, Finset.sum_image]
   · change (∑ u ∈ s, r*u) = r*(∑ u ∈ s,u)
     rw [Finset.mul_sum]
@@ -338,8 +346,12 @@ theorem mass_eq_cofactor {k p : ℕ} (hp : 1 < p) (low : ∀ t ∈ k.primeFactor
 /-- Smoothness of this smaller cofactor sum is the only radical test needed. -/
 theorem witness_test {k p : ℕ} (good : Powerful k) (hp : 1 < p)
     (low : ∀ t ∈ k.primeFactors, p ≤ t) :
-    InSeq k ↔ ∃ b : ℕ, cofactorSum k p ∣ rad k ^ b := by
-  have eq := mass_eq_cofactor hp low
+    InSeq k ↔ ∃ b : ℕ, (fun (k p : ℕ) => let r := rad k; let x := k/r; ∑ u ∈ (r^(Nat.log p x)).divisors.filter (· ≤ x), u) k p ∣ rad k ^ b := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  let mass : ℕ → ℕ := fun (k : ℕ) => ∑ n ∈ terms k, n
+  let cofactorSum : ℕ → ℕ → ℕ := fun (k p : ℕ) => let r := rad k; let x := k/r; ∑ u ∈ (r^(Nat.log p x)).divisors.filter (· ≤ x), u
+  change InSeq k ↔ ∃ b : ℕ, cofactorSum k p ∣ rad k ^ b
+  have eq : mass k = rad k * cofactorSum k p := mass_eq_cofactor hp low
   have positive : 0 < mass k := by
     have mem : k ∈ terms k := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨good.1,le_rfl⟩,rfl⟩
     exact good.1.trans_le (Finset.single_le_sum (f:=fun t : ℕ => t) (fun _ _ => Nat.zero_le _) mem)
@@ -428,6 +440,9 @@ theorem necessary (h : type_of% @OMA.S_oeis_a394555.main) : H1 := by
   exact ⟨A,e,p,q,b,ach,he,P,Q,lt,range,width_or_small seq P Q lt range,test⟩
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a394555.main := by
+  let terms : ℕ → Finset ℕ := fun (k : ℕ) => (Finset.Icc 1 k).filter (fun n => rad n = rad k)
+  let mass : ℕ → ℕ := fun (k : ℕ) => ∑ n ∈ terms k, n
+  let cofactorSum : ℕ → ℕ → ℕ := fun (k p : ℕ) => let r := rad k; let x := k/r; ∑ u ∈ (r^(Nat.log p x)).divisors.filter (· ≤ x), u
   rintro ⟨A,e,p,q,b,ach,he,P,_,_,range,_,test⟩ normalize
   let k := A^e
   have good : Powerful k := powerful_pow ach.1 (by omega)
