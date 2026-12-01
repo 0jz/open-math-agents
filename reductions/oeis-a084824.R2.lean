@@ -7,8 +7,8 @@ Credit: @mdunn416
 
 The table proposes maximum counts. We prove that every listed count is
 attainable and that the counts at volumes 1 through 13 are optimal. The
-remaining hypotheses ask only whether one more sphere can fit at the last
-volume of each constant run. A packing with more spheres or in a smaller
+remaining hypotheses give a finite cell exclusion at volume fourteen and
+packing exclusions at the endpoints of later constant runs. A packing with more spheres or in a smaller
 cube would give one of these excluded packings by restriction.
 
 The 18 integer coordinate sets below were rounded from the configurations
@@ -3631,15 +3631,44 @@ theorem exact_small_volumes {n : ℕ} (hn : 1 ≤ n) (hN : n ≤ 10) :
 
 /-- At the end of each remaining constant run through volume 18, rule out
 the first count above the OEIS entry. -/
-def H1 : Prop := ∀ v ∈ ([14, 17, 18] : List ℕ),
+def H1 : Prop := ∀ v ∈ ([17, 18] : List ℕ),
   ¬ Packable ((v : ℝ) ^ (1 / 3 : ℝ)) (data.getD (v - 1) 0 + 1)
 
 /-- The corresponding exclusions for the eight remaining larger volumes. -/
 def H2 : Prop := ∀ v ∈ ([20, 22, 24, 25, 26, 30, 33, 34] : List ℕ),
   ¬ Packable ((v : ℝ) ^ (1 / 3 : ℝ)) (data.getD (v - 1) 0 + 1)
 
-theorem main : H1 → H2 → type_of% @OMA.S_oeis_a084824.main := by
-  intro small large n hn hN
+/-- The remaining volume-fourteen obstruction is finite. The six real
+wall inequalities have already been incorporated into the grid bounds. -/
+def H3 : Prop := ∀ b : Fin 12 → Fin 3 → Fin 512,
+  ∃ i j, i ≠ j ∧ (∑ t, (Nat.dist (b i t).val (b j t).val + 1)^2) < 131829
+
+/-- A 512-grid exclusion suffices to rule out twelve centers at volume fourteen. -/
+theorem no_twelve_at_fourteen_of_grid (grid : H3) : ¬ Packable ((14 : ℝ) ^ (1/3 : ℝ)) 12 := by
+  intro h
+  have he : (14 : ℝ) ^ (1/3 : ℝ) ≤ 1 + 141015/100000 :=
+    edge_le_one_add (by norm_num) (by norm_num) (by norm_num)
+  obtain ⟨b,hb⟩ := packing_cells (g := 512) (W := 141015/100000) (by decide) (by norm_num) he h
+  obtain ⟨i,j,hij,hclose⟩ := grid b
+  have hcast : (∑ t, (((Nat.dist (b i t).val (b j t).val + 1 : ℕ) : ℝ)^2)) ≤ 131828 := by
+    exact_mod_cast (by omega :
+      (∑ t, (Nat.dist (b i t).val (b j t).val + 1)^2) ≤ 131828)
+  have limit : (141015/100000 : ℝ)^2 * 131828 < 262144 := by norm_num
+  have lower : 262144 ≤ (141015/100000 : ℝ)^2 *
+      ∑ t, (((Nat.dist (b i t).val (b j t).val + 1 : ℕ) : ℝ)^2) := by
+    simpa only [Nat.cast_ofNat, show (512 : ℝ)^2 = 262144 by norm_num] using hb i j hij
+  exact limit.not_ge (lower.trans (mul_le_mul_of_nonneg_left hcast (sq_nonneg _)))
+
+/-- The finite cell exclusion implies the listed maximum of eleven spheres at volume fourteen. -/
+theorem exact_at_fourteen_of_grid (grid : H3) : a 14 = data.getD 13 0 := by
+  apply value_of_attained_bound (table_packable 14 (by decide) (by decide))
+  intro k hk
+  change k ≤ 11
+  by_contra! hlarge
+  exact no_twelve_at_fourteen_of_grid grid (packable_mono (by decide : 14 ≤ 14) (by omega) hk)
+
+theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a084824.main := by
+  intro small large grid n hn hN
   by_cases hsmall : n ≤ 10
   · exact exact_small_volumes hn hsmall
   by_cases h11 : n = 11
@@ -3648,14 +3677,16 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a084824.main := by
   · subst n; exact exact_at_twelve
   by_cases h13 : n = 13
   · subst n; exact exact_at_thirteen
-  have intervals : ∀ i : Fin 21, ∃ j : Fin 35, i.val + 14 ≤ j.val ∧
-      data.getD (i.val + 13) 0 = data.getD (j.val - 1) 0 ∧
-      (j.val ∈ ([14, 17, 18] : List ℕ) ∨
+  by_cases h14 : n = 14
+  · subst n; exact exact_at_fourteen_of_grid grid
+  have intervals : ∀ i : Fin 20, ∃ j : Fin 35, i.val + 15 ≤ j.val ∧
+      data.getD (i.val + 14) 0 = data.getD (j.val - 1) 0 ∧
+      (j.val ∈ ([17, 18] : List ℕ) ∨
        j.val ∈ ([20, 22, 24, 25, 26, 30, 33, 34] : List ℕ)) := by decide
-  obtain ⟨j, hnj, hcount, hcase⟩ := intervals ⟨n - 14, by omega⟩
-  change n - 14 + 14 ≤ j.val at hnj
-  change data.getD (n - 14 + 13) 0 = data.getD (j.val - 1) 0 at hcount
-  rw [show n - 14 + 13 = n - 1 by omega] at hcount
+  obtain ⟨j, hnj, hcount, hcase⟩ := intervals ⟨n - 15, by omega⟩
+  change n - 15 + 15 ≤ j.val at hnj
+  change data.getD (n - 15 + 14) 0 = data.getD (j.val - 1) 0 at hcount
+  rw [show n - 15 + 14 = n - 1 by omega] at hcount
   have excluded : ¬ Packable ((j.val : ℝ) ^ (1 / 3 : ℝ)) (data.getD (j.val - 1) 0 + 1) :=
     hcase.elim (small _) (large _)
   apply value_of_attained_bound (table_packable n hn hN)
