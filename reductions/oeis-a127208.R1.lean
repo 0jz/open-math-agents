@@ -142,30 +142,28 @@ end OMA.S_oeis_a127208
 
 namespace OMA.S_oeis_a127208
 
-private def defect (n k : ℕ) : ℤ := (2:ℤ)^k - 1 - lucas n k
-
-theorem defect_prefix {n k : ℕ} (hk : 1 ≤ k) (hkn : k≤n) : defect n k=0 := by
-  simp [defect, prefix_eq hk hkn]
+theorem defect_prefix {n k : ℕ} (hk : 1 ≤ k) (hkn : k≤n) : ((2:ℤ)^k - 1 - lucas n k)=0 := by
+  simp [prefix_eq hk hkn]
 
 theorem defect_succ {n k : ℕ} (hn : 2≤n) (hk : n≤k) :
-    defect n (k+1)=2*defect n k + lucas n (k-n)+1 := by
-  unfold defect; rw [late hn hk, pow_succ]; ring
+    ((2:ℤ)^(k+1) - 1 - lucas n (k+1))=2*((2:ℤ)^k - 1 - lucas n k) + lucas n (k-n)+1 := by
+  rw [late hn hk, pow_succ]; ring
 
-theorem defect_first {n : ℕ} (hn : 2≤n) : defect n (n+1) = n+1 := by
+theorem defect_first {n : ℕ} (hn : 2≤n) : ((2:ℤ)^(n+1) - 1 - lucas n (n+1)) = n+1 := by
   rw [defect_succ hn le_rfl,defect_prefix (by omega) le_rfl,Nat.sub_self,lucas_zero]; ring
 
-theorem defect_pos {n k : ℕ} (hn : 2≤n) (hk : n<k) : 0 < defect n k := by
+theorem defect_pos {n k : ℕ} (hn : 2≤n) (hk : n<k) : 0 < ((2:ℤ)^k - 1 - lucas n k) := by
   induction k, hk using Nat.le_induction with
   | base => rw [defect_first hn]; positivity
   | succ k hk ih => rw [defect_succ hn (by omega)]; have h := lucas_pos hn (show 1≤k-n by omega); omega
 
-theorem defect_nonneg {n k : ℕ} (hn : 2≤n) (hk : 1≤k) : 0 ≤ defect n k := by
+theorem defect_nonneg {n k : ℕ} (hn : 2≤n) (hk : 1≤k) : 0 ≤ ((2:ℤ)^k - 1 - lucas n k) := by
   by_cases h : n<k
   · exact (defect_pos hn h).le
   · rw [defect_prefix hk (by omega)]
 
 theorem defect_bound {n k : ℕ} (hn : 2≤n) (hk : 1≤k) :
-    defect n k * (2:ℤ)^(n+1) ≤ (k:ℤ)*2^k := by
+    ((2:ℤ)^k - 1 - lucas n k) * (2:ℤ)^(n+1) ≤ (k:ℤ)*2^k := by
   by_cases h : k≤n
   · rw [defect_prefix hk h, zero_mul]; positivity
   have hnk : n+1 ≤ k := by omega
@@ -175,7 +173,6 @@ theorem defect_bound {n k : ℕ} (hn : 2≤n) (hk : 1≤k) :
   | succ k hk ih =>
     rw [defect_succ hn (by omega), Nat.cast_succ, pow_succ (2:ℤ) k]
     have hs := defect_nonneg hn (by omega : 1≤k-n)
-    unfold defect at hs
     have hl : lucas n (k-n)+1 ≤ (2:ℤ)^(k-n) := by omega
     have hp := mul_le_mul_of_nonneg_right hl (show 0≤(2:ℤ)^(n+1) by positivity)
     rw [← pow_add,show k-n+(n+1)=k+1 by omega,pow_succ (2:ℤ) k] at hp
@@ -186,7 +183,7 @@ theorem dyadic_lower {n k : ℕ} (hn : 2≤n) (hk : 1≤k) (hf : k < 2^n) :
   have h := defect_bound hn hk
   have he : (k:ℤ)<(2:ℤ)^n := by exact_mod_cast hf
   have hp := mul_lt_mul_of_pos_right he (show 0<(2:ℤ)^k by positivity)
-  unfold defect at h; rw [pow_succ] at h
+  rw [pow_succ] at h
   by_contra! h'
   have hs := mul_le_mul_of_nonneg_right h' (show 0≤(2:ℤ)^n by positivity)
   nlinarith only [h,hp,hs]
@@ -219,7 +216,7 @@ theorem parameter_order {n m : ℕ} (hn : 2 ≤ n) (hnm : n < m) (k : ℕ) (hk :
     · rw [prefix_eq hk ha,prefix_eq hk (by omega : k ≤ m)]; exact ⟨le_rfl,by omega⟩
     by_cases hb : k ≤ m
     · have h := defect_pos hn (by omega : n < k)
-      unfold defect at h; rw [prefix_eq hk hb]; exact ⟨by omega,fun _ => by omega⟩
+      rw [prefix_eq hk hb]; exact ⟨by omega,fun _ => by omega⟩
     obtain ⟨s,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)
     rw [interval_rec hn (by omega),interval_rec (by omega : 2 ≤ m) (by omega)]
     have hcomp : (∑ j ∈ Finset.Ico (s+1-n) (s+1), lucas n j) ≤
@@ -243,25 +240,31 @@ end OMA.S_oeis_a127208
 
 namespace OMA.S_oeis_a127208
 
-private def doublingLaw (n : ℕ) (f : ℕ → ℤ) : Prop :=
-  ∀ k, f (k+(n+1)) = 2*f (k+n)-f k
-
-theorem lucas_law {n : ℕ} (hn : 2≤n) : doublingLaw n (lucas n) := by
+theorem lucas_law {n : ℕ} (hn : 2≤n) : (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n (lucas n) := by
+  let doublingLaw : ℕ → (ℕ → ℤ) → Prop := fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k
+  change doublingLaw n (lucas n)
   intro k
   rw [show k+(n+1)=(k+n)+1 by omega,late hn (by omega),Nat.add_sub_cancel]
 
-theorem law_sub_shift {n : ℕ} {f : ℕ → ℤ} (h : doublingLaw n f) (s : ℕ) :
-    doublingLaw n (fun k => f (k+s)-f k) := by
+theorem law_sub_shift {n : ℕ} {f : ℕ → ℤ} (h : (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n f) (s : ℕ) :
+    (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n (fun k => f (k+s)-f k) := by
+  let doublingLaw : ℕ → (ℕ → ℤ) → Prop := fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k
+  change doublingLaw n (fun k => f (k+s)-f k)
   intro k; dsimp
   rw [show k+(n+1)+s=(k+s)+(n+1) by omega,h (k+s),h k,show k+n+s=k+s+n by omega]; ring
 
-theorem law_linear {n : ℕ} {f g : ℕ → ℤ} (hf : doublingLaw n f) (hg : doublingLaw n g) (c : ℤ) :
-    doublingLaw n (fun k => f k + c*g k) := by
+theorem law_linear {n : ℕ} {f g : ℕ → ℤ} (hf : (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n f) (hg : (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n g) (c : ℤ) :
+    (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n (fun k => f k + c*g k) := by
+  let doublingLaw : ℕ → (ℕ → ℤ) → Prop := fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k
+  change doublingLaw n (fun k => f k + c*g k)
   intro k; dsimp; rw [hf k,hg k]; ring
 
-theorem period_difference (n e : ℕ) (f : ℕ → ℤ) (hf : doublingLaw n f) :
-    ∃ g : ℕ → ℤ, doublingLaw n g ∧ ∀ k,
+theorem period_difference (n e : ℕ) (f : ℕ → ℤ) (hf : (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n f) :
+    ∃ g : ℕ → ℤ, (fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k) n g ∧ ∀ k,
       f (k+2^e*(n+1))-f k = 2^(e+1)*g k := by
+  let doublingLaw : ℕ → (ℕ → ℤ) → Prop := fun (n : ℕ) (f : ℕ → ℤ) => ∀ k, f (k+(n+1)) = 2*f (k+n)-f k
+  change ∃ g : ℕ → ℤ, doublingLaw n g ∧ ∀ k,
+          f (k+2^e*(n+1))-f k = 2^(e+1)*g k
   induction e generalizing f with
   | zero =>
     refine ⟨fun k => f (k+n)-f k,law_sub_shift hf n,?_⟩
@@ -320,7 +323,6 @@ theorem collision_gap {n m k j : ℕ} (hn : 2 ≤ n) (hnm : n < m) (hk : n < k)
   have hjk := collision_index hn hnm hk he
   have hl := defect_bound hn (by omega : 1 ≤ k)
   have hu := defect_nonneg (by omega : 2 ≤ m) hj
-  unfold defect at hl hu
   rw [he] at hl
   have hm := mul_le_mul_of_nonneg_right (show (2:ℤ)^k-2^j ≤ 2^k-1-lucas m j by omega)
     (show 0 ≤ (2:ℤ)^(n+1) by positivity)
@@ -332,7 +334,6 @@ theorem collision_floor {n m k j : ℕ} (hn : 2 ≤ n) (hnm : n < m) (hk : n < k
     (hj : 1 ≤ j) (he : lucas n k = lucas m j) : 2^n ≤ k := by
   have hjk := collision_index hn hnm hk he
   have hu := defect_nonneg (by omega : 2 ≤ m) hj
-  unfold defect at hu
   by_contra! h
   have hl:=dyadic_lower hn (by omega : 1 ≤ k) h
   rw [he] at hl
@@ -369,29 +370,27 @@ namespace OMA.R_oeis_a127208_R1
 
 open OMA.S_oeis_a127208
 
-/-- A finite arithmetic screen on a proposed pair of late indices. The gap
+/- A finite arithmetic screen on a proposed pair of late indices. The gap
 inequality holds at every scale, and the last line takes the period modulo 16. -/
-private def screen (n m k j : ℕ) : Prop :=
-  m < j ∧ j < k ∧ 2^n ≤ k ∧
-  (2:ℤ)^(n+1)*(2^(k-j)-1) ≤ k*2^(k-j) ∧
-  lucas n (k%(8*(n+1))) ≡ lucas m (j%(8*(m+1))) [ZMOD 16]
-
 /-- Classify the late surviving overlaps of neighboring orders. -/
-def H1 : Prop := ∀ n k j : ℕ, 2 ≤ n → screen n (n+1) k j →
+def H1 : Prop := ∀ n k j : ℕ, 2 ≤ n → (fun (n m k j : ℕ) => m < j ∧ j < k ∧ 2^n ≤ k ∧ (2:ℤ)^(n+1)*(2^(k-j)-1) ≤ k*2^(k-j) ∧ lucas n (k%(8*(n+1))) ≡ lucas m (j%(8*(m+1))) [ZMOD 16]) n (n+1) k j →
   lucas n k = lucas (n+1) j →
   (n=2 ∧ lucas n k=11) ∨ (n=3 ∧ lucas n k=5071)
 
 /-- Rule out late surviving overlaps when the two orders differ by at least two. -/
 def H2 : Prop := ∀ n m k j : ℕ, 2 ≤ n → n+2 ≤ m →
-  screen n m k j → lucas n k ≠ lucas m j
+  (fun (n m k j : ℕ) => m < j ∧ j < k ∧ 2^n ≤ k ∧ (2:ℤ)^(n+1)*(2^(k-j)-1) ≤ k*2^(k-j) ∧ lucas n (k%(8*(n+1))) ≡ lucas m (j%(8*(m+1))) [ZMOD 16]) n m k j → lucas n k ≠ lucas m j
 
 theorem passed {n m k j : ℕ} (hn : 2 ≤ n) (hnm : n < m) (hk : n < k)
-    (hj : m < j) (he : lucas n k = lucas m j) : screen n m k j := by
+    (hj : m < j) (he : lucas n k = lucas m j) : (fun (n m k j : ℕ) => m < j ∧ j < k ∧ 2^n ≤ k ∧ (2:ℤ)^(n+1)*(2^(k-j)-1) ≤ k*2^(k-j) ∧ lucas n (k%(8*(n+1))) ≡ lucas m (j%(8*(m+1))) [ZMOD 16]) n m k j := by
+  let screen : ℕ → ℕ → ℕ → ℕ → Prop := fun (n m k j : ℕ) => m < j ∧ j < k ∧ 2^n ≤ k ∧ (2:ℤ)^(n+1)*(2^(k-j)-1) ≤ k*2^(k-j) ∧ lucas n (k%(8*(n+1))) ≡ lucas m (j%(8*(m+1))) [ZMOD 16]
+  change screen n m k j
   refine ⟨hj,collision_index hn hnm hk he,collision_floor hn hnm hk (by omega) he,
     collision_gap hn hnm hk (by omega) he,?_⟩
   simpa only [show (2:ℕ)^3=8 by decide,show (2:ℤ)^(3+1)=16 by decide] using collision_mod hn hnm he 3
 
 theorem necessary (h : type_of% @OMA.S_oeis_a127208.main) : H1 ∧ H2 := by
+  let screen : ℕ → ℕ → ℕ → ℕ → Prop := fun (n m k j : ℕ) => m < j ∧ j < k ∧ 2^n ≤ k ∧ (2:ℤ)^(n+1)*(2^(k-j)-1) ≤ k*2^(k-j) ∧ lucas n (k%(8*(n+1))) ≡ lucas m (j%(8*(m+1))) [ZMOD 16]
   have far {n m k j : ℕ} (hn : 2 ≤ n) (hnm : n < m) (hs : screen n m k j)
       (he : lucas n k = lucas m j) :
       (n=2 ∧ m=3 ∧ lucas n k=11) ∨ (n=3 ∧ m=4 ∧ lucas n k=5071) := by
