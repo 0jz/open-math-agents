@@ -2318,7 +2318,7 @@ theorem firstRow_sound {good trial code : ℕ} (h : firstRow good code = true) :
   intro r hr le dv
   have off := offset_lt hd
   change d<4096 at off
-  have bound : r≤64 := by nlinarith [Nat.sqrt_le d]
+  have bound : r≤64 := le.trans (Nat.le_of_lt (Nat.sqrt_lt.mpr (show d < 64 * 64 from off)))
   exact Nat.not_coprime_of_dvd_of_dvd hr (dv.trans (List.dvd_prod hd))
     (dvd_trialProduct (b:=0) 6 (by omega) bound) h.1.2
 
