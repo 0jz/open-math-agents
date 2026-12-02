@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_359937
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
 open OMA.S_mo_359937
 
