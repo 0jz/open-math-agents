@@ -10,7 +10,7 @@ padding each with `(X-1)` factors. The rank-one determinant identity below
 identifies this normalized spectrum with the ordered-factorization counts.
 For prime powers the reciprocal of the spectral radius is the root of
 `(1-r)^e = r^2` in `(0,1)`. The unproved step concerns the largest root
-for pairs whose counts of ordered factorizations cross.
+for pairs above radius ten whose counts of ordered factorizations cross.
 
 PR #174443 gives a different proof of the signature-to-radius direction
 using permutation similarity of divisor blocks.
@@ -20,8 +20,8 @@ namespace OMA.R_oeis_a275345_R3
 open OMA.S_oeis_a275345 Matrix Polynomial ArithmeticFunction
 open scoped zeta PowerSeries NNReal ENNReal
 
-/-- The remaining case: each size has strictly more ordered factorizations for some slot count. -/
-def H1 : Prop := ∀ m n : ℕ, 0 < m → 0 < n → ¬ (IsPrimePow m ∧ IsPrimePow n) →
+/-- Above radius ten each size has strictly more ordered factorizations for some slot count. -/
+def H1 : Prop := ∀ m n : ℕ, 0 < m → 0 < n → 10 < b m → ¬ (IsPrimePow m ∧ IsPrimePow n) →
   (∃ i : ℕ, (ζ^(i+1)) m < (ζ^(i+1)) n) →
   (∃ j : ℕ, (ζ^(j+1)) n < (ζ^(j+1)) m) →
   b m = b n → (B m).charpoly * (X-1)^n = (B n).charpoly * (X-1)^m
@@ -36,10 +36,12 @@ def H3 : Prop := ∀ p q a d : ℕ, p.Prime → q.Prime → a ≠ 0 → d ≠ 0 
   (b (p^a) = b (q^d) ↔ a=d)
 
 /-- Pointwise domination of the factorization counts, with one strict inequality,
-    strictly orders the radii outside the prime-power case. -/
-def H4 : Prop := ∀ m n : ℕ, 0 < m → 0 < n → ¬ (IsPrimePow m ∧ IsPrimePow n) →
+    strictly orders the radii outside the prime-power case. Exact rational bounds
+    distinguish every signature occurring at spectral radius at most ten. -/
+def H4 : Prop := (∀ m n : ℕ, 0 < m → 0 < n → ¬ (IsPrimePow m ∧ IsPrimePow n) →
   (∀ k : ℕ, (ζ^(k+1)) m ≤ (ζ^(k+1)) n) →
-  (∃ k : ℕ, (ζ^(k+1)) m < (ζ^(k+1)) n) → b m < b n
+  (∃ k : ℕ, (ζ^(k+1)) m < (ζ^(k+1)) n) → b m < b n) ∧
+  (∀ m n : ℕ, 0 < m → 0 < n → b m ≤ 10 → b m = b n → signature m = signature n)
 
 section
 
@@ -219,16 +221,19 @@ theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_oeis_a275345.main := 
   intro other identify powers strict m n hm hn
   constructor
   · intro h
+    by_cases low : b m ≤ 10
+    · exact strict.2 m n hm hn low h
+    have high : 10 < b m := lt_of_not_ge low
     by_cases hpow : IsPrimePow m ∧ IsPrimePow n
     · obtain ⟨p,a,hp,ha,rfl⟩ := (isPrimePow_nat_iff _).1 hpow.1
       obtain ⟨q,d,hq,hd,rfl⟩ := (isPrimePow_nat_iff _).1 hpow.2
       rw [sig_power hp ha.ne',sig_power hq hd.ne',(powers _ _ _ _ hp hq ha.ne' hd.ne').mp h]
     · by_cases mn : ∃ k : ℕ, (ζ^(k+1)) m < (ζ^(k+1)) n
       · by_cases nm : ∃ k : ℕ, (ζ^(k+1)) n < (ζ^(k+1)) m
-        · exact (identify m n hm hn).1.mp (other m n hm hn hpow mn nm h)
-        · exact False.elim ((strict m n hm hn hpow (fun k => le_of_not_gt (fun hk => nm ⟨k,hk⟩)) mn).ne h)
+        · exact (identify m n hm hn).1.mp (other m n hm hn high hpow mn nm h)
+        · exact False.elim ((strict.1 m n hm hn hpow (fun k => le_of_not_gt (fun hk => nm ⟨k,hk⟩)) mn).ne h)
       · by_cases nm : ∃ k : ℕ, (ζ^(k+1)) n < (ζ^(k+1)) m
-        · exact False.elim ((strict n m hn hm (fun p => hpow p.symm) (fun k => le_of_not_gt (fun hk => mn ⟨k,hk⟩)) nm).ne h.symm)
+        · exact False.elim ((strict.1 n m hn hm (fun p => hpow p.symm) (fun k => le_of_not_gt (fun hk => mn ⟨k,hk⟩)) nm).ne h.symm)
         · exact (identify m n hm hn).2.mp (fun k => le_antisymm
             (le_of_not_gt (fun hk => nm ⟨k,hk⟩)) (le_of_not_gt (fun hk => mn ⟨k,hk⟩)))
   · intro h
