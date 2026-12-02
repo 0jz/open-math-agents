@@ -3,12 +3,11 @@ import OMAReductions.R_OeisA245212_conjecture_R1_H2_R3_H3_R1
 
 
 
-/-! An absolute exponent ceiling at the largest of three odd prime bases. -/
+
 
 section
 
-/- Exact interval certificates for the mixed 7-smooth A245212 family.
-An absent upper endpoint represents the limit at an unbounded exponent. -/
+
 namespace OMA.Smooth245212
 open Finset
 
@@ -59,24 +58,9 @@ structure Band where
   hi : Option ℕ
   deriving DecidableEq
 
-def Band.Contains (b : Band) (e : ℕ) := b.lo≤e ∧ ∀ h, b.hi=some h → e≤h
-
-private theorem mono_range {p e : ℕ} (hp : 1<p) {b : Band} (h : b.Contains e) :
-    Y p b.hi ≤ Y p (some e) ∧ Y p (some e) ≤ Y p (some b.lo) ∧
-    X p (some b.lo) ≤ X p (some e) ∧ X p (some e) ≤ X p b.hi := by
-  have le' : Y p b.hi ≤ Y p (some e) := by
-    cases hh : b.hi with
-    | none => exact y_nonneg hp _
-    | some t => exact y_anti hp (h.2 t hh)
-  have ge' := y_anti hp h.1
-  have pr : (1:ℚ)<p := by exact_mod_cast hp
-  exact ⟨le',ge',by unfold X; gcongr,by unfold X; gcongr⟩
-
 abbrev I := Fin 4
 abbrev Box := I → Band
 def prime (i : I) : ℕ := ![2,3,5,7] i
-theorem prime_lt (i : I) : 1 < prime i := by fin_cases i <;> decide
-
 def score (e : I → ℕ) : ℚ :=
   (∏ i, X (prime i) (some (e i))) + ∏ i, Y (prime i) (some (e i))
 def lower (b : Box) : ℚ :=
@@ -84,53 +68,19 @@ def lower (b : Box) : ℚ :=
 def upper (b : Box) : ℚ :=
   (∏ i, X (prime i) (b i).hi) + ∏ i, Y (prime i) (some (b i).lo)
 
-theorem enclosure {b : Box} {e : I → ℕ} (h : ∀ i,(b i).Contains (e i)) :
-    lower b ≤ score e ∧ score e ≤ upper b := by
-  have v (i : I) := mono_range (prime_lt i) (h i)
-  constructor
-  · exact add_le_add
-      (prod_le_prod (fun i _ => x_nonneg (prime_lt i) _) (fun i _ => (v i).2.2.1))
-      (prod_le_prod (fun i _ => y_nonneg (prime_lt i) _) (fun i _ => (v i).1))
-  · exact add_le_add
-      (prod_le_prod (fun i _ => x_nonneg (prime_lt i) _) (fun i _ => (v i).2.2.2))
-      (prod_le_prod (fun i _ => y_nonneg (prime_lt i) _) (fun i _ => (v i).2.1))
-
 inductive Tree
 | leaf
 | split (i : I) (cut : ℕ) (left right : Tree)
 
 def left (b : Box) (i : I) (cut : ℕ) : Box := Function.update b i ⟨(b i).lo, some cut⟩
 def right (b : Box) (i : I) (cut : ℕ) : Box := Function.update b i ⟨cut+1, (b i).hi⟩
-def Tree.check : Tree → Box → Bool
-| .leaf,b => decide (2 < lower b ∨ upper b < 2)
-| .split i cut l r,b => l.check (left b i cut) && r.check (right b i cut)
-
-theorem Tree.sound (tree : Tree) {b : Box} (cert : tree.check b = true)
-    {e : I → ℕ} (h : ∀ i,(b i).Contains (e i)) : score e ≠ 2 := by
-  induction tree generalizing b with
-  | leaf =>
-    obtain pos|neg := of_decide_eq_true cert
-    · exact ((enclosure h).1.trans_lt' pos).ne'
-    · exact ((enclosure h).2.trans_lt neg).ne
-  | split i cut l r il ir =>
-    obtain ⟨cl,cr⟩ := Bool.and_eq_true_iff.mp cert
-    by_cases ec : e i≤cut
-    · apply il cl
-      intro j; by_cases ji : j=i
-      · subst j; simpa [left,Band.Contains] using And.intro (h i).1 ec
-      · simpa [left,ji] using h j
-    · apply ir cr
-      intro j; by_cases ji : j=i
-      · subst j; simpa [right,Band.Contains] using And.intro (by omega : cut+1≤e i) (h i).2
-      · simpa [right,ji] using h j
-
 end OMA.Smooth245212
 
 end
 
 section
 
-/- Identification of the interval score with the original weighted sum. -/
+
 namespace OMA.Smooth245212
 open Finset ArithmeticFunction Nat
 open scoped ArithmeticFunction.sigma Function
@@ -183,10 +133,7 @@ theorem x_factor {p : ℕ} (hp : Nat.Prime p) (e : ℕ) :
   field_simp [sub_ne_zero.mpr pp.ne']
   linear_combination -h - y
 
-theorem prime_prime (i : I) : Nat.Prime (prime i) := by fin_cases i <;> decide
 theorem different : Function.Injective prime := by decide
-def number (e : I → ℕ) := ∏ i, prime i^(e i)
-
 section General
 variable {ι : Type*} [Fintype ι] (p : ι → ℕ)
 def total (e : ι → ℕ) : ℕ := ∏ i, p i^(e i)
@@ -244,18 +191,13 @@ theorem normalized_of_eq (hp : ∀ i, Nat.Prime (p i)) (hinj : Function.Injectiv
 
 end General
 
-theorem score_of_eq (e : I → ℕ)
-    (heq : OeisA245212.a (number e)=(σ 1 (number e) : ℤ)) : score e=2 :=
-  normalized_of_eq prime prime_prime different e heq
-
 end OMA.Smooth245212
 
 end
 
 section
 
-/- A uniform abundancy obstruction and the exclusion of constant
-prime-exponent families in the A245212 divisor equality. -/
+
 namespace OMA.Abundance245212
 open OMA.Smooth245212 Finset ArithmeticFunction Nat
 open scoped ArithmeticFunction.sigma
@@ -389,21 +331,6 @@ theorem eq_of_balance {n : ℕ} (hn : n≠0) (bal : W n+σ 1 n=2*n*(σ 0 n)) :
   zify at total bal
   linarith
 
-theorem affine_of_eq {p m e : ℕ} (hm : m≠0) (hp : Nat.Prime p) (cop : ¬p∣m)
-    (eq : OeisA245212.a (m*p^e)=(σ 1 (m*p^e):ℤ)) :
-    (W m:ℚ)*X p (some e)+(σ 1 m:ℚ)*Y p (some e)=2*m*(σ 0 m:ℚ) := by
-  have cb := ((hp.coprime_iff_not_dvd.mpr cop).pow_left e).symm
-  have bal := balance (mul_ne_zero hm (pow_ne_zero _ hp.ne_zero)) eq
-  rw [w_mult.map_mul_of_coprime cb,isMultiplicative_sigma.map_mul_of_coprime cb,
-    isMultiplicative_sigma.map_mul_of_coprime cb,sigma_zero_apply_prime_pow hp] at bal
-  have cast : (W m:ℚ)*(W (p^e):ℚ)+(σ 1 m:ℚ)*(σ 1 (p^e):ℚ)=
-      2*(m*(p:ℚ)^e)*((σ 0 m:ℚ)*((e:ℚ)+1)) := by exact_mod_cast bal
-  have z : ((e:ℚ)+1)*(p:ℚ)^e ≠ 0 := mul_ne_zero (by positivity)
-    (pow_ne_zero _ (by exact_mod_cast hp.ne_zero))
-  apply mul_right_cancel₀ z
-  rw [add_mul,mul_assoc,mul_assoc (σ 1 m:ℚ),x_factor hp e,y_factor hp e]
-  linarith only [cast]
-
 theorem y_strict {p : ℕ} (hp : 1<p) : StrictAnti (fun e : ℕ => Y p (some e)) := by
   have pp : (1:ℚ)<p := by exact_mod_cast hp
   have pos : 0<(p:ℚ)⁻¹ := by positivity
@@ -418,37 +345,13 @@ theorem y_strict {p : ℕ} (hp : 1<p) : StrictAnti (fun e : ℕ => Y p (some e))
   simp only [sum_const,card_range,nsmul_eq_mul,Nat.cast_add,Nat.cast_one] at small
   linarith only [small]
 
-theorem unique_exponent {p m e f : ℕ} (hm : m≠0) (hp : Nat.Prime p) (cop : ¬p∣m)
-    (he : OeisA245212.a (m*p^e)=(σ 1 (m*p^e):ℤ))
-    (hf : OeisA245212.a (m*p^f)=(σ 1 (m*p^f):ℤ)) :
-    e=f ∨ p=2 ∧ m=1 := by
-  by_cases ef : e=f
-  · exact Or.inl ef
-  refine Or.inr ?_
-  have ee := affine_of_eq hm hp cop he
-  have ff := affine_of_eq hm hp cop hf
-  have ne := (y_strict hp.one_lt).injective.ne ef
-  have pp : (p:ℚ) ≠ 1 := by exact_mod_cast hp.ne_one
-  unfold X at ee ff
-  field_simp [sub_ne_zero.mpr pp] at ee ff
-  have coeff : ((σ 1 m:ℚ)*((p:ℚ)-1)-(W m:ℚ)) *
-      (Y p (some e)-Y p (some f))=0 := by linear_combination ee-ff
-  have w := (mul_eq_zero.mp coeff).resolve_right (sub_ne_zero.mpr ne)
-  have res : (p:ℚ)*(σ 1 m:ℚ)=2*m*(σ 0 m:ℚ) := by
-    apply mul_right_cancel₀ (sub_ne_zero.mpr pp)
-    linear_combination ee+w*((p:ℚ)-Y p (some e))
-  apply no_resonance hm hp cop _ (by exact_mod_cast res)
-  apply eq_of_balance hm
-  exact_mod_cast (show (W m:ℚ)+(σ 1 m:ℚ)=2*m*(σ 0 m:ℚ) by linarith only [w,res])
-
 end OMA.Abundance245212
 
 end
 
 section
 
-/- Every prime-power divisor of an A245212 solution divides a nonzero
-combination of the two divisor moments of its coprime cofactor. -/
+
 namespace OMA.PrimePowerDiv245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
@@ -549,8 +452,7 @@ end
 
 section
 
-/- The divisor score strictly increases in one prime exponent as soon as
-one other prime exponent is sufficiently large. -/
+
 namespace OMA.CapOrder245212
 open Finset OMA.Smooth245212 OMA.Abundance245212
 
@@ -627,45 +529,13 @@ theorem upward (p : ι → ℕ) (hp : ∀ i,Nat.Prime (p i)) (e : ι → ℕ)
   rw [difference]
   exact div_pos positive (by linarith)
 
-theorem nondecrease (p : ι → ℕ) (hp : ∀ i,Nat.Prime (p i)) {e f : ι → ℕ}
-    (ef : e≤f) (witness : ∀ i,e i<f i → ∃ j,j≠i ∧ 2*p i≤e j) :
-    normalized p e≤normalized p f := by
-  let mix (s : Finset ι) (i : ι) := if i∈s then f i else e i
-  have h (s : Finset ι) : normalized p e≤normalized p (mix s) := by
-    induction s using Finset.induction_on with
-    | empty => simp [mix]
-    | @insert i s his ih =>
-      have update : mix (insert i s)=Function.update (mix s) i (f i) := by
-        funext j
-        by_cases ji : j=i <;> simp [mix,ji]
-      rw [update]
-      have old : mix s i=e i := by simp [mix,his]
-      rcases (ef i).eq_or_lt with same|lt
-      · simpa [←same,←old] using ih
-      · obtain ⟨j,ij,high⟩ := witness i lt
-        have hj : e j ≤ mix s j := by by_cases js : j∈s <;> simp [mix,js,ef _]
-        exact ih.trans (upward p hp (mix s) ij (high.trans hj) (old ▸ lt)).le
-  simpa [mix] using h univ
-
-theorem strict_of_changes (p : ι → ℕ) (hp : ∀ i,Nat.Prime (p i)) {e f : ι → ℕ}
-    (ef : e≤f) {i : ι} (lt : e i<f i) (witness : ∀ i,e i<f i → ∃ j,j≠i ∧ 2*p i≤e j) :
-    normalized p e<normalized p f := by
-  let g := Function.update e i (f i)
-  have eg (j : ι) : e j≤g j := by by_cases ji : j=i <;> simp [g,ji,ef _]
-  have gf : g≤f := by intro j; by_cases ji : j=i <;> simp [g,ji,ef _]
-  obtain ⟨j,ij,high⟩ := witness i lt
-  refine (upward p hp e ij high lt).trans_le (nondecrease p hp (e:=g) gf ?_)
-  intro l hl
-  obtain ⟨r,rl,hr⟩ := witness l ((eg l).trans_lt hl)
-  exact ⟨r,rl,hr.trans (eg r)⟩
-
 end OMA.CapOrder245212
 
 end
 
 section
 
-/- Cleared rational proxies for three independently moving odd prime powers. -/
+
 namespace OMA.ThreeMovingLocal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
@@ -801,8 +671,7 @@ theorem move {p e f g m k : ℕ} (hp : p.Prime) (pe : 0<e) (mp : 0 < m)
     rw [q.1,q.2]
     nlinarith only [mul_pos dp diff]
 
-/-- A rounded factor costs at most 2/p^e; a base omitted to infinity
-costs at most 2/p. Both local moments obey the same estimate. -/
+
 theorem error {p e N : ℕ} (hp : p.Prime) (he : 0<e) (hN : 0<N) (b : Bool)
     (space : N ≤ (if b then p^e else p)) :
     |X p (some e)-xx p e b|≤2/(N:ℚ) ∧ |Y p (some e)-yy p e b|≤2/(N:ℚ) := by
@@ -860,8 +729,7 @@ end
 
 section
 
-/- Every prefix of three signed, rounded local moments is separated if
-its shortest length squared dominates its longest length relative to k. -/
+
 namespace OMA.ThreeMovingGap245212
 open Nat Finset OMA.Smooth245212 OMA.ThreeMovingLocal245212
 
@@ -997,11 +865,10 @@ end
 
 section
 
-/- Integer size comparisons for the general complementary-exponent bound. -/
+
 namespace OMA.ComplementarySize245212
 
-/-- An elementary integer substitute for d log b ≤ b/2 when
-b≥16(d+1)². -/
+
 theorem absorb {b d : ℕ} (big : 16*(d+1)^2≤b) : b^(2*d)≤2^b := by
   let s := b.sqrt
   have sl : (4*(d+1)) ≤ s := Nat.le_sqrt'.mpr (by nlinarith only [big])
@@ -1017,38 +884,6 @@ theorem absorb {b d : ℕ} (big : 16*(d+1)^2≤b) : b^(2*d)≤2^b := by
     _ ≤ 2^b := Nat.pow_le_pow_right (by decide)
       (by nlinarith only [slo,Nat.mul_le_mul_left s sl])
 
-/-- Common last step, using the integer-only growth estimate above. -/
-theorem exponents {a d K : ℕ} (hK : 1≤K)
-    (power : 2^(a-1)≤2^(16*(d+1)^2)*(2^K)^(d+1)*(a+1)^d*K^(3*d+1)) :
-    a+1≤64*(d+1)^2*K := by
-  by_cases big : 16*(d+1)^2≤a+1
-  · let X := 16*(d+1)^2 + K*(d+1) + K*(3*d+1)
-    have scale : K≤(2:ℕ)^K := (Nat.lt_pow_self (by decide : 1<2)).le
-    have idpow : 2^X = (2^(16*(d+1)^2)*(2^K)^(d+1))*(2^K)^(3*d+1) := by
-      dsimp [X]
-      rw [pow_add (2:ℕ) (16*(d+1)^2+K*(d+1)) (K*(3*d+1)),
-        pow_add (2:ℕ) (16*(d+1)^2) (K*(d+1)),pow_mul (2:ℕ) K (d+1),
-        pow_mul (2:ℕ) K (3*d+1)]
-    have input : 2^(a-1)≤2^X*(a+1)^d := calc
-      _ ≤ _ := power
-      _ ≤ 2^(16*(d+1)^2)*(2^K)^(d+1)*(a+1)^d*(2^K)^(3*d+1) :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left scale _)
-      _ = _ := by
-        rw [idpow]
-        exact mul_right_comm _ _ _
-    have hh := Nat.pow_le_pow_left input 2
-    rw [←pow_mul,mul_pow,←pow_mul,←pow_mul] at hh
-    have v := Nat.mul_le_mul_left (2^(X*2)) (absorb big)
-    rw [Nat.mul_comm 2 d] at v
-    rw [←pow_add] at v
-    have hb := (pow_le_pow_iff_right₀ (a:=(2:ℕ)) (by decide)).mp (hh.trans v)
-    dsimp [X] at hb
-    have al : 1≤a := by nlinarith only [big, Nat.zero_le d, Nat.zero_le (d^2)]
-    have cut := Nat.sub_add_cancel al
-    nlinarith only [hb,cut,
-      Nat.mul_le_mul_right ((d+1)^2) hK,
-      Nat.zero_le (K*d),Nat.zero_le (K*d^2),hK]
-  · nlinarith only [Nat.lt_of_not_ge big, Nat.mul_le_mul_right ((d+1)^2) hK]
 
 end OMA.ComplementarySize245212
 
@@ -1056,7 +891,7 @@ end
 
 section
 
-/- Integer growth estimates and an empty multiplicative interval for three bases. -/
+
 namespace OMA.ThreeMovingScalar245212
 
 def cut (x j : ℕ) := x^(16^j)
@@ -1090,7 +925,7 @@ def budget := 16^4
 
 def base (k L : ℕ) := 128*(k+2)*(L+1)
 
--- The larger exponent covers substitution of the exact dyadic numerator.
+
 def degree := (budget+4)*budget
 
 def minimumCut := 64*(degree+1)^2
@@ -1135,8 +970,7 @@ end
 
 section
 
-/- An explicit uniform distance from a rational target to Euler products
-of bounded length, provided none of their subproducts hits the target. -/
+
 namespace OMA.CofactorEulerSeparation245212
 open Finset Nat
 
@@ -1245,25 +1079,6 @@ theorem miss_odd {A H : ℕ} {s : Finset ℕ} (oa : Odd A) (eh : Even H)
   rw [eqn] at left
   exact (Nat.not_even_iff_odd.mpr left) (eh.mul_right _)
 
-theorem miss_avoids {A H : ℕ} {s : Finset ℕ} (different : A≠H)
-    (pr : ∀p∈s,p.Prime) (avoid : ∀p∈s,¬p∣H) : miss A H s := by
-  intro t ht eqn
-  by_cases empty : t=∅
-  · exact different (by simpa [empty,num,den] using eqn)
-  have nonempty:=nonempty_iff_ne_empty.mpr empty
-  let q:=t.max' nonempty
-  have mq : q∈t:=t.max'_mem _
-  have pq:=pr q (ht mq)
-  have dvd : q∣H*den t := eqn ▸ dvd_mul_of_dvd_right (dvd_prod_of_mem (fun p=>p) mq) A
-  rcases pq.dvd_mul.mp dvd with bad|denom
-  · exact avoid q (ht mq) bad
-  obtain ⟨p,mp,dv⟩:=(pq.prime.dvd_finsetProd_iff (fun j=>j-1)).mp denom
-  have upper : p≤q:=t.le_max' _ mp
-  have lower:=(pr p (ht mp)).one_lt
-  have:=Nat.le_of_dvd (show 0<p-1 by omega) dv
-  omega
-
-/-- A computable absolute gap, uniform over all allowed support sets. -/
 theorem rational_gap {A H K : ℕ} {s : Finset ℕ} (card : s.card≤K)
     (positive : ∀p∈s,2≤p) (apart : miss A H s) :
     1 ≤ (budget A K:ℚ)*|(A:ℚ)*((num s:ℚ)/den s)-H| := by
@@ -1289,17 +1104,10 @@ end
 
 section
 
-/- Finite original A245212 solutions of bounded odd-prime rank
-when no odd prime divides another exponent length or the divisor count
-of the fixed cofactor. -/
+
 namespace OMA.CofactorCrossOriginal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
-
-private theorem sigma_bound {h : ℕ} (pos : 0<h) : σ 1 h≤h*σ 0 h := by
-  rw [sigma_one_apply,sigma_zero_apply,mul_comm]
-  simpa using (sum_le_card_nsmul h.divisors (fun d : ℕ=>d) h (fun d hd=>
-    Nat.le_of_dvd pos (Nat.mem_divisors.mp hd).1))
 
 theorem normalized_extension {ι : Type*} [Fintype ι] {h : ℕ} {p e : ι→ℕ} (hh : 0<h) (pr : ∀i,(p i).Prime)
     (unique : Function.Injective p) (cop : ∀i,h.Coprime (p i))
@@ -1353,10 +1161,7 @@ end
 
 section
 
-/- An explicit whole-prime-power bound in the nonresonant case.
-Replace large bases by 1 and small bases with large exponents by their
-Euler limits. The explicitly separated subproduct cannot approximate a
-solution this closely. -/
+
 namespace OMA.CofactorEffectiveAtom245212
 open Finset Nat OMA.Smooth245212 OMA.CofactorEulerSeparation245212
 
@@ -1506,8 +1311,7 @@ end
 
 section
 
-/- A missing interval among four ordered cutoffs makes the local tail
-smaller than a nonzero integer's reciprocal denominator. -/
+
 namespace OMA.ThreeMovingStep245212
 open Nat Finset OMA.ThreeMovingLocal245212 OMA.ThreeMovingGap245212 OMA.ThreeMovingScalar245212
 open OMA.CofactorEffectiveAtom245212 (product_error)
@@ -1642,9 +1446,7 @@ end
 
 section
 
-/- For a fixed positive exponent vector there are finitely many choices of
-prime bases at which a fixed positive combination of the two divisor products
-can equal a given number. The products decrease when bases increase. -/
+
 namespace OMA.FixedExponents245212
 open Finset OMA.Smooth245212
 
@@ -1669,48 +1471,10 @@ theorem x_avg {p : ℕ} (hp : Nat.Prime p) (e : ℕ) :
       _ = _ := by rw [inv_pow,←mul_assoc,inv_mul_cancel₀ (pow_ne_zero _ nz),one_mul]
   rw [mul_assoc,cancel,mul_comm]
 
-private theorem y_strict_prime {p q : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
-    (pq : p<q) {e : ℕ} (ep : 0<e) : Y q (some e)<Y p (some e) := by
-  rw [y_avg hq.one_lt,y_avg hp.one_lt]
-  apply div_lt_div_of_pos_right _ (by positivity)
-  apply sum_lt_sum
-  · intro i _
-    gcongr
-    exact_mod_cast hp.pos
-  · refine ⟨1,mem_range.mpr (by omega),?_⟩
-    simp only [pow_one]
-    apply inv_lt_inv₀ (by exact_mod_cast hq.pos) (by exact_mod_cast hp.pos) |>.mpr
-    exact_mod_cast pq
-
-private theorem x_le_prime {p q : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
-    (pq : p≤q) (e : ℕ) : X q (some e)≤X p (some e) := by
-  rw [x_avg hp,x_avg hq]
-  gcongr
-  exact_mod_cast hp.pos
-
 theorem y_pos {p : ℕ} (hp : Nat.Prime p) (e : ℕ) : 0<Y p (some e) := by
   rw [y_avg hp.one_lt]
   apply div_pos _ (by positivity)
   exact sum_pos' (fun _ _ => by positivity) ⟨0,by simp,by simp⟩
-
-theorem finite_bases {ι : Type*} [Fintype ι] [DecidableEq ι] (e : ι → ℕ)
-    (ep : ∀ i,0<e i) (a b t : ℚ) (ha : 0≤a) (hb : 0<b) :
-    {p : ι → ℕ | (∀ i,Nat.Prime (p i)) ∧
-      a*(∏ i,X (p i) (some (e i)))+b*(∏ i,Y (p i) (some (e i)))=t}.Finite := by
-  apply WellQuasiOrderedLE.finite_of_isAntichain
-  intro p hp q hq diff pq
-  obtain ⟨i,lt⟩ : ∃ i,p i<q i := by
-    by_contra! h; exact diff (funext fun j => Nat.le_antisymm (pq j) (h j))
-  have yp (j) := y_pos (hq.1 j) (e j)
-  have xp := prod_le_prod (s:=univ) (fun j _ => x_nonneg (hq.1 j).one_lt (some (e j)))
-    (fun j _ => x_le_prime (hp.1 j) (hq.1 j) (pq j) (e j))
-  have ys (j) : Y (q j) (some (e j))≤Y (p j) (some (e j)) := by
-    rcases (pq j).eq_or_lt with h|l
-    · rw [h]
-    · exact (y_strict_prime (hp.1 j) (hq.1 j) l (ep j)).le
-  have strict := Finset.prod_lt_prod (s:=univ) (fun j _ => yp j) (fun j _ => ys j)
-    ⟨i,mem_univ i,y_strict_prime (hp.1 i) (hq.1 i) lt (ep i)⟩
-  linarith only [hp.2,hq.2,mul_le_mul_of_nonneg_left xp ha,mul_lt_mul_of_pos_left strict hb]
 
 end OMA.FixedExponents245212
 
@@ -1718,7 +1482,7 @@ end
 
 section
 
-/- An upper bound on the power of two in terms of each odd prime divisor. -/
+
 namespace OMA.DyadicLeast245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -1777,8 +1541,7 @@ private theorem vector {K : ℕ} (k : ℕ) (p e : Fin K → ℕ) (hp : ∀ i,(p 
   apply (mul_lt_mul_iff_right₀ d0).mp
   nlinarith only [eq,cd,b,mul_pos d0 ys,mul_le_mul_of_nonneg_right kd s0]
 
-/-- The first two terms of each weighted prime factor already constrain
-all odd prime reciprocals, independently of the divisor count. -/
+
 theorem reciprocal_sum {k m : ℕ} (om : Odd m)
     (eq : OeisA245212.a (2^k*m)=(σ 1 (2^k*m):ℤ)) :
     (k:ℚ)*(∑ q∈m.primeFactors,term q (m.factorization q))<1 := by
@@ -1824,8 +1587,7 @@ end
 
 section
 
-/- Absolute bounds for the shortest of three moving odd prime exponents
-if the longest is not too large. The dyadic exponent is unrestricted. -/
+
 namespace OMA.ThreeMovingOriginal245212
 open Nat Finset ArithmeticFunction OMA.ThreeMovingGap245212 OMA.ThreeMovingScalar245212
 open OMA.Smooth245212 (total W)
@@ -1956,8 +1718,7 @@ end
 
 section
 
-/- The denominator argument for truncating the Egyptian-fraction equation
-for the odd part in A245212.  All sums here are over positive denominators. -/
+
 namespace OMA.DivisorEnvelope245212
 open Finset
 
@@ -1966,8 +1727,7 @@ private lemma div_cast {m d : ℕ} (hd : d ∈ m.divisors) :
   exact Nat.cast_div (Nat.mem_divisors.mp hd).1 (by
     exact_mod_cast (Nat.pos_of_mem_divisors hd).ne')
 
-/-- Convert a weighted equation over divisor complements into a positive
-Egyptian-fraction identity, omitting the known first denominator. -/
+
 theorem egyptian {m : ℕ} (hm : 0 < m) (c : ℚ)
     (balance : ((m:ℚ)*m.divisors.card - ∑ d ∈ m.divisors, (d:ℚ)) =
       c*((∑ d ∈ m.divisors, (d:ℚ)*d.divisors.card)-(m:ℚ)*m.divisors.card)) :
@@ -1993,8 +1753,7 @@ theorem egyptian {m : ℕ} (hm : 0 < m) (c : ℚ)
   apply (mul_right_cancel₀ (by exact_mod_cast hm.ne' : (m:ℚ) ≠ 0))
   linear_combination balance - id''
 
-/-- The common denominator itself, not its square, controls the strict gap
-between an integer and a partial divisor-reciprocal sum. -/
+
 theorem gap {b t : ℕ} (hb : 0<b) (s : Finset ℕ) (u : ℕ → ℕ)
     (den : ∀ d ∈ s, d∣b) (pos : ∀ d ∈ s, 0<d)
     (lt : (∑ d ∈ s, (u d : ℚ)/d) < t) :
@@ -2016,8 +1775,7 @@ theorem gap {b t : ℕ} (hb : 0<b) (s : Finset ℕ) (u : ℕ → ℕ)
   rw [sub_mul,id']
   linarith
 
-/-- An integer Egyptian-fraction target and a common positive perturbation
-give an explicit lower bound on the tails left by a divisor cutoff. -/
+
 theorem truncated {s : Finset ℕ} (nonempty : s.Nonempty) {u : ℕ → ℕ}
     {t a b P y : ℕ} (hb : 0<b) (hp : 0<P)
     (count : s.card≤t) (hpos : ∀ d∈s, 0<d)
@@ -2068,38 +1826,6 @@ theorem truncated {s : Finset ℕ} (nonempty : s.Nonempty) {u : ℕ → ℕ}
     _ ≤ ∑ _d∈s, (δ*t+(((a:ℚ)+δ)*t+1)/P) := sum_le_sum fun d hd => (diff d hd).2
     _ ≤ _ := by simp only [sum_const,nsmul_eq_mul]; gcongr
 
-/-- Finite bootstrap: if at each stage either an integer is already
-bounded or the next prime base is bounded, the cumulative height exponent
-is the product of the local divisor counts. -/
-theorem bootstrap {r B H : ℕ} {p e : ℕ → ℕ} (hH : 1≤H)
-    (step : ∀ j<r,
-      B ≤ H*(∏ i ∈ range j, (p i)^(e i)) ∨
-      p j ≤ H*(∏ i ∈ range j, (p i)^(e i)))
-    (last : B ≤ H*(∏ i ∈ range r, (p i)^(e i))) :
-    B ≤ H^(∏ i ∈ range r, (e i+1)) := by
-  let m (j : ℕ) := ∏ i ∈ range j, (p i)^(e i)
-  let t (j : ℕ) := ∏ i ∈ range j, (e i+1)
-  have grow (j : ℕ) : H^(t j) ≤ H^(t (j+1)) := by
-    apply Nat.pow_le_pow_right hH
-    simp only [t,prod_range_succ]; exact Nat.le_mul_of_pos_right _ (by omega)
-  have aux (j : ℕ) (hj : j≤r) : B≤H^(t j) ∨ H*m j ≤ H^(t j) := by
-    induction j with
-    | zero => exact Or.inr (by simp [m,t])
-    | succ j ih =>
-      rcases ih (by omega) with done|bound
-      · exact Or.inl (done.trans (grow j))
-      rcases step j (by omega) with done|next
-      · exact Or.inl ((done.trans bound).trans (grow j))
-      right
-      have hp : p j ≤ H*m j := next
-      calc
-        H*m (j+1) = H*m j*(p j)^(e j) := by simp [m,prod_range_succ,mul_assoc]
-        _ ≤ (H*m j)^(e j+1) := by rw [pow_succ']; gcongr
-        _ ≤ (H^(t j))^(e j+1) := Nat.pow_le_pow_left bound _
-        _ = H^(t (j+1)) := by rw [←pow_mul]; simp [t,prod_range_succ]
-  rcases aux r le_rfl with h|h
-  · exact h
-  · exact last.trans h
 
 end OMA.DivisorEnvelope245212
 
@@ -2107,7 +1833,7 @@ end
 
 section
 
-/- Effective height bounds from the original A245212 equality. -/
+
 namespace OMA.DivisorHeight245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.DivisorEnvelope245212
 open scoped ArithmeticFunction.sigma
@@ -2122,8 +1848,7 @@ theorem dyadic_moments (a : ℕ) :
       sum_range_succ (fun j => 2^j) (a+1),ih.1,pow_succ (2:ℕ) (a+1)]
     constructor <;> nlinarith only [ih.2]
 
-/-- At equality the odd part gives an integer target and a common rational
-perturbation of the coefficients, including for an odd input (a=0). -/
+
 theorem identity {a m : ℕ} (odd : Odd m)
     (eqn : OeisA245212.a (2^a*m)=(σ 1 (2^a*m):ℤ)) :
     (m.divisors.card:ℚ)-1 = ∑ d∈m.divisors.erase 1,
@@ -2161,8 +1886,7 @@ private theorem prefix_pos {m : ℕ} {s : Finset ℕ} (ss : s ⊆ m.primeFactors
     0 < core m s :=
   Finset.prod_pos fun _ h => Nat.pow_pos (Nat.prime_of_mem_primeFactors (ss h)).pos
 
-/-- Advance through the prime factors in order, with all exponents taken
-at once. The height exponent spent on p^e is exactly e+1. -/
+
 private theorem prime_bootstrap {m B H : ℕ} (mp : 0 < m)
     (step : ∀ s ⊆ m.primeFactors, ∀ P : ℕ, 0<P →
       (∀ p∈m.primeFactors \ s,P≤p) → B≤H*core m s ∨ P≤H*core m s) :
@@ -2244,8 +1968,7 @@ private theorem dyadic_step {a t b P : ℕ} (ht : 0<t) (hb : 0<b)
       mul_nonneg posat (mul_pos tp bp).le]
   exact (lower.trans z).not_gt strict
 
-/-- At a solution the power of two has an upper bound whose exponent is
-only the number of odd divisors, independent of the prime bases. -/
+
 theorem dyadic_height {a m : ℕ} (odd : Odd m) (hm : 1 < m)
     (eqn : OeisA245212.a (2^a*m)=(σ 1 (2^a*m):ℤ)) :
     2^a≤(4*(a+2)*m.divisors.card^2)^m.divisors.card := by
@@ -2277,8 +2000,7 @@ theorem dyadic_height {a m : ℕ} (odd : Odd m) (hm : 1 < m)
     (fun _ h => counts (mem_of_mem_erase h)) (fun _ h => tail_prime hP (mem_of_mem_erase h))
     (div_pos (by positivity) z) target)
 
-/-- A plain integer bound on the dyadic exponent; no root finding or
-exponential search is required to turn the implicit bound into a cutoff. -/
+
 theorem exponent_cutoff {a t : ℕ} (ht : 0<t) (h : 2^a≤(4*(a+2)*t^2)^t) :
     a<t*(2*Nat.log 2 (8*t^3)+2) := by
   let x := a/t
@@ -2309,8 +2031,7 @@ theorem exponent_cutoff {a t : ℕ} (ht : 0<t) (h : 2^a≤(4*(a+2)*t^2)^t) :
   rw [Nat.mul_comm]
   exact Nat.mul_le_mul_left t (by omega)
 
-/-- For unperturbed integer weights the strict gap is either absent, or
-it forces the next omitted denominator to be small. -/
+
 private theorem exact_cut {s : Finset ℕ} {w : ℕ → ℕ} {y b P t M : ℕ}
     (bp : 0<b) (pp : 0<P) (card : s.card≤t) (ds : ∀ d∈s,0<d)
     (ws : ∀ d∈s,0<w d ∧ w d≤M) (tail : ∀ d∈s,¬d∣b → P≤d)
@@ -2356,7 +2077,7 @@ private theorem exact_cut {s : Finset ℕ} {w : ℕ → ℕ} {y b P t M : ℕ}
   field_simp at le
   exact_mod_cast (show (P:ℚ) ≤ b*t*M by linarith only [le])
 
-/-- Explicit upper bound on the odd part itself. -/
+
 theorem odd_height {a m : ℕ} (odd : Odd m) (hm : 1 < m)
     (eqn : OeisA245212.a (2^a*m)=(σ 1 (2^a*m):ℤ)) :
     m≤((2^(a+1)-1)*(a+2)*m.divisors.card^2)^(m.divisors.card-1) := by
@@ -2407,8 +2128,7 @@ theorem odd_height {a m : ℕ} (odd : Odd m) (hm : 1 < m)
   rw [pow_succ'] at cap
   exact (mul_le_mul_iff_right₀ kp).mp cap
 
-/-- Every fixed odd divisor count comes with a finite rectangular search
-space given solely by that count. This does not bound t itself. -/
+
 def exponentLimit (t : ℕ) := t*(2*Nat.log 2 (8*t^3)+2)
 def coreLimit (t : ℕ) :=
   ((2^(exponentLimit t+1)-1)*(exponentLimit t+2)*t^2)^(t-1)
@@ -2444,19 +2164,10 @@ end
 
 section
 
-/- Effective recovery of the only possible last prime from its cofactor
-and exponent, by bounding the lower digits in the divisor identity. -/
+
 namespace OMA.LastDigit245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
-
-def digitSum (p A S e : ℕ) := ∑ j∈range e,p^j*(A*(j+1)+S)
-def denom (A S T d : ℕ) := 2*T*(d+1)-(A*(d+1)+S)
-
-private theorem digit_pos {p A S d : ℕ} (hs : 0<S) (hd : 0<d) :
-    0<digitSum p A S d := by
-  apply sum_pos' (fun _ _ => Nat.zero_le _)
-  exact ⟨0,mem_range.mpr hd,by simpa using (show 0<A+S by omega)⟩
 
 theorem geom (p e : ℕ) (hp : 1≤p) :
     (∑ j∈range e,p^j)*(p-1)+1=p^e := by
@@ -2468,72 +2179,13 @@ theorem geom (p e : ℕ) (hp : 1≤p) :
     simp only [Nat.mul_add,Nat.mul_one] at v
     nlinarith only [ih,v]
 
-theorem digits {p A S T d : ℕ} (hp : 1<p) (hs : 0<S) (hd : 0<d)
-    (eq : digitSum p A S (d+1)=p^d*(2*T*(d+1))) :
-    0<denom A S T d ∧ denom A S T d*(p-1)<A*d+S ∧ A*d+S≤denom A S T d*p ∧
-      (1<d → A*d+S<denom A S T d*p) := by
-  have dp := digit_pos (p:=p) (A:=A) hs hd
-  have h := eq
-  rw [digitSum,sum_range_succ,←digitSum] at h
-  have co : A*(d+1)+S<2*T*(d+1) := by
-    by_contra! v
-    have := Nat.mul_le_mul_left (p^d) v
-    omega
-  have cut := Nat.sub_add_cancel co.le
-  change denom A S T d+_= _ at cut
-  have rest : digitSum p A S d=p^d*denom A S T d := by
-    rw [←cut] at h
-    rw [Nat.mul_add (p^d) (denom A S T d)] at h
-    exact Nat.add_right_cancel h
-  have ppos : 0<p^d := by positivity
-  have up : digitSum p A S d ≤ (∑ j∈range d,p^j)*(A*d+S) := by
-    rw [sum_mul]
-    exact sum_le_sum (fun j hj => Nat.mul_le_mul_left _ (Nat.add_le_add_right
-      (Nat.mul_le_mul_left A (mem_range.mp hj)) S))
-  have sm := Nat.mul_le_mul_right (p-1) up
-  have strict : denom A S T d*(p-1)<A*d+S := by
-    apply Nat.lt_of_mul_lt_mul_left (a:=p^d)
-    calc
-      p^d*(denom A S T d*(p-1)) = digitSum p A S d*(p-1) := by rw [rest,mul_assoc]
-      _ ≤ ((∑ j∈range d,p^j)*(p-1))*(A*d+S) := by simpa only [mul_right_comm] using sm
-      _ < p^d*(A*d+S) := Nat.mul_lt_mul_of_pos_right (by have := geom p d hp.le; omega) (by omega)
-  refine ⟨Nat.sub_pos_of_lt co,strict,?_⟩
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd.ne'
-  rw [digitSum,sum_range_succ,←digitSum,pow_succ,mul_assoc] at rest
-  have v : (A*(k+1)+S)*p^k ≤ (denom A S T (k+1)*p)*p^k := by
-    nlinarith only [rest, Nat.zero_le (digitSum p A S k)]
-  have pk : 0<p^k := by positivity
-  exact ⟨(le_of_mul_le_mul_right v pk), fun hk =>
-    (lt_of_mul_lt_mul_right (by nlinarith only [rest, digit_pos (p:=p) (A:=A) hs (by omega : 0<k)] :
-      (A*(k+1)+S)*p^k < (denom A S T (k+1)*p)*p^k) (Nat.zero_le _))⟩
-
-theorem balance_digits {p m d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime p) (hd : 0<d)
-    (eq : OeisA245212.a (m*p^d)=(σ 1 (m*p^d):ℤ)) :
-    let A := W m; let S := σ 1 m; let T := m*(σ 0 m);
-    0<denom A S T d ∧ denom A S T d*(p-1)<A*d+S ∧ A*d+S≤denom A S T d*p ∧
-      (1<d → A*d+S<denom A S T d*p) := by
-  have b := balance (mul_ne_zero hm.ne' (pow_ne_zero _ hp.ne_zero)) eq
-  have c := cop.pow_right d
-  rw [w_mult.map_mul_of_coprime c,isMultiplicative_sigma.map_mul_of_coprime c,
-    isMultiplicative_sigma.map_mul_of_coprime c,w_pow hp,sigma_one_apply_prime_pow hp,
-    sigma_zero_apply_prime_pow hp] at b
-  have spos : 0<σ 1 m := by
-    rw [sigma_one_apply]
-    exact sum_pos' (fun _ _ => Nat.zero_le _) ⟨1,Nat.one_mem_divisors.mpr hm.ne',by decide⟩
-  apply digits hp.one_lt spos hd
-  unfold digitSum
-  simp_rw [show ∀ j:ℕ,p^j*(W m*(j+1)+σ 1 m)=W m*(p^j*(j+1))+σ 1 m*p^j by intro j; ring]
-  rw [sum_add_distrib,←mul_sum,←mul_sum]
-  simpa only [mul_comm,mul_left_comm,mul_assoc] using b
-
 end OMA.LastDigit245212
 
 end
 
 section
 
-/- A uniform effective restriction on every coprime part of a putative
-solution, without assuming that its prime bases or exponents are fixed. -/
+
 namespace OMA.CofactorHarmonic245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -2576,9 +2228,7 @@ private theorem divisor_bounds {m : ℕ} (hm : 1 < m) :
       exact Nat.mul_le_mul_left d (Finset.card_le_card
         (Nat.divisors_subset_of_dvd nz (Nat.mem_divisors.mp hd).1))
 
-/-- If h·m is a solution, the gap at the largest divisor of m is a
-positive integer. The totient bound limits how much its other divisors
-can contribute. -/
+
 theorem gap {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     W h*(σ 0 m)+σ 1 h < 2*(h*σ 0 h)*(σ 0 m) ∧
@@ -2597,7 +2247,7 @@ theorem gap {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     have w := Nat.mul_le_mul_left (W h*σ 0 m+σ 1 h) (phi_sigma m)
     nlinarith only [congrArg (fun t : ℕ => t*m.totient) b,v,w]
 
-/-- Uniform bound independent of the prime exponents inside m. -/
+
 theorem totient_gap {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     (2*(h*σ 0 h)-W h)*m ≤ 2*(h*σ 0 h)*(σ 1 h+1)*(m-m.totient) := by
@@ -2653,27 +2303,13 @@ private theorem to_mass {m D scale : ℕ} (hm : 0 < m) (gap : D*m ≤ scale*(m-m
   apply le_of_mul_le_mul_left (a:=(m:ℚ)) _ (by exact_mod_cast (show 0 < m by omega))
   nlinarith only [rat,mul_le_mul_of_nonneg_left mass (by positivity : 0≤(m:ℚ)*scale)]
 
-/-- The distinct new primes must contribute a positive, explicit total
-reciprocal mass determined solely by the known factor h. -/
+
 theorem reciprocals {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     ((2*(h*σ 0 h)-W h:ℕ):ℚ) ≤
       (2*(h*σ 0 h)*(σ 1 h+1):ℕ) * ∑ p∈m.primeFactors,(p:ℚ)⁻¹ :=
   to_mass (by omega) (totient_gap hh hm cop eqn)
 
-/-- If the remaining exponents are prescribed, use their actual divisor
-count to sharpen the lower bound. Its numerator is a positive integer. -/
-theorem count_sensitive {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
-    (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
-    let H := 2*(h*σ 0 h)*(σ 0 m)
-    let A := W h*σ 0 m+σ 1 h
-    0<H-A ∧ ((H-A:ℕ):ℚ) ≤ (H:ℚ)*∑ p∈m.primeFactors,(p:ℚ)⁻¹ := by
-  obtain ⟨l,c⟩:=gap hh hm cop eqn
-  dsimp only
-  refine ⟨by omega,to_mass (by omega) ?_⟩
-  have d := Nat.sub_add_cancel l.le
-  have f := Nat.sub_add_cancel m.totient_le
-  nlinarith only [c,congrArg (·*m) d,congrArg ((2*(h*σ 0 h)*(σ 0 m))*·) f]
 
 private theorem from_mass {r H D m : ℕ} (lower : ∀ p∈m.primeFactors,r≤p)
     (mass : (D:ℚ)≤(H:ℚ)*∑ p∈m.primeFactors,(p:ℚ)⁻¹) : r*D ≤ m.primeFactors.card*H := by
@@ -2686,8 +2322,7 @@ private theorem from_mass {r H D m : ℕ} (lower : ∀ p∈m.primeFactors,r≤p)
     nlinarith only [mul_le_mul_of_nonneg_left mass (Nat.cast_nonneg r),
       mul_le_mul_of_nonneg_left cap (Nat.cast_nonneg H)])
 
-/-- Taking r to be the least new prime gives an integer bound linear
-in the number of remaining prime factors and independent of all exponents. -/
+
 theorem least_prime {h m r : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (lower : ∀ p∈m.primeFactors,r≤p) (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     r*(2*(h*σ 0 h)-W h) ≤ m.primeFactors.card*(2*(h*σ 0 h)*(σ 1 h+1)) :=
@@ -2699,8 +2334,7 @@ end
 
 section
 
-/- Explicit simultaneous base and exponent bounds for at least one
-odd prime power of any solution with fixed dyadic exponent and rank. -/
+
 namespace OMA.CofactorEffectiveOriginal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.CofactorEulerSeparation245212
 open OMA.CofactorEffectiveAtom245212
@@ -2770,20 +2404,18 @@ end
 
 section
 
-/- Effective finiteness when the largest odd exponent length is at most a
-fixed multiple of the square of the shortest. All primes and the dyadic
-exponent can move. -/
+
 namespace OMA.ThreeMovingFinite245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.ThreeMovingScalar245212
 open scoped ArithmeticFunction.sigma Function
 
-/-- Covers both the uniform cutoff and the finitely many small dyadic exponents. -/
+
 def shortCap (c : ℕ) :=
   minimumCut + 9 + ∑ k ∈ range (4*c+1), OMA.CofactorEffectiveOriginal245212.height (2^k) 3
 
 def countCap (c : ℕ) := (c*shortCap c^2)^3
 
-/-- A finite sum of explicit heights avoids requiring their monotonicity. -/
+
 def valueCap (c : ℕ) := ∑ t ∈ range (countCap c+1),
   2^OMA.DivisorHeight245212.exponentLimit t*OMA.DivisorHeight245212.coreLimit t
 
@@ -2869,12 +2501,11 @@ end
 
 
 
-/- Largest-prime exponents -/
+
 
 section
 
-/- Integer separation when a large final prime power and a large dyadic
-power occur together. All errors are kept as signed integers. -/
+
 namespace OMA.LargeLastInteger245212
 
 theorem zero {G R J U V A : ℤ} (gp : 1≤G) (rp : 0<R) (ap : 0≤A)
@@ -2909,8 +2540,7 @@ end
 
 section
 
-/- Exact integer identity after rounding only the final prime and the
-dyadic moment, with all other odd prime powers kept exact. -/
+
 namespace OMA.LargeLastPhysical245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -2961,8 +2591,7 @@ end
 
 section
 
-/- At the largest odd prime, the exponent is bounded almost additively
-by the other exponents. This works with moving primes and moving dyadic order. -/
+
 namespace OMA.LargestPrimeExponent245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -3006,7 +2635,7 @@ private theorem weighted_pos {h : ℕ} (pos : 0 < h) : 0<W h := by
   rw [w_apply]
   exact sum_pos' (fun _ _=>Nat.zero_le _) ⟨1,Nat.one_mem_divisors.mpr pos.ne',by simp⟩
 
-/-- Strictness at the last coordinate saves one unit in the exponent. -/
+
 private theorem compare {h P c E : ℕ} (pos : 0 < h) (pr : P.Prime) (odd : P≠2)
     (cop : h.Coprime P) (eqn : OeisA245212.a (h*P^c)=(σ 1 (h*P^c):ℤ))
     (wa : W h≤P^(E+1)) (sb : σ 1 h≤P^E) : c≤E := by
@@ -3065,22 +2694,13 @@ theorem triple_of_power {k j p q P a b c : ℕ} (pp : p.Prime) (qp : q.Prime) (r
     rw [←pow_add,←pow_add]
     exact Nat.pow_le_pow_right rp.pos (Nat.le_add_right _ _)
 
-theorem triple {k j t p q P a b c : ℕ} (pp : p.Prime) (qp : q.Prime) (rp : P.Prime)
-    (op : 3≤p) (pq : p<q) (qr : q<P) (scale : 5^t≤P) (dyad : k≤t*j)
-    (eqn : OeisA245212.a (2^k*p^a*q^b*P^c)=(σ 1 (2^k*p^a*q^b*P^c):ℤ)) :
-    c≤j+a+b+extra p q P := by
-  apply triple_of_power pp qp rp op pq qr _ eqn
-  exact (Nat.pow_le_pow_right (by decide : 0<5) dyad).trans (by
-    rw [pow_mul];exact Nat.pow_le_pow_left scale _)
-
 end OMA.LargestPrimeExponent245212
 
 end
 
 section
 
-/- Both error denominators dominate the one unperturbed integer coefficient
-when the largest prime has exponent greater than 4(a+b)+31. -/
+
 namespace OMA.LargeLastSize245212
 open Nat OMA.LargeLastPhysical245212
 
@@ -3130,7 +2750,7 @@ end
 
 section
 
-/- Elementary bounds on the two smaller prime-power factors. -/
+
 namespace OMA.LargeLastCofactor245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -3185,8 +2805,7 @@ end
 
 section
 
-/- The largest of three odd prime bases cannot carry an exponent
-arbitrarily larger than the sum of the other two, uniformly in k. -/
+
 namespace OMA.LargeLastOriginal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.LargeLastPhysical245212
 open scoped ArithmeticFunction.sigma
@@ -3305,8 +2924,7 @@ end
 
 section
 
-/- Effective finiteness from comparison of just the two lower-base
-exponent lengths with the shortest length in the entire configuration. -/
+
 namespace OMA.LargeLastSector245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -3340,11 +2958,11 @@ end
 
 
 
-/- Two freely moving long exponents -/
+
 
 section
 
-/- Local rounding with one exactly retained prime allowed. -/
+
 namespace OMA.TwoTallLocal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212 OMA.ThreeMovingLocal245212
 open scoped ArithmeticFunction.sigma
@@ -3442,7 +3060,7 @@ end
 
 section
 
-/- Cleared moments and the restriction on every retained prime. -/
+
 namespace OMA.TwoTallGap245212
 open Nat Finset OMA.Smooth245212 OMA.TwoTallLocal245212
 
@@ -3545,7 +3163,7 @@ end
 
 section
 
-/- Strict descent in a mixed moment with only two long exponents. -/
+
 namespace OMA.TwoTallGap245212
 open Nat Finset OMA.Smooth245212 OMA.TwoTallLocal245212
 
@@ -3624,7 +3242,7 @@ end
 
 section
 
-/- Integer growth estimates and an empty multiplicative interval for three bases and the third prime power. -/
+
 namespace OMA.TwoTallScalar245212
 
 def cut (x j : ℕ) := x^(16^j)
@@ -3658,7 +3276,7 @@ def budget := 16^5
 
 def base (k L : ℕ) := 128*(k+2)*(L+1)
 
--- The larger exponent covers substitution of the exact dyadic numerator.
+
 def degree := (budget+4)*budget
 
 def minimumCut := 64*(degree+1)^2
@@ -3703,8 +3321,7 @@ end
 
 section
 
-/- A missing interval among four ordered cutoffs makes the local tail
-smaller than a nonzero integer's reciprocal denominator. -/
+
 namespace OMA.TwoTallStep245212
 open Nat Finset OMA.TwoTallLocal245212 OMA.ThreeMovingLocal245212 OMA.TwoTallGap245212 OMA.TwoTallScalar245212
 open OMA.CofactorEffectiveAtom245212 (product_error)
@@ -3829,8 +3446,7 @@ end
 
 section
 
-/- Absolute bounds for the shortest of three moving odd prime exponents
-if the longest is not too large. The dyadic exponent is unrestricted. -/
+
 namespace OMA.TwoTallOriginal245212
 open Nat Finset ArithmeticFunction OMA.TwoTallGap245212 OMA.TwoTallScalar245212
 open OMA.Smooth245212 (total W)
@@ -3944,7 +3560,7 @@ end
 
 section
 
-/- Congruences for complete dyadic blocks in the weighted geometric sum. -/
+
 namespace OMA.DyadicBlocks245212
 open Finset Nat
 
@@ -3999,45 +3615,13 @@ theorem weight_block (p : ℕ) (ho : Odd p) (h : ℕ) :
     rw [show 2*N=N+N by omega,split_w]
     simpa [Nat.two_mul] using bridge.trans (by simpa [Nat.two_mul] using twice)
 
-theorem prime_block (p h a : ℕ) (hp : p.Prime) (ho : Odd p) :
-    let N := 2^(h+1)
-    let n := p^(a*N)
-    n ≡ 1 [MOD N] ∧ ArithmeticFunction.sigma 0 n ≡ 1 [MOD N] ∧
-      ArithmeticFunction.sigma 1 n ≡ 1 [MOD N] ∧
-      OMA.Smooth245212.W n ≡ 1+a*2^h [MOD N] := by
-  let N := 2^(h+1)
-  have p1 : p^N ≡ 1 [MOD N] := (pow_block p (h+1) ho).of_dvd
-    (pow_dvd_pow _ (by omega : h+1≤h+1+1))
-  have zeroG := Nat.modEq_zero_iff_dvd.mpr (div_geom p ho (h+1))
-  have we := weight_block p ho h
-  have powr (b : ℕ) : p^(b*N) ≡ 1 [MOD N] := by
-    rw [Nat.mul_comm b N,pow_mul]
-    simpa only [one_pow] using p1.pow b
-  have dz (b : ℕ) : b*N ≡ 0 [MOD N] := Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left _ _)
-  have blk (b : ℕ) : geom p (b*N) ≡ 0 [MOD N] ∧ weight p (b*N) ≡ b*2^h [MOD N] := by
-    induction b with
-    | zero => simp [geom,weight,Nat.ModEq]
-    | succ b ih =>
-      rw [Nat.succ_mul,split_g,split_w]
-      constructor
-      · simpa only [mul_zero,add_zero] using ih.1.add ((powr b).mul zeroG)
-      · simpa only [zero_mul,add_zero,one_mul,Nat.succ_mul] using
-          ih.2.add ((powr b).mul (we.add ((dz b).mul zeroG)))
-  have times (b : ℕ) : b*N+1 ≡ 1 [MOD N] := (dz b).add_right 1
-  refine ⟨powr a,?_,?_,?_⟩
-  · rw [ArithmeticFunction.sigma_zero_apply_prime_pow hp]; exact times a
-  · rw [ArithmeticFunction.sigma_one_apply_prime_pow hp,sum_range_succ]
-    simpa only [geom,N,zero_add] using (blk a).1.add (powr a)
-  · rw [OMA.Smooth245212.w_pow hp,sum_range_succ]
-    simpa only [weight,N,one_mul,add_comm 1] using (blk a).2.add ((powr a).mul (times a))
-
 end OMA.DyadicBlocks245212
 
 end
 
 section
 
-/- Exact power of two in a weighted sum of divisors of an odd prime power. -/
+
 namespace OMA.WeightVal245212
 open Finset OMA.Smooth245212 OMA.DyadicBlocks245212
 open scoped ArithmeticFunction.sigma
@@ -4106,7 +3690,7 @@ private theorem even_weight {p t : ℕ} (odd : Odd p) (tp : 0<t) (even : Even t)
 private theorem weight_pos {p t : ℕ} (ht : 0<t) : 0<weight p t :=
   sum_pos' (fun _ _=>Nat.zero_le _) ⟨0,mem_range.mpr ht,by simp⟩
 
-/-- The valuation depends only on the exponent, even when the odd prime varies. -/
+
 theorem weight_local {p : ℕ} (hp : p.Prime) (odd : Odd p) (e : ℕ) :
     val (W (p^e))+1=val (e+1)+val (e+2) := by
   rw [w_pow hp]
@@ -4125,13 +3709,6 @@ theorem weight_local {p : ℕ} (hp : p.Prime) (odd : Odd p) (e : ℕ) :
       rw [sum_range_succ _ (e+1)]
       simpa only [weight,add_zero] using (Nat.ModEq.refl (weight p (e+1))).add off
     rw [identify (weight_pos (by omega)) (next.symm.trans ww),val_odd od,vv,zero_add]
-
-theorem sigma_local {p : ℕ} (hp : p.Prime) (odd : Odd p) (e : ℕ) :
-    2^val (e+1)∣ArithmeticFunction.sigma 1 (p^e) := by
-  rcases Nat.even_or_odd (e+1) with ev|od
-  · obtain ⟨_,vv,_,sg⟩ := even_weight (p:=p) odd (by omega) ev
-    rw [ArithmeticFunction.sigma_one_apply_prime_pow hp,vv]; exact sg
-  · simp [val_odd od]
 
 end OMA.WeightVal245212
 
@@ -4184,8 +3761,7 @@ end
 
 section
 
-/- A number with exactly one distinct odd prime factor never divides its
-own weighted divisor sum. Hence no such cofactor can have an Euler resonance. -/
+
 namespace OMA.SinglePrefixEffective245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.WeightVal245212
 open OMA.CofactorEffectiveOriginal245212 OMA.CofactorEulerSeparation245212
@@ -4254,8 +3830,7 @@ theorem not_divides {k p a : ℕ} (pr : p.Prime) (odd : Odd p) (ap : 0<a) :
   have p3 : 3≤p:=by obtain ⟨u,hu⟩:=odd;have := pr.two_le;omega
   exact (large_power p3 ap big).not_ge (Nat.le_of_dvd (by rw [OMA.RankThreeAnchor245212.dyadic_weight];omega) pd)
 
-/-- One whole remaining prime power is bounded even when the cofactor
-already contains any prescribed power of a different odd prime. -/
+
 theorem next_atom {k p a m : ℕ} (pr : p.Prime) (odd : Odd p) (ap : 0<a)
     (hm : 1 < m) (cop : (2^k*p^a).Coprime m)
     (eqn : OeisA245212.a (2^k*p^a*m)=(σ 1 (2^k*p^a*m):ℤ)) :
@@ -4286,12 +3861,12 @@ end
 
 section
 
-/- Divisibility constraints on a single prime extension. -/
+
 namespace OMA.OddCofactor245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
 
-/-- Each new prime divides the sum of the two divisor moments of the remaining cofactor. -/
+
 theorem last_dvd {m p d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime p)
     (hd : 0<d) (eq : OeisA245212.a (m*p^d)=(σ 1 (m*p^d):ℤ)) : p∣W m+σ 1 m := by
   have b := balance (mul_ne_zero hm.ne' (pow_ne_zero _ hp.ne_zero)) eq
@@ -4305,14 +3880,6 @@ theorem last_dvd {m p d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime 
   rw [sum_range_succ',sum_range_succ'] at b'
   simp [zero_pow hd.ne',pow_succ] at b'
   exact b'
-
-theorem last_le {m p d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime p)
-    (hd : 0<d) (eq : OeisA245212.a (m*p^d)=(σ 1 (m*p^d):ℤ)) : p≤W m+σ 1 m := by
-  apply Nat.le_of_dvd _ (last_dvd hm hp cop hd eq)
-  have pos : 0<σ 1 m := by
-    rw [ArithmeticFunction.sigma_one_apply]
-    exact sum_pos' (fun _ _ => Nat.zero_le _) ⟨1,Nat.one_mem_divisors.mpr hm.ne',by decide⟩
-  omega
 
 end OMA.OddCofactor245212
 
@@ -4382,8 +3949,7 @@ end
 
 section
 
-/- An explicit, unconditional numerical bound on any solution with three
-distinct odd prime factors, at each fixed dyadic exponent. -/
+
 namespace OMA.RankThreeEffective245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.CofactorEffectiveOriginal245212
 open scoped ArithmeticFunction.sigma
@@ -4466,8 +4032,7 @@ end
 
 section
 
-/- Effective whole-integer height whenever two out of three exponent
-lengths are within a fixed multiplicative factor of the longest. -/
+
 namespace OMA.TwoTallFinite245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.TwoTallScalar245212
 open scoped ArithmeticFunction.sigma Function
@@ -4546,9 +4111,7 @@ end
 
 section
 
-/- In particular the largest prime can carry the largest exponent only
-finitely often. The exponents at the two smaller primes cannot be
-linearly comparable in an infinite family either. -/
+
 namespace OMA.TwoTallConsequences245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.TwoTallFinite245212
 open scoped ArithmeticFunction.sigma
@@ -4570,19 +4133,6 @@ theorem from_order {C k p q r a b d m L : ℕ} (pp : p.Prime) (qp : q.Prime) (rp
   have repr : 2^k*total P E=2^k*p^a*q^b*r^d := by simp [total,Fin.prod_univ_three,P,E,mul_assoc]
   have result:=bounded P E prime odd inj pos hm lon cap width (by rw [repr];exact eqn)
   rwa [repr] at result
-
-theorem lower_comparable {C k p q r a b d : ℕ} (pp : p.Prime) (qp : q.Prime) (rp : r.Prime)
-    (p3 : 3≤p) (pq : p<q) (qr : q<r) (ap : 0<a) (bp : 0<b) (dp : 0<d)
-    (width : max (a+1) (b+1) ≤ C*min (a+1) (b+1))
-    (eqn : OeisA245212.a (2^k*p^a*q^b*r^d)=(σ 1 (2^k*p^a*q^b*r^d):ℤ)) :
-    2^k*p^a*q^b*r^d ≤ valueCap (20*C) := by
-  have ld:=OMA.LargeLastOriginal245212.largest pp qp rp p3 pq qr ap bp dp eqn
-  let t:=max (a+1) (b+1)
-  apply from_order pp qp rp (pp.odd_of_ne_two (by omega)) (qp.odd_of_ne_two (by omega))
-    (rp.odd_of_ne_two (by omega)) pq.ne (pq.trans qr).ne qr.ne ap bp dp
-    (m:=min (a+1) (b+1)) (L:=20*t) (by omega) ⟨min_le_left ..,min_le_right ..⟩
-    (by dsimp [t];omega) _ eqn
-  simpa only [Nat.mul_assoc] using Nat.mul_le_mul_left 20 width
 
 theorem largest_at_largest {k p q r a b d : ℕ} (pp : p.Prime) (qp : q.Prime) (rp : r.Prime)
     (p3 : 3≤p) (pq : p<q) (qr : q<r) (ap : 0<a) (bp : 0<b) (dp : 0<d)
@@ -4611,11 +4161,11 @@ end
 
 
 
-/- The dyadic prime power is polynomial in the largest odd exponent -/
+
 
 section
 
-/- Cleared moments and the restriction on every retained prime. -/
+
 namespace OMA.SingleMovingGap245212
 open Nat Finset OMA.Smooth245212 OMA.TwoTallLocal245212
 
@@ -4715,8 +4265,7 @@ end
 
 section
 
-/- A negative contribution when a retained coordinate returns to its true
-moment is dominated by the deficit of the dyadic linearization. -/
+
 namespace OMA.SingleMovingLoss245212
 open Nat Finset OMA.Smooth245212 OMA.TwoTallLocal245212 OMA.SingleMovingGap245212
 open OMA.ThreeMovingLocal245212 (xx yy)
@@ -4748,8 +4297,7 @@ theorem scalar {k p e : ℕ} (hk : 8≤k) (kp : k+1<p) (len : p≤e+1) :
     _ = p^(k+1) := (pow_succ' ..).symm
     _ ≤ p^e := Nat.pow_le_pow_right (by omega) ep
 
-/-- Returns a coordinate from any of the three proxy choices. The comparison
-tests u*y*y' against k, keeping the product of the *other* ordinary factors. -/
+
 theorem restore {p e k : ℕ} (hp : p.Prime) (ep : 0<e) (kp : 0<k) (mode : Option Bool)
     (x x' y y' allowance : ℚ) (xp : 1≤x) (xp' : 1≤x') (yp : 0≤y) (yp' : 0≤y')
     (yl : y*y'≤1) (dl : 0≤allowance)
@@ -4796,8 +4344,7 @@ end
 
 section
 
-/- The actual dyadic deficit exceeds the total possible loss caused by
-all risky rounded coordinates, without any comparability assumption. -/
+
 namespace OMA.SingleMovingProxy245212
 open Nat Finset OMA.SingleMovingGap245212 OMA.TwoTallLocal245212
 open OMA.ThreeMovingOriginal245212 (G)
@@ -4911,8 +4458,7 @@ end
 
 section
 
-/- A missing interval among six local scales makes the local tail
-smaller than a nonzero integer's reciprocal denominator. -/
+
 namespace OMA.SingleMovingStep245212
 open Nat Finset OMA.TwoTallLocal245212 OMA.ThreeMovingLocal245212 OMA.SingleMovingGap245212
 open OMA.TwoTallScalar245212 (cut cut_mono cut_succ)
@@ -5054,8 +4600,7 @@ end
 
 section
 
-/- The dyadic factor of every solution with three distinct odd primes
-is polynomially bounded in the largest odd exponent length. -/
+
 namespace OMA.SingleMovingOriginal245212
 open Nat Finset ArithmeticFunction OMA.SingleMovingGap245212 OMA.SingleMovingStep245212
 open OMA.ThreeMovingOriginal245212 (F G)
@@ -5140,8 +4685,7 @@ end
 
 section
 
-/- Explicit polynomial control on the dyadic prime power in terms of
-the largest odd exponent length alone. -/
+
 namespace OMA.SingleMovingHeight245212
 open Nat Finset ArithmeticFunction
 open OMA.ThreeMovingOriginal245212 (G)
@@ -5209,12 +4753,11 @@ end OMA.SingleMovingHeight245212
 end
 
 
-/- A largest exponent on the smallest odd prime -/
+
 
 section
 
-/- The ordinary moments at the other two primes can never reverse the sign
-for the smallest base when it carries the longest exponent. -/
+
 namespace OMA.LeastTallFactor245212
 open Nat Finset OMA.TwoTallLocal245212 OMA.SingleMovingGap245212
 open OMA.Smooth245212 (X Y y_nonneg)
@@ -5303,7 +4846,7 @@ end
 
 section
 
-/- Strict restoration when the smallest base carries the longest exponent. -/
+
 
 namespace OMA.LeastTallStrict245212
 open Nat Finset OMA.TwoTallLocal245212 OMA.SingleMovingGap245212
@@ -5451,7 +4994,7 @@ end
 
 section
 
-/- Six-scale separation when only a specified long coordinate must move. -/
+
 namespace OMA.LeastTallStep245212
 open Nat Finset OMA.SingleMovingGap245212 OMA.TwoTallLocal245212 OMA.ThreeMovingLocal245212
 open OMA.TwoTallScalar245212 (cut cut_mono cut_succ)
@@ -5536,7 +5079,7 @@ end
 
 section
 
-/- Absorb all polynomial scales into a single sufficiently long prime power. -/
+
 namespace OMA.LeastTallScale245212
 open Nat
 open OMA.ThreeMovingOriginal245212 (F G)
@@ -5589,8 +5132,7 @@ end
 
 section
 
-/- Effective absolute finiteness when the smallest odd prime carries a
-largest exponent: all primes, all exponents and the dyadic exponent may move. -/
+
 namespace OMA.LeastTallOriginal245212
 open Nat Finset ArithmeticFunction OMA.SingleMovingGap245212
 open OMA.Smooth245212 (total)
@@ -5686,12 +5228,11 @@ end OMA.LeastTallOriginal245212
 end
 
 
-/- Forced exact/retained/discarded rank-three configuration -/
+
 
 section
 
-/- Explicit cutoff at which two exactly kept short factors are impossible,
-and the surviving exact cofactor has polynomial height with leading constant one. -/
+
 namespace OMA.MiddleCut245212
 open Nat Finset ArithmeticFunction OMA.SingleMovingGap245212
 open scoped ArithmeticFunction.sigma
@@ -5777,7 +5318,7 @@ end
 
 section
 
-/- A polynomial-width interval around all six scales furnishes an exact mixed equality. -/
+
 namespace OMA.MiddleWitness245212
 open Nat Finset OMA.SingleMovingGap245212 OMA.TwoTallLocal245212 OMA.ThreeMovingLocal245212
 open OMA.TwoTallScalar245212 (cut cut_mono cut_succ)
@@ -5866,8 +5407,7 @@ end
 
 section
 
-/- Exact and one-sided changes on restoring one coordinate, with arbitrary
-values of the other two moments already multiplied together. -/
+
 namespace OMA.MiddleChange245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.TwoTallLocal245212
 open OMA.ThreeMovingLocal245212 (xx yy xn yn den)
@@ -5958,7 +5498,7 @@ end
 
 section
 
-/- Telescope the three changes in the order: middle prime, left prime, right prime. -/
+
 namespace OMA.MiddleOrder245212
 open Nat Finset OMA.SingleMovingGap245212 OMA.TwoTallLocal245212 OMA.MiddleChange245212
 
@@ -6052,8 +5592,7 @@ end
 
 section
 
-/- A retained short right-hand power cannot offset the loss at the unique
-long coordinate, whether the middle base is larger or smaller than sqrt L. -/
+
 namespace OMA.MiddlePower245212
 open Nat
 
@@ -6099,8 +5638,7 @@ end
 
 section
 
-/- The only possible mixed score has an exact left power, a retained
-middle base, and a discarded right base. -/
+
 namespace OMA.MiddleModes245212
 open Nat Finset OMA.SingleMovingGap245212 OMA.TwoTallLocal245212
 open OMA.MiddleChange245212 (inc)
@@ -6225,8 +5763,7 @@ end
 
 section
 
-/- An absolute harmonic bound on the least prime, independent of which
-coordinate carries the longest exponent. -/
+
 namespace OMA.MiddleLeast245212
 open Nat Finset OMA.TwoTallLocal245212 OMA.SingleMovingGap245212
 open OMA.LeastTallFactor245212 (localY)
@@ -6295,10 +5832,7 @@ end
 
 section
 
-/- With the least odd prime exact, the middle base retained, and the
-last base dropped, the cleared three-factor score is an equation in the
-two divisor moments of the exact prefix. Restoring the middle factor
-with a negative sign selects the strict side of that equation. -/
+
 namespace OMA.ThreeModeMiddleEquation245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open OMA.SingleMovingGap245212 OMA.TwoTallLocal245212 OMA.ThreeMovingLocal245212
@@ -6365,8 +5899,7 @@ end
 
 section
 
-/- Transfer from the seven sorted integer parameters of the original equation
-to the exact cofactor equation, with polynomial height independent of every prime. -/
+
 namespace OMA.MiddleBridge245212
 open Nat Finset ArithmeticFunction OMA.SingleMovingGap245212
 open OMA.ThreeMovingOriginal245212 (F G)
@@ -6474,13 +6007,11 @@ end OMA.MiddleBridge245212
 end
 
 
-/- Absolute finiteness of the three-odd-prime sector -/
+
 
 section
 
-/- A positive integral gap below a rectangular bilinear form cannot be
-arbitrarily small relative to the product of its two variables. Neither
-variable nor the coefficient of their product enters the gap multiplier. -/
+
 namespace OMA.PositiveBilinearGap245212
 
 def cost (I J K : ℕ) := (4*(I+J+K+1)+1)^3
@@ -6534,8 +6065,7 @@ end
 
 section
 
-/- A one-sided separation bound for the exact cofactor of the small odd
-prime. It is polynomial in its parameters, even if both powers are huge. -/
+
 namespace OMA.MiddlePoleGap245212
 open OMA.PositiveBilinearGap245212
 
@@ -6562,8 +6092,7 @@ private theorem scale {q k g : ℕ} (qp : 0<q) :
   apply Nat.pow_le_pow_left
   nlinarith only [show 1≤q from qp]
 
-/-- If the middle-prime asymptotic moment hits exactly, its exponent
-length is bounded without using the middle prime or either large power. -/
+
 theorem mixed {k g Z P L M H A S u q B C : ℕ} (zp : 0<Z) (pp : 0<P) (lp : 0<L)
     (mh : H=M*Z*P) (ma : L*A=(k*Z+1)*(g*P+1)) (up : 0<u) (qu : q=u+1)
     (cp : 0<C) (bp : 0<B) (ss : S≤H) (positive : C*A<u*S)
@@ -6642,8 +6171,7 @@ end
 
 section
 
-/- Instantiate the positive bilinear gap using the two exact weighted
-moments of the dyadic factor and the smallest odd-prime power. -/
+
 namespace OMA.MiddlePoleOriginal245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.PositiveBilinearGap245212
 open scoped ArithmeticFunction.sigma
@@ -6701,8 +6229,7 @@ end
 
 section
 
-/- Close the mixed branch: logarithmically bounded small exponents can
-never support an unbounded middle exponent. All bounds are Nat terms. -/
+
 namespace OMA.MiddlePoleFinite245212
 open OMA.PositiveBilinearGap245212 OMA.MiddlePoleOriginal245212
 
@@ -6781,8 +6308,7 @@ end
 
 section
 
-/- Whole-integer absolute bound in the three-odd-prime case from the
-sorted-range cover, exact mixed equation, and integral cofactor gap. -/
+
 namespace OMA.MiddleClose245212
 open Nat ArithmeticFunction
 open OMA.Smooth245212 (W)
@@ -6798,35 +6324,13 @@ theorem no_escape {D k p q a b d : ℕ} (pp : p.Prime) (op : Odd p) (qg : 2≤q)
   exact high.not_ge (OMA.MiddlePoleFinite245212.bounded pp.two_le
     (small.trans (Nat.le_add_left _ _)) poly cofactor)
 
-theorem finish
-    (ranges : ∀ N : ℕ, ∃ K : ℕ, ∀ {k p q r a b d : ℕ}, p.Prime → q.Prime → r.Prime →
-      3≤p → p<q → q<r → 0<a → 0<b → 0<d →
-      OeisA245212.a (2^k*p^a*q^b*r^d)=(σ 1 (2^k*p^a*q^b*r^d):ℤ) →
-      2^k*p^a*q^b*r^d≤K ∨ (256≤k ∧ 33≤p ∧ N≤b+1 ∧ 16*(a+1)<b+1 ∧ 16*(d+1)<b+1)) :
-    ∃ K : ℕ, ∀ {k p q r a b d : ℕ}, p.Prime → q.Prime → r.Prime →
-      3≤p → p<q → q<r → 0<a → 0<b → 0<d →
-      OeisA245212.a (2^k*p^a*q^b*r^d)=(σ 1 (2^k*p^a*q^b*r^d):ℤ) →
-      2^k*p^a*q^b*r^d≤K := by
-  let x:=OMA.MiddleBridge245212.threshold
-  let y:=OMA.MiddlePoleFinite245212.cutoff OMA.MiddleBridge245212.exponent
-  obtain ⟨K,cover⟩:=ranges (x+y+1)
-  refine ⟨K,?_⟩
-  intro k p q r a b d pp qp rp p3 pq qr ap bp dp eqn
-  obtain small|⟨k0,p33,L,left,right⟩:=cover pp qp rp p3 pq qr ap bp dp eqn
-  · exact small
-  · have xL : x≤b+1:=((Nat.le_add_right _ _).trans (Nat.le_succ _)).trans L
-    have yL : y<b+1:=(Nat.lt_succ_of_le (Nat.le_add_left _ _)).trans_le L
-    have mixed:=OMA.MiddleBridge245212.original pp qp rp p33 pq qr ap bp dp k0 xL left right eqn
-    exact False.elim (no_escape pp (pp.odd_of_ne_two (by omega)) qp.two_le yL mixed)
-
 end OMA.MiddleClose245212
 
 end
 
 section
 
-/- Outside a computably bounded set, only a long middle-prime exponent
-can occur, and each of the other two lengths is less than a sixteenth of it. -/
+
 namespace OMA.MiddleEscapeRanges245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.TwoTallFinite245212 OMA.TwoTallConsequences245212
 open scoped ArithmeticFunction.sigma
@@ -6913,8 +6417,7 @@ end
 
 section
 
-/- An absolute computable whole-integer height for the three odd prime case,
-also stated directly in terms of the support of an arbitrary positive integer. -/
+
 namespace OMA.ThreeOddAbsolute245212
 open Nat Finset ArithmeticFunction
 open scoped ArithmeticFunction.sigma
@@ -6966,9 +6469,6 @@ theorem original {n : ℕ} (pos : 0<n) (rank : (n.primeFactors.erase 2).card=3)
   have h := odd_part (k:=k) cm (ss ▸ rank) (by rwa [id])
   rwa [id] at h
 
-theorem finite : {n : ℕ | 0<n ∧ (n.primeFactors.erase 2).card=3 ∧ OeisA245212.a n=(σ 1 n:ℤ)}.Finite :=
-  (Set.finite_Iic cutoff).subset (fun _ h=>original h.1 h.2.1 h.2.2)
-
 end OMA.ThreeOddAbsolute245212
 
 end
@@ -6978,7 +6478,7 @@ end
 
 
 
-/-! Match the explicit finite search box to the kernel-checked modular definition. -/
+
 private theorem rankThreeBudgetRec (A r : ℕ) :
     OMA.CofactorEulerSeparation245212.budget A r =
     Nat.rec 1 (fun i t=>max (2*t) ((2+2*A*2^i*t)^(i+1))) r := by

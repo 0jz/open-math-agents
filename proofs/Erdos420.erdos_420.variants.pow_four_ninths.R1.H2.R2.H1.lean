@@ -1,17 +1,13 @@
 import OMAReductions.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R2
 import Mathlib
 
-/-! Formal proof components for the four-ninths factorial window. -/
 
--- Source module BlockReduction
--- Source module FactorialSelbergWeights
+
+
+
 section
 
-/-! Selberg weights for the divisor density 1/d on the squarefree integers
-up to an integer level. The normalization is at least the harmonic sum.
-The signed weights are bounded by one and their main term is exactly the
-reciprocal normalizer. This supplies the main term of the short-interval
-sieve in Erdős, Graham, Ivić and Pomerance (1996), equations (14)–(17). -/
+
 noncomputable section
 open Finset UniqueFactorizationMonoid
 
@@ -167,7 +163,7 @@ private lemma mu_interval {z q l : ℕ} (hq : q ∈ level z) (hl : l ∈ level z
     intro d _
     exact if_neg (fun h => hd (h.1.trans h.2))
 
-/-- These are the diagonal coordinates of the unnormalized weights. -/
+
 theorem transform {z l : ℕ} (hl : l ∈ level z) :
     (∑ d ∈ level z, if l ∣ d then alpha z d else 0) = (μ l : ℝ)*(l.totient : ℝ)⁻¹ := by
   calc
@@ -187,7 +183,7 @@ theorem transform {z l : ℕ} (hl : l ∈ level z) :
       rw [← sum_mul, mu_interval hq hl]
     _ = _ := by simp [ite_mul, hl]
 
-/-- Writing gcd(d,e) as a sum of totients diagonalizes the quadratic form. -/
+
 theorem diagonal (z : ℕ) (a : ℕ → ℝ) :
     (∑ d ∈ level z, ∑ e ∈ level z, a d*a e*(d.gcd e : ℝ)) =
       ∑ l ∈ level z, (l.totient : ℝ)*(∑ d ∈ level z, if l ∣ d then a d else 0)^2 := by
@@ -216,7 +212,7 @@ theorem diagonal (z : ℕ) (a : ℕ → ℝ) :
     _ = _ := by
       simp_rw [sq, mul_sum, sum_mul]
       rw [sum_comm]
-      -- Move the l-sum to the outside before collecting each of the two copies.
+      
       conv_lhs => congr; rfl; intro e; rw [sum_comm]
       rw [sum_comm]
       apply sum_congr rfl; intro l _
@@ -234,7 +230,7 @@ theorem weight_one {z : ℕ} (hz : 1 ≤ z) : weight z 1 = 1 := by
   simp [weight,alpha,normalizer]
   exact (normalizer_pos hz).ne'
 
-/-- Exact value of the Selberg main term for the constructed weights. -/
+
 theorem main_term {z : ℕ} (hz : 1 ≤ z) :
     (∑ d ∈ level z, ∑ e ∈ level z, weight z d*weight z e/(Nat.lcm d e : ℝ)) = (normalizer z)⁻¹ := by
   have gp := normalizer_pos hz
@@ -262,8 +258,7 @@ theorem main_term {z : ℕ} (hz : 1 ≤ z) :
       linear_combination (alpha z d * alpha z e) * (-eq)
     _ = _ := by rw [eval]; field_simp
 
-/-- For each multiple q of d, deleting a divisor of d gives a different
-member of the level. Its least common multiple with d recovers q. -/
+
 lemma divisor_budget (z d : ℕ) :
     (∑ q ∈ (level z).filter (fun q => d ∣ q), (d:ℝ)/(q.totient:ℝ)) ≤ normalizer z := by
   let F := (level z).filter (fun q => d ∣ q)
@@ -340,19 +335,16 @@ end FactorialSieve
 end
 end
 
--- Source module FiniteWindowSieve
+
 section
 
-/-! The finite Λ² majorant used in equations (14)–(15) of the factorial
-divisor paper, with integer endpoints and arbitrary real signed weights. -/
+
 noncomputable section
 open Finset
 
 namespace FiniteWindowSieve
 
-/-- An exact finite upper sieve. Here N(m) is any nonnegative multiplicity
-(e.g. the number of multiples of m in the short interval), S is the block
-of moduli, and D is the support of the level weights, containing 1. -/
+
 theorem lcm_majorant (S D : Finset ℕ) (N w : ℕ → ℝ)
     (hN : ∀ m ∈ S, 0 ≤ N m) (h1 : 1 ∈ D) (hw : w 1 = 1)
     (sifted : Finset ℕ) (hsub : sifted ⊆ S)
@@ -388,7 +380,7 @@ theorem lcm_majorant (S D : Finset ℕ) (N w : ℕ → ℝ)
         simp [W, Nat.lcm_dvd_iff, hdm, hem]
       ring
 
-/-- In a block entirely above the level, every prime passes the upper sieve. -/
+
 theorem prime_block (S D : Finset ℕ) (N w : ℕ → ℝ) (z : ℕ)
     (hN : ∀ m ∈ S, 0 ≤ N m) (h1 : 1 ∈ D) (hw : w 1 = 1)
     (hD : ∀ d ∈ D, d ≤ z) (hS : ∀ m ∈ S, z < m) :
@@ -408,11 +400,10 @@ end FiniteWindowSieve
 end
 end
 
--- Source module FactorialSelbergBlock
+
 section
 
-/-! Boundary error for the harmonic sum of the multiples of a single
-modulus in a multiplicative interval. Both endpoints may be real. -/
+
 noncomputable section
 open Finset Real
 namespace FactorialRounding
@@ -515,13 +506,13 @@ end FactorialRounding
 namespace FactorialSieve
 open Finset Real
 
-/-- The number of positive multiples of m in (n,n+h]. -/
+
 def multiplicity (n h m : ℕ) : ℕ := (n+h)/m-n/m
 
-/-- The centered fractional part of x/m for natural inputs and positive m. -/
+
 def saw (x m : ℕ) : ℝ := (x%m : ℕ)/ (m : ℝ) - 1/2
 
-/-- The sawtooth sum with moduli divisible by t in the multiplicative block. -/
+
 def remainder (u v : ℝ) (x t : ℕ) : ℝ :=
   ∑ m ∈ Ioc ⌊u⌋₊ ⌊v⌋₊, if t ∣ m then saw x m else 0
 
@@ -542,9 +533,7 @@ private lemma split_count (n h m : ℕ) (hm : 0 < m) :
     quotient_real _ _ hm, quotient_real _ _ hm, Nat.cast_add]
   ring
 
-/-- The factorial-window form of the finite Selberg block bound. The oscillating
-remainder is kept signed. The elementary endpoint error has the explicit
-constant 2 and holds for arbitrary real endpoints u,v. -/
+
 theorem short_interval_block (n h z : ℕ) (u v : ℝ) (hz : 1 ≤ z) (hzu : (z:ℝ)^2 ≤ u) (huv : u ≤ v) :
     (∑ p ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter Nat.Prime, (multiplicity n h p:ℝ)) ≤
     (h:ℝ)*log (v/u)/log ((z:ℝ)+1) + 2*h*(z:ℝ)^2/u +
@@ -718,8 +707,7 @@ private lemma quotient_box (z : ℕ) (s : ℝ) :
   rw [sum_fiberwise_of_maps_to gmem] at sums
   simpa only [P,sum_product,w] using sums
 
-/-- With both input divisors at most z, the positive fractional moment has
-no logarithmic loss for any fixed 0 ≤ s < 1. -/
+
 theorem lcm_fractional_moment {z : ℕ} (hz : 1 ≤ z) (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s < 1) :
     (∑ d ∈ level z, ∑ e ∈ level z, (d.lcm e : ℝ)^(-s)) ≤
     ((1+1/(1-s))/(1-s)^2)*(z:ℝ)^(2*(1-s)) := by
@@ -774,7 +762,7 @@ theorem lcm_fractional_moment {z : ℕ} (hz : 1 ≤ z) (s : ℝ) (hs0 : 0 ≤ s)
     _ = _ := by dsimp [C,r]; ring
 
 
-/-- The endpoint s=1 has at most three harmonic factors. -/
+
 theorem reciprocal_lcm_sum (z : ℕ) :
     (∑ d ∈ level z, ∑ e ∈ level z, ((d.lcm e : ℝ)⁻¹)) ≤ (harmonic z : ℝ)^3 := by
   have box := quotient_box z 1
@@ -792,8 +780,7 @@ theorem reciprocal_lcm_sum (z : ℕ) :
         mem_Icc.mpr ⟨(mem_Icc.mp ha).1,(mem_Icc.mp ha).2.trans (Nat.div_le_self _ _)⟩) (by intros; positivity)
     _ = _ := by rw [← sum_mul,harm]; ring
 
-/-- Pass from a single-modulus exponent-pair bound to the whole signed
-sieve remainder. The fractional-power term has no logarithmic loss. -/
+
 theorem remainder_bound {z x : ℕ} (u v A B s : ℝ) (hz : 1 ≤ z)
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hs0 : 0 ≤ s) (hs1 : s < 1)
     (local_bound : ∀ t : ℕ, 1 ≤ t → t ≤ z^2 →
@@ -829,8 +816,7 @@ theorem remainder_bound {z x : ℕ} (u v A B s : ℝ) (hz : 1 ≤ z)
       (mul_le_mul_of_nonneg_left ((reciprocal_lcm_sum z).trans
         (pow_le_pow_left₀ hh (harmonic_le_one_add_log z) 3)) hB)
 
-/-- The complete block inequality conditional only on the two endpoint
-sawtooth estimates for individual moduli. -/
+
 theorem short_interval_from_local (n h z : ℕ) (u v A B s : ℝ) (hz : 1 ≤ z) (hzu : (z:ℝ)^2 ≤ u)
     (huv : u ≤ v) (hA : 0 ≤ A) (hB : 0 ≤ B) (hs0 : 0 ≤ s) (hs1 : s < 1)
     (bounds : ∀ x ∈ ({n,n+h} : Finset ℕ), ∀ t : ℕ, 1 ≤ t → t ≤ z^2 →
@@ -848,16 +834,15 @@ end FactorialSieve
 end
 end
 
--- Source module ReciprocalGrid
+
 section
 
-/-! Exact realization of the reciprocal phases and their centered fractional
-parts on a common finite grid. Its denominator may be enlarged arbitrarily. -/
+
 noncomputable section
 open Finset
 namespace FactorialFourier
 
-/-- Residue of x/m on the Q-grid when m divides Q. -/
+
 def residue (Q x m : ℕ) : ZMod Q := ((x*(Q/m) : ℕ) : ZMod Q)
 
 lemma residue_val {Q m : ℕ} [NeZero Q] (hm : 0 < m) (hd : m ∣ Q) (x : ℕ) :
@@ -878,8 +863,7 @@ theorem residue_saw {Q m : ℕ} [NeZero Q] (hm : 0 < m) (hd : m ∣ Q) (x : ℕ)
     rw [mul_assoc,h]
   exact sub_left_inj.mpr t
 
-/-- The Fourier coefficients of the list of residues are genuine
-exponential sums in the reciprocal phase x/m. -/
+
 theorem residue_character {Q m : ℕ} [NeZero Q] (hm : 0 < m) (hd : m ∣ Q) (x j : ℕ) :
     ZMod.stdAddChar ((j : ZMod Q)*residue Q x m) =
       Complex.exp (2*Real.pi*Complex.I*(j:ℂ)*x/m) := by
@@ -892,8 +876,7 @@ theorem residue_character {Q m : ℕ} [NeZero Q] (hm : 0 < m) (hd : m ∣ Q) (x 
   apply (div_eq_div_iff qp mp).mpr
   linear_combination (2*(Real.pi:ℂ)*Complex.I*j*x)*h
 
-/-- A common denominator whose size can be chosen independently of the
-frequency cutoff, including when the interval is empty. -/
+
 theorem exists_grid (v : ℝ) (H : ℕ)  :
     ∃ L : ℕ, 2 ≤ L ∧ ∀ m : ℕ, 0 < m → m ≤ ⌊v⌋₊ → m ∣ H*L := by
   refine ⟨2*Nat.factorial ⌊v⌋₊,by nlinarith [Nat.factorial_pos ⌊v⌋₊],?_⟩
@@ -916,16 +899,16 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalFolding
+
 section
 
-/-! Bounds for a symmetric spectrum on a finite cyclic group. -/
+
 noncomputable section
 open Finset
 namespace FactorialFourier
 variable {Q : ℕ} [NeZero Q]
 
-/-- Each positive distance from zero is represented by at most two frequencies. -/
+
 theorem sum_folded (f : ℕ → ℝ) (hf : ∀ j, 0 ≤ f j) :
     (∑ k ∈ (univ : Finset (ZMod Q)).erase 0, f (min k.val (Q-k.val)))
       ≤ 2*∑ j ∈ Icc 1 Q, f j := by
@@ -964,7 +947,7 @@ theorem sum_folded (f : ℕ → ℝ) (hf : ∀ j, 0 ≤ f j) :
   rw [← sum_filter_add_sum_filter_not S P,two_mul]
   exact add_le_add left right
 
-/-- Reflection in the cyclic group conjugates the exponential sum. -/
+
 theorem norm_spectrum_neg {ι : Type*} (s : Finset ι) (p : ι → ZMod Q) (k : ZMod Q) :
     ‖∑ i ∈ s, ZMod.stdAddChar ((-k)*p i)‖ = ‖∑ i ∈ s, ZMod.stdAddChar (k*p i)‖ := by
   have h (a : ZMod Q) : ZMod.stdAddChar (-a) = star (ZMod.stdAddChar a) := by
@@ -973,8 +956,7 @@ theorem norm_spectrum_neg {ι : Type*} (s : Finset ι) (p : ι → ZMod Q) (k : 
   simp only [neg_mul,h,← star_sum]
   exact norm_star _
 
-/-- A bound for positive integer frequencies automatically applies to their
-folded representatives, including the order-two character when Q is even. -/
+
 theorem spectrum_folded {ι : Type*} (s : Finset ι) (p : ι → ZMod Q) (f : ℕ → ℝ)
     (B : ∀ j : ℕ, 0 < j → ‖∑ i ∈ s, ZMod.stdAddChar ((j:ZMod Q)*p i)‖ ≤ f j)
     {k : ZMod Q} (hk : k≠0) :
@@ -998,12 +980,10 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalFrequency
+
 section
 
-/-! Finite frequency estimates for a one-sided moving average of the centered
-fractional part. A cutoff H balances smoothing error against exponential sums.
-Only finite sums occur, so the bounds do not depend on the common denominator. -/
+
 
 noncomputable section
 open Finset Real
@@ -1054,10 +1034,10 @@ private lemma power_tail (H K : ℕ) (hH : 1 ≤ H) (hK : H ≤ K) (k : ℝ) (hk
   rw [neg_mul,div_mul_cancel₀ _ p.ne']
   linarith
 
-/-- The weight allotted to a positive frequency j after smoothing at scale 1/H. -/
+
 def frequencyWeight (H j : ℕ) : ℝ := min 1 ((H:ℝ)/j)/(j:ℝ)
 
-/-- Summing a j^k exponential-sum bound costs O_k(H^k) for 0<k<1. -/
+
 theorem frequency_power (H K : ℕ) (hH : 1 ≤ H) (hK : H ≤ K)
     (k : ℝ) (hk : 0 < k) (hk1 : k < 1) :
     ∑ j ∈ Icc 1 K, frequencyWeight H j * (j:ℝ)^k ≤
@@ -1085,7 +1065,7 @@ theorem frequency_power (H K : ℕ) (hH : 1 ≤ H) (hK : H ≤ K)
   rw [Real.rpow_sub_one hR.ne']
   field_simp; ring_nf; exact le_rfl
 
-/-- A j^{-1} error in the exponential sum costs at most twice its coefficient. -/
+
 theorem frequency_reciprocal (H K : ℕ) :
     ∑ j ∈ Icc 1 K, frequencyWeight H j / j ≤ 2 := by
   by_cases hK : 1 ≤ K
@@ -1104,8 +1084,7 @@ theorem frequency_reciprocal (H K : ℕ) :
         norm_num [Real.rpow_neg,Real.rpow_two] <;> linarith
   · simp [show K=0 by omega]
 
-/-- A smoothed finite Fourier sum can be estimated uniformly in its upper
-frequency K using only exponential-sum bounds of the form E*j^k + F/j. -/
+
 theorem frequency_budget (H K : ℕ) (hH : 1 ≤ H) (hK : H ≤ K) (E F k : ℝ)
     (hE : 0 ≤ E) (hF : 0 ≤ F) (hk : 0 < k) (hk1 : k < 1) :
     ∑ j ∈ Icc 1 K, frequencyWeight H j * (E*(j:ℝ)^k + F/j) ≤
@@ -1124,13 +1103,10 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalSmoothing
+
 section
 
-/-! One-sided moving averages of a sawtooth on a finite cyclic grid.
-The pointwise inequalities include discontinuities. Finite Fourier inversion
-then factors the transform into the exponential sum over the input phases
-and a geometric sum over the shifts. -/
+
 
 noncomputable section
 open Finset
@@ -1138,7 +1114,7 @@ namespace ReciprocalSmoothing
 
 variable {Q : ℕ} [NeZero Q]
 
-/-- Centered fractional part of a point on the grid of denominator Q. -/
+
 def saw (a : ZMod Q) : ℝ := (a.val : ℝ) / Q - 1/2
 
 omit [NeZero Q] in
@@ -1171,7 +1147,7 @@ private lemma sum_shift {L : ℕ} (hL : 0 < L) :
   field_simp
   linear_combination eqr
 
-/-- Upper and lower one-sided moving averages, with their exact mean shift. -/
+
 theorem squeeze (a : ZMod Q) {L : ℕ} (hL : 0 < L) :
     ((∑ j ∈ range L, saw (a + (j : ZMod Q)))/(L:ℝ) - ((L:ℝ)-1)/(2*Q) ≤ saw a) ∧
     (saw a ≤ (∑ j ∈ range L, saw (a - (j : ZMod Q)))/(L:ℝ) + ((L:ℝ)-1)/(2*Q)) := by
@@ -1188,7 +1164,7 @@ theorem squeeze (a : ZMod Q) {L : ℕ} (hL : 0 < L) :
     apply (le_div_iff₀ lp).mpr
     linarith only [h₂, show (saw a - ((L:ℝ)-1)/(2*Q))*L = (L:ℝ)*saw a - L*((L:ℝ)-1)/(2*Q) by ring]
 
-/-- Fourier expansion of a translated sum over two independent lists. -/
+
 theorem fourier_factor {ι κ : Type*} (s : Finset ι) (b : Finset κ) (p : ι → ZMod Q)
     (t : κ → ZMod Q) (f : ZMod Q → ℂ) :
     (∑ i ∈ s, ∑ j ∈ b, f (p i + t j)) =
@@ -1224,7 +1200,7 @@ theorem fourier_factor {ι κ : Type*} (s : Finset ι) (b : Finset κ) (p : ι �
             (∑ j ∈ b, ZMod.stdAddChar (k*t j)) := by rw [sum_mul]
         _ = _ := by simp only [mul_sum]
 
-/-- Smoothing with the reflected shifts has the same spectral magnitudes. -/
+
 private lemma reflected_box (k : ZMod Q) (L : ℕ) :
     ‖∑ j ∈ range L, ZMod.stdAddChar (k * -(j : ZMod Q))‖ =
     ‖∑ j ∈ range L, ZMod.stdAddChar (k * (j : ZMod Q))‖ := by
@@ -1234,8 +1210,7 @@ private lemma reflected_box (k : ZMod Q) (L : ℕ) :
     rfl
   simp only [h, ← map_sum, Complex.norm_conj]
 
-/-- The error from smoothing a sample of residues is bounded by a Fourier
-sum. The mean shift accounts for possible jumps at the grid origin. -/
+
 theorem discrepancy_bound {ι : Type*} (s : Finset ι) (p : ι → ZMod Q)
     {L : ℕ} (hL : 0 < L) :
     |∑ i ∈ s, saw (p i)| ≤
@@ -1280,8 +1255,7 @@ theorem discrepancy_bound {ι : Type*} (s : Finset ι) (p : ι → ZMod Q)
   rw [← mul_sub] at h₁ h₂
   constructor <;> linarith only [h₁,h₂,up,lo]
 
-/-- Normalized form. The box multiplier is the mean of successive powers
-of a root of unity, so coefficient bounds apply to each frequency. -/
+
 theorem normalized_discrepancy {ι : Type*} (s : Finset ι) (p : ι → ZMod Q)
     {L : ℕ} (hL : 0 < L) :
     |∑ i ∈ s, saw (p i)| ≤ (s.card:ℝ)*((L:ℝ)-1)/(2*Q) +
@@ -1303,10 +1277,10 @@ end ReciprocalSmoothing
 end
 end
 
--- Source module ReciprocalFourier
+
 section
 
-/-! Finite Fourier coefficients of the centered sawtooth and a one-sided box on a cyclic grid. -/
+
 noncomputable section
 open Finset
 namespace FactorialFourier
@@ -1324,7 +1298,7 @@ private theorem weighted_geom (Q : ℕ) (w : ℂ) :
   | zero => simp
   | succ Q ih => rw [sum_range_succ,sum_range_succ,Nat.cast_succ,pow_succ,mul_add,ih]; ring
 
-/-- Every nonconstant Fourier coefficient of the raw grid sawtooth. -/
+
 theorem sawCoeff_eq {Q : ℕ} (hQ : 0<Q) {w : ℂ} (hw : w^Q=1) (hne : w≠1) :
     sawCoeff Q w = 1/(w-1) := by
   have g : ∑ m ∈ range Q, w^m = 0 := by
@@ -1342,7 +1316,7 @@ theorem sawCoeff_eq {Q : ℕ} (hQ : 0<Q) {w : ℂ} (hw : w^Q=1) (hne : w≠1) :
   field_simp
   linear_combination s
 
-/-- Taking absolute values termwise and using the geometric series give complementary bounds. -/
+
 theorem boxCoeff_bound {L : ℕ} (hL : 0<L) {w : ℂ} (hn : ‖w‖=1) (hne : w≠1) :
     ‖boxCoeff L w‖ ≤ min 1 (2/((L:ℝ)*‖w-1‖)) := by
   have l : (0:ℝ)<L := by exact_mod_cast hL
@@ -1357,7 +1331,7 @@ theorem boxCoeff_bound {L : ℕ} (hL : 0<L) {w : ℂ} (hn : ‖w‖=1) (hne : w�
     rw [← mul_assoc,div_mul_cancel₀ _ l.ne',← norm_mul,geom_sum_mul]
     simpa [norm_pow,hn,one_add_one_eq_two] using norm_sub_le (w^L) 1
 
-/-- The chord at phase x≥0 is bounded below in terms of its distance from either end of [0,1]. -/
+
 theorem chord_lower (x : ℝ) (hx : 0≤x) (hx' : x≤1) :
     4*min x (1-x) ≤ ‖Complex.exp (Complex.I*(2*Real.pi*x : ℝ))-1‖ := by
   rw [Complex.norm_exp_I_mul_ofReal_sub_one,show 2*Real.pi*x/2 = Real.pi*x by ring]
@@ -1377,7 +1351,7 @@ theorem chord_lower (x : ℝ) (hx : 0≤x) (hx' : x≤1) :
 
 variable {Q : ℕ} [NeZero Q]
 
-/-- A centered sawtooth on residues represented by integers in [0,Q). -/
+
 def gridSaw (a : ZMod Q) : ℂ := (a.val:ℂ)/(Q:ℂ)-1/2
 
 theorem sum_grid {M : Type*} [AddCommMonoid M] (f : ZMod Q → M) :
@@ -1409,7 +1383,7 @@ theorem dft_gridSaw_as_sum (k : ZMod Q) :
   apply sum_congr rfl; intro m hm
   rw [smul_eq_mul,gridSaw,ZMod.val_natCast_of_lt (mem_range.mp hm),std_pow,mul_neg,mul_comm]
 
-/-- The exact, unnormalized discrete Fourier transform at nonzero frequency. -/
+
 theorem dft_gridSaw_eq {k : ZMod Q} (hk : k≠0) :
     ZMod.dft (gridSaw (Q:=Q)) k = 1/(ZMod.stdAddChar (-k)-1) := by
   rw [dft_gridSaw_as_sum]
@@ -1429,7 +1403,7 @@ theorem dft_gridSaw_zero : ZMod.dft (gridSaw (Q:=Q)) 0 = -(1/2) := by
   field_simp
   linear_combination hsum
 
-/-- Distance of a frequency to the nearest multiple of Q. -/
+
 def folded (k : ZMod Q) : ℕ := min k.val (Q-k.val)
 
 theorem folded_pos {k : ZMod Q} (hk : k≠0) : 0 < folded k := by
@@ -1458,7 +1432,7 @@ theorem std_chord (k : ZMod Q) :
   rw [min_div_div_right qp.le] at x
   simpa only [mul_div_assoc] using x
 
-/-- The normalized sawtooth coefficient is bounded by 1/(4 times the folded frequency). -/
+
 theorem normalized_dft_bound {k : ZMod Q} (hk : k≠0) :
     ‖ZMod.dft (gridSaw (Q:=Q)) k‖ / Q ≤ 1/(4*(folded k:ℝ)) := by
   have p : (0:ℝ)<Q := by exact_mod_cast (Nat.pos_of_ne_zero (NeZero.ne Q))
@@ -1470,7 +1444,7 @@ theorem normalized_dft_bound {k : ZMod Q} (hk : k≠0) :
   rw [dft_gridSaw_eq hk,norm_div,norm_one,div_div]
   exact one_div_le_one_div_of_le (by positivity) h
 
-/-- The finite box multiplier decays inversely beyond frequency Q/L. -/
+
 theorem box_frequency_bound {L : ℕ} (hL : 0<L) {k : ZMod Q} (hk : k≠0) :
     ‖boxCoeff L (ZMod.stdAddChar k)‖ ≤ min 1 ((Q:ℝ)/(2*L*(folded k:ℝ))) := by
   have p : (0:ℝ)<Q := by exact_mod_cast (Nat.pos_of_ne_zero (NeZero.ne Q))
@@ -1490,18 +1464,16 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalTransfer
+
 section
 
-/-! A finite Fourier transfer from ordinary exponential sums to the centered
-fractional parts in a Selberg sieve block. No oscillation bound is assumed
-at frequency zero and the estimate has no logarithm of the denominator. -/
+
 
 noncomputable section
 open Finset
 namespace FactorialFourier
 
-/-- Finite Fourier transfer on a common grid with Q=H L. -/
+
 theorem grid_transfer {ι : Type*} {Q H L : ℕ} [NeZero Q]
     (s : Finset ι) (p : ι → ZMod Q) (hH : 1 ≤ H) (hL : 1 ≤ L) (hQ : Q=H*L)
     (E F k : ℝ) (hE : 0 ≤ E) (hF : 0 ≤ F) (hk : 0 < k) (hk1 : k < 1)
@@ -1567,8 +1539,7 @@ theorem grid_transfer {ι : Type*} {Q H L : ℕ} [NeZero Q]
     rw [hqr]; field_simp; ring
   linarith
 
-/-- For a list of positive moduli a, denote its jth reciprocal exponential
-sum by S(j). A bound E*j^k+F/j for S(j) bounds the actual sieve remainder. -/
+
 theorem reciprocal_transfer (u v : ℝ) (x t H : ℕ) (hH : 1 ≤ H)
     (E F k : ℝ) (hE : 0 ≤ E) (hF : 0 ≤ F) (hk : 0 < k) (hk1 : k < 1)
     (B : ∀ j : ℕ, 0 < j →
@@ -1596,17 +1567,15 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalCubeRoot
+
 section
 
-/-! Optimization of the finite Fourier cutoff at exponent one half. -/
+
 
 noncomputable section
 namespace FactorialFourier
 
-/-- Balancing the unsmoothed error against square-root growth in the
-frequency gives the cube-root sawtooth estimate. Both degenerate cases
-are included. The positive integer cutoff is available at every scale. -/
+
 theorem optimize_half_power {R N E F : ℝ} (hN : 0 ≤ N) (hE : 0 ≤ E) (hF : 0 ≤ F)
     (trivial : R ≤ N/2)
     (budget : ∀ H : ℕ, 1 ≤ H → R ≤ N/(2*(H:ℝ)) + 2*E*Real.sqrt H + F) :
@@ -1674,10 +1643,10 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalScale
+
 section
 
-/-! Scaling the square-root exponential-sum test after Fourier smoothing. -/
+
 noncomputable section
 namespace FactorialFourier
 
@@ -1689,8 +1658,7 @@ private lemma cube_two_thirds {x : ℝ} (hx : 0 ≤ x) :
     (x ^ (2/3:ℝ))^3 = x^2 := by
   rw [← Real.rpow_mul_natCast hx]; norm_num
 
-/-- The interval length and the square-root coefficient cancel all powers
-of u in the fractional-power part of the sawtooth estimate. -/
+
 theorem scale_one_third {N x t u : ℝ} (hN : 0 ≤ N) (hx : 0 ≤ x) (ht : 0 < t)
     (hu : 0 < u) (len : N ≤ 3*u/t) :
     4*N^(1/3:ℝ)*(335*Real.sqrt (x/u))^(2/3:ℝ) ≤ 280*(x/t)^(1/3:ℝ) := by
@@ -1716,18 +1684,16 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalFirstDerivative
+
 section
 
-/-! A discrete first-derivative estimate for phases with increasing increments
-in a single interval between integers. The proof uses the telescoping
-cotangent multiplier, as in the Kusmin–Landau inequality. -/
+
 
 noncomputable section
 open Finset Complex
 namespace ReciprocalFirstDerivative
 
-/-- The unit character on the real line, with period one. -/
+
 def wave (x : ℝ) : ℂ := Complex.exp ((x : ℂ) * (2 * (Real.pi : ℂ) * I))
 
 theorem wave_add (x y : ℝ) : wave (x+y) = wave x * wave y := by
@@ -1812,8 +1778,7 @@ private lemma norm_multiplier_sub {a b : ℝ} (hc : phaseCot b ≤ phaseCot a) :
     abs_of_nonpos (sub_nonpos.mpr hc)]
   simp
 
-/-- Kusmin–Landau estimate for a block of unit phases. Only the increments
-through the last term of the block are used. -/
+
 theorem kusmin_landau {N : ℕ} (z : ℕ → ℂ) (a : ℕ → ℝ) {δ : ℝ}
     (hδ : 0 < δ) (unit : ∀ j ≤ N+1, ‖z j‖ = 1)
     (step : ∀ j ≤ N, z (j+1) = z j * wave (a j))
@@ -1859,8 +1824,7 @@ theorem kusmin_landau {N : ℕ} (z : ℕ → ℂ) (a : ℕ → ℝ) {δ : ℝ}
   have den : 2*(1/(2*δ)) = 1/δ := by field_simp
   linarith [err N le_rfl, le_abs_self (phaseCot (a 0)), neg_le_abs (phaseCot (a N))]
 
-/-- Real-phase form. The successive first differences are nondecreasing
-and remain at distance at least δ from the ends of one unit interval. -/
+
 theorem first_difference_bound (f : ℕ → ℝ) (N : ℕ) (k : ℤ) {δ : ℝ} (hδ : 0 < δ)
     (band : ∀ j ≤ N, (k:ℝ)+δ ≤ f (j+1)-f j ∧ f (j+1)-f j ≤ (k:ℝ)+1-δ)
     (inc : ∀ j < N, f (j+1)-f j ≤ f (j+2)-f (j+1)) :
@@ -1877,8 +1841,7 @@ theorem first_difference_bound (f : ℕ → ℝ) (N : ℕ) (k : ℤ) {δ : ℝ} 
     linarith [inc j hj]
 
 
-/-- For small frequencies the reciprocal phase stays in a single
-nonresonant strip. This yields the inverse-frequency term directly. -/
+
 theorem reciprocal_low_frequency {B Y : ℝ} (N : ℕ) (hB : 0 < B) (hY : 0 < Y)
     (small : 2*Y ≤ B*(B+1)) :
     ‖∑ j ∈ range (N+1), wave (Y/(B+j))‖ ≤ 1 + (B+N)*(B+N+1)/Y := by
@@ -1923,11 +1886,10 @@ end ReciprocalFirstDerivative
 end
 end
 
--- Source module ReciprocalWindowExponential
+
 section
 
-/-! Reindex the exponential sums on multiples in a real interval, and
-apply the reciprocal-phase square-root estimate before smoothing. -/
+
 noncomputable section
 open Finset
 namespace FactorialFourier
@@ -1955,7 +1917,7 @@ private lemma sum_on_multiples {A : Type*} [AddCommMonoid A]
       Nat.div_le_div_right hi⟩,h⟩
   · intros; rfl
 
-/-- A factor-three interval contains at most 3u/t multiples of t. -/
+
 theorem multiple_window_card (ht : 0 < t) (htu : (t:ℝ) ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
     (((Ioc ⌊u⌋₊ ⌊v⌋₊).filter (t ∣ ·)).card:ℝ) ≤ 3*u/t := by
   have tp : (0:ℝ) < t := by exact_mod_cast ht
@@ -1967,7 +1929,7 @@ theorem multiple_window_card (ht : 0 < t) (htu : (t:ℝ) ≤ u) (huv : u ≤ v) 
   exact (show ((⌊v/(t:ℝ)⌋₊+1-(⌊u/(t:ℝ)⌋₊+1):ℕ):ℝ) ≤ ⌊v/(t:ℝ)⌋₊ by exact_mod_cast cardle).trans
     ((Nat.floor_le (div_nonneg (up.le.trans huv) tp.le)).trans (div_le_div_of_nonneg_right hv tp.le))
 
-/-- Trivial bound including exact integer phases, which attain magnitude 1/2. -/
+
 theorem remainder_le_half_card (u v : ℝ) (x t : ℕ) :
     |FactorialSieve.remainder u v x t| ≤ (((Ioc ⌊u⌋₊ ⌊v⌋₊).filter (t ∣ ·)).card:ℝ)/2 := by
   rw [FactorialSieve.remainder,← sum_filter]
@@ -1983,8 +1945,7 @@ theorem remainder_le_half_card (u v : ℝ) (x t : ℕ) :
       exact abs_le.mpr ⟨by linarith [show (0:ℝ) ≤ ((x%m:ℕ):ℝ)/m by positivity],by linarith⟩
     _ = _ := by simp; ring
 
-/-- The square-root bound on an integer reciprocal block implies the
-frequency estimate on the exact prime-sieve window. -/
+
 theorem window_exponential_of_sqrt
     (sqrt_bound : ∀ {Y : ℝ} {M a b : ℕ}, 0 < Y → 1 ≤ M → M ≤ a → b ≤ 3*M →
       ‖∑ q ∈ Icc a b, ReciprocalFirstDerivative.wave (Y/(q:ℝ))‖ ≤
@@ -2040,20 +2001,16 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalSpacing
+
 section
 
-/-! Spacing of the successive increments of a reciprocal phase.
-The phase Y/j has positive downward increments Y/(j(j+1)). On a factor-three
-interval they decrease at a controlled rate. The counting results bound
-indices at which the increment approaches an integer, as needed in a
-second-derivative estimate for exponential sums. -/
+
 
 noncomputable section
 open Finset
 namespace ReciprocalSpacing
 
-/-- The downward increment of the phase from j to j+1. -/
+
 def gap (Y : ℝ) (j : ℕ) : ℝ := Y / ((j : ℝ) * (j+1))
 
 theorem phase_sub_phase {Y : ℝ} {j : ℕ} (hj : 0 < j) :
@@ -2063,7 +2020,7 @@ theorem phase_sub_phase {Y : ℝ} {j : ℕ} (hj : 0 < j) :
   field_simp
   ring
 
-/-- A lower bound for the separation per index, valid on [M,3M]. -/
+
 def step (Y : ℝ) (M : ℕ) : ℝ := 2*Y/(3*(M:ℝ)+1)^3
 
 theorem step_pos {Y : ℝ} (hY : 0 < Y) (M : ℕ) : 0 < step Y M := by
@@ -2106,11 +2063,11 @@ theorem gap_le {Y : ℝ} {M j : ℕ} (hY : 0 ≤ Y) (hM : 1 ≤ M) (hj : M ≤ j
   gcongr
   linarith
 
-/-- Indices at which the increment lies within η of a specified center. -/
+
 def near (Y η k : ℝ) (M : ℕ) : Finset ℕ :=
   (Icc M (3*M)).filter fun j => |gap Y j-k| < η
 
-/-- An arbitrary center catches at most 1+2η/step indices. -/
+
 theorem near_card {Y η k : ℝ} {M : ℕ} (hY : 0 < Y) (hη : 0 ≤ η) (hM : 1 ≤ M) :
     ((near Y η k M).card:ℝ) ≤ 1+2*η/step Y M := by
   let S := near Y η k M
@@ -2140,7 +2097,7 @@ theorem near_card {Y η k : ℝ} {M : ℕ} (hY : 0 < Y) (hη : 0 ≤ η) (hM : 1
     rw [heq,card_empty,Nat.cast_zero]
     positivity
 
-/-- A finite interval containing every integer approached by an increment. -/
+
 def centers (Y η : ℝ) (M : ℕ) : Finset ℤ := Icc 0 ⌊Y/(M:ℝ)^2+η⌋
 
 theorem center_mem {Y η : ℝ} {k : ℤ} {M j : ℕ} (hY : 0 ≤ Y) (hM : 1 ≤ M)
@@ -2168,7 +2125,7 @@ theorem centers_card {Y η : ℝ} (hY : 0 ≤ Y) (hη : 0 ≤ η) (M : ℕ) :
     linarith)
 
 open scoped Classical in
-/-- All near-resonant indices in the factor-three interval. -/
+
 def resonant (Y η : ℝ) (M : ℕ) : Finset ℕ :=
   (Icc M (3*M)).filter fun j => ∃ k : ℤ, |gap Y j-(k:ℝ)| < η
 
@@ -2195,9 +2152,7 @@ theorem resonant_card {Y η : ℝ} {M : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
       positivity)
 
 
-/-- Sum on an interval, given cancellation on every smaller interval in a
-single safe cell of the increment. The cells left after removing near-integer
-gaps are intervals because the gaps decrease. -/
+
 theorem block_of_safe_cells {Y η K : ℝ} {M a b : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
     (ha : M ≤ a) (hb : b ≤ 3*M) (hη : 0 < η) (hη' : η ≤ 1) (hK : 0 ≤ K)
     (F : ℕ → ℂ) (unit : ∀ j, ‖F j‖ ≤ 1)
@@ -2308,21 +2263,16 @@ end ReciprocalSpacing
 end
 end
 
--- Source module ReciprocalSecondDerivative
+
 section
 
-/-! A finite second-derivative estimate for the reciprocal phase. The
-single-strip Kusmin–Landau inequality and the count of exceptional
-increments give the square-root bound, uniformly on each subinterval of
-a factor-three interval and for every positive real frequency. -/
+
 
 noncomputable section
 open Finset ReciprocalFirstDerivative
 namespace ReciprocalSpacing
 
-/-- A reciprocal phase sum on every subinterval of [M,3M]. The parameter η
-balances the total number of near-integer increments and the cost of
-cancellation on the remaining intervals. -/
+
 theorem reciprocal_block {Y η : ℝ} {M a b : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
     (ha : M ≤ a) (hb : b ≤ 3*M) (hη : 0 < η) (hη' : η ≤ 1) :
     ‖∑ j ∈ Icc a b, wave (Y/(j:ℝ))‖ ≤
@@ -2352,8 +2302,7 @@ theorem reciprocal_block {Y η : ℝ} {M a b : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
   simpa only [f, Nat.add_comm] using h
 
 
-/-- The classical square-root exponent-pair bound for every reciprocal
-phase, with an explicit absolute constant on a factor-three interval. -/
+
 theorem reciprocal_sqrt_bound {Y : ℝ} {M a b : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
     (ha : M ≤ a) (hb : b ≤ 3*M) :
     ‖∑ j ∈ Icc a b, wave (Y/(j:ℝ))‖ ≤
@@ -2442,18 +2391,15 @@ end ReciprocalSpacing
 end
 end
 
--- Source module ReciprocalPrimeBlock
+
 section
 
-/-! The unconditional square-root exponent-pair case of the factorial sieve.
-The final prime block bound is uniform in every admissible integer and both
-real endpoints. The constants are explicit. -/
+
 noncomputable section
 open Finset Real
 namespace FactorialFourier
 
-/-- Unconditional centered sawtooth estimate on a multiplicative interval.
-It gives the (1/2,1/2) case of the local estimate in EGIP's Lemma 3. -/
+
 theorem reciprocal_cube_root {x t : ℕ} {u v : ℝ} (hx : 0 < x) (ht : 0 < t)
     (htu : (t:ℝ) ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
     |FactorialSieve.remainder u v x t| ≤
@@ -2479,8 +2425,7 @@ theorem reciprocal_cube_root {x t : ℕ} {u v : ℝ} (hx : 0 < x) (ht : 0 < t)
   exact opt.trans (add_le_add (scale_one_third n0 (Nat.cast_nonneg x) tp up
     (multiple_window_card ht htu huv hv)) le_rfl)
 
-/-- A bound for the number of prime-divisor hits in one interval, with no
-unproved premise on oscillatory sums. -/
+
 theorem prime_block_sqrt (n h z : ℕ) (u v : ℝ) (hn : 0 < n) (hz : 1 ≤ z)
     (zu : (z:ℝ)^2 ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
     (∑ p ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter Nat.Prime, (FactorialSieve.multiplicity n h p:ℝ)) ≤
@@ -2522,11 +2467,10 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalHitCount
+
 section
 
-/-! Counting the project’s prime hits by the prime and the corresponding
-multiple. The source set may already have been restricted to a wider band. -/
+
 open Finset
 namespace FactorialFourier
 
@@ -2564,19 +2508,16 @@ theorem hit_card_le (n h : ℕ) (u v : ℝ) (hu : 0 ≤ u)
 end FactorialFourier
 end
 
--- Source module ReciprocalDyadic
+
 section
 
-/-! A clipped dyadic cover for the prime blocks in the four-ninths sieve.
-The logarithmic main term telescopes exactly, the reciprocal rounding error
-sums from the lower endpoint, and the quadratic error sums from the upper
-endpoint. The summand may have either sign. -/
+
 
 noncomputable section
 open Finset Real
 namespace FactorialDyadic
 
-/-- An interval sum with the same open-left, closed-right convention as the sieve. -/
+
 def intervalSum (f : ℕ → ℝ) (u v : ℝ) : ℝ := ∑ m ∈ Ioc ⌊u⌋₊ ⌊v⌋₊, f m
 
 private theorem interval_add (f : ℕ → ℝ) {u b v : ℝ} (hub : u ≤ b) (hbv : b ≤ v) :
@@ -2629,9 +2570,7 @@ private theorem covering (f : ℕ → ℝ) (D E F G : ℝ)
       field_simp
       ring
 
-/-- The exact logarithmic main term survives clipping the last block.
-The number of blocks is at most 1+log(v/u)/log 2. The endpoint errors
-have bounds 2E/u and (4/3)G v² regardless of the number of blocks. -/
+
 theorem clipped_dyadic_sum (f : ℕ → ℝ) {u v D E F G : ℝ}
     (hu : 0 < u) (huv : u ≤ v) (hE : 0 ≤ E) (hF : 0 ≤ F) (hG : 0 ≤ G)
     (block : ∀ a b, u ≤ a → a ≤ b → b ≤ v → b ≤ 2*a →
@@ -2663,9 +2602,7 @@ theorem clipped_dyadic_sum (f : ℕ → ℝ) {u v D E F G : ℝ}
   dsimp [q] at mid
   linarith
 
-/-- Transfer the single-modulus bounds on clipped dyadic blocks directly to
-a prime count over the whole band. Constants A and B are uniform over the
-two endpoints and all subblocks. -/
+
 theorem prime_band_from_local (n h z : ℕ) {u v A B s : ℝ}
     (hz : 1 ≤ z) (hzu : (z:ℝ)^2 ≤ u) (huv : u ≤ v)
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hs0 : 0 ≤ s) (hs1 : s < 1)
@@ -2704,9 +2641,7 @@ theorem prime_band_from_local (n h z : ℕ) {u v A B s : ℝ}
   dsimp only [M]
   ring
 
-/-- Fixed constants for the square-root exponent pair over any whole prime
-band. The input is the unconditional single-block theorem with its original
-upper limit b ≤ 3a. The cover only needs b ≤ 2a. -/
+
 theorem prime_band_sqrt_of_block (n h z : ℕ) (u v : ℝ) (hn : 0 < n)
     (hz : 1 ≤ z) (zu : (z:ℝ)^2 ≤ u) (huv : u ≤ v)
     (single : ∀ a b : ℝ, (z:ℝ)^2 ≤ a → a ≤ b → b ≤ 3*a →
@@ -2745,11 +2680,10 @@ end FactorialDyadic
 end
 end
 
--- Source module ReciprocalBandRates
+
 section
 
-/-! The power savings and allowance in the upper seventeen four-ninths sieve
-bands. The sieve level has exponent just below one twelfth. -/
+
 
 noncomputable section
 open Filter Real
@@ -2765,8 +2699,7 @@ def errors (n : ℕ) (a b : ℝ) : ℝ :=
 
 theorem gamma_pos : 0 < gamma := by norm_num [gamma]
 
-/-- A logarithmic factor of degree four is absorbed by any strict gap
-in exponents, even after rounding the main scale down to an integer. -/
+
 theorem power_rate {p d ε : ℝ} (hpd : p < d) (hd : 0 < d) (he : 0 < ε) :
     ∀ᶠ n : ℕ in atTop,
       (1+log n)^4*(n:ℝ)^p ≤ ε*(⌊(n:ℝ)^d⌋₊ : ℝ) := by
@@ -2797,8 +2730,7 @@ theorem power_rate {p d ε : ℝ} (hpd : p < d) (hd : 0 < d) (he : 0 < ε) :
       linear_combination (ε/2)*eq
     _ ≤ ε*(⌊(n:ℝ)^d⌋₊ : ℝ) := by nlinarith [mul_le_mul_of_nonneg_left floorbound he.le]
 
-/-- Each of the three error exponents is strictly below 4/9 throughout
-the upper seventeen-band range. -/
+
 theorem rate_gaps_wide (a b : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009/90000) :
     c+2*gamma-a < c ∧ 1/3+4*gamma/3 < c ∧ 2*b-1 < c := by
   unfold c gamma
@@ -2808,8 +2740,7 @@ theorem rate_gaps_wide (a b : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009/90000) :
   · norm_num
   · linarith
 
-/-- Multiplying the summed dyadic errors by any fixed constant gives
-eventually at most ε times the integer window length. -/
+
 theorem eventual_errors_wide (a b C ε : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009/90000)
     (hC : 0 ≤ C) (he : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, C*errors n a b ≤ ε*window n := by
@@ -2834,17 +2765,6 @@ theorem eventual_errors_wide (a b C ε : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009
        _ = (3*C*η)*window n := by ring
        _ ≤ _ := mul_le_mul_of_nonneg_right cap hwindow
 
-theorem rate_gaps (a b : ℝ) (ha : 29/54 ≤ a) (hb : b ≤ 50009/90000) :
-    c+2*gamma-a < c ∧ 1/3+4*gamma/3 < c ∧ 2*b-1 < c :=
-  rate_gaps_wide a b (by linarith) hb
-
-theorem eventual_errors (a b C ε : ℝ) (ha : 29/54 ≤ a) (hb : b ≤ 50009/90000)
-    (hC : 0 ≤ C) (he : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, C*errors n a b ≤ ε*window n :=
-  eventual_errors_wide a b C ε (by linarith) hb hC he
-
-/-- The real endpoint and the floor in the sieve level leave the
-expected main coefficient for the complete band. -/
 theorem floor_sieve_main (n : ℕ) (hn : 2 ≤ n) (a b : ℝ) (hab : a ≤ b) :
     log ((n:ℝ)^b/(n:ℝ)^a) / log ((⌊(n:ℝ)^gamma⌋₊ : ℝ)+1) ≤ (b-a)/gamma := by
   have nr : 1 < (n:ℝ) := by exact_mod_cast (show 1 < n by omega)
@@ -2860,29 +2780,7 @@ theorem floor_sieve_main (n : ℕ) (hn : 2 ≤ n) (a b : ℝ) (hab : a ≤ b) :
       Real.log_rpow np,Real.log_rpow np,div_le_div_iff₀ pos gp]
   nlinarith [mul_le_mul_of_nonneg_left logfloor (sub_nonneg.mpr hab)]
 
-/-- Exact coefficient surplus from choosing a level with a strict power saving. -/
-theorem reciprocal_surplus : 1/gamma-12 = 36/249997 := by norm_num [gamma]
 
-/-- The loss from reducing the level exponent from 1/12 to gamma uses
-less than half the project's additive band allowance. -/
-theorem allowance_margin (w : ℝ) (hw : w ≤ 1/500) :
-    w/gamma + 1/2000000 ≤ 12*w + 1/1000000 := by
-  norm_num [gamma]
-  linarith
-
-/-- An asymptotic block estimate with the three explicit errors gives the
-project's exact band allowance at every sufficiently large integer start. -/
-theorem band_from_errors (T : ℕ → ℝ) (a b C : ℝ) (ha : 29/54 ≤ a) (hb : b ≤ 50009/90000)
-    (hw : b-a ≤ 1/500) (hC : 0 ≤ C)
-    (bound : ∀ᶠ n : ℕ in atTop, T n ≤ ((b-a)/gamma)*window n + C*errors n a b) :
-    ∀ᶠ n : ℕ in atTop, T n ≤ ((b-a)*12+1/1000000)*window n := by
-  filter_upwards [bound,eventual_errors a b C (1/2000000) ha hb hC (by norm_num)] with n h₁ h₂
-  have m := allowance_margin (b-a) hw
-  have ww : 0 ≤ window n := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_right m ww]
-
-/-- A band in the middle exponent-pair range ends exactly at the breakpoint,
-where its allowance is also 12. Its width fits this wider margin. -/
 theorem allowance_margin_wide (w : ℝ) (hw : w ≤ 1/250) :
     w/gamma + 1/4000000 ≤ 12*w + 1/1000000 := by
   norm_num [gamma]
@@ -2901,17 +2799,16 @@ end ReciprocalBandRates
 end
 end
 
--- Source module ReciprocalBandEnvelope
+
 section
 
-/-! Explicit comparison of the upper sieve-band errors with
-three power savings, including the dyadic count and the rounded sieve level. -/
+
 noncomputable section
 open Real
 namespace ReciprocalBandEnvelope
 
 
-/-- The floor in the sieve level is nonzero and its square stays within the band. -/
+
 theorem sieve_level_le (n : ℕ) (hn : 2≤n) (a : ℝ) (ha : (1:ℝ)/2 ≤ a) :
     1 ≤ ⌊(n:ℝ)^(1/12-1/1000000:ℝ)⌋₊ ∧ ((⌊(n:ℝ)^(1/12-1/1000000:ℝ)⌋₊ : ℕ):ℝ)^2 ≤ (n:ℝ)^a := by
   have n1 : (1:ℝ) ≤ n := by exact_mod_cast (show 1≤n by omega)
@@ -2923,7 +2820,7 @@ theorem sieve_level_le (n : ℕ) (hn : 2≤n) (a : ℝ) (ha : (1:ℝ)/2 ≤ a) :
          _ = (n:ℝ)^(2*(1/12-1/1000000:ℝ)) := by rw [← Real.rpow_mul_natCast n0]; norm_num
          _ ≤ _ := Real.rpow_le_rpow_of_exponent_le n1 (by linarith)
 
-/-- A uniform envelope for all three errors over the high-prime range. -/
+
 theorem band_envelope (n : ℕ) (hn : 2≤n) (a b : ℝ) (ha : (1:ℝ)/2 ≤ a)
     (hab : a≤b) (hb : b ≤ 50009/90000) :
     let X : ℝ := n
@@ -3024,25 +2921,23 @@ end ReciprocalBandEnvelope
 end
 end
 
--- Source module PrimeBlockMesh
+
 section
 
-/-! A finite substitute for the limiting integral in the four-ninths sieve.
-The 48 bands have fixed endpoints on the logarithmic scale. -/
+
 noncomputable section
 open Finset Real
 open scoped Classical
 
 namespace PrimeBlockMesh
 
-/-- Equal subdivisions within each of the three exponent-pair ranges. -/
+
 def edge (j : ℕ) : ℚ :=
   if j ≤ 16 then 4/9 + j*(77/162-4/9)/16
   else if j ≤ 32 then 77/162 + ((j-16 : ℕ) : ℚ)*(29/54-77/162)/16
   else 29/54 + ((j-32 : ℕ) : ℚ)*(50009/90000-29/54)/16
 
-/-- An upper allowance per window position for unweighted prime hits in band j.
-The additive tolerance absorbs the eventual error in the local sieve estimate. -/
+
 def allowance (j : ℕ) : ℚ :=
   let v := edge (j+1)
   let θ := if j < 16 then (4/7)/(17/42-(5/7)*v)
@@ -3053,96 +2948,14 @@ set_option maxRecDepth 4000 in
 theorem budget : (4/9 : ℚ) + ∑ j ∈ range 48, edge (j+1)*allowance j < 2499/2500 := by
   decide +kernel
 
-private lemma crossing (f : ℕ → ℝ) (x : ℝ) (h0 : f 0 < x) (k : ℕ) (hk : x ≤ f k) :
-    ∃ j < k, f j < x ∧ x ≤ f (j+1) := by
-  induction k with
-  | zero => exact (not_lt_of_ge hk h0).elim
-  | succ k ih =>
-    by_cases hend : x ≤ f k
-    · obtain ⟨j, hj, lo, hi⟩ := ih hend
-      exact ⟨j, by omega, lo, hi⟩
-    · exact ⟨k, by omega, lt_of_not_ge hend, hk⟩
-
-/-- The log weight of any set of hits in the complete middle range is bounded
-by the finite unweighted counts. S can label a prime together with its position. -/
-theorem first_power_mass {α : Type*} (S : Finset α) (p : α → ℕ) (n h : ℕ) (hn : 1 ≤ n)
-    (range_hits : ∀ z ∈ S, (n:ℝ)^(4/9:ℝ) < (p z:ℝ) ∧
-      (p z:ℝ) ≤ (n:ℝ)^(5/9+1/10000:ℝ))
-    (counts : ∀ j < 48,
-      ((S.filter (fun z => (n:ℝ)^(edge j : ℝ) < (p z:ℝ) ∧
-        (p z:ℝ) ≤ (n:ℝ)^(edge (j+1) : ℝ))).card : ℝ) ≤ (allowance j : ℝ)*h) :
-    (∑ z ∈ S, log (p z)) ≤ (5/9-1/2500)*(h:ℝ)*log n := by
-  let bin (j : ℕ) := S.filter (fun z => (n:ℝ)^(edge j : ℝ) < (p z:ℝ) ∧
-                                      (p z:ℝ) ≤ (n:ℝ)^(edge (j+1) : ℝ))
-  let cap (j : ℕ) := (edge (j+1) : ℝ)*log n
-  have hn0 : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have cap_pos (j : ℕ) : 0 ≤ cap j := by
-    have edge_nonneg : 0 ≤ edge (j+1) := by
-      unfold edge
-      split
-      · norm_num
-        positivity
-      · split <;> norm_num <;> positivity
-    exact mul_nonneg (by exact_mod_cast edge_nonneg) (Real.log_natCast_nonneg n)
-  have cover (z : α) (hz : z ∈ S) :
-      ∃ j < 48, z ∈ bin j ∧ log (p z) ≤ cap j := by
-    obtain ⟨hlo,hhi⟩ := range_hits z hz
-    let f (j : ℕ) := (n:ℝ)^(edge j : ℝ)
-    have hzero : f 0 < (p z:ℝ) := by simpa [f,edge] using hlo
-    have hlast : (p z:ℝ) ≤ f 48 := by norm_num [f,edge]; convert hhi using 2 <;> norm_num
-    obtain ⟨j, hj, lo, hi⟩ := crossing f (p z) hzero 48 hlast
-    have pp : (0:ℝ) < p z := (Real.rpow_pos_of_pos hn0 _).trans lo
-    refine ⟨j,hj,mem_filter.mpr ⟨hz, lo, hi⟩, ?_⟩
-    simpa only [f, cap, log_rpow hn0] using Real.log_le_log pp hi
-  have point (z : α) (hz : z ∈ S) : log (p z) ≤ ∑ j ∈ range 48, if z ∈ bin j then cap j else 0 := by
-    obtain ⟨j,hj,hmem,hle⟩ := cover z hz
-    apply hle.trans
-    have hs := Finset.single_le_sum (f := fun j => if z ∈ bin j then cap j else 0)
-      (fun j (_ : j ∈ range 48) => by split <;> first | exact cap_pos j | exact le_rfl) (mem_range.mpr hj)
-    simpa only [if_pos hmem] using hs
-  calc
-    (∑ z ∈ S, log (p z)) ≤ _ := sum_le_sum point
-    _ = ∑ j ∈ range 48, ((bin j).card : ℝ)*cap j := by
-      rw [sum_comm]
-      apply sum_congr rfl
-      intro j hj
-      rw [← sum_filter]
-      have filt : S.filter (fun z => z ∈ bin j) = bin j := by
-        ext z
-        simp [bin]
-      simp [filt]
-    _ ≤ ∑ j ∈ range 48, ((allowance j : ℝ)*h)*cap j := by
-      apply sum_le_sum
-      intro j hj
-      exact mul_le_mul_of_nonneg_right (counts j (mem_range.mp hj)) (cap_pos j)
-    _ = ((∑ j ∈ range 48, edge (j+1)*allowance j : ℚ) : ℝ)*h*log n := by
-      push_cast
-      simp only [sum_mul]
-      apply sum_congr rfl
-      intro j _
-      dsimp [cap]
-      ring
-    _ ≤ _ := by
-      have H := budget
-      have R : (∑ j ∈ range 48, edge (j+1)*allowance j : ℚ) ≤ 5/9-1/2500 := by linarith
-      have R' : ((∑ j ∈ range 48, edge (j+1)*allowance j : ℚ):ℝ) ≤ 5/9-1/2500 := by
-        have v := (Rat.cast_le (K := ℝ)).mpr R
-        norm_num at v ⊢
-        exact v
-      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right R' (Nat.cast_nonneg _))
-        (Real.log_natCast_nonneg _)
-
 end PrimeBlockMesh
 end
 end
 
--- Source module ReciprocalUpperBands
+
 section
 
-/-! The upper seventeen of the 48 prime-hit bounds in the four-ninths
-factorial-window reduction. These are the bands assigned exponent pair
-(1/2,1/2) by Erdős, Graham, Ivić and Pomerance, Lemma 3, together
-with the preceding band whose right-endpoint allowance is also twelve. -/
+
 noncomputable section
 open Finset Real Filter
 open scoped Classical
@@ -3152,8 +2965,7 @@ open ReciprocalBandRates FactorialFourier PrimeBlockMesh
 def primeHits (n h : ℕ) (u v : ℝ) : ℝ :=
   ∑ p ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter Nat.Prime, (FactorialSieve.multiplicity n h p:ℝ)
 
-/-- Any fixed band in the upper range with width at most 1/250 satisfies
-the required asymptotic hit-count estimate with coefficient twelve. -/
+
 theorem prime_hits_eventually (a b : ℝ) (ha : 1/2 ≤ a) (hab : a ≤ b)
     (hb : b ≤ 50009/90000) (hw : b-a ≤ 1/250) :
     ∀ᶠ n : ℕ in atTop,
@@ -3196,8 +3008,7 @@ private theorem upper_params : ∀ j ∈ Ico 31 48,
   obtain ⟨l,r⟩ := mem_Ico.mp hj
   interval_cases j <;> norm_num [edge,allowance]
 
-/-- The same finite set of pairs and rational allowances as in H1 of the
-48-band reduction, for every j from 31 through 47 simultaneously. -/
+
 theorem upper_seventeen :
     ∀ᶠ n : ℕ in atTop, ∀ j ∈ Ico 31 48,
       ((bandSet n j).card:ℝ) ≤ (allowance j:ℝ)*⌊(n:ℝ)^(4/9:ℝ)⌋₊ := by
@@ -3225,11 +3036,10 @@ end FactorialUpperBands
 end
 end
 
--- Source module ReciprocalAssembly
+
 section
 
-/-! Match the 48 prime-hit inequalities to the exact hypothesis of the
-four-ninths reduction, including its open and closed endpoints. -/
+
 noncomputable section
 open Finset Filter
 open FactorialUpperBands PrimeBlockMesh
@@ -3250,14 +3060,14 @@ end FactorialFullBands
 end
 end
 
--- Source module ReciprocalLowerBandInput
+
 section
 
 noncomputable section
 open Real
 namespace FactorialLowerBands
 
-/-- A full-band Selberg bound after summing scale-dependent local sieves. -/
+
 def BandBound (p q s : ℝ) : Prop :=
   ∃ C : ℝ, 1 ≤ C ∧ ∀ (n h z : ℕ) (u v : ℝ), 0<n → 1≤z → (z:ℝ)^2≤u → u≤v →
     FactorialUpperBands.primeHits n h u v ≤
@@ -3269,22 +3079,21 @@ end FactorialLowerBands
 end
 end
 
--- Source module ReciprocalGeneralDyadic
+
 section
 
-/-! Pass from scale-dependent single-modulus estimates to a prime-count bound
-on an arbitrary band. The constant is independent of the scale and the endpoints. -/
+
 noncomputable section
 open Finset Real
 namespace FactorialDyadic
 
-/-- A reciprocal sawtooth estimate on every factor-two interval and single modulus. -/
+
 def UniformSaw (p q s : ℝ) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ x t : ℕ, 0 < x → 0 < t → ∀ u v : ℝ,
     (t:ℝ) ≤ u → u ≤ v → v ≤ 2*u → |FactorialSieve.remainder u v x t| ≤ 
       C*((x:ℝ)^p*u^q*(t:ℝ)^(-s)+u^2/((x:ℝ)*t))
 
-/-- A single constant controls both dyadic error terms throughout the band. -/
+
 theorem prime_band_from_saw (p q s : ℝ) (hp : 0 ≤ p) (hq : 0 ≤ q) (hs : 0 ≤ s) (hs1 : s < 1)
     (local_est : UniformSaw p q s) : FactorialLowerBands.BandBound p q s := by
   obtain ⟨C,hC,local_est⟩ := local_est
@@ -3353,11 +3162,10 @@ end FactorialDyadic
 end
 end
 
--- Source module ReciprocalAWindow
+
 section
 
-/-! Passage from an exponent pair for a real-base reciprocal phase to
-the positive-frequency bound on a sieve interval. -/
+
 noncomputable section
 open Finset Real
 namespace FactorialFourier
@@ -3372,8 +3180,7 @@ private theorem complex_multiples (u v : ℝ) (t : ℕ) (ht : 0 < t) (f : ℕ �
   · simp only [Complex.im_sum,apply_ite Complex.im, Complex.zero_im]
     exact FactorialRounding.sum_multiples u v t ht (fun j => (f j).im)
 
-/-- An exponential-sum bound for positive frequencies on the exact set
-of multiples. The power exponents satisfy 0 ≤ l−2k ≤ 1 for both A-pairs. -/
+
 theorem window_exponential_of_pair {k l C u v : ℝ} {x t j : ℕ}
     (block : ∀ {B Y : ℝ} (N : ℕ), 1 ≤ B → 0 < Y → (N:ℝ) ≤ 2*B+1 →
       ‖∑ i ∈ range N, ReciprocalFirstDerivative.wave (Y/(B+i))‖ ≤
@@ -3452,18 +3259,15 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalPowerCutoff
+
 section
 
-/-! Balancing the integer Fourier cutoff for every exponent 0<k<1.
-The coefficient retains its full dependence on k, including the two
-exponents 1/6 and 1/14 in the short factorial interval. -/
+
 
 noncomputable section
 namespace FactorialFourier
 
-/-- Passing from an oscillatory bound of size E j^k + F/j to a centered
-sawtooth sum trades the frequency power k for k/(1+k). -/
+
 theorem optimize_power {R N E F C k : ℝ} (hN : 0 ≤ N) (hE : 0 ≤ E)
     (hF : 0 ≤ F) (hC : 0 ≤ C) (hk : 0 < k)
     (trivial : R ≤ N/2)
@@ -3535,16 +3339,15 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalPowerRescale
+
 section
 
-/-! Rescale a cutoff-optimized exponential-sum estimate on reciprocal multiples. -/
+
 noncomputable section
 open Real
 namespace FactorialFourier
 
-/-- The length of the grid and the size of the exponential coefficient
-combine to give the modulus exponent −l/(1+k). -/
+
 theorem rescale_local_power {N E K x u t k l : ℝ} (hN : 0≤N) (hE : 0≤E)
     (hK : 1≤K) (hx : 0<x) (hu : 0<u) (ht : 0<t) (hk : 0≤k)
     (count : N ≤ 3*u/t) (amplitude : E ≤ K*x^k*u^(l-2*k)*t^(k-l)) :
@@ -3579,14 +3382,10 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalDifferencing
+
 section
 
-/-! A finite van der Corput differencing inequality. Shift averaging on the zero
-extension preserves the endpoints of every correlation, including empty overlaps.
-The normalization is the one used for the A-process of exponent pairs.
-See S. W. Graham and G. Kolesnik, *Van der Corput's Method of Exponential Sums*,
-Chapter 2. -/
+
 
 noncomputable section
 open Finset
@@ -3594,7 +3393,7 @@ open scoped ComplexConjugate
 
 namespace FactorialDifferencing
 
-/-- The correlation at lag d in a sequence of length N. -/
+
 def corr (f : ℕ → ℂ) (N d : ℕ) : ℂ :=
   ∑ j ∈ range (N-d), f (j+d) * conj (f j)
 
@@ -3662,8 +3461,7 @@ private theorem zero_corr (f : ℕ → ℂ) (N : ℕ) :
     (corr f N 0).re = ∑ j ∈ range N, ‖f j‖^2 := by
   simp only [corr, Nat.sub_zero, Nat.add_zero, Complex.re_sum, Complex.mul_conj', ← Complex.ofReal_pow, Complex.ofReal_re]
 
-/-- Sharp finite shift averaging, with the real part of each correlation and
-the exact Cauchy--Schwarz prefactor N+H-1. No relation between H and N is needed. -/
+
 theorem differencing_triangle (f : ℕ → ℂ) (N H : ℕ) :
     (H:ℝ)^2 * ‖∑ j ∈ range N, f j‖^2 ≤
       ((N+H-1:ℕ):ℝ)*((H:ℝ)*(∑ j ∈ range N, ‖f j‖^2) +
@@ -3708,42 +3506,6 @@ theorem differencing_triangle (f : ℕ → ℂ) (N H : ℕ) :
   simpa [M, Complex.norm_natCast] using bound
 
 
-private theorem count_lags (F : ℕ → ℝ) (H : ℕ) :
-    (∑ h ∈ range H, ∑ k ∈ range h, F (h-k)) =
-      ∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*F (d+1) := by
-  induction H with
-  | zero => simp
-  | succ H ih =>
-    rw [sum_range_succ, ih, sum_range_succ (f := fun d => ((H+1-(d+1):ℕ):ℝ)*F (d+1))]
-    simp only [Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
-    have reflected : (∑ k ∈ range H, F (H-k)) = ∑ d ∈ range H, F (d+1) := by
-      rw [← sum_range_reflect (fun d => F (d+1)) H]
-      apply sum_congr rfl
-      intro k hk
-      have := mem_range.mp hk
-      congr 1
-      omega
-    rw [reflected, ← sum_add_distrib]
-    apply sum_congr rfl
-    intro d hd
-    have e : H+1-(d+1) = (H-(d+1))+1 := by have := mem_range.mp hd; omega
-    rw [e, Nat.cast_succ]
-    ring
-
-/-- Finite van der Corput inequality with all overlapping pairs grouped by lag.
-The multiplicity of lag d is H-d. Zero-length sequences and shifts past the
-end are allowed. -/
-theorem differencing (f : ℕ → ℂ) (N H : ℕ) :
-    (H:ℝ)^2 * ‖∑ j ∈ range N, f j‖^2 ≤
-      ((N+H-1:ℕ):ℝ)*((H:ℝ)*(∑ j ∈ range N, ‖f j‖^2) +
-        2*∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*‖corr f N (d+1)‖) := by
-  have h := differencing_triangle f N H
-  rw [count_lags (fun d => (corr f N d).re)] at h
-  apply h.trans
-  gcongr with d hd
-  exact Complex.re_le_norm _
-
-/-- The additive character e(x)=exp(2πix). -/
 def character (x : ℝ) : ℂ := Complex.exp (((2*Real.pi*x : ℝ):ℂ)*Complex.I)
 
 private theorem character_diff (x y : ℝ) :
@@ -3755,16 +3517,6 @@ private theorem character_diff (x y : ℝ) :
   push_cast
   ring
 
-/-- One A-process step for the exponential sum of a real phase. The new
-phase is the first finite difference on the exact common interval. -/
-theorem exponential_differencing (p : ℕ → ℝ) (N H : ℕ) :
-    (H:ℝ)^2 * ‖∑ j ∈ range N, character (p j)‖^2 ≤
-      ((N+H-1:ℕ):ℝ)*((H:ℝ)*N +
-        2*∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*
-          ‖∑ j ∈ range (N-(d+1)), character (p (j+(d+1))-p j)‖) := by
-  simpa only [corr, character_diff, show ∀ x, ‖character x‖=1 from
-    fun x => Complex.norm_exp_ofReal_mul_I _, one_pow, sum_const, card_range,
-    nsmul_eq_mul,mul_one] using differencing (fun j => character (p j)) N H
 
 private theorem triangular_number (H : ℕ) :
     2*(∑ j ∈ range H, (j:ℝ)) = (H:ℝ)*((H:ℝ)-1) := by
@@ -3772,8 +3524,7 @@ private theorem triangular_number (H : ℕ) :
   | zero => simp
   | succ n ih => rw [sum_range_succ, Nat.cast_succ]; nlinarith only [ih]
 
-/-- Uniform differenced-sum form. Any common bound on the nonzero shifts
-can be fed directly to this inequality before optimizing the integer H. -/
+
 theorem uniform_differencing (p : ℕ → ℝ) (N H : ℕ) (hH : 1 ≤ H) (E : ℝ)
     (bound : ∀ d, 0 < d → d < H →
       ‖∑ j ∈ range (N-d), character (p (j+d) - p j)‖ ≤ E) :
@@ -3809,56 +3560,15 @@ theorem uniform_differencing (p : ℕ → ℝ) (N H : ℕ) (hH : 1 ≤ H) (E : �
       exact mul_le_mul_of_nonneg_left (add_le_add le_rfl tri') (Nat.cast_nonneg _)
     _ = _ := by ring
 
-/-- One A-step with both a uniform oscillatory term P and the reciprocal-lag
-error B/d. Summing the latter only spends a harmonic factor. -/
-theorem differencing_with_inverse_lag (p : ℕ → ℝ) (N H : ℕ) (hH : 1 ≤ H)
-    {P B : ℝ} (hP : 0 ≤ P) (hB : 0 ≤ B)
-    (bound : ∀ d, 0 < d → d < H →
-      ‖∑ j ∈ range (N-d), character (p (j+d)-p j)‖ ≤ P+B/d) :
-    (H:ℝ) * ‖∑ j ∈ range N, character (p j)‖^2 ≤
-      ((N+H-1:ℕ):ℝ)*((N:ℝ)+2*((H:ℝ)*P+B*(1+Real.log H))) := by
-  let E (d : ℕ) := ‖∑ j ∈ range (N-d), character (p (j+d)-p j)‖
-  have each_lag (d : ℕ) (hd : d ∈ range H) :
-      ((H-(d+1):ℕ):ℝ)*E (d+1) ≤ (H:ℝ)*(P+B/((d+1:ℕ):ℝ)) := by
-    have leH : d+1 ≤ H := mem_range.mp hd
-    by_cases eqH : d+1 = H
-    · rw [eqH, Nat.sub_self, Nat.cast_zero, zero_mul]
-      positivity
-    · have posd : 0 < d+1 := Nat.succ_pos _
-      exact mul_le_mul (by exact_mod_cast Nat.sub_le H (d+1))
-        (bound _ posd (lt_of_le_of_ne leH eqH)) (norm_nonneg _) (Nat.cast_nonneg _)
-  have sum_inv : (∑ d ∈ range H, ((d+1:ℕ):ℝ)⁻¹) = (harmonic H:ℝ) := by
-    simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-  have est : (∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*E (d+1)) ≤
-      (H:ℝ)*((H:ℝ)*P+B*(1+Real.log H)) := by
-    apply (sum_le_sum each_lag).trans
-    rw [← mul_sum]
-    simp only [div_eq_mul_inv,sum_add_distrib,← mul_sum,sum_inv,sum_const,card_range,
-      nsmul_eq_mul]
-    exact mul_le_mul_of_nonneg_left (add_le_add le_rfl
-      (mul_le_mul_of_nonneg_left (harmonic_le_one_add_log H) hB)) (Nat.cast_nonneg _)
-  have base := exponential_differencing p N H
-  have Hpos : (0:ℝ)<H := by exact_mod_cast (show 0<H by omega)
-  apply (mul_le_mul_iff_right₀ Hpos).mp
-  calc
-    _ = (H:ℝ)^2*‖∑ j ∈ range N, character (p j)‖^2 := by ring
-    _ ≤ _ := base
-    _ ≤ ((N+H-1:ℕ):ℝ)*((H:ℝ)*N+2*((H:ℝ)*((H:ℝ)*P+B*(1+Real.log H)))) := by
-      exact mul_le_mul_of_nonneg_left (add_le_add le_rfl
-        (mul_le_mul_of_nonneg_left est (by norm_num))) (Nat.cast_nonneg _)
-    _ = _ := by ring
 
 end FactorialDifferencing
 end
 end
 
--- Source module ReciprocalAOptimization
+
 section
 
-/-! Optimize an integer van der Corput shift for the second A-step.
-M is the reference interval length, X the effective first difference of
-the phase. Finite sums can occupy any shorter interval of length at most 3M.
-The resulting exponents are (1/14,11/14). -/
+
 
 noncomputable section
 open Finset Real
@@ -3869,8 +3579,7 @@ private lemma log_monomial {M X : ℝ} (hM : 0 < M) (hX : 0 < X) (a b : ℝ) :
   rw [log_mul (rpow_pos_of_pos hM _).ne' (rpow_pos_of_pos hX _).ne',
     log_rpow hM,log_rpow hX]
 
-/-- Integer shift optimization converting the first A bound to the second.
-The input estimate must hold for every integer shift length up to M. -/
+
 theorem optimize_second_A {M X K S : ℝ} {N : ℕ} (hm : 1 ≤ M) (hx : 0 < X)
     (hk : 1 ≤ K) (hn : (N:ℝ) ≤ 3*M) (trivial_bound : S ≤ N)
     (previous : S ≤ K*(M^(2/3:ℝ)*X^(1/6:ℝ)+1/X))
@@ -3977,8 +3686,7 @@ theorem optimize_second_A {M X K S : ℝ} {N : ℕ} (hm : 1 ≤ M) (hx : 0 < X)
          nlinarith [mul_nonneg kp.le (sub_nonneg.mpr hk)]
        _ = _ := by ring
 
-/-- Second A-step in finite-sum form. Both preceding-pair hypotheses are
-ordinary exponential sums on the exact (possibly empty) overlap. -/
+
 theorem second_A_of_differences (p : ℕ → ℝ) {N : ℕ} {M X K : ℝ}
     (hm : 1 ≤ M) (hx : 0 < X) (hk : 1 ≤ K) (hn : (N:ℝ) ≤ 3*M)
     (previous : ‖∑ j ∈ range N, character (p j)‖ ≤ K*(M^(2/3:ℝ)*X^(1/6:ℝ)+1/X))
@@ -4020,23 +3728,21 @@ end FactorialDifferencing
 end
 end
 
--- Source module ReciprocalMixedDifferences
+
 section
 
-/-! Mixed finite differences of reciprocal powers. A shift acts by
-$D_h f(x)=f(x)-f(x+h)$. The two bounds retain the product of all shifts.
-They apply before and after every differencing step in the factorial sieve. -/
+
 noncomputable section
 open Set
 
 namespace FactorialReciprocal
 
-/-- Iteratively difference the reciprocal power, with the completely monotone sign. -/
+
 def diffPow : List ℝ → ℕ → ℝ → ℝ
   | [], p, x => (x^p)⁻¹
   | h :: hs, p, x => diffPow hs p x - diffPow hs p (x+h)
 
-/-- Differentiating a mixed difference raises the reciprocal power by one. -/
+
 theorem hasDerivAt_diffPow (hs : List ℝ) (p : ℕ) {x : ℝ} (hx : 0 < x)
     (nonneg : ∀ h ∈ hs, 0 ≤ h) :
     HasDerivAt (diffPow hs p) (-(p:ℝ)*diffPow hs (p+1) x) x := by
@@ -4074,7 +3780,7 @@ private lemma jump (hs : List ℝ) (p : ℕ) {x h : ℝ} (hx : 0 < x) (hh : 0 < 
   dsimp [diffPow]
   linarith only [show (-(p:ℝ)*diffPow hs (p+1) y)*h= -(h*p*diffPow hs (p+1) y) by ring,eq']
 
-/-- Uniform estimates for arbitrarily many shifts on an interval away from zero. -/
+
 theorem diffPow_bounds (hs : List ℝ) (p : ℕ) {x : ℝ} (hx : 0 < x)
     (nonneg : ∀ h ∈ hs, 0 ≤ h) :
     (p.ascFactorial hs.length : ℝ) * hs.prod / (x+hs.sum)^(p+hs.length) ≤ diffPow hs p x ∧
@@ -4117,14 +3823,14 @@ theorem diffPow_bounds (hs : List ℝ) (p : ℕ) {x : ℝ} (hx : 0 < x)
       apply div_le_div_of_nonneg_left bnon (by positivity)
       exact pow_le_pow_left₀ hx.le hy.1.le _
 
-/-- With nonnegative shifts every mixed reciprocal difference is nonnegative. -/
+
 theorem diffPow_nonneg (hs : List ℝ) (p : ℕ) {x : ℝ} (hx : 0 < x)
     (nonneg : ∀ h ∈ hs, 0 ≤ h) : 0 ≤ diffPow hs p x := by
   have hp := List.prod_nonneg nonneg
   have hsum := List.sum_nonneg nonneg
   exact le_trans (by positivity) (diffPow_bounds hs p hx nonneg).1
 
-/-- All these signed differences decrease with their base point. -/
+
 theorem diffPow_antitoneOn (hs : List ℝ) (p : ℕ) (nonneg : ∀ h ∈ hs, 0 ≤ h) :
     AntitoneOn (diffPow hs p) (Ioi 0) := by
   intro x hx y hy hxy
@@ -4139,55 +3845,15 @@ theorem diffPow_antitoneOn (hs : List ℝ) (p : ℕ) (nonneg : ∀ h ∈ hs, 0 �
   rw [show x+(y-x)=y by ring] at val
   exact sub_nonneg.mp val
 
-/-- Exact derivatives of every order, including the shifted phases of the A process. -/
-theorem iteratedDeriv_diffPow (hs : List ℝ) (p r : ℕ) {x : ℝ} (hx : 0 < x)
-    (nonneg : ∀ h ∈ hs, 0 ≤ h) :
-    iteratedDeriv r (diffPow hs p) x = (-1:ℝ)^r*(p.ascFactorial r : ℝ)*diffPow hs (p+r) x := by
-  induction r generalizing p with
-  | zero => simp
-  | succ r ih =>
-    have agree : Set.EqOn (deriv (diffPow hs p)) (fun y => -(p:ℝ)*diffPow hs (p+1) y) (Ioi 0) :=
-      fun y hy => (hasDerivAt_diffPow hs p hy nonneg).deriv
-    have eq := agree.iteratedDeriv_of_isOpen isOpen_Ioi r (show x∈Ioi 0 from hx)
-    rw [iteratedDeriv_succ',eq,iteratedDeriv_const_mul_field, ih]
-    have fac : p.ascFactorial (r+1)=p*(p+1).ascFactorial r :=
-      Nat.ascFactorial_succ.trans (Nat.succ_ascFactorial p r).symm
-    rw [fac, Nat.cast_mul, pow_succ,show p+1+r=p+(r+1) by omega]
-    ring
-
-/-- The r-th derivative of the mixed reciprocal phase has one sign. Its absolute
-size lies between the corresponding derivatives at the two extreme endpoints. -/
-theorem shifted_reciprocal_derivative_bounds (hs : List ℝ) (r : ℕ)
-    {x : ℝ} (hx : 0 < x) (nonneg : ∀ h ∈ hs, 0 ≤ h) :
-    ((r+hs.length).factorial : ℝ)*hs.prod/(x+hs.sum)^(r+hs.length+1) ≤
-      |iteratedDeriv r (diffPow hs 1) x| ∧
-    |iteratedDeriv r (diffPow hs 1) x| ≤
-      ((r+hs.length).factorial : ℝ)*hs.prod/x^(r+hs.length+1) := by
-  rw [iteratedDeriv_diffPow hs 1 r hx nonneg]
-  simp only [abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,Nat.one_ascFactorial,
-    abs_of_nonneg (Nat.cast_nonneg r.factorial : (0:ℝ) ≤ (r.factorial:ℝ)), abs_of_nonneg (diffPow_nonneg hs (1+r) hx nonneg)]
-  obtain ⟨lo,hi⟩ := diffPow_bounds hs (1+r) hx nonneg
-  have fac : (r.factorial : ℝ) * ((1+r).ascFactorial hs.length : ℝ) =
-      ((r+hs.length).factorial : ℝ) := by
-    exact_mod_cast (by simpa [Nat.add_comm 1 r] using Nat.factorial_mul_ascFactorial r hs.length :
-      r.factorial * (1+r).ascFactorial hs.length = (r+hs.length).factorial)
-  have expEq : 1+r+hs.length = r+hs.length+1 := by omega
-  rw [expEq] at lo hi
-  have left := mul_le_mul_of_nonneg_left lo (Nat.cast_nonneg r.factorial : (0:ℝ) ≤ _)
-  have right := mul_le_mul_of_nonneg_left hi (Nat.cast_nonneg r.factorial : (0:ℝ) ≤ _)
-  rw [← mul_div_assoc, ← mul_assoc, fac] at left right
-  exact ⟨left,right⟩
 
 end FactorialReciprocal
 end
 end
 
--- Source module ReciprocalGeneralSpacing
+
 section
 
-/-! A partition for exponential sums whose consecutive downward increments
-decrease by at least a fixed amount per index. The finite argument
-splits the resonant increments from the intervals in safe cells. -/
+
 noncomputable section
 open Finset
 namespace SeparatedGaps
@@ -4208,11 +3874,11 @@ theorem Profile.cap_nonneg (P : Profile) : 0 ≤ P.cap :=
 
 variable (P : Profile)
 
-/-- Indices at which the increment lies within η of a specified center. -/
+
 def near (η k : ℝ) : Finset ℕ :=
   (Icc P.lo (P.hi)).filter fun j => |P.gap j-k| < η
 
-/-- An arbitrary center catches at most 1+2η/step indices. -/
+
 lemma near_card {η k : ℝ} (hη : 0 ≤ η) :
     ((near P η k).card:ℝ) ≤ 1+2*η/P.step := by
   let S := near P η k
@@ -4242,7 +3908,7 @@ lemma near_card {η k : ℝ} (hη : 0 ≤ η) :
     rw [heq,card_empty,Nat.cast_zero]
     positivity
 
-/-- A finite interval containing every integer approached by an increment. -/
+
 def centers (η : ℝ) : Finset ℤ := Icc 0 ⌊P.cap+η⌋
 
 lemma center_mem {η : ℝ} {k : ℤ} {j : ℕ}
@@ -4270,7 +3936,7 @@ lemma centers_card {η : ℝ} (hη : 0 ≤ η) :
     linarith)
 
 open scoped Classical in
-/-- All near-resonant indices in the factor-three interval. -/
+
 def resonant (η : ℝ) : Finset ℕ :=
   (Icc P.lo (P.hi)).filter fun j => ∃ k : ℤ, |P.gap j-(k:ℝ)| < η
 
@@ -4297,9 +3963,7 @@ lemma resonant_card {η : ℝ}
       positivity)
 
 
-/-- Sum on an interval, given cancellation on every smaller interval in a
-single safe cell of the increment. The cells left after removing near-integer
-gaps are intervals because the gaps decrease. -/
+
 lemma block_of_safe_cells {η K : ℝ} {a b : ℕ}
     (ha : P.lo ≤ a) (hb : b ≤ P.hi) (hη : 0 < η) (hη' : η ≤ 1) (hK : 0 ≤ K)
     (F : ℕ → ℂ) (unit : ∀ j, ‖F j‖ ≤ 1)
@@ -4406,8 +4070,7 @@ lemma block_of_safe_cells {η K : ℝ} {a b : ℕ}
       exact add_le_add (resonant_card P hη.le hη') (mul_le_mul_of_nonneg_right
         (centers_card P hη.le) hK)
 
-/-- A van der Corput block estimate for any phase with a bounded, separated
-profile of nonnegative, decreasing downward increments. -/
+
 theorem phase_block {a b : ℕ} {η : ℝ} (ha : P.lo ≤ a) (hb : b ≤ P.hi)
     (hη : 0 < η) (hη' : η ≤ 1) (phase : ℕ → ℝ)
     (diff : ∀ j, phase (j+1) - phase j = -P.gap j) :
@@ -4434,9 +4097,7 @@ theorem phase_block {a b : ℕ} {η : ℝ} (ha : P.lo ≤ a) (hb : b ≤ P.hi)
   rw [← Ico_add_one_right_eq_Icc,Finset.sum_Ico_eq_sum_range,show d+1-c = d-c+1 by omega]
   simpa only [f, Nat.add_comm] using h
 
-/-- In the middle-frequency range the generic block estimate has square-root
-size. The coefficient K measures the ratio between the largest downward gap
-and its guaranteed decrease over M indices. -/
+
 theorem middle_frequency {a b : ℕ} {M K : ℝ} (ha : P.lo ≤ a) (hb : b ≤ P.hi)
     (hM : 0 < M) (hK : 0 < K) (hcap : 1/2 ≤ P.cap) (upper : P.cap ≤ M)
     (curvature : P.cap/(K*M) ≤ P.step) (phase : ℕ → ℝ)
@@ -4480,16 +4141,15 @@ end SeparatedGaps
 end
 end
 
--- Source module ReciprocalShiftedBlocks
+
 section
 
-/-! An explicit second-derivative block estimate after arbitrary reciprocal
-differencing shifts, specialized to a finite interval of indices. -/
+
 noncomputable section
 open Finset ReciprocalFirstDerivative
 namespace FactorialReciprocal
 
-/-- Gap profile for all indices between 0 and N after a list of positive shifts. -/
+
 def shiftedProfile (hs : List ℝ) (N : ℕ) {C B : ℝ} (hB : 0 < B)
     (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) : SeparatedGaps.Profile := by
   let g (j : ℕ) := C * diffPow (1::hs) 1 (B+j)
@@ -4553,20 +4213,7 @@ private theorem mixed_increment (hs : List ℝ) (C B : ℝ) (j : ℕ) :
   simp only [Nat.cast_add,Nat.cast_one,diffPow,← add_assoc]
   ring
 
-/-- The optimal endpoints from two mixed reciprocal differences supply
-a gap profile for the exponential-sum estimate. -/
-theorem shifted_phase_block (hs : List ℝ) (N a b : ℕ) {C B η : ℝ} (hB : 0 < B)
-    (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hb : b ≤ N) (hη : 0 < η) (hη' : η ≤ 1) :
-    let A := C*((hs.length+1).factorial : ℝ)*hs.prod / B^(hs.length+2)
-    let L := C*((hs.length+2).factorial : ℝ)*hs.prod / (B+N+1+hs.sum)^(hs.length+3)
-    ‖∑ j ∈ Icc a b,wave (C*diffPow hs 1 (B+j))‖ ≤
-      (A+η+1)*(1+2*η/L+(1+1/η)) := by
-  let P := shiftedProfile hs N hB hC hn
-  apply SeparatedGaps.phase_block P (Nat.zero_le a) hb hη hη'
-  exact mixed_increment hs C B
 
-/-- Square-root cancellation in the regular frequency range of every shifted reciprocal phase.
-The spacing ratio K is separated from the numerical endpoints of the block. -/
 theorem shifted_middle_frequency (hs : List ℝ) (N a b : ℕ) {C B M K : ℝ}
     (hB : 0 < B) (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hb : b ≤ N)
     (hM : 0 < M) (hK : 0 < K)
@@ -4583,19 +4230,15 @@ end FactorialReciprocal
 end
 end
 
--- Source module ReciprocalShiftedSums
+
 section
 
-/-! Cancellation in a nonresonant strip after any number of reciprocal
-differencing steps. The inverse-frequency constant retains the product
-of all shifts. -/
+
 noncomputable section
 open Finset ReciprocalFirstDerivative
 namespace FactorialReciprocal
 
-/-- An explicit low-frequency bound for every mixed difference of 1/x.
-With m shifts, its effective first difference has scale C (m+1)! prod(h) / B^(m+2).
-The hypothesis is that the largest such difference is at most one half. -/
+
 theorem shifted_low_frequency (hs : List ℝ) (N : ℕ) {C B : ℝ} (hB : 0 < B)
     (hC : 0 ≤ C) (hn : ∀ a ∈ hs, 0 ≤ a)
     (pos : 0 < C * ((hs.length+1).factorial : ℝ) * hs.prod)
@@ -4654,17 +4297,15 @@ end FactorialReciprocal
 end
 end
 
--- Source module ReciprocalShiftedSquareRoot
+
 section
 
-/-! The square-root exponent pair for reciprocal phases and every
-iterated shift of total size at most the base point. -/
+
 noncomputable section
 open Finset ReciprocalFirstDerivative
 namespace FactorialReciprocal
 
-/-- A square-root estimate on all subintervals, uniform in the scale and shifts.
-The displayed constant depends only on the number of differencing steps. -/
+
 theorem shifted_sqrt_of_span (hs : List ℝ) (N a b : ℕ) {C B D : ℝ} (hB : 1 ≤ B)
     (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hD : 1 ≤ D) (span : B+(N:ℝ)+1+hs.sum ≤ D*B)
     (hN : (N:ℝ) ≤ 2*B) (hb : b ≤ N) :
@@ -4758,15 +4399,6 @@ theorem shifted_sqrt_of_span (hs : List ℝ) (N a b : ℕ) {C B D : ℝ} (hB : 1
   · rw [Icc_eq_empty ab,sum_empty,norm_zero]
     positivity
 
-theorem shifted_sqrt_bound (hs : List ℝ) (N a b : ℕ) {C B : ℝ} (hB : 1 ≤ B)
-    (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hsum : hs.sum ≤ B)
-    (hN : (N:ℝ) ≤ 2*B) (hb : b ≤ N) :
-    let A := (C*((hs.length+1).factorial : ℝ)*hs.prod) / B^(hs.length+2)
-    ‖∑ j ∈ Icc a b,wave (C*diffPow hs 1 (B+j))‖ ≤
-      25*(5:ℝ)^(hs.length+3)*(Real.sqrt (B*A)+1/A) := by
-  apply shifted_sqrt_of_span hs N a b hB hC hn (by norm_num : (1:ℝ) ≤ 5) (by linarith) hN hb
-
-/-- Two arbitrary shifts of size at most B are covered by the larger span constant six. -/
 theorem shifted_sqrt_bound_two (hs : List ℝ) (N a b : ℕ) {C B : ℝ} (hB : 1 ≤ B)
     (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hsum : hs.sum ≤ 2*B)
     (hN : (N:ℝ) ≤ 2*B) (hb : b ≤ N) :
@@ -4779,18 +4411,15 @@ end FactorialReciprocal
 end
 end
 
--- Source module ReciprocalFirstA
+
 section
 
-/-! Parameter optimization for a van der Corput A-step after a square-root
-estimate. Below the crossover the original bound is sufficient. Above it
-the single worst inverse-lag error fits into the diagonal budget. -/
+
 
 noncomputable section
 namespace ReciprocalAProcess
 
-/-- The integer differencing scale in a square-root to one-sixth transition.
-Here X denotes frequency divided by the square of the denominator scale M. -/
+
 theorem first_A {M X K S : ℝ} {N : ℕ} (hM : 1 ≤ M) (hX : 0 < X)
     (hK : 1 ≤ K) (len : (N:ℝ) ≤ 3*M) (trivial : S ≤ N)
     (base : S ≤ K*(Real.sqrt (M*X)+1/X))
@@ -4900,8 +4529,7 @@ theorem first_A {M X K S : ℝ} {N : ℕ} (hM : 1 ≤ M) (hX : 0 < X)
   nlinarith only [main,add]
 
 
-/-- A shifted square-root bound yields the exponent pair (1/6,2/3)
-on the original finite exponential sum. -/
+
 theorem first_A_character (p : ℕ → ℝ) (N : ℕ) {M X K : ℝ}
     (hM : 1≤M) (hX : 0<X) (hK : 1≤K) (len : (N:ℝ) ≤ 3*M)
     (base : ‖∑ j ∈ Finset.range N, FactorialDifferencing.character (p j)‖ ≤
@@ -4942,18 +4570,16 @@ end ReciprocalAProcess
 end
 end
 
--- Source module ReciprocalShiftedFirstA
+
 section
 
-/-! An actual reciprocal exponential sum, after any fixed number of shifts,
-satisfies the exponent-pair estimate (1/6, 2/3). The inverse-frequency cost
-retains every shift. -/
+
 noncomputable section
 open Finset Real ReciprocalFirstDerivative
 open scoped ComplexConjugate
 namespace FactorialReciprocal
 
-/-- Effective first-difference size for a reciprocal phase with shifts. -/
+
 def effectiveSlope (hs : List ℝ) (C B : ℝ) : ℝ :=
   (C*((hs.length+1).factorial : ℝ)*hs.prod)/B^(hs.length+2)
 
@@ -4997,9 +4623,7 @@ private lemma sqrt_range (hs : List ℝ) (N : ℕ) {C B : ℝ} (hB : 1 ≤ B)
     rw [Nat.range_succ_eq_Icc_zero]
     exact shifted_sqrt_bound_two hs n 0 n hB hC pos sum (by push_cast at len; linarith) le_rfl
 
-/-- The first A-process estimate for any mixed difference of the reciprocal.
-For each additional differencing lag d≤B the total shift in the square-root
-estimate is at most 2B. -/
+
 theorem shifted_first_A (hs : List ℝ) (N : ℕ) {C B : ℝ} (hB : 1 ≤ B)
     (hC : 0 < C) (pos : ∀ t ∈ hs, 0 < t) (sum : hs.sum ≤ B)
     (len : (N:ℝ) ≤ 2*B+1) :
@@ -5072,8 +4696,7 @@ theorem shifted_first_A (hs : List ℝ) (N : ℕ) {C B : ℝ} (hB : 1 ≤ B)
   have raw := ReciprocalAProcess.first_A_character p N hB xp kp (by linarith) base shifts
   simpa only [character_eq_wave,p,X] using raw
 
-/-- The first A-process exponent pair for the unshifted reciprocal with an
-explicit absolute constant. B may be real, and the length is an integer. -/
+
 theorem reciprocal_first_A {B Y : ℝ} (N : ℕ) (hB : 1 ≤ B) (hY : 0 < Y)
     (len : (N:ℝ) ≤ 2*B+1) :
     ‖∑ j ∈ range N, wave (Y/(B+j))‖ ≤
@@ -5082,33 +4705,21 @@ theorem reciprocal_first_A {B Y : ℝ} (N : ℕ) (hB : 1 ≤ B) (hY : 0 < Y)
   norm_num [diffPow,effectiveSlope,firstAWeight,div_eq_mul_inv] at h ⊢
   exact h
 
-/-- Natural endpoints for reindexing a sieve sum, including empty blocks. -/
-theorem reciprocal_first_A_Icc {M b : ℕ} {Y : ℝ} (hm : 1 ≤ M) (hy : 0 < Y)
-    (hb : b ≤ 3*M) :
-    ‖∑ q ∈ Icc M b, wave (Y/(q:ℝ))‖ ≤
-      518400*((M:ℝ)^(2/3:ℝ)*(Y/(M:ℝ)^2)^(1/6:ℝ)+(M:ℝ)^2/Y) := by
-  have len : b+1-M ≤ 2*M+1 := by omega
-  have bound := reciprocal_first_A (b+1-M) (by exact_mod_cast hm : (1:ℝ)≤M) hy
-    (by exact_mod_cast len)
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
-  simpa only [Nat.cast_add] using bound
 
 end FactorialReciprocal
 end
 end
 
--- Source module ReciprocalSecondA
+
 section
 
-/-! A second van der Corput differencing step for reciprocal exponential sums,
-giving the concrete (1/14,11/14) exponent pair with an absolute constant. -/
+
 
 noncomputable section
 open Finset Real ReciprocalFirstDerivative
 namespace FactorialReciprocal
 
-/-- Uniform (1/14,11/14) estimate for a reciprocal phase on a real-base
-block. The length N can be zero and is bounded by 2B+1. -/
+
 theorem reciprocal_second_A {B Y : ℝ} (N : ℕ) (hB : 1 ≤ B) (hY : 0 < Y)
     (len : (N:ℝ) ≤ 2*B+1) :
     ‖∑ j ∈ range N, wave (Y/(B+j))‖ ≤
@@ -5183,27 +4794,15 @@ theorem reciprocal_second_A {B Y : ℝ} (N : ℕ) (hB : 1 ≤ B) (hY : 0 < Y)
   norm_num only [show (8:ℝ)*10000000=80000000 by norm_num] at result
   simpa only [p,X,character_eq_wave] using result
 
-/-- The natural-endpoint version used when reindexing multiples in the
-sawtooth Fourier sums. The endpoints may define an empty interval. -/
-theorem reciprocal_second_A_Icc {M b : ℕ} {Y : ℝ} (hm : 1 ≤ M) (hy : 0 < Y)
-    (hb : b ≤ 3*M) :
-    ‖∑ q ∈ Icc M b, wave (Y/(q:ℝ))‖ ≤
-      80000000*((M:ℝ)^(11/14:ℝ)*(Y/(M:ℝ)^2)^(1/14:ℝ)+(M:ℝ)^2/Y) := by
-  have le : b+1-M ≤ 2*M+1 := by omega
-  have bound := reciprocal_second_A (b+1-M) (by exact_mod_cast hm : (1:ℝ) ≤ M) hy
-    (by exact_mod_cast le)
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
-  simpa only [Nat.cast_add] using bound
 
 end FactorialReciprocal
 end
 end
 
--- Source module ReciprocalALocal
+
 section
 
-/-! Uniform individual-modulus sawtooth bounds for the two exponent pairs
-obtained by one and two applications of van der Corput differencing. -/
+
 noncomputable section
 open Finset Real
 namespace FactorialFourier
@@ -5246,7 +4845,7 @@ private theorem local_of_pair {k l C D u v : ℝ} {x t : ℕ}
     _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right cap' (by positivity)) (by positivity)) (by positivity)) le_rfl
 
-/-- The one-sixth exponent pair yields the middle band estimate. -/
+
 theorem reciprocal_middle_local {x t : ℕ} {u v : ℝ} (hx : 0 < x) (ht : 0 < t)
     (htu : (t:ℝ) ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
     |FactorialSieve.remainder u v x t| ≤
@@ -5257,7 +4856,7 @@ theorem reciprocal_middle_local {x t : ℕ} {u v : ℝ} (hx : 0 < x) (ht : 0 < t
   norm_num at h ⊢
   exact h
 
-/-- Two A-process steps yield the estimate for the lowest band. -/
+
 theorem reciprocal_lower_local {x t : ℕ} {u v : ℝ} (hx : 0 < x) (ht : 0 < t)
     (htu : (t:ℝ) ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
     |FactorialSieve.remainder u v x t| ≤
@@ -5272,11 +4871,10 @@ end FactorialFourier
 end
 end
 
--- Source module ReciprocalProvedBandInputs
+
 section
 
-/-! Whole-band prime-count estimates obtained from the first and second
-van der Corput A-process reciprocal estimates. -/
+
 noncomputable section
 open Real
 namespace FactorialLowerBands
@@ -5295,14 +4893,14 @@ private theorem uniform_of_explicit (p q s C D : ℝ) (hC : 0 < C) (hD : D ≤ C
     C*(x:ℝ)^p*u^q*(t:ℝ)^(-s) + C*(u^2/((x:ℝ)*t)) by ring,
     show D*u^2/((x:ℝ)*t) = D*(u^2/((x:ℝ)*t)) by ring]
 
-/-- Whole-band estimate using the exponent pair (1/6, 2/3). -/
+
 theorem middle_band_bound : BandBound (1/7) (3/7) (4/7) :=
   FactorialDyadic.prime_band_from_saw _ _ _ (by norm_num) (by norm_num)
     (by norm_num) (by norm_num)
     (uniform_of_explicit _ _ _ 15000000 2073600 (by norm_num) (by norm_num)
       @FactorialFourier.reciprocal_middle_local)
 
-/-- Whole-band estimate using the exponent pair (1/14, 11/14). -/
+
 theorem lower_band_bound : BandBound (1/15) (2/3) (11/15) :=
   FactorialDyadic.prime_band_from_saw _ _ _ (by norm_num) (by norm_num)
     (by norm_num) (by norm_num)
@@ -5313,12 +4911,10 @@ end FactorialLowerBands
 end
 end
 
--- Source module ReciprocalLowerBandRates
+
 section
 
-/-! Fixed rational sieve levels for the two lower exponent-pair ranges.
-A level below the critical value leaves strict power savings in the error
-terms and an arbitrarily small fixed loss in the prime-count coefficient. -/
+
 noncomputable section
 open Real Filter Finset
 namespace FactorialLowerBands
@@ -5343,8 +4939,7 @@ private lemma log_level {X g a b : ℝ} (hX : 1<X) (hg : 0<g) (hab : a≤b) :
     Real.log_rpow xp,Real.log_rpow xp,div_le_div_iff₀ lp hg]
   nlinarith only [mul_le_mul_of_nonneg_left lg (sub_nonneg.mpr hab)]
 
-/-- In the whole lower range the normalized sieve errors are dominated by three powers
-of X, all with at most four logarithms. -/
+
 theorem error_envelope (n : ℕ) (hn : 2≤n) {g a b p q s C : ℝ} (hg : 0<g)
     (hgu : g≤1) (ha : 0≤a) (hab : a≤b) (hb : b≤1) (hga : 2*g≤a)
     (hp : 0≤p) (hp1 : p≤1) (hq : 0≤q) (hs : s<1) (hC : 1≤C) :
@@ -5441,8 +5036,7 @@ theorem error_envelope (n : ℕ) (hn : 2≤n) {g a b p q s C : ℝ} (hg : 0<g)
   linarith only [first,mid,last,b1,b2,b3, show 4*C*T^4*(E₁+E₂+E₃) =
     4*C*T^4*E₁+4*C*T^4*E₂+4*C*T^4*E₃ by ring]
 
-/-- A strict exponent saving in all three errors and positive allowance
-above the fixed-level main term give the required eventual band count. -/
+
 theorem prime_hits_of_band_bound (a b g p q s L : ℝ) (bb : BandBound p q s) (hg : 0<g)
     (hgu : g≤1) (ha : 0≤a) (hab : a≤b) (hb : b≤1)
     (hp : 0≤p) (hp1 : p≤1) (hq : 0≤q) (hs : s<1)
@@ -5497,12 +5091,10 @@ end FactorialLowerBands
 end
 end
 
--- Source module ReciprocalLowerBandCertificate
+
 section
 
-/-! Exact certificates for the 31 lower bands in the 48-band prime sieve.
-The level exponent is the reciprocal of the target coefficient, diminished
-by one billionth. Its loss fits strictly within each stated allowance. -/
+
 
 noncomputable section
 open Finset
@@ -5513,15 +5105,13 @@ def ampPower (j : ℕ) : ℝ := if j<16 then 1/15 else 1/7
 def endpointPower (j : ℕ) : ℝ := if j<16 then 2/3 else 3/7
 def modulusPower (j : ℕ) : ℝ := if j<16 then 11/15 else 4/7
 
-/-- The unperturbed reciprocal coefficient follows from the indicated
-exponent pair. Both formulas are rational at the mesh endpoints. -/
+
 def levelPower (j : ℕ) : ℝ :=
   (if j<16 then 17/24-(5/4)*(edge (j+1):ℝ) else 19/54-(edge (j+1):ℝ)/2) - 1/1000000000
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 12000 in
-/-- All size requirements, three strict power savings, and the allowance
-comparison for each of the first 31 mesh intervals. -/
+
 theorem lower_band_parameters (j : ℕ) (hj : j<31) :
     let a := (edge j:ℝ)
     let b := (edge (j+1):ℝ)
@@ -5539,19 +5129,16 @@ end FactorialLowerBands
 end
 end
 
--- Source module ReciprocalLowerBands
+
 section
 
-/-! Transfer the two lower exponent pairs to the exact sets and tolerances
-of the first 31 entries in the four-ninths reduction. -/
+
 noncomputable section
 open Finset Filter
 namespace FactorialLowerBands
 open FactorialUpperBands PrimeBlockMesh ReciprocalBandRates
 
-/-- The first 31 intervals of the catalog's 48-band statement, from the two
-full-band estimates on prime hits. All 31 rational parameter comparisons are
-discharged in the finite certificate. -/
+
 theorem lower_thirty_one (first : BandBound (1/15) (2/3) (11/15))
     (middle : BandBound (1/7) (3/7) (4/7)) :
     ∀ᶠ n : ℕ in atTop, ∀ j ∈ range 31,
@@ -5581,20 +5168,16 @@ end FactorialLowerBands
 end
 end
 
--- Source module ReciprocalAllBands
+
 section
 
-/-! All 48 prime bands, followed by the repeated-prime-power deduction. -/
+
 noncomputable section
 namespace FactorialFullBands
 
 theorem all_bands : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R2.H1 :=
   of_lower_thirty_one (FactorialLowerBands.lower_thirty_one
     FactorialLowerBands.lower_band_bound FactorialLowerBands.middle_band_bound)
-
-theorem medium_prime_mass : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1.H2 :=
-  OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R2.main all_bands
-    OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R2.prime_power_removal
 
 end FactorialFullBands
 end

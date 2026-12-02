@@ -1,37 +1,25 @@
 import OMAReductions.R_Erdos848_erdos_848_R3_H3_R1_H1_R1
 import Mathlib
-/- Adapted from MacchaCat/erdos848, 99b8d9bf40fdd090a2a117328c5707ca21ec748e, Apache-2.0. Prime summation cutoff: 10000. Finite interval [160000000, 1618722525]: prime counts above the cutoff are certified by a verified segmented bit sieve. -/
+
 section
 
-/-
-# Erdős Problem #848 — basic definitions and elementary facts
 
-Problem (Erdős–Sárközy): if `A ⊆ {1,…,N}` and `a*b+1` is never squarefree for `a, b ∈ A`
-(`a = b` allowed), is `|A|` at most the number of `n ≤ N` with `n ≡ 7 (mod 25)`?
--/
 
 namespace Erdos848
 
-/-- `A` is *admissible*: `a*b+1` is not squarefree for all `a, b ∈ A` (including `a = b`). -/
+
 def Admissible (A : Finset ℕ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ¬ Squarefree (a * b + 1)
 
-/-- `c7 N = #{n ∈ [1,N] : n ≡ 7 (mod 25)}` in closed form (see `c7_eq_card`). -/
+
 def c7 (N : ℕ) : ℕ := (N + 18) / 25
 
-/-- The extremal example `{n ∈ [1,N] : n ≡ 7 (mod 25)}`. -/
+
 def C7set (N : ℕ) : Finset ℕ := (Finset.Icc 1 N).filter (fun n => n % 25 = 7)
 
-/-- The statement of Erdős #848 for a given `N`. -/
+
 def Statement (N : ℕ) : Prop :=
   ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N → Admissible A → A.card ≤ c7 N
-
-lemma not_squarefree_of_mul_self_dvd {n p : ℕ} (hp : 2 ≤ p) (h : p * p ∣ n) :
-    ¬ Squarefree n := by
-  intro hs
-  have hu := hs p h
-  rw [Nat.isUnit_iff] at hu
-  omega
 
 lemma C7set_card (N : ℕ) : (C7set N).card = c7 N := by
   induction N with
@@ -47,153 +35,71 @@ lemma C7set_card (N : ℕ) : (C7set N).card = c7 N := by
     · rw [Finset.card_insert_of_notMem (by simp), ih]; omega
     · rw [ih]; omega
 
-/-- The class `7 mod 25` is admissible: `25 ∣ a*b+1`. -/
-theorem C7set_admissible (N : ℕ) : Admissible (C7set N) := by
-  intro a ha b hb
-  simp only [C7set, Finset.mem_filter] at ha hb
-  apply not_squarefree_of_mul_self_dvd (p := 5) (by norm_num)
-  apply Nat.dvd_of_mod_eq_zero
-  rw [Nat.add_mod, Nat.mul_mod, ha.2, hb.2]
-
-/-- Lower bound: the answer is at least `c7 N`. -/
-theorem lower_bound (N : ℕ) :
-    ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧ Admissible A ∧ A.card = c7 N :=
-  ⟨C7set N, Finset.filter_subset _ _, C7set_admissible N, C7set_card N⟩
-
-/-- A proper colouring with `k` colours of the "compatibility graph" bounds admissible sets. -/
-theorem card_le_of_coloring {A : Finset ℕ} {k : ℕ} (f : ℕ → ℕ) (hA : Admissible A)
-    (hf : ∀ a ∈ A, f a < k)
-    (hcol : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → f a = f b → Squarefree (a * b + 1)) :
-    A.card ≤ k := by
-  have hinj : Set.InjOn f A := by
-    intro a ha b hb hab
-    by_contra hne
-    exact hA a ha b hb (hcol a ha b hb hne hab)
-  calc A.card = (A.image f).card := (Finset.card_image_of_injOn hinj).symm
-    _ ≤ (Finset.range k).card := by
-        apply Finset.card_le_card
-        intro x hx
-        simp only [Finset.mem_image] at hx
-        obtain ⟨a, ha, rfl⟩ := hx
-        simpa using hf a ha
-    _ = k := Finset.card_range k
-
-/- ### Elementary congruence facts (F1–F4 of the written proof) -/
 
 lemma mod_mul_add_one (a b m : ℕ) : (a * b + 1) % m = ((a % m) * (b % m) + 1) % m := by
   rw [Nat.add_mod, Nat.mul_mod]; conv_rhs => rw [Nat.add_mod]
 
-/-- (F1) `25 ∣ x² + 1 ↔ x ≡ ±7 (mod 25)`. -/
-lemma F1 (x : ℕ) : 25 ∣ x * x + 1 ↔ x % 25 = 7 ∨ x % 25 = 18 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one]
-  have h := Nat.mod_lt x (by norm_num : 25 > 0)
-  interval_cases (x % 25) <;> simp
-
-/-- (F2, first half) if `a ≡ 7` then `25 ∣ ab+1 ↔ b ≡ 7 (mod 25)`. -/
-lemma F2_seven (a b : ℕ) (ha : a % 25 = 7) : 25 ∣ a * b + 1 ↔ b % 25 = 7 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one, ha]
-  have h := Nat.mod_lt b (by norm_num : 25 > 0)
-  interval_cases (b % 25) <;> simp
-
-/-- (F2, second half) if `a ≡ 18` then `25 ∣ ab+1 ↔ b ≡ 18 (mod 25)`. -/
-lemma F2_eighteen (a b : ℕ) (ha : a % 25 = 18) : 25 ∣ a * b + 1 ↔ b % 25 = 18 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one, ha]
-  have h := Nat.mod_lt b (by norm_num : 25 > 0)
-  interval_cases (b % 25) <;> simp
-
-/-- (F3) `a ≡ 7`, `b ≡ 18 (mod 25)` ⟹ `25 ∤ ab+1`. -/
-lemma F3 (a b : ℕ) (ha : a % 25 = 7) (hb : b % 25 = 18) : ¬ 25 ∣ a * b + 1 := by
-  rw [F2_seven a b ha, hb]; norm_num
-
-/-- (F4) for odd `a, b`: `4 ∣ ab+1 ↔ a ≢ b (mod 4)`. -/
-lemma F4 (a b : ℕ) (ha : a % 2 = 1) (hb : b % 2 = 1) : 4 ∣ a * b + 1 ↔ a % 4 ≠ b % 4 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one]
-  have ha4 : a % 4 = 1 ∨ a % 4 = 3 := by omega
-  have hb4 : b % 4 = 1 ∨ b % 4 = 3 := by omega
-  rcases ha4 with h1 | h1 <;> rcases hb4 with h2 | h2 <;> simp [h1, h2]
-
-/-- (F4') if `a` or `b` is even then `ab+1` is odd, so `2 ∤ ab+1`. -/
-lemma F4_even (a b : ℕ) (h : a % 2 = 0 ∨ b % 2 = 0) : ¬ 2 ∣ a * b + 1 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one]
-  rcases h with h | h <;> simp [h]
-
-/-- Every element of an admissible set lies in `V = {n : n² + 1 not squarefree}`. -/
-lemma mem_V_of_admissible {A : Finset ℕ} (hA : Admissible A) {a : ℕ} (ha : a ∈ A) :
-    ¬ Squarefree (a * a + 1) := hA a ha a ha
 
 end Erdos848
 end
 
 section
 
-/-
-# The combinatorial skeleton of the analytic part
 
-For an admissible `A ⊆ [1,N]` we split `A = A₇ ∪ A₁₈ ∪ A*` and run the case analysis of
-`proof.md` §5.  Every part of `A` is bounded by a *count* of integers in `[1,N]` — either a whole
-residue class, or the integers `a` with `a·b+1` not squarefree for a witness `b ∈ A`, or the
-integers `x` with `x²+1` not squarefree.  The theorem `statement_of_bounds` shows:
-
-  if these explicit counts satisfy the inequalities collected in `CountBounds N`,
-  then `Statement N` holds.
-
-So the analytic part reduces to purely number-theoretic counting inequalities (`CountBounds N`),
-with all combinatorial reasoning formalised here.
--/
 
 namespace Erdos848
 
 open Finset
 
-/-- `a ∈ A*`-type residue: `a ≢ 7, 18 (mod 25)`. -/
+
 def IsStar (a : ℕ) : Prop := a % 25 ≠ 7 ∧ a % 25 ≠ 18
 
 instance : DecidablePred IsStar := fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Integers `a ∈ [1,N]` with property `P` and `a·b+1` not squarefree. -/
+
 def badCount (N : ℕ) (P : ℕ → Prop) [DecidablePred P] (b : ℕ) : ℕ :=
   ((Icc 1 N).filter (fun a => P a ∧ ¬ Squarefree (a * b + 1))).card
 
-/-- Integers `a ∈ [1,N]` with property `P`. -/
+
 def classCount (N : ℕ) (P : ℕ → Prop) [DecidablePred P] : ℕ := ((Icc 1 N).filter P).card
 
-/-- Integers `x ∈ [1,N]` with property `P` and `x²+1` not squarefree. -/
+
 def vCount (N : ℕ) (P : ℕ → Prop) [DecidablePred P] : ℕ :=
   ((Icc 1 N).filter (fun x => P x ∧ ¬ Squarefree (x * x + 1))).card
 
-/-- Lemma C set: `x ∈ [1,N]`, `x ≢ ±7 (25)`, `x²+1` and `x·b+1` both not squarefree. -/
+
 def lemCCount (N b : ℕ) : ℕ :=
   ((Icc 1 N).filter (fun x => IsStar x ∧ ¬ Squarefree (x * x + 1) ∧ ¬ Squarefree (x * b + 1))).card
 
-/-- A witness: an element of `[1,N]` lying in `V` (its square plus one is not squarefree). -/
+
 def Witness (N b : ℕ) : Prop := 1 ≤ b ∧ b ≤ N ∧ ¬ Squarefree (b * b + 1)
 
-/-- The counting inequalities of the case analysis (`proof.md` §5), one per case. -/
+
 structure CountBounds (N : ℕ) : Prop where
-  /-- I.b: witnesses `b ∈ A₇` (sieves `A₁₈`) and `b' ∈ A₁₈` (sieves `A₇`). -/
+  
   caseIb : ∀ b b', Witness N b → b % 25 = 7 → Witness N b' → b' % 25 = 18 →
     badCount N (fun a => a % 25 = 18) b + badCount N (fun a => a % 25 = 7) b' ≤ c7 N
-  /-- II: an even witness `b ∈ A*` sieves `A₇ ∪ A₁₈`; Lemma C bounds `A*`. -/
+  
   caseII : ∀ b, Witness N b → IsStar b → b % 2 = 0 →
     badCount N (fun a => a % 25 = 7 ∨ a % 25 = 18) b + lemCCount N b ≤ c7 N
-  /-- III.1: odd witnesses `b₁ ≡ 1`, `b₃ ≡ 3 (mod 4)` in `A*`; `A*` odd. -/
+  
   caseIII1 : ∀ b₁ b₃, Witness N b₁ → IsStar b₁ → b₁ % 4 = 1 → Witness N b₃ → IsStar b₃ → b₃ % 4 = 3 →
     badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ (a % 4 = 1 ∨ a % 2 = 0)) b₁ +
     badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 3) b₃ +
     vCount N (fun x => IsStar x ∧ x % 2 = 1) ≤ c7 N
-  /-- III.2.a: `A* ⊆ {≡ r (mod 4)}` (r = 1 or 3, s = 4 - r), `A₇ ∪ A₁₈` odd. -/
+  
   caseIII2a : ∀ b r, Witness N b → IsStar b → b % 4 = r → (r = 1 ∨ r = 3) →
     classCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 4 - r) +
     badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = r) b +
     vCount N (fun x => IsStar x ∧ x % 4 = r) ≤ c7 N
-  /-- III.2.b (even witness in `A₇`): `A* ⊆ {≡ r (mod 4)}`, even `b' ∈ A₇`. -/
+  
   caseIII2b7 : ∀ b b' r, Witness N b → IsStar b → b % 4 = r → (r = 1 ∨ r = 3) →
     Witness N b' → b' % 25 = 7 → b' % 2 = 0 →
     classCount N (fun a => a % 25 = 7 ∧ a % 4 = 4 - r) +
     badCount N (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
     badCount N (fun a => a % 25 = 18) b' +
     vCount N (fun x => IsStar x ∧ x % 4 = r) ≤ c7 N
-  /-- III.2.b (even witness in `A₁₈`). -/
+  
   caseIII2b18 : ∀ b b' r, Witness N b → IsStar b → b % 4 = r → (r = 1 ∨ r = 3) →
     Witness N b' → b' % 25 = 18 → b' % 2 = 0 →
     classCount N (fun a => a % 25 = 18 ∧ a % 4 = 4 - r) +
@@ -201,7 +107,7 @@ structure CountBounds (N : ℕ) : Prop where
     badCount N (fun a => a % 25 = 7) b' +
     vCount N (fun x => IsStar x ∧ x % 4 = r) ≤ c7 N
 
-/- ### Basic counting tools -/
+
 
 lemma card_le_two {A : Finset ℕ} (P Q : ℕ → Prop) [DecidablePred P] [DecidablePred Q]
     (h : ∀ a ∈ A, P a ∨ Q a) : A.card ≤ (A.filter P).card + (A.filter Q).card := by
@@ -237,7 +143,7 @@ lemma witness_of_mem (hA : Admissible A) (hsub : A ⊆ Icc 1 N) {b : ℕ} (hb : 
   have := mem_Icc.mp (hsub hb)
   exact ⟨this.1, this.2, hA b hb b hb⟩
 
-/-- The class `18 mod 25` is never larger than the class `7 mod 25` in `[1,N]`. -/
+
 lemma class18_le_c7 : classCount N (fun a => a % 25 = 18) ≤ c7 N := by
   rw [← C7set_card]
   unfold classCount C7set
@@ -252,17 +158,17 @@ lemma class18_le_c7 : classCount N (fun a => a % 25 = 18) ≤ c7 N := by
 
 lemma class7_eq_c7 : classCount N (fun a => a % 25 = 7) = c7 N := C7set_card N
 
-/- ### The case analysis -/
+
 
 theorem statement_of_bounds (h : CountBounds N) : Statement N := by
   classical
   intro A hsub hA
-  -- the three parts
+  
   have hsplit : A.card ≤ (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).card +
       (A.filter IsStar).card :=
     card_le_two _ _ (fun a _ => by unfold IsStar; omega)
   by_cases hII : ∃ b ∈ A, IsStar b ∧ b % 2 = 0
-  · -- Case II
+  · 
     obtain ⟨b, hb, hbs, hbe⟩ := hII
     have h1 := filter_le_bad hA hsub hb (fun a => a % 25 = 7 ∨ a % 25 = 18)
     have h2 : (A.filter IsStar).card ≤ lemCCount N b := by
@@ -272,11 +178,11 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
     have := h.caseII b (witness_of_mem hA hsub hb) hbs hbe
     omega
   push Not at hII
-  -- from here on every element of A* is odd
+  
   have hodd : ∀ x ∈ A, IsStar x → x % 2 = 1 := fun x hx hs => by
     have := hII x hx hs; omega
   by_cases hIII1 : ∃ b₁ ∈ A, ∃ b₃ ∈ A, IsStar b₁ ∧ b₁ % 4 = 1 ∧ IsStar b₃ ∧ b₃ % 4 = 3
-  · -- Case III.1
+  · 
     obtain ⟨b₁, hb₁, b₃, hb₃, hs₁, hr₁, hs₃, hr₃⟩ := hIII1
     have hA78 : (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).card ≤
         badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ (a % 4 = 1 ∨ a % 2 = 0)) b₁ +
@@ -296,7 +202,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
     omega
   push Not at hIII1
   by_cases hStar : ∃ b ∈ A, IsStar b
-  · -- Case III.2: all of A* lies in the residue class r = b mod 4
+  · 
     obtain ⟨b, hb, hbs⟩ := hStar
     set r := b % 4 with hr
     have hr13 : r = 1 ∨ r = 3 := by have := hodd b hb hbs; omega
@@ -318,7 +224,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
     · obtain ⟨b', hb', h78, hbe'⟩ := hEven
       have hwb' := witness_of_mem hA hsub hb'
       rcases h78 with h7 | h18
-      · -- III.2.b, even witness in A₇
+      · 
         have hA78 : (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).card ≤
             classCount N (fun a => a % 25 = 7 ∧ a % 4 = 4 - r) +
             badCount N (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
@@ -343,7 +249,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
           omega
         have := h.caseIII2b7 b b' r hwb hbs rfl hr13 hwb' h7 hbe'
         omega
-      · -- III.2.b, even witness in A₁₈
+      · 
         have hA78 : (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).card ≤
             classCount N (fun a => a % 25 = 18 ∧ a % 4 = 4 - r) +
             badCount N (fun a => a % 25 = 18 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
@@ -368,7 +274,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
           omega
         have := h.caseIII2b18 b b' r hwb hbs rfl hr13 hwb' h18 hbe'
         omega
-    · -- III.2.a: A₇ ∪ A₁₈ all odd
+    · 
       push Not at hEven
       have hA78 : (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).card ≤
           classCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 4 - r) +
@@ -384,7 +290,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
         omega
       have := h.caseIII2a b r hwb hbs rfl hr13
       omega
-  · -- Case I: A* = ∅
+  · 
     push Not at hStar
     have hS0 : (A.filter IsStar).card = 0 := by
       rw [card_eq_zero, filter_eq_empty_iff]; exact fun x hx => hStar x hx
@@ -400,21 +306,21 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
       omega
     by_cases h7 : ∃ b ∈ A, b % 25 = 7
     · by_cases h18 : ∃ b' ∈ A, b' % 25 = 18
-      · -- I.b
+      · 
         obtain ⟨b, hb, hb7⟩ := h7
         obtain ⟨b', hb', hb18⟩ := h18
         have e1 := filter_le_bad hA hsub hb (fun a => a % 25 = 18)
         have e2 := filter_le_bad hA hsub hb' (fun a => a % 25 = 7)
         have := h.caseIb b b' (witness_of_mem hA hsub hb) hb7 (witness_of_mem hA hsub hb') hb18
         omega
-      · -- I.a with A₁₈ = ∅
+      · 
         push Not at h18
         have h0 : (A.filter (fun a => a % 25 = 18)).card = 0 := by
           rw [card_eq_zero, filter_eq_empty_iff]; exact fun x hx => h18 x hx
         have e := filter_le_class hsub (fun a => a % 25 = 7)
         rw [class7_eq_c7] at e
         omega
-    · -- I.a with A₇ = ∅
+    · 
       push Not at h7
       have h0 : (A.filter (fun a => a % 25 = 7)).card = 0 := by
         rw [card_eq_zero, filter_eq_empty_iff]; exact fun x hx => h7 x hx
@@ -427,24 +333,16 @@ end
 
 section
 
-/-
-# Phase 2: elementary counting lemmas
 
-* `card_mod_eq_le`: a residue class mod `Q` has at most `N / Q + 1` elements in `[1,N]`.
-* `exists_prime_sq_dvd`: a positive non-squarefree number has a prime square divisor.
-* `prime_sq_dvd_mul_add_one_iff` (fact F5): for a prime `p ∤ b`, `p² ∣ ab+1` iff `a` lies in one
-  fixed residue class mod `p²`.
-* `badCount_le_sum`: `badCount` is bounded by a sum over primes of single-class counts.
--/
 
 namespace Erdos848
 
 open Finset
 
-/-- A residue class mod `Q` meets `[1,N]` in at most `N / Q + 1` points. -/
+
 lemma card_mod_eq_le (N Q r : ℕ) :
     ((Icc 1 N).filter (fun a => a % Q = r)).card ≤ N / Q + 1 := by
-  -- the map a ↦ a / Q is injective on the class and lands in [0, N / Q]
+  
   calc ((Icc 1 N).filter (fun a => a % Q = r)).card
       ≤ (range (N / Q + 1)).card := by
         apply card_le_card_of_injOn (fun a => a / Q)
@@ -458,14 +356,14 @@ lemma card_mod_eq_le (N Q r : ℕ) :
           rw [← Nat.div_add_mod a Q, ← Nat.div_add_mod a' Q, h, ha.2, ha'.2]
     _ = N / Q + 1 := card_range _
 
-/-- A positive integer that is not squarefree has a prime square divisor. -/
+
 lemma exists_prime_sq_dvd {n : ℕ} (h : ¬ Squarefree n) : ∃ p, p.Prime ∧ p * p ∣ n := by
   rw [Nat.squarefree_iff_prime_squarefree] at h
   push Not at h
   obtain ⟨p, hp, hd⟩ := h
   exact ⟨p, hp, hd⟩
 
-/-- If a prime divides `b`, its square cannot divide `ab + 1`. -/
+
 lemma not_sq_dvd_of_dvd {p a b : ℕ} (hp : p.Prime) (hpb : p ∣ b) : ¬ p * p ∣ a * b + 1 := by
   intro h
   have h1 : p ∣ a * b + 1 := dvd_trans (Dvd.intro p rfl) h
@@ -473,15 +371,14 @@ lemma not_sq_dvd_of_dvd {p a b : ℕ} (hp : p.Prime) (hpb : p ∣ b) : ¬ p * p 
   have : p ∣ 1 := (Nat.dvd_add_right h2).mp h1
   exact hp.one_lt.ne' (Nat.dvd_one.mp this)
 
-/-- (F5) For a prime `p ∤ b` there is a residue `c < p²` with
-`p² ∣ ab+1 ↔ a ≡ c (mod p²)`. -/
+
 lemma prime_sq_dvd_mul_add_one_iff {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b) :
     ∃ c < p * p, ∀ a, p * p ∣ a * b + 1 ↔ a % (p * p) = c := by
   have hpp : 0 < p * p := Nat.mul_pos hp.pos hp.pos
   have hcop : Nat.Coprime b (p * p) :=
     Nat.Coprime.mul_right ((Nat.coprime_comm.mp ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpb)))
       ((Nat.coprime_comm.mp ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpb)))
-  -- let u be the inverse of b mod p²; c = (p² - 1) * u mod p²  (i.e. -b⁻¹)
+  
   set u := ((ZMod.unitOfCoprime b hcop)⁻¹ : (ZMod (p * p))ˣ)
   set c := ((-(u : ZMod (p * p))).val) with hc
   have : NeZero (p * p) := ⟨hpp.ne'⟩
@@ -489,7 +386,7 @@ lemma prime_sq_dvd_mul_add_one_iff {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b)
   have hb : ((b : ZMod (p * p)) * (u : ZMod (p * p))) = 1 := by
     have := Units.mul_inv (ZMod.unitOfCoprime b hcop)
     simp [u, ZMod.coe_unitOfCoprime] at this ⊢
-  rw [← ZMod.natCast_eq_zero_iff]   -- p² ∣ ab+1 ↔ (ab+1 : ZMod p²) = 0
+  rw [← ZMod.natCast_eq_zero_iff]   
   constructor
   · intro h
     have h' : ((a : ZMod (p * p)) * b + 1) = 0 := by exact_mod_cast h
@@ -504,59 +401,22 @@ lemma prime_sq_dvd_mul_add_one_iff {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b)
     push_cast
     rw [this, neg_mul, mul_comm (u : ZMod (p * p)) (b : ZMod (p * p)), hb, neg_add_cancel]
 
-/-- Union bound: if every `a` counted by `badCount` (with `a ≤ N`) has a prime square divisor of
-`ab+1` with `p ∈ S`, then `badCount` is at most the sum over `S` of the per-prime counts. -/
-lemma badCount_le_sum (N b : ℕ) (P : ℕ → Prop) [DecidablePred P] (S : Finset ℕ)
-    (hS : ∀ p, p.Prime → ¬ p ∣ b → p * p ≤ N * b + 1 → p ∈ S) :
-    badCount N P b ≤ ∑ p ∈ S, ((Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1)).card := by
-  unfold badCount
-  calc ((Icc 1 N).filter (fun a => P a ∧ ¬ Squarefree (a * b + 1))).card
-      ≤ (S.biUnion (fun p => (Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1))).card := by
-        apply card_le_card
-        intro a ha
-        simp only [mem_filter, mem_Icc] at ha
-        obtain ⟨p, hp, hd⟩ := exists_prime_sq_dvd ha.2.2
-        have hpb : ¬ p ∣ b := fun h => not_sq_dvd_of_dvd hp h hd
-        have hle : p * p ≤ N * b + 1 := by
-          have := Nat.le_of_dvd (Nat.succ_pos _) hd
-          have : a * b ≤ N * b := Nat.mul_le_mul_right b ha.1.2
-          omega
-        simp only [mem_biUnion, mem_filter, mem_Icc]
-        exact ⟨p, hS p hp hpb hle, ⟨ha.1, ha.2.1, hd⟩⟩
-    _ ≤ _ := card_biUnion_le
-
-/-- Each per-prime term is a single residue class (for `p ∤ b`), hence `≤ N / p² + 1`. -/
-lemma card_sq_dvd_le (N b : ℕ) (P : ℕ → Prop) [DecidablePred P] {p : ℕ} (hp : p.Prime)
-    (hpb : ¬ p ∣ b) :
-    ((Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1)).card ≤ N / (p * p) + 1 := by
-  obtain ⟨c, -, hc⟩ := prime_sq_dvd_mul_add_one_iff hp hpb
-  calc ((Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1)).card
-      ≤ ((Icc 1 N).filter (fun a => a % (p * p) = c)).card := by
-        apply card_le_card; intro a ha
-        simp only [mem_filter] at ha ⊢
-        exact ⟨ha.1, (hc a).mp ha.2.2⟩
-    _ ≤ N / (p * p) + 1 := card_mod_eq_le N (p * p) c
 
 end Erdos848
 end
 
 section
 
-/-
-# Phase 3: inclusion–exclusion for small primes
 
-Step 1: a residue class mod `Q` has between `N/Q - 1` and `N/Q + 1` elements in `[1,N]`;
-a union of `K` residue classes has between `K·N/Q - K` and `K·N/Q + K` elements.
--/
 
 namespace Erdos848
 
 open Finset
 
-/-- A residue class mod `Q` (with `r < Q`) has at least `⌊N/Q⌋` elements in `[1,N]`. -/
+
 lemma card_mod_eq_ge (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
     N / Q ≤ ((Icc 1 N).filter (fun a => a % Q = r)).card := by
-  -- block i ↦ the element of (iQ, iQ+Q] congruent to r
+  
   let f : ℕ → ℕ := fun i => if r = 0 then (i + 1) * Q else i * Q + r
   calc N / Q = (range (N / Q)).card := (card_range _).symm
     _ ≤ ((Icc 1 N).filter (fun a => a % Q = r)).card := by
@@ -580,7 +440,7 @@ lemma card_mod_eq_ge (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
         · have : i * Q = j * Q := by omega
           exact Nat.eq_of_mul_eq_mul_right hQ this
 
-/-- Real-valued two-sided bound for a residue class. -/
+
 lemma card_mod_eq_real (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
     |(((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) - (N : ℝ) / Q| ≤ 1 := by
   have h1 := card_mod_eq_le N Q r
@@ -598,7 +458,7 @@ lemma card_mod_eq_real (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
   · have : (((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) ≤ ((N / Q : ℕ) : ℝ) + 1 := by exact_mod_cast h1
     linarith
 
-/-- A union of residue classes `D ⊆ [0,Q)` meets `[1,N]` in `|D|·N/Q ± |D|` points. -/
+
 lemma card_mod_mem_real (N Q : ℕ) (hQ : 0 < Q) (D : Finset ℕ) (hD : ∀ r ∈ D, r < Q) :
     |(((Icc 1 N).filter (fun a => a % Q ∈ D)).card : ℝ) - D.card * ((N : ℝ) / Q)| ≤ D.card := by
   have hsplit : ((Icc 1 N).filter (fun a => a % Q ∈ D)).card =
@@ -623,15 +483,15 @@ lemma card_mod_mem_real (N Q : ℕ) (hQ : 0 < Q) (D : Finset ℕ) (hD : ∀ r �
     _ ≤ ∑ _r ∈ D, (1 : ℝ) := sum_le_sum (fun r hr => card_mod_eq_real N Q r hQ (hD r hr))
     _ = D.card := by simp
 
-/- ### Step 2: counting residues by CRT -/
+
 
 section CRT
 variable (q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ)
 
-/-- The combined modulus `q · ∏_{p ∈ T} m p`. -/
+
 def bigMod (T : Finset ℕ) : ℕ := q * ∏ p ∈ T, m p
 
-/-- Residues mod `bigMod T` satisfying all the conditions. -/
+
 def resSet (T : Finset ℕ) : Finset ℕ :=
   (range (bigMod q m T)).filter (fun r => r % q = t ∧ ∀ p ∈ T, r % m p ∈ Rs p)
 
@@ -644,7 +504,7 @@ lemma mod_bigMod_mod_m {T : Finset ℕ} {p : ℕ} (hp : p ∈ T) (a : ℕ) :
     a % bigMod q m T % m p = a % m p :=
   Nat.mod_mod_of_dvd a (dvd_mul_of_dvd_right (dvd_prod_of_mem m hp) q)
 
-/-- The conditions only depend on `a mod bigMod T`. -/
+
 lemma cond_iff_resSet (T : Finset ℕ) (hq : 0 < q) (hm : ∀ p ∈ T, 0 < m p) (a : ℕ) :
     (a % q = t ∧ ∀ p ∈ T, a % m p ∈ Rs p) ↔ a % bigMod q m T ∈ resSet q t m Rs T := by
   have hpos : 0 < bigMod q m T := Nat.mul_pos hq (prod_pos (fun p hp => hm p hp))
@@ -653,8 +513,7 @@ lemma cond_iff_resSet (T : Finset ℕ) (hq : 0 < q) (hm : ∀ p ∈ T, 0 < m p) 
   · rintro ⟨h1, h2⟩; exact ⟨h1, fun p hp => by rw [mod_bigMod_mod_m hp]; exact h2 p hp⟩
   · rintro ⟨h1, h2⟩; exact ⟨h1, fun p hp => by have := h2 p hp; rwa [mod_bigMod_mod_m hp] at this⟩
 
-/-- **CRT count.** If the moduli `m p` (`p ∈ T`) are pairwise coprime and coprime to `q`, `t < q`
-and `Rs p ⊆ [0, m p)`, then there are exactly `∏ |Rs p|` admissible residues. -/
+
 theorem card_resSet (T : Finset ℕ) (hq : 0 < q) (ht : t < q)
     (hm : ∀ p ∈ T, 0 < m p) (hR : ∀ p ∈ T, ∀ r ∈ Rs p, r < m p)
     (hcopq : ∀ p ∈ T, Nat.Coprime q (m p))
@@ -685,7 +544,7 @@ theorem card_resSet (T : Finset ℕ) (hq : 0 < q) (ht : t < q)
       exact hcop p' (mem_insert_of_mem hp') p (mem_insert_self p T) (fun h => hpT (h ▸ hp'))
     have hbig : bigMod q m (insert p T) = Q' * m p := by
       simp only [bigMod, Q', prod_insert hpT]; ring
-    -- bijection r ↦ (r % Q', r % m p)
+    
     rw [mul_comm, ← card_product]
     apply card_bij (fun r _ => (r % Q', r % m p))
     · intro r hr
@@ -729,9 +588,9 @@ theorem card_resSet (T : Finset ℕ) (hq : 0 < q) (ht : t < q)
 
 end CRT
 
-/- ### Step 3: the inclusion–exclusion bound -/
 
-/-- Algebraic identity: `∑_{∅ ≠ T ⊆ P} (-1)^{|T|+1} ∏_{T} x = 1 - ∏_{P} (1 - x)`. -/
+
+
 lemma sum_powerset_alt (P : Finset ℕ) (x : ℕ → ℝ) :
     ∑ T ∈ P.powerset.filter (·.Nonempty), (-1 : ℝ) ^ (T.card + 1) * ∏ p ∈ T, x p =
       1 - ∏ p ∈ P, (1 - x p) := by
@@ -755,7 +614,7 @@ lemma sum_powerset_alt (P : Finset ℕ) (x : ℕ → ℝ) :
     intro T _; ring
   rw [sum_congr rfl this, sum_neg_distrib]; ring
 
-/-- `∑_{∅ ≠ T ⊆ P} ∏_{T} y = ∏_{P} (1 + y) - 1`. -/
+
 lemma sum_powerset_prod (P : Finset ℕ) (y : ℕ → ℝ) :
     ∑ T ∈ P.powerset.filter (·.Nonempty), ∏ p ∈ T, y p = ∏ p ∈ P, (1 + y p) - 1 := by
   have h := Finset.prod_add y (fun _ => (1 : ℝ)) P
@@ -769,9 +628,7 @@ lemma sum_powerset_prod (P : Finset ℕ) (y : ℕ → ℝ) :
       · rintro rfl; exact ⟨empty_subset _, rfl⟩]
   simp
 
-/-- **Inclusion–exclusion, two-sided.** Under the CRT hypotheses,
-`#{a ∈ [1,N] : a ≡ t (q), ∃ p ∈ P, a mod m p ∈ Rs p}` differs from
-`(N/q)(1 - ∏_P (1 - |Rs p|/m p))` by at most `∏_P (1 + |Rs p|) - 1`. -/
+
 theorem card_union_abs (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ) (P : Finset ℕ)
     (hq : 0 < q) (ht : t < q)
     (hm : ∀ p ∈ P, 0 < m p) (hR : ∀ p ∈ P, ∀ r ∈ Rs p, r < m p)
@@ -787,7 +644,7 @@ theorem card_union_abs (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ)
     constructor
     · rintro ⟨ha, h1, p, hp, h2⟩; exact ⟨p, hp, ha, h1, h2⟩
     · rintro ⟨p, hp, ha, h1, h2⟩; exact ⟨ha, h1, p, hp, h2⟩
-  -- intersections are periodic sets mod bigMod T
+  
   have hinter : ∀ T (hT : T.Nonempty), T ⊆ P →
       T.inf' hT S = (Icc 1 N).filter (fun a => a % bigMod q m T ∈ resSet q t m Rs T) := by
     intro T hT hTP
@@ -800,7 +657,7 @@ theorem card_union_abs (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ)
       obtain ⟨p0, hp0⟩ := hT
       exact ⟨(h p0 hp0).1, (h p0 hp0).2.1, fun p hp => (h p hp).2.2⟩
     · rintro ⟨ha, h1, h2⟩ p hp; exact ⟨ha, h1, h2 p hp⟩
-  -- per-T estimate
+  
   have hT : ∀ T ∈ P.powerset.filter (·.Nonempty),
       |(-1 : ℝ) ^ (T.card + 1) * (((Icc 1 N).filter
           (fun a => a % bigMod q m T ∈ resSet q t m Rs T)).card : ℝ) -
@@ -844,7 +701,7 @@ theorem card_union_abs (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ)
   rw [hIE', hmainE, ← sum_sub_distrib, ← sum_powerset_prod]
   exact (abs_sum_le_sum_abs _ _).trans (sum_le_sum hT)
 
-/-- **Inclusion–exclusion bound** (upper half of `card_union_abs`). -/
+
 theorem card_union_le (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ) (P : Finset ℕ)
     (hq : 0 < q) (ht : t < q)
     (hm : ∀ p ∈ P, 0 < m p) (hR : ∀ p ∈ P, ∀ r ∈ Rs p, r < m p)
@@ -856,7 +713,7 @@ theorem card_union_le (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ) 
   have := card_union_abs N q t m Rs P hq ht hm hR hcopq hcop
   rw [abs_le] at this; linarith [this.2]
 
-/-- Lower half of `card_union_abs`. -/
+
 theorem card_union_ge (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ) (P : Finset ℕ)
     (hq : 0 < q) (ht : t < q)
     (hm : ∀ p ∈ P, 0 < m p) (hR : ∀ p ∈ P, ∀ r ∈ Rs p, r < m p)
@@ -873,16 +730,7 @@ end
 
 section
 
-/-
-# Phase 4 (part 1): counting square roots modulo `b`
 
-`sqrtCount b c = #{x ∈ [0,b) : x² ≡ c (mod b)}`.
-
-* `sqrtCount_mul_le`: for coprime `b₁, b₂`, `sqrtCount (b₁ b₂) c ≤ sqrtCount b₁ c · sqrtCount b₂ c`
-  (reduction mod `b₁` and mod `b₂` is injective on `[0, b₁ b₂)`).
-* `sqrtCount_oddPrimePow_le`: for an odd prime `p` with `p ∤ c`, `sqrtCount (p^e) c ≤ 2`
-  (if `x² ≡ y²` then `p^e ∣ (x−y)(x+y)`, and `p` cannot divide both factors).
--/
 
 namespace Erdos848
 
@@ -933,7 +781,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
   obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.mpr hS
   have hPpos : 0 < P := pow_pos hp.pos e
   have hpP : p ∣ P := dvd_pow_self p he.ne'
-  -- solutions are not divisible by p
+  
   have hnd : ∀ z, z * z % P = c % P → ¬ p ∣ z := by
     intro z hz hpz
     apply hpc
@@ -945,7 +793,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
   have key : ∀ y ∈ S, y = x₀ ∨ y = P - x₀ := by
     intro y hy
     simp only [S, mem_filter, mem_range] at hy
-    -- (P : ℤ) ∣ (x₀ - y)(x₀ + y)
+    
     have hmod : y * y ≡ x₀ * x₀ [MOD P] := by unfold Nat.ModEq; rw [hx₀.2, hy.2]
     have hdvd : (P : ℤ) ∣ ((x₀ : ℤ) - y) * ((x₀ : ℤ) + y) := by
       have := (Nat.modEq_iff_dvd.mp hmod)
@@ -953,7 +801,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
       have e1 : ((x₀ : ℤ) - y) * ((x₀ : ℤ) + y) = (x₀ : ℤ) * x₀ - y * y := by ring
       rw [e1]; exact this
     have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-    -- p cannot divide both factors
+    
     have hnot : ¬ ((p : ℤ) ∣ (x₀ : ℤ) - y ∧ (p : ℤ) ∣ (x₀ : ℤ) + y) := by
       rintro ⟨h1, h2⟩
       have h3 : (p : ℤ) ∣ 2 * (x₀ : ℤ) := by
@@ -964,7 +812,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
       · exact hx0 (by exact_mod_cast h4)
     have hPZ : (P : ℤ) = (p : ℤ) ^ e := by rw [hP]; push_cast; ring
     by_cases hu : (p : ℤ) ∣ (x₀ : ℤ) - y
-    · -- then p ∤ x₀ + y, so P ∣ x₀ - y, hence y = x₀
+    · 
       have hv : ¬ (p : ℤ) ∣ (x₀ : ℤ) + y := fun hv => hnot ⟨hu, hv⟩
       have hcop : IsCoprime ((p : ℤ) ^ e) ((x₀ : ℤ) + y) :=
         IsCoprime.pow_left ((Prime.coprime_iff_not_dvd hpZ).mpr hv)
@@ -975,7 +823,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
         rw [abs_lt]; constructor <;> push_cast <;> omega
       have := Int.eq_zero_of_abs_lt_dvd this hlt
       omega
-    · -- P ∣ x₀ + y, and 0 < x₀ + y < 2P, so y = P - x₀
+    · 
       have hcop : IsCoprime ((p : ℤ) ^ e) ((x₀ : ℤ) - y) :=
         IsCoprime.pow_left ((Prime.coprime_iff_not_dvd hpZ).mpr hu)
       have h1 : (P : ℤ) ∣ (x₀ : ℤ) + y := by
@@ -994,7 +842,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
     _ ≤ 2 := Finset.card_le_two
 
 
-/-- Two odd numbers whose squares agree modulo `2^e` (`e ≥ 3`) agree up to sign modulo `2^(e-1)`. -/
+
 lemma two_pow_sq_eq {e : ℕ} (he : 3 ≤ e) {x y : ℤ} (hx : x % 2 = 1) (hy : y % 2 = 1)
     (h : (2 : ℤ) ^ e ∣ (x - y) * (x + y)) :
     (2 : ℤ) ^ (e - 1) ∣ x - y ∨ (2 : ℤ) ^ (e - 1) ∣ x + y := by
@@ -1016,15 +864,15 @@ lemma two_pow_sq_eq {e : ℕ} (he : 3 ≤ e) {x y : ℤ} (hx : x % 2 = 1) (hy : 
   have hpow : (2 : ℤ) ^ (e - 1) = 2 * 2 ^ (e - 2) := by
     rw [← pow_succ']; congr 1; omega
   rcases Int.emod_two_eq_zero_or_one u with hu0 | hu1
-  · -- u even ⇒ v odd ⇒ 2^(e-2) ∣ u ⇒ 2^(e-1) ∣ 2u = x - y
+  · 
     have hv1 : v % 2 = 1 := by omega
     have := (hodd2 v hv1).dvd_of_dvd_mul_right hdvd
     left; rw [hu, hpow]; exact mul_dvd_mul_left 2 this
-  · -- u odd ⇒ 2^(e-2) ∣ v ⇒ 2^(e-1) ∣ 2v = x + y
+  · 
     have := (hodd2 u hu1).dvd_of_dvd_mul_left hdvd
     right; rw [hv, hpow]; exact mul_dvd_mul_left 2 this
 
-/-- Modulo `2^e`, an odd number has at most 4 square roots. -/
+
 theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c ≤ 4 := by
   unfold sqrtCount
   rcases Nat.lt_or_ge e 3 with he | he
@@ -1050,7 +898,7 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
     · exact h
   simp only [S, mem_filter, mem_range] at hx₀
   have hx0o := hoddsol x₀ hx₀.2
-  -- every solution y has y % Q ∈ {x₀ % Q, (Q - x₀ % Q) % Q}
+  
   have key : ∀ y ∈ S, y % Q = x₀ % Q ∨ (y + x₀) % Q = 0 := by
     intro y hy
     simp only [S, mem_filter, mem_range] at hy
@@ -1072,7 +920,7 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
         have : ((Q : ℕ) : ℤ) ∣ ((y + x₀ : ℕ) : ℤ) := by push_cast; rwa [add_comm]
         exact_mod_cast this
       exact Nat.mod_eq_zero_of_dvd h2
-  -- so y lies in a set of size ≤ 4
+  
   set r₁ := x₀ % Q
   set r₂ := (Q - x₀ % Q) % Q
   calc S.card ≤ ({r₁, r₁ + Q, r₂, r₂ + Q} : Finset ℕ).card := by
@@ -1081,13 +929,13 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
         have hyP : y < P := by simp only [S, mem_filter, mem_range] at hy; exact hy.1
         have hr1 : r₁ < Q := Nat.mod_lt _ hQpos
         rcases key y hy with h | h
-        · -- y ≡ r₁ (mod Q), y < 2Q
+        · 
           have : y = r₁ ∨ y = r₁ + Q := by
             have := Nat.div_add_mod y Q
             have hq : y / Q < 2 := by rw [Nat.div_lt_iff_lt_mul hQpos]; omega
             interval_cases hyq : y / Q <;> omega
           rcases this with h' | h' <;> simp [h']
-        · -- y + x₀ ≡ 0 (mod Q) ⇒ y ≡ r₂ (mod Q)
+        · 
           have hy2 : y % Q = r₂ := by
             have ha : y % Q < Q := Nat.mod_lt _ hQpos
             have hb : x₀ % Q < Q := Nat.mod_lt _ hQpos
@@ -1097,11 +945,11 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
             have hq : (y % Q + x₀ % Q) / Q < 2 := by rw [Nat.div_lt_iff_lt_mul hQpos]; omega
             simp only [r₂]
             interval_cases hq' : (y % Q + x₀ % Q) / Q
-            · -- both residues are 0
+            · 
               have h0 : x₀ % Q = 0 := by omega
               have h0' : y % Q = 0 := by omega
               rw [h0, h0', Nat.sub_zero, Nat.mod_self]
-            · -- residues sum to Q
+            · 
               rcases Nat.eq_zero_or_pos (x₀ % Q) with h0 | h0
               · rw [h0, Nat.sub_zero, Nat.mod_self]; omega
               · rw [Nat.mod_eq_of_lt (show Q - x₀ % Q < Q by omega)]; omega
@@ -1117,24 +965,24 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
           _ ≤ ((({r₂ + Q} : Finset ℕ).card + 1) + 1) + 1 := by gcongr; exact card_insert_le _ _
           _ = 4 := by simp
 
-/-- Modulo `2`, an odd number has exactly one square root. -/
+
 lemma sqrtCount_two_le {c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ 1) c ≤ 1 := by
   unfold sqrtCount; rw [pow_one, hc]; decide
 
-/-- Modulo `4`, an odd number has at most two square roots. -/
+
 lemma sqrtCount_four_le {c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ 2) c ≤ 2 := by
   unfold sqrtCount
   have : c % 4 = 1 ∨ c % 4 = 3 := by omega
   norm_num
   rcases this with h | h <;> rw [h] <;> decide
 
-/-- Number of odd prime factors. -/
+
 def oddOmega (b : ℕ) : ℕ := (b.primeFactors.filter (· ≠ 2)).card
 
-/-- The 2-adic factor: `4` if `8 ∣ b`, `2` if `4 ∣ b` but `8 ∤ b`, otherwise `1`. -/
+
 def twoFactor (b : ℕ) : ℕ := if 8 ∣ b then 4 else if 4 ∣ b then 2 else 1
 
-/-- The bound `twoFactor b · 2^(number of odd prime factors)`. -/
+
 def rhoBound (b : ℕ) : ℕ := twoFactor b * 2 ^ oddOmega b
 
 lemma oddOmega_mul {a b : ℕ} (h : Nat.Coprime a b) : oddOmega (a * b) = oddOmega a + oddOmega b := by
@@ -1143,7 +991,7 @@ lemma oddOmega_mul {a b : ℕ} (h : Nat.Coprime a b) : oddOmega (a * b) = oddOme
   exact card_union_of_disjoint (disjoint_filter_filter h.disjoint_primeFactors)
 
 lemma twoFactor_mul {a b : ℕ} (h : Nat.Coprime a b) : twoFactor a * twoFactor b = twoFactor (a * b) := by
-  -- at most one of a, b is even
+  
   have h2 : ¬ (2 ∣ a ∧ 2 ∣ b) := by
     rintro ⟨ha, hb⟩
     have := Nat.Coprime.coprime_dvd_left ha (Nat.Coprime.coprime_dvd_right hb h)
@@ -1167,8 +1015,7 @@ lemma rhoBound_mul {a b : ℕ} (h : Nat.Coprime a b) : rhoBound a * rhoBound b =
   unfold rhoBound
   rw [oddOmega_mul h, pow_add, ← twoFactor_mul h]; ring
 
-/-- **Square roots modulo `b`.** If `gcd(c, b) = 1`, then `x² ≡ c (mod b)` has at most
-`rhoBound b` solutions in `[0, b)`. -/
+
 theorem sqrtCount_le_rhoBound : ∀ b c, Nat.Coprime c b → sqrtCount b c ≤ rhoBound b := by
   intro b
   induction b using Nat.recOnPosPrimePosCoprime with
@@ -1231,29 +1078,20 @@ end
 
 section
 
-/-
-# Phase 4 (part 2): bounding the number of odd prime factors
 
-`primeProd k` is the product of the first `k` odd primes.  We show that `k` distinct odd primes
-have product at least `primeProd k` (`primeProd_le_prod`), and deduce the bound used by the
-certificates (`code/n0_exact.py`, `rho_max`):
-
-  for `1 ≤ b ≤ N < primeProd 45`:  `rhoBound b ≤ rhoMax N`,
-  `rhoMax N = max (2^W(N)) (max (2·2^W(N/4)) (4·2^W(N/8)))`,  `W(L) = max {k ≤ 45 : primeProd k ≤ L}`.
--/
 
 namespace Erdos848
 
 open Finset
 
-/-- The odd primes below 200. -/
+
 def OP : List ℕ := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73,
   79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179,
   181, 191, 193, 197, 199]
 
 lemma OP_length : OP.length = 45 := rfl
 
-/-- Product of the first `k` odd primes. -/
+
 def primeProd (k : ℕ) : ℕ := (OP.take k).prod
 
 set_option maxRecDepth 20000 in
@@ -1270,7 +1108,7 @@ lemma primeProd_succ {k : ℕ} (hk : k < 45) : primeProd (k + 1) = primeProd k *
   congr 1
   simp [List.getElem!_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [OP_length]; exact hk)]
 
-/-- `k` distinct odd primes have product at least `primeProd k`. -/
+
 theorem primeProd_le_prod : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≠ 2) → S.card ≤ 45 →
     primeProd S.card ≤ ∏ p ∈ S, p := by
   intro S
@@ -1283,7 +1121,7 @@ theorem primeProd_le_prod : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≠ 
     have hk : s.card < 45 := by omega
     have ih' := ih (fun p hp => hS p (mem_insert_of_mem hp)) (by omega)
     rw [primeProd_succ hk]
-    -- the (s.card)-th odd prime is at most a
+    
     have hOa : OP[s.card]! ≤ a := by
       by_contra hcon
       push Not at hcon
@@ -1305,7 +1143,7 @@ theorem primeProd_le_prod : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≠ 
     calc primeProd s.card * OP[s.card]! ≤ (∏ p ∈ s, p) * a := Nat.mul_le_mul ih' hOa
       _ = a * ∏ p ∈ s, p := mul_comm _ _
 
-/-- Odd prime factors of `b`. -/
+
 def oddPF (b : ℕ) : Finset ℕ := b.primeFactors.filter (· ≠ 2)
 
 lemma oddOmega_eq (b : ℕ) : oddOmega b = (oddPF b).card := rfl
@@ -1325,19 +1163,19 @@ lemma coprime_two_prod_oddPF (b : ℕ) (n : ℕ) : Nat.Coprime (2 ^ n) (∏ p �
   have := oddPF_prime hp
   exact (Nat.coprime_primes Nat.prime_two this.1).mpr (Ne.symm this.2)
 
-/-- `W L = max {k ≤ 45 : primeProd k ≤ L}`. -/
+
 def W (L : ℕ) : ℕ := Nat.findGreatest (fun k => primeProd k ≤ L) 45
 
 lemma le_W {k L : ℕ} (hk : k ≤ 45) (h : primeProd k ≤ L) : k ≤ W L := Nat.le_findGreatest hk h
 
-/-- The ρ bound used by the certificates. -/
+
 def rhoMax (N : ℕ) : ℕ := max (2 ^ W N) (max (2 * 2 ^ W (N / 4)) (4 * 2 ^ W (N / 8)))
 
 lemma card_oddPF_le {b L : ℕ} (hprod : (∏ p ∈ oddPF b, p) ≤ L) (hL : L < primeProd 45) :
     (oddPF b).card ≤ W L := by
   by_cases h45 : (oddPF b).card ≤ 45
   · exact le_W h45 ((primeProd_le_prod _ (fun p hp => oddPF_prime hp) h45).trans hprod)
-  · -- impossible: a 45-element subset already has product ≥ primeProd 45 > L
+  · 
     exfalso
     obtain ⟨T, hT, hTc⟩ := exists_subset_card_eq (show 45 ≤ (oddPF b).card by omega)
     have h1 := primeProd_le_prod T (fun p hp => oddPF_prime (hT hp)) (by omega)
@@ -1346,7 +1184,7 @@ lemma card_oddPF_le {b L : ℕ} (hprod : (∏ p ∈ oddPF b, p) ≤ L) (hL : L <
       prod_le_prod_of_subset_of_one_le hT (fun _ _ => Nat.zero_le _) (fun p hp _ => (oddPF_prime hp).1.one_lt.le)
     omega
 
-/-- **The ρ bound.** For `1 ≤ b ≤ N < primeProd 45`, `rhoBound b ≤ rhoMax N`. -/
+
 theorem rhoBound_le_rhoMax {b N : ℕ} (hb : 1 ≤ b) (hbN : b ≤ N) (hN : N < primeProd 45) :
     rhoBound b ≤ rhoMax N := by
   unfold rhoBound twoFactor rhoMax
@@ -1355,7 +1193,7 @@ theorem rhoBound_le_rhoMax {b N : ℕ} (hb : 1 ≤ b) (hbN : b ≤ N) (hN : N < 
   have hb0 : b ≠ 0 := by omega
   have hPb : P ∣ b := prod_oddPF_dvd b
   split_ifs with h8 h4
-  · -- 8 ∣ b: 8·P ∣ b, so P ≤ N / 8
+  · 
     have : 2 ^ 3 * P ∣ b := Nat.Coprime.mul_dvd_of_dvd_of_dvd (coprime_two_prod_oddPF b 3) (by simpa using h8) hPb
     have hP : P ≤ N / 8 := by
       have := Nat.le_of_dvd (by omega) this
@@ -1363,7 +1201,7 @@ theorem rhoBound_le_rhoMax {b N : ℕ} (hb : 1 ≤ b) (hbN : b ≤ N) (hN : N < 
     have := card_oddPF_le hP (by have := Nat.div_le_self N 8; omega)
     calc 4 * 2 ^ (oddPF b).card ≤ 4 * 2 ^ W (N / 8) := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by norm_num) this)
       _ ≤ _ := le_trans (le_max_right _ _) (le_max_right _ _)
-  · -- 4 ∣ b
+  · 
     have : 2 ^ 2 * P ∣ b := Nat.Coprime.mul_dvd_of_dvd_of_dvd (coprime_two_prod_oddPF b 2) (by simpa using h4) hPb
     have hP : P ≤ N / 4 := by
       have := Nat.le_of_dvd (by omega) this
@@ -1381,22 +1219,13 @@ end
 
 section
 
-/-
-# Phase 4 (part 3): the bound for `Ex(b)` (Lemma A′(ii))
 
-`exSet N b Y = {a ∈ [1,N] : ∃ p > Y, p² ∣ ab+1}` and
-
-  `#exSet N b Y ≤ rhoBound b · (2(N+1)/Y + (Nb+1)/Y²)`   (`card_exSet_le`, for `1 ≤ b`, `1 ≤ Y`).
-
-Proof: write `ab+1 = p² m`; `a ↦ (m, p)` is injective, `m ≤ (Nb+1)/(Y+1)²`, `p ≤ √((Nb+1)/m)`,
-and for fixed `m` the residue `p mod b` lies in a set of at most `rhoBound b` square roots.
--/
 
 namespace Erdos848
 
 open Finset Real
 
-/- ### A real-analysis lemma: `∑_{m ≤ M} 1/√m ≤ 2√M` -/
+
 
 lemma sum_inv_sqrt_le (M : ℕ) : ∑ m ∈ Icc 1 M, (1 / √(m : ℝ)) ≤ 2 * √(M : ℝ) := by
   induction M with
@@ -1416,12 +1245,12 @@ lemma sum_inv_sqrt_le (M : ℕ) : ∑ m ∈ Icc 1 M, (1 / √(m : ℝ)) ≤ 2 * 
       nlinarith
     linarith
 
-/- ### The set `Ex(b)` and its bound -/
+
 
 def exSet (N b Y : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun a => ∃ p ∈ Icc (Y + 1) (N * b + 1), p * p ∣ a * b + 1)
 
-/-- Residues `s < b` with `s² m ≡ 1 (mod b)`. -/
+
 def rootSet (b m : ℕ) : Finset ℕ := (range b).filter (fun s => s * s * m % b = 1 % b)
 
 lemma card_rootSet_le (b m : ℕ) : (rootSet b m).card ≤ rhoBound b := by
@@ -1429,7 +1258,7 @@ lemma card_rootSet_le (b m : ℕ) : (rootSet b m).card ≤ rhoBound b := by
   · rw [hR]; simp
   obtain ⟨s₀, hs₀⟩ := nonempty_iff_ne_empty.mpr hR
   simp only [rootSet, mem_filter, mem_range] at hs₀
-  -- gcd(m, b) = 1 and gcd(s₀², b) = 1
+  
   have hcop : Nat.Coprime (s₀ * s₀ * m) b := by
     have : s₀ * s₀ * m ≡ 1 [MOD b] := hs₀.2
     have h := Nat.ModEq.gcd_eq this
@@ -1443,7 +1272,7 @@ lemma card_rootSet_le (b m : ℕ) : (rootSet b m).card ≤ rhoBound b := by
         simp only [rootSet, mem_filter, mem_range] at hx
         simp only [mem_filter, mem_range]
         refine ⟨hx.1, ?_⟩
-        -- x² m ≡ s₀² m ≡ 1, cancel m
+        
         have h1 : x * x * m ≡ s₀ * s₀ * m [MOD b] := by
           unfold Nat.ModEq; rw [hx.2, hs₀.2]
         have h2 : x * x ≡ s₀ * s₀ [MOD b] :=
@@ -1451,7 +1280,7 @@ lemma card_rootSet_le (b m : ℕ) : (rootSet b m).card ≤ rhoBound b := by
         exact h2
     _ ≤ rhoBound b := sqrtCount_le_rhoBound b _ hs
 
-/-- Integers `p ∈ [1, X]` with `p mod b` in `R`: at most `|R| (X/b + 1)`. -/
+
 lemma card_mod_mem_le (X b : ℕ) (R : Finset ℕ) :
     ((Icc 1 X).filter (fun p => p % b ∈ R)).card ≤ R.card * (X / b + 1) := by
   calc ((Icc 1 X).filter (fun p => p % b ∈ R)).card
@@ -1464,15 +1293,15 @@ lemma card_mod_mem_le (X b : ℕ) (R : Finset ℕ) :
     _ ≤ ∑ _r ∈ R, (X / b + 1) := sum_le_sum (fun r _ => card_mod_eq_le X b r)
     _ = R.card * (X / b + 1) := by simp
 
-/-- **Lemma A′(ii).** `#Ex(b) ≤ rhoBound b · (2(N+1)/Y + (Nb+1)/Y²)`. -/
+
 theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
     ((exSet N b Y).card : ℝ) ≤ rhoBound b * (2 * (N + 1) / Y + (N * b + 1) / (Y : ℝ) ^ 2) := by
   classical
   set K := N * b + 1 with hK
   set M := K / ((Y + 1) * (Y + 1)) with hM
-  -- per-m sets of admissible p
+  
   let Pm : ℕ → Finset ℕ := fun m => (Icc 1 (Nat.sqrt (K / m))).filter (fun p => p % b ∈ rootSet b m)
-  -- every a ∈ Ex(b) is (p² m − 1)/b for some (m, p) in the sigma set
+  
   have hcard : (exSet N b Y).card ≤ ((Icc 1 M).sigma Pm).card := by
     calc (exSet N b Y).card
         ≤ (((Icc 1 M).sigma Pm).image (fun x => (x.2 * x.2 * x.1 - 1) / b)).card := by
@@ -1509,13 +1338,13 @@ theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
           · simp only
             rw [show p * p * m = a * b + 1 by rw [hm], Nat.add_sub_cancel, Nat.mul_div_cancel _ (by omega)]
       _ ≤ ((Icc 1 M).sigma Pm).card := card_image_le
-  -- count the sigma set
+  
   have hsig : ((Icc 1 M).sigma Pm).card ≤ ∑ m ∈ Icc 1 M, rhoBound b * (Nat.sqrt (K / m) / b + 1) := by
     rw [card_sigma]
     apply sum_le_sum; intro m _
     calc (Pm m).card ≤ (rootSet b m).card * (Nat.sqrt (K / m) / b + 1) := card_mod_mem_le _ _ _
       _ ≤ rhoBound b * (Nat.sqrt (K / m) / b + 1) := Nat.mul_le_mul_right _ (card_rootSet_le b m)
-  -- real estimate of the sum
+  
   have hb' : (1 : ℝ) ≤ b := by exact_mod_cast hb
   have hY' : (1 : ℝ) ≤ Y := by exact_mod_cast hY
   have hKpos : (0 : ℝ) < K := by positivity
@@ -1581,18 +1410,7 @@ end
 
 section
 
-/-
-# Phase 5: an elementary bound for the Pell tail of Lemma B
 
-`pell_growth`: if `x₁ < x₂` and `xᵢ² + 1 = m yᵢ²`, then `3 x₁ ≤ x₂`.
-`card_pell_le`: for fixed `m`, at most `Nat.log 3 N + 1` integers `x ∈ [1,N]` satisfy
-`x² + 1 = m y²` for some `y`.
-
-Proof idea (integers only): with `a = m y₁ y₂ − x₁ x₂` and `c = x₂ y₁ − x₁ y₂` one has
-`a² − m c² = 1` and `x₂ = a x₁ + m c y₁`; then `c ≥ 1`, `a ≥ 2` and `m y₁ ≥ x₁` give `x₂ ≥ 3 x₁`.
-This replaces the unit-group argument of `proof.md` §3 (the certificates were re-checked with the
-resulting weaker constant `1/ln 3`).
--/
 
 namespace Erdos848
 
@@ -1614,7 +1432,7 @@ theorem pell_growth {m x₁ y₁ x₂ y₂ : ℕ} (h₁ : x₁ ^ 2 + 1 = m * y�
     rw [ha, hc]; linear_combination ((x₂ : ℤ) ^ 2 - m * (y₂ : ℤ) ^ 2) * H₁ - H₂
   have hx₂eq : (x₂ : ℤ) = a * x₁ + m * c * y₁ := by
     rw [ha, hc]; linear_combination (x₂ : ℤ) * H₁
-  -- c ≥ 1
+  
   have hsq : ((x₁ : ℤ) * y₂) ^ 2 < ((x₂ : ℤ) * y₁) ^ 2 := by
     have hyy : (y₁ : ℤ) ^ 2 < (y₂ : ℤ) ^ 2 := by nlinarith
     have : ((x₂ : ℤ) * y₁) ^ 2 - ((x₁ : ℤ) * y₂) ^ 2 = (y₂ : ℤ) ^ 2 - (y₁ : ℤ) ^ 2 := by
@@ -1624,7 +1442,7 @@ theorem pell_growth {m x₁ y₁ x₂ y₂ : ℕ} (h₁ : x₁ ^ 2 + 1 = m * y�
     have : (x₁ : ℤ) * y₂ < x₂ * y₁ :=
       lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq
     rw [hc]; linarith
-  -- a ≥ 2
+  
   have ha1 : 1 ≤ a := by
     have hsq' : ((x₁ : ℤ) * x₂) ^ 2 < ((m : ℤ) * y₁ * y₂) ^ 2 := by
       have : ((m : ℤ) * y₁ * y₂) ^ 2 = ((x₁ : ℤ) ^ 2 + 1) * ((x₂ : ℤ) ^ 2 + 1) := by
@@ -1641,7 +1459,7 @@ theorem pell_growth {m x₁ y₁ x₂ y₂ : ℕ} (h₁ : x₁ ^ 2 + 1 = m * y�
     have : a = 1 := by omega
     rw [this] at hnorm
     nlinarith
-  -- m y₁ ≥ x₁
+  
   have hmy : (x₁ : ℤ) ≤ m * y₁ := by
     have : ((x₁ : ℤ)) ^ 2 < ((m : ℤ) * y₁) ^ 2 := by
       have : (m : ℤ) * y₁ ^ 2 ≤ (m * y₁) ^ 2 := by nlinarith
@@ -1651,7 +1469,7 @@ theorem pell_growth {m x₁ y₁ x₂ y₂ : ℕ} (h₁ : x₁ ^ 2 + 1 = m * y�
     rw [hx₂eq]; nlinarith
   exact_mod_cast this
 
-/-- For fixed `m`, the integers `x ∈ [1,N]` with `x² + 1 = m y²` (some `y`). -/
+
 def pellSet (m N : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => ∃ y ∈ range (x + 1), x ^ 2 + 1 = m * y ^ 2)
 
@@ -1663,7 +1481,7 @@ lemma mem_pellSet {m N x : ℕ} :
   · rintro ⟨⟨h1, h2⟩, y, -, hy⟩; exact ⟨h1, h2, y, hy⟩
   · rintro ⟨h1, h2, y, hy⟩
     refine ⟨⟨h1, h2⟩, y, ?_, hy⟩
-    -- y ≤ x since m ≥ 1 and m y² = x² + 1 ≤ (x+1)², so y ≤ x + 1 - 1
+    
     rcases Nat.eq_zero_or_pos m with h0 | hm
     · subst h0; simp at hy
     · by_contra hge
@@ -1673,14 +1491,14 @@ lemma mem_pellSet {m N x : ℕ} :
           _ ≤ m * y ^ 2 := Nat.le_mul_of_pos_left _ hm
       nlinarith
 
-/-- At most one element of `pellSet m N` lies in `(N/3, N]`. -/
+
 lemma card_pellSet_le (m : ℕ) : ∀ N, (pellSet m N).card ≤ Nat.log 3 N + 1 := by
   intro N
   induction N using Nat.strong_induction_on with
   | _ N ih =>
     rcases Nat.lt_or_ge N 3 with hN | hN
-    · -- N < 3: the set has at most N ≤ 2 ... use a direct bound: elements x ≤ 2 with growth
-      -- any two elements x < x' satisfy 3x ≤ x', impossible below 3 unless the smaller is 0
+    · 
+      
       have : (pellSet m N).card ≤ 1 := by
         rw [card_le_one]
         intro x hx x' hx'
@@ -1692,7 +1510,7 @@ lemma card_pellSet_le (m : ℕ) : ∀ N, (pellSet m N).card ≤ Nat.log 3 N + 1 
         · have := pell_growth hy hy' hlt; omega
         · have := pell_growth hy' hy hlt; omega
       omega
-    · -- split off (N/3, N]
+    · 
       have hsplit : pellSet m N ⊆ pellSet m (N / 3) ∪ (pellSet m N).filter (fun x => N / 3 < x) := by
         intro x hx
         by_cases h : N / 3 < x
@@ -1720,8 +1538,7 @@ lemma card_pellSet_le (m : ℕ) : ∀ N, (pellSet m N).card ≤ Nat.log 3 N + 1 
         _ ≤ Nat.log 3 (N / 3) + 1 + 1 := by omega
         _ = Nat.log 3 N + 1 := by omega
 
-/-- **Pell tail of Lemma B.** The integers `n ∈ [1,N]` such that `n² + 1` is divisible by `p²`
-for some `p > Y` number at most `⌊(N²+1)/(Y+1)²⌋ · (log₃ N + 1)`. -/
+
 theorem pellTail_le (N Y : ℕ) :
     ((Icc 1 N).filter (fun n => ∃ p ∈ Icc (Y + 1) (N + 1), p * p ∣ n ^ 2 + 1)).card ≤
       ((N ^ 2 + 1) / (Y + 1) ^ 2) * (Nat.log 3 N + 1) := by
@@ -1757,24 +1574,16 @@ end
 
 section
 
-/-
-# Phase 6 (part 1): root sets and single-class sieves
 
-`witRoots b p` : residues `r < p²` with `p² ∣ r·b + 1` (at most one, `card_witRoots_le`);
-`sqRoots p`    : residues `r < p²` with `p² ∣ r² + 1` (at most two for odd `p`, `card_sqRoots_le`).
-
-`classSieve_le` is the generic single-class sieve of Lemma A′(iii) and Lemma B:
-small primes by inclusion–exclusion (`card_union_le`), medium primes by a union bound.
--/
 
 namespace Erdos848
 
 open Finset
 
-/-- Residues `r < p²` with `p² ∣ r b + 1`. -/
+
 def witRoots (b p : ℕ) : Finset ℕ := (range (p * p)).filter (fun r => p * p ∣ r * b + 1)
 
-/-- Residues `r < p²` with `p² ∣ r² + 1`. -/
+
 def sqRoots (p : ℕ) : Finset ℕ := (range (p * p)).filter (fun r => p * p ∣ r * r + 1)
 
 lemma witRoots_sub (b p : ℕ) : witRoots b p ⊆ range (p * p) := filter_subset _ _
@@ -1838,12 +1647,12 @@ lemma card_sqRoots_le {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2) : (sqRoots p).ca
     omega
   rw [this, Nat.mul_add_mod, Nat.mod_eq_of_lt (Nat.sub_lt hpp one_pos)]
 
-/-- U1 primes: `p ≡ 1 (mod 4)`, `p ≥ 13`. -/
+
 def IsU1 (p : ℕ) : Prop := p.Prime ∧ p % 4 = 1 ∧ 13 ≤ p
 
 instance : DecidablePred IsU1 := fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
-/-- A prime whose square divides `x² + 1` is `≡ 1 (mod 4)`. -/
+
 lemma prime_mod_four_of_sq_dvd {p x : ℕ} (hp : p.Prime) (h : p * p ∣ x * x + 1) : p % 4 = 1 := by
   have hdvd : p ∣ x * x + 1 := dvd_trans (dvd_mul_right p p) h
   have hp2 : p ≠ 2 := by
@@ -1861,7 +1670,7 @@ lemma prime_mod_four_of_sq_dvd {p x : ℕ} (hp : p.Prime) (h : p * p ∣ x * x +
   · exact absurd h2 hp2
   · omega
 
-/-- For `x ≢ ±7 (mod 25)`, a prime square dividing `x² + 1` comes from a U1 prime. -/
+
 lemma isU1_of_sq_dvd {p x : ℕ} (hp : p.Prime) (h : p * p ∣ x * x + 1)
     (hx : x % 25 ≠ 7 ∧ x % 25 ≠ 18) : IsU1 p := by
   have h4 := prime_mod_four_of_sq_dvd hp h
@@ -1878,13 +1687,13 @@ lemma isU1_of_sq_dvd {p x : ℕ} (hp : p.Prime) (h : p * p ∣ x * x + 1)
   rw [hx25] at h25
   interval_cases hr : x % 25 <;> omega
 
-/- ### The generic single-class sieve -/
 
-/-- Primes `p ≤ z` with property `Q`. -/
+
+
 def smallP (z : ℕ) (Q : ℕ → Prop) [DecidablePred Q] : Finset ℕ :=
   (range (z + 1)).filter (fun p => p.Prime ∧ Q p)
 
-/-- Primes `z < p ≤ w` with property `Q`. -/
+
 def midP (z w : ℕ) (Q : ℕ → Prop) [DecidablePred Q] : Finset ℕ :=
   (Ioc z w).filter (fun p => p.Prime ∧ Q p)
 
@@ -1894,7 +1703,7 @@ lemma coprime_sq_of_primes {p p' : ℕ} (hp : p.Prime) (hp' : p'.Prime) (h : p �
   have h2 : Nat.Coprime (p * p) p' := Nat.coprime_mul_iff_left.mpr ⟨this, this⟩
   exact Nat.Coprime.mul_right h2 h2
 
-/-- One prime: `#{a ≤ N : a ≡ t (q), a mod p² ∈ R} ≤ |R| (N/q)/p² + |R|`. -/
+
 lemma card_single_le (N q t p : ℕ) (R : Finset ℕ) (hq : 0 < q) (ht : t < q) (hp : 0 < p)
     (hR : R ⊆ range (p * p)) (hcop : Nat.Coprime q p) :
     (((Icc 1 N).filter (fun a => a % q = t ∧ a % (p * p) ∈ R)).card : ℝ) ≤
@@ -1913,8 +1722,7 @@ lemma card_single_le (N q t p : ℕ) (R : Finset ℕ) (hq : 0 < q) (ht : t < q) 
       (R.card : ℝ) * ((N : ℝ) / q / (p * p)) + R.card := by ring
   linarith
 
-/-- **Single-class sieve.** Small primes (`p ≤ z`) by inclusion–exclusion, medium primes
-(`z < p ≤ w`) by a union bound; `c` bounds the number of bad residues mod `p²`. -/
+
 theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ → Prop) [DecidablePred Q]
     (hq : 0 < q) (ht : t < q) (hc : c ≤ 4)
     (hRs : ∀ p, Rs p ⊆ range (p * p)) (hRc : ∀ p, p.Prime → Q p → (Rs p).card ≤ c)
@@ -1945,7 +1753,7 @@ theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ →
     have h1 := (card_le_card hsub).trans (Finset.card_union_le _ _)
     have h2 := card_biUnion_le (s := midP z w Q) (t := B)
     exact_mod_cast h1.trans (Nat.add_le_add_left h2 _)
-  -- small primes
+  
   have hsmallP : ∀ p ∈ smallP z Q, p.Prime ∧ Q p := fun p hp => (mem_filter.mp hp).2
   have hA := card_union_le N q t (fun p => p * p) Rs (smallP z Q) hq ht
     (fun p hp => Nat.mul_pos (hsmallP p hp).1.pos (hsmallP p hp).1.pos)
@@ -1979,7 +1787,7 @@ theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ →
         (N : ℝ) / q * (1 - ∏ p ∈ smallP z Q, (1 - (c : ℝ) / (p * p))) :=
       mul_le_mul_of_nonneg_left (by linarith) hNq
     linarith
-  -- medium primes
+  
   have hB : ∀ p ∈ midP z w Q, ((B p).card : ℝ) ≤ (c : ℝ) * ((N : ℝ) / q / (p * p)) + c := by
     intro p hp
     have hpQ := (mem_filter.mp hp).2
@@ -1991,18 +1799,17 @@ theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ →
   have := sum_le_sum hB
   linarith
 
-/- ### Lemma A′: sieving by one witness -/
 
-/-- `Mid(b)`: some prime `p ∈ (pc, Y]` has `p² ∣ ab + 1`. -/
+
+
 def midSet (N b pc Y : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun a => ∃ p ≤ Y, p.Prime ∧ pc < p ∧ a % (p * p) ∈ witRoots b p)
 
-/-- The restricted part of Lemma A′(iii) for one class `t`. -/
+
 def resPart (N b q t pc : ℕ) (excl : Finset ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun a => a % q = t ∧ ∃ p ≤ pc, p.Prime ∧ p ∉ excl ∧ a % (p * p) ∈ witRoots b p)
 
-/-- Every `a` with `ab + 1` not squarefree and no excluded prime square lies in a restricted
-part, in `Mid(b)` or in `Ex(b)`. -/
+
 lemma witness_cover (N b q pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → Prop) [DecidablePred Pa]
     (hT : ∀ a, Pa a → a % q ∈ Tset) (hexcl : ∀ a, Pa a → ∀ p ∈ excl, ¬ p * p ∣ a * b + 1) :
     (Icc 1 N).filter (fun a => Pa a ∧ ¬ Squarefree (a * b + 1)) ⊆
@@ -2028,7 +1835,7 @@ lemma witness_cover (N b q pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → Pr
     have h2 : a * b + 1 ≤ N * b + 1 := Nat.add_le_add_right (Nat.mul_le_mul_right b haN) 1
     exact ⟨⟨ha1, haN⟩, p, ⟨by omega, h1.trans h2⟩, hd⟩
 
-/-- **Lemma A′(i).** -/
+
 lemma card_midSet_le (N b pc Y : ℕ) :
     ((midSet N b pc Y).card : ℝ) ≤
       ∑ p ∈ midP pc Y (fun p => pc < p), ((N : ℝ) / (p * p) + 1) := by
@@ -2045,7 +1852,7 @@ lemma card_midSet_le (N b pc Y : ℕ) :
   rw [hset]
   simpa using h
 
-/-- **Lemma A′(iii)** for one class `t`. -/
+
 lemma card_resPart_le (N b q t z pc : ℕ) (excl : Finset ℕ) (hq : 0 < q) (ht : t < q)
     (hcop : ∀ p, p.Prime → p ∉ excl → Nat.Coprime q p) :
     ((resPart N b q t pc excl).card : ℝ) ≤
@@ -2057,7 +1864,7 @@ lemma card_resPart_le (N b q t z pc : ℕ) (excl : Finset ℕ) (hq : 0 < q) (ht 
   simp only [Nat.cast_one, one_mul, Nat.reduceAdd, Nat.cast_ofNat] at h
   exact h
 
-/-- **Lemma A′** for a part of `A` lying in the classes `Tset` mod `q`. -/
+
 theorem badCount_le (N b q z pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → Prop) [DecidablePred Pa]
     (hb : 1 ≤ b) (hY : 1 ≤ Y) (hq : 0 < q) (hTq : ∀ t ∈ Tset, t < q)
     (hcop : ∀ p, p.Prime → p ∉ excl → Nat.Coprime q p)
@@ -2088,19 +1895,19 @@ theorem badCount_le (N b q z pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → 
   have := card_exSet_le N b Y hb hY
   linarith
 
-/- ### Lemma B -/
+
 
 lemma isU1_odd {p : ℕ} (h : IsU1 p) : p ≠ 2 := by have := h.2.1; omega
 
-/-- The restricted part of Lemma B for one class `t`. -/
+
 def vResPart (N q t pB : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => x % q = t ∧ ∃ p ≤ pB, p.Prime ∧ IsU1 p ∧ x % (p * p) ∈ sqRoots p)
 
-/-- The medium part of Lemma B (no class restriction). -/
+
 def vMidSet (N pB Y : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => ∃ p ≤ Y, p.Prime ∧ (IsU1 p ∧ pB < p) ∧ x % (p * p) ∈ sqRoots p)
 
-/-- The Pell part of Lemma B. -/
+
 def vPellSet (N Y : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun n => ∃ p ∈ Icc (Y + 1) (N + 1), p * p ∣ n ^ 2 + 1)
 
@@ -2133,7 +1940,7 @@ lemma v_cover (N q pB Y : ℕ) (Tset : Finset ℕ) (Px : ℕ → Prop) [Decidabl
     refine ⟨⟨hx1, hxN⟩, p, ⟨by omega, h3⟩, ?_⟩
     rw [sq]; exact hd
 
-/-- **Lemma B.** -/
+
 theorem vCount_le (N q zB pB Y : ℕ) (Tset : Finset ℕ) (Px : ℕ → Prop) [DecidablePred Px]
     (hq : 0 < q) (hTq : ∀ t ∈ Tset, t < q) (hcop : ∀ p, p.Prime → IsU1 p → Nat.Coprime q p)
     (hT : ∀ x, Px x → x % q ∈ Tset) (hstar : ∀ x, Px x → IsStar x) :
@@ -2185,14 +1992,7 @@ end
 
 section
 
-/-
-# Phase 6: an explicit prime-counting bound from Chebyshev's `θ(x) ≤ x log 4`
 
-`card_primesLE_le : #{p ≤ n prime} ≤ √n + 2 log 4 · n / log n` for `n ≥ 2`.
-
-This is the only prime-counting bound the analytic certificates need beyond exact prime counts
-(`code/n0_exact.py --cheb`); it replaces the Rosser–Schoenfeld bound, which is not in Mathlib.
--/
 
 namespace Erdos848
 
@@ -2204,7 +2004,7 @@ theorem card_primesLE_le (n : ℕ) (hn : 2 ≤ n) :
   have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
   have hlogn : 0 < log (n : ℝ) := log_pos hn1
   have hsplit := card_filter_add_card_filter_not (s := Nat.primesLE n) (fun p => p ≤ s)
-  -- primes ≤ √n
+  
   have h1 : (((Nat.primesLE n).filter (fun p => p ≤ s)).card : ℝ) ≤ √(n : ℝ) := by
     have hc : ((Nat.primesLE n).filter (fun p => p ≤ s)).card ≤ s := by
       calc ((Nat.primesLE n).filter (fun p => p ≤ s)).card ≤ (Icc 1 s).card := by
@@ -2216,7 +2016,7 @@ theorem card_primesLE_le (n : ℕ) (hn : 2 ≤ n) :
         _ = s := by simp
     calc (((Nat.primesLE n).filter (fun p => p ≤ s)).card : ℝ) ≤ (s : ℝ) := by exact_mod_cast hc
       _ ≤ √(n : ℝ) := Real.nat_sqrt_le_real_sqrt
-  -- primes > √n: each has log p ≥ (log n) / 2
+  
   set L := (Nat.primesLE n).filter (fun p => ¬ p ≤ s) with hL
   have hlogp : ∀ p ∈ L, log (n : ℝ) / 2 ≤ log p := by
     intro p hp
@@ -2254,17 +2054,11 @@ end Erdos848
 end
 
 section
-/-
-# Executable part of the prime table (core Lean only, precompiled)
 
-Everything here is plain structural recursion so that it can be reasoned about in
-`Erdos848/PrimeTable.lean`.  The primality test only needs to accept every prime
-(`Erdos848.isPrimeB_of_prime`); accepting a composite would only weaken the bounds.
--/
 
 namespace ErdosComp
 
-/-- Trial division by `k, k+2, k+4, …` (with fuel); returns `n` if no divisor is found. -/
+
 def minFacAux (n : Nat) : Nat → Nat → Nat
   | _, 0 => n
   | k, f + 1 => if n < k * k then n else if n % k == 0 then k else minFacAux n (k + 2) f
@@ -2274,10 +2068,10 @@ def isPrimeB (n : Nat) : Bool :=
 
 def isU1B (n : Nat) : Bool := isPrimeB n && n % 4 == 1 && 13 ≤ n
 
-/-- Scale for the reciprocal squares. -/
+
 def KS : Nat := 10 ^ 30
 
-/-- `⌈K/p²⌉`. -/
+
 def ceilK (p : Nat) : Nat := (KS + p * p - 1) / (p * p)
 
 structure PSt where
@@ -2292,23 +2086,12 @@ def stepSt (n : Nat) (s : PSt) : PSt :=
     else ⟨s.cp + 1, s.cu, s.fp + ceilK n, s.fu⟩
   else s
 
-/-- The state after processing `1, …, n` (specification; slow). -/
+
 def stAt : Nat → PSt
   | 0 => ⟨0, 0, 0, 0⟩
   | n + 1 => stepSt (n + 1) (stAt n)
 
-/-- `k` more steps from position `n` (tail recursive). -/
-def advance : Nat → Nat → PSt → PSt
-  | 0, _, s => s
-  | k + 1, n, s => advance k (n + 1) (stepSt (n + 1) s)
 
-/-- One pass through the requested points (in increasing order). -/
-def evalPts : List Nat → Nat → PSt → List (Nat × PSt)
-  | [], _, _ => []
-  | x :: xs, n, s =>
-    (n + (x - n), advance (x - n) n s) :: evalPts xs (n + (x - n)) (advance (x - n) n s)
-
-/-- Look a point up in the table (falling back to the specification). -/
 def lookD (tab : List (Nat × PSt)) (x : Nat) : PSt :=
   match tab.find? (fun e => e.1 == x) with
   | some e => e.2
@@ -2319,147 +2102,17 @@ end
 
 section
 
-/-
-# The computational part (executable)
 
-* `sqfTest n` — a squarefreeness test whose `true` answers are proved correct
-  (`Erdos848/CompSound.lean`): trial division by all primes `p` with `p³ ≤ n`, then a perfect
-  square test for the cofactor.
-* `buildMarks X cert` — marks every `w ≤ X` that could have `w² + 1` non-squarefree: for every
-  `p ≡ 1 (mod 4)`, `5 ≤ p ≤ X`, the certificate gives either a root `r² ≡ -1 (mod p²)` (then the
-  two classes `±r mod p²` are marked) or a proper factor of `p`.
-* `runFrom` — the guarded colouring: an *untrusted* proposer suggests operations, each of which
-  is checked (classes stay pairwise compatible, at most `c₇(N)` classes, every marked `N` is
-  coloured).
--/
 
 namespace ErdosComp
 
-/- ### Squarefreeness -/
 
-/-- Bound for the trial division: `D³ ≥ (1.6·10⁸)² + 1`. -/
-def DTr : Nat := 300000
 
-/-- All primes `≤ DTr`, increasing. -/
-def plist : List Nat := (List.range (DTr + 1)).filter isPrimeB
-
-def isSq (m : Nat) : Bool := Nat.sqrt m * Nat.sqrt m == m
-
-/-- Trial division of `rem` (initially `n`) by the primes `p` with `p³ ≤ n`. -/
-def sqfGo (n : Nat) : Nat → List Nat → Bool
-  | rem, [] => !(1 < rem && isSq rem)
-  | rem, p :: ps =>
-    if n < p * p * p then !(1 < rem && isSq rem)
-    else if rem % p == 0 then (if rem / p % p == 0 then false else sqfGo n (rem / p) ps)
-    else sqfGo n rem ps
-
-def sqfTest (n : Nat) : Bool := decide (0 < n) && decide (n ≤ DTr * DTr * DTr) && sqfGo n n plist
-
-/- ### Marks for `V` -/
-
-/-- Mark `r, r + m, r + 2m, … ≤ X`. -/
-def markProg (X m : Nat) : Nat → Nat → Array Bool → Array Bool
-  | 0, _, a => a
-  | f + 1, w, a => if X < w then a else markProg X m f (w + m) (a.set! w true)
-
-/-- Process `p = 5, 9, 13, …` (`k` more values). `cert p = (0, r)` (a root) or `(1, d)` (a factor). -/
-def markLoop (X : Nat) (cert : Nat → Nat × Nat) : Nat → Nat → Array Bool → Option (Array Bool)
-  | 0, _, a => some a
-  | k + 1, p, a =>
-    let c := cert p
-    if c.1 == 0 then
-      let r := c.2
-      if r < p * p && (r * r + 1) % (p * p) == 0 then
-        let a := markProg X (p * p) (X / (p * p) + 2) r a
-        let a := markProg X (p * p) (X / (p * p) + 2) (p * p - r) a
-        markLoop X cert k (p + 4) a
-      else none
-    else if c.1 == 1 && 1 < c.2 && c.2 < p && p % c.2 == 0 then markLoop X cert k (p + 4) a
-    else none
-
-def buildMarks (X : Nat) (cert : Nat → Nat × Nat) : Option (Array Bool) :=
-  markLoop X cert (X / 4 + 1) 5 (Array.replicate (X + 1) false)
-
-/- ### Untrusted certificates for `buildMarks` -/
-
-def powMod (b e m : Nat) : Nat := Id.run do
-  let mut r := 1 % m
-  let mut b := b % m
-  let mut e := e
-  while e > 0 do
-    if e % 2 == 1 then r := r * b % m
-    b := b * b % m
-    e := e / 2
-  return r
-
-/-- Smallest factor `≤ √p` (or `p`). -/
-def smallFactor (p : Nat) : Nat := Id.run do
-  if p % 2 == 0 then return 2
-  let mut d := 3
-  while d * d ≤ p do
-    if p % d == 0 then return d
-    d := d + 2
-  return p
-
-def certGen (p : Nat) : Nat × Nat := Id.run do
-  let d := smallFactor p
-  if d < p then return (1, d)
-  -- p prime, p ≡ 1 (mod 4): a square root of -1 mod p, lifted to p²
-  let mut g := 2
-  let mut r0 := 0
-  while g < p do
-    let x := powMod g ((p - 1) / 4) p
-    if x * x % p == p - 1 then r0 := x; break
-    g := g + 1
-  let c := ((r0 * r0 + 1) / p) % p
-  let inv := powMod (2 * r0 % p) (p - 2) p
-  let k := (p - c) % p * inv % p
-  return (0, (r0 + p * k) % (p * p))
-
-/- ### Guarded colouring -/
 
 inductive Op where
   | opn (v : Nat)
   | place (v c : Nat)
   | move (u c₁ c₂ : Nat)
-
-def c7C (N : Nat) : Nat := (N + 18) / 25
-
-def compatB (v : Nat) (arr : Array Nat) : Bool := arr.all (fun u => u == v || sqfTest (u * v + 1))
-
-def applyOp (N : Nat) (cls : Array (Array Nat)) : Op → Option (Array (Array Nat))
-  | .opn v => if cls.size + 1 ≤ c7C N then some (cls.push #[v]) else none
-  | .place v c =>
-    if h : c < cls.size then (if compatB v cls[c] then some (cls.modify c (·.push v)) else none)
-    else none
-  | .move u c₁ c₂ =>
-    if h₁ : c₁ < cls.size then
-      if h₂ : c₂ < cls.size then
-        if c₁ != c₂ && cls[c₁].contains u && compatB u cls[c₂] then
-          some ((cls.modify c₁ (·.erase u)).modify c₂ (·.push u))
-        else none
-      else none
-    else none
-
-def applyOps (N : Nat) : Array (Array Nat) → List Op → Option (Array (Array Nat))
-  | cls, [] => some cls
-  | cls, op :: ops => match applyOp N cls op with
-    | some cls' => applyOps N cls' ops
-    | none => none
-
-/-- `prop aux cls v = (ops, c, aux')`: operations for step `v`, and the class that should then
-contain `v`. -/
-def runFrom {Aux : Type} (prop : Aux → Array (Array Nat) → Nat → List Op × Nat × Aux)
-    (marks : Array Bool) : Nat → Nat → Aux → Array (Array Nat) → Bool
-  | 0, _, _, _ => true
-  | k + 1, v, aux, cls =>
-    let r := prop aux cls v
-    match applyOps v cls r.1 with
-    | none => false
-    | some cls' =>
-      (if marks.getD v true then (if h : r.2.1 < cls'.size then cls'[r.2.1].contains v else false)
-        else true) &&
-      runFrom prop marks k (v + 1) r.2.2 cls'
 
 end ErdosComp
 end
@@ -2467,7 +2120,7 @@ end
 section
 namespace LowSieve
 open Finset
--- Repeat a bit at multiples of p, using binary doubling.
+
 def rep (p : ℕ) : ℕ → ℕ
   | 0 => 1
   | k+1 => let x := rep p k; x ||| (x <<< (p*2^k))
@@ -2496,55 +2149,6 @@ lemma pop_eq (k x : ℕ) : pop k x = Nat.count (fun i => x.testBit i = true) (2^
       simp [Nat.testBit_mod_two_pow, mem_range.mp hi]
     · simp
 
-def bad (w p : ℕ) := rep p ((w / p).log2 + 1) <<< (2*p)
-lemma bad_false (w p n : ℕ) (hp : 2 ≤ p) (hn : n.Prime) : (bad w p).testBit n = false := by
-  simp only [bad, Nat.testBit_shiftLeft, Bool.and_eq_false_imp, decide_eq_true_eq]
-  intro h1
-  apply Bool.eq_false_iff.mpr
-  intro h2
-  have hd := dvd_add (dvd_mul_left p 2) (rep_sound h2)
-  rw [Nat.add_sub_of_le h1] at hd
-  rcases (Nat.dvd_prime hn).mp hd with h | h <;> omega
-
-def cover (w : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | p::ps => bad w p ||| cover w ps
-lemma cover_false {w n : ℕ} {ps : List ℕ} (h : ∀ p ∈ ps, 2 ≤ p) (hn : n.Prime) :
-    (cover w ps).testBit n = false := by
-  induction ps with
-  | nil => simp [cover]
-  | cons p ps ih => simp [cover, bad_false w p n (h p (by simp)) hn, ih (fun q hq => h q (by simp [hq]))]
-
-def mask (w : ℕ) (ps : List ℕ) (u : Bool) :=
-  let b := cover w ps ||| (if u then rep 4 (w.log2+1) <<< 3 else 0)
-  (2^w-1) ^^^ (b % (2^w))
-lemma mask_true {w n : ℕ} {ps : List ℕ} {u : Bool} (hp : ∀ p ∈ ps, 2 ≤ p) (hn : n.Prime)
-    (hw : n < w) (hu : u = true → n%4 = 1) : (mask w ps u).testBit n = true := by
-  have h : (if u then rep 4 (w.log2+1) <<< 3 else 0).testBit n = false := by
-    cases u with
-    | false => simp
-    | true =>
-      simp only [Bool.true_eq, ↓reduceIte, Nat.testBit_shiftLeft, Bool.and_eq_false_imp, decide_eq_true_eq]
-      intro hn3
-      apply Bool.eq_false_iff.mpr
-      intro ht
-      have := rep_sound ht
-      have := hu rfl
-      omega
-  simp [mask, Nat.testBit_mod_two_pow, hw, cover_false hp hn, h]
-
-def upper (w k : ℕ) (ps : List ℕ) (u : Bool) := pop k (mask w ps u)
-lemma upper_sound {w k : ℕ} {ps : List ℕ} {u : Bool} {S : Finset ℕ} (h : ∀ p ∈ ps, 2 ≤ p)
-    (hw : w ≤ 2^k) (hs : ∀ n ∈ S, n < w ∧ n.Prime ∧ (u = true → n%4=1)) : S.card ≤ upper w k ps u := by
-  rw [upper, pop_eq, Nat.count_eq_card_filter_range]; apply card_le_card
-  intro n hn
-  obtain ⟨hlt, hp, hu⟩ := hs n hn
-  exact mem_filter.mpr ⟨mem_range.mpr (hlt.trans_le hw), mask_true h hp hlt hu⟩
-
-
-
-
--- Segmented sieve on [a, a+S)
 def offs (a p : ℕ) : ℕ := max (2*p) (a + (p - a % p) % p) - a
 lemma offs_spec (a p : ℕ) (hp : 2 ≤ p) : p ∣ a + offs a p ∧ 2*p ≤ a + offs a p := by
   have hr := Nat.mod_lt a (show 0 < p by omega)
@@ -2600,7 +2204,7 @@ lemma segMask_true {a S i : ℕ} {ps : List ℕ} {u : Bool} (hp : ∀ p ∈ ps, 
       omega
   simp [segMask, Nat.testBit_mod_two_pow, hw, segCover_false hp hn, h]
 
-/-- Counting function bound on a segment. -/
+
 def segCnt (a S k : ℕ) (ps : List ℕ) (u : Bool) : ℕ := pop k (segMask a S ps u)
 def PPred (u : Bool) (n : ℕ) : Prop := n.Prime ∧ (u = true → n % 4 = 1)
 instance (u : Bool) : DecidablePred (PPred u) := fun n => by unfold PPred; infer_instance
@@ -2619,57 +2223,7 @@ lemma segCnt_sound {a S k : ℕ} {ps : List ℕ} {u : Bool} (h : ∀ p ∈ ps, 2
       simp only [mem_filter, mem_range] at hi ⊢
       exact ⟨lt_of_lt_of_le hi.1 hS, segMask_true h hi.2.1 hi.1 hi.2.2⟩
 
--- Arithmetic popcount: x - Σ_{i=1}^{K} ⌊x/2^i⌋
-def shSum (x : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | K+1 => shSum x K + (x >>> (K+1))
-def popA (K x : ℕ) : ℕ := x - shSum x K
-lemma popA_eq (K x : ℕ) (hx : x < 2^K) :
-    popA K x = ((range K).filter (fun i => x.testBit i = true)).card := by
-  have key : ∀ K, ((range K).filter (fun i => x.testBit i = true)).card + shSum x K
-      + x / 2^K = x := by
-    intro K
-    induction K with
-    | zero => simp [shSum]
-    | succ K ih =>
-      rw [Finset.range_add_one, filter_insert]
-      have hb : (x / 2^K) % 2 + 2 * (x / 2^(K+1)) = x / 2^K := by
-        rw [pow_succ, ← Nat.div_div_eq_div_mul]; omega
-      have hnot : K ∉ (range K).filter (fun i => x.testBit i = true) := by simp
-      simp only [shSum, Nat.shiftRight_eq_div_pow]
-      by_cases ht : x.testBit K = true
-      · rw [if_pos ht, card_insert_of_notMem hnot]
-        rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq] at ht
-        omega
-      · rw [if_neg ht]
-        rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq] at ht
-        omega
-  have := key K
-  rw [Nat.div_eq_of_lt hx] at this
-  unfold popA; omega
 
-def segCntA (a S k : ℕ) (ps : List ℕ) (u : Bool) : ℕ := popA k (segMask a S ps u)
-lemma segMask_lt (a S : ℕ) (ps : List ℕ) (u : Bool) : segMask a S ps u < 2^S := by
-  unfold segMask
-  apply Nat.lt_pow_two_of_testBit
-  intro i hi
-  simp [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one]; omega
-lemma segCntA_sound {a S : ℕ} {ps : List ℕ} {u : Bool} (h : ∀ p ∈ ps, 2 ≤ p) :
-    ((Ico a (a+S)).filter (PPred u)).card ≤ segCntA a S S ps u := by
-  rw [segCntA, popA_eq S _ (segMask_lt a S ps u)]
-  calc ((Ico a (a+S)).filter (PPred u)).card
-      = (((range S).filter (fun i => PPred u (a+i))).map (addLeftEmbedding a)).card := by
-        congr 1; ext n; simp only [mem_filter, mem_Ico, mem_map, mem_range, addLeftEmbedding_apply]
-        constructor
-        · rintro ⟨⟨h1,h2⟩,h3⟩; exact ⟨n-a, ⟨by omega, by rwa [Nat.add_sub_of_le h1]⟩, by omega⟩
-        · rintro ⟨i,⟨h1,h2⟩,rfl⟩; exact ⟨⟨by omega, by omega⟩, h2⟩
-    _ = ((range S).filter (fun i => PPred u (a+i))).card := card_map _
-    _ ≤ _ := by
-      apply card_le_card; intro i hi
-      simp only [mem_filter, mem_range] at hi ⊢
-      exact ⟨hi.1, segMask_true h hi.2.1 hi.1 hi.2.2⟩
-
--- SWAR popcount (log-depth, kernel friendly)
 def fsum (b : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | K+1, y => y % 2^b + fsum b K (y / 2^b)
@@ -2768,12 +2322,12 @@ end
 
 namespace ErdosComp
 set_option maxRecDepth 100000 in
-/-- Sieving primes for the segmented prime count (soundness only needs `2 ≤ p`). -/
+
 def SPR : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769,773,787,797,809,811,821,823,827,829,839,853,857,859,863,877,881,883,887,907,911,919,929,937,941,947,953,967,971,977,983,991,997,1009,1013,1019,1021,1031,1033,1039,1049,1051,1061,1063,1069,1087,1091,1093,1097,1103,1109,1117,1123,1129,1151,1153,1163,1171,1181,1187,1193,1201,1213,1217,1223,1229,1231,1237,1249,1259,1277,1279,1283,1289,1291,1297,1301,1303,1307,1319,1321,1327,1361,1367,1373,1381,1399,1409,1423,1427,1429,1433,1439,1447,1451,1453,1459,1471,1481,1483,1487,1489,1493,1499,1511,1523,1531,1543,1549,1553,1559,1567,1571,1579,1583,1597,1601,1607,1609,1613,1619,1621,1627,1637,1657,1663,1667,1669,1693,1697,1699,1709,1721,1723,1733,1741,1747,1753,1759,1777,1783,1787,1789,1801,1811,1823,1831,1847,1861,1867,1871,1873,1877,1879,1889,1901,1907,1913,1931,1933,1949,1951,1973,1979,1987,1993,1997,1999,2003,2011,2017,2027,2029,2039,2053,2063,2069,2081,2083,2087,2089,2099,2111,2113,2129,2131,2137,2141,2143,2153,2161,2179,2203,2207,2213,2221,2237,2239,2243,2251,2267,2269,2273,2281,2287,2293,2297,2309,2311,2333,2339,2341,2347,2351,2357,2371,2377,2381,2383,2389,2393,2399,2411,2417,2423,2437,2441,2447,2459,2467,2473,2477,2503,2521,2531,2539,2543,2549,2551,2557,2579,2591,2593,2609,2617,2621,2633,2647,2657,2659,2663,2671,2677,2683,2687,2689,2693,2699,2707,2711,2713,2719,2729,2731,2741,2749,2753,2767,2777,2789,2791,2797,2801,2803,2819,2833,2837,2843,2851,2857,2861,2879,2887,2897,2903,2909,2917,2927,2939,2953,2957,2963,2969,2971,2999,3001,3011,3019,3023,3037,3041,3049,3061,3067,3079,3083,3089,3109,3119,3121,3137,3163,3167,3169,3181,3187,3191,3203,3209,3217,3221,3229,3251,3253,3257,3259,3271,3299,3301,3307,3313,3319,3323,3329,3331,3343,3347,3359,3361,3371,3373,3389,3391,3407,3413,3433,3449,3457,3461,3463,3467,3469,3491,3499,3511,3517,3527,3529,3533,3539,3541,3547,3557,3559,3571,3581,3583,3593,3607,3613,3617,3623,3631,3637,3643,3659,3671,3673,3677,3691,3697,3701,3709,3719,3727,3733,3739,3761,3767,3769,3779,3793,3797,3803,3821,3823,3833,3847,3851,3853,3863,3877,3881,3889,3907,3911,3917,3919,3923,3929,3931,3943,3947,3967,3989,4001,4003,4007,4013,4019,4021,4027,4049,4051,4057,4073,4079,4091,4093,4099,4111,4127,4129,4133,4139,4153,4157,4159,4177,4201,4211,4217,4219,4229,4231,4241,4243,4253,4259,4261,4271,4273,4283,4289,4297,4327,4337,4339,4349,4357,4363,4373,4391,4397,4409,4421,4423,4441,4447,4451,4457,4463,4481,4483,4493,4507,4513,4517,4519,4523,4547,4549,4561,4567,4583,4591,4597,4603,4621,4637,4639,4643,4649,4651,4657,4663,4673,4679,4691,4703,4721,4723,4729,4733,4751,4759,4783,4787,4789,4793,4799,4801,4813,4817,4831,4861,4871,4877,4889,4903,4909,4919,4931,4933,4937,4943,4951,4957,4967,4969,4973,4987,4993,4999,5003,5009,5011,5021,5023,5039,5051,5059,5077,5081,5087,5099,5101,5107,5113,5119,5147,5153,5167,5171,5179,5189,5197,5209,5227,5231,5233,5237,5261,5273,5279,5281,5297,5303,5309,5323,5333,5347,5351,5381,5387,5393,5399,5407,5413,5417,5419,5431,5437,5441,5443,5449,5471,5477,5479,5483,5501,5503,5507,5519,5521,5527,5531,5557,5563,5569,5573,5581,5591,5623,5639,5641,5647,5651,5653,5657,5659,5669,5683,5689,5693,5701,5711,5717,5737,5741,5743,5749]
-/-- Upper bound for the number of primes (`u`: primes `≡ 1 mod 4`) in `[a, a+len)`. -/
+
 def ccnt (u : Bool) (_f a len : Nat) := if len ≤ 2^18 then LowSieve.segCntC a len 18 SPR u else len
 set_option maxRecDepth 100000 in
-/-- Prime-count table `(X, c, c')`: `#{p ≤ X prime} ≤ c`, `#{p ≤ X prime, p ≡ 1 (4)} ≤ c'`. -/
+
 def GRID : List (Nat × Nat × Nat) := [(10315, 1266, 627), (10896, 1326, 655), (11255, 1361, 672), (12070, 1445, 712), (2097152, 155612, 77781), (2180391, 161351, 80619), (2200504, 162694, 81302), (2242025, 165537, 82710), (2434336, 178614, 89202), (2452644, 179864, 89829), (2484824, 182031, 90929), (2942026, 212930, 106352), (2984016, 215741, 107762), (2997538, 216642, 108203), (3923628, 278152, 138997), (3944157, 279528, 139691), (3997661, 282992, 141425), (4194304, 295948, 147938), (6088338, 418491, 209155), (6120195, 420547, 210169), (6203217, 425859, 212829), (6291456, 431503, 215680), (7326303, 497329, 248557), (7478251, 506904, 253305), (7517380, 509355, 254544), (8039387, 542218, 270970), (8141857, 548648, 274199), (8252304, 555625, 277681), (8388608, 564164, 281913), (8423457, 566354, 283023), (8898505, 596129, 297935), (8945065, 599049, 299390), (9066408, 606560, 303096), (9077976, 607289, 303472), (9191713, 614394, 307074), (9239807, 617422, 308576), (9365148, 625250, 312500), (10250726, 680108, 339942), (10304362, 683441, 341587), (10444144, 692123, 345923), (10485760, 694717, 347200), (10749330, 711069, 355373), (12582912, 823750, 411818), (14336176, 930493, 465173), (14680064, 951352, 475592), (16777216, 1077872, 538765), (18874368, 1203570, 601619), (19394561, 1234572, 617139), (19526971, 1242436, 621076), (19776800, 1257275, 628465), (19967355, 1268676, 634211), (19994185, 1270258, 634989), (20971520, 1328231, 663899), (23068672, 1452314, 725962), (25165824, 1575662, 787621), (27262976, 1698417, 849010), (29360128, 1820646, 910169), (31457280, 1942385, 971087), (33299814, 2048974, 1024314)]
 def gridP : List (Nat × Nat × Nat) → Nat → Option Nat
   | [], _ => none
@@ -2785,48 +2339,46 @@ end ErdosComp
 
 section
 
-/-
-# Rational upper bounds for prime sums and prime counts (executable)
--/
+
 
 namespace ErdosComp
 
-/-- Limit of the prime table. -/
+
 def PM : Nat := 10000
 
-/-- `log 2 > 0.6931471803`. -/
+
 def log2Lo : Rat := 6931471803 / 10000000000
 
-/-- A rational lower bound for `log x`: `k log 2 + (1 - 2^k/x)` with `k = ⌊log₂ x⌋`. -/
+
 def logLo (x : Nat) : Rat := (Nat.log2 x : Rat) * log2Lo + (1 - (2 ^ Nat.log2 x : Nat) / (x : Rat))
 
-/-- `√x ≤ (x/s + s)/2`, `s = 2^⌊log₂ x / 2⌋`. -/
+
 def sqrtUp (x : Nat) : Rat :=
   let s : Nat := 2 ^ (Nat.log2 x / 2)
   ((x : Rat) / s + s) / 2
 
-/-- Chebyshev: `π(x) ≤ √x + 2 log 4 · x / log x` (and trivially `π(x) ≤ x`). -/
+
 def chebUp (x : Nat) : Rat :=
   if 0 < logLo x then sqrtUp x + 2 * (13863 / 10000) * x / logLo x else x
 
-/-- Upper bound for `∑_{p ∈ (lo, hi]} 1/p²` over primes. -/
+
 def s2P (tab : List (Nat × PSt)) (lo hi : Nat) : Rat :=
   if hi ≤ PM then (((lookD tab hi).fp - (lookD tab lo).fp : Nat) : Rat) / KS
   else if lo ≤ PM then (((lookD tab PM).fp - (lookD tab lo).fp : Nat) : Rat) / KS + 1 / PM
   else 1 / lo
 
-/-- Upper bound for `∑_{p ∈ (lo, hi]} 1/p²` over U1 primes. -/
+
 def s2U (tab : List (Nat × PSt)) (lo hi : Nat) : Rat :=
   if hi ≤ PM then (((lookD tab hi).fu - (lookD tab lo).fu : Nat) : Rat) / KS
   else if lo ≤ PM then (((lookD tab PM).fu - (lookD tab lo).fu : Nat) : Rat) / KS + 1 / PM
   else 1 / lo
 
-/-- Upper bound for the number of primes in `(lo, hi]`. -/
+
 def cP (tab : List (Nat × PSt)) (lo hi : Nat) : Rat :=
   if hi ≤ PM then (((lookD tab hi).cp - (lookD tab lo).cp : Nat) : Rat)
   else match gridP GRID hi with | some c => (c : Rat) | none => chebUp hi
 
-/-- Upper bound for the number of U1 primes in `(lo, hi]`. -/
+
 def cU (tab : List (Nat × PSt)) (lo hi : Nat) : Rat :=
   if hi ≤ PM then (((lookD tab hi).cu - (lookD tab lo).cu : Nat) : Rat)
   else match gridU GRID hi with | some c => (c : Rat) | none => chebUp hi
@@ -2836,18 +2388,11 @@ end
 
 section
 
-/-
-# The interval checker (executable)
 
-For an interval `[Nlo, Nhi]` with parameters `(pc, Y, Y'_q, p_{B,q})`, each case of the
-case analysis is bounded by `C·N + E` (`proof.md` §6.1, Lemma D); the soundness of every
-component is proved in `Erdos848/CheckSound.lean`.  Fixed parameters: `z = 31`, `z_B = z₁ = 41`,
-`z₂ = 1000`.
--/
 
 namespace ErdosComp
 
-/- ### Products, sums and counts over `[0, n)` -/
+
 
 def prodF (cond : Nat → Bool) (f : Nat → Rat) : Nat → Rat
   | 0 => 1
@@ -2861,15 +2406,15 @@ def cntF (cond : Nat → Bool) : Nat → Nat
   | 0 => 0
   | n + 1 => cntF cond n + (if cond n then 1 else 0)
 
-/- ### Constants of the small primes -/
+
 
 def condP (excl : List Nat) (p : Nat) : Bool := isPrimeB p && !(excl.contains p)
 
-/-- `∏_{p ≤ 31, p ∉ excl} (1 - 1/p²)`. -/
+
 def prod1 (excl : List Nat) : Rat := prodF (condP excl) (fun p => 1 - 1 / ((p : Rat) * p)) 32
 def k1 (excl : List Nat) : Nat := cntF (condP excl) 32
 
-/-- `∏_{U1, p ≤ 41} (1 - 2/p²)`. -/
+
 def prodU : Rat := prodF isU1B (fun p => 1 - 2 / ((p : Rat) * p)) 42
 def kU : Nat := cntF isU1B 42
 
@@ -2879,20 +2424,20 @@ def kErase (p : Nat) : Nat := cntF (condE p) 42
 
 def condOdd (p : Nat) : Bool := isPrimeB p && p != 2 && p != 5
 
-/-- `∑_{p ≤ 1000, p ≠ 2, 5} nonB = cNon · N + eNon`. -/
+
 def cNon : Rat :=
   sumF condOdd (fun p => 23 / 25 * (1 / ((p : Rat) * p)) * (1 - prErase p)) 1001
 def eNon : Rat := sumF condOdd (fun p => 3 * ((3 : Rat) ^ kErase p - 1)) 1001
 
-/-- The first 30 U1 primes. -/
+
 def UL : List Nat := [13, 17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173,
   181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 293, 313, 317]
 
-/-- `g(p) = gA p · N + gE p`. -/
+
 def gA (p : Nat) : Rat := 23 / 25 * prErase p / ((p : Rat) * p)
 def gE (p : Nat) : Rat := 3 - 3 * ((3 : Rat) ^ kErase p - 1)
 
-/- ### `ρ` and the Pell factor -/
+
 
 def OPc : List Nat := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73,
   79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179,
@@ -2900,7 +2445,7 @@ def OPc : List Nat := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 
 
 def primeProdC (k : Nat) : Nat := (OPc.take k).prod
 
-/-- `W(L) = #{k ∈ [1, 45] : primeProdC k ≤ L}`. -/
+
 def Wc (L : Nat) : Nat := ((List.range 45).filter (fun k => primeProdC (k + 1) ≤ L)).length
 
 def rhoMaxC (N : Nat) : Nat := max (2 ^ Wc N) (max (2 * 2 ^ Wc (N / 4)) (4 * 2 ^ Wc (N / 8)))
@@ -2913,7 +2458,7 @@ def log3C (n : Nat) : Nat := log3Go n n 0
 
 def pellC (N Y : Nat) : Nat := (N * N + 1) / ((Y + 1) * (Y + 1)) * (log3C N + 1)
 
-/- ### The components `(C, E)` -/
+
 
 abbrev CE := Rat × Rat
 
@@ -2936,7 +2481,7 @@ def gSumC (L : Nat) : Rat := sumF (fun _ => true) (fun j => gA (UL.getD j 0)) L
 def gSumE (Nlo L : Nat) : Rat :=
   sumF (fun _ => true) (fun j => max (gE (UL.getD j 0)) (-(gA (UL.getD j 0)) * Nlo)) L
 
-/-- `q₀ q₁ ⋯ q_{l-1}`. -/
+
 def ulProd : Nat → Nat
   | 0 => 1
   | l + 1 => ulProd l * UL.getD l 0
@@ -2947,11 +2492,11 @@ def lemCCE (tab : List (Nat × PSt)) (Nlo Nhi pB YB pc L : Nat) : CE :=
    46 * cU tab 41 pB + 2 * cU tab pB YB + (pellC Nhi YB : Rat) + ((3 : Rat) ^ kU - 1) + eNon +
      gSumE Nlo L + cP tab 1000 pc)
 
-/-- `L = max {ℓ ≤ 29 : (q₀ ⋯ q_{ℓ-1})² ≤ N² + 1}`. -/
+
 def Lval (Nhi : Nat) : Nat :=
   ((List.range 29).filter (fun l => ulProd (l + 1) * ulProd (l + 1) ≤ Nhi * Nhi + 1)).length
 
-/- ### One interval -/
+
 
 structure Row where
   Nlo : Nat
@@ -2998,16 +2543,11 @@ def checkRow (tab : List (Nat × PSt)) (r : Row) : Bool :=
   okCE r.Nlo (caseIb tab r) && okCE r.Nlo (caseII tab r) && okCE r.Nlo (caseIII1 tab r) &&
   okCE r.Nlo (caseIII2a tab r) && okCE r.Nlo (caseIII2b tab r)
 
-/-- The rows are contiguous from `a` to `b`. -/
+
 def chain : Nat → Nat → List Row → Bool
   | a, b, [] => a == b
   | a, b, r :: rs => r.Nlo == a && chain r.Nhi b rs
 
-/-- Points at which the prime table is needed. -/
-def needPts (rows : List Row) : List Nat :=
-  let raw := [31, 41, 1000, PM] ++ rows.flatMap (fun r => [r.pc, r.Y, r.Y25, r.Y50, r.Y100,
-    r.pB25, r.pB50, r.pB100])
-  (raw.filter (· ≤ PM)).mergeSort (· ≤ ·) |>.eraseDups
 
 def checkAll (a b : Nat) (rows : List Row) : Bool :=
   let tab : List (Nat × PSt) := []
@@ -3015,50 +2555,9 @@ def checkAll (a b : Nat) (rows : List Row) : Bool :=
 
 end ErdosComp
 
-/- ### The tail `N > 10⁶⁰` (fixed `p_c = p_B = 2000`, `Y = Y' > PM`) -/
+
 
 namespace ErdosComp
-
-def PM1 : Nat := PM + 1
-
-def shT (tab : List (Nat × PSt)) : CE := (s2P tab 2000 PM1, 0)
-
-def lemBT (tab : List (Nat × PSt)) (q T : Nat) : CE :=
-  ((T : Rat) / q * (1 - prodU) + 2 * (T : Rat) / q * s2U tab 41 2000 + 2 * s2U tab 2000 PM1,
-   (T : Rat) * ((3 : Rat) ^ kU - 1) + 2 * (T : Rat) * cU tab 41 2000)
-
-def gAllC : Rat := sumF isU1B gA 1001
-def gAllE (Nt : Nat) : Rat := sumF isU1B (fun p => max (gE p) (-(gA p) * Nt)) 1001
-
-def lemCT (tab : List (Nat × PSt)) (Nt : Nat) : CE :=
-  (46 / 25 * s2U tab 41 2000 + 2 * s2U tab 2000 PM1 + (1 - prodU) / 25 + cNon + gAllC +
-     s2P tab 1000 2000,
-   46 * cU tab 41 2000 + ((3 : Rat) ^ kU - 1) + eNon + gAllE Nt + cP tab 1000 2000)
-
-def caseIbT (tab : List (Nat × PSt)) : CE :=
-  addCE (addCE (resCE tab 25 1 [5] 2000) (shT tab)) (addCE (resCE tab 25 1 [5] 2000) (shT tab))
-
-def caseIIT (tab : List (Nat × PSt)) (Nt : Nat) : CE :=
-  addCE (addCE (resCE tab 25 2 [2, 5] 2000) (lemCT tab Nt)) (shT tab)
-
-def caseIII1T (tab : List (Nat × PSt)) : CE :=
-  addCE (addCE (addCE (resCE tab 100 6 [2, 5] 2000) (shT tab))
-    (addCE (resCE tab 100 2 [2, 5] 2000) (shT tab))) (lemBT tab 50 23)
-
-def caseIII2aT (tab : List (Nat × PSt)) : CE :=
-  addCE (addCE (2 / 100, 2) (addCE (resCE tab 100 2 [2, 5] 2000) (shT tab))) (lemBT tab 100 23)
-
-def caseIII2bT (tab : List (Nat × PSt)) : CE :=
-  addCE (addCE (addCE (1 / 100, 1) (addCE (resCE tab 100 3 [2, 5] 2000) (shT tab)))
-    (addCE (resCE tab 25 1 [2, 5] 2000) (shT tab))) (lemBT tab 100 23)
-
-def okT (c : CE) : Bool := decide (c.1 ≤ 1 / 25 - 1 / 1000) && decide (c.2 ≤ 10 ^ 30)
-
-def checkTailWith (tab : List (Nat × PSt)) (Nt : Nat) : Bool :=
-  okT (caseIbT tab) && okT (caseIIT tab Nt) && okT (caseIII1T tab) && okT (caseIII2aT tab) &&
-    okT (caseIII2bT tab)
-
-def checkTail (Nt : Nat) : Bool := checkTailWith (evalPts [31, 41, 1000, 2000, PM] 0 (stAt 0)) Nt
 
 end ErdosComp
 end
@@ -3069,18 +2568,7 @@ end
 
 section
 
-/-
-# Phase 7 (part 1): a verified prime table
 
-`stAt n` records, for the integers in `[1, n]`, the number of primes, the number of U1 primes,
-and the sums `∑ ⌈K/p²⌉` over primes and over U1 primes (`K = 10³⁰`).  It is defined by the
-obvious recursion, so its specification (`stAt_spec`) is proved by induction; the fast evaluation
-`evalPts` (one pass, recording the state at requested points) is proved to agree with it.
-
-From these we get explicit rational upper bounds for
-`∑_{p ∈ (lo, hi]} 1/p²` and `#{p ∈ (lo, hi]}` (primes, or U1 primes); above `PM = 2·10⁷` they use
-`∑_{n > PM} 1/n² ≤ 1/PM` and Chebyshev's bound `π(x) ≤ √x + 2 log 4 · x / log x`.
--/
 
 namespace Erdos848
 
@@ -3088,7 +2576,7 @@ open Finset
 
 open ErdosComp
 
-/- ### Primality test: every prime is accepted -/
+
 
 lemma minFacAux_prime {n : ℕ} (hn : n.Prime) : ∀ f k, 2 ≤ k → ErdosComp.minFacAux n k f = n := by
   intro f
@@ -3121,12 +2609,12 @@ lemma isU1B_of_isU1 {n : ℕ} (hn : IsU1 n) : isU1B n = true := by
   unfold isU1B
   simp [isPrimeB_of_prime hn.1, hn.2.1, hn.2.2]
 
-/- ### The state -/
 
-/-- Accepted numbers (a superset of the primes) in `(lo, hi]`. -/
+
+
 def accP (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter (fun n => isPrimeB n = true)
 
-/-- Accepted U1 numbers in `(lo, hi]`. -/
+
 def accU (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter (fun n => isU1B n = true)
 
 lemma Ioc_succ (n : ℕ) : Ioc 0 (n + 1) = insert (n + 1) (Ioc 0 n) := by
@@ -3171,28 +2659,7 @@ theorem stAt_spec (n : ℕ) :
       simp only [Bool.false_eq_true, ite_false, hP, hp, hU, hu]
       exact ⟨h1, h2, h3, h4⟩
 
-/- ### Fast evaluation -/
 
-lemma advance_stAt : ∀ k n, advance k n (stAt n) = stAt (n + k) := by
-  intro k
-  induction k with
-  | zero => intro n; rfl
-  | succ k ih =>
-    intro n
-    show advance k (n + 1) (stepSt (n + 1) (stAt n)) = stAt (n + (k + 1))
-    rw [show stepSt (n + 1) (stAt n) = stAt (n + 1) from rfl, ih, Nat.add_right_comm, add_assoc]
-
-lemma evalPts_sound : ∀ xs n, ∀ e ∈ evalPts xs n (stAt n), e.2 = stAt e.1 := by
-  intro xs
-  induction xs with
-  | nil => intro n e he; simp [evalPts] at he
-  | cons x xs ih =>
-    intro n e he
-    simp only [evalPts, List.mem_cons] at he
-    rw [advance_stAt] at he
-    rcases he with rfl | he
-    · rfl
-    · exact ih _ e he
 
 lemma lookD_eq {tab : List (ℕ × PSt)} (htab : ∀ e ∈ tab, e.2 = stAt e.1) (x : ℕ) :
     lookD tab x = stAt x := by
@@ -3205,18 +2672,16 @@ lemma lookD_eq {tab : List (ℕ × PSt)} (htab : ∀ e ∈ tab, e.2 = stAt e.1) 
     rw [htab e hmem, hx]
   · rfl
 
-/- ### Bounds from the table -/
 
-/-- `∑_{p ∈ P} 1/p²`. -/
+
+
 noncomputable def S2 (P : Finset ℕ) : ℝ := ∑ p ∈ P, 1 / ((p : ℝ) * p)
 
-/-- Primes in `(lo, hi]`. -/
+
 def primesIn (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter Nat.Prime
 
-/-- U1 primes in `(lo, hi]`. -/
-def u1In (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter IsU1
 
-lemma S2_nonneg (P : Finset ℕ) : 0 ≤ S2 P := sum_nonneg (fun p _ => by positivity)
+def u1In (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter IsU1
 
 lemma S2_mono {P Q : Finset ℕ} (h : P ⊆ Q) : S2 P ≤ S2 Q :=
   sum_le_sum_of_subset_of_nonneg h (fun p _ _ => by positivity)
@@ -3258,7 +2723,7 @@ lemma inv_sq_le_ceilK {p : ℕ} (hp : 1 ≤ p) : 1 / ((p : ℝ) * p) ≤ (ceilK 
     nlinarith
   rw [div_le_div_iff₀ hp' hK]; linarith
 
-/-- The table part of the reciprocal-square sum. -/
+
 lemma S2_accP_le (lo hi : ℕ) :
     S2 (accP lo hi) ≤ (((stAt hi).fp - (stAt lo).fp : ℕ) : ℝ) / KS := by
   by_cases h : lo ≤ hi
@@ -3313,7 +2778,7 @@ lemma card_accU_le (lo hi : ℕ) : (accU lo hi).card ≤ (stAt hi).cu - (stAt lo
       unfold accU; rw [filter_eq_empty_iff]; intro x hx; simp only [mem_Ioc] at hx; omega
     rw [this]; simp
 
-/-- `∑_{n ∈ (a, b]} 1/n² ≤ 1/a`. -/
+
 lemma sum_inv_sq_Ioc_le {a : ℕ} (ha : 1 ≤ a) (b : ℕ) :
     ∑ n ∈ Ioc a b, 1 / ((n : ℝ) * n) ≤ 1 / a - 1 / max a b := by
   induction b with
@@ -3344,7 +2809,7 @@ lemma S2_tail_le {a : ℕ} (ha : 1 ≤ a) (P : Finset ℕ) (b : ℕ) (hP : P ⊆
   have : (0 : ℝ) ≤ 1 / max (a : ℝ) b := by positivity
   unfold S2; push_cast at h2; linarith
 
-/- ### Chebyshev above the table -/
+
 
 lemma logLo_le_log (x : ℕ) (hx : 1 ≤ x) : ((logLo x : ℚ) : ℝ) ≤ Real.log x := by
   unfold logLo log2Lo
@@ -3406,7 +2871,7 @@ lemma card_primesIn_le_cheb (lo x : ℕ) (hx : 2 ≤ x) :
     push_cast
     exact h1.trans (by exact_mod_cast this)
 
-/- ### The four bounds used by the checker -/
+
 
 lemma PM_pos : (1 : ℕ) ≤ PM := by unfold PM; norm_num
 
@@ -3417,9 +2882,9 @@ lemma S2_union_le (A B : Finset ℕ) : S2 (A ∪ B) ≤ S2 A + S2 B := by
   linarith
 
 
-/- ### Verified prime counts at the grid points -/
 
-/-- Survivors of the sieve in `[0, X]`. -/
+
+
 def PC (u : Bool) (X : ℕ) : ℕ := ((Ico 0 (X + 1)).filter (LowSieve.PPred u)).card
 
 set_option maxRecDepth 100000 in
@@ -4195,25 +3660,15 @@ end
 
 section
 
-/-
-# Phase 6 (part 2): Lemma C (sieving `A*` by an even witness)
 
-For an odd prime `p₂ ≠ 5`, `xSet N b p₂ z₁` is the set of `x ≤ N`, `x ≢ ±7 (25)`, with
-`p₂² ∣ x b + 1` and `p² ∣ x² + 1` for a U1 prime `p ≤ z₁`.  We prove (`card_xSet_le`)
-
-  `#xSet ≤ (23/25)(N/p₂²) + 3`                                  if `p₂² ∣ b² + 1`,
-  `#xSet ≤ (23/25)(N/p₂²)(1 - ∏_{U∖p₂}(1 - 2/p²)) + 3(3^{|U∖p₂|} - 1)`   otherwise,
-
-where `U` is the set of U1 primes `≤ z₁` ("all classes minus the classes 7 and 18 mod 25").
--/
 
 namespace Erdos848
 
 open Finset
 
-/- ### Small tools -/
 
-/-- CRT: the classes `a (mod m)` and `c (mod n)` combine into one class mod `m n`. -/
+
+
 lemma crt_class {m n a c : ℕ} (h : Nat.Coprime m n) (ha : a < m) (hc : c < n) :
     ∃ t < m * n, ∀ x, x % (m * n) = t ↔ x % m = a ∧ x % n = c := by
   obtain ⟨k, hk1, hk2⟩ := Nat.chineseRemainder h a c
@@ -4225,14 +3680,14 @@ lemma crt_class {m n a c : ℕ} (h : Nat.Coprime m n) (ha : a < m) (hc : c < n) 
   unfold Nat.ModEq at hk1 hk2 ⊢
   rw [hk1, hk2, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hc]
 
-/-- If `X`, `B`, `C` are pairwise disjoint subsets of `A`, then `|X| + |B| + |C| ≤ |A|`. -/
+
 lemma card_three_le {A X B C : Finset ℕ} (hX : X ⊆ A) (hB : B ⊆ A) (hC : C ⊆ A)
     (hXB : Disjoint X B) (hXC : Disjoint X C) (hBC : Disjoint B C) :
     X.card + B.card + C.card ≤ A.card := by
   rw [← card_union_of_disjoint hXB, ← card_union_of_disjoint (disjoint_union_left.mpr ⟨hXC, hBC⟩)]
   exact card_le_card (union_subset (union_subset hX hB) hC)
 
-/-- If `p² ∣ c b + 1` and `p² ∣ c² + 1` then `p² ∣ b² + 1`. -/
+
 lemma sq_dvd_of_roots {p b c : ℕ} (h1 : p * p ∣ c * b + 1) (h2 : p * p ∣ c * c + 1) :
     p * p ∣ b * b + 1 := by
   have e1 := (ZMod.natCast_eq_zero_iff _ (p * p)).mpr h1
@@ -4241,7 +3696,7 @@ lemma sq_dvd_of_roots {p b c : ℕ} (h1 : p * p ∣ c * b + 1) (h2 : p * p ∣ c
   push_cast at e1 e2 ⊢
   linear_combination ((b : ZMod (p * p)) * b) * e2 - ((c : ZMod (p * p)) * b - 1) * e1
 
-/-- Monotonicity of the inclusion–exclusion main and error terms in the root counts. -/
+
 lemma ie_mono (P : Finset ℕ) (Rs : ℕ → Finset ℕ) (c : ℕ) (hc : c ≤ 4)
     (hP : ∀ p ∈ P, p.Prime) (hRc : ∀ p ∈ P, (Rs p).card ≤ c) :
     (1 - ∏ p ∈ P, (1 - ((Rs p).card : ℝ) / ((p * p : ℕ) : ℝ))) ≤
@@ -4268,20 +3723,20 @@ lemma ie_mono (P : Finset ℕ) (Rs : ℕ → Finset ℕ) (c : ℕ) (hc : c ≤ 4
       have hRp : ((Rs p).card : ℝ) ≤ c := by exact_mod_cast hRc p hp
       push_cast; linarith
 
-/- ### The term of one prime `p₂` -/
 
-/-- `x ≤ N`, `x ≢ ±7 (25)`, `p₂² ∣ x b + 1`, and `p² ∣ x² + 1` for a U1 prime `p ≤ z₁`. -/
+
+
 def xSet (N b p₂ z₁ : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => IsStar x ∧ x % (p₂ * p₂) ∈ witRoots b p₂ ∧
     ∃ p ≤ z₁, p.Prime ∧ IsU1 p ∧ x % (p * p) ∈ sqRoots p)
 
-/-- The bound for a prime `p₂ ∉ S_b` (sieve by the U1 primes `≤ z₁` other than `p₂`). -/
+
 noncomputable def nonB (N p₂ z₁ : ℕ) : ℝ :=
   23 / 25 * ((N : ℝ) / ((p₂ : ℝ) * p₂)) *
       (1 - ∏ p ∈ (smallP z₁ IsU1).erase p₂, (1 - 2 / ((p : ℝ) * p))) +
     3 * ((3 : ℝ) ^ ((smallP z₁ IsU1).erase p₂).card - 1)
 
-/-- The bound for a prime `p₂ ∈ S_b` (whole class). -/
+
 noncomputable def wholeB (N p₂ : ℕ) : ℝ := 23 / 25 * ((N : ℝ) / ((p₂ : ℝ) * p₂)) + 3
 
 lemma prod_one_sub_le_one (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) :
@@ -4309,7 +3764,7 @@ lemma wholeB_nonneg (N p₂ : ℕ) : 0 ≤ wholeB N p₂ := by unfold wholeB; po
 lemma coprime_25_sq {p : ℕ} (hp : p.Prime) (h5 : p ≠ 5) : Nat.Coprime 25 (p * p) :=
   coprime_sq_of_primes Nat.prime_five hp (Ne.symm h5)
 
-/-- **The term of `p₂`** (odd prime `p₂ ≠ 5`). -/
+
 theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5) :
     ((xSet N b p₂ z₁).card : ℝ) ≤
       if p₂ * p₂ ∣ b * b + 1 then wholeB N p₂ else nonB N p₂ z₁ := by
@@ -4336,7 +3791,7 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
   have hNdiv : (N : ℝ) / (25 * ((p₂ : ℝ) * p₂)) = (N : ℝ) / ((p₂ : ℝ) * p₂) / 25 := by
     rw [div_div, mul_comm]
   split_ifs with hsq
-  · -- whole class
+  · 
     set A := (Icc 1 N).filter (fun x => x % (p₂ * p₂) = c)
     set B7 := (Icc 1 N).filter (fun x => x % (25 * (p₂ * p₂)) = t7)
     set B18 := (Icc 1 N).filter (fun x => x % (25 * (p₂ * p₂)) = t18)
@@ -4367,7 +3822,7 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
     have h3R : ((xSet N b p₂ z₁).card : ℝ) + B7.card + B18.card ≤ A.card := by exact_mod_cast h3
     unfold wholeB
     linarith [hA.2, hB7.1, hB18.1]
-  · -- sieve by U ∖ {p₂}
+  · 
     set U' := (smallP z₁ IsU1).erase p₂
     have hU' : ∀ p ∈ U', p.Prime ∧ IsU1 p ∧ p ≠ p₂ := by
       intro p hp
@@ -4439,7 +3894,7 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
       mul_le_mul_of_nonneg_left hM (by positivity)
     linarith
 
-/-- The term `p₂ = 5`: one whole class mod 25, sieved by all U1 primes `≤ z₁`. -/
+
 theorem card_xSet5_le (N b z₁ : ℕ) :
     ((xSet N b 5 z₁).card : ℝ) ≤
       (N : ℝ) / 25 * (1 - ∏ p ∈ smallP z₁ IsU1, (1 - 2 / ((p : ℝ) * p))) +
@@ -4485,25 +3940,25 @@ theorem card_xSet5_le (N b z₁ : ℕ) :
     mul_le_mul_of_nonneg_left hM (by positivity)
   linarith
 
-/- ### The cover of the Lemma C set -/
 
-/-- The 23 classes mod 25 other than 7 and 18. -/
+
+
 def T25 : Finset ℕ := (range 25).filter (fun t => t ≠ 7 ∧ t ≠ 18)
 
-/-- Large U1 primes `p ∈ (z₁, p_B]`, inside one class mod 25. -/
+
 def lcRes (N t z₁ pB : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => x % 25 = t ∧
     ∃ p ≤ pB, p.Prime ∧ (IsU1 p ∧ z₁ < p) ∧ x % (p * p) ∈ sqRoots p)
 
-/-- Witness primes `p₂ ∈ (z₂, p_c]`. -/
+
 def lcMid (N b z₂ pc : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => ∃ p ≤ pc, p.Prime ∧ z₂ < p ∧ x % (p * p) ∈ witRoots b p)
 
-/-- The Lemma C set. -/
+
 def lemCSet (N b : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun x => IsStar x ∧ ¬ Squarefree (x * x + 1) ∧ ¬ Squarefree (x * b + 1))
 
-/-- The part of the Lemma C bound not involving the shared sets. -/
+
 def lemCPart (N b z₁ z₂ pB Y' pc : ℕ) : Finset ℕ :=
   ((T25.biUnion (fun t => lcRes N t z₁ pB) ∪ vMidSet N pB Y') ∪ vPellSet N Y') ∪
     ((smallP z₂ (· ≠ 2)).biUnion (fun p₂ => xSet N b p₂ z₁) ∪ lcMid N b z₂ pc)
@@ -4517,7 +3972,7 @@ lemma lemC_cover (N b z₁ z₂ pB Y' pc Y : ℕ) (hbe : b % 2 = 0) :
   have hU₁ := isU1_of_sq_dvd hp₁ hd₁ hxs
   have hR₁ : x % (p₁ * p₁) ∈ sqRoots p₁ := (mod_mem_sqRoots hp₁.pos x).mpr hd₁
   by_cases hsmall : ∃ p ≤ z₁, p.Prime ∧ IsU1 p ∧ x % (p * p) ∈ sqRoots p
-  · -- sieve by the witness b
+  · 
     obtain ⟨p₂, hp₂, hd₂⟩ := exists_prime_sq_dvd hsq2
     have hR₂ : x % (p₂ * p₂) ∈ witRoots b p₂ := (mod_mem_witRoots hp₂.pos x).mpr hd₂
     have hp₂2 : p₂ ≠ 2 := by
@@ -4543,7 +3998,7 @@ lemma lemC_cover (N b z₁ z₂ pB Y' pc Y : ℕ) (hbe : b % 2 = 0) :
         le_trans (Nat.le_mul_self p₂) (Nat.le_of_dvd (Nat.succ_pos _) hd₂)
       have h2 : x * b + 1 ≤ N * b + 1 := Nat.add_le_add_right (Nat.mul_le_mul_right b hxN) 1
       exact ⟨⟨hx1, hxN⟩, p₂, ⟨by omega, h1.trans h2⟩, hd₂⟩
-  · -- large U1 prime
+  · 
     have hz₁ : z₁ < p₁ := by
       by_contra h; push Not at h; exact hsmall ⟨p₁, h, hp₁, hU₁, hR₁⟩
     apply mem_union_left; apply mem_union_left; apply mem_union_left
@@ -4567,7 +4022,7 @@ lemma lemC_cover (N b z₁ z₂ pB Y' pc Y : ℕ) (hbe : b % 2 = 0) :
       refine ⟨⟨hx1, hxN⟩, p₁, ⟨by omega, h3⟩, ?_⟩
       rw [sq]; exact hd₁
 
-/- ### Lemma C2: prefix domination -/
+
 
 lemma isU1_infinite : (Set.ofPred IsU1).Infinite := by
   apply Set.infinite_of_forall_exists_gt
@@ -4578,7 +4033,7 @@ lemma isU1_infinite : (Set.ofPred IsU1).Infinite := by
   unfold Nat.ModEq at hmod
   exact ⟨hp, by simpa using hmod, by omega⟩
 
-/-- The `j`-th U1 prime (`q₀ = 13, q₁ = 17, q₂ = 29, …`). -/
+
 noncomputable def u1 (j : ℕ) : ℕ := Nat.nth IsU1 j
 
 lemma u1_isU1 (j : ℕ) : IsU1 (u1 j) := Nat.nth_mem_of_infinite isU1_infinite j
@@ -4588,8 +4043,7 @@ lemma u1_le_of_count {a k : ℕ} (ha : IsU1 a) (hk : k ≤ Nat.count IsU1 a) : u
   calc Nat.nth IsU1 k ≤ Nat.nth IsU1 (Nat.count IsU1 a) := Nat.nth_monotone isU1_infinite hk
     _ = a := Nat.nth_count ha
 
-/-- **Prefix domination** (Lemma C2): for `g` antitone on U1 primes and a set `S` of U1 primes,
-`∑_S g ≤ ∑_{j < |S|} g(q_j)` and `∏_{j < |S|} q_j ≤ ∏_S p`. -/
+
 theorem prefix_dom (g : ℕ → ℝ) (hg : ∀ p p', IsU1 p → IsU1 p' → p ≤ p' → g p' ≤ g p) :
     ∀ S : Finset ℕ, (∀ p ∈ S, IsU1 p) →
       ∑ p ∈ S, g p ≤ ∑ j ∈ range S.card, g (u1 j) ∧
@@ -4618,8 +4072,7 @@ theorem prefix_dom (g : ℕ → ℝ) (hg : ∀ p p', IsU1 p → IsU1 p' → p �
             Nat.mul_le_mul ih2 hua
         _ = a * ∏ p ∈ s, p := mul_comm _ _
 
-/-- Consequence used by the certificates: if the product of the first `L + 1` U1 primes exceeds
-`M ≥ ∏_S p`, then `∑_S g ≤ ∑_{j < L} max(g(q_j), 0)`. -/
+
 theorem prefix_dom_max (g : ℕ → ℝ) (hg : ∀ p p', IsU1 p → IsU1 p' → p ≤ p' → g p' ≤ g p)
     (S : Finset ℕ) (hS : ∀ p ∈ S, IsU1 p) (M L : ℕ) (hSM : ∏ p ∈ S, p ≤ M)
     (hL : M < ∏ j ∈ range (L + 1), u1 j) :
@@ -4638,12 +4091,12 @@ theorem prefix_dom_max (g : ℕ → ℝ) (hg : ∀ p p', IsU1 p → IsU1 p' → 
         sum_le_sum_of_subset_of_nonneg (range_subset_range.mpr hcard)
           (fun j _ _ => le_max_right _ _)
 
-/- ### Lemma C1: the gain `g = whole − non` is decreasing -/
 
-/-- `g(p) = wholeB − nonB`. -/
+
+
 noncomputable def gC (N z₁ p : ℕ) : ℝ := wholeB N p - nonB N p z₁
 
-/-- `P = ∏_{U} (1 − 2/q²)`, `U` = U1 primes `≤ z₁`. -/
+
 noncomputable def PU (z₁ : ℕ) : ℝ := ∏ q ∈ smallP z₁ IsU1, (1 - 2 / ((q : ℝ) * q))
 
 lemma factor_pos {q : ℕ} (hq : q.Prime) : 0 < 1 - 2 / ((q : ℝ) * q) := by
@@ -4687,7 +4140,7 @@ lemma gC_out {N z₁ p : ℕ} (hpU : p ∉ smallP z₁ IsU1) :
   unfold PU
   ring
 
-/-- **Lemma C1.** -/
+
 theorem gC_anti (N z₁ : ℕ) :
     ∀ p p', IsU1 p → IsU1 p' → p ≤ p' → gC N z₁ p' ≤ gC N z₁ p := by
   intro p p' hp hp' hle
@@ -4722,7 +4175,7 @@ theorem gC_anti (N z₁ : ℕ) :
       div_le_div_of_nonneg_left hNP (by nlinarith) hsq
     linarith
 
-/- ### The explicit Lemma C bound -/
+
 
 lemma prod_sq_dvd {n : ℕ} : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → (∀ p ∈ S, p * p ∣ n) →
     (∏ p ∈ S, p) * (∏ p ∈ S, p) ∣ n := by
@@ -4756,7 +4209,7 @@ lemma smallP_odd_eq (z₂ : ℕ) (h5 : 5 ≤ z₂) :
     · exact ⟨by omega, Nat.prime_five, by norm_num⟩
     · exact ⟨h1, h2, h3⟩
 
-/-- **Lemma C**, explicit form (without the shared sets `Mid(b)`, `Ex(b)`). -/
+
 theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N) (hbs : IsStar b)
     (h5 : 5 ≤ z₂)
     (hG : ∀ S ⊆ smallP z₂ (fun p => p ≠ 2 ∧ p ≠ 5), (∀ p ∈ S, IsU1 p) →
@@ -4770,7 +4223,7 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
       G +
       ∑ p ∈ midP z₂ pc (fun p => z₂ < p), ((N : ℝ) / (p * p) + 1) := by
   classical
-  -- card of the union
+  
   set R1 := T25.biUnion (fun t => lcRes N t z₁ pB)
   set X := (smallP z₂ (· ≠ 2)).biUnion (fun p₂ => xSet N b p₂ z₁)
   have hU : (lemCPart N b z₁ z₂ pB Y' pc).card ≤ R1.card + (vMidSet N pB Y').card +
@@ -4785,7 +4238,7 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
     omega
   have hUR : ((lemCPart N b z₁ z₂ pB Y' pc).card : ℝ) ≤ (R1.card : ℝ) + (vMidSet N pB Y').card +
       (vPellSet N Y').card + ((X.card : ℝ) + (lcMid N b z₂ pc).card) := by exact_mod_cast hU
-  -- R1
+  
   have hR1 : (R1.card : ℝ) ≤ 23 * ∑ p ∈ midP z₁ pB (fun p => IsU1 p ∧ z₁ < p),
       (2 * ((N : ℝ) / 25 / (p * p)) + 2) := by
     have h1 : (R1.card : ℝ) ≤ ∑ t ∈ T25, ((lcRes N t z₁ pB).card : ℝ) := by
@@ -4810,7 +4263,7 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
       _ ≤ ∑ _t ∈ T25, ∑ p ∈ midP z₁ pB (fun p => IsU1 p ∧ z₁ < p),
           (2 * ((N : ℝ) / 25 / (p * p)) + 2) := sum_le_sum h2
       _ = _ := by rw [sum_const, hT, nsmul_eq_mul]; norm_num
-  -- vMid, Pell
+  
   have hmid : ((vMidSet N pB Y').card : ℝ) ≤
       ∑ p ∈ midP pB Y' (fun p => IsU1 p ∧ pB < p), (2 * ((N : ℝ) / (p * p)) + 2) := by
     have h := classSieve_le N 1 0 pB Y' 2 (fun p => sqRoots p) (fun p => IsU1 p ∧ pB < p)
@@ -4825,10 +4278,10 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
   have hpell : ((vPellSet N Y').card : ℝ) ≤
       (((N ^ 2 + 1) / (Y' + 1) ^ 2 * (Nat.log 3 N + 1) : ℕ) : ℝ) := by
     exact_mod_cast pellTail_le N Y'
-  -- lcMid
+  
   have hlc : ((lcMid N b z₂ pc).card : ℝ) ≤
       ∑ p ∈ midP z₂ pc (fun p => z₂ < p), ((N : ℝ) / (p * p) + 1) := card_midSet_le N b z₂ pc
-  -- the p₂ terms
+  
   have hX1 : (X.card : ℝ) ≤ ∑ p ∈ smallP z₂ (· ≠ 2), ((xSet N b p z₁).card : ℝ) := by
     exact_mod_cast card_biUnion_le
   have hX5 := card_xSet5_le N b z₁
@@ -4862,7 +4315,7 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
     linarith
   linarith
 
-/-- The prefix bound (Lemma C2) as a `G` for `card_lemCPart_le`. -/
+
 lemma gBound_prefix (N z₁ z₂ L : ℕ)
     (hL : N * N + 1 < (∏ j ∈ range (L + 1), u1 j) * (∏ j ∈ range (L + 1), u1 j)) :
     ∀ S ⊆ smallP z₂ (fun p => p ≠ 2 ∧ p ≠ 5), (∀ p ∈ S, IsU1 p) →
@@ -4873,50 +4326,32 @@ lemma gBound_prefix (N z₁ z₂ L : ℕ)
     Nat.mul_self_lt_mul_self_iff.mp (by omega)
   exact prefix_dom_max (gC N z₁) (gC_anti N z₁) S hSU1 (∏ p ∈ S, p) L le_rfl this
 
-/-- All U1 primes `≤ z₂` (no prefix condition) as a `G`. -/
-lemma gBound_all (N z₁ z₂ : ℕ) :
-    ∀ S ⊆ smallP z₂ (fun p => p ≠ 2 ∧ p ≠ 5), (∀ p ∈ S, IsU1 p) →
-      (∏ p ∈ S, p) * (∏ p ∈ S, p) ≤ N * N + 1 →
-        ∑ p ∈ S, gC N z₁ p ≤ ∑ p ∈ smallP z₂ IsU1, max (gC N z₁ p) 0 := by
-  intro S hS hSU1 _
-  have hsub : S ⊆ smallP z₂ IsU1 := fun p hp => by
-    have := hS hp
-    simp only [smallP, mem_filter] at this ⊢
-    exact ⟨this.1, this.2.1, hSU1 p hp⟩
-  calc ∑ p ∈ S, gC N z₁ p ≤ ∑ p ∈ S, max (gC N z₁ p) 0 := sum_le_sum (fun p _ => le_max_left _ _)
-    _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub (fun p _ _ => le_max_right _ _)
 
 end Erdos848
 end
 
 section
 
-/-
-# Phase 6 (part 3): explicit real bounds for each case of `CountBounds`
 
-`resB`, `shB`, `lemBB`, `lemCB` are the explicit bounds of Lemma A′(iii) (restricted part),
-Lemma A′(i)+(ii) (the shared sets of a witness), Lemma B and Lemma C.  For every case of
-`CountBounds N` we bound the left-hand side by a sum of these (`caseIb_real`, …).
--/
 
 namespace Erdos848
 
 open Finset
 
-/- ### The explicit bounds -/
 
-/-- Lemma A′(iii): `T` classes mod `q`, primes in `excl` excluded. -/
+
+
 noncomputable def resB (N q T z pc : ℕ) (excl : Finset ℕ) : ℝ :=
   T * ((N : ℝ) / q * (1 - ∏ p ∈ smallP z (· ∉ excl), (1 - 1 / ((p : ℝ) * p))) +
     ((2 : ℝ) ^ (smallP z (· ∉ excl)).card - 1) +
     ∑ p ∈ midP z pc (· ∉ excl), ((N : ℝ) / q / (p * p) + 1))
 
-/-- Lemma A′(i)+(ii): the shared sets `Mid(b) ∪ Ex(b)` of a witness. -/
+
 noncomputable def shB (N b pc Y : ℕ) : ℝ :=
   ∑ p ∈ midP pc Y (fun p => pc < p), ((N : ℝ) / (p * p) + 1) +
     rhoBound b * (2 * (N + 1) / Y + (N * b + 1) / (Y : ℝ) ^ 2)
 
-/-- Lemma B: `T` classes mod `q`. -/
+
 noncomputable def lemBB (N q T zB pB Y' : ℕ) : ℝ :=
   T * ((N : ℝ) / q * (1 - ∏ p ∈ smallP zB IsU1, (1 - 2 / ((p : ℝ) * p))) +
     ((3 : ℝ) ^ (smallP zB IsU1).card - 1) +
@@ -4924,7 +4359,7 @@ noncomputable def lemBB (N q T zB pB Y' : ℕ) : ℝ :=
   ∑ p ∈ midP pB Y' (fun p => IsU1 p ∧ pB < p), (2 * ((N : ℝ) / (p * p)) + 2) +
   (((N ^ 2 + 1) / (Y' + 1) ^ 2 * (Nat.log 3 N + 1) : ℕ) : ℝ)
 
-/-- Lemma C (without the shared sets). -/
+
 noncomputable def lemCB (N z₁ z₂ pB Y' pc : ℕ) (G : ℝ) : ℝ :=
   23 * ∑ p ∈ midP z₁ pB (fun p => IsU1 p ∧ z₁ < p), (2 * ((N : ℝ) / 25 / (p * p)) + 2) +
   ∑ p ∈ midP pB Y' (fun p => IsU1 p ∧ pB < p), (2 * ((N : ℝ) / (p * p)) + 2) +
@@ -4934,9 +4369,9 @@ noncomputable def lemCB (N z₁ z₂ pB Y' pc : ℕ) (G : ℝ) : ℝ :=
   G +
   ∑ p ∈ midP z₂ pc (fun p => z₂ < p), ((N : ℝ) / (p * p) + 1)
 
-/- ### Residue facts -/
 
-/-- (F2) -/
+
+
 lemma not25_star {a b : ℕ} (ha : a % 25 = 7 ∨ a % 25 = 18) (hb : IsStar b) :
     ¬ 5 * 5 ∣ a * b + 1 := by
   intro h
@@ -4946,7 +4381,7 @@ lemma not25_star {a b : ℕ} (ha : a % 25 = 7 ∨ a % 25 = 18) (hb : IsStar b) :
   unfold IsStar at hb
   rcases ha with ha | ha <;> rw [ha] at h0 <;> interval_cases hr : b % 25 <;> omega
 
-/-- (F3) -/
+
 lemma not25_7_18 {a b : ℕ} (h : (a % 25 = 7 ∧ b % 25 = 18) ∨ (a % 25 = 18 ∧ b % 25 = 7)) :
     ¬ 5 * 5 ∣ a * b + 1 := by
   intro hd
@@ -4954,7 +4389,7 @@ lemma not25_7_18 {a b : ℕ} (h : (a % 25 = 7 ∧ b % 25 = 18) ∨ (a % 25 = 18 
   rw [mod_mul_add_one] at h0
   rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> rw [ha, hb] at h0 <;> norm_num at h0
 
-/-- (F4), even case. -/
+
 lemma not4_even {a b : ℕ} (h : a % 2 = 0 ∨ b % 2 = 0) : ¬ 2 * 2 ∣ a * b + 1 := by
   intro hd
   have h2 : 2 ∣ a * b + 1 := dvd_trans ⟨2, rfl⟩ hd
@@ -4964,7 +4399,7 @@ lemma not4_even {a b : ℕ} (h : a % 2 = 0 ∨ b % 2 = 0) : ¬ 2 * 2 ∣ a * b +
     · exact Dvd.dvd.mul_left (Nat.dvd_of_mod_eq_zero h) a
   omega
 
-/-- (F4), odd case: `a ≡ b ≡ r (mod 4)` with `r` odd. -/
+
 lemma not4_same {a b : ℕ} (h : (a % 4 = 1 ∧ b % 4 = 1) ∨ (a % 4 = 3 ∧ b % 4 = 3)) :
     ¬ 2 * 2 ∣ a * b + 1 := by
   intro hd
@@ -4988,7 +4423,7 @@ lemma coprime25 {p : ℕ} (hp : p.Prime) (h5 : p ≠ 5) : Nat.Coprime 25 p := by
 lemma coprime_U1 {p : ℕ} (hU : IsU1 p) : Nat.Coprime 100 p :=
   coprime100 hU.1 (by have := hU.2.2; omega) (by have := hU.2.2; omega)
 
-/- ### Assembling one witness -/
+
 
 lemma badCount_resB (N b q T z pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → Prop)
     [DecidablePred Pa] (hb : 1 ≤ b) (hY : 1 ≤ Y) (hq : 0 < q) (hTq : ∀ t ∈ Tset, t < q)
@@ -5006,7 +4441,7 @@ lemma vCount_lemBB (N q T zB pB Y' : ℕ) (Tset : Finset ℕ) (Px : ℕ → Prop
   have := vCount_le N q zB pB Y' Tset Px hq hTq hcop hT hstar
   unfold lemBB; rw [← hTc]; linarith
 
-/-- A whole set of classes mod 100. -/
+
 lemma classCount_le (N : ℕ) (D : Finset ℕ) (hD : ∀ t ∈ D, t < 100) (P : ℕ → Prop)
     [DecidablePred P] (hP : ∀ a, P a → a % 100 ∈ D) :
     (classCount N P : ℝ) ≤ D.card * ((N : ℝ) / 100) + D.card := by
@@ -5020,7 +4455,7 @@ lemma classCount_le (N : ℕ) (D : Finset ℕ) (hD : ∀ t ∈ D, t < 100) (P : 
   push_cast at h
   linarith
 
-/- ### The cases -/
+
 
 theorem caseIb_real (N b b' z pc Y : ℕ) (hY : 1 ≤ Y) (hw : Witness N b) (h7 : b % 25 = 7)
     (hw' : Witness N b') (h18 : b' % 25 = 18) :
@@ -5096,10 +4531,10 @@ theorem caseII_real (N b z pc Y z₁ z₂ pB Y' : ℕ) (G : ℝ) (hY : 1 ≤ Y) 
   unfold lemCB shB
   linarith
 
-/-- The 23 odd classes mod 50 of `A*`. -/
+
 def T50 : Finset ℕ := (range 50).filter (fun t => t % 2 = 1 ∧ t % 25 ≠ 7 ∧ t % 25 ≠ 18)
 
-/-- The 23 classes mod 100 of `A*` in the class `r` mod 4. -/
+
 def T100 (r : ℕ) : Finset ℕ := (range 100).filter (fun t => t % 25 ≠ 7 ∧ t % 25 ≠ 18 ∧ t % 4 = r)
 
 lemma T100_card {r : ℕ} (hr : r = 1 ∨ r = 3) : (T100 r).card = 23 := by
@@ -5279,18 +4714,13 @@ end
 
 section
 
-/-
-# Phase 7 (part 2): soundness of the interval checker
 
-Bridges between the executable definitions of `ErdosComp/Check.lean` and the mathematical
-quantities of `Cases.lean`.
--/
 
 namespace Erdos848
 
 open Finset ErdosComp
 
-/- ### The primality test is exact -/
+
 
 lemma minFacAux_spec {n : ℕ} (hodd : n % 2 = 1) : ∀ f k, k % 2 = 1 → 3 ≤ k →
     n < (k + 2 * f) * (k + 2 * f) → ErdosComp.minFacAux n k f = n →
@@ -5307,7 +4737,7 @@ lemma minFacAux_spec {n : ℕ} (hodd : n % 2 = 1) : ∀ f k, k % 2 = 1 → 3 ≤
     split_ifs at hres with h1 h2
     · have : k * k ≤ d * d := Nat.mul_le_mul hd hd
       omega
-    · -- returned k = n, impossible since k * k ≤ n
+    · 
       push Not at h1
       have : k * k ≤ k := hres ▸ h1
       nlinarith
@@ -5343,7 +4773,7 @@ lemma isU1B_iff (n : ℕ) : isU1B n = true ↔ IsU1 n := by
   simp only [Bool.and_eq_true, isPrimeB_iff, beq_iff_eq, decide_eq_true_eq]
   tauto
 
-/- ### Finite products and sums -/
+
 
 lemma prodF_eq (cond : ℕ → Bool) (f : ℕ → ℚ) (n : ℕ) :
     prodF cond f n = ∏ p ∈ (range n).filter (fun p => cond p = true), f p := by
@@ -5375,7 +4805,7 @@ lemma cntF_eq (cond : ℕ → Bool) (n : ℕ) :
     · rw [card_insert_of_notMem (by simp)]
     · rw [add_zero]
 
-/- ### The small prime sets -/
+
 
 lemma smallP_excl5 : smallP 31 (· ∉ ({5} : Finset ℕ)) =
     (range 32).filter (fun p => condP [5] p = true) := by
@@ -5403,7 +4833,7 @@ lemma smallP_odd : smallP 1000 (fun p => p ≠ 2 ∧ p ≠ 5) =
   · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, ⟨h2, h3⟩, h4⟩
   · rintro ⟨h1, ⟨h2, h3⟩, h4⟩; exact ⟨h1, h2, h3, h4⟩
 
-/- ### `ρ` -/
+
 
 lemma OPc_eq : OPc = OP := by decide
 
@@ -5463,12 +4893,12 @@ lemma rhoMax_le_rhoMaxC (N : ℕ) : rhoMax N ≤ rhoMaxC N := by
   have h3 := Nat.pow_le_pow_right (show 0 < 2 by norm_num) (W_le_Wc (N / 8))
   omega
 
-/-- `ρ`-bound for a witness `b ≤ N_hi`. -/
+
 lemma rhoBound_le_C {b Nhi : ℕ} (hb : 1 ≤ b) (hbN : b ≤ Nhi) (hN : Nhi < primeProdC 45) :
     rhoBound b ≤ rhoMaxC Nhi :=
   (rhoBound_le_rhoMax hb hbN (by rw [← primeProdC_eq]; exact hN)).trans (rhoMax_le_rhoMaxC Nhi)
 
-/- ### `log₃` -/
+
 
 lemma log3Go_ge (n : ℕ) : ∀ f k, k ≤ log3Go n f k := by
   intro f
@@ -5502,7 +4932,7 @@ lemma log_le_log3C {N Nhi : ℕ} (h : N ≤ Nhi) : Nat.log 3 N ≤ log3C Nhi := 
   have hmn : Nat.log 3 Nhi ≤ Nhi := (Nat.lt_pow_self (by norm_num)).le.trans hm
   exact log3Go_reach Nhi _ hm Nhi 0 (Nat.zero_le _) (by omega)
 
-/-- The Pell factor is monotone in `N`. -/
+
 lemma pell_le_pellC {N Nhi : ℕ} (h : N ≤ Nhi) (Y : ℕ) :
     (N ^ 2 + 1) / (Y + 1) ^ 2 * (Nat.log 3 N + 1) ≤ pellC Nhi Y := by
   unfold pellC
@@ -5510,7 +4940,7 @@ lemma pell_le_pellC {N Nhi : ℕ} (h : N ≤ Nhi) (Y : ℕ) :
   · rw [sq, sq]; apply Nat.div_le_div_right; exact Nat.add_le_add_right (Nat.mul_le_mul h h) 1
   · exact Nat.add_le_add_right (log_le_log3C h) 1
 
-/- ### The first 30 U1 primes -/
+
 
 lemma UL_spec : ∀ j < 30, isU1B (UL.getD j 0) = true ∧ cntF isU1B (UL.getD j 0) = j := by
   decide +kernel
@@ -5526,7 +4956,7 @@ lemma u1_eq_UL {j : ℕ} (hj : j < 30) : u1 j = UL.getD j 0 := by
   conv_lhs => rw [← h2, ← count_U1_eq]
   exact Nat.nth_count hU
 
-/- ### Casting the constants -/
+
 
 lemma prod1_cast (excl : List ℕ) :
     ((prod1 excl : ℚ) : ℝ) = ∏ p ∈ (range 32).filter (fun p => condP excl p = true),
@@ -5570,7 +5000,7 @@ lemma sumNon_eq (N : ℕ) : ∑ p ∈ smallP 1000 (fun p => p ≠ 2 ∧ p ≠ 5)
   rw [← prErase_cast, ← kErase_eq]
   ring
 
-/- ### Prime-range sums -/
+
 
 lemma midsum_le (P S : Finset ℕ) (hPS : P ⊆ S) (a : ℝ) (ha : 0 ≤ a) :
     ∑ p ∈ P, (a / ((p : ℝ) * p) + 1) ≤ a * S2 S + S.card := by
@@ -5644,7 +5074,7 @@ lemma u1Sum_le (z w : ℕ) (Q : ℕ → Prop) [DecidablePred Q] (hQ : ∀ p, Q p
   have h2 := card_u1In_le htab z w
   nlinarith
 
-/- ### The components -/
+
 
 lemma res_sound (N q T pc : ℕ) (excl : Finset ℕ) (exclL : List ℕ)
     (hS : smallP 31 (· ∉ excl) = (range 32).filter (fun p => condP exclL p = true)) :
@@ -5724,17 +5154,13 @@ lemma lemC_sound (N Nlo Nhi pB YB pc L : ℕ) (hL : L ≤ 30) (h1 : Nlo ≤ N) (
 
 end
 
-/- ### Lemma D and one interval -/
+
 
 lemma addCE_le {a b : CE} {N : ℕ} {X Y : ℝ} (hX : X ≤ (a.1 : ℝ) * N + a.2)
     (hY : Y ≤ (b.1 : ℝ) * N + b.2) :
     X + Y ≤ ((addCE a b).1 : ℝ) * N + (addCE a b).2 := by
   simp only [addCE]; push_cast; linarith
 
-lemma const_le (a e : ℚ) (N : ℕ) : (a : ℝ) * N + e ≤ (((a, e) : CE).1 : ℝ) * N + ((a, e) : CE).2 :=
-  le_rfl
-
-/-- **Lemma D.** -/
 lemma lemmaD {c : CE} {Nlo N X : ℕ} (hok : okCE Nlo c = true) (hN : Nlo ≤ N)
     (hX : (X : ℝ) ≤ (c.1 : ℝ) * N + c.2) : X ≤ c7 N := by
   unfold okCE at hok
@@ -5779,13 +5205,13 @@ theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
       ((shCE tab r.Nhi r.pc r.Y).1 : ℝ) * N + (shCE tab r.Nhi r.pc r.Y).2 :=
     fun b hw => sh_sound htab N r.Nhi b r.pc r.Y hw.1 hw.2.1 hhi hprod hY
   constructor
-  · -- I.b
+  · 
     intro b b' hw h7b hw' h18
     have := caseIb_real N b b' 31 r.pc r.Y hY hw h7b hw' h18
     have e := addCE_le (addCE_le (res_sound htab N 25 1 r.pc {5} [5] hS5) (sh b hw))
       (addCE_le (res_sound htab N 25 1 r.pc {5} [5] hS5) (sh b' hw'))
     exact lemmaD okIb hlo (by push_cast; exact this.trans e)
-  · -- II
+  · 
     intro b hw hs he
     have hL : N * N + 1 < (∏ j ∈ range (Lval r.Nhi + 1), u1 j) *
         (∏ j ∈ range (Lval r.Nhi + 1), u1 j) := by
@@ -5798,7 +5224,7 @@ theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
       (lemC_sound htab N r.Nlo r.Nhi r.pB25 r.Y25 r.pc (Lval r.Nhi) (by omega) hlo hhi))
       (sh b hw)
     exact lemmaD okII hlo (by push_cast; exact this.trans e)
-  · -- III.1
+  · 
     intro b₁ b₃ hw₁ hs₁ hr₁ hw₃ hs₃ hr₃
     have := caseIII1_real N b₁ b₃ 31 r.pc r.Y 41 r.pB50 r.Y50 hY hw₁ hs₁ hr₁ hw₃ hs₃ hr₃
     have e := addCE_le (addCE_le
@@ -5806,7 +5232,7 @@ theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
       (addCE_le (res_sound htab N 100 2 r.pc {2, 5} [2, 5] hS25) (sh b₃ hw₃)))
       (lemB_sound htab N r.Nhi 50 23 r.pB50 r.Y50 hhi)
     exact lemmaD okIII1 hlo (by push_cast; exact this.trans e)
-  · -- III.2.a
+  · 
     intro b rr hw hs hbr hrr
     have := caseIII2a_real N b rr 31 r.pc r.Y 41 r.pB100 r.Y100 hY hw hs hbr hrr
     have hc : 2 * ((N : ℝ) / 100) + 2 ≤ (((2 / 100 : ℚ), (2 : ℚ)) : CE).1 * N +
@@ -5815,7 +5241,7 @@ theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
       (addCE_le (res_sound htab N 100 2 r.pc {2, 5} [2, 5] hS25) (sh b hw)))
       (lemB_sound htab N r.Nhi 100 23 r.pB100 r.Y100 hhi)
     exact lemmaD okIIIa hlo (by push_cast; exact this.trans e)
-  · -- III.2.b, even witness in A₇
+  · 
     intro b b' rr hw hs hbr hrr hw' h7' he
     have := caseIII2b7_real N b b' rr 31 r.pc r.Y 41 r.pB100 r.Y100 hY hw hs hbr hrr hw' h7' he
     have hc : (N : ℝ) / 100 + 1 ≤ (((1 / 100 : ℚ), (1 : ℚ)) : CE).1 * N +
@@ -5825,7 +5251,7 @@ theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
       (addCE_le (res_sound htab N 25 1 r.pc {2, 5} [2, 5] hS25) (sh b' hw')))
       (lemB_sound htab N r.Nhi 100 23 r.pB100 r.Y100 hhi)
     exact lemmaD okIIIb hlo (by push_cast; exact this.trans e)
-  · -- III.2.b, even witness in A₁₈
+  · 
     intro b b' rr hw hs hbr hrr hw' h18' he
     have := caseIII2b18_real N b b' rr 31 r.pc r.Y 41 r.pB100 r.Y100 hY hw hs hbr hrr hw' h18' he
     have hc : (N : ℝ) / 100 + 1 ≤ (((1 / 100 : ℚ), (1 : ℚ)) : CE).1 * N +
@@ -5838,7 +5264,7 @@ theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
 
 end
 
-/- ### Covering an interval of `N` -/
+
 
 lemma chain_cover (b N : ℕ) : ∀ (rows : List Row) (a : ℕ), chain a b rows = true →
     (∀ r ∈ rows, r.Nlo ≤ r.Nhi) → rows ≠ [] → a ≤ N → N ≤ b →
@@ -5859,7 +5285,7 @@ lemma chain_cover (b N : ℕ) : ∀ (rows : List Row) (a : ℕ), chain a b rows 
           (by simp) (by omega) hNb
         exact ⟨r'', List.mem_cons_of_mem _ hmem, h⟩
 
-/-- **Soundness of the checker.** -/
+
 theorem countBounds_of_checkAll {a b : ℕ} {rows : List Row} (hc : checkAll a b rows = true)
     (hne : rows ≠ []) (N : ℕ) (haN : a ≤ N) (hNb : N ≤ b) : CountBounds N := by
   unfold checkAll at hc

@@ -1,17 +1,10 @@
 import OMAReductions.R_Erdos976_erdos_976_variants_tenenbaum_R1
 import Mathlib
 
-/-! Erdős–Schinzel's transfer from divisors in (n/2,n] to a large prime factor.
-We prove the sharp root-weighted Mertens upper bound by averaging norm determinants
-over an integral box. A Vandermonde matrix counts every simultaneous root with its
-multiplicity in the determinant, and bounded residue representatives control the
-boundary loss. The factorial comparison uses the credited Nagell–Ricci lemmas below.
-Reference: Erdős and Schinzel, Acta Arith. 55 (1990), 191–200, Theorem 3. -/
+
 
 section
-/- The next four polynomial growth and factorial lemmas are from Lane C's
-merged Nagell–Ricci proof, contributed by @koolkao to open-math-agents.
-The aggregate estimate below is the same elementary factorial comparison. -/
+
 namespace OMA.Growth976
 open Finset Real Polynomial Filter
 theorem eval_ne_zero {f : ℤ[X]} (hf : Irreducible f) (hd : 2 ≤ f.natDegree) (k : ℤ) :
@@ -28,7 +21,7 @@ theorem eval_ne_zero {f : ℤ[X]} (hf : Irreducible f) (hd : 2 ≤ f.natDegree) 
     rw [natDegree_mul (X_sub_C_ne_zero k) h0, natDegree_X_sub_C, this] at h2
     omega
 
-/-- `|f(k)| ≤ S k^d` for `k ≥ 1`. -/
+
 theorem natAbs_eval_le (f : ℤ[X]) : ∃ S : ℕ, 1 ≤ S ∧ ∀ k : ℕ, 1 ≤ k →
     (f.eval ((k : ℕ) : ℤ)).natAbs ≤ S * k ^ f.natDegree := by
   refine ⟨∑ i ∈ range (f.natDegree + 1), (f.coeff i).natAbs + 1, by omega, fun k hk ↦ ?_⟩
@@ -46,7 +39,7 @@ theorem natAbs_eval_le (f : ℤ[X]) : ∃ S : ℕ, 1 ≤ S ∧ ∀ k : ℕ, 1 �
         rw [Finset.sum_mul]
     _ ≤ _ := Nat.mul_le_mul_right _ (by omega)
 
-/-- `d log k - C ≤ log |f(k)|` for all `k ≥ 1`. -/
+
 theorem log_abs_eval_ge {f : ℤ[X]} (hf : Irreducible f) (hd : 2 ≤ f.natDegree) :
     ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → f.natDegree * Real.log k - C ≤ Real.log |((f.eval ((k : ℕ) : ℤ) : ℤ) : ℝ)| := by
   set fR := f.map (Int.castRingHom ℝ)
@@ -142,8 +135,7 @@ end OMA.Growth976
 end
 
 section
-/- Large prime factors of a polynomial value. A divisor in the upper half
-of [1,n] takes the place of one of the large prime factors, including multiplicity. -/
+
 namespace OMA.Split976
 open Nat
 
@@ -309,20 +301,18 @@ end OMA.Split976
 end
 
 section
-/- Erdős–Schinzel's transfer for the hits in the upper half of the divisor range.
-The large-prime product loses one factor at each hit. The fixed cutoff 2 S n
-absorbs the constant in the global polynomial growth bound. -/
+
 
 namespace OMA.R_Erdos976_erdos_976_variants_tenenbaum_R1_H3_R1
 open Filter Finset Real OMA.Split976
 open scoped Classical
 
-/-- Nagell's small-prime estimate, with the full coefficient one of n log n. -/
+
 def H1 : Prop := ∀ f : Polynomial ℤ, Irreducible f → 2 ≤ f.natDegree →
   ∃ A : ℝ, ∀ᶠ n : ℕ in atTop, ∑ k ∈ Icc 1 n, log (small n (f.eval (k:ℤ)).natAbs) ≤
     n * log n + A*n
 
-/-- The primes between n and any fixed multiple of n contribute O(n) in total. -/
+
 def H2 : Prop := ∀ f : Polynomial ℤ, Irreducible f → 2 ≤ f.natDegree → ∀ C : ℕ, 1 ≤ C →
   ∃ A : ℝ, ∀ᶠ n : ℕ in atTop, ∑ k ∈ Icc 1 n, log (small (C*n) (f.eval (k:ℤ)).natAbs) ≤
     (∑ k ∈ Icc 1 n, log (small n (f.eval (k:ℤ)).natAbs)) + A*n
@@ -401,7 +391,7 @@ open Polynomial Finset
 def vEval {R : Type*} [CommRing R] {d : ℕ} (r : R) (b : Fin d → ℤ) : R :=
   ∑ i, (b i : R) * r ^ i.val
 
-/-- Columns of multiplication by the integral element aX on the original power coordinates. -/
+
 def column (f : ℤ[X]) (i j : Fin f.natDegree) : ℤ :=
   if i.val + 1 < f.natDegree then (if j.val = i.val + 1 then f.leadingCoeff else 0)
   else - f.coeff j.val
@@ -508,7 +498,7 @@ lemma det_ne_zero (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0)
   have hc := congrFun (eval_coeffs_zero r basis coeff rel) i
   exact (mul_eq_zero.mp hc).resolve_right (pow_ne_zero _ (leadingCoeff_ne_zero.mpr hf.ne_zero))
 
-/-- One common bound on the column sums of multiplication by aX. -/
+
 private def stepSize (f : ℤ[X]) : ℕ :=
   1 + ∑ j, ∑ i, (column f i j).natAbs
 
@@ -573,8 +563,7 @@ end OMA.Companion975
 end
 
 section
-/- Each distinct root at which a coefficient vector vanishes forces a separate
-factor of p in its norm determinant. A Vandermonde matrix separates the roots. -/
+
 namespace OMA.Charge976
 open Finset Matrix Polynomial
 
@@ -643,13 +632,13 @@ end OMA.Charge976
 end
 
 section
-/- Short evaluation vectors and the size of their integer boxes. -/
+
 
 namespace OMA.Box975
 open Finset
 open scoped BigOperators
 
-/-- The largest integer side length whose d-th power fits in q. -/
+
 def radius (d q : ℕ) := Nat.findGreatest (fun n => n^d ≤ q) q
 
 theorem radius_pow {d q : ℕ} (hd : 0 < d) : (radius d q)^d ≤ q :=
@@ -665,8 +654,7 @@ theorem lt_succ_radius_pow {d q : ℕ} (hd : 0 < d) : q < (radius d q+1)^d := by
   change radius d q + 1 ≤ radius d q at h
   omega
 
-/-- Two vectors in the positive box have the same value modulo q. Subtract them
-to obtain a nonzero vector in the centered box. -/
+
 theorem short_vector {d q : ℕ} (hd : 0 < d) (hq : 0 < q) (r : ℕ) :
     ∃ b : Fin d → ℤ, b ≠ 0 ∧ (∀ i, (b i).natAbs ≤ radius d q) ∧
       (∑ i, (b i : ZMod q) * (r : ZMod q)^i.val) = 0 := by
@@ -719,7 +707,7 @@ end OMA.Box975
 end
 
 section
-/- Small representatives for all residue classes in the polynomial evaluation lattice. -/
+
 
 
 namespace OMA.ShortRep976
@@ -727,7 +715,7 @@ namespace OMA.ShortRep976
 open Finset Polynomial
 open OMA.Companion975
 
-/-- Round in a rational basis to land in its fundamental parallelotope. -/
+
 theorem round {d B : ℕ} (A : Matrix (Fin d) (Fin d) ℤ) (nonsing : A.det ≠ 0)
     (small : ∀ i j, (A i j).natAbs ≤ B) (v : Fin d → ℤ) :
     ∃ c : Fin d → ℤ, ∀ i, (v i - ∑ j, A i j * c j).natAbs ≤ d*B := by
@@ -807,13 +795,12 @@ end OMA.ShortRep976
 end
 
 section
-/- A centered box small enough to survive every residue-dependent shift gives
-a lower bound on the number of coefficient vectors evaluating to zero. -/
+
 
 namespace OMA.Occupancy976
 open Finset Polynomial OMA.Companion975
 
-/-- Integer coefficients chosen independently from `1,…,t`. -/
+
 def box (d t : ℕ) : Finset (Fin d → ℤ) :=
   Fintype.piFinset (fun _ : Fin d => Icc 1 (t : ℤ))
 
@@ -829,7 +816,7 @@ theorem nonzero {d t : ℕ} (hd : 0 < d) {v : Fin d → ℤ} (hv : v ∈ box d t
   have h := ((mem_box.mp hv) ⟨0,hd⟩).1
   simp at h
 
-/-- The interior box embeds in the zero fiber times the residue ring. -/
+
 theorem shaved {d q : ℕ} (hq : 0 < q) (r : ZMod q) (R t : ℕ)
     (rep : ∀ u : ZMod q, ∃ w : Fin d → ℤ, (∀ i, (w i).natAbs ≤ R) ∧ vEval r w=u) :
     (t-2*R)^d ≤ q*((box d t).filter (fun v => vEval r v=0)).card := by
@@ -863,7 +850,7 @@ theorem shaved {d q : ℕ} (hq : 0 < q) (r : ZMod q) (R t : ℕ)
       omega
   simpa [target,card_product,ZMod.card] using embed
 
-/-- Bernoulli's inequality bounds the loss of at most `2R` layers in each dimension. -/
+
 private theorem boundary {d t R : ℕ} (hd : 0 < d) (ht : 0 < t) :
     1 - (2*d:ℝ)*R/t ≤ (((t-2*R:ℕ):ℝ)/(t:ℝ))^d := by
   have tp : 0 < (t : ℝ) := by exact_mod_cast ht
@@ -954,8 +941,7 @@ end OMA.Field975
 end
 
 section
-/- The ordinary root-counting function is multiplicative by the Chinese remainder
-theorem.  Away from the leading coefficient, its prime values are bounded by the degree. -/
+
 namespace OMA.RootsEuler975
 
 open Polynomial
@@ -970,37 +956,6 @@ noncomputable def rho (f : ℤ[X]) : ArithmeticFunction ℝ :=
 
 private abbrev Root (f : ℤ[X]) (n : ℕ) :=
   {x : ZMod n // (f.map (Int.castRingHom (ZMod n))).IsRoot x}
-
-private lemma commute {R S : Type*} [CommRing R] [CommRing S] (g : R →+* S)
-    (f : ℤ[X]) (x : R) :
-    g ((f.map (Int.castRingHom R)).eval x) = (f.map (Int.castRingHom S)).eval (g x) := by
-  simp only [eval_map, hom_eval₂]
-  congr 1
-  exact Subsingleton.elim ..
-
-private noncomputable def rootsCRT (f : ℤ[X]) {m n : ℕ} (h : m.Coprime n) :
-    Root f (m*n) ≃ Root f m × Root f n := by
-  let e := ZMod.chineseRemainder h
-  let g : ZMod (m*n) →+* ZMod m := (RingHom.fst _ _).comp e.toRingHom
-  let q : ZMod (m*n) →+* ZMod n := (RingHom.snd _ _).comp e.toRingHom
-  refine (Equiv.subtypeEquiv e.toEquiv ?_).trans Equiv.subtypeProdEquivProd
-  intro x
-  change (f.map _).eval x = 0 ↔ (f.map _).eval (g x) = 0 ∧ (f.map _).eval (q x) = 0
-  rw [← commute g, ← commute q]
-  constructor
-  · intro hz; simp [hz]
-  · intro hz
-    apply e.injective
-    rw [map_zero]
-    exact Prod.ext hz.1 hz.2
-
-theorem multiplicative (f : ℤ[X]) : (rho f).IsMultiplicative := by
-  refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr ⟨rho_one f, ?_⟩
-  intro m n hm hn cop
-  let : NeZero m := ⟨hm⟩
-  let : NeZero n := ⟨hn⟩
-  simp only [rho_apply, Field975.root_count]
-  exact_mod_cast (Nat.card_congr (rootsCRT f cop)).trans (Nat.card_prod ..)
 
 theorem prime_le_degree (f : ℤ[X]) (p : ℕ) (hp : p.Prime)
     (good : (f.leadingCoeff : ZMod p) ≠ 0) : rho f p ≤ f.natDegree := by
@@ -1030,8 +985,7 @@ end OMA.RootsEuler975
 end
 
 section
-/- Charge all simultaneous polynomial-root incidences to a single integer
-determinant by summing its prime factorization. -/
+
 namespace OMA.Budget976
 open Finset Real Polynomial OMA.Companion975
 open scoped Classical
@@ -1103,8 +1057,7 @@ end OMA.Budget976
 end
 
 section
-/- Average the norm determinant over a box to bound the weighted number
-of roots modulo primes, retaining the additive boundary error. -/
+
 namespace OMA.Average976
 open Finset Real Polynomial OMA.Companion975 OMA.Occupancy976 OMA.Budget976
 open scoped Classical
@@ -1157,8 +1110,7 @@ end OMA.Average976
 end
 
 section
-/- A weighted form of the elementary Chebyshev bound by splitting at half the
-current scale. The constant is finite for every strictly positive exponent. -/
+
 
 open Finset
 namespace OMA.Weighted976
@@ -1247,8 +1199,7 @@ end OMA.Weighted976
 end
 
 section
-/- Sum the loss from the boundary of the coefficient box at the scale
-`1 + floor(n^(1/d))`. Its total contribution is bounded independently of n. -/
+
 
 namespace OMA.Scalar976
 open Finset Real
@@ -1310,8 +1261,7 @@ end OMA.Scalar976
 end
 
 section
-/- The finitely many small primes and primes dividing the leading coefficient
-contribute a fixed amount to the logarithmic root sum. -/
+
 
 open Finset Filter Polynomial Real OMA.RootsEuler975
 namespace OMA.Sharp976
@@ -1356,7 +1306,7 @@ end OMA.Sharp976
 end
 
 section
-/- Integral Bézout and Taylor estimates for counts of polynomial roots modulo prime powers. -/
+
 
 open Polynomial Finset
 
@@ -1393,8 +1343,7 @@ theorem derivative_not_dvd (f : ℤ[X]) (hd : f.natDegree ≠ 0) {p : ℕ} [Fact
   change w+1 ≤ w at hbad
   omega
 
-/-- In a fixed residue class modulo p^(w+1), two roots agree modulo p^(k-w).
-Only the bound on the valuation of the derivative at the first root is needed. -/
+
 theorem root_separation (f : ℤ[X]) {p : ℕ} [Fact p.Prime] {k w : ℕ} {r s : ℤ}
     (hr : (p:ℤ)^k ∣ f.eval r) (hs : (p:ℤ)^k ∣ f.eval s)
     (hder : ¬ (p:ℤ)^(w+1) ∣ f.derivative.eval r)
@@ -1470,8 +1419,7 @@ theorem bounded (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0) (p : 
       Nat.count (fun r : ℕ => ((p^k:ℕ):ℤ) ∣ f.eval (r:ℤ)) (p^k) ≤ B :=
   ⟨_, count f hd (resultant_nonzero f hf hd) p hp⟩
 
-/-- A simple root modulo p^k, k positive, lifts to the next power. The new
-base-p digit is solved in the field Z/pZ. -/
+
 theorem lift (f : ℤ[X]) {p k r : ℕ} [hp : Fact p.Prime] (hk : 0<k)
     (hrange : r < p^k) (hr : (p:ℤ)^k ∣ f.eval (r:ℤ))
     (hsimple : ¬ (p:ℤ) ∣ f.derivative.eval (r:ℤ)) :
@@ -1576,228 +1524,18 @@ namespace OMA.IdealEuler975
 open Finset NumberField Ideal ArithmeticFunction
 open scoped NumberField Classical
 
-noncomputable def atom (d : ℕ) : ArithmeticFunction ℝ :=
-  ⟨fun n => if n ≠ 0 ∧ n = d then 1 else 0, by simp⟩
-
-lemma atom_mul (b : ArithmeticFunction ℝ) {d n : ℕ} (hd : 0 < d) (hn : 0 < n) :
-    (atom d * b) n = if d ∣ n then b (n / d) else 0 := by
-  classical
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal fun i j => atom d i * b j]
-  have h (i : ℕ) : atom d i * b (n / i) = if i = d then b (n / d) else 0 := by
-    by_cases hi : i = d <;> simp [atom, hi, hd.ne']
-  simp_rw [h]
-  simp [Nat.mem_divisors, hn.ne']
-
 variable (K : Type*) [Field K] [NumberField K]
 
 noncomputable def fiber (n : ℕ) : Finset (Ideal (𝓞 K)) :=
   (Ideal.finite_setOfPred_absNorm_eq n).toFinset
 
-lemma mem_fiber {n : ℕ} {I : Ideal (𝓞 K)} : I ∈ fiber K n ↔ I.absNorm = n := by
-  simp [fiber]
-
 noncomputable def avoid (S : Finset (Ideal (𝓞 K))) (n : ℕ) : Finset (Ideal (𝓞 K)) :=
   (fiber K n).filter fun I => ∀ P ∈ S, ¬P ∣ I
-
-lemma mem_avoid {n : ℕ} {I : Ideal (𝓞 K)} {S : Finset (Ideal (𝓞 K))} :
-    I ∈ avoid K S n ↔ I.absNorm = n ∧ ∀ P ∈ S, ¬P ∣ I := by
-  simp [avoid, mem_fiber]
 
 noncomputable def countAvoid (S : Finset (Ideal (𝓞 K))) : ArithmeticFunction ℝ :=
   ⟨fun n => if n = 0 then 0 else (avoid K S n).card, by simp⟩
 
-private lemma countAvoid_apply (S : Finset (Ideal (𝓞 K))) (n : ℕ) :
-    countAvoid K S n = if n = 0 then (0 : ℝ) else ((avoid K S n).card : ℝ) := rfl
-
 noncomputable abbrev a := countAvoid K ∅
-
-private lemma norm_pos {P : Ideal (𝓞 K)} (hP : Prime P) : 0 < P.absNorm :=
-  Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hP.ne_zero)
-
-private lemma insert_count {S : Finset (Ideal (𝓞 K))} {P : Ideal (𝓞 K)} (hP : Prime P)
-    (hPS : P ∉ S) (hs : ∀ Q ∈ S, Prime Q) :
-    countAvoid K (insert P S) = (1 - atom P.absNorm) * countAvoid K S := by
-  classical
-  ext n
-  rcases Nat.eq_zero_or_pos n with rfl|hn
-  · simp
-  rw [sub_mul, one_mul]
-  change (countAvoid K (insert P S)) n = (countAvoid K S) n - (atom P.absNorm * countAvoid K S) n
-  rw [atom_mul _ (norm_pos K hP) hn]
-  have split : avoid K (insert P S) n = (avoid K S n).filter (fun I => ¬ P ∣ I) := by
-    ext I; simp [mem_avoid]; tauto
-  simp only [countAvoid_apply, if_neg hn.ne', split]
-  by_cases hd : P.absNorm ∣ n
-  · have hdiv : 0 < n / P.absNorm := Nat.div_pos (Nat.le_of_dvd hn hd) (norm_pos K hP)
-    simp only [if_pos hd, if_neg hdiv.ne']
-    have bij : (avoid K S (n / P.absNorm)).card =
-        ((avoid K S n).filter (fun I => P ∣ I)).card := by
-      apply card_nbij (fun J => P * J)
-      · intro J hJ
-        obtain ⟨hjn, hjs⟩ := (mem_avoid K).mp hJ
-        apply mem_filter.mpr
-        refine ⟨(mem_avoid K).mpr ⟨by rw [map_mul, hjn, Nat.mul_div_cancel' hd], ?_⟩, dvd_mul_right _ _⟩
-        intro Q hQ h
-        rcases (hs Q hQ).dvd_or_dvd h with h | h
-        · exact hPS (associated_iff_eq.mp ((hs Q hQ).irreducible.associated_of_dvd hP.irreducible h) ▸ hQ)
-        · exact hjs Q hQ h
-      · exact fun J _ J' _ hh => mul_left_cancel₀ hP.ne_zero hh
-      · intro I hI
-        obtain ⟨hI, J, rfl⟩ := mem_filter.mp hI
-        obtain ⟨hjn, hjs⟩ := (mem_avoid K).mp hI
-        refine ⟨J, (mem_avoid K).mpr ?_, rfl⟩
-        refine ⟨?_, fun Q hQ h => hjs Q hQ (dvd_mul_of_dvd_right h P)⟩
-        rw [← hjn, map_mul, Nat.mul_div_cancel_left _ (norm_pos K hP)]
-    have cnt := (avoid K S n).card_filter_add_card_filter_not (fun I => P ∣ I)
-    rw [← bij] at cnt
-    linarith only [show (((avoid K S (n / P.absNorm)).card : ℝ) +
-      (((avoid K S n).filter fun I => ¬P ∣ I).card : ℝ)) = (avoid K S n).card by exact_mod_cast cnt]
-  · simp only [if_neg hd, sub_zero]
-    norm_cast
-    congr 1
-    apply filter_true_of_mem
-    intro I hI h
-    apply hd
-    rw [← ((mem_avoid K).mp hI).1]
-    exact map_dvd Ideal.absNorm h
-
-noncomputable def euler (S : Finset (Ideal (𝓞 K))) : ArithmeticFunction ℝ :=
-  ∏ P ∈ S, (1 - atom P.absNorm)
-
-private lemma sieve (S : Finset (Ideal (𝓞 K))) (hs : ∀ P ∈ S, Prime P) :
-    euler K S * a K = countAvoid K S := by
-  induction S using Finset.induction_on with
-  | empty => simp [euler, a]
-  | @insert P S hp ih =>
-    rw [insert_count K (hs P (mem_insert_self ..)) hp (fun Q hQ => hs Q (mem_insert_of_mem hQ))]
-    rw [← ih (fun Q hQ => hs Q (mem_insert_of_mem hQ)), ← mul_assoc]
-    simp [euler, hp]
-
-noncomputable def smallPrimes (n : ℕ) : Finset (Ideal (𝓞 K)) :=
-  (Ideal.finite_setOfPred_absNorm_le n).toFinset.filter Prime
-
-lemma mem_small {P : Ideal (𝓞 K)} {n : ℕ} :
-    P ∈ smallPrimes K n ↔ P.absNorm ≤ n ∧ Prime P := by simp [smallPrimes]
-
-private lemma no_large_change (S T : Finset (Ideal (𝓞 K))) (hST : S ⊆ T) {n : ℕ} (hn : 0 < n)
-    (exclude : ∀ P ∈ T \ S, Prime P ∧ ¬P.absNorm ∣ n) :
-    (euler K T) n = (euler K S) n := by
-  have main (U : Finset (Ideal (𝓞 K))) (hU : ∀ P ∈ U, Prime P ∧ ¬P.absNorm ∣ n) :
-      (euler K U * euler K S) n = euler K S n := by
-    induction U using Finset.induction_on with
-    | empty => simp [euler]
-    | @insert P U hp ih =>
-      have hP := hU P (mem_insert_self ..)
-      rw [show euler K (insert P U) = (1 - atom P.absNorm) * euler K U by simp [euler, hp],
-        mul_assoc, sub_mul, one_mul]
-      change (euler K U * euler K S) n - (atom P.absNorm * _) n = _
-      rw [atom_mul _ (norm_pos K hP.1) hn, if_neg hP.2, sub_zero]
-      exact ih (fun Q hQ => hU Q (mem_insert_of_mem hQ))
-  rw [← show euler K (T \ S) * euler K S = euler K T from Finset.prod_sdiff hST]
-  exact main _ exclude
-
-noncomputable def mu : ArithmeticFunction ℝ :=
-  ⟨fun n => euler K (smallPrimes K n) n, by simp⟩
-
-lemma mu_eq {n N : ℕ} (hn : n ≤ N) :
-    (mu K) n = euler K (smallPrimes K N) n := by
-  rcases Nat.eq_zero_or_pos n with rfl|hn'
-  · simp
-  symm
-  exact no_large_change K _ _ (fun P hP => (mem_small K).mpr
-    ⟨((mem_small K).mp hP).1.trans hn, ((mem_small K).mp hP).2⟩) hn' (by
-      intro P hP
-      obtain ⟨hPN,hnP⟩ := mem_sdiff.mp hP
-      have hp := ((mem_small K).mp hPN).2
-      exact ⟨hp, fun h => hnP ((mem_small K).mpr ⟨Nat.le_of_dvd hn' h, hp⟩)⟩)
-
-lemma inverse : a K * mu K = 1 := by
-  ext n
-  rcases Nat.eq_zero_or_pos n with rfl|hn
-  · simp
-  rw [mul_comm]
-  have h : (mu K * a K) n = (euler K (smallPrimes K n) * a K) n := by
-    simp only [ArithmeticFunction.mul_apply]
-    apply Finset.sum_congr rfl
-    intro x hx
-    rw [mu_eq K (Nat.divisor_le (Nat.fst_mem_divisors_of_mem_antidiagonal hx))]
-  rw [h, sieve K _ (fun P hP => ((mem_small K).mp hP).2), countAvoid_apply, if_neg hn.ne',
-    ArithmeticFunction.one_apply]
-  by_cases h1 : n = 1
-  · subst n
-    have hsingleton : avoid K (smallPrimes K 1) 1 = {1} := by
-      ext I
-      rw [mem_avoid, mem_singleton, Ideal.absNorm_eq_one_iff, Ideal.one_eq_top]
-      refine ⟨fun h => h.1, ?_⟩
-      rintro rfl
-      exact ⟨rfl, fun P hP => Ideal.one_eq_top (R:=𝓞 K) ▸ ((mem_small K).mp hP).2.not_dvd_one⟩
-    simp [hsingleton]
-  · rw [if_neg h1]
-    suffices avoid K (smallPrimes K n) n = ∅ by simp [this]
-    apply eq_empty_iff_forall_notMem.mpr
-    intro I hI
-    obtain ⟨he, hnop⟩ := (mem_avoid K).mp hI
-    have hnunit : ¬IsUnit I := fun h => h1 (he.symm.trans (Ideal.absNorm_eq_one_iff.mpr
-      (Ideal.isUnit_iff.mp h)))
-    have hne : I ≠ 0 := fun e => hn.ne' (by simp [← he,e])
-    obtain ⟨P, irr, dvd⟩ := WfDvdMonoid.exists_irreducible_factor hnunit hne
-    exact hnop P ((mem_small K).mpr ⟨Nat.le_of_dvd hn (he ▸ map_dvd Ideal.absNorm dvd),
-      UniqueFactorizationMonoid.irreducible_iff_prime.mp irr⟩) dvd
-
-private lemma prime_dvd_factor {p n j : ℕ} (hp : p.Prime) (hn : n ≠ 1) (h : n ∣ p^j) : p ∣ n := by
-  obtain ⟨k, _, rfl⟩ := (Nat.dvd_prime_pow hp).mp h
-  exact dvd_pow_self _ (by intro hk; simp [hk] at hn)
-
-private lemma factor_mult {p e : ℕ} (hp : p.Prime) (he : 0 < e) :
-    (1 - atom (p^e)).IsMultiplicative := by
-  let t := p^e
-  have ht : 1 < t := one_lt_pow₀ hp.one_lt he.ne'
-  have hval (k : ℕ) : (1 - atom t : ArithmeticFunction ℝ) k =
-      (if k = 1 then 1 else 0) - (if k = t then 1 else 0) := by
-    change (if k = 1 then (1:ℝ) else 0) - (if k ≠ 0 ∧ k = t then 1 else 0) = _
-    by_cases h : k = t <;> simp [h, Nat.ne_zero_of_lt (zero_lt_one.trans ht)]
-  have hone : (1 - atom t : ArithmeticFunction ℝ) 1 = 1 := by simp [hval, ht.ne]
-  refine ⟨hone, ?_⟩
-  intro m n hmn
-  change (1 - atom t : ArithmeticFunction ℝ) (m*n) =
-    (1 - atom t : ArithmeticFunction ℝ) m * (1 - atom t : ArithmeticFunction ℝ) n
-  by_cases hm : m = 1
-  · simp [hm, hone]
-  by_cases hn : n = 1
-  · simp [hn, hone]
-  have nc : ¬(p ∣ m ∧ p ∣ n) := fun h => hp.not_dvd_one (hmn ▸ Nat.dvd_gcd h.1 h.2)
-  have ne : m*n ≠ t := by
-    intro eq
-    exact nc ⟨prime_dvd_factor hp hm (eq ▸ dvd_mul_right m n),
-      prime_dvd_factor hp hn (eq ▸ dvd_mul_left n m)⟩
-  have n1 : m*n ≠ 1 := fun h => hm (Nat.dvd_one.mp (h ▸ dvd_mul_right m n))
-  change (1 - atom t : ArithmeticFunction ℝ) (m*n) =
-    (1 - atom t : ArithmeticFunction ℝ) m * (1 - atom t : ArithmeticFunction ℝ) n
-  simp only [hval, if_neg ne, if_neg n1, if_neg hm, if_neg hn, sub_self, zero_sub, neg_mul_neg]
-  by_cases h : m = t
-  · have hn' : n ≠ t := fun h' => nc ⟨h ▸ dvd_pow_self _ he.ne', h' ▸ dvd_pow_self _ he.ne'⟩
-    simp [hn']
-  · simp [h]
-
-lemma multiplicative : (mu K).IsMultiplicative := by
-  have fm (N : ℕ) : (euler K (smallPrimes K N)).IsMultiplicative := by
-    apply ArithmeticFunction.isMultiplicative_finsetProd
-    intro P hP
-    have hp := ((mem_small K).mp hP).2
-    have : P.IsPrime := Ideal.isPrime_of_prime hp
-    have : P.IsMaximal := this.isMaximal hp.ne_zero
-    obtain ⟨p, d, hd, _, hprime, eq⟩ := Ideal.exists_prime_and_absNorm_eq_pow P
-    rw [eq]
-    exact factor_mult hprime hd
-  refine ⟨(mu_eq K (le_refl 1)).trans (fm 1).1, ?_⟩
-  intro m n hmn
-  by_cases hm : m = 0
-  · simp [hm]
-  by_cases hn : n = 0
-  · simp [hn]
-  rw [mu_eq K (le_refl (m*n)), mu_eq K (Nat.le_mul_of_pos_right m (Nat.pos_of_ne_zero hn)),
-    mu_eq K (Nat.le_mul_of_pos_left n (Nat.pos_of_ne_zero hm))]
-  exact (fm (m*n)).2 hmn
 
 open Polynomial
 
@@ -1805,8 +1543,7 @@ end OMA.IdealEuler975
 end
 
 section
-/- Uniform bounds for the prime-power coefficients of the root-counting function
-and its correction by the inverse ideal-counting function. -/
+
 namespace OMA.CoeffBound975
 open Polynomial Finset ArithmeticFunction
 open RootsEuler975
@@ -1852,8 +1589,7 @@ end OMA.CoeffBound975
 end
 
 section
-/- The logarithm of the small-prime part of the polynomial values, by counting
-roots in residue classes modulo prime powers. -/
+
 
 namespace OMA.Small976
 open Finset Polynomial Filter RootsEuler975
@@ -1878,7 +1614,7 @@ theorem log_small (m B : ℕ) :
   · intro p hp
     exact_mod_cast pow_ne_zero _ (Nat.prime_of_mem_primesLE hp).ne_zero
 
-/-- Separate an index into its quotient and its root residue modulo q. -/
+
 theorem count_mod (f : ℤ[X]) (n q : ℕ) (hq : 0 < q) :
     (((Icc 1 n).filter (fun k : ℕ => (q:ℤ) ∣ f.eval (k:ℤ))).card : ℝ) ≤
       (n/(q:ℝ)+1) * rho f q := by
@@ -1907,7 +1643,7 @@ theorem count_mod (f : ℤ[X]) (n q : ℕ) (hq : 0 < q) :
   calc _ ≤ ((n/q : ℕ)+1 : ℝ)*R.card := by exact_mod_cast sub
        _ ≤ _ := mul_le_mul_of_nonneg_right (add_le_add_left Nat.cast_div_le _) (Nat.cast_nonneg _)
 
-/-- Total p-adic valuation, summing over positive exponents before summing over k. -/
+
 theorem prime_weight (f : ℤ[X]) (p n H : ℕ) (hp : p.Prime) (hH : 0 < H)
     (hsize : ∀ k ∈ Icc 1 n, 0 < (f.eval (k:ℤ)).natAbs ∧ (f.eval (k:ℤ)).natAbs ≤ H)
     (b : ℝ) (hb : 0 ≤ b) (roots : ∀ j : ℕ, 0 < j → rho f (p^j) ≤ b) :
@@ -1968,9 +1704,7 @@ theorem prime_weight (f : ℤ[X]) (p n H : ℕ) (hp : p.Prime) (hH : 0 < H)
         b*(n*Real.log p/((p:ℝ)-1)+J*Real.log p) := by ring
        _ ≤ _ := by gcongr
 
-/-- Finite Euler estimate. The error for complete prime-power periods is bounded
-by the contribution of the finitely many ramified primes. Incomplete periods
-cost one polynomial-height logarithm per prime. -/
+
 theorem finite (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0) :
     ∃ U E : ℝ, 0 ≤ U ∧ 0 ≤ E ∧ ∀ B n H : ℕ, 0 < H →
       (∀ k ∈ Icc 1 n, 0 < (f.eval (k:ℤ)).natAbs ∧ (f.eval (k:ℤ)).natAbs ≤ H) →
@@ -2025,8 +1759,7 @@ theorem finite (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0) :
   dsimp only [w] at *
   nlinarith only [mul_nonneg (Nat.cast_nonneg n) (sub_nonneg.mpr badsum)]
 
-/-- An irreducible polynomial of degree at least two never vanishes on
-integers, and its values on the interval have polynomial height. -/
+
 theorem height (f : ℤ[X]) (hf : Irreducible f) (hd : 2 ≤ f.natDegree) :
     ∃ S : ℕ, 0 < S ∧ ∀ k n : ℕ, 1 ≤ k → k ≤ n →
       0 < (f.eval (k:ℤ)).natAbs ∧ (f.eval (k:ℤ)).natAbs ≤ S*n^f.natDegree := by
@@ -2091,8 +1824,7 @@ theorem reduce (f : ℤ[X]) (hf : Irreducible f) (hd : 2 ≤ f.natDegree)
   rw [Nat.cast_mul,Real.log_mul hCpos.ne' hnpos.ne'] at hm
   linarith [mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg n)]
 
-/-- Replacing p by p−1 in the denominators costs only a bounded sum, because
-log(p)/(p(p−1)) is dominated by 4/p^(3/2). -/
+
 theorem shift (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0) :
     ∃ T : ℝ, ∀ N : ℕ,
       (∑ p ∈ N.primesLE, rho f p * (Real.log p/((p:ℝ)-1))) ≤
@@ -2127,8 +1859,7 @@ theorem shift (f : ℤ[X]) (hf : Irreducible f) (hd : f.natDegree ≠ 0) :
   gcongr
   exact gs.sum_le_tsum _ (fun p _ => by dsimp [g]; positivity)
 
-/-- The only analytic input is the sharp, additive-error Mertens estimate on
-the distinct root-ideals with prime norm up to n. -/
+
 theorem of_mertens (f : ℤ[X]) (hf : Irreducible f) (hd : 2 ≤ f.natDegree)
     (mertens : ∃ A : ℝ, ∀ᶠ n : ℕ in atTop, (∑ p ∈ Nat.primesLE n,
       rho f p * (Real.log p / (p:ℝ))) ≤ Real.log n + A)
@@ -2148,8 +1879,7 @@ end OMA.Small976
 namespace OMA.Small976
 open Finset Filter Polynomial RootsEuler975
 
-/-- The portion supported on primes strictly between n and Cn is already O(n),
-without any sharp Mertens hypothesis. -/
+
 theorem medium (f : ℤ[X]) (hf : Irreducible f) (hd : 2 ≤ f.natDegree) (C : ℕ) (hC : 1 ≤ C) :
     ∃ K : ℝ, ∀ᶠ n : ℕ in atTop,
       (∑ k ∈ Icc 1 n, Real.log (Split976.small (C*n) (f.eval (k:ℤ)).natAbs)) ≤

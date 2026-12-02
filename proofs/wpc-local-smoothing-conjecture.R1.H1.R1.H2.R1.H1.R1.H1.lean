@@ -1,6 +1,6 @@
 import OMAReductions.R_wpc_local_smoothing_conjecture_R1_H1_R1_H2_R1_H1_R1
-/- Adapted from openai/math@3344da59991ed94f9ba711217b29c1d760badfa6 (Apache-2.0). Interpolation only; the critical estimate is supplied as a hypothesis. -/
--- OAI.Analysis.Fourier.Wave.Basic
+
+
 section
 open _root_.MeasureTheory FourierTransform
 open scoped Real
@@ -43,7 +43,7 @@ end OAI.Analysis.Fourier.Wave
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Definitions
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory
@@ -68,16 +68,6 @@ def frequencyHalfWave {n : ℕ} (φ : Space n → ℂ) (h t : ℝ)
     φ (h • ξ) * angularFourier f ξ)
 def observationMeasure (n : ℕ) : Measure (Space n × ℝ) :=
   volume.prod (volume.restrict (Set.Icc 1 2))
-def EuclideanLocalSmoothing : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∀ p ε : ℝ, 2 ≤ p → (0 < ε ∨ (p = 2 ∧ ε = 0)) →
-    ∃ C : ℝ, 0 < C ∧ ∀ f : SchwartzMap (Space n) ℂ,
-      MemLp (besselPotential (smoothingOrder n p + ε) f) (ENNReal.ofReal p) ∧
-      MemLp (fun z : Space n × ℝ ↦ halfWaveIntegral z.2 f z.1)
-        (ENNReal.ofReal p) (observationMeasure n) ∧
-      eLpNorm (fun z : Space n × ℝ ↦ halfWaveIntegral z.2 f z.1)
-        (ENNReal.ofReal p) (observationMeasure n) ≤
-      ENNReal.ofReal C *
-        eLpNorm (besselPotential (smoothingOrder n p + ε) f) (ENNReal.ofReal p) volume
 def LogarithmicRefinement : Prop :=
   ∀ n : ℕ, 2 ≤ n → ∀ φ : Space n → ℂ,
     ContDiff ℝ ∞ φ → HasCompactSupport φ → 0 ∉ tsupport φ →
@@ -93,7 +83,7 @@ end OAI.Analysis.Fourier.LocalSmoothing
 end
 end
 
--- OAI.Analysis.Fourier.SquareFunction.ConvolutionDensity
+
 section
 open OAI.Analysis.Fourier.Wave
 namespace OAI.Analysis.Fourier.SquareFunction
@@ -122,7 +112,7 @@ theorem exists_pos_mul_ofReal_le {C : ℝ≥0∞} (hC : C ≠ ⊤)
 end OAI.Analysis.Fourier.SquareFunction
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Density
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -168,7 +158,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Exponents
+
 section
 open _root_.MeasureTheory
 open scoped ENNReal
@@ -223,7 +213,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.Wave.AngularTransform
+
 section
 open _root_.MeasureTheory FourierTransform
 noncomputable section
@@ -276,22 +266,13 @@ end OAI.Analysis.Fourier.Wave
 end
 end
 
--- OAI.Analysis.Fourier.BochnerRiesz.Dilation
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory
 open scoped RealInnerProductSpace ENNReal
 noncomputable section
 namespace OAI.Analysis.Fourier.BochnerRiesz
-theorem angularFourier_dilate {n : ℕ} (f : Space n → ℂ) {r : ℝ} (hr : 0 < r)
-    (ξ : Space n) :
-    OAI.Analysis.Fourier.LocalSmoothing.angularFourier (fun x ↦ f (r • x)) ξ = (r ^ n)⁻¹ • OAI.Analysis.Fourier.LocalSmoothing.angularFourier f (r⁻¹ • ξ) := by
-  have hchange := Measure.integral_comp_smul_of_nonneg (volume : Measure (Space n))
-    (fun y ↦ Complex.exp (-Complex.I * ((inner ℝ y (r⁻¹ • ξ) : ℝ) : ℂ)) * f y)
-    r (hR := hr.le)
-  have hid (x : Space n) : inner ℝ (r • x) (r⁻¹ • ξ) = inner ℝ x ξ := by
-    rw [real_inner_smul_left, inner_smul_right, ← mul_assoc, mul_inv_cancel₀ hr.ne', one_mul]
-  simpa only [OAI.Analysis.Fourier.LocalSmoothing.angularFourier, hid, Space, finrank_euclideanSpace_fin] using hchange
 theorem angularInverse_dilate {n : ℕ} (g : Space n → ℂ) {r : ℝ} (hr : 0 < r)
     (x : Space n) :
     OAI.Analysis.Fourier.LocalSmoothing.angularInverse (fun ξ ↦ g (r • ξ)) x = (r ^ n)⁻¹ • OAI.Analysis.Fourier.LocalSmoothing.angularInverse g (r⁻¹ • x) := by
@@ -304,29 +285,6 @@ theorem angularInverse_dilate {n : ℕ} (g : Space n → ℂ) {r : ℝ} (hr : 0 
   simp only [OAI.Analysis.Fourier.LocalSmoothing.angularInverse]
   rw [hchange]
   exact smul_comm _ _ _
-theorem angularInverse_smul_real {n : ℕ} (c : ℝ) (g : Space n → ℂ) (x : Space n) :
-    OAI.Analysis.Fourier.LocalSmoothing.angularInverse (fun ξ ↦ c • g ξ) x = c • OAI.Analysis.Fourier.LocalSmoothing.angularInverse g x := by
-  simp only [OAI.Analysis.Fourier.LocalSmoothing.angularInverse, mul_smul_comm, integral_smul]
-  exact smul_comm _ _ _
-theorem halfWaveIntegral_dilate {n : ℕ} (f : Space n → ℂ) {r : ℝ} (hr : 0 < r)
-    (t : ℝ) (x : Space n) :
-    OAI.Analysis.Fourier.LocalSmoothing.halfWaveIntegral t (fun y ↦ f (r • y)) x = OAI.Analysis.Fourier.LocalSmoothing.halfWaveIntegral (r * t) f (r • x) := by
-  let g : Space n → ℂ := fun ξ ↦ Complex.exp (-Complex.I * ((r * t) * ‖ξ‖ : ℝ)) *
-    OAI.Analysis.Fourier.LocalSmoothing.angularFourier f ξ
-  have hphase (ξ : Space n) : (r * t) * ‖r⁻¹ • ξ‖ = t * ‖ξ‖ := by
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hr)]
-    field_simp
-  have heq : (fun ξ ↦ Complex.exp (-Complex.I * (t * ‖ξ‖ : ℝ)) *
-      OAI.Analysis.Fourier.LocalSmoothing.angularFourier (fun y ↦ f (r • y)) ξ) =
-      (fun ξ ↦ (r ^ n)⁻¹ • g (r⁻¹ • ξ)) := by
-    funext ξ
-    rw [angularFourier_dilate f hr ξ]
-    dsimp only [g]
-    rw [hphase, mul_smul_comm]
-  rw [OAI.Analysis.Fourier.LocalSmoothing.halfWaveIntegral, heq, angularInverse_smul_real,
-    angularInverse_dilate g (inv_pos.mpr hr)]
-  simp only [inv_pow, inv_inv, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hr.ne'), one_smul]
-  rfl
 def realDilationEquiv (n : ℕ) (r : ℝ) (hr : r ≠ 0) : Space n ≃L[ℝ] Space n where
   toFun x := r • x
   invFun x := r⁻¹ • x
@@ -356,38 +314,14 @@ end OAI.Analysis.Fourier.BochnerRiesz
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Oscillatory
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
 open scoped RealInnerProductSpace ContDiff
-theorem hasLineDerivAt_euclidean_norm {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (ξ v : E) (hξ : ξ ≠ 0) :
-    HasLineDerivAt ℝ (fun y : E => ‖y‖) (⟪ξ, v⟫ / ‖ξ‖) ξ v := by
-  have hline : HasDerivAt (fun t : ℝ => ξ + t • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add ξ
-  have hnorm := hline.norm_sq
-  have hsqrt := hnorm.sqrt (by simp [hξ])
-  change HasDerivAt (fun t : ℝ => ‖ξ + t • v‖) _ 0
-  convert hsqrt using 1
-  · ext t
-    simp
-  · simp
-    ring
 noncomputable def euclideanWavePhase {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (X : E) (T : ℝ) (ξ : E) : ℝ :=
   ⟪X, ξ⟫ - T * ‖ξ‖
-theorem hasLineDerivAt_euclideanWavePhase {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (X ξ v : E) (T : ℝ) (hξ : ξ ≠ 0) :
-    HasLineDerivAt ℝ (euclideanWavePhase X T)
-      (⟪X, v⟫ - T * (⟪ξ, v⟫ / ‖ξ‖)) ξ v := by
-  have hline : HasDerivAt (fun t : ℝ => ξ + t • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add ξ
-  have hi := (innerSL ℝ X).hasFDerivAt.comp_hasDerivAt 0 hline
-  have hn := hasLineDerivAt_euclidean_norm ξ v hξ
-  change HasDerivAt (fun t : ℝ => ‖ξ + t • v‖) _ 0 at hn
-  change HasDerivAt (fun t : ℝ => ⟪X, ξ + t • v⟫ - T * ‖ξ + t • v‖) _ 0
-  exact hi.sub (hn.const_mul T)
 noncomputable def oscillation {E : Type*} (φ : E → ℝ) (h : ℝ) (x : E) : ℂ :=
   Complex.exp (((φ x / h : ℝ) : ℂ) * Complex.I)
 theorem continuous_oscillation {E : Type*} [TopologicalSpace E]
@@ -499,7 +433,7 @@ theorem tsupport_quotientAmplitude_subset {E : Type*} [TopologicalSpace E]
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.WavePackets.Uniform
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -599,182 +533,10 @@ theorem integral_norm_le_of_compact_support_bound
     hS.measure_lt_top (Filter.Eventually.of_forall fun ξ hξ => by simpa using hC ξ hξ)
   have hn : 0 ≤ ∫ ξ in S, ‖f ξ‖ ∂μ := integral_nonneg (fun ξ => norm_nonneg (f ξ))
   simpa only [Real.norm_eq_abs, abs_of_nonneg hn] using hb
-theorem uniform_rapid_decay_of_nonstationary_phase
-    {P E : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    {U K : Set P} {S : Set E} (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U)
-    (hS : IsCompact S) {φ : P → E → ℝ} {d : P × E → ℝ} {v : P → E} {a : E → ℂ}
-    (hφc : ∀ p ∈ U, Continuous (φ p)) (hv : ContDiff ℝ ∞ v)
-    (hφ : ∀ p ∈ U, ∀ ξ ∈ S, HasLineDerivAt ℝ (φ p) (d (p, ξ)) ξ (v p))
-    (hd : ∀ q ∈ U ×ˢ S, ContDiffAt ℝ ∞ (fun q => (d q : ℂ)) q)
-    (hd₀ : ∀ q ∈ U ×ˢ S, d q ≠ 0)
-    (ha : ContDiff ℝ ∞ a) (hs : tsupport a ⊆ S) (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ K, ∀ h : ℝ, 0 < h →
-      ‖∫ ξ, oscillation (φ p) h ξ * a ξ ∂μ‖ ≤ h ^ N * C := by
-  let A := jointAmplitude (fun q => (d q : ℂ)) v (fun q : P × E => a q.2)
-  let B := fun k => quotientAmplitude (fun q => (d q : ℂ)) (A k)
-  have hdn : ∀ q ∈ U ×ˢ S, (d q : ℂ) ≠ 0 := by
-    intro q hq
-    exact_mod_cast hd₀ q hq
-  have hstart : tsupport (fun q : P × E => a q.2) ⊆ Set.univ ×ˢ S := by
-    intro q hq
-    exact ⟨trivial, hs (tsupport_comp_subset_preimage a continuous_snd hq)⟩
-  have hA (k : ℕ) : ContDiffOn ℝ ∞ (A k) (U ×ˢ Set.univ) ∧
-      tsupport (A k) ⊆ Set.univ ×ˢ S :=
-    jointAmplitude_regular hU (ha.comp contDiff_snd).contDiffOn hv hstart hd hdn k
-  have hB (k : ℕ) : ContDiffOn ℝ ∞ (B k) (U ×ˢ Set.univ) ∧
-      tsupport (B k) ⊆ Set.univ ×ˢ S :=
-    ⟨joint_quotient_contDiffOn hU (hA k).1 (hA k).2 hd hdn,
-      (tsupport_quotientAmplitude_subset _ _).trans (hA k).2⟩
-  have hcont : ContinuousOn (A N) (K ×ˢ S) :=
-    (hA N).1.continuousOn.mono (fun q hq => ⟨hKU hq.1, trivial⟩)
-  obtain ⟨C, hCp, hC⟩ := ((hK.prod hS).image_of_continuousOn hcont).isBounded.exists_pos_norm_le
-  refine ⟨C * μ.real S, mul_nonneg hCp.le ENNReal.toReal_nonneg, ?_⟩
-  intro p hp h hh
-  have hpU := hKU hp
-  have hslice (k : ℕ) : tsupport (fun ξ => A k (p, ξ)) ⊆ S :=
-    tsupport_slice_subset hS.isClosed (hA k).2 p
-  have hbslice (k : ℕ) : tsupport (fun ξ => B k (p, ξ)) ⊆ S :=
-    tsupport_slice_subset hS.isClosed (hB k).2 p
-  have hdecay : ‖∫ ξ, oscillation (φ p) h ξ * a ξ ∂μ‖ ≤
-      h ^ N * ∫ ξ, ‖A N (p, ξ)‖ ∂μ := by
-    apply norm_integral_oscillation_mul_le (a := fun k ξ => A k (p, ξ))
-      (b := fun k ξ => B k (p, ξ)) (d := fun ξ => d (p, ξ)) hh (v p) N
-    · intro k _ ξ hξ
-      exact hφ p hpU ξ (hbslice k hξ)
-    · intro k _ ξ
-      have hdiff := ((hB k).1.contDiffAt
-        ((hU.prod isOpen_univ).mem_nhds (show (p, ξ) ∈ U ×ˢ Set.univ from ⟨hpU, trivial⟩))).differentiableAt (by simp)
-      simpa [HasLineDerivAt, A, jointAmplitude, jointAmplitudeStep] using
-        hdiff.hasFDerivAt.hasLineDerivAt (0, v p)
-    · intro k _ ξ
-      dsimp [B, quotientAmplitude]
-      by_cases hξ : ξ ∈ S
-      · field_simp [hdn (p, ξ) ⟨hpU, hξ⟩]
-      · have hz : A k (p, ξ) = 0 := image_eq_zero_of_notMem_tsupport
-          (fun hmem => hξ ((hA k).2 hmem).2)
-        simp [hz]
-    · intro k _
-      have hsa : HasCompactSupport (fun ξ => A k (p, ξ)) :=
-        hS.of_isClosed_subset (isClosed_tsupport _) (hslice k)
-      exact ((continuous_oscillation (hφc p hpU) h).mul
-        (contDiff_slice hU (hA k).1 hpU).continuous).integrable_of_hasCompactSupport
-        hsa.mul_left
-    · intro k _
-      have hsb : HasCompactSupport (fun ξ => B k (p, ξ)) :=
-        hS.of_isClosed_subset (isClosed_tsupport _) (hbslice k)
-      exact ((continuous_oscillation (hφc p hpU) h).mul
-        (contDiff_slice hU (hB k).1 hpU).continuous).integrable_of_hasCompactSupport
-        hsb.mul_left
-  apply hdecay.trans
-  apply mul_le_mul_of_nonneg_left _ (pow_nonneg hh.le N)
-  apply integral_norm_le_of_compact_support_bound hS
-    (subset_trans (subset_tsupport _) (hslice N))
-  intro ξ hξ
-  exact hC _ ⟨(p, ξ), ⟨hp, hξ⟩, rfl⟩
 section WaveParameters
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-def waveParameterDomain : Set (E × ℝ) :=
-  {p | (3 : ℝ) / 4 < ‖p.1‖ ∧ |p.2| < (7 : ℝ) / 10}
-def waveParameterCompact : Set (E × ℝ) :=
-  Metric.sphere 0 1 ×ˢ Set.Icc 0 ((2 : ℝ) / 3)
-noncomputable def jointWaveSlope (q : (E × ℝ) × E) : ℝ :=
-  ‖q.1.1‖ ^ 2 - q.1.2 * (⟪q.2, q.1.1⟫ / ‖q.2‖)
 omit [InnerProductSpace ℝ E] in
-theorem isOpen_waveParameterDomain : IsOpen (waveParameterDomain (E := E)) := by
-  apply (isOpen_lt continuous_const (continuous_norm.comp continuous_fst)).inter
-  exact isOpen_lt (continuous_abs.comp continuous_snd) continuous_const
 omit [InnerProductSpace ℝ E] in
-theorem waveParameterCompact_subset_domain :
-    waveParameterCompact (E := E) ⊆ waveParameterDomain := by
-  intro p hp
-  have hn : ‖p.1‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hp.1
-  change (3 : ℝ) / 4 < ‖p.1‖ ∧ |p.2| < (7 : ℝ) / 10
-  rw [hn, abs_of_nonneg hp.2.1]
-  constructor <;> linarith [hp.2.2]
-theorem jointWaveSlope_pos {p : E × ℝ} (hp : p ∈ waveParameterDomain) (ξ : E) :
-    0 < jointWaveSlope (p, ξ) := by
-  have hr : |⟪ξ, p.1⟫ / ‖ξ‖| ≤ ‖p.1‖ := by
-    by_cases hz : ξ = 0
-    · simp [hz]
-    · rw [abs_div, abs_of_pos (norm_pos_iff.mpr hz)]
-      apply (div_le_iff₀ (norm_pos_iff.mpr hz)).mpr
-      simpa only [mul_comm] using abs_real_inner_le_norm ξ p.1
-  have hm := mul_le_mul_of_nonneg_left hr (abs_nonneg p.2)
-  have ht : p.2 * (⟪ξ, p.1⟫ / ‖ξ‖) ≤ |p.2| * ‖p.1‖ := by
-    calc
-      _ ≤ |p.2 * (⟪ξ, p.1⟫ / ‖ξ‖)| := le_abs_self _
-      _ ≤ _ := by simpa only [abs_mul] using hm
-  have hn : 0 < ‖p.1‖ := by have := hp.1; linarith
-  have hd : |p.2| < ‖p.1‖ := by have := hp.1; have := hp.2; linarith
-  have hprod := mul_lt_mul_of_pos_right hd hn
-  dsimp [jointWaveSlope]
-  nlinarith
-theorem jointWaveSlope_contDiffAt {q : (E × ℝ) × E} (hq : q.2 ≠ 0) :
-    ContDiffAt ℝ ∞ (fun q => (jointWaveSlope q : ℂ)) q := by
-  have hw : ContDiffAt ℝ ∞ (fun q : (E × ℝ) × E => q.1.1) q := contDiffAt_fst.fst
-  have ht : ContDiffAt ℝ ∞ (fun q : (E × ℝ) × E => q.1.2) q := contDiffAt_fst.snd
-  have hξ : ContDiffAt ℝ ∞ (fun q : (E × ℝ) × E => q.2) q := contDiffAt_snd
-  have hn := (contDiffAt_norm ℝ hq).comp q hξ
-  have hs : ContDiffAt ℝ ∞ jointWaveSlope q :=
-    (hw.norm_sq ℝ).sub (ht.mul ((hξ.inner ℝ hw).div hn (norm_ne_zero_iff.mpr hq)))
-  exact Complex.ofRealCLM.contDiff.contDiffAt.comp q hs
-theorem uniform_normalized_wave_decay [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    {a : E → ℂ} (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (omega : E) (t : ℝ), ‖omega‖ = 1 → 0 ≤ t → t ≤ (2 : ℝ) / 3 →
-      ∀ h : ℝ, 0 < h →
-        ‖∫ ξ, oscillation (euclideanWavePhase omega t) h ξ * a ξ ∂μ‖ ≤ h ^ N * C := by
-  have hk : IsCompact (waveParameterCompact (E := E)) :=
-    (isCompact_sphere 0 1).prod isCompact_Icc
-  obtain ⟨C, hC, hb⟩ := uniform_rapid_decay_of_nonstationary_phase
-    (μ := μ) (φ := fun p => euclideanWavePhase p.1 p.2) (d := jointWaveSlope)
-    (v := fun p : E × ℝ => p.1) isOpen_waveParameterDomain hk
-    waveParameterCompact_subset_domain hs
-    (by intro p _; unfold euclideanWavePhase; fun_prop) contDiff_fst
-    (by
-      intro p _ ξ hξ
-      have hξ₀ : ξ ≠ 0 := by intro hz; exact hzero (hz ▸ hξ)
-      simpa only [jointWaveSlope, real_inner_self_eq_norm_sq] using
-        hasLineDerivAt_euclideanWavePhase p.1 ξ p.1 p.2 hξ₀)
-    (by
-      intro q hq
-      apply jointWaveSlope_contDiffAt
-      intro hz
-      exact hzero (hz ▸ hq.2))
-    (by intro q hq; exact (jointWaveSlope_pos hq.1 q.2).ne') ha (Set.Subset.refl _) N
-  refine ⟨C, hC, ?_⟩
-  intro omega t homega ht₀ ht₁ h hh
-  apply hb (omega, t) ?_ h hh
-  exact ⟨by simpa [Metric.mem_sphere, dist_zero_right] using homega, ht₀, ht₁⟩
-theorem uniform_wave_integral_off_cone [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    {a : E → ℂ} (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (X : E) (T h : ℝ), 3 ≤ ‖X‖ → 0 ≤ T → T ≤ 2 → 0 < h →
-      ‖∫ ξ, oscillation (euclideanWavePhase X T) h ξ * a ξ ∂μ‖ ≤ (h / ‖X‖) ^ N * C := by
-  obtain ⟨C, hC, hb⟩ := uniform_normalized_wave_decay (μ := μ) ha hzero hs N
-  refine ⟨C, hC, ?_⟩
-  intro X T h hX hT₀ hT₁ hh
-  have hr : 0 < ‖X‖ := by linarith
-  let omega : E := ‖X‖⁻¹ • X
-  let t : ℝ := T / ‖X‖
-  have homega : ‖omega‖ = 1 := by
-    simp only [omega, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hr)]
-    exact inv_mul_cancel₀ hr.ne'
-  have ht₀ : 0 ≤ t := div_nonneg hT₀ hr.le
-  have ht₁ : t ≤ (2 : ℝ) / 3 := by
-    apply (div_le_iff₀ hr).mpr
-    nlinarith
-  have heq (ξ : E) : oscillation (euclideanWavePhase omega t) (h / ‖X‖) ξ =
-      oscillation (euclideanWavePhase X T) h ξ := by
-    have hp : euclideanWavePhase omega t ξ / (h / ‖X‖) = euclideanWavePhase X T ξ / h := by
-      simp only [euclideanWavePhase, omega, t, real_inner_smul_left]
-      field_simp
-    simp only [oscillation, hp]
-  simpa only [heq] using hb omega t homega ht₀ ht₁ (h / ‖X‖) (div_pos hh hr)
 noncomputable def semiclassicalWaveKernel [MeasurableSpace E]
     (μ : Measure E) (a : E → ℂ) (h T : ℝ) (X : E) : ℂ :=
   ((h : ℂ) ^ Module.finrank ℝ E)⁻¹ *
@@ -783,7 +545,7 @@ end WaveParameters
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.BochnerRiesz.Kernel
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory
@@ -1021,7 +783,7 @@ end OAI.Analysis.Fourier.BochnerRiesz
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Young
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -1142,7 +904,7 @@ end WaveTail
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.WavePackets.Spacetime
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -1172,7 +934,7 @@ end WaveTail
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.WavePackets.KernelIdentity
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -1200,7 +962,7 @@ theorem contDiff_waveAmplitude {n : ℕ} {φ : EuclideanSpace ℝ (Fin n) → �
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.WavePackets.ConvolutionIdentity
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -1290,7 +1052,7 @@ theorem frequencyHalfWave_eq_complexConvolution {n : ℕ}
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.BochnerRiesz.Multiplier
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory
@@ -1380,7 +1142,7 @@ end OAI.Analysis.Fourier.BochnerRiesz
 end
 end
 
--- OAI.Analysis.Fourier.BochnerRiesz.Projection
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory FourierTransform
@@ -1467,7 +1229,7 @@ end OAI.Analysis.Fourier.BochnerRiesz
 end
 end
 
--- OAI.Analysis.Fourier.Wave.Compatibility
+
 section
 open _root_.MeasureTheory FourierTransform
 open scoped ContDiff
@@ -1528,7 +1290,7 @@ end OAI.Analysis.Fourier.Wave
 end
 end
 
--- OAI.Analysis.Fourier.Wave.Continuity
+
 section
 open _root_.MeasureTheory
 open scoped Topology
@@ -1544,7 +1306,7 @@ end OAI.Analysis.Fourier.Wave
 end
 end
 
--- OAI.Analysis.Fourier.Wave.Schwartz
+
 section
 open _root_.MeasureTheory FourierTransform
 noncomputable section
@@ -1608,7 +1370,7 @@ end OAI.Analysis.Fourier.Wave
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.L2
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory FourierTransform
@@ -1696,7 +1458,7 @@ end OAI.Analysis.Fourier.LocalSmoothing
 end
 end
 
--- OAI.Analysis.Fourier.SquareFunction.ConvolutionRegularity
+
 section
 open OAI.Analysis.Fourier.Wave
 namespace OAI.Analysis.Fourier.SquareFunction
@@ -1709,7 +1471,7 @@ noncomputable def convolveKernel {n : ℕ} {H : Type*}
 end OAI.Analysis.Fourier.SquareFunction
 end
 
--- OAI.Analysis.Fourier.SquareFunction.VectorYoung
+
 section
 open OAI.Analysis.Fourier.Wave
 namespace OAI.Analysis.Fourier.SquareFunction
@@ -1752,7 +1514,7 @@ theorem eLpNorm_convolveKernel_le {n : ℕ} {H : Type*}
 end OAI.Analysis.Fourier.SquareFunction
 end
 
--- OAI.Analysis.Fourier.WavePackets.Assembly
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -1786,7 +1548,7 @@ theorem measurable_frequencyHalfWave_spacetime {n : ℕ}
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Wave
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -1873,7 +1635,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.BochnerRiesz.MaximalSummation
+
 section
 open _root_.MeasureTheory
 open scoped ENNReal
@@ -1891,7 +1653,7 @@ end OAI.Analysis.Fourier.BochnerRiesz
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Product
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -1924,7 +1686,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.AngularGrid
+
 section
 noncomputable section
 namespace OAI.Analysis.Fourier.WavePackets
@@ -2049,7 +1811,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.LinearKernel
+
 section
 namespace OAI.Analysis.Fourier.WavePackets
 open _root_.MeasureTheory
@@ -2117,7 +1879,7 @@ theorem eLpNorm_fourierInv_comp_linearEquiv {n : ℕ}
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.WavePackets.UniformSectorKernel
+
 section
 open OAI.Analysis.Fourier.Wave
 namespace OAI.Analysis.Fourier.WavePackets
@@ -2179,7 +1941,7 @@ end Periodic
 end OAI.Analysis.Fourier.WavePackets
 end
 
--- OAI.Analysis.Fourier.WavePackets.AngularRescaling
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2359,7 +2121,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.AngularChart
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2462,7 +2224,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.AngularAtlas
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2564,7 +2326,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.AngularCompact
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2583,7 +2345,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.SquareFunction.Shell
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory FourierTransform Set
@@ -2601,7 +2363,7 @@ end OAI.Analysis.Fourier.SquareFunction
 end
 end
 
--- OAI.Analysis.Fourier.SquareFunction.KernelHilbert
+
 section
 open OAI.Analysis.Fourier.Wave
 namespace OAI.Analysis.Fourier.SquareFunction
@@ -2623,7 +2385,7 @@ theorem fourierInv_eq_spatialPhase_smul {n : ℕ} {E : Type*}
 end OAI.Analysis.Fourier.SquareFunction
 end
 
--- OAI.Analysis.Fourier.BochnerRiesz.FiniteFourier
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory FourierTransform
@@ -2640,7 +2402,7 @@ end OAI.Analysis.Fourier.BochnerRiesz
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.CapPhase
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2715,7 +2477,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.CapSmooth
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2782,7 +2544,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.Modulation
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2851,7 +2613,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.CapKernel
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -2947,7 +2709,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.ChartSum
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -3013,7 +2775,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.AnnularKernel
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -3085,7 +2847,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.WavePackets.Half.Wave.NormalizedKernel
+
 section
 open OAI.Analysis.Fourier.Wave
 noncomputable section
@@ -3128,7 +2890,7 @@ end OAI.Analysis.Fourier.WavePackets
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Young
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -3191,7 +2953,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Endpoints
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -3260,7 +3022,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.Restriction.InterpolationHead
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3288,7 +3050,7 @@ end OAI.Analysis.Fourier.Restriction
 end
 end
 
--- OAI.Analysis.Fourier.SquareFunction.Maximal
+
 section
 namespace OAI.Analysis.Fourier.SquareFunction
 open _root_.MeasureTheory Set intervalIntegral
@@ -3341,7 +3103,7 @@ theorem lintegral_power_Ioo {b q : ℝ} (hb : 0 ≤ b) (hq : -1 < q) :
 end OAI.Analysis.Fourier.SquareFunction
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Moments
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3450,7 +3212,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.Restriction.WeakInterpolation
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3484,7 +3246,7 @@ end OAI.Analysis.Fourier.Restriction
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Weak
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3592,7 +3354,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.Restriction.Markov
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3614,7 +3376,7 @@ end OAI.Analysis.Fourier.Restriction
 end
 end
 
--- OAI.Analysis.Fourier.Restriction.OperatorInterpolation
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3657,7 +3419,7 @@ end OAI.Analysis.Fourier.Restriction
 end
 end
 
--- OAI.Analysis.Fourier.Restriction.Truncation
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3685,7 +3447,7 @@ end OAI.Analysis.Fourier.Restriction
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Operator
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3774,7 +3536,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Infinity
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3833,7 +3595,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Scale
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3912,7 +3674,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.High
+
 section
 open _root_.MeasureTheory Set
 open scoped ENNReal
@@ -3987,7 +3749,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Bounds
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -4092,7 +3854,7 @@ end OAI.Analysis.Fourier.LocalSmoothing.Interpolation
 end
 end
 
--- OAI.Analysis.Fourier.LocalSmoothing.Interpolation.Basic
+
 section
 open OAI.Analysis.Fourier.Wave
 open _root_.MeasureTheory Set
@@ -4154,7 +3916,7 @@ def smoothingLowBump (n : ℕ) : ContDiffBump (0 : Space n) where
 
 def smoothingLowCutoff {n : ℕ} (ξ : Space n) : ℂ := smoothingLowBump n ξ
 
-/-- Its dilated differences give the annular pieces, at scales `2⁻ʲ`. -/
+
 def smoothingAnnularCutoff {n : ℕ} (ξ : Space n) : ℂ :=
   smoothingLowCutoff ((1 / 2 : ℝ) • ξ) - smoothingLowCutoff ξ
 
@@ -4173,12 +3935,6 @@ theorem smoothingLowCutoff_eq_one {n : ℕ} {ξ : Space n} (hξ : ‖ξ‖ ≤ 1
   have h := (smoothingLowBump n).one_of_mem_closedBall (by
     simpa only [mem_closedBall, dist_zero_right, smoothingLowBump] using hξ')
   simp only [smoothingLowCutoff, h, Complex.ofReal_one]
-
-theorem norm_smoothingLowCutoff_le_one {n : ℕ} (ξ : Space n) :
-    ‖smoothingLowCutoff ξ‖ ≤ 1 := by
-  simpa only [smoothingLowCutoff, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_nonneg (smoothingLowBump n).nonneg] using
-    (smoothingLowBump n).le_one (x := ξ)
 
 theorem contDiff_smoothingAnnularCutoff (n : ℕ) :
     ContDiff ℝ ∞ (@smoothingAnnularCutoff n) := by

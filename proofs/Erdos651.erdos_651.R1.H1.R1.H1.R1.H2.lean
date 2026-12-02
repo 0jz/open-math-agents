@@ -5,7 +5,7 @@ open scoped EuclideanGeometry BigOperators Matrix
 
 namespace Erdos651H1Proof
 
-/- ## Module 1: General d-uniform 2-color Hypergraph Ramsey Theorem -/
+
 
 private def IsMono {α : Type} [DecidableEq α] (d : ℕ)
     (c : Finset α → Bool) (S : Finset α) (b : Bool) : Prop :=
@@ -184,7 +184,7 @@ private lemma ramsey_orderEmb (d m : ℕ) :
         (fun a b hab => (OrderEmbedding.lt_iff_lt g).mpr hab)).symm i
     simpa [heq, g] using hmono
 
-/- ## Module 2: 4x4 Orientation Determinant and Transversal Counting -/
+
 
 private def mat4 (v : Fin 4 → ℝ^3) : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.of fun i j =>
@@ -283,7 +283,7 @@ private lemma signVal_mul_pos {b : Bool} {x : ℝ} (hx : x ≠ 0) (hb : decide (
     have hle : ¬ (0 < x) := of_decide_eq_false hb
     exact lt_of_le_of_ne (not_lt.mp hle) hx
 
-/-- Moving the last entry of a 4-tuple into its sorted position changes `det4` by `(-1)^cnt`. -/
+
 private lemma det4_insert_sign {L : ℕ} (w : Fin L → ℝ^3) (σ : Bool)
     (hmono : ∀ f : Fin 4 ↪o Fin L, 0 < signVal σ * det4 (fun j => w (f j)))
     {p r s u : Fin L} (hpr : p < r) (hrs : r < s)
@@ -411,8 +411,7 @@ private lemma det4_insert_sign {L : ℕ} (w : Fin L → ℝ^3) (σ : Bool)
         norm_num
         linarith
 
-/-- Extract `k + 1` anchors `h` and `k` disjoint clusters `U` of size `≥ N / C` with alternating
-determinant signs across anchors. -/
+
 private lemma extract_anchors_clusters (k : ℕ) :
     ∃ C : ℕ, 0 < C ∧ ∀ X : Finset (ℝ^3), IsInGeneralPosition X → C ≤ X.card →
       ∃ (h : Fin (k + 1) → ℝ^3) (U : Fin k → Finset (ℝ^3)) (σ : Bool),
@@ -426,7 +425,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
   classical
   let L := 2 * k + 1
   obtain ⟨R, hRam⟩ := ramsey_orderEmb 4 L
-  -- R ≥ L ≥ 1 because constant coloring yields an order embedding Fin L ↪o Fin R
+  
   have hRL : L ≤ R := by
     obtain ⟨idx, _, _⟩ := hRam (fun _ => true)
     have hle := Fintype.card_le_of_injective idx idx.injective
@@ -449,7 +448,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
     have hdiv : R * q + X.card % R = X.card := Nat.div_add_mod X.card R
     have hmod : X.card % R < R := Nat.mod_lt X.card hRpos
     nlinarith
-  -- Partition X into R disjoint blocks of size q
+  
   let eX : Fin X.card ≃ ↥(X : Set (ℝ^3)) := (X.equivFin).symm
   let blkFn (r : Fin R) (j : Fin q) : ℝ^3 :=
     (eX ⟨r.val * q + j.val, by
@@ -485,7 +484,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
     obtain ⟨j₁, _, rfl⟩ := Finset.mem_image.mp hx₁
     obtain ⟨j₂, _, heq⟩ := Finset.mem_image.mp hx₂
     exact hne (hblk_inj r₂ j₂ r₁ j₁ heq).1.symm
-  -- Transversals T = Fintype.piFinset B
+  
   let T : Finset (Fin R → ℝ^3) := Fintype.piFinset B
   have hTcard : T.card = q ^ R := by
     rw [Fintype.card_piFinset]
@@ -499,7 +498,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
   have hTmem : ∀ τ ∈ T, ∀ r, τ r ∈ X := by
     intro τ hτ r
     exact hBsub r (Fintype.mem_piFinset.mp hτ r)
-  -- Assign each transversal a monochromatic L-embedding and sign
+  
   let col (τ : Fin R → ℝ^3) (f : Fin 4 ↪o Fin R) : Bool :=
     decide (0 < det4 (fun i => τ (f i)))
   let assign (τ : Fin R → ℝ^3) : (Fin L ↪o Fin R) × Bool :=
@@ -507,7 +506,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
   have hassign_spec (τ : Fin R → ℝ^3) (f : Fin 4 ↪o Fin L) :
       col τ (f.trans (assign τ).1) = (assign τ).2 :=
     Classical.choose_spec (Classical.choose_spec (hRam (col τ))) f
-  -- Pigeonhole 1 over (Fin L ↪o Fin R) × Bool
+  
   have hD_eq : (Finset.univ : Finset ((Fin L ↪o Fin R) × Bool)).card = D := by
     simp [D, mul_comm]
   have hT_nonempty : (Finset.univ : Finset ((Fin L ↪o Fin R) × Bool)).Nonempty :=
@@ -534,7 +533,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
     exact lt_irrefl _ hlt
   obtain ⟨⟨idx, σ⟩, hT1_le⟩ := hexT1
   let T₁ := T.filter (fun τ => assign τ = (idx, σ))
-  -- Variable positions: idx (2*i + 1) for i : Fin k
+  
   let varPos (i : Fin k) : Fin R := idx ⟨2 * i.val + 1, by omega⟩
   have hvarPos_inj : Function.Injective varPos := by
     intro i₁ i₂ h
@@ -547,7 +546,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
   let Fpos : Finset (Fin R) := Finset.univ \ Vpos
   have hFpos_card : Fpos.card = R - k := by
     rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, hVpos_card]
-  -- Project T1 onto Fpos
+  
   let proj (τ : Fin R → ℝ^3) : {r : Fin R // r ∈ Fpos} → ℝ^3 := fun r => τ r.1
   let Pset : Finset ({r : Fin R // r ∈ Fpos} → ℝ^3) :=
     Fintype.piFinset (fun r : {r : Fin R // r ∈ Fpos} => B r.1)
@@ -560,7 +559,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
     intro r
     exact Fintype.mem_piFinset.mp (Finset.mem_filter.mp hτ).1 r.1
   have hPne : Pset.Nonempty := Finset.card_pos.mp (by rw [hPcard]; exact pow_pos hqpos _)
-  -- Pigeonhole 2 over Pset
+  
   have hexT2 : ∃ τ₀ ∈ Pset, T₁.card ≤ Pset.card * (T₁.filter (fun τ => proj τ = τ₀)).card := by
     by_contra hno
     push_neg at hno
@@ -590,7 +589,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
         _ ≤ D * (Pset.card * T₂.card) := Nat.mul_le_mul_left D hT2_le
         _ = q ^ (R - k) * (D * T₂.card) := by rw [hPcard]; ring
     exact Nat.le_of_mul_le_mul_left hmul (pow_pos hqpos _)
-  -- Anchors h j = τ₀ (idx (2*j)) and clusters U i = T₂.image (fun τ => τ (varPos i))
+  
   let ancIdx (j : Fin (k + 1)) : Fin L :=
     ⟨2 * j.val, Nat.lt_succ_of_le (Nat.mul_le_mul_left 2 (Nat.le_of_lt_succ j.isLt))⟩
   have hanc_mem (j : Fin (k + 1)) : idx (ancIdx j) ∈ Fpos := by
@@ -605,13 +604,13 @@ private lemma extract_anchors_clusters (k : ℕ) :
   let h : Fin (k + 1) → ℝ^3 := fun j => τ₀ ⟨idx (ancIdx j), hanc_mem j⟩
   let U : Fin k → Finset (ℝ^3) := fun i => T₂.image (fun τ => τ (varPos i))
   refine ⟨h, U, σ, ?_, ?_, ?_, ?_⟩
-  · -- U i ⊆ X
+  · 
     intro i u hu
     obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hu
     exact hTmem τ (Finset.mem_filter.mp (Finset.mem_filter.mp hτ).1).1 (varPos i)
-  · -- X.card ≤ C * (U i).card
+  · 
     intro i
-    -- Embed T₂ into Fintype.piFinset (fun i' : Fin k => if i' = i then U i else B (varPos i'))
+    
     let box (i' : Fin k) : Finset (ℝ^3) := if i' = i then U i else B (varPos i')
     let Q := Fintype.piFinset box
     have hT2_inj : Set.InjOn (fun (τ : Fin R → ℝ^3) (i' : Fin k) => τ (varPos i')) (T₂ : Set (Fin R → ℝ^3)) := by
@@ -659,7 +658,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
     calc X.card ≤ 2 * R * q := hXle
       _ ≤ 2 * R * (D * (U i).card) := Nat.mul_le_mul_left _ hq_le
       _ = C * (U i).card := by dsimp [C]; ring
-  · -- Disjoint (U i) (U j)
+  · 
     intro i j hij
     have hsubi : U i ⊆ B (varPos i) := by
       intro u hu
@@ -670,7 +669,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
       obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hu
       exact Fintype.mem_piFinset.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hτ).1).1 (varPos j)
     exact (hBdisj (varPos i) (varPos j) (fun heq => hij (hvarPos_inj heq))).mono hsubi hsubj
-  · -- Determinant sign across anchors
+  · 
     intro p r s hpr hrs i u hu
     obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hu
     have hτT1 : τ ∈ T₁ := (Finset.mem_filter.mp hτ).1
@@ -733,7 +732,7 @@ private lemma extract_anchors_clusters (k : ℕ) :
     rw [hwp, hwr, hws, hwu, hcard_eq] at hdet
     exact hdet
 
-/- ## Module 3: Anchor Affine Forms, Generic Perturbation, and Orthants -/
+
 
 private lemma inner_eq_sum_fin3 (u v : ℝ^3) :
     inner ℝ u v = u 0 * v 0 + u 1 * v 1 + u 2 * v 2 := by
@@ -795,13 +794,12 @@ private lemma det4_affine (a b c : ℝ^3) :
   rw [hs00, hs01, hs02, hs10, hs11, hs12, hs20, hs21, hs22]
   ring
 
-/-- Inside any open ball around `v₀` in `ℝ^3`, there is a vector not orthogonal to any nonzero
-vector in a finite set `S`. -/
+
 private lemma avoid_finset_hyperplanes (S : Finset (ℝ^3)) (hS : ∀ w ∈ S, w ≠ 0)
     (v₀ : ℝ^3) (ε : ℝ) (hε : 0 < ε) :
     ∃ v : ℝ^3, ‖v - v₀‖ < ε ∧ ∀ w ∈ S, inner ℝ v w ≠ 0 := by
   classical
-  -- Step 1: find d with inner d w ≠ 0 for all w ∈ S, using moment curve (1, s, s^2)
+  
   let poly (w : ℝ^3) : Polynomial ℝ :=
     Polynomial.C (w 0) + Polynomial.C (w 1) * Polynomial.X + Polynomial.C (w 2) * Polynomial.X ^ 2
   have hpoly_ne : ∀ w ∈ S, poly w ≠ 0 := by
@@ -831,7 +829,7 @@ private lemma avoid_finset_hyperplanes (S : Finset (ℝ^3)) (hS : ∀ w ∈ S, w
       linarith
     have hmem : s ∈ (poly w).roots := (Polynomial.mem_roots (hpoly_ne w hw)).mpr heval
     exact hs (Finset.mem_biUnion.mpr ⟨w, hw, Multiset.mem_toFinset.mpr hmem⟩)
-  -- Step 2: choose t ∈ (0, ε / (‖d‖ + 1)) avoiding - inner v₀ w / inner d w
+  
   let δ : ℝ := ε / (‖d‖ + 1)
   have hδ : 0 < δ := div_pos hε (by positivity)
   let badT : Finset ℝ := S.image (fun w => - inner ℝ v₀ w / inner ℝ d w)
@@ -851,7 +849,7 @@ private lemma avoid_finset_hyperplanes (S : Finset (ℝ^3)) (hS : ∀ w ∈ S, w
       linarith
     exact htNot (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨w, hw, ht_eq.symm⟩))
 
-/-- Cross product in `ℝ^3` for linear-independence checks. -/
+
 private noncomputable def cross3 (u v : ℝ^3) : ℝ^3 :=
   (EuclideanSpace.equiv (Fin 3) ℝ).symm
     ![u 1 * v 2 - u 2 * v 1, u 2 * v 0 - u 0 * v 2, u 0 * v 1 - u 1 * v 0]
@@ -902,7 +900,7 @@ private lemma cross3_ne_zero_of_linearIndependent {u v : ℝ^3}
       ext j; fin_cases j <;> simp <;> linarith)).2
     exact h (by linarith)
 
-/-- Three distinct points of a general-position set `X` have linearly independent differences. -/
+
 private lemma vsub_linearIndependent_of_generalPosition {X : Finset (ℝ^3)}
     (hX : IsInGeneralPosition X) {x y z : ℝ^3}
     (hx : x ∈ X) (hy : y ∈ X) (hz : z ∈ X)
@@ -949,7 +947,7 @@ private lemma vsub_linearIndependent_of_generalPosition {X : Finset (ℝ^3)}
   · exact hall ⟨1, by decide⟩
   · exact hall ⟨2, by decide⟩
 
-/-- Sequential generic perturbation of three normal vectors `n₀, n₁, n₂` in `ℝ^3`. -/
+
 private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPosition X)
     (n₀ n₁ n₂ : ℝ^3) (ε : ℝ) (hε : 0 < ε) :
     ∃ n' : Fin 3 → ℝ^3,
@@ -960,14 +958,14 @@ private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPositi
         inner ℝ (n' r) (y - x) * inner ℝ (n' s) (z - x) -
           inner ℝ (n' r) (z - x) * inner ℝ (n' s) (y - x) ≠ 0 := by
   classical
-  -- Finite set of nonzero pairwise differences y - x for distinct x, y ∈ X
+  
   let diffs : Finset (ℝ^3) :=
     ((X ×ˢ X).filter (fun p => p.1 ≠ p.2)).image (fun p => p.2 - p.1)
   have hdiffs_ne : ∀ w ∈ diffs, w ≠ 0 := by
     intro w hw
     obtain ⟨⟨x, y⟩, hxy, rfl⟩ := Finset.mem_image.mp hw
     exact sub_ne_zero.mpr (Finset.mem_filter.mp hxy).2.symm
-  -- Step 1: pick n0' avoiding diffs ∪ {e0} (so n0' ≠ 0 automatically!)
+  
   let e0_vec : ℝ^3 := EuclideanSpace.single 0 1
   have he0_ne : e0_vec ≠ 0 := by
     intro h; have := congrArg (fun z : ℝ^3 => z 0) h; simp [e0_vec] at this
@@ -986,8 +984,8 @@ private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPositi
     intro x hx y hy hxy
     exact hn0'_av (y - x) (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨(x, y),
       Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hxy⟩, rfl⟩))
-  -- Helper: given u avoiding diffs, form the finite set of linear-combination vectors
-  -- (inner u (y - x)) • (z - x) - (inner u (z - x)) • (y - x) for distinct x, y, z ∈ X
+  
+  
   let tripleVecs (u : ℝ^3) : Finset (ℝ^3) :=
     (((X ×ˢ X) ×ˢ X).filter (fun p => p.1.1 ≠ p.1.2 ∧ p.1.1 ≠ p.2 ∧ p.1.2 ≠ p.2)).image
       (fun p => inner ℝ u (p.1.2 - p.1.1) • (p.2 - p.1.1) -
@@ -1010,11 +1008,11 @@ private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPositi
       exact hzero
     have h1 := Fintype.linearIndependent_iff.mp hli ![-inner ℝ u (z - x), inner ℝ u (y - x)] hsum 1
     exact hu x hx y hy hf.2.1 (by simpa using h1)
-  -- Also find a vector perpendicular to n0' to force n1' not a scalar multiple of n0'?
-  -- Actually: pick any e_k not parallel to n0', then cross3 n0' e_k ≠ 0, OR simply pick
-  -- any nonzero vector w_perp with inner n0' w_perp ≠ 0? No, to ensure LinearIndependent ![n0', n1'],
-  -- we just need n1' not in span {n0'}. Since span {n0'} is 1D in ℝ^3, there exists w_orth ≠ 0
-  -- with inner n0' w_orth = 0! Avoiding {v | inner v w_orth = 0} forces n1' ∉ span {n0'}!
+  
+  
+  
+  
+  
   have hex_orth : ∃ w : ℝ^3, w ≠ 0 ∧ inner ℝ n0' w = 0 := by
     let e0 : ℝ^3 := EuclideanSpace.single 0 1
     let e1 : ℝ^3 := EuclideanSpace.single 1 1
@@ -1052,7 +1050,7 @@ private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPositi
             linarith
         exact (hn0'_ne hn0_zero).elim
   obtain ⟨w_orth, hw_orth_ne, hw_orth_perp⟩ := hex_orth
-  -- Step 2: pick n1' avoiding diffs ∪ tripleVecs n0' ∪ {w_orth}
+  
   let S1 : Finset (ℝ^3) := insert w_orth (diffs ∪ tripleVecs n0')
   have hS1_ne : ∀ w ∈ S1, w ≠ 0 := by
     intro w hw
@@ -1083,7 +1081,7 @@ private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPositi
       rw [hg1, zero_smul, add_zero] at hg
       exact (smul_eq_zero.mp hg).resolve_right hn0'_ne
     intro i; fin_cases i <;> assumption
-  -- Step 3: pick n2' avoiding {cross3 n0' n1'} ∪ tripleVecs n0' ∪ tripleVecs n1'
+  
   let S2 : Finset (ℝ^3) := insert (cross3 n0' n1') (tripleVecs n0' ∪ tripleVecs n1')
   have hS2_ne : ∀ w ∈ S2, w ≠ 0 := by
     intro w hw
@@ -1118,7 +1116,7 @@ private lemma perturb_three_normals {X : Finset (ℝ^3)} (hX : IsInGeneralPositi
       rw [hrewrite]
       exact hn2'_av _ (Finset.mem_insert_of_mem (Finset.mem_union_right _ (hmem_t n1')))
 
-/-- Build an `AffineEquiv ℝ (ℝ^3) (ℝ^3)` from three linearly independent normals and offsets. -/
+
 private noncomputable def affineEquivOfNormals (n : Fin 3 → ℝ^3) (c : Fin 3 → ℝ)
     (hdet : (Matrix.of fun (j k : Fin 3) => n j k).det ≠ 0) : (ℝ^3) ≃ᵃ[ℝ] (ℝ^3) :=
   let M : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun j k => n j k
@@ -1144,137 +1142,7 @@ private lemma affineEquivOfNormals_apply (n : Fin 3 → ℝ^3) (c : Fin 3 → �
   rw [h1, Matrix.mulVec, dotProduct, inner_eq_sum_fin3, Fin.sum_univ_three]
   simp only [Matrix.of_apply]
 
-/-- Projection general position: if all 2x2 determinants of `(n r, n s)` on triples of `X` are
-nonzero and `|X| ≥ 3`, then every 2-coordinate projection of `Z ⊆ X` (`|Z| ≤ 3`) is affinely
-independent. -/
-private lemma proj_affineIndependent {X : Finset (ℝ^3)} (hX3 : 3 ≤ X.card)
-    (n : Fin 3 → ℝ^3) (c : Fin 3 → ℝ)
-    (hdet : (Matrix.of fun (j k : Fin 3) => n j k).det ≠ 0)
-    (htriple : ∀ (r s : Fin 3), r < s → ∀ x ∈ X, ∀ y ∈ X, ∀ z ∈ X,
-      x ≠ y → x ≠ z → y ≠ z →
-      inner ℝ (n r) (y - x) * inner ℝ (n s) (z - x) -
-        inner ℝ (n r) (z - x) * inner ℝ (n s) (y - x) ≠ 0)
-    (j : Fin 3) (Z : Finset (ℝ^3)) (hZX : Z ⊆ X) (hZc : Z.card ≤ 3) :
-    AffineIndependent ℝ
-      (fun x : ↥(Z : Set (ℝ^3)) => fun k : Fin 2 =>
-        affineEquivOfNormals n c hdet x (j.succAbove k)) := by
-  classical
-  let e := affineEquivOfNormals n c hdet
-  let r : Fin 3 := j.succAbove 0
-  let s : Fin 3 := j.succAbove 1
-  have hrs : r < s := j.strictMono_succAbove (by decide : (0 : Fin 2) < 1)
-  let proj (x : ℝ^3) : Fin 2 → ℝ := fun k => e x (j.succAbove k)
-  have hproj_sub (x y : ℝ^3) :
-      proj y 0 - proj x 0 = inner ℝ (n r) (y - x) ∧
-      proj y 1 - proj x 1 = inner ℝ (n s) (y - x) := by
-    constructor
-    · simp only [proj, e, r, affineEquivOfNormals_apply, inner_sub_right]; ring
-    · simp only [proj, e, s, affineEquivOfNormals_apply, inner_sub_right]; ring
-  have hdet2 (x y z : ℝ^3) (hx : x ∈ X) (hy : y ∈ X) (hz : z ∈ X)
-      (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
-      (proj y 0 - proj x 0) * (proj z 1 - proj x 1) -
-        (proj z 0 - proj x 0) * (proj y 1 - proj x 1) ≠ 0 := by
-    rw [(hproj_sub x y).1, (hproj_sub x y).2, (hproj_sub x z).1, (hproj_sub x z).2]
-    exact htriple r s hrs x hx y hy z hz hxy hxz hyz
-  -- Case split on Z.card ≤ 1, = 2, = 3
-  rcases le_or_gt Z.card 1 with h1 | h2
-  · haveI : Subsingleton ↥(Z : Set (ℝ^3)) := by
-      refine ⟨fun a b => ?_⟩
-      apply Subtype.ext
-      exact Finset.card_le_one.mp h1 a.1 (Finset.mem_coe.mp a.2) b.1 (Finset.mem_coe.mp b.2)
-    exact affineIndependent_of_subsingleton ℝ _
-  · rcases eq_or_lt_of_le (show 2 ≤ Z.card by omega) with hcard2 | hcard3
-    · obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hcard2.symm
-      have hxX : x ∈ X := hZX (by simp)
-      have hyX : y ∈ X := hZX (by simp)
-      have hne3 : (X \ {x, y}).Nonempty := by
-        rw [← Finset.card_pos]
-        have hle : ({x, y} : Finset (ℝ^3)).card ≤ 2 := Finset.card_le_two
-        have := Finset.card_sdiff_add_card_inter X {x, y}
-        have hinter : (X ∩ {x, y}).card ≤ 2 := (Finset.card_le_card Finset.inter_subset_right).trans hle
-        omega
-      obtain ⟨z, hz⟩ := hne3
-      have hzX : z ∈ X := (Finset.mem_sdiff.mp hz).1
-      have hzx : x ≠ z := fun h => (Finset.mem_sdiff.mp hz).2 (by simp [h])
-      have hzy : y ≠ z := fun h => (Finset.mem_sdiff.mp hz).2 (by simp [h])
-      have hne_proj : proj x ≠ proj y := by
-        intro heq
-        have h0 : proj y 0 - proj x 0 = 0 := by rw [heq, sub_self]
-        have h1 : proj y 1 - proj x 1 = 0 := by rw [heq, sub_self]
-        exact hdet2 x y z hxX hyX hzX hxy hzx hzy (by rw [h0, h1]; ring)
-      rw [affineIndependent_iff_linearIndependent_vsub ℝ _ (⟨x, by simp⟩ : ↥(({x, y} : Finset (ℝ^3)) : Set (ℝ^3)))]
-      rw [Fintype.linearIndependent_iff]
-      intro g hg a
-      have ha_eq : a = ⟨⟨y, by simp⟩, by intro h; exact hxy (congrArg Subtype.val h).symm⟩ := by
-        apply Subtype.ext; apply Subtype.ext
-        have hmem := a.1.2
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hmem
-        rcases hmem with h | h
-        · exact (a.2 (Subtype.ext h)).elim
-        · exact h
-      have hsum : ∑ b : {b : ↥(({x, y} : Finset (ℝ^3)) : Set (ℝ^3)) // b ≠ ⟨x, by simp⟩},
-          g b • (proj b.1.1 -ᵥ proj x) = g a • (proj y - proj x) := by
-        rw [Finset.sum_eq_single a]
-        · rw [ha_eq]; rfl
-        · intro b _ hba
-          exfalso; apply hba
-          apply Subtype.ext; apply Subtype.ext
-          have hb := b.1.2
-          simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hb
-          rcases hb with h | h
-          · exact (b.2 (Subtype.ext h)).elim
-          · rw [ha_eq]; exact h
-        · intro ha; exact (ha (Finset.mem_univ a)).elim
-      rw [hsum] at hg
-      exact (smul_eq_zero.mp hg).resolve_right (sub_ne_zero.mpr hne_proj.symm)
-    · have hcard3' : Z.card = 3 := by omega
-      obtain ⟨x, y, z, hxy, hxz, hyz, rfl⟩ := Finset.card_eq_three.mp hcard3'
-      have hxX : x ∈ X := hZX (by simp)
-      have hyX : y ∈ X := hZX (by simp)
-      have hzX : z ∈ X := hZX (by simp)
-      have hd := hdet2 x y z hxX hyX hzX hxy hxz hyz
-      let x0 : ↥(({x, y, z} : Finset (ℝ^3)) : Set (ℝ^3)) := ⟨x, by simp⟩
-      rw [affineIndependent_iff_linearIndependent_vsub ℝ _ x0]
-      rw [Fintype.linearIndependent_iff]
-      intro g hg
-      let ay : {b : ↥(({x, y, z} : Finset (ℝ^3)) : Set (ℝ^3)) // b ≠ x0} :=
-        ⟨⟨y, by simp⟩, by intro h; exact hxy (congrArg Subtype.val h).symm⟩
-      let az : {b : ↥(({x, y, z} : Finset (ℝ^3)) : Set (ℝ^3)) // b ≠ x0} :=
-        ⟨⟨z, by simp⟩, by intro h; exact hxz (congrArg Subtype.val h).symm⟩
-      have hayz : ay ≠ az := fun h => hyz (congrArg (fun u => u.1.1) h)
-      have huniv : (Finset.univ : Finset {b : ↥(({x, y, z} : Finset (ℝ^3)) : Set (ℝ^3)) // b ≠ x0}) = {ay, az} := by
-        ext b
-        simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-        have hb := b.1.2
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hb
-        rcases hb with h | h | h
-        · exact (b.2 (Subtype.ext h)).elim
-        · exact Or.inl (Subtype.ext (Subtype.ext h))
-        · exact Or.inr (Subtype.ext (Subtype.ext h))
-      rw [huniv, Finset.sum_pair hayz] at hg
-      have h0 : g ay * (proj y 0 - proj x 0) + g az * (proj z 0 - proj x 0) = 0 := by
-        have h' := congrFun hg 0; simpa [ay, az, vsub_eq_sub] using h'
-      have h1 : g ay * (proj y 1 - proj x 1) + g az * (proj z 1 - proj x 1) = 0 := by
-        have h' := congrFun hg 1; simpa [ay, az, vsub_eq_sub] using h'
-      have hgay : g ay = 0 := by
-        have : g ay * ((proj y 0 - proj x 0) * (proj z 1 - proj x 1) -
-            (proj z 0 - proj x 0) * (proj y 1 - proj x 1)) = 0 := by
-          linear_combination (proj z 1 - proj x 1) * h0 - (proj z 0 - proj x 0) * h1
-        exact (mul_eq_zero.mp this).resolve_right hd
-      have hgaz : g az = 0 := by
-        have : g az * ((proj y 0 - proj x 0) * (proj z 1 - proj x 1) -
-            (proj z 0 - proj x 0) * (proj y 1 - proj x 1)) = 0 := by
-          linear_combination (proj y 0 - proj x 0) * h1 - (proj y 1 - proj x 1) * h0
-        exact (mul_eq_zero.mp this).resolve_right hd
-      intro b
-      have hb : b ∈ ({ay, az} : Finset _) := by rw [← huniv]; exact Finset.mem_univ b
-      rcases Finset.mem_insert.mp hb with rfl | hb'
-      · exact hgay
-      · rw [Finset.mem_singleton.mp hb']; exact hgaz
 
-/- ## Module 4: Orthants, No-3-Sets Line Lemma, Strict Partial Order & Chain-Antichain -/
-
-/-- No line contains a point of `M`, a point of `Q_A`, and a point of `Q_E` simultaneously. -/
 private lemma no_line_three_sets {f₀ f₁ f₂ : ℝ^3 → ℝ}
     (hf₀ : ∀ x y t, f₀ (t • x + (1 - t) • y) = t * f₀ x + (1 - t) * f₀ y)
     (hf₁ : ∀ x y t, f₁ (t • x + (1 - t) • y) = t * f₁ x + (1 - t) * f₁ y)
@@ -1290,7 +1158,7 @@ private lemma no_line_three_sets {f₀ f₁ f₂ : ℝ^3 → ℝ}
   obtain ⟨tm, htm⟩ := hmL
   obtain ⟨tA, htA⟩ := hAL
   obtain ⟨tE, htE⟩ := hEL
-  -- Helper: any affine functional g evaluates linearly along lineMap u v
+  
   have hlin (g : ℝ^3 → ℝ) (hg : ∀ x y t, g (t • x + (1 - t) • y) = t * g x + (1 - t) * g y)
       (a b c : ℝ) (ha : a ≤ b) (hb : b ≤ c) (hac : a < c)
       (hga : g (AffineMap.lineMap u v a) ≤ 0) (hgc : g (AffineMap.lineMap u v c) ≤ 0) :
@@ -1318,39 +1186,38 @@ private lemma no_line_three_sets {f₀ f₁ f₂ : ℝ^3 → ℝ}
   have htmA : tm ≠ tA := fun h => by rw [h, htA] at htm; rw [← htm] at hm0; linarith
   have htmE : tm ≠ tE := fun h => by rw [h, htE] at htm; rw [← htm] at hm0; linarith
   have htAE : tA ≠ tE := fun h => by rw [h, htE] at htA; rw [← htA] at hA1; linarith
-  -- Whichever of tm, tA, tE is in the middle yields a contradiction
+  
   rcases lt_or_gt_of_ne htmA with h1 | h1 <;>
   rcases lt_or_gt_of_ne htmE with h2 | h2 <;>
   rcases lt_or_gt_of_ne htAE with h3 | h3
-  · -- tm < tA < tE: tA is in the middle, contradict f₂(qA) ≤ -δ < 0
+  · 
     have := hlin_neg f₂ hf₂ tm tA tE h1.le h3.le (h1.trans h3)
       (by rw [htm]; linarith) (by rw [htE]; linarith)
     rw [htA] at this; linarith
-  · -- tm < tE < tA: tE is in the middle, contradict f₁(qE) ≥ δ > 0
+  · 
     have := hlin f₁ hf₁ tm tE tA h2.le h3.le (h2.trans h3)
       (by rw [htm]; linarith) (by rw [htA]; linarith)
     rw [htE] at this; linarith
   · exact (lt_asymm (h2.trans h1) h3).elim
-  · -- tE < tm < tA: tm is in the middle, contradict f₀(m) > 0
+  · 
     have := hlin f₀ hf₀ tE tm tA h2.le h1.le (h2.trans h1)
       (by rw [htE]; exact hE0) (by rw [htA]; exact hA0)
     rw [htm] at this; linarith
-  · -- tA < tm < tE: tm is in the middle, contradict f₀(m) > 0
+  · 
     have := hlin f₀ hf₀ tA tm tE h1.le h2.le (h1.trans h2)
       (by rw [htA]; exact hA0) (by rw [htE]; exact hE0)
     rw [htm] at this; linarith
   · exact (lt_asymm (h1.trans h2) h3).elim
-  · -- tA < tE < tm: tE is in the middle, contradict f₁(qE) ≥ δ > 0
+  · 
     have := hlin f₁ hf₁ tA tE tm h3.le h2.le (h3.trans h2)
       (by rw [htA]; linarith) (by rw [htm]; linarith)
     rw [htE] at this; linarith
-  · -- tE < tA < tm: tA is in the middle, contradict f₂(qA) ≤ -δ < 0
+  · 
     have := hlin_neg f₂ hf₂ tE tA tm h3.le h1.le (h3.trans h1)
       (by rw [htE]; linarith) (by rw [htm]; linarith)
     rw [htA] at this; linarith
 
-/-- Rank-based chain-antichain theorem (Erdős-Szekeres / Mirsky): every finite set with a strict
-partial order has a chain or an antichain of size at least `√|M|`. -/
+
 private lemma chain_or_antichain {α : Type} [DecidableEq α] (M : Finset α)
     (lt : α → α → Prop)
     (hirr : ∀ x ∈ M, ¬ lt x x)
@@ -1359,9 +1226,9 @@ private lemma chain_or_antichain {α : Type} [DecidableEq α] (M : Finset α)
       ((∀ x ∈ Y, ∀ y ∈ Y, x ≠ y → lt x y ∨ lt y x) ∨
        (∀ x ∈ Y, ∀ y ∈ Y, ¬ lt x y)) := by
   classical
-  -- Induction on M.card? Even simpler: define rank(x) = max length of a chain in M ending at x!
-  -- A chain is a list L of elements of M with L.Chain' lt.
-  -- Every chain in M has length ≤ M.card (since elements are distinct by irrefl + trans!).
+  
+  
+  
   have hchain_nodup : ∀ L : List α, (∀ x ∈ L, x ∈ M) → L.IsChain lt → L.Nodup := by
     intro L
     induction L with
@@ -1528,10 +1395,9 @@ private lemma chain_or_antichain {α : Type} [DecidableEq α] (M : Finset α)
               (List.isChain_cons.mp hch').2 a hat b hbt hab
       exact hcomp L hLmem hLch x hxL y hyL hxy
 
-/- ## Module 5: Triple Coloring, 3-Uniform Ramsey, and Main Theorem -/
 
-/-- For a triple `a < b < c` in `Fin k`, construct the generic orthants `Q_A, Q_E` and extract
-either a `Q_A`-free or `Q_E`-free subset of `U b` of size `≥ √|U b|`. -/
+
+
 private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     (hX : IsInGeneralPosition X) (hX3 : 3 ≤ X.card)
     (h : Fin (k + 1) → ℝ^3) (U : Fin k → Finset (ℝ^3)) (σ : Bool)
@@ -1552,17 +1418,17 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
         Disjoint (line[ℝ, x, y] : Set (ℝ^3)) {z | ∀ s : Fin 3, e z s ≤ 0}) ∧
       (∀ i : Fin k, ((a ≤ i ∧ i < b) ∨ c < i) → ∀ u ∈ U i, ∀ s : Fin 3, e u s < 0)) := by
   classical
-  -- Anchor indices in Fin (k + 1)
+  
   let p0 : Fin (k + 1) := ⟨0, by omega⟩
   let pa : Fin (k + 1) := ⟨a.val, by omega⟩
   let pb : Fin (k + 1) := ⟨b.val, by omega⟩
   let pb1 : Fin (k + 1) := ⟨b.val + 1, by omega⟩
   let pc1 : Fin (k + 1) := ⟨c.val + 1, by omega⟩
-  -- Affine forms for the three anchor triples
+  
   obtain ⟨m₀, d₀, hm₀⟩ := det4_affine (h p0) (h pb) (h pb1)
   obtain ⟨m₁, d₁, hm₁⟩ := det4_affine (h pa) (h pb) (h pc1)
   obtain ⟨m₂, d₂, hm₂⟩ := det4_affine (h pa) (h pb1) (h pc1)
-  -- Orient them: f0 = -σ * det(0, b, b+1, x), f1 = σ * det(a, b, c+1, x), f2 = σ * det(a, b+1, c+1, x)
+  
   let s0 : ℝ := -signVal σ
   let s1 : ℝ := signVal σ
   let n₀ : ℝ^3 := s0 • m₀
@@ -1580,7 +1446,7 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     simp only [g₁, n₁, c₁, s1, inner_smul_left, conj_trivial, hm₁]; ring
   have hg₂_eq (x : ℝ^3) : g₂ x = signVal σ * det4 ![h pa, h pb1, h pc1, x] := by
     simp only [g₂, n₂, c₂, s1, inner_smul_left, conj_trivial, hm₂]; ring
-  -- Verify strict signs of g₀, g₁, g₂ on every cluster U i
+  
   have hcnt_eval (p r s : Fin (k + 1)) (hpr : p < r) (hrs : r < s) (i : Fin k) :
       (Finset.filter (fun d : Fin (k + 1) => i.val < d.val) {p, r, s}).card =
         (if i.val < p.val then 1 else 0) +
@@ -1697,7 +1563,7 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     rw [hcnt] at hs
     rw [hg₂_eq]
     split_ifs at hs <;> norm_num at hs <;> linarith
-  -- Choose ε > 0 small enough that perturbing (n₀, n₁, n₂) by < ε preserves all strict signs on ⋃ U_i
+  
   let allU : Finset (ℝ^3) := Finset.univ.biUnion U
   have hmargin : ∃ η : ℝ, 0 < η ∧ ∀ u ∈ allU, η ≤ |g₀ u| ∧ η ≤ |g₁ u| ∧ η ≤ |g₂ u| := by
     have hne : ∀ u ∈ allU, 0 < min (|g₀ u|) (min (|g₁ u|) (|g₂ u|)) := by
@@ -1758,10 +1624,10 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
         _ < ε * Mnorm := mul_lt_mul_of_pos_right hv (by linarith)
         _ = η / 2 := by dsimp [ε]; field_simp [show Mnorm ≠ 0 by linarith]
     exact ⟨hstep (n' 0) n₀ hn'0 c₀, hstep (n' 1) n₁ hn'1 c₁, hstep (n' 2) n₂ hn'2 c₂⟩
-  -- Set δ = η / 4 > 0
+  
   let δ : ℝ := η / 4
   have hδ : 0 < δ := by dsimp [δ]; linarith
-  -- Strict perturbed signs with margin δ!
+  
   have hf_M : ∀ u ∈ U b, 0 < f₀ u ∧ f₁ u < 0 ∧ 0 < f₂ u := by
     intro u hu
     have hall : u ∈ allU := Finset.mem_biUnion.mpr ⟨b, Finset.mem_univ b, hu⟩
@@ -1807,7 +1673,7 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     rw [abs_lt] at hd0 hd1 hd2
     dsimp [δ]
     exact ⟨by linarith, by linarith, by linarith⟩
-  -- Define closed orthants Q_A and Q_E and their AffineEquivs
+  
   let Q_A : Set (ℝ^3) := {x | f₀ x ≤ 0 ∧ f₁ x ≤ -δ ∧ f₂ x ≤ -δ}
   let Q_E : Set (ℝ^3) := {x | f₀ x ≤ 0 ∧ δ ≤ f₁ x ∧ δ ≤ f₂ x}
   let cA : Fin 3 → ℝ := ![c₀, c₁ + δ, c₂ + δ]
@@ -1880,14 +1746,14 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
         inner ℝ (-n' 1) (z - x) * inner ℝ (-n' 2) (y - x) ≠ 0
       have h12 := htriple_n' 1 2 (by decide) x hx y hy z hz hxy hxz hyz
       simp only [inner_neg_left]; intro h0; exact h12 (by linear_combination h0)
-  -- Affine combination property of f₀, f₁, f₂
+  
   have hf₀_aff : ∀ x y t, f₀ (t • x + (1 - t) • y) = t * f₀ x + (1 - t) * f₀ y := by
     intro x y t; simp only [f₀, inner_add_right, inner_smul_right]; ring
   have hf₁_aff : ∀ x y t, f₁ (t • x + (1 - t) • y) = t * f₁ x + (1 - t) * f₁ y := by
     intro x y t; simp only [f₁, inner_add_right, inner_smul_right]; ring
   have hf₂_aff : ∀ x y t, f₂ (t • x + (1 - t) • y) = t * f₂ x + (1 - t) * f₂ y := by
     intro x y t; simp only [f₂, inner_add_right, inner_smul_right]; ring
-  -- Define strict partial order lt on U b: x ≺ y ↔ ∃ z ∈ Q_A, ∃ t ∈ (0, 1), x = t • y + (1 - t) • z
+  
   let lt (x y : ℝ^3) : Prop := ∃ z ∈ Q_A, ∃ t : ℝ, 0 < t ∧ t < 1 ∧ x = t • y + (1 - t) • z
   have hlt_f0 : ∀ x ∈ U b, ∀ y ∈ U b, lt x y → f₀ x < f₀ y := by
     rintro x _ y hy ⟨z, hz, t, ht0, ht1, rfl⟩
@@ -1919,7 +1785,7 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     dsimp [α, t]
     field_simp [hne]
     ring
-  -- Line intersection with Q_A ↔ lt x y ∨ lt y x
+  
   have hline_QA' : ∀ x ∈ U b, ∀ y ∈ U b, x ≠ y →
       (∃ z ∈ Q_A, z ∈ (line[ℝ, x, y] : Set (ℝ^3))) → lt x y ∨ lt y x := by
     intro x hx y hy hxy ⟨z, hz, hzL⟩
@@ -1983,16 +1849,16 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     · have : inner ℝ (-n' 2) u + (δ - c₂) < 0 := by
         rw [inner_neg_left]; dsimp [f₂] at h2; linarith
       simpa [eE, affineEquivOfNormals_apply, nE, cE] using this
-  -- Apply chain_or_antichain to U b
+  
   obtain ⟨Y, hYsub, hYcard, hchain | hanti⟩ := chain_or_antichain (U b) lt hlt_irr hlt_trans
-  · -- Chain: Y is Q_E-free!
+  · 
     right
     refine ⟨Y, eE, hYsub, hYcard, ?_, heE_lt⟩
     rw [← hQE_eq]
     intro x hx y hy hxy
     rw [Set.disjoint_left]
     intro z hzL hzE
-    -- Since Y is a chain, lt x y ∨ lt y x, so line[ℝ, x, y] meets Q_A!
+    
     have hQA_meet : ∃ qA ∈ Q_A, qA ∈ (line[ℝ, x, y] : Set (ℝ^3)) := by
       rcases hchain x hx y hy hxy with ⟨qA, hqA, t, ht0, ht1, hEq⟩ | ⟨qA, hqA, t, ht0, ht1, hEq⟩
       · refine ⟨qA, hqA, ?_⟩
@@ -2016,7 +1882,7 @@ private lemma triple_orthant_split {k : ℕ} {X : Finset (ℝ^3)}
     exact no_line_three_sets hf₀_aff hf₁_aff hf₂_aff hδ
       hxM.1 hxM.2.1 hxM.2.2 hqA.1 hqA.2.1 hqA.2.2 hzE.1 hzE.2.1 hzE.2.2
       (left_mem_affineSpan_pair ℝ x y) hqAL hzL
-  · -- Antichain: Y is Q_A-free!
+  · 
     left
     refine ⟨Y, eA, hYsub, hYcard, ?_, heA_lt⟩
     rw [← hQA_eq]

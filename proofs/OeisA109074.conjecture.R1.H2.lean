@@ -1,7 +1,6 @@
 import OMAReductions.R_OeisA109074_conjecture_R1
 
-/-! Proof of OeisA109074.conjecture via the 6-vertex transfer matrix over ℚ[q]/(q^2 - q + 1),
-Sklyanin reflection equation, Chebyshev unitriangularity, and direct polynomial interpolation. -/
+
 
 
 section InlinedR1H1
@@ -10,401 +9,13 @@ open OeisA109074
 
 namespace OMAA109074H1
 
-theorem take_ofFn_sum : ∀ (m : ℕ) (g : Fin m → ℤ) (k : ℕ),
-    ((List.ofFn g).take k).sum = ∑ j : Fin m, if j.val < k then g j else 0
-  | 0, g, k => by simp
-  | m+1, g, 0 => by simp
-  | m+1, g, k+1 => by
-    rw [List.ofFn_succ, List.take_succ_cons, List.sum_cons, take_ofFn_sum m _ k, Fin.sum_univ_succ]
-    simp [Fin.val_succ]
-
-theorem aux_iff : ∀ (xs : List ℤ) (acc : ℤ), isAsmLineAux acc xs = true ↔
-    (∀ i, i < xs.length → (acc + (xs.take (i+1)).sum = 0 ∨ acc + (xs.take (i+1)).sum = 1)) ∧
-      acc + xs.sum = 1
-  | [], acc => by simp [isAsmLineAux]
-  | x :: xs, acc => by
-    simp only [isAsmLineAux, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, aux_iff xs (acc + x)]
-    constructor
-    · rintro ⟨h0, h1, h2⟩
-      refine ⟨fun i hi => ?_, by simp; linarith⟩
-      cases i with
-      | zero => simpa using h0
-      | succ i =>
-        have := h1 i (by simpa using hi)
-        simp only [List.take_succ_cons, List.sum_cons]
-        rw [← add_assoc]; exact this
-    · rintro ⟨h1, h2⟩
-      refine ⟨by simpa using h1 0 (by simp), fun i hi => ?_, by simp at h2; linarith⟩
-      have := h1 (i+1) (by simp; omega)
-      simp only [List.take_succ_cons, List.sum_cons] at this
-      rw [add_assoc]; exact this
-
-def rowList {m : ℕ} (v : Fin m → Fin 3) : List ℤ := List.ofFn fun j => ((v j).val : ℤ) - 1
-
 def LineOK (m : ℕ) (v : Fin m → Fin 3) : Prop :=
   let partialSum (k : ℕ) := ∑ j : Fin m, if j.val < k then ((v j).val : ℤ) - 1 else 0
   partialSum m = 1 ∧ ∀ k : Fin (m+1), partialSum k.val = 0 ∨ partialSum k.val = 1
 
-theorem isAsmLine_rowList (m : ℕ) (v : Fin m → Fin 3) :
-    isAsmLine (rowList v) = true ↔ LineOK m v := by
-  unfold isAsmLine LineOK
-  rw [aux_iff]
-  simp only [zero_add, ← take_ofFn_sum]
-  have hl : (rowList v).length = m := by simp [rowList]
-  have hs : ((rowList v).take m).sum = (rowList v).sum := by
-    rw [List.take_of_length_le (by omega)]
-  rw [hl]
-  unfold rowList at hs ⊢
-  rw [hs]
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨h2, fun k => ?_⟩
-    rcases k with ⟨k, hk⟩
-    cases k with
-    | zero => simp
-    | succ k => exact h1 k (by omega)
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun i hi => h2 ⟨i+1, by omega⟩, h1⟩
-
-
-def Tri (x : ℤ) : Prop := x = -1 ∨ x = 0 ∨ x = 1
-
-theorem mem_trinaryLists : ∀ (k : ℕ) (xs : List ℤ),
-    xs ∈ trinaryLists k ↔ xs.length = k ∧ ∀ x ∈ xs, Tri x
-  | 0, xs => by
-    simp only [trinaryLists, List.mem_singleton]
-    constructor
-    · rintro rfl; simp
-    · rintro ⟨h, -⟩; exact List.length_eq_zero_iff.mp h
-  | k+1, xs => by
-    simp only [trinaryLists, List.mem_flatMap, mem_trinaryLists k, List.mem_cons,
-      List.not_mem_nil, or_false]
-    constructor
-    · rintro ⟨ys, ⟨hl, hy⟩, h | h | h⟩ <;> subst h <;>
-        refine ⟨by simp [hl], fun x hx => ?_⟩ <;>
-        simp only [List.mem_cons] at hx <;> rcases hx with rfl | hx <;>
-        first | exact hy x hx | (unfold Tri; norm_num)
-    · rintro ⟨hl, hx⟩
-      cases xs with
-      | nil => simp at hl
-      | cons x ys =>
-        refine ⟨ys, ⟨by simpa using hl, fun y hy => hx y (by simp [hy])⟩, ?_⟩
-        rcases hx x (by simp) with rfl | rfl | rfl <;> simp
-
-theorem nodup_trinaryLists : ∀ k, (trinaryLists k).Nodup
-  | 0 => by simp [trinaryLists]
-  | k+1 => by
-    rw [trinaryLists, List.nodup_flatMap]
-    refine ⟨fun xs _ => by simp, ?_⟩
-    refine (nodup_trinaryLists k).imp ?_
-    intro a b hab
-    simp only [Function.onFun, List.disjoint_left, List.mem_cons, List.not_mem_nil, or_false]
-    rintro l (rfl | rfl | rfl) (h | h | h) <;> simp at h <;> exact hab h
-
-theorem row_decomp (n : ℕ) (r : List ℤ) (hl : r.length = 2*n+1) (hr : r.reverse = r) :
-    r = r.take n ++ [r[n]'(by omega)] ++ (r.take n).reverse := by
-  have h1 : (r.take n).reverse = r.drop (n+1) := by
-    rw [List.reverse_take, hr, hl]; congr 1; omega
-  rw [h1, List.append_assoc, List.singleton_append, ← List.drop_eq_getElem_cons,
-    List.take_append_drop]
-
-theorem mem_symAsmRows (n : ℕ) (r : List ℤ) :
-    r ∈ symAsmRows n ↔ r.length = 2*n+1 ∧ (∀ x ∈ r, Tri x) ∧ r.reverse = r ∧
-      isAsmLine r = true := by
-  unfold symAsmRows
-  simp only [List.mem_flatMap, List.mem_filterMap, mem_trinaryLists]
-  constructor
-  · rintro ⟨half, ⟨hl, hh⟩, mid, hmid, h⟩
-    split_ifs at h with ha
-    simp only [Option.some.injEq] at h
-    subst h
-    refine ⟨by simp [hl]; omega, fun x hx => ?_, by simp, ha⟩
-    simp only [List.mem_append, List.mem_reverse, List.mem_singleton] at hx
-    rcases hx with (hx | rfl) | hx
-    · exact hh x hx
-    · simp at hmid; unfold Tri; omega
-    · exact hh x hx
-  · rintro ⟨hl, hx, hr, ha⟩
-    have hd := row_decomp n r hl hr
-    refine ⟨r.take n, ⟨by simp; omega, fun x h => hx x (List.mem_of_mem_take h)⟩,
-      r[n]'(by omega), ?_, ?_⟩
-    · have := hx (r[n]'(by omega)) (List.getElem_mem _)
-      unfold Tri at this; simp; omega
-    · rw [← hd, if_pos ha]
-
-theorem nodup_symAsmRows (n : ℕ) : (symAsmRows n).Nodup := by
-  unfold symAsmRows
-  rw [List.nodup_flatMap]
-  constructor
-  · intro half _
-    apply List.Nodup.filterMap _ (by simp)
-    intro a a' b ha ha'
-    simp only [Option.mem_def] at ha ha'
-    split_ifs at ha ha' <;> simp at ha ha'
-    subst ha
-    simp at ha'
-    exact ha'.symm
-  · refine (nodup_trinaryLists n).imp_of_mem ?_
-    intro a b ha hb hab
-    simp only [Function.onFun, List.disjoint_left, List.mem_filterMap]
-    rintro l ⟨x, -, hx⟩ ⟨y, -, hy⟩
-    split_ifs at hx hy <;> simp at hx hy
-    rw [mem_trinaryLists] at ha hb
-    have := congrArg (List.take n) (hx.trans hy.symm)
-    simp [ha.1, hb.1] at this
-    exact hab this
-
-
-theorem rowList_injective {m : ℕ} : Function.Injective (@rowList m) := by
-  intro v w h
-  have := List.ofFn_injective h
-  funext j
-  have hj := congrFun this j
-  apply Fin.ext
-  omega
-
-theorem rowList_reverse {m : ℕ} (v : Fin m → Fin 3) :
-    (rowList v).reverse = rowList (fun j => v j.rev) := by
-  apply List.ext_getElem (by simp [rowList])
-  intro i h1 h2
-  simp only [rowList, List.getElem_reverse, List.getElem_ofFn, List.length_ofFn]
-  have hi : i < m := by simpa [rowList] using h2
-  have : (Fin.rev ⟨i, hi⟩ : Fin m) = ⟨m - 1 - i, by omega⟩ := Fin.ext (by simp [Fin.val_rev]; omega)
-  rw [this]
-
-theorem rowList_mem (n : ℕ) (v : Fin (2*n+1) → Fin 3) :
-    rowList v ∈ symAsmRows n ↔ LineOK (2*n+1) v ∧ ∀ j, v j = v j.rev := by
-  rw [mem_symAsmRows, isAsmLine_rowList, rowList_reverse]
-  have htri : ∀ x ∈ rowList v, Tri x := by
-    intro x hx
-    simp only [rowList, List.mem_ofFn] at hx
-    obtain ⟨j, rfl⟩ := hx
-    have := (v j).isLt
-    unfold Tri; omega
-  have hsym : rowList (fun j => v j.rev) = rowList v ↔ ∀ j, v j = v j.rev := by
-    constructor
-    · intro h j; exact (congrFun (rowList_injective h) j).symm
-    · intro h; congr 1; funext j; exact (h j).symm
-  rw [hsym]
-  simp [rowList, htri]
-  tauto
-
-def toF3 (x : ℤ) : Fin 3 := if x = -1 then 0 else if x = 0 then 1 else 2
-
-theorem exists_rowList {m : ℕ} (r : List ℤ) (hl : r.length = m) (ht : ∀ x ∈ r, Tri x) :
-    ∃ v : Fin m → Fin 3, rowList v = r := by
-  refine ⟨fun j => toF3 (r[j.val]'(by omega)), ?_⟩
-  apply List.ext_getElem (by simp [rowList, hl])
-  intro i h1 h2
-  simp only [rowList, List.getElem_ofFn]
-  have := ht _ (List.getElem_mem h2)
-  unfold Tri at this
-  unfold toF3
-  rcases this with h | h | h <;> simp [h]
-
-theorem foldl_eq_sum (rows : List (List ℤ)) (p : List ℤ → Bool) (g : List ℤ → ℕ) :
-    ∀ a : ℕ, rows.foldl (fun acc r => if p r then acc + g r else acc) a =
-      a + (rows.map fun r => if p r then g r else 0).sum := by
-  induction rows with
-  | nil => intro a; simp
-  | cons r rs ih =>
-    intro a
-    simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih]
-    split_ifs <;> omega
-
-def lists (rows : List (List ℤ)) : ℕ → List (List (List ℤ))
-  | 0 => [[]]
-  | k+1 => rows.flatMap fun r => (lists rows k).map (r :: ·)
-
-def good : List ℤ → List (List ℤ) → Bool
-  | c, [] => c.all (· == 1)
-  | c, r :: L => (List.zipWith (· + ·) c r).all (fun s => s == 0 || s == 1) &&
-      good (List.zipWith (· + ·) c r) L
-
-theorem count_eq (rows : List (List ℤ)) : ∀ (k : ℕ) (c : List ℤ),
-    countVsasmRows rows k c = ((lists rows k).filter (good c)).length
-  | 0, c => by
-    simp only [countVsasmRows, lists]
-    by_cases h : (c.all fun x => x == 1) = true
-    · rw [if_pos h, List.filter_cons_of_pos (by simpa [good] using h)]; rfl
-    · rw [if_neg h, List.filter_cons_of_neg (by simpa [good] using h)]; rfl
-  | k+1, c => by
-    simp only [countVsasmRows]
-    rw [foldl_eq_sum rows (fun r => (List.zipWith (· + ·) c r).all (fun s => s == 0 || s == 1))
-      (fun r => countVsasmRows rows k (List.zipWith (· + ·) c r)) 0]
-    simp only [lists, List.filter_flatMap, List.length_flatMap, zero_add]
-    congr 1
-    apply List.map_congr_left
-    intro r _
-    rw [List.filter_map, List.length_map, count_eq rows k]
-    split_ifs with h
-    · congr 2
-      funext L
-      simp [good, h]
-    · have : (good c ∘ (r :: ·)) = fun _ => false := by
-        funext L; simp [good, h]
-      rw [this]; simp
-
-theorem mem_lists (rows : List (List ℤ)) : ∀ (k : ℕ) (L : List (List ℤ)),
-    L ∈ lists rows k ↔ L.length = k ∧ ∀ r ∈ L, r ∈ rows
-  | 0, L => by
-    simp only [lists, List.mem_singleton]
-    constructor
-    · rintro rfl; simp
-    · rintro ⟨h, -⟩; exact List.length_eq_zero_iff.mp h
-  | k+1, L => by
-    simp only [lists, List.mem_flatMap, List.mem_map, mem_lists rows k]
-    constructor
-    · rintro ⟨r, hr, L', ⟨hl, hL⟩, rfl⟩
-      refine ⟨by simp [hl], fun x hx => ?_⟩
-      simp only [List.mem_cons] at hx
-      rcases hx with rfl | hx
-      · exact hr
-      · exact hL x hx
-    · rintro ⟨hl, hL⟩
-      cases L with
-      | nil => simp at hl
-      | cons r L' =>
-        exact ⟨r, hL r (by simp), L', ⟨by simpa using hl, fun x hx => hL x (by simp [hx])⟩, rfl⟩
-
-theorem nodup_lists (rows : List (List ℤ)) (hr : rows.Nodup) : ∀ k, (lists rows k).Nodup
-  | 0 => by simp [lists]
-  | k+1 => by
-    rw [lists, List.nodup_flatMap]
-    refine ⟨fun r _ => (nodup_lists rows hr k).map (fun a b h => by simpa using h), ?_⟩
-    refine hr.imp ?_
-    intro a b hab
-    simp only [Function.onFun, List.disjoint_left, List.mem_map]
-    rintro l ⟨x, -, rfl⟩ ⟨y, -, hy⟩
-    simp at hy
-    exact hab hy.1.symm
-
-
-theorem zipWith_ofFn {m : ℕ} (f g : Fin m → ℤ) :
-    List.zipWith (· + ·) (List.ofFn f) (List.ofFn g) = List.ofFn (fun j => f j + g j) := by
-  apply List.ext_getElem (by simp)
-  intro i h1 h2; simp
-
-theorem all_ofFn_iff {m : ℕ} (f : Fin m → ℤ) (p : ℤ → Bool) :
-    (List.ofFn f).all p = true ↔ ∀ j, p (f j) = true := by
-  simp [List.all_eq_true, List.mem_ofFn]
-
-def ColGood (k m : ℕ) (cf : Fin m → ℤ) (A : Fin k → Fin m → ℤ) : Prop :=
-  (∀ t, 1 ≤ t → t ≤ k → ∀ j, cf j + (∑ i : Fin k, if i.val < t then A i j else 0) = 0 ∨
-      cf j + (∑ i : Fin k, if i.val < t then A i j else 0) = 1) ∧
-  ∀ j, cf j + ∑ i, A i j = 1
-
-theorem good_iff {m : ℕ} : ∀ (k : ℕ) (cf : Fin m → ℤ) (A : Fin k → Fin m → ℤ),
-    good (List.ofFn cf) (List.ofFn fun i => List.ofFn (A i)) = true ↔ ColGood k m cf A
-  | 0, cf, A => by
-    rw [List.ofFn_zero, good, all_ofFn_iff]
-    unfold ColGood
-    simp only [beq_iff_eq, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
-    constructor
-    · intro h; exact ⟨fun t h1 h2 => by omega, h⟩
-    · intro h; exact h.2
-  | k+1, cf, A => by
-    rw [List.ofFn_succ, good, zipWith_ofFn, Bool.and_eq_true, good_iff k, all_ofFn_iff]
-    unfold ColGood
-    simp only [Bool.or_eq_true, beq_iff_eq, Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ]
-    constructor
-    · rintro ⟨h0, h1, h2⟩
-      refine ⟨fun t ht1 htk j => ?_, fun j => by rw [← h2 j]; ring⟩
-      rcases (show t = 1 ∨ 2 ≤ t by omega) with rfl | ht
-      · have : ∀ i : Fin k, ¬ (i.val + 1 < 1) := fun i => by omega
-        simp only [this, if_false, Finset.sum_const_zero, add_zero, zero_lt_one, if_true]
-        exact h0 j
-      · obtain ⟨t', rfl⟩ : ∃ t', t = t'+1 := ⟨t-1, by omega⟩
-        have := h1 t' (by omega) (by omega) j
-        have e : ∀ i : Fin k, (i.val + 1 < t' + 1) ↔ i.val < t' := fun i => by omega
-        simp only [e, Nat.zero_lt_succ, if_true]
-        rw [← add_assoc]; exact this
-    · rintro ⟨h1, h2⟩
-      refine ⟨fun j => ?_, fun t ht1 htk j => ?_, fun j => by rw [← h2 j]; ring⟩
-      · have := h1 1 le_rfl (by omega) j
-        have : ∀ i : Fin k, ¬ (i.val + 1 < 1) := fun i => by omega
-        simpa [this] using h1 1 le_rfl (by omega) j
-      · have := h1 (t+1) (by omega) (by omega) j
-        have e : ∀ i : Fin k, (i.val + 1 < t + 1) ↔ i.val < t := fun i => by omega
-        simp only [e, Nat.zero_lt_succ, if_true] at this
-        rw [add_assoc]; exact this
-
-theorem colGood_iff (m : ℕ) (A : Fin m → Fin m → Fin 3) :
-    ColGood m m (fun _ => 0) (fun i j => ((A i j).val : ℤ) - 1) ↔
-      ∀ j, LineOK m (fun i => A i j) := by
-  unfold ColGood LineOK
-  simp only [zero_add]
-  have htot : ∀ j, (∑ i : Fin m, if i.val < m then ((A i j).val : ℤ) - 1 else 0) =
-      ∑ i : Fin m, (((A i j).val : ℤ) - 1) :=
-    fun j => Finset.sum_congr rfl fun i _ => if_pos i.isLt
-  constructor
-  · rintro ⟨h1, h2⟩ j
-    refine ⟨by rw [htot]; exact h2 j, fun k => ?_⟩
-    rcases k with ⟨k, hk⟩
-    cases k with
-    | zero => simp
-    | succ k => exact h1 (k+1) (by omega) (by omega) j
-  · intro h
-    exact ⟨fun t h1 h2 j => (h j).2 ⟨t, by omega⟩, fun j => by rw [← htot]; exact (h j).1⟩
-
 def Mat (n : ℕ) : Set (Fin (2*n+1) → Fin (2*n+1) → Fin 3) :=
   {M | (∀ i, LineOK (2*n+1) (M i)) ∧ (∀ j, LineOK (2*n+1) fun i => M i j) ∧
     ∀ i j, M i j = M i (Fin.rev j)}
-
-def fM {m : ℕ} (M : Fin m → Fin m → Fin 3) : List (List ℤ) := List.ofFn fun i => rowList (M i)
-
-theorem fM_injective {m : ℕ} : Function.Injective (@fM m) := by
-  intro M M' h
-  have := List.ofFn_injective h
-  funext i
-  exact rowList_injective (congrFun this i)
-
-theorem fM_mem (n : ℕ) (M : Fin (2*n+1) → Fin (2*n+1) → Fin 3) :
-    (fM M ∈ lists (symAsmRows n) (2*n+1) ∧
-      good (List.replicate (2*n+1) 0) (fM M) = true) ↔ M ∈ Mat n := by
-  have hc : List.replicate (2*n+1) (0:ℤ) = List.ofFn (fun _ : Fin (2*n+1) => (0:ℤ)) := by
-    rw [List.ofFn_const]
-  rw [mem_lists, hc, show fM M = List.ofFn fun i => List.ofFn fun j => ((M i j).val : ℤ) - 1
-    from rfl, good_iff, colGood_iff]
-  have hrows : (∀ r ∈ List.ofFn (fun i => List.ofFn fun j => ((M i j).val : ℤ) - 1),
-      r ∈ symAsmRows n) ↔ ∀ i, LineOK (2*n+1) (M i) ∧ ∀ j, M i j = M i j.rev := by
-    simp only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff]
-    exact forall_congr' fun i => rowList_mem n (M i)
-  rw [hrows]
-  simp only [List.length_ofFn, true_and, Mat, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨h1, h2⟩; exact ⟨fun i => (h1 i).1, h2, fun i => (h1 i).2⟩
-  · rintro ⟨h1, h2, h3⟩; exact ⟨fun i => ⟨h1 i, h3 i⟩, h2⟩
-
-theorem surj (n : ℕ) (L : List (List ℤ)) (hL : L ∈ lists (symAsmRows n) (2*n+1)) :
-    ∃ M : Fin (2*n+1) → Fin (2*n+1) → Fin 3, fM M = L := by
-  rw [mem_lists] at hL
-  obtain ⟨hl, hr⟩ := hL
-  have : ∀ i : Fin (2*n+1), ∃ v : Fin (2*n+1) → Fin 3, rowList v = L[i.val]'(by omega) := by
-    intro i
-    have h := (mem_symAsmRows n (L[i.val]'(by omega))).1 (hr _ (List.getElem_mem _))
-    exact exists_rowList _ h.1 h.2.1
-  choose M hM using this
-  refine ⟨M, List.ext_getElem (by simp [fM, hl]) fun i h1 h2 => ?_⟩
-  simp only [fM, List.getElem_ofFn]
-  exact hM ⟨i, by simpa [fM] using h1⟩
-
-theorem main_eq (n : ℕ) : b n = (Mat n).ncard := by
-  have hb : b n = ((lists (symAsmRows n) (2*n+1)).filter
-      (good (List.replicate (2*n+1) 0))).length := count_eq _ _ _
-  have hnd := ((nodup_lists _ (nodup_symAsmRows n) (2*n+1)).filter
-    (good (List.replicate (2*n+1) 0)))
-  have himg : fM '' Mat n = ↑((lists (symAsmRows n) (2*n+1)).filter
-      (good (List.replicate (2*n+1) 0))).toFinset := by
-    ext L
-    simp only [Set.mem_image, Finset.mem_coe, List.mem_toFinset, List.mem_filter]
-    constructor
-    · rintro ⟨M, hM, rfl⟩; exact (fM_mem n M).2 hM
-    · rintro hL
-      obtain ⟨M, rfl⟩ := surj n L hL.1
-      exact ⟨M, (fM_mem n M).1 hL, rfl⟩
-  rw [hb, ← List.toFinset_card_of_nodup hnd, ← Set.ncard_coe_finset, ← himg,
-    Set.ncard_image_of_injective _ fM_injective]
 
 end OMAA109074H1
 
@@ -775,8 +386,6 @@ lemma q_cube : q ^ 3 = -1 := by apply mk_ext <;> simp [pow_succ]
 lemma q_ne_zero : q ≠ 0 := by intro h; have := congrArg E6.im h; norm_num at this
 lemma q_inv : q⁻¹ = 1 - q := by apply inv_eq_of_mul_eq_one_right; apply mk_ext <;> simp
 
-lemma q_sq_eq_neg_inv : q ^ 2 = -q⁻¹ := by rw [q_sq, q_inv]; ring
-lemma q_four : q ^ 4 = -q := by rw [show (4 : ℕ) = 3 + 1 by rfl, pow_succ, q_cube]; ring
 lemma q_sq_inv : (q ^ 2)⁻¹ = -q := by
   apply inv_eq_of_mul_eq_one_right
   calc q ^ 2 * (-q) = -(q ^ 3) := by ring
@@ -804,7 +413,7 @@ end E6
 section Mod1
 open Finset
 
-/- Module 3: VSASM Structural Bijection (`Mat n` ≃ `HalfMat n`) -/
+
 
 def val3 (x : Fin 3) : ℤ := (x.val : ℤ) - 1
 
@@ -1265,7 +874,7 @@ section GeneralRing
 
 variable {R : Type*} [CommRing R]
 
-/- 1. Chebyshev polynomials of the second kind -/
+
 
 def chebU : ℕ → Polynomial R
   | 0 => 1
@@ -1317,7 +926,7 @@ lemma chebU_coeff_self_and_gt :
         obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
         rw [coeff_sub, coeff_X_mul, h1.2 k' (by omega), h0.2 (k' + 1) (by omega), sub_zero]
 
-/- 2. Upper unitriangular determinant preservation -/
+
 
 lemma det_mul_upperUnitriangular {m : ℕ} (M U : Matrix (Fin m) (Fin m) R)
     (hU_tri : ∀ i j : Fin m, j.val < i.val → U i j = 0)
@@ -1329,7 +938,7 @@ lemma det_mul_upperUnitriangular {m : ℕ} (M U : Matrix (Fin m) (Fin m) R)
   have hprod : ∏ i : Fin m, U i i = 1 := Finset.prod_eq_one (fun i _ => hU_diag i)
   rw [hprod, mul_one]
 
-/- 3. Vandermonde = Chebyshev determinant -/
+
 
 def Vmat (m : ℕ) (Z : Fin m → R) : Matrix (Fin m) (Fin m) R :=
   Matrix.of fun i j => Z i ^ j.val
@@ -1365,7 +974,7 @@ lemma det_Vmat_eq_prod (m : ℕ) (Z : Fin m → R) :
     ext i j; simp [Vmat, Matrix.vandermonde]
   rw [hv, Matrix.det_vandermonde]
 
-/- 4. `Dmat` = Chebyshev `U_{s + s/2}` determinant -/
+
 
 def Tpoly : Polynomial R := X ^ 3 - C 3 * X
 
@@ -1540,7 +1149,7 @@ lemma det_chebAmat (n : ℕ) (Z : Fin (2 * n) → R) :
     (fun k s hsk => by simp [U, show ¬ k ≤ s from not_le.mpr hsk])
     (fun s => by simp [U, htop s.val])
 
-/- 5. `Dmat` Reduction Lemma when `Z 0 ^ 3 - 3 * Z 0 = Z 1 ^ 3 - 3 * Z 1` -/
+
 
 lemma det_Dmat_reduction (n : ℕ) (Z : Fin (2 * (n + 1)) → R)
     (hT : Z ⟨0, by omega⟩ ^ 3 - 3 * Z ⟨0, by omega⟩ =
@@ -1669,7 +1278,7 @@ lemma det_Dmat_reduction (n : ℕ) (Z : Fin (2 * (n + 1)) → R)
 
 end GeneralRing
 
-/- 6. Symplectic Vandermonde Specialization -/
+
 
 section FieldSpec
 
@@ -1894,7 +1503,7 @@ end Mod2
 section Mod4
 open Finset Matrix E6
 
-/- R-matrix and K-matrix -/
+
 
 def Rmat (z : E6) (o1 o2 i1 i2 : Bool) : E6 :=
   if o1 = i1 ∧ o2 = i2 then
@@ -1919,7 +1528,7 @@ lemma Kmat_at_q (o i : Bool) :
   · rw [← sig_q_sq]; unfold sig; rw [sq, mul_inv]; ring
   · rw [neg_mul, mul_inv_cancel₀ q_ne_zero, inv_mul_cancel₀ q_ne_zero]; ring
 
-/- Small 8x8 and 4x4 matrices for YBE and Reflection Equation -/
+
 
 abbrev B3 := Bool × Bool × Bool
 abbrev B2 := Bool × Bool
@@ -1974,7 +1583,7 @@ lemma re_base_small (y1 y2 α β : E6) (hy1 : y1 ≠ 0) (hy2 : y2 ≠ 0) :
     field_simp [hy1, hy2, hq] <;>
     ring
 
-/- Recursive transfer matrix `Umat` and `Bmat` -/
+
 
 abbrev Vec (n : ℕ) := Fin n → Bool
 
@@ -1993,7 +1602,7 @@ def Umat : (n : ℕ) → (Fin n → E6) → E6 → E6 → E6 →
         Ut (h2, fun i => p1.2 i.succ) (h1, fun i => p2.2 i.succ) *
         Rmat (y * x0⁻¹) v0m h1 (p2.2 0) p2.1
 
-/- Operators on `B2 × Vec n` for Sklyanin's Reflection Equation -/
+
 
 def R12_op (n : ℕ) (z : E6) : Matrix (B2 × Vec n) (B2 × Vec n) E6 :=
   Matrix.kronecker (R12s z) (1 : Matrix (Vec n) (Vec n) E6)
@@ -2006,7 +1615,7 @@ def U2_op (n : ℕ) (U : Matrix (Bool × Vec n) (Bool × Vec n) E6) :
     Matrix (B2 × Vec n) (B2 × Vec n) E6 :=
   Matrix.of fun a b => if a.1.1 = b.1.1 then U (a.1.2, a.2) (b.1.2, b.2) else 0
 
-/- Operators on `B3 × Vec n` for the induction step `n -> n + 1` -/
+
 
 def R01_op (n : ℕ) (z : E6) : Matrix (B3 × Vec n) (B3 × Vec n) E6 :=
   Matrix.kronecker (R01s z) (1 : Matrix (Vec n) (Vec n) E6)
@@ -2082,7 +1691,7 @@ lemma U2_lift_comm_R20 (n : ℕ) (U : Matrix (Bool × Vec n) (Bool × Vec n) E6)
     · split_ifs <;> simp_all
   · intro h; exact absurd (Finset.mem_univ _) h
 
-/- Equivalence `B2 × Vec (n + 1) ≃ B3 × Vec n` -/
+
 
 def splitEquiv (n : ℕ) : B2 × Vec (n + 1) ≃ B3 × Vec n where
   toFun p := ((p.1.1, p.1.2, p.2 0), fun i => p.2 i.succ)
@@ -2318,7 +1927,7 @@ lemma re_lift_of_re (n : ℕ) (U1 U2 : Matrix (Bool × Vec n) (Bool × Vec n) E6
            U2_op n U2 * R12_op n z2 * U1_op n U1 * R12_op n z1) :
     R01_op n z1 * U1_lift n U1 * R01_op n z2 * U2_lift n U2 =
     U2_lift n U2 * R01_op n z2 * U1_lift n U1 * R01_op n z1 := by
-  -- Both sides are diagonal in v0 (the third Bool coordinate), with identical block on B2 × Vec n!
+  
   let e : B3 × Vec n ≃ Bool × (B2 × Vec n) :=
     { toFun := fun p => (p.1.2.2, ((p.1.1, p.1.2.1), p.2))
       invFun := fun p => ((p.2.1.1, p.2.1.2, p.1), p.2.2)
@@ -2356,7 +1965,7 @@ lemma re_lift_of_re (n : ℕ) (U1 U2 : Matrix (Bool × Vec n) (Bool × Vec n) E6
   rw [hsub (R01_op n z1 * U1_lift n U1 * R01_op n z2 * U2_lift n U2),
       hsub (U2_lift n U2 * R01_op n z2 * U1_lift n U1 * R01_op n z1), hgoal]
 
-/- Sklyanin's Reflection Equation for `Umat n`! -/
+
 
 theorem sklyanin_RE : ∀ (n : ℕ) (x : Fin n → E6) (hx : ∀ j, x j ≠ 0)
     (y1 y2 α β : E6) (hy1 : y1 ≠ 0) (hy2 : y2 ≠ 0),
@@ -2456,7 +2065,7 @@ theorem sklyanin_RE : ∀ (n : ℕ) (x : Fin n → E6) (hx : ∀ j, x j ≠ 0)
           (R20_op n (y1 * x0) * U1 * R20_op n (y1 * x0⁻¹)) * R01_op n (y1 * y2⁻¹) := by
           simp only [Matrix.mul_assoc]
 
-/- `Bmat` and its commutativity! -/
+
 
 def Bmat (n : ℕ) (x : Fin n → E6) (y α β : E6) : Matrix (Vec n) (Vec n) E6 :=
   Matrix.of fun vo vi => Umat n x y α β (false, vo) (true, vi)
@@ -2577,7 +2186,7 @@ theorem Bmat_comm (n : ℕ) (x : Fin n → E6) (hx : ∀ j, x j ≠ 0)
   rw [hL, hR] at hent
   exact mul_left_cancel₀ (mul_ne_zero h1 h2) hent
 
-/- The 4 Freezing Lemmas on `Bmat`! -/
+
 
 lemma Bmat_head_true (n : ℕ) (x : Fin (n + 1) → E6) (y α β : E6)
     (vo : Vec (n + 1)) (vt : Vec n) :
@@ -2737,7 +2346,7 @@ lemma Bmat_bot_freeze (n : ℕ) (x : Fin (n + 1) → E6) (y α β : E6)
       have := congrFun h 0; simp [hvi0] at this
     rw [if_neg hne]
 
-/- Partition function `Z_n` and its two freezing recursions! -/
+
 
 def prodB (n : ℕ) (x : Fin n → E6) (α β : E6) : List E6 → Matrix (Vec n) (Vec n) E6
   | [] => 1
@@ -2906,7 +2515,7 @@ lemma psum_cons_succ {m : ℕ} (x : Fin 3) (v : Fin m → Fin 3) (k : ℕ) :
   simp only [Fin.val_zero, Nat.zero_lt_succ, ite_true, Fin.cons_zero, Fin.val_succ,
     Nat.add_lt_add_iff_right, Fin.cons_succ]
 
-/- Single-row transfer matrices at z = q -/
+
 
 def Sbot : (n : ℕ) → Bool → Bool → Matrix (Vec n) (Vec n) E6
   | 0, ho, hi => Matrix.of fun _ _ => if ho = hi then 1 else 0
@@ -2970,7 +2579,7 @@ lemma Umat_at_special : ∀ (n : ℕ) (ho hi : Bool) (vo vi : Vec n),
     apply Finset.sum_congr rfl; intro h2 _
     rw [← Finset.sum_mul, ← Finset.mul_sum, ← Finset.mul_sum]
 
-/- Evaluation of `Sbot` and `Stop` in terms of `diff3` and `psum` -/
+
 
 def diff3 {n : ℕ} (vo vi : Vec n) : Fin n → Fin 3 :=
   fun j => ⟨(vo j).toNat + 1 - (vi j).toNat, by cases vo j <;> cases vi j <;> simp⟩
@@ -3129,7 +2738,7 @@ lemma Bmat_at_special (n : ℕ) (vo vi : Vec n) :
   rw [h1, h2]
   split_ifs <;> ring
 
-/- Path counting bijection for `prodB` at special values vs `HalfMat n` -/
+
 
 lemma toNat_of_decide_eq {z : ℤ} {b : Bool} (hz : z = 0 ∨ z = 1) (hd : decide (z = 1) = b) :
     z = (b.toNat : ℤ) := by
@@ -3409,7 +3018,7 @@ def Zvec (n : ℕ) (x y : Fin n → E6) : Fin (2 * n) → E6 :=
 def pref (n : ℕ) (x y : Fin n → E6) (α β : E6) : E6 :=
   c ^ n * (∏ k : Fin n, sig (y k ^ 2)) * (∏ j : Fin n, (α * x j + β * (x j)⁻¹))
 
-/- ### 5.1. `IsPolyInSq` and `IsLaurent` calculus -/
+
 
 def IsPolyInSq (d : ℕ) (f : E6 → E6) : Prop :=
   ∃ P : Polynomial E6, P.natDegree ≤ d ∧ ∀ z : E6, z ≠ 0 → z ^ d * f z = P.eval (z ^ 2)
@@ -3748,7 +3357,7 @@ lemma isPolyInSq_Dmat (n : ℕ) (xt : Fin n → E6) (y : Fin (n + 1) → E6) :
     have hev : (6 * n + 2 - (j.val / 2 * 6 + j.val % 2 * 2)) % 2 = 0 := by omega
     exact isPolyInSq_raise hle hev hmul
 
-/- ### 5.2. `IsLaurent` calculus -/
+
 
 def IsLaurent (f : E6 → E6) : Prop :=
   ∃ (M : ℕ) (P : Polynomial E6), ∀ z : E6, z ≠ 0 → z ^ M * f z = P.eval z
@@ -3823,15 +3432,6 @@ lemma isLaurent_det {m : ℕ} (M : E6 → Matrix (Fin m) (Fin m) E6)
   rw [hdet]
   apply isLaurent_sum; intro σ _
   exact isLaurent_mul (isLaurent_const _) (isLaurent_prod _ _ fun j _ => hM (σ j) j)
-
-lemma isLaurent_of_const_mul_zpow (a : E6) (k : ℤ) :
-    IsLaurent (fun z => a * z ^ k) := by
-  cases k with
-  | ofNat m => simpa using isLaurent_mul (isLaurent_const a) (isLaurent_pow isLaurent_id m)
-  | negSucc m =>
-    have h : (fun z : E6 => a * z ^ Int.negSucc m) = fun z => a * (z⁻¹) ^ (m + 1) := by
-      funext z; simp [zpow_negSucc, inv_pow]
-    rw [h]; exact isLaurent_mul (isLaurent_const a) (isLaurent_pow isLaurent_inv (m + 1))
 
 lemma isLaurent_sig_of_laurent {f : E6 → E6} (hf : IsLaurent f) (hfi : IsLaurent (fun z => (f z)⁻¹)) :
     IsLaurent (fun z => sig (f z)) := isLaurent_sub hf hfi
@@ -4044,7 +3644,7 @@ lemma laurent_eq_of_gt_bound {f g : E6 → E6} (hf : IsLaurent f) (hg : IsLauren
     rw [← h1', ← h2', hQeq]
   exact mul_left_cancel₀ (pow_ne_zero M hz) hM
 
-/- ### 5.3. Permutation symmetry of `Z_n` and `MasterEq` -/
+
 
 lemma prodB_perm (n : ℕ) (x : Fin n → E6) (α β : E6) {l1 l2 : List E6}
     (hperm : l1.Perm l2)
@@ -4083,7 +3683,7 @@ lemma Z_n_comp_perm (n : ℕ) (x y : Fin n → E6) (α β : E6) (σ : Fin n ≃ 
   obtain ⟨k, rfl⟩ := hb
   exact hcomm (σ j) (σ k)
 
-/- ### 5.4. Exact `E6` algebraic identities for freezing + `Dmat`/`Vmat` reduction -/
+
 
 lemma e6_T_identities (y0 : E6) (hy0 : y0 ≠ 0) :
     let z0 := y0 ^ 2 + (y0 ^ 2)⁻¹
@@ -4126,7 +3726,7 @@ lemma e6_T_identities (y0 : E6) (hy0 : y0 ≠ 0) :
     field_simp [hy0, hyk, hq]
     ring_nf
 
-/- ### 5.5. Master Theorem + Final Specialization -/
+
 
 
 def MasterEq (n : ℕ) (x y : Fin n → E6) (α β : E6) : Prop :=
@@ -4289,7 +3889,7 @@ lemma masterEq_perm_y (n : ℕ) (x y : Fin n → E6) (α β : E6) (σ : Fin n �
   rw [hZ]
   exact masterEq_row_perm n (Zvec n x y) τ _ _
 
-/- Permutation moving row `n + 1` to row `1` (bringing `y 0` next to `x 0`) -/
+
 def moveY0Perm (n : ℕ) : Equiv.Perm (Fin (2 * (n + 1))) where
   toFun i :=
     if i.val = 0 then ⟨0, by omega⟩
@@ -4460,7 +4060,7 @@ lemma masterEq_at_y0 (n : ℕ) (x y : Fin (n + 1) → E6) (α β : E6)
         rw [hprod_match', hIH']
     _ = _ := by ring
 
-/- Permutation moving row `2 * n + 1` to row `1` (bringing `y (Fin.last n)` next to `x 0`) -/
+
 def moveYLastPerm (n : ℕ) : Equiv.Perm (Fin (2 * (n + 1))) where
   toFun i :=
     if i.val = 0 then ⟨0, by omega⟩
@@ -4623,7 +4223,7 @@ lemma masterEq_at_ylast_inv (n : ℕ) (x y : Fin (n + 1) → E6) (α β : E6)
         rw [hprod_match', hIH']
     _ = _ := by ring
 
-/- ### 5.6. Interpolation step (6n+4 distinct points vs degree ≤ 6n+3) + Density lift + Master Theorem -/
+
 
 lemma masterEq_of_Zvec_eq {n : ℕ} {x y : Fin n → E6} {α β : E6}
     {i j : Fin (2 * n)} (hij : i ≠ j) (hZ : Zvec n x y i = Zvec n x y j) :
@@ -4678,7 +4278,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
   let y : Fin (n + 1) → E6 := fun k => (b k : E6)
   have hxt_ne : ∀ j, xt j ≠ 0 := fun j => rat_gt_one_ne_zero (a j) (ha1 j)
   have hy_ne : ∀ k, y k ≠ 0 := fun k => rat_gt_one_ne_zero (b k) (hb1 k)
-  -- Both sides satisfy `IsPolyInSq (6 * n + 3)` in `x0`
+  
   have hLHS : IsPolyInSq (6 * n + 3)
       (fun x0 => (Vmat (2 * (n + 1)) (Zvec (n + 1) (Fin.cons x0 xt) y)).det *
                  Z_n (n + 1) (Fin.cons x0 xt) y α β) := by
@@ -4707,7 +4307,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
     rwa [show 1 + (6 * n + 2) = 6 * n + 3 by omega] at h
   obtain ⟨P, hPd, hP⟩ := hLHS
   obtain ⟨Q, hQd, hQ⟩ := hRHS
-  -- Build the 6n + 4 distinct interpolation points `w = z^2` via an explicit sum type
+  
   let Idx := Fin n ⊕ Fin n ⊕ Fin (n + 1) ⊕ Fin (n + 1) ⊕ Fin (n + 1) ⊕ Fin (n + 1)
   let rootZ : Idx → E6
     | Sum.inl j => (a j : E6)
@@ -4717,7 +4317,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
     | Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl k)))) => q ^ 2 * (b k : E6)
     | Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr k)))) => q * (((b k)⁻¹ : ℚ) : E6)
   let rootW : Idx → E6 := fun u => (rootZ u) ^ 2
-  -- Helper lemmas for `rootW`'s `(re, im)` coordinates
+  
   have hW_rat : ∀ r : ℚ, ((r : E6) ^ 2).re = r ^ 2 ∧ ((r : E6) ^ 2).im = 0 := by
     intro r
     have hsq : (r : E6) ^ 2 = ((r ^ 2 : ℚ) : E6) := (Rat.cast_pow r 2).symm
@@ -4753,11 +4353,11 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
     have him := congrArg E6.im hEq
     rcases u1 with j1 | j1 | k1 | k1 | k1 | k1 <;>
     rcases u2 with j2 | j2 | k2 | k2 | k2 | k2
-    · -- 1 vs 1
+    · 
       have h1 := (hW_rat (a j1)).1; have h2 := (hW_rat (a j2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       exact congrArg Sum.inl (ha_inj (hsq_inj_pos _ _ (by linarith [ha1 j1]) (by linarith [ha1 j2]) hre))
-    · -- 1 vs 2
+    · 
       have h1 := (hW_rat (a j1)).1; have h2 := (hW_rat (a j2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (a j1) ^ 2 := by nlinarith [ha1 j1]
@@ -4766,11 +4366,11 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (a j2)⁻¹ := inv_pos.mpr (by linarith [ha1 j2])
         nlinarith
       linarith
-    · -- 1 vs 3
+    · 
       have h1 := (hW_rat (a j1)).1; have h2 := (hW_rat (b k2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       exact absurd (hsq_inj_pos _ _ (by linarith [ha1 j1]) (by linarith [hb1 k2]) hre) (hab j1 k2)
-    · -- 1 vs 4
+    · 
       have h1 := (hW_rat (a j1)).1; have h2 := (hW_rat (b k2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (a j1) ^ 2 := by nlinarith [ha1 j1]
@@ -4779,15 +4379,15 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2])
         nlinarith
       linarith
-    · -- 1 vs 5
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (a j1)).2, (hW_fam5 k2).2] at him
       nlinarith [hb1 k2]
-    · -- 1 vs 6
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (a j1)).2, (hW_fam6 k2).2] at him
       have : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2]); nlinarith
-    · -- 2 vs 1
+    · 
       have h1 := (hW_rat (a j1)⁻¹).1; have h2 := (hW_rat (a j2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (a j2) ^ 2 := by nlinarith [ha1 j2]
@@ -4796,13 +4396,13 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (a j1)⁻¹ := inv_pos.mpr (by linarith [ha1 j1])
         nlinarith
       linarith
-    · -- 2 vs 2
+    · 
       have h1 := (hW_rat (a j1)⁻¹).1; have h2 := (hW_rat (a j2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have hinv_eq := hsq_inj_pos _ _ (inv_pos.mpr (by linarith [ha1 j1]))
         (inv_pos.mpr (by linarith [ha1 j2])) hre
       exact congrArg (fun x => Sum.inr (Sum.inl x)) (ha_inj (inv_injective hinv_eq))
-    · -- 2 vs 3
+    · 
       have h1 := (hW_rat (a j1)⁻¹).1; have h2 := (hW_rat (b k2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (b k2) ^ 2 := by nlinarith [hb1 k2]
@@ -4811,25 +4411,25 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (a j1)⁻¹ := inv_pos.mpr (by linarith [ha1 j1])
         nlinarith
       linarith
-    · -- 2 vs 4
+    · 
       have h1 := (hW_rat (a j1)⁻¹).1; have h2 := (hW_rat (b k2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have hinv_eq := hsq_inj_pos _ _ (inv_pos.mpr (by linarith [ha1 j1]))
         (inv_pos.mpr (by linarith [hb1 k2])) hre
       exact absurd (inv_injective hinv_eq) (hab j1 k2)
-    · -- 2 vs 5
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (a j1)⁻¹).2, (hW_fam5 k2).2] at him
       nlinarith [hb1 k2]
-    · -- 2 vs 6
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (a j1)⁻¹).2, (hW_fam6 k2).2] at him
       have : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2]); nlinarith
-    · -- 3 vs 1
+    · 
       have h1 := (hW_rat (b k1)).1; have h2 := (hW_rat (a j2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       exact absurd (hsq_inj_pos _ _ (by linarith [hb1 k1]) (by linarith [ha1 j2]) hre).symm (hab j2 k1)
-    · -- 3 vs 2
+    · 
       have h1 := (hW_rat (b k1)).1; have h2 := (hW_rat (a j2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (b k1) ^ 2 := by nlinarith [hb1 k1]
@@ -4838,12 +4438,12 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (a j2)⁻¹ := inv_pos.mpr (by linarith [ha1 j2])
         nlinarith
       linarith
-    · -- 3 vs 3
+    · 
       have h1 := (hW_rat (b k1)).1; have h2 := (hW_rat (b k2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       exact congrArg (fun x => Sum.inr (Sum.inr (Sum.inl x)))
         (hb_inj (hsq_inj_pos _ _ (by linarith [hb1 k1]) (by linarith [hb1 k2]) hre))
-    · -- 3 vs 4
+    · 
       have h1 := (hW_rat (b k1)).1; have h2 := (hW_rat (b k2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (b k1) ^ 2 := by nlinarith [hb1 k1]
@@ -4852,15 +4452,15 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2])
         nlinarith
       linarith
-    · -- 3 vs 5
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (b k1)).2, (hW_fam5 k2).2] at him
       nlinarith [hb1 k2]
-    · -- 3 vs 6
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (b k1)).2, (hW_fam6 k2).2] at him
       have : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2]); nlinarith
-    · -- 4 vs 1
+    · 
       have h1 := (hW_rat (b k1)⁻¹).1; have h2 := (hW_rat (a j2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (a j2) ^ 2 := by nlinarith [ha1 j2]
@@ -4869,13 +4469,13 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1])
         nlinarith
       linarith
-    · -- 4 vs 2
+    · 
       have h1 := (hW_rat (b k1)⁻¹).1; have h2 := (hW_rat (a j2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have hinv_eq := hsq_inj_pos _ _ (inv_pos.mpr (by linarith [hb1 k1]))
         (inv_pos.mpr (by linarith [ha1 j2])) hre
       exact absurd (inv_injective hinv_eq).symm (hab j2 k1)
-    · -- 4 vs 3
+    · 
       have h1 := (hW_rat (b k1)⁻¹).1; have h2 := (hW_rat (b k2)).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have : 1 < (b k2) ^ 2 := by nlinarith [hb1 k2]
@@ -4884,79 +4484,79 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hpos : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1])
         nlinarith
       linarith
-    · -- 4 vs 4
+    · 
       have h1 := (hW_rat (b k1)⁻¹).1; have h2 := (hW_rat (b k2)⁻¹).1
       dsimp only [rootW, rootZ] at hre; rw [h1, h2] at hre
       have hinv_eq := hsq_inj_pos _ _ (inv_pos.mpr (by linarith [hb1 k1]))
         (inv_pos.mpr (by linarith [hb1 k2])) hre
       exact congrArg (fun x => Sum.inr (Sum.inr (Sum.inr (Sum.inl x))))
         (hb_inj (inv_injective hinv_eq))
-    · -- 4 vs 5
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (b k1)⁻¹).2, (hW_fam5 k2).2] at him
       nlinarith [hb1 k2]
-    · -- 4 vs 6
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_rat (b k1)⁻¹).2, (hW_fam6 k2).2] at him
       have : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2]); nlinarith
-    · -- 5 vs 1
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam5 k1).2, (hW_rat (a j2)).2] at him
       nlinarith [hb1 k1]
-    · -- 5 vs 2
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam5 k1).2, (hW_rat (a j2)⁻¹).2] at him
       nlinarith [hb1 k1]
-    · -- 5 vs 3
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam5 k1).2, (hW_rat (b k2)).2] at him
       nlinarith [hb1 k1]
-    · -- 5 vs 4
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam5 k1).2, (hW_rat (b k2)⁻¹).2] at him
       nlinarith [hb1 k1]
-    · -- 5 vs 5
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam5 k1).2, (hW_fam5 k2).2] at him
       exact congrArg (fun x => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl x)))))
         (hb_inj (hsq_inj_pos _ _ (by linarith [hb1 k1]) (by linarith [hb1 k2]) (by linarith)))
-    · -- 5 vs 6
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam5 k1).2, (hW_fam6 k2).2] at him
       have : 0 < (b k2)⁻¹ := inv_pos.mpr (by linarith [hb1 k2]); nlinarith [hb1 k1]
-    · -- 6 vs 1
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam6 k1).2, (hW_rat (a j2)).2] at him
       have : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1]); nlinarith
-    · -- 6 vs 2
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam6 k1).2, (hW_rat (a j2)⁻¹).2] at him
       have : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1]); nlinarith
-    · -- 6 vs 3
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam6 k1).2, (hW_rat (b k2)).2] at him
       have : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1]); nlinarith
-    · -- 6 vs 4
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam6 k1).2, (hW_rat (b k2)⁻¹).2] at him
       have : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1]); nlinarith
-    · -- 6 vs 5
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam6 k1).2, (hW_fam5 k2).2] at him
       have : 0 < (b k1)⁻¹ := inv_pos.mpr (by linarith [hb1 k1]); nlinarith [hb1 k2]
-    · -- 6 vs 6
+    · 
       dsimp only [rootW, rootZ] at him
       rw [(hW_fam6 k1).2, (hW_fam6 k2).2] at him
       have hinv_eq := hsq_inj_pos _ _ (inv_pos.mpr (by linarith [hb1 k1]))
         (inv_pos.mpr (by linarith [hb1 k2])) him
       exact congrArg (fun x => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr x)))))
         (hb_inj (inv_injective hinv_eq))
-  -- Cardinality of `S = image rootW univ` is `6 * n + 4 > 6 * n + 3`
+  
   let S : Finset E6 := Finset.univ.image rootW
   have hScard : S.card = 6 * n + 4 := by
     rw [Finset.card_image_of_injective _ hW_inj, Finset.card_univ]
     simp only [Idx, Fintype.card_sum, Fintype.card_fin]; omega
-  -- Prove `P.eval (rootW u) = Q.eval (rootW u)` for every `u : Idx`
+  
   have hPQ : P = Q := by
     apply poly_eq_of_card_roots hPd hQd S (by omega)
     intro w hw
@@ -4972,14 +4572,14 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
       · dsimp only [rootZ]; rw [Rat.cast_inv]; exact mul_ne_zero q_ne_zero (inv_ne_zero (hy_ne k))
     have hMaster_u : MasterEq (n + 1) (Fin.cons (rootZ u) xt) y α β := by
       rcases u with j | j | k | k | k | k
-      · -- Family 1: `x0 = a j` => row 0 = row `j.val + 1`
+      · 
         apply masterEq_of_Zvec_eq (i := ⟨0, by omega⟩) (j := ⟨j.val + 1, by omega⟩)
           (fun h => by have := congrArg Fin.val h; dsimp at this; omega)
         simp only [Zvec, Nat.zero_lt_succ, show j.val + 1 < n + 1 by omega, dite_true, rootZ]
         have h1 : (⟨0, by omega⟩ : Fin (n + 1)) = 0 := rfl
         have h2 : (⟨j.val + 1, by omega⟩ : Fin (n + 1)) = j.succ := rfl
         rw [h1, h2]; simp [xt]
-      · -- Family 2: `x0 = (a j)⁻¹` => row 0 = row `j.val + 1`
+      · 
         apply masterEq_of_Zvec_eq (i := ⟨0, by omega⟩) (j := ⟨j.val + 1, by omega⟩)
           (fun h => by have := congrArg Fin.val h; dsimp at this; omega)
         simp only [Zvec, Nat.zero_lt_succ, show j.val + 1 < n + 1 by omega, dite_true, rootZ]
@@ -4987,7 +4587,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have h2 : (⟨j.val + 1, by omega⟩ : Fin (n + 1)) = j.succ := rfl
         rw [h1, h2]; simp only [Fin.cons_zero, Fin.cons_succ, xt]
         rw [Rat.cast_inv, inv_pow, inv_inv, add_comm]
-      · -- Family 3: `x0 = b k` => permute `y` so `y 0 = b k`, then `masterEq_at_y0`
+      · 
         let x' : Fin (n + 1) → E6 := Fin.cons (b k : E6) xt
         have hx'_ne : ∀ i, x' i ≠ 0 := fun i => Fin.cases (hy_ne k) hxt_ne i
         have hcomm : ∀ k1 k2, Bmat (n + 1) x' (y k1) α β * Bmat (n + 1) x' (y k2) α β =
@@ -5000,7 +4600,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
           (y ∘ Equiv.swap 0 k) α β hx'_ne (fun i => hy_ne _)
         · simp [x', y]
         · exact hIH _ _ (fun i => hx'_ne _) (fun i => hy_ne _)
-      · -- Family 4: `x0 = (b k)⁻¹` => permute `y` so `y (Fin.last n) = b k`, then `masterEq_at_ylast_inv`
+      · 
         let x' : Fin (n + 1) → E6 := Fin.cons (((b k)⁻¹ : ℚ) : E6) xt
         have hx'_ne : ∀ i, x' i ≠ 0 :=
           fun i => Fin.cases (by dsimp only [x']; rw [Fin.cons_zero, Rat.cast_inv]; exact inv_ne_zero (hy_ne k)) hxt_ne i
@@ -5015,7 +4615,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         · simp only [x', y, Fin.cons_zero, Function.comp_apply, Equiv.swap_apply_left]
           exact Rat.cast_inv (b k)
         · exact hIH _ _ (fun i => hx'_ne _) (fun i => hy_ne _)
-      · -- Family 5: `x0 = q^2 * b k` => `x0^2 = -q * (b k)^2` => row 0 = row `n + 1 + k`
+      · 
         apply masterEq_of_Zvec_eq (i := ⟨0, by omega⟩) (j := ⟨n + 1 + k.val, by omega⟩)
           (fun h => by have := congrArg Fin.val h; dsimp at this; omega)
         simp only [Zvec, Nat.zero_lt_succ, show ¬ (n + 1 + k.val < n + 1) by omega,
@@ -5028,7 +4628,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
         have hsq : (q ^ 2 * (b k : E6)) ^ 2 = -q * (y k) ^ 2 := by
           rw [mul_pow, hq4]
         rw [hsq, mul_inv, inv_neg]; ring
-      · -- Family 6: `x0 = q * (b k)⁻¹` => `x0^2 = -q⁻¹ * ((b k)^2)⁻¹` => row 0 = row `n + 1 + k`
+      · 
         apply masterEq_of_Zvec_eq (i := ⟨0, by omega⟩) (j := ⟨n + 1 + k.val, by omega⟩)
           (fun h => by have := congrArg Fin.val h; dsimp at this; omega)
         simp only [Zvec, Nat.zero_lt_succ, show ¬ (n + 1 + k.val < n + 1) by omega,
@@ -5043,7 +4643,7 @@ lemma masterEq_step_generic (n : ℕ) (a : Fin n → ℚ) (b : Fin (n + 1) → �
     rw [← hP (rootZ u) hrootZ_ne, ← hQ (rootZ u) hrootZ_ne]
     dsimp only
     rw [hMaster_u]
-  -- Conclude for ALL `x0 ≠ 0`!
+  
   intro x0 hx0
   unfold MasterEq
   apply mul_left_cancel₀ (pow_ne_zero (6 * n + 3) hx0)
@@ -5214,7 +4814,7 @@ theorem master_theorem : ∀ (n : ℕ) (x y : Fin n → E6) (α β : E6),
           (x 0) (hx 0))
       v0 hv0_ne
 
-/- ### 5.7. Principal Specialization (`master_theorem` + `mod2` + `modA` => `H1`) -/
+
 
 
 theorem master_to_H1 (n : ℕ) :
@@ -5310,7 +4910,7 @@ theorem master_to_H1 (n : ℕ) :
       _ = s ^ E1 * pref n (xr z) (yr z) (-q) q⁻¹ *
           ((s - 1) ^ (4 * n ^ 2) * (Qalt n a2).eval s) := by rw [hDspec]
       _ = (s - 1) ^ (4 * n ^ 2) * (s ^ E1 * pref n (xr z) (yr z) (-q) q⁻¹ * (Qalt n a2).eval s) := by ring
-  -- Evaluate at `r = 1` via `laurent_eq_of_gt_bound`!
+  
   have h1 := laurent_eq_of_gt_bound hF_laur hG_laur 1 (by norm_num) hrat_eq 1 one_ne_zero
   have hxr1 : xr 1 = fun _ => 1 := by funext j; simp [xr]
   have hyr1 : yr 1 = fun _ => q := by funext k; simp [yr]
@@ -5324,7 +4924,7 @@ theorem master_to_H1 (n : ℕ) :
     have hneg : (-c) ^ n = (-1 : E6) ^ n * c ^ n := by rw [← mul_pow]; simp
     rw [hneg]; ring
   rw [hpref1] at h1
-  -- Cancel `(-1)^n * c^(3*n) * 2^(2*n)`
+  
   have h2_ne : (2 : E6) ≠ 0 := by
     intro h0
     have hre := congrArg E6.re h0

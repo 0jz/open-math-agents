@@ -32,25 +32,9 @@ import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Field
 
-/-!
-Step H1 of PR 64262, the fixed-257 divisor-count bound.
-Credit: @tctx. The unitary balance and simple-prime supply lemmas are due
-to @adammcarter (event PRs 915, 1834 and 3768). The seed valuation and
-exclusion are from the fixed-257 parent, PR 41778, with the modular
-divisibility verification by @lewiszou. The descendant construction
-follows @VestigeClub's BinarySourceComponent.component_set for the
-repeated-3 branch and the public Erdos1052MiddleAllocation.grouped proof
-for the repeated-257 branch. The cyclotomic divisor labels extend
-MixedCyclotomicFibers.lean. The binary forest cancellation, signed
-Möbius estimates and finite path-weight certificates are documented at
-https://github.com/tctx/left-to-solve-public-proofs/tree/codex/erdos1052-scout/research/erdos1052 .
--/
+
 section
-/-
-The divisor-indexed fibres are the absolute cyclotomic values used in
-`MixedCyclotomicFibers.lean`. Evaluation and cancellation follow its
-`cyclotomic_half_dvd` argument, applied here to the complete product.
--/
+
 namespace BinaryFibreFactorization
 open Finset Polynomial
 
@@ -63,7 +47,7 @@ private theorem natAbs_prod {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
   | empty => simp
   | insert a s ha ih => simp only [prod_insert ha, Int.natAbs_mul, ih]
 
-/-- For odd `m`, the divisors introduced by doubling `m` are `2*d` with `d ∣ m`. -/
+
 theorem new_divisors {m : ℕ} (hm : Odd m) :
     (2*m).divisors \ m.divisors = m.divisors.image (2*·) := by
   have hm0 : m ≠ 0 := by obtain ⟨k,hk⟩ := hm; omega
@@ -87,7 +71,7 @@ theorem new_divisors {m : ℕ} (hm : Odd m) :
     obtain ⟨t,ht⟩ := hm
     omega
 
-/-- Exact factorization of the odd-exponent shifted power. -/
+
 theorem product_fibres {b m : ℕ} (hb : 1 < b) (hm : Odd m) :
     b^m+1 = ∏ d ∈ m.divisors, fibre b d := by
   have hm0 : m ≠ 0 := by obtain ⟨k,hk⟩ := hm; omega
@@ -109,22 +93,22 @@ theorem product_fibres {b m : ℕ} (hb : 1 < b) (hm : Odd m) :
     _ = ((b:ℤ)^m+1).natAbs := by simp only [Nat.cast_add, Nat.cast_pow, Nat.cast_one]
     _ = _ := valueAbs.trans (natAbs_prod _ _)
 
-/-- The binary seed in the 257 branch. -/
+
 theorem binary_seed {m : ℕ} (hm : Odd m) :
     256^m+1 = ∏ d ∈ m.divisors, fibre 256 d := product_fibres (by decide) hm
 
-/-- The distinguished label supplies exactly the seed prime at base 256. -/
+
 theorem fibre_one {b : ℕ} (hb : 1 < b) : fibre b 1 = b+1 := by
   simpa using (product_fibres hb (show Odd 1 by decide)).symm
 
-/-- Each positive label has a nontrivial fibre. -/
+
 theorem one_lt_fibre {b d : ℕ} (hb : 1 < b) (hd : 0 < d) : 1 < fibre b d := by
   have bound := sub_one_pow_totient_lt_natAbs_cyclotomic_eval
     (show 1<2*d by omega) (show b≠1 by omega)
   have nonzero : 0 < (b-1)^(2*d).totient := pow_pos (by omega) _
   exact (show 1 ≤ (b-1)^(2*d).totient by omega).trans_lt bound
 
-/-- Different divisor labels have coprime fibres in a squarefree seed. -/
+
 theorem coprime_fibres {b m d e : ℕ} (hb : 1 < b) (hm : Odd m)
     (hs : Squarefree (b^m+1)) (hd : d ∈ m.divisors) (he : e ∈ m.divisors) (hne : d≠e) :
     Nat.Coprime (fibre b d) (fibre b e) := by
@@ -134,76 +118,17 @@ theorem coprime_fibres {b m d e : ℕ} (hb : 1 < b) (hm : Odd m)
   apply Finset.prod_dvd_prod_of_subset
   exact Finset.insert_subset hd (Finset.singleton_subset_iff.mpr he)
 
-/-- Every prime in the seed has exactly one divisor label. -/
-theorem unique_fibre {b m p : ℕ} (hb : 1 < b) (hm : Odd m) (hs : Squarefree (b^m+1))
-    (hp : p.Prime) (hdiv : p ∣ b^m+1) : ∃! d, d ∈ m.divisors ∧ p ∣ fibre b d := by
-  rw [product_fibres hb hm] at hdiv
-  obtain ⟨d,hd,pd⟩ := (hp.prime.dvd_finsetProd_iff (fibre b)).mp hdiv
-  refine ⟨d,⟨hd,pd⟩,?_⟩
-  rintro e ⟨he,pe⟩
-  by_contra ne
-  exact hp.not_dvd_one ((coprime_fibres hb hm hs he hd ne).gcd_eq_one ▸ Nat.dvd_gcd pe pd)
-
-/-- Under squarefreeness every odd prime of a fibre has its exact order,
-not only the representative supplied by `divisor_order_witness`. -/
-theorem order_of_fibre_prime {b m d p : ℕ} (hb : 1 < b) (hm : Odd m)
-    (hs : Squarefree (b^m+1)) (hd : d ∈ m.divisors) (hp : p.Prime) (hp2 : p≠2)
-    (hf : p ∣ fibre b d) : orderOf (b : ZMod p) = 2*d := by
-  have : Fact p.Prime := ⟨hp⟩
-  have dd := Nat.dvd_of_mem_divisors hd
-  have od := Odd.of_dvd_nat hm dd
-  have dp := Nat.pos_of_mem_divisors hd
-  have pd : p ∣ b^d+1 := by
-    rw [product_fibres hb od]
-    exact hf.trans (Finset.dvd_prod_of_mem (fibre b) (Nat.mem_divisors.mpr ⟨dvd_refl _,dp.ne'⟩))
-  have away : ¬p∣2*d := by
-    intro bad
-    rcases hp.dvd_mul.mp bad with h | ⟨k,h⟩
-    · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h)
-    · have kd : k∣d := by rw [h]; exact dvd_mul_left k p
-      have ok := Odd.of_dvd_nat od kd
-      have kp : 0 < k := by by_contra! small; simp [Nat.eq_zero_of_le_zero small] at h; omega
-      have less : k < d := by rw [h]; simpa using Nat.mul_lt_mul_of_pos_right hp.one_lt kp
-      have z := (ZMod.natCast_eq_zero_iff _ _).mpr pd
-      push_cast at z
-      rw [h,Nat.mul_comm p k,pow_mul,ZMod.pow_card] at z
-      have pk : p ∣ b^k+1 := (ZMod.natCast_eq_zero_iff _ _).mp (by push_cast; exact z)
-      rw [product_fibres hb ok] at pk
-      obtain ⟨e,he,pe⟩ := (hp.prime.dvd_finsetProd_iff (fibre b)).mp pk
-      have em : e ∈ m.divisors := Nat.mem_divisors.mpr
-        ⟨(Nat.dvd_of_mem_divisors he).trans (kd.trans dd),(Nat.mem_divisors.mp hd).2⟩
-      have ne : e≠d := (lt_of_le_of_lt (Nat.divisor_le he) less).ne
-      exact hp.not_dvd_one ((coprime_fibres hb hm hs em hd ne).gcd_eq_one ▸ Nat.dvd_gcd pe hf)
-  have : NeZero ((2*d:ℕ):ZMod p) := ⟨fun h => away ((ZMod.natCast_eq_zero_iff _ _).mp h)⟩
-  let f := (cyclotomic (2*d) ℤ).eval (b:ℤ)
-  have pi : (p:ℤ) ∣ f := Int.natAbs_dvd_natAbs.mp (by simpa [fibre, f] using hf)
-  have root : (cyclotomic (2*d) (ZMod p)).IsRoot (b:ZMod p) := by
-    change (cyclotomic (2*d) (ZMod p)).eval (b:ZMod p)=0
-    have changeRing := cyclotomic.eval_apply (b:ℤ) (2*d) (Int.castRingHom (ZMod p))
-    simpa [f] using changeRing.trans (show (f:ZMod p)=0 from (ZMod.intCast_zmod_eq_zero_iff_dvd f p).mpr pi)
-  exact (isRoot_cyclotomic_iff.mp root).eq_orderOf.symm
-
-theorem dvd_fibre_iff_order {b m d p : ℕ} (hb : 1 < b) (hm : Odd m)
-    (hs : Squarefree (b^m+1)) (hd : d ∈ m.divisors) (hp : p.Prime) (hp2 : p≠2)
-    (hseed : p ∣ b^m+1) : p ∣ fibre b d ↔ orderOf (b : ZMod p) = 2*d := by
-  refine ⟨order_of_fibre_prime hb hm hs hd hp hp2,?_⟩
-  intro h
-  obtain ⟨e,⟨he,pe⟩,_⟩ := unique_fibre hb hm hs hp hseed
-  have eqn := (order_of_fibre_prime hb hm hs he hp hp2 pe).symm.trans h
-  have eq : e=d := by omega
-  simpa [eq] using pe
 
 end BinaryFibreFactorization
 end
 
 section
-/- This module integrates the checked squarefree Möbius envelope with radical
-substitution. Its only local dependency is the original binary-fibre factorization. -/
+
 
 namespace BinaryFibreFactorization
 open Finset Polynomial UniqueFactorizationMonoid
 
-/-- Substitution by `X^k` raises the index by `k` when `k` has no new prime factors. -/
+
 theorem expand_cyclotomic_of_prime_support (R : Type*) [CommRing R] (n k : ℕ)
     (hk : 0 < k) (support : ∀ p : ℕ, p.Prime → p∣k → p∣n) :
     expand R k (cyclotomic n R) = cyclotomic (n*k) R := by
@@ -229,7 +154,7 @@ theorem expand_cyclotomic_of_prime_support (R : Type*) [CommRing R] (n k : ℕ)
         (dvd_mul_of_dvd_left pn v) R
       _ = cyclotomic (n*k) R := by rw [hv]; congr 1; ring
 
-/-- The full polynomial substitution for the binary divisor fibre, over every commutative ring. -/
+
 theorem cyclotomic_double_radical (R : Type*) [CommRing R] {d : ℕ} (hd : 0 < d) :
     cyclotomic (2*d) R = expand R (d/radical d) (cyclotomic (2*radical d) R) := by
   let r := radical d
@@ -250,14 +175,13 @@ theorem cyclotomic_double_radical (R : Type*) [CommRing R] {d : ℕ} (hd : 0 < d
   change cyclotomic (2*d) R = expand R k (cyclotomic (2*r) R)
   rw [expand_cyclotomic_of_prime_support R (2*r) k kp support, Nat.mul_assoc, factor]
 
-/-- At every natural base, evaluation at label `d` equals the radical label evaluated
-at the powered base. In particular this applies to all odd nonsquarefree labels. -/
+
 theorem fibre_radical (b : ℕ) {d : ℕ} (hd : 0 < d) :
     fibre b d = fibre (b^(d/radical d)) (radical d) := by
   unfold fibre
   rw [cyclotomic_double_radical ℤ hd, expand_eval, Nat.cast_pow]
 
-/-- Normalization by the leading power commutes with radical substitution at odd labels. -/
+
 theorem normalized_fibre_radical (b : ℕ) {d : ℕ} (odd : Odd d) :
     (fibre b d : ℚ) / (b:ℚ)^d.totient =
       (fibre (b^(d/radical d)) (radical d) : ℚ) /
@@ -270,28 +194,6 @@ theorem normalized_fibre_radical (b : ℕ) {d : ℕ} (odd : Odd d) :
   have deg : d.totient = d/radical d * (radical d).totient := degree.trans (Nat.mul_comm ..)
   rw [fibre_radical b hd, deg, Nat.cast_pow, pow_mul]
 
-/-- The same evaluation formula using just the finite product of distinct primes. -/
-theorem fibre_primeFactors_prod (b : ℕ) {d : ℕ} (hd : 0 < d) :
-    fibre b d = fibre (b^(d/(∏ p ∈ d.primeFactors, p))) (∏ p ∈ d.primeFactors, p) := by
-  simpa only [Nat.radical_eq_prod_primeFactors] using fibre_radical b hd
-
-/-- When `d` is nonsquarefree, its radical quotient is at least the stated lower
-bound on prime divisors of `d`. The assignment's threshold is `L = 5`. -/
-theorem le_radical_quotient {d L : ℕ} (hd : 0 < d) (hs : ¬Squarefree d)
-    (low : ∀ p : ℕ, p.Prime → p∣d → L ≤ p) : L ≤ d/radical d := by
-  let k := d/radical d
-  have factor : k*radical d=d := Nat.div_mul_cancel radical_dvd_self
-  have kp : 0 < k := by
-    by_contra! h
-    simp [Nat.eq_zero_of_le_zero h] at factor
-    omega
-  have ne : k≠1 := by
-    intro one
-    rw [one,one_mul] at factor
-    exact hs (factor ▸ squarefree_radical)
-  obtain ⟨p,hp,pk⟩ := Nat.exists_prime_and_dvd ne
-  have kd : k∣d := by rw [←factor]; exact dvd_mul_right k (radical d)
-  exact (low p hp (pk.trans kd)).trans (Nat.le_of_dvd kp pk)
 
 end BinaryFibreFactorization
 
@@ -299,8 +201,7 @@ end BinaryFibreFactorization
 namespace FibreEnvelope
 open Finset ArithmeticFunction
 
-/-- Normalize the factorization of every divisor layer of X^m+1 and invert
-on divisors. The result is directly in the small parameter 1/X. -/
+
 theorem normalized_fibre {X : ℚ} (positive : 0 < X) {m : ℕ} (hm : 0 < m)
     (F : ℕ → ℚ) (nz : ∀d,0 < d → F d≠0)
     (layers : ∀d,0 < d → d∣m → (∏t∈d.divisors,F t)=X^d+1) :
@@ -326,8 +227,7 @@ end FibreEnvelope
 
 namespace FibreEnvelope
 open BinaryFibreFactorization
-/-- The normalized actual cyclotomic value at any odd index is a signed
-product of factors with reciprocal powers of the integer base. -/
+
 theorem normalized_cyclotomic {b m : ℕ} (hb : 1 < b) (hm : Odd m) :
     (fibre b m : ℚ)/(b:ℚ)^m.totient =
       ∏ t ∈ m.divisors, (1+(1/(b:ℚ))^t)^ArithmeticFunction.moebius (m/t) := by
@@ -344,8 +244,7 @@ end FibreEnvelope
 namespace FibreEnvelope
 open Finset
 
-/-- A product of factors 1+t and their reciprocals lies between 1-s and
-1/(1-s), where s is the sum of the nonnegative perturbations. -/
+
 theorem signed_product {ι : Type*} (S : Finset ι) (t f : ι → ℚ)
     (nonneg : ∀i∈S,0 ≤ t i)
     (forms : ∀i∈S,f i=1+t i ∨ f i=(1+t i)⁻¹)
@@ -387,7 +286,7 @@ theorem signed_product {ι : Type*} (S : Finset ι) (t f : ι → ℚ)
            _ ≤ 1 := top
 
 
-/-- A finite selection of powers from y^b onward obeys the full geometric tail bound. -/
+
 theorem sparse_tail (T : Finset ℕ) (b : ℕ) (above : ∀t∈T,b ≤ t)
     {y : ℚ} (pos : 0 ≤ y) (small : y<1) :
     (∑t∈T,y^t) ≤ y^b/(1-y) := by
@@ -404,7 +303,7 @@ theorem sparse_tail (T : Finset ℕ) (b : ℕ) (above : ∀t∈T,b ≤ t)
   rw [geom]
   linarith [pow_nonneg pos stop]
 
-/-- Bracket any signed cyclotomic tail starting at exponent b. -/
+
 theorem sparse_signed_product (T : Finset ℕ) (b : ℕ) (above : ∀t∈T,b ≤ t)
     {y : ℚ} (pos : 0 ≤ y) (small : y<1) (budget : y^b/(1-y)<1)
     (f : ℕ → ℚ) (signs : ∀t∈T, f t=1+y^t ∨ f t=(1+y^t)⁻¹) :
@@ -416,8 +315,7 @@ theorem sparse_signed_product (T : Finset ℕ) (b : ℕ) (above : ∀t∈T,b ≤
 
 
 
-/-- In an odd-support cyclotomic factor the first postconstant divisor has
-positive Möbius sign. It dominates every subsequent signed factor. -/
+
 theorem odd_mobius_mass (T : Finset ℕ) (l : ℕ) (hl : l∈T) (five : 5 ≤ l)
     (least : ∀t∈T,l ≤ t) (f : ℕ → ℚ) {y : ℚ} (pos : 0 < y) (small : y≤1/256)
     (forms : ∀t∈T,f t=1+y^t ∨ f t=(1+y^t)⁻¹) (lead : f l=1+y^l) :
@@ -463,8 +361,7 @@ theorem odd_mobius_mass (T : Finset ℕ) (l : ℕ) (hl : l∈T) (five : 5 ≤ l)
     nlinarith [mul_pos (show 0<1+y by linarith) (sub_pos.mpr big)]
 
 
-/-- Inverting all signs converts the even-support normalized factor to the
-odd-sign estimate, and also gives a strict lower bound of one. -/
+
 theorem even_mobius_mass (T : Finset ℕ) (l : ℕ) (hl : l ∈ T) (five : 5 ≤ l)
     (least : ∀ t ∈ T, l ≤ t) (f : ℕ → ℚ) {y : ℚ} (pos : 0 < y) (small : y ≤ 1/256)
     (forms : ∀ t ∈ T, f t = 1+y^t ∨ f t = (1+y^t)⁻¹) (lead : f l = (1+y^l)⁻¹) :
@@ -483,8 +380,7 @@ theorem even_mobius_mass (T : Finset ℕ) (l : ℕ) (hl : l ∈ T) (five : 5 ≤
 
 
 open ArithmeticFunction Finset
-/-- Möbius inversion at a squarefree index flips the sign at its least
-prime. Every other nonconstant factor meets the signed-tail hypotheses. -/
+
 theorem squarefree_mass_cases {k : ℕ} (hk : 1 < k) (hs : Squarefree k)
     (five : 5 ≤ k.minFac) {y : ℚ} (pos : 0 < y) (small : y ≤ 1/256) :
     let γ := ∏ t ∈ k.divisors, (1+y^t)^ArithmeticFunction.moebius (k/t)
@@ -529,8 +425,7 @@ theorem squarefree_mass_cases {k : ℕ} (hk : 1 < k) (hs : Squarefree k)
 end FibreEnvelope
 namespace FibreEnvelope
 open BinaryFibreFactorization ArithmeticFunction
-/-- Actual positive cyclotomic fibres at large base separate on opposite
-sides of 1 according to the Möbius sign of their squarefree index. -/
+
 theorem actual_squarefree_envelope {b k : ℕ} (base : 256 ≤ b) (odd : Odd k)
     (hk : 1 < k) (hs : Squarefree k) (five : 5 ≤ k.minFac) :
     let y : ℚ := 1/(b:ℚ)
@@ -556,8 +451,7 @@ private theorem powered_base_lower {b d : ℕ} (base : 256 ≤ b) (hd : 0 < d) :
     omega
   exact base.trans (Nat.le_self_pow positive.ne' b)
 
-/-- The Möbius envelopes for the actual fibre at any nontrivial odd label,
-including nonsquarefree labels, with the leading power normalized away. -/
+
 theorem actual_radical_envelope {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
     (hd : 1 < d) (five : 5 ≤ d.minFac) :
     let k := radical d
@@ -575,7 +469,7 @@ theorem actual_radical_envelope {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
   exact actual_squarefree_envelope (powered_base_lower (d:=d) base (by omega))
     (Odd.of_dvd_nat odd radical_dvd_self) hk squarefree_radical minFive
 
-/-- The sign of the deviation from one and the uniform strict upper envelope. -/
+
 theorem actual_radical_sign {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
     (hd : 1 < d) (five : 5 ≤ d.minFac) :
     let γ : ℚ := (fibre b d : ℚ)/(b:ℚ)^d.totient
@@ -607,16 +501,11 @@ theorem actual_radical_sign {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
   · exact upperPlus sign
   · exact (below sign).trans (by norm_num)
 
-theorem gamma_lt_257_div_256 {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
-    (hd : 1 < d) (five : 5 ≤ d.minFac) :
-    (fibre b d : ℚ)/(b:ℚ)^d.totient < 257/256 :=
-  (actual_radical_sign base odd hd five).2.2
-
 end FibreEnvelope
 end
 
 section
-/- Supply facts from the published original-balance reduction. -/
+
 namespace OriginalSupply
 open Finset
 theorem S_mem {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
@@ -703,15 +592,13 @@ open OriginalSupply (facts S_sq)
 
 namespace Fixed257CanonicalFibre
 
-/-- Root a fibre at the ordinary primes dividing F and close downwards along
-all ordinary prime divisors of each shift. -/
+
 noncomputable def descendants (P : Finset ℕ) (F : ℕ) : Finset ℕ := by
   classical
   exact P.filter (fun p => ∃ r∈P, r∣F ∧
     Relation.ReflTransGen (fun x y => x∈P ∧ y∈P ∧ y∣x+1) r p)
 
-/- The grouping calculation is adapted from Erdos1052MiddleAllocation.grouped
-in checker-991.lean; the root set here is the chosen binary subfactor. -/
+
 private theorem fact_pow_apply {p : ℕ} (hp : p.Prime) (e q : ℕ) :
     (p^e).factorization q = if p=q then e else 0 := by
   rw [hp.factorization_pow, Finsupp.single_apply]
@@ -757,8 +644,7 @@ private theorem grouped {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
     · exact Nat.factorization_eq_zero_of_not_dvd (fun h => hq ((hsupp q pr q2 q257).mp h))
     · exact Nat.factorization_eq_zero_of_not_prime X pr
 
-/-- Exact forest cancellation from the original unitary balance. Both charges
-are the actual sums of valuations on the canonical descendant set. -/
+
 theorem fibre_product {a e F : ℕ} {P : Finset ℕ}
     (hP : ∀ p∈P, p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
@@ -851,8 +737,7 @@ private theorem unique_root {α : Type*} {R : α → α → Prop}
       obtain rfl := one edge edge'
       exact ih prev
 
-/-- Coprime factors of the binary seed give genuinely disjoint canonical
-fibres: an ordinary vertex has a unique parent, and a binary root has none. -/
+
 theorem disjoint {a e F G : ℕ} {P : Finset ℕ}
     (hP : ∀ p∈P, p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
@@ -882,7 +767,7 @@ theorem disjoint {a e F G : ℕ} {P : Finset ℕ}
   exact (hP r hr).1.not_dvd_one common
 
 
-/-- Normalize a binary root factor by the chosen dyadic degree D. -/
+
 theorem normalized_mass {a e F : ℕ} {P : Finset ℕ} (D : ℕ)
     (hP : ∀ p∈P, p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
@@ -972,7 +857,7 @@ theorem pair_mass_lt_two {a e F G : ℕ} {P : Finset ℕ}
   exact cmp.trans_lt (full_mass (fun p hp => (hP p hp).1) bal)
 
 
-/-- All ordinary shifts together spend exactly the repeat exponent less the seed charge. -/
+
 theorem all_charge {a e : ℕ} {P : Finset ℕ}
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
@@ -996,8 +881,7 @@ theorem all_charge {a e : ℕ} {P : Finset ℕ}
     fact_prod_primes (fun p hp => (hP p hp).1) 257,if_neg no] at eq
   simpa using eq
 
-/-- Any finite family of pairwise coprime divisorial subfactors spends no
-more than the ordinary shifts in total, even when some factors equal one. -/
+
 theorem family_charge {a e : ℕ} {P I : Finset ℕ} (F : ℕ → ℕ)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
@@ -1023,7 +907,7 @@ end Fixed257CanonicalFibre
 namespace Fixed257FibreChargeCount
 open Finset
 
-/-- A prime-index fibre cannot spend precisely one charge if its mass is below 257/256. -/
+
 theorem compensate {γ M : ℚ} {b : ℤ} {C : ℕ} (positive : 0 < C)
     (glo : 256/257 < γ) (ghi : γ<1) (lo : 1 < M) (hi : M<257/256)
     (eq : M=(2:ℚ)^b*(257/256)^C/γ) : 2 ≤ C := by
@@ -1041,7 +925,7 @@ theorem compensate {γ M : ℚ} {b : ℤ} {C : ℕ} (positive : 0 < C)
     have hmul := mul_lt_mul_of_pos_right lo gp
     linarith
 
-/-- One uncharged fibre leaves strictly less than 257/256 Euler mass for any other fibre. -/
+
 theorem small_other {U M : ℚ} (high : 2/(257/256:ℚ) < U) (pair : U*M≤2) :
     M<257/256 := by
   by_contra! h
@@ -1049,8 +933,7 @@ theorem small_other {U M : ℚ} (high : 2/(257/256:ℚ) < U) (pair : U*M≤2) :
   have := mul_le_mul_of_nonneg_left h up.le
   linarith
 
-/-- A unique empty charge is paid for by any one fibre with at least two
-charges. All other fibres contribute at least one. -/
+
 theorem count {F : Finset ℕ} {C : ℕ → ℕ}
     (unique : ∀ z∈F, ∀ y∈F, C z=0 → C y=0 → z=y)
     (extra : ∀ z∈F, C z=0 → ∃ q∈F, 2 ≤ C q) : F.card≤∑ d∈F,C d := by
@@ -1074,8 +957,7 @@ theorem count {F : Finset ℕ} {C : ℕ → ℕ}
     omega
   · exact positive_count F (fun d hd => Nat.one_le_iff_ne_zero.mpr (fun hc => zero ⟨d,hd,hc⟩))
 
-/-- The seed consumes one copy of 257. Nontrivial divisors index the remaining
-fibres; pairwise Euler bounds force unique zero and prime-index compensation. -/
+
 theorem divisor_count {m e : ℕ} (hm : m≠0) (C : ℕ → ℕ) (M γ : ℕ → ℚ)
     (budget : 1+∑ d∈m.divisors.erase 1, C d ≤ e)
     (empty_mass : ∀ d∈m.divisors.erase 1, C d=0 → 2/(257/256:ℚ) < M d)
@@ -1102,22 +984,7 @@ theorem divisor_count {m e : ℕ} (hm : m≠0) (C : ℕ → ℕ) (M γ : ℕ →
   change 1+∑d∈F,C d ≤ e at budget
   omega
 
-/-- Actual finite disjoint charge labels supply the seed-plus-fibres budget. -/
-theorem disjoint_budget (F pool : Finset ℕ) (seed : ℕ) (hs : seed∈pool)
-    (credits : ℕ → Finset ℕ) (disj : (F : Set ℕ).PairwiseDisjoint credits)
-    (available : ∀ d∈F, credits d ⊆ pool.erase seed) :
-    1+∑d∈F,(credits d).card ≤ pool.card := by
-  have sub : F.biUnion credits ⊆ pool.erase seed := by
-    intro i hi
-    obtain ⟨d,hd,hdi⟩ := mem_biUnion.mp hi
-    exact available d hd hdi
-  have total := Finset.card_le_card sub
-  rw [Finset.card_biUnion disj] at total
-  have slots := Finset.card_erase_add_one hs
-  omega
 
-/-- An uncharged positive-even-support fibre has γ>1. The integer binary
-exponent must then be positive, forcing Euler mass above 2/(257/256). -/
 theorem high_zero {γ M : ℚ} {b : ℤ} (glo : 1<γ) (ghi : γ<257/256)
     (lo : 1 < M) (eq : M=(2:ℚ)^b/γ) : 2/(257/256:ℚ) < M := by
   have gp : 0<γ := by linarith
@@ -1154,8 +1021,7 @@ private theorem no_two {m : ℕ} (odd : Odd m) : ¬2∣2^(8*m)+1 := by
   rw [Nat.dvd_add_right (dvd_pow_self 2 (by omega : 8*m≠0))]
   decide
 
-/-- Ordinary seed factors are simple by the original supply balance.
-The stated valuation accounts for the one remaining exceptional odd prime. -/
+
 theorem seed_squarefree {m e : ℕ} {P : Finset ℕ} (odd : Odd m)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1178,8 +1044,7 @@ theorem seed_squarefree {m e : ℕ} {P : Finset ℕ} (odd : Odd m)
     omega
   exact sq p hp two (by simpa using exceptional) hd
 
-/-- For a prime index the normalized factor is determined by the geometric
-sum identity. Both strict endpoints follow already at the smallest odd prime. -/
+
 theorem prime_gamma {r : ℕ} (rp : r.Prime) (odd : Odd r) : 256/257 < gamma r ∧ gamma r<1 := by
   have h := binary_seed odd
   rw [rp.divisors,Finset.prod_pair rp.ne_one.symm,fibre_one (by decide : 1<256)] at h
@@ -1202,9 +1067,7 @@ theorem prime_gamma {r : ℕ} (rp : r.Prime) (odd : Odd r) : 256/257 < gamma r �
   · apply (div_lt_iff₀ (by linarith : 0 < X)).mpr
     linarith
 
-/-- Every input except the two sign-specific analytic estimates below follows
-from the original balance. The hypotheses concern actual cyclotomic values
-and the actual canonical descendants of their prime factors. -/
+
 theorem tau_le {m e : ℕ} {P : Finset ℕ} (odd : Odd m) (he : 0 < e)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1256,8 +1119,7 @@ end Fixed257ActualDivisorCount
 
 namespace Fixed257ActualDivisorCount
 open Finset
-/-- A multiple of three in the odd binary exponent forces 97, whose shift
-has a repeated ordinary factor 7. -/
+
 theorem no_three {m e : ℕ} {P : Finset ℕ} (odd : Odd m)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p)) : ¬3∣m := by
@@ -1281,8 +1143,7 @@ end Fixed257ActualDivisorCount
 namespace Fixed257ActualDivisorCount
 open Finset ArithmeticFunction UniqueFactorizationMonoid
 
-/-- Count using only the two Möbius signs, uniformly for nonsquarefree d
-through its radical. The prime-index gamma inequalities are internal. -/
+
 theorem tau_from_signs {m e : ℕ} {P : Finset ℕ} (odd : Odd m) (he : 0 < e)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1309,7 +1170,7 @@ end Fixed257ActualDivisorCount
 namespace Fixed257ActualDivisorCount
 open Finset
 
-/-- Every nontrivial divisor label has smallest prime at least five. -/
+
 theorem label_minFac {m e d : ℕ} {P : Finset ℕ} (odd : Odd m)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1328,8 +1189,7 @@ end Fixed257ActualDivisorCount
 namespace Fixed257ActualDivisorCount
 open Finset BinaryFibreFactorization Fixed257CanonicalFibre
 
-/-- A nontrivial actual fibre has Euler mass in (1,2) and its normalized
-integer-power law. These are the inputs needed by the odd-sign obstruction. -/
+
 theorem actual_local {m e d : ℕ} {P : Finset ℕ} (odd : Odd m)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1361,7 +1221,7 @@ theorem actual_local {m e d : ℕ} {P : Finset ℕ} (odd : Odd m)
   rw [pow_mul,show (2:ℚ)^8=256 by norm_num] at eq
   exact eq
 
-/-- On an uncharged odd-sign fibre, the dyadic multiplier equals one. -/
+
 theorem no_dyadic_gap {M g : ℚ} {b : ℤ} (large : 1 < M) (small : M<2)
     (lo : 1/2 < g) (hi : g<1) (eq : M=(2:ℚ)^b/g) : M=g⁻¹ := by
   have gp : 0 < g := by linarith
@@ -1385,8 +1245,7 @@ end Fixed257ActualDivisorCount
 namespace Fixed257ActualDivisorCount
 open Finset ArithmeticFunction UniqueFactorizationMonoid
 
-/-- Every step of the divisor-count bound except the odd-support uncharged
-forest obstruction, stated on the true canonical cyclotomic fibres. -/
+
 theorem tau_of_odd_obstruction {m e : ℕ} {P : Finset ℕ} (odd : Odd m) (he : 0 < e)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1407,8 +1266,7 @@ end Fixed257ActualDivisorCount
 namespace Fixed257ActualDivisorCount
 open Finset ArithmeticFunction UniqueFactorizationMonoid BinaryFibreFactorization
 
-/-- With zero charge the actual odd-sign forest mass equals the inverse
-normalized cyclotomic value, throughout its full geometric obstruction window. -/
+
 theorem uncharged_odd_window {m e d : ℕ} {P : Finset ℕ} (odd : Odd m)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -1451,7 +1309,7 @@ section
 namespace SquarefreeOddMobiusFibre
 open Finset
 
-/-- A finite subset of the dyadic tail from exponent three has mass at most 1/4. -/
+
 private theorem tail (S : Finset ℕ) (lo : ∀ s∈S, 3 ≤ s) :
     ∑ s∈S, (1/2:ℚ)^s ≤ 1/4 := by
   have sub : S ⊆ Ico 3 (S.sup id+1) := fun s hs =>
@@ -1462,8 +1320,7 @@ private theorem tail (S : Finset ℕ) (lo : ∀ s∈S, 3 ≤ s) :
     _ ≤ (1/2:ℚ)^3/(1-1/2) := geom_sum_Ico_le_of_lt_one (by norm_num) (by norm_num)
     _ = _ := by norm_num
 
-/-- A union of leaf-to-root paths may overlap. Every vertex is counted on at
-least one path, and each parent is at least twice its child minus one. -/
+
 theorem reciprocal_budget {P L : Finset ℕ} {n : ℕ → ℕ} {v : ℕ → ℕ → ℕ}
     (leaf : ∀ s∈L, Odd s ∧ (v s 0).Prime ∧ v s 0+1=256*2^s)
     (growth : ∀ s∈L, ∀ i, i+1 < n s → 2*v s i ≤ v s (i+1)+1)
@@ -1540,8 +1397,7 @@ private theorem euler_bound (P : Finset ℕ) (f : ℕ → ℚ) (nn : ∀ p, 0 �
         mul_le_mul_of_nonneg_left (by nlinarith) b
       _ ≤ _ := ih
 
-/-- At X=256 the lower Möbius estimate is incompatible with an unmarked
-forest. Primality removes the first possible leaf, 511=7*73. -/
+
 theorem impossible {P L : Finset ℕ} {n : ℕ → ℕ} {v : ℕ → ℕ → ℕ}
     (leaf : ∀ s∈L, Odd s ∧ (v s 0).Prime ∧ v s 0+1=256*2^s)
     (growth : ∀ s∈L, ∀ i, i+1 < n s → 2*v s i ≤ v s (i+1)+1)
@@ -1558,8 +1414,7 @@ end SquarefreeOddMobiusFibre
 
 namespace SquarefreeOddMobiusFibre
 open Finset Function
-/-- At base 256 every leaf-to-root path exists without the large-prime
-threshold used for the finite table at higher powers of 256. -/
+
 theorem impossible_of_closed {T : Finset ℕ} (pr : ∀p∈T,p.Prime ∧ 256 < p ∧ p%3=1)
     (cl : ∀q∈T, ∀r,r.Prime → r≠2 → r∣q+1 → r∈T)
     (unique : ∀r∈T, ∀p∈T, ∀q∈T,r∣p+1 → r∣q+1 → p=q)
@@ -1614,8 +1469,8 @@ theorem impossible_of_closed {T : Finset ℕ} (pr : ∀p∈T,p.Prime ∧ 256 < p
         norm_num
       unfold start
       omega
-  -- Beyond a root the path doubles. Only membership at the selected
-  -- witness is needed; a longer artificial path preserves the upper bound.
+  
+  
   let up (r : ℕ) := if r∈T then parent r else 2*r
   have lifts (r : ℕ) : 2*r ≤ up r+1 := by
     by_cases hr : r∈T
@@ -1623,7 +1478,7 @@ theorem impossible_of_closed {T : Finset ℕ} (pr : ∀p∈T,p.Prime ∧ 256 < p
       · simpa [up,hr,parent,supply] using step hr supply.choose_spec.1 supply.choose_spec.2
       · simp [up,hr,parent,supply]
     · simp [up,hr]
-  -- For a path chosen by induction only true supplying steps are required.
+  
   have actual (p : ℕ) (hp : p∈T) :
       ∃s,Odd s ∧ leaf (start s) ∧ ∃i : ℕ,up^[i] (start s)=p := by
     induction p using Nat.strong_induction_on with
@@ -1661,61 +1516,6 @@ end
 section
 namespace BinaryPathEstimate
 open Finset
-/-- A unary path whose successive shifts have dyadic multipliers stays
-within one unit of its base when scaled by its cumulative dyadic exponent. -/
-theorem path_bracket {X s n : ℕ} (xs : 1 < X) (sp : 0 < s)
-    (v t b : ℕ → ℕ) (start : v 0+1=2^s*X) (index : t 0=s)
-    (step : ∀ i,i+1 < n → 0 < b i ∧ v (i+1)+1=2^(b i)*v i ∧ t (i+1)=b i+t i)
-    {i : ℕ} (hi : i < n) :
-    2^(t i)*(X-1)+1 ≤ v i ∧ v i ≤ 2^(t i)*X := by
-  induction i with
-  | zero =>
-    rw [index]
-    have two : 2 ≤ 2^s := Nat.pow_le_pow_right (n:=2) (i:=1) (by decide) sp
-    have eq : 2^s*(X-1)+2^s=2^s*X := by
-      rw [← Nat.mul_succ]
-      congr 1
-      omega
-    omega
-  | succ i ih =>
-    obtain ⟨lo,up⟩ := ih (by omega)
-    obtain ⟨bp,succ,idx⟩ := step i hi
-    have two : 2 ≤ 2^(b i) := Nat.pow_le_pow_right (n:=2) (i:=1) (by decide) bp
-    rw [idx,pow_add]
-    constructor
-    · have h := Nat.mul_le_mul_left (2^(b i)) lo
-      rw [Nat.mul_add,Nat.mul_one] at h
-      simpa only [Nat.mul_assoc] using
-        (by omega : 2^(b i)*(2^(t i)*(X-1))+1 ≤ v (i+1))
-    · have h := Nat.mul_le_mul_left (2^(b i)) up
-      simpa only [Nat.mul_assoc] using
-        (by omega : v (i+1) ≤ 2^(b i)*(2^(t i)*X))
-
-/-- Per-vertex reciprocal inequalities add directly over all pre-merge
-labels; the caller can choose the index type of its forest partition. -/
-theorem sum_bracket {ι : Type*} (S : Finset ι) (v t : ι → ℕ) {X : ℕ} (xs : 1 < X)
-    (bracket : ∀ j∈S, 2^(t j)*(X-1)+1 ≤ v j ∧ v j ≤ 2^(t j)*X) :
-    (∑j∈S,(1:ℚ)/2^(t j))/(X:ℚ) ≤ ∑j∈S,(1:ℚ)/(v j) ∧
-    (∑j∈S,(1:ℚ)/(v j))*((X:ℚ)-1) ≤ ∑j∈S,(1:ℚ)/2^(t j) := by
-  rw [Finset.sum_div,Finset.sum_mul]
-  constructor
-  · apply sum_le_sum
-    intro j hj
-    have h := bracket j hj
-    have pos : 0 < (v j:ℚ) := by exact_mod_cast (show 0 < v j by omega)
-    rw [div_div]
-    apply one_div_le_one_div_of_le pos
-    exact_mod_cast h.2
-  · apply sum_le_sum
-    intro j hj
-    have h := (bracket j hj).1
-    have pos : 0 < (v j:ℚ) := by exact_mod_cast (show 0 < v j by omega)
-    have lo : (2:ℚ)^(t j)*((X:ℚ)-1) ≤ v j := by
-      have casted : (2:ℚ)^(t j)*((X-1:ℕ):ℚ) ≤ v j := by exact_mod_cast (show 2^(t j)*(X-1) ≤ v j by omega)
-      simpa [Nat.cast_sub (show 1 ≤ X by omega)] using casted
-    rw [one_div_mul_eq_div]
-    apply (div_le_div_iff₀ pos (by positivity)).mpr
-    linarith only [lo,mul_comm ((X:ℚ)-1) ((2:ℚ)^(t j)),one_mul (v j:ℚ)]
 
 end BinaryPathEstimate
 
@@ -1732,21 +1532,7 @@ private theorem tail (S : Finset ℕ) (lo : ∀ s∈S, 1 ≤ s) :
     _ = _ := by norm_num
 
 
-/-- Two distinct ordinary children of a merge give a quadratic starting
-size for every path rising from that merge. -/
-theorem first_merge {X s leaf child other q : ℕ} (large : X < other)
-    (seed : leaf+1=2^s*X) (sp : 0 < s) (xs : 1 < X)
-    (before : leaf ≤ child) (branch : 2*child*other ≤ q+1) :
-    (2*X*(X-1))*2^s < q := by
-  have pow2 : 2 ≤ 2^s := Nat.pow_le_pow_right (n:=2) (i:=1) (by decide) sp
-  have rem : X-1+1=X := by omega
-  have shift : 2^s*(X-1)+2^s=2^s*X := by rw [← Nat.mul_succ]; exact congrArg _ rem
-  have lc : 2^s*(X-1)+1 ≤ child := by omega
-  have t := Nat.mul_le_mul (Nat.mul_le_mul_left 2 lc) large.le
-  nlinarith [t,branch]
 
-/-- Covering the merged vertices by their upward paths may count a vertex
-several times. The dyadic tail still gives a uniform reciprocal bound. -/
 theorem merged_sum {P L : Finset ℕ} {n : ℕ → ℕ} {v : ℕ → ℕ → ℕ}
     {B : ℕ} (bp : 0 < B) (lo : ∀ s∈L, 1 ≤ s)
     (start : ∀ s∈L, 0 < n s → B*2^s < v s 0)
@@ -1798,8 +1584,7 @@ theorem merged_sum {P L : Finset ℕ} {n : ℕ → ℕ} {v : ℕ → ℕ → ℕ
 end MergedPathEstimate
 namespace MergedPathEstimate
 open Finset
-/-- No bound on the length of an ancestor chain is needed. Finiteness of
-the covered set supplies a common cutoff for the selected witnesses. -/
+
 theorem iterate_sum {P L : Finset ℕ} (z parent : ℕ → ℕ) {B : ℕ}
     (bp : 0 < B) (lo : ∀ s∈L, 1 ≤ s) (start : ∀ s∈L,B*2^s < z s)
     (grow : ∀ r,2*(r-1) ≤ parent r-1)
@@ -1860,10 +1645,6 @@ def choices (v s : ℕ) : List ℕ :=
 def possibleV : List ℕ := [2,5,8,11,14]
 
 theorem period : 256^15%modulus=1 := by decide +kernel
-
-theorem entire_table : (possibleV.all fun v =>
-    ((choices v 1).all fun x => [0,128,129,132,192,194,195,200,224,228,230,240,242,243].contains x) &&
-    ((choices v 3).all fun x => [0,32,33,48].contains x))=true := by decide +kernel
 
 theorem byte_gap : (possibleV.all fun v => (choices v 1).all fun x =>
     (choices v 3).all fun y => decide (x+y≤248 ∨ 256 ≤ x+y))=true := by decide +kernel
@@ -1939,7 +1720,7 @@ private theorem clip_bounds {bs : List ℕ} {s r : ℕ} (h : valid r bs) :
     | nil => simp [pathByte,pathMass,hs',exact_d hs']
     | cons b bs ih =>
       obtain ⟨_,odd,rest⟩ := h
-      -- The induction hypothesis inside this branch only covers small s.
+      
       by_cases next : s+b≤8
       · obtain ⟨l,u⟩ := ih (s:=s+b) rest (by omega) next
         simp only [pathByte,if_pos hs',pathMass,Nat.cast_add]
@@ -2038,9 +1819,7 @@ private theorem later_bounds (v : ℕ) (p : ℕ → Option (List ℕ)) (ok : ∀
     simp only [later]
     constructor <;> linarith
 
-/-- Any finite collection of distinct odd-offset pre-merge paths with the
-correct residues, odd increments and no offset-five leaf obeys a uniform
-dyadic mass gap below one. A path can be absent or can stop at any depth. -/
+
 theorem finite_premerge_gap (v : ℕ) (hv : v∈possibleV) (p : ℕ → Option (List ℕ))
     (ok : ∀s, lawful v s (p s)) (n : ℕ)
     (below : mass 1 (p 1)+mass 3 (p 3)+later p 7 n < 1) :
@@ -2062,8 +1841,7 @@ end FibreByteTable
 
 namespace FibreByteTable
 
-/-- Explicit integer values of the prime vertices, propagated upward along
-the path from its leaf. Each increment is an actual local dyadic exponent. -/
+
 def integerPath (q : ℕ) : List ℕ → Prop
   | [] => q.Prime ∧ modulus < q ∧ q%3=1
   | b::bs => (q.Prime ∧ modulus < q ∧ q%3=1) ∧ b%2=1 ∧ integerPath (2^b*q-1) bs
@@ -2125,10 +1903,7 @@ private theorem class_two {v : ℕ} (rem : v%3=2) : v%15∈possibleV := by
   have same : v%15%3=2 := by rw [Nat.mod_mod_of_dvd _ (by decide : 3∣15),rem]
   simp [possibleV]; omega
 
-/-- Finite paths of actual primes, of any lengths and with arbitrarily many
-distinct odd-offset leaves. Their scale is X=256^v with v=2 mod 3.
-The sum 'later' walks the leaves at offsets 7,9,..., and missing offsets
-are encoded by none. All primes exceed 15015, as ensured by q > X≥2^40. -/
+
 theorem integer_premerge_gap (v : ℕ) (rem : v%3=2) (p : ℕ → Option (List ℕ))
     (ok : ∀s, integerLeaf v s (p s)) (n : ℕ)
     (below : mass 1 (p 1)+mass 3 (p 3)+mass 5 (p 5)+later p 7 n < 1) :
@@ -2153,8 +1928,7 @@ namespace FibreByteTable
 
 private theorem no_one : ([1,4,7,10,13].all fun v => !(good (leafResidue v 1)))=true := by decide +kernel
 
-/-- A forest of all odd leaf offsets 1,3,...,2n+5. Extra absent leaves
-may be appended to encode any finite set of distinct odd leaf offsets. -/
+
 theorem full_integer_gap (v : ℕ) (rem : v%3≠0) (p : ℕ → Option (List ℕ))
     (ok : ∀s, integerLeaf v s (p s)) (n : ℕ) (below : later p 1 (n+3)<1) :
     later p 1 (n+3) ≤ 383/384 := by
@@ -2183,16 +1957,6 @@ theorem full_integer_gap (v : ℕ) (rem : v%3≠0) (p : ℕ → Option (List ℕ
     norm_num [delta] at bound
     linarith
 
-theorem incompatible_near_one (v : ℕ) (vbig : 5 ≤ v) (rem : v%3≠0)
-    (p : ℕ → Option (List ℕ)) (ok : ∀s, integerLeaf v s (p s)) (n : ℕ)
-    (below : later p 1 (n+3)<1) : ¬ (1-12/(256:ℚ)^v ≤ later p 1 (n+3)) := by
-  have upper := full_integer_gap v rem p ok n below
-  have xp : (0:ℚ)<256^v := by positivity
-  have xl : (256:ℚ)^5≤256^v := pow_le_pow_right₀ (by norm_num) vbig
-  norm_num at xl
-  have small : 12/(256:ℚ)^v < 1/384 := (div_lt_iff₀ xp).mpr (by linarith)
-  linarith
-
 end FibreByteTable
 end
 
@@ -2202,15 +1966,14 @@ open FibreByteTable
 open scoped Classical
 namespace CanonicalPremerge
 
-/-- A leaf has no ordinary prime child. -/
+
 def leaf (T : Finset ℕ) (q : ℕ) := q∈T ∧ ∀d∈T, ¬d∣q+1
 
-/-- Ascend only when q is the *only* ordinary prime child of p. -/
+
 def unary (T : Finset ℕ) (q p : ℕ) :=
   q∈T ∧ p∈T ∧ q∣p+1 ∧ ∀d∈T,d∣p+1 → d=q
 
-/-- The local, unmarked ordinary-prime support and its actual shift-ownership facts.
-The size and residue assumptions are those supplied by the small fibre Euler mass. -/
+
 structure Data (T : Finset ℕ) (v : ℕ) : Prop where
   label : ∀q∈T, q.Prime ∧ 15015 < q ∧ 256^v < q ∧ q%3=1
   closed : ∀p∈T, ∀r, r.Prime → r≠2 → r∣p+1 → r∈T
@@ -2310,12 +2073,12 @@ private theorem up_eq {T v q p} (F : Data T v) (h : unary T q p) : up T q=p := b
   have u := up_spec ⟨p,h⟩
   exact F.owner q h.1 _ u.2.1 _ h.2.1 u.2.2.1 h.2.2.1
 
-/-- All actual prime labels in the upward path specified by a list of local exponents. -/
+
 def labels (q : ℕ) : List ℕ → List ℕ
   | [] => [q]
   | b::bs => q :: labels (2^b*q-1) bs
 
-/-- Stop before entering the first parent with two children. fuel only bounds search. -/
+
 noncomputable def trail (T : Finset ℕ) (q : ℕ) : ℕ → List ℕ
   | 0 => []
   | n+1 => if ∃p, unary T q p then width q (up T q) :: trail T (up T q) n else []
@@ -2462,7 +2225,7 @@ theorem slot_bound {T v s} (_F : Data T v) (h : leaf T (start v s)) :
   simp only [Nat.mul_one] at sm
   omega
 
-/-- Canonical weight of every pre-merge vertex, using its actual unary path. -/
+
 noncomputable def weight (T : Finset ℕ) (v : ℕ) : ℚ :=
   later (slot T v) 1 (T.sup id+3)
 
@@ -2470,18 +2233,13 @@ theorem canonical_gap {T v} (F : Data T v) (rem : v%3≠0) (below : weight T v<1
     weight T v ≤ 383/384 :=
   full_integer_gap v rem (slot T v) (slot_integer F) (T.sup id) below
 
-theorem canonical_exclusion {T v} (F : Data T v) (big : 5 ≤ v) (rem : v%3≠0)
-    (below : weight T v<1) : ¬(1-12/(256:ℚ)^v ≤ weight T v) :=
-  incompatible_near_one v big rem (slot T v) (slot_integer F) (T.sup id) below
-
 end CanonicalPremerge
 
 namespace CanonicalPremerge
 
 def edge (T : Finset ℕ) (c p : ℕ) := c∈T ∧ p∈T ∧ c∣p+1
 
-/-- Exact first merge above a selected leaf, followed by any number of ordinary
-ancestors. Its child c is reached from that leaf exclusively via singleton shifts. -/
+
 def afterMerge (T : Finset ℕ) (x : ℕ) :=
   ∃l c d z, leaf T l ∧ Relation.ReflTransGen (unary T) l c ∧ c≠d ∧
     edge T c z ∧ edge T d z ∧ Relation.ReflTransGen (edge T) z x
@@ -2540,7 +2298,7 @@ theorem partition_first_merge {T v} (F : Data T v) {x : ℕ} (hx : x∈T) :
 
 end CanonicalPremerge
 
-/- Supply facts from the published original-balance reduction. -/
+
 namespace PremergeSupplyCopy
 open Finset
 theorem S_mem {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
@@ -2627,8 +2385,7 @@ open PremergeSupplyCopy (facts S_sq)
 
 namespace PremergeFibreCopy
 
-/-- Root a fibre at the ordinary primes dividing F and close downwards along
-all ordinary prime divisors of each shift. -/
+
 noncomputable def descendants (P : Finset ℕ) (F : ℕ) : Finset ℕ := by
   classical
   exact P.filter (fun p => ∃ r∈P, r∣F ∧
@@ -2640,60 +2397,6 @@ end PremergeFibreCopy
 namespace CanonicalPremerge
 open PremergeFibreCopy
 
-/-- The original balance supplies all forest hypotheses. The only analytic input
-here is that every ordinary fibre prime is larger than X. Zero actual 257 charge
-rules out the distinguished prime in every local shift. -/
-theorem data_of_unmarked_balance {a e G v : ℕ} {P : Finset ℕ}
-    (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
-    (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
-    (big : 5 ≤ v) (size : ∀q∈descendants P G,256^v < q)
-    (uncharged : (∑q∈descendants P G,(q+1).factorization 257)=0) :
-    Data (descendants P G) v := by
-  classical
-  let T := descendants P G
-  have sub : T⊆P := Finset.filter_subset _ _
-  have hz : Nat.Prime 257 := by norm_num
-  have core (q : ℕ) (hq : q.Prime) (hd : q∣257^e) : q∈({257}:Finset ℕ) :=
-    mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hq hz).mp (hq.dvd_of_dvd_pow hd))
-  have primeP (p : ℕ) (hp : p∈P) : p.Prime ∧ p≠2 := ⟨(hP p hp).1,(hP p hp).2.1⟩
-  have excl {p : ℕ} (hp : p∈P) : p∉({257}:Finset ℕ) := by simpa using (hP p hp).2.2
-  obtain ⟨shift,_,own,_,_,sq,_,_⟩ := PremergeSupplyCopy.facts primeP core bal
-  have no257 (q : ℕ) (hq : q∈T) : ¬257∣q+1 := by
-    intro dvd
-    have one := (hz.dvd_iff_one_le_factorization (Nat.succ_ne_zero q)).mp dvd
-    change 1≤(q+1).factorization 257 at one
-    have bound := Finset.single_le_sum (s:=T) (f:=fun q : ℕ => (q+1).factorization 257)
-      (fun _ _ => Nat.zero_le _) hq
-    change (∑q∈T,(q+1).factorization 257)=0 at uncharged
-    omega
-  have closure (p : ℕ) (hp : p∈T) (r : ℕ) (hr : r.Prime) (r2 : r≠2)
-      (dv : r∣p+1) : r∈T := by
-    have r257 : r≠257 := fun eq => no257 p hp (eq ▸ dv)
-    have rP := shift r hr r2 (by simpa using r257) p (sub hp) dv
-    obtain ⟨pP,b,hb,bG,walk⟩ := Finset.mem_filter.mp hp
-    exact Finset.mem_filter.mpr ⟨rP,b,hb,bG,walk.tail ⟨pP,rP,dv⟩⟩
-  have xbig : 15015<256^v := by
-    have pow := Nat.pow_le_pow_right (by decide : 0<256) big
-    norm_num at pow
-    omega
-  refine ⟨?_,closure,?_,?_⟩
-  · intro p hp
-    have prime := (hP p (sub hp)).1
-    have above := size p hp
-    refine ⟨prime,by omega,above,?_⟩
-    have no0 : p%3≠0 := by
-      intro h
-      have eq := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) prime).mp (Nat.dvd_of_mod_eq_zero h)
-      omega
-    by_contra! h
-    have dz : 3∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-    have inside := closure p hp 3 (by decide) (by decide) dz
-    have small := size 3 inside
-    omega
-  · intro q hq p hp
-    exact sq q (hP q (sub hq)).1 (hP q (sub hq)).2.1 (excl (sub hq)) p (sub hp)
-  · intro q hq p hp z hz' d1 d2
-    exact own q (hP q (sub hq)).1 (hP q (sub hq)).2.1 (excl (sub hq)) p (sub hp) z (sub hz') d1 d2
 
 end CanonicalPremerge
 
@@ -2745,15 +2448,14 @@ private theorem singleton_end_unique {T v l c d} (F : Data T v)
       rw [←same] at tailPath
       exact ih tailPath
 
-/-- A leaf has at most one first merge and one unary child adjacent to that merge. -/
+
 theorem firstMerge_unique {T v l c z d w} (F : Data T v)
     (h : firstMerge T l c z) (k : firstMerge T l d w) : c=d ∧ z=w := by
   have same := singleton_end_unique F h.2.1 k.2.1 (stop F h) (stop F k)
   subst d
   exact ⟨rfl,F.owner c h.2.2.1.1 z h.2.2.1.2.1 w k.2.2.1.2.1 h.2.2.1.2.2 k.2.2.1.2.2⟩
 
-/-- Single upward map valid past arbitrary later mergers. Values beyond the
-forest continue growing and contribute no new membership claims. -/
+
 noncomputable def parent (T : Finset ℕ) (q : ℕ) :=
   if h : ∃p,edge T q p then h.choose else 2*q
 
@@ -2868,8 +2570,7 @@ end CanonicalPremerge
 namespace PremergeNumeric
 open Finset
 
-/-- A product of factors 1+t and their reciprocals lies between 1-s and
-1/(1-s), where s is the sum of the nonnegative perturbations. -/
+
 theorem signed_product {ι : Type*} (S : Finset ι) (t f : ι → ℚ)
     (nonneg : ∀i∈S,0 ≤ t i)
     (forms : ∀i∈S,f i=1+t i ∨ f i=(1+t i)⁻¹)
@@ -2924,8 +2625,7 @@ private theorem euler_linear {ι : Type*} (P : Finset ι) (r : ι → ℚ)
     have s0 := sum_nonneg old
     nlinarith [mul_nonneg r0 s0, mul_le_mul_of_nonneg_left lin (show 0 ≤ 1+r q by linarith)]
 
-/-- The two geometric path estimates suffice to put the dyadic weight
-within 4/X of one, uniformly in the number of branches. -/
+
 theorem path_weight_window {ι : Type*} (P : Finset ι) (r : ι → ℚ)
     (pos : ∀ q ∈ P, 0 ≤ r q) {u W : ℚ} (up : 0 < u) (small : u ≤ 1/256)
     (lo : 1+u-3*u^5 ≤ ∏ q ∈ P,(1+r q)) (hi : (∏ q ∈ P,(1+r q)) < 1+u)
@@ -2955,8 +2655,7 @@ theorem path_weight_window {ι : Type*} (P : Finset ι) (r : ι → ℚ)
     nlinarith
 
 
-/-- A pre-merge prefix estimate and a first-merge cover rule out a
-nonsquarefree uncharged odd-support fibre once the finite table is supplied. -/
+
 theorem forest_window_contradiction {ι : Type*} (P : Finset ι) (r : ι → ℚ)
     (pos : ∀ q ∈ P, 0 ≤ r q) {X W L H : ℚ} (large : 1536 < X)
     (massLo : 1+1/X-3*(1/X)^5 ≤ ∏q∈P,(1+r q))
@@ -3037,7 +2736,7 @@ end CanonicalPremerge
 
 namespace CanonicalPremerge
 open FibreByteTable Finset
-/-- Sum over the actual partition into distinct pre-merge paths. -/
+
 theorem unary_reciprocals {T v} (F : Data T v) (big : 1<256^v) :
     weight T v/((256^v:ℕ):ℚ) ≤ ∑p∈T.filter (premerge T),1/(p:ℚ) ∧
     (∑p∈T.filter (premerge T),1/(p:ℚ))*(((256^v:ℕ):ℚ)-1) ≤ weight T v := by
@@ -3050,8 +2749,7 @@ theorem unary_reciprocals {T v} (F : Data T v) (big : 1<256^v) :
 end CanonicalPremerge
 namespace CanonicalPremerge
 open Finset
-/-- Total reciprocal contribution of all non-unary vertices, allowing
-arbitrary branching, obtained from the exact first-merge partition. -/
+
 theorem merged_reciprocals {T v} (F : Data T v) (big : 1 < 256^v) :
     ∑ p ∈ T.filter (fun x => ¬premerge T x), 1/(p:ℚ) ≤
       2/((2*(256^v)*(256^v-1):ℕ):ℚ) := by
@@ -3097,8 +2795,7 @@ theorem merged_reciprocals {T v} (F : Data T v) (big : 1 < 256^v) :
 end CanonicalPremerge
 namespace CanonicalPremerge
 open Finset
-/-- An ordinary forest satisfying the uncharged balance conditions cannot
-lie in the cyclotomic mass window of an odd-sign nonsquarefree index. -/
+
 theorem nonsquarefree_impossible {T v} (F : Data T v) (big : 5 ≤ v) (rem : v%3≠0)
     (massLo : 1+1/(256:ℚ)^v-3*(1/(256:ℚ)^v)^5 ≤ ∏q∈T,(1+1/(q:ℚ)))
     (massHi : (∏q∈T,(1+1/(q:ℚ))) < 1+1/(256:ℚ)^v) : False := by
@@ -3148,8 +2845,7 @@ private theorem mass_product {P : Finset ℕ} {d : ℕ}
   have nz : (p:ℚ) ≠ 0 := by exact_mod_cast (hP p (sub hp)).1.ne_zero
   rw [add_div, div_self nz]
 
-/-- A zero-charge fibre of sufficiently small mass is a closed ordinary forest.
-The Euler bound forces every vertex above X; closure excludes residue 2 modulo 3. -/
+
 private theorem local_forest {m e d X : ℕ} {P : Finset ℕ}
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -3209,7 +2905,7 @@ private theorem local_forest {m e d X : ℕ} {P : Finset ℕ}
   · intro q hq p hp r hr
     exact own q (hP q (sub hq)).1 (hP q (sub hq)).2.1 (outside (sub hq)) p (sub hp) r (sub hr)
 
-/-- Every nontrivial negative-Möbius divisor label spends a copy of 257 in its actual shifts. -/
+
 theorem odd_pays {m e : ℕ} {P : Finset ℕ} (odd : Odd m)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))
@@ -3259,7 +2955,7 @@ theorem odd_pays {m e : ℕ} {P : Finset ℕ} (odd : Odd m)
     · simpa only [X,Nat.cast_pow,Nat.cast_ofNat] using lo
     · simpa only [X,Nat.cast_pow,Nat.cast_ofNat] using hi
 
-/-- The binary exponent has at most `e` divisor labels in the original 257 balance. -/
+
 theorem divisor_count_from_balance {m e : ℕ} {P : Finset ℕ} (odd : Odd m) (he : 0 < e)
     (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
     (bal : (2^(8*m)+1)*(1+257^e)*(∏p∈P,(p+1))=2^(8*m+1)*257^e*(∏p∈P,p))

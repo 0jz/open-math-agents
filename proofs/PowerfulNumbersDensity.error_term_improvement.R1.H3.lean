@@ -1,124 +1,37 @@
 import OMAReductions.R_PowerfulNumbersDensity_error_term_improvement_R1
 import Mathlib
 
-/-! # The truncated powerful-number convolution at a variable cutoff
 
-This adapts the short-divisor and Möbius-tail estimates of Sky (ChironTheCentaur),
-rh-lab-powerful-numbers at 467faf0ee95603cd28ff806134bd3e0de330747d, and the
-Bateman–Grosswald port by senamakel. The final proof keeps the exponent t free
-and bounds the lattice error and the two Dirichlet tails separately.
--/
 
-/-
-Ported from an existing public Lean proof; the mathematics and the Lean proof are the original author's.
-Original: https://github.com/ChironTheCentaur/rh-lab-powerful-numbers/blob/467faf0ee95603cd28ff806134bd3e0de330747d/PowerfulFC/BatemanGrosswald.lean  (theorem PowerfulNumbersDensity.asymptotic_bateman_grosswald)
-Original author: Sky (GitHub: ChironTheCentaur)   Licence: Apache-2.0 (LICENSE; Zeta23 parts: LICENSE.zeta23)
-Submitted to lefttosolve.com by @senamakel; ported to Lean v4.33.1 / formal-conjectures 9097e2f.
-Changes: the import closure of BatemanGrosswald.lean flattened into one file (each module in its own section) and
-pruned to the declarations the result depends on; the copies of formal-conjectures' Q, A, B, Nat.Full and
-Nat.Powerful dropped in favour of the imported ones; the scoped LSeries notation (unused) no longer opened.
-No proof needed changing for the pin.
 
-NOTICE of the original package, retained as Apache-2.0 requires:
 
-  PowerfulNumbers (standalone package)
-  Copyright 2026 Sky (GitHub: ChironTheCentaur)
 
-  The original work in this package (PowerfulFC/, LeanClassics/, PowerfulNumbers.lean, check.py, AxiomAudit.lean,
-  PlantedSorry.lean, controls/) is licensed under the Apache License, Version 2.0 (see LICENSE).
-
-  The statements of asymptotic_erdos_szekeres, asymptotic_bateman_grosswald and the conclusion of
-  error_term_improvement, and the definitions Q, A, B and Nat.Full / Nat.Powerful are copied verbatim from
-  google-deepmind/formal-conjectures (FormalConjectures/Wikipedia/PowerfulNumbersDensity.lean and
-  FormalConjecturesForMathlib/Data/Nat/Full.lean, commit ea8e3e19), Copyright The Formal Conjectures Authors,
-  licensed under the Apache License, Version 2.0.
-
-  Zeta23/ is a subset of zeta-23-lean, Copyright 2026 Anthropic, PBC, licensed under the Apache License,
-  Version 2.0 (LICENSE.zeta23, NOTICE.zeta23), as ported to Lean v4.35.0 / Mathlib 56a005855ea1.
-
-The LeanClassics.DHEMZeta* modules below carry their own notice (ported from DrMurphyIsIn/Arda, Apache-2.0).
--/
-
--- ===== LeanClassics.DHEMZeta =====
 section
-/-
-Ported from DrMurphyIsIn/Arda, telperion/examples/zeta_reflection/lean/EMZeta.lean at commit
-6fa9a1d29c877779fd3657265a20924c8032c026 (Lean 4.32 / Mathlib v4.32.0) to Lean 4.35 / Mathlib 56a00585 for rh-lab.
 
-Copyright of the original: the Arda authors. Licensed under the Apache License, Version 2.0
-(the "License"); you may not use this file except in compliance with the License. You may obtain
-a copy of the License at http://www.apache.org/licenses/LICENSE-2.0. Unless required by applicable
-law or agreed to in writing, software distributed under the License is distributed on an "AS IS"
-BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for
-the specific language governing permissions and limitations under the License.
 
-Changes from upstream: namespace ZetaReflection -> LeanClassics.DavenportHeilbronn.EM, imports
-renamed to the LeanClassics module names, and API-drift fixes listed in DHEMZeta_DRIFT.md.
--/
-/-  EMZeta.lean -- A2 Theorem 1: the Euler-Maclaurin representation of ζ with explicit
-    remainder.
-
-    Euler-Maclaurin summation is ABSENT from Mathlib (confirmed: `find Mathlib -iname
-    '*maclaurin*'` is empty; `Mathlib/Analysis/SumIntegralComparisons.lean` has only crude
-    monotone sum/integral bounds).  This file builds it bottom-up and is upstreamable.
-
-    Architecture (proven bottom-up; only fully-proven lemmas live here, WIP in EMZetaWip.lean):
-
-      A.  Periodized ("saw") Bernoulli  `sawBernoulli k x := bernoulliFun k (Int.fract x)`.
-          Reuses `Mathlib.NumberTheory.ZetaValues.bernoulliFun` and its derivative/integral
-          API (`hasDerivAt_bernoulliFun`, `integral_bernoulliFun`, `contDiff_bernoulliFun`).
-
-      B.  One-step Euler-Maclaurin over `[m, m+1]` for a C^1 function f:
-              ∫ f = (f m + f (m+1))/2 - ∫ B̃₁(x) f'(x) dx
-          via integration by parts (`intervalIntegral.integral_mul_deriv_eq_deriv_mul`)
-          with the saw-1 antiderivative.  This is `em_unit_step`.
-
-      C.  Summed over `m = 0 .. N-1`: the classical first-order Euler-Maclaurin formula
-              ∑_{n=1}^{N} f n = ∫_0^N f + (f N - f 0)/2 + ∫_0^N B̃₁(x) f'(x) dx
-          (`euler_maclaurin_one`).  Telescoping of the integral (`intervalIntegral.sum_integral_
-          adjacent_intervals`) + telescoping of the trapezoid endpoints.
-
-      D.  Specialisation to `f x = x^{-s}` on `[1, N]` (real `s`) and the tail limit `N → ∞`
-          giving the K=1 Euler-Maclaurin representation of `ζ` for real `s > 1`
-          (`em_zeta_real_K1`), matching the Mathlib fractional-part representation route
-          used in `Mathlib.NumberTheory.Harmonic.ZetaAsymp`.
-
-    NOT YET in this file (see EMZetaWip.lean, never imported by a guard, no placeholder proofs here):
-      - the general order-K induction (periodized `bernoulliFun k` for k ≥ 2);
-      - the complex interval-σ form valid `Re s > 1 - 2K` by analytic continuation
-        (`AnalyticOnNhd.eqOn`);
-      - the explicit remainder BOUND `|R_K| ≤ (|B_{2K}|/(2K)!) ∫ |f^{(2K)}|`.
-
-    conjecture1_proved = False.  This is NOT a proof of RH; it is a classical analysis lemma.
--/
 
 open MeasureTheory intervalIntegral Set Filter Topology
 open scoped Real
 
 namespace LeanClassics.DavenportHeilbronn.EM
 
-/- ## A. The periodized ("saw") Bernoulli functions -/
 
-/-- The periodized Bernoulli function `B̃ₖ(x) = Bₖ({x})` on `ℝ`, where `{x} = Int.fract x`.
-    For `k = 1` this is the classical sawtooth `{x} - 1/2` (away from integers).  We build EM
-    on this `ℝ → ℝ` form rather than Mathlib's `AddCircle`-valued `periodizedBernoulli`, since
-    the finite-sum induction wants a plain real function with `bernoulliFun`'s derivative and
-    integral API directly available. -/
+
+
 noncomputable def sawBernoulli (k : ℕ) (x : ℝ) : ℝ := bernoulliFun k (Int.fract x)
 
-/-- The saw is measurable: `bernoulliFun k` is continuous and `Int.fract` is measurable. -/
+
 lemma sawBernoulli_measurable (k : ℕ) : Measurable (sawBernoulli k) :=
   (contDiff_bernoulliFun (k := k)).continuous.measurable.comp measurable_fract
 
-/-- The order-1 saw is bounded by `1/2` (it is `{x} − 1/2` with `{x} ∈ [0, 1)`). -/
+
 lemma abs_sawBernoulli_one_le (x : ℝ) : |sawBernoulli 1 x| ≤ 1 / 2 := by
   rw [sawBernoulli, bernoulliFun_one, abs_le]
   have h0 : (0 : ℝ) ≤ Int.fract x := Int.fract_nonneg x
   have h1 : Int.fract x < 1 := Int.fract_lt_one x
   constructor <;> linarith
 
-/-- On the half-open unit cell starting at an integer, the saw agrees with the raw Bernoulli
-    function shifted to that cell. -/
+
 lemma sawBernoulli_eq_on_Ico (k : ℕ) {m : ℤ} {x : ℝ} (hx : x ∈ Ico (m : ℝ) (m + 1)) :
     sawBernoulli k x = bernoulliFun k (x - m) := by
   have hfloor : ⌊x⌋ = m := by
@@ -128,94 +41,40 @@ lemma sawBernoulli_eq_on_Ico (k : ℕ) {m : ℤ} {x : ℝ} (hx : x ∈ Ico (m : 
     rw [Int.fract, hfloor]
   rw [sawBernoulli, hfract]
 
-/-- The order-1 saw on the cell `[m, m+1)` is the affine sawtooth `x - m - 1/2`. -/
+
 lemma sawBernoulli_one_eq_on_Ico {m : ℤ} {x : ℝ} (hx : x ∈ Ico (m : ℝ) (m + 1)) :
     sawBernoulli 1 x = x - m - 1 / 2 := by
   rw [sawBernoulli_eq_on_Ico 1 hx, bernoulliFun_one]
 
-/- ## B. One-step Euler-Maclaurin over a unit cell
 
-    For a `C¹` function `f` on `[m, m+1]` (real, integer `m`), integration by parts with the
-    order-1 antiderivative `w x = x - m - 1/2` of the constant `1` (equal to `sawBernoulli 1`
-    on the cell) yields the trapezoidal Euler-Maclaurin step
-        ∫_m^{m+1} f = (f m + f(m+1))/2 − ∫_m^{m+1} (sawBernoulli 1 x) · f'(x) dx.
--/
 
-/- ## C. Summed first-order Euler-Maclaurin over `[0, N]`
 
-    Summing `em_unit_step` over the cells `[0,1], [1,2], …, [N-1,N]` and telescoping the two
-    integrals with `intervalIntegral.sum_integral_adjacent_intervals` gives the classical
-    first-order Euler-Maclaurin formula (sum indexed `1..N`, integral over `[0,N]`)
-        ∑_{n=1}^{N} f n = ∫_0^N f + (f N − f 0)/2 + ∫_0^N (sawBernoulli 1 x)·f'(x) dx.
-    (Equivalently `∑_{n=0}^{N} f n = ∫_0^N f + (f 0 + f N)/2 + remainder`, the textbook form.)
--/
 
-/- ## D. Zeta base case: first-order Euler-Maclaurin for `f x = x^{-s}` on `[1, N]`
 
-    The reusable finite-`N` statement.  Specialising the general `[M, N]` machinery below to
-    `M = 1`, `f x = x^{-s}` with derivative `f' x = -s · x^{-s-1}` (valid for `x ≠ 0`, hence on
-    all of `[1, N]`), we get the classical finite Euler-Maclaurin representation of the partial
-    zeta sum.  Taking `N → ∞` (real `s > 1`) matches the fractional-part representation in
-    `Mathlib.NumberTheory.Harmonic.ZetaAsymp` (`zeta_limit_aux1`, `termTSum`).
--/
 
 end LeanClassics.DavenportHeilbronn.EM
 end
 
--- ===== LeanClassics.DHEMZetaComplex =====
+
 section
-/-
-Ported from DrMurphyIsIn/Arda, telperion/examples/zeta_reflection/lean/EMZetaComplex.lean at commit
-6fa9a1d29c877779fd3657265a20924c8032c026 (Lean 4.32 / Mathlib v4.32.0) to Lean 4.35 / Mathlib 56a00585 for rh-lab.
 
-Copyright of the original: the Arda authors. Licensed under the Apache License, Version 2.0
-(the "License"); you may not use this file except in compliance with the License. You may obtain
-a copy of the License at http://www.apache.org/licenses/LICENSE-2.0. Unless required by applicable
-law or agreed to in writing, software distributed under the License is distributed on an "AS IS"
-BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for
-the specific language governing permissions and limitations under the License.
 
-Changes from upstream: namespace ZetaReflection -> LeanClassics.DavenportHeilbronn.EM, imports
-renamed to the LeanClassics module names, and API-drift fixes listed in DHEMZeta_DRIFT.md.
--/
-/-  EMZetaComplex.lean -- A2 Theorem 1, E-track: the COMPLEX Euler-Maclaurin representation of ζ
-    and its K=1 analytic continuation into the critical strip.
-
-    Builds on `EMZeta.lean` (real-s EM chain, Parts A-D', kernel-clean).  This file is the
-    complex lift and the analytic continuation:
-
-      E1.  `em_unit_step_cpow`   -- one-step EM over [m,m+1] for a ℂ-valued C¹ function.
-           `em_cpow_partial`      -- finite-N EM for `f x = (x:ℂ)^(-s)`, s : ℂ, on [1,N].
-      E2.  `em_zeta_cpow`         -- N→∞ complex representation, valid Re s > 1, tied to riemannZeta.
-      E3.  `em_zeta_strip`        -- K=1 analytic continuation to 0 < Re s (s ≠ 1) with explicit
-                                     remainder bound (THE PRIZE — covers the critical strip).
-      E4.  `em_zeta_strip_enclosure` -- evaluator-facing finite-sum + explicit-tail enclosure shape.
-
-    Only fully-proven lemmas live here.  General-K (K ≥ 2) stays in EMZetaWip.lean.
-
-    conjecture1_proved = False.  This is a classical analysis lemma (Euler-Maclaurin + identity
-    theorem), NOT a proof of RH.
--/
 
 open MeasureTheory intervalIntegral Set Filter Topology Complex
 open scoped Real
 
 namespace LeanClassics.DavenportHeilbronn.EM
 
-/- ## E1a. One-step Euler-Maclaurin over a unit cell, ℂ-valued integrand.
 
-    Direct lift of `em_unit_step`: the saw antiderivative `w x = x - m - 1/2` is real, cast to ℂ,
-    and the IBP `intervalIntegral.integral_deriv_mul_eq_sub` runs in the `NormedRing ℂ`. -/
 
-/-- **One-step Euler-Maclaurin over `[m, m+1]`, ℂ-valued `f`.**  Same statement as `em_unit_step`
-    but `f, f' : ℝ → ℂ`; the saw factor `sawBernoulli 1 x` is cast to ℂ. -/
+
 theorem em_unit_step_cpow {f f' : ℝ → ℂ} (m : ℤ)
     (hf : ∀ x ∈ Icc (m : ℝ) (m + 1), HasDerivAt f (f' x) x)
     (hf' : IntervalIntegrable f' volume (m : ℝ) (m + 1)) :
     (∫ x in (m : ℝ)..(m + 1), f x)
       = (f m + f (m + 1)) / 2
         - ∫ x in (m : ℝ)..(m + 1), (sawBernoulli 1 x : ℂ) * f' x := by
-  -- The affine antiderivative `w x = x - m - 1/2` of the constant `1`, valued in ℂ.
+  
   set w : ℝ → ℂ := fun x => (x : ℂ) - m - 1 / 2 with hw
   have hcc : (m : ℝ) ≤ (m : ℝ) + 1 := by linarith
   have hw' : ∀ x, HasDerivAt w 1 x := by
@@ -246,7 +105,7 @@ theorem em_unit_step_cpow {f f' : ℝ → ℂ} (m : ℤ)
       hfcont.intervalIntegrable
     rw [intervalIntegral.integral_add (by simpa using hfint) hwf'int]
     simp
-  -- Identify `(sawBernoulli 1 · : ℂ) · f'` with `w · f'` a.e. on the cell.
+  
   have hsaw : (∫ x in (m : ℝ)..(m + 1), (sawBernoulli 1 x : ℂ) * f' x)
       = ∫ x in (m : ℝ)..(m + 1), w x * f' x := by
     apply intervalIntegral.integral_congr_ae
@@ -261,15 +120,12 @@ theorem em_unit_step_cpow {f f' : ℝ → ℂ} (m : ℤ)
       = w ((m : ℝ) + 1) * f ((m : ℝ) + 1) - w (m : ℝ) * f (m : ℝ) := by
     rw [← hsplit]; exact hIBP
   rw [hwL, hwR] at key
-  -- Solve for `∫ f` (ℂ is not ordered — use `linear_combination`).
+  
   linear_combination key
 
-/- ## E1b. Summed complex EM over an integer window, and the partial-ζ identity.
 
-    Lift of `euler_maclaurin_one_window` to ℂ-valued `f`.  The telescoping and per-cell
-    integrability arguments are identical to the real proof; the trapezoid bookkeeping is over ℂ. -/
 
-/-- Complex trapezoid-sum bookkeeping over `[M, N)`.  ℂ version of `trapezoid_sum_window`. -/
+
 private lemma trapezoid_sum_window_cpow (f : ℝ → ℂ) {M N : ℕ} (hMN : M ≤ N) :
     (∑ k ∈ Finset.Ico M N, (f (k : ℝ) + f ((k : ℝ) + 1)) / 2)
       = (∑ n ∈ Finset.Ico M N, f (n : ℝ)) + (f N - f M) / 2 := by
@@ -280,8 +136,7 @@ private lemma trapezoid_sum_window_cpow (f : ℝ → ℂ) {M N : ℕ} (hMN : M �
           Finset.sum_Ico_succ_top hp (fun n => f (n : ℝ)), ih]
       push_cast; ring
 
-/-- **Complex first-order Euler-Maclaurin over the integer window `[M, N]`.**  ℂ version of
-    `euler_maclaurin_one_window`. -/
+
 theorem euler_maclaurin_one_window_cpow {f f' : ℝ → ℂ} (M N : ℕ) (hMN : M ≤ N)
     (hf : ∀ x ∈ Icc (M : ℝ) N, HasDerivAt f (f' x) x)
     (hf' : ∀ k ∈ Finset.Ico M N, IntervalIntegrable f' volume (k : ℝ) (k + 1)) :
@@ -352,12 +207,10 @@ theorem euler_maclaurin_one_window_cpow {f f' : ℝ → ℂ} (M N : ℕ) (hMN : 
       hMN hint
     simpa using this
   rw [Finset.sum_sub_distrib, htel_f, htel_saw, trapezoid_sum_window_cpow f hMN] at hsum
-  -- `hsum : ∑ f = (∫ f - ∑ saw) - (∑ f + (fN - fM)/2)` rearranged; finish over ℂ.
+  
   linear_combination -hsum
 
-/-- The complex-power derivative on the positive reals (E1's `hasDerivAt_cpow_neg_wip`):
-    `HasDerivAt (fun x:ℝ => (x:ℂ)^(-s)) (-s·(x:ℂ)^(-s-1)) x` for `x > 0` and `s ≠ 0`.
-    Anchored on `hasDerivAt_ofReal_cpow_const`. -/
+
 theorem hasDerivAt_cpow_neg {s : ℂ} (hs : s ≠ 0) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun x : ℝ => (x : ℂ) ^ (-s)) (-s * (x : ℂ) ^ (-s - 1)) x := by
   have hx0 : x ≠ 0 := ne_of_gt hx
@@ -365,10 +218,7 @@ theorem hasDerivAt_cpow_neg {s : ℂ} (hs : s ≠ 0) {x : ℝ} (hx : 0 < x) :
   have := hasDerivAt_ofReal_cpow_const (x := x) hx0 (r := -s) hneg
   simpa using this
 
-/-- **Complex finite-`N` Euler-Maclaurin representation of the partial ζ sum.**  For `s : ℂ`,
-    `s ≠ 0`, `N ≥ 1`, applying `euler_maclaurin_one_window_cpow` to `f x = (x:ℂ)^(-s)`:
-        ∑_{n=1}^{N-1} n^{-s} = ∫_1^N x^{-s} − (N^{-s} − 1^{-s})/2
-                               + ∫_1^N (sawBernoulli 1 x)·(−s·x^{−s−1}). -/
+
 theorem em_cpow_partial {s : ℂ} (hs : s ≠ 0) {N : ℕ} (hN : 1 ≤ N) :
     (∑ n ∈ Finset.Ico 1 N, (n : ℂ) ^ (-s))
       = (∫ x in (1 : ℝ)..N, (x : ℂ) ^ (-s))
@@ -387,7 +237,7 @@ theorem em_cpow_partial {s : ℂ} (hs : s ≠ 0) {N : ℕ} (hN : 1 ≤ N) :
     apply ContinuousOn.intervalIntegrable
     rw [uIcc_of_le (by linarith)]
     apply ContinuousOn.mul continuousOn_const
-    -- `x ↦ (x:ℂ)^(-s-1)` is continuous on `[k, k+1]` (arg bounded away from 0, in slitPlane).
+    
     apply ContinuousOn.cpow_const
     · exact Complex.continuous_ofReal.continuousOn
     · intro x hx
@@ -397,14 +247,9 @@ theorem em_cpow_partial {s : ℂ} (hs : s ≠ 0) {N : ℕ} (hN : 1 ≤ N) :
     (f' := fun x => -s * (x : ℂ) ^ (-s - 1)) 1 N hN hderiv hf'int
   simpa using hEM
 
-/- ## E2. The `N → ∞` complex representation for `Re s > 1`, tied to `riemannZeta`.
 
-    Lift of `em_zeta_real` (Part D').  The three limits: partial sum → tsum (`summable_one_div_
-    nat_cpow`), the two finite integrals → improper (`intervalIntegral_tendsto_integral_Ioi`),
-    endpoint `N^{-s} → 0` (norm → 0).  Then `zeta_eq_tsum_one_div_nat_cpow` ties it to `ζ`. -/
 
-/-- The complex `x^{-s}` is integrable on `(1, ∞)` for `Re s > 1`: its norm is `x^{-Re s}`,
-    integrable there since `-Re s < -1`. -/
+
 theorem cpow_neg_integrableOn_Ioi {s : ℂ} (hs : 1 < s.re) :
     IntegrableOn (fun x : ℝ => (x : ℂ) ^ (-s)) (Ioi 1) := by
   have hmeas : AEStronglyMeasurable (fun x : ℝ => (x : ℂ) ^ (-s)) (volume.restrict (Ioi 1)) := by
@@ -418,8 +263,7 @@ theorem cpow_neg_integrableOn_Ioi {s : ℂ} (hs : 1 < s.re) :
   have hxpos : (0 : ℝ) < x := lt_trans zero_lt_one hx
   simp only [Complex.norm_cpow_eq_rpow_re_of_pos hxpos, Complex.neg_re]
 
-/-- The complex saw remainder integrand is integrable on `(1, ∞)` for `Re s > 1`: dominate its
-    norm by `(‖s‖/2)·x^{−Re s−1}`, integrable there since `−Re s − 1 < −1`. -/
+
 theorem em_cpow_remainder_integrableOn {s : ℂ} (hs : 1 < s.re) :
     IntegrableOn (fun x : ℝ => (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1))) (Ioi 1) := by
   have hbase : IntegrableOn (fun x : ℝ => (‖s‖ * (1 / 2)) * x ^ (-s.re - 1)) (Ioi 1) :=
@@ -443,8 +287,7 @@ theorem em_cpow_remainder_integrableOn {s : ℂ} (hs : 1 < s.re) :
           gcongr
       _ = (‖s‖ * (1 / 2)) * x ^ (-s.re - 1) := by ring
 
-/-- **Complex first-order Euler-Maclaurin representation of the ζ series** (`Re s > 1`).
-        ∑' n, n^{-s} = ∫_1^∞ x^{-s} + 1^{-s}/2 + ∫_1^∞ (sawBernoulli 1 x)·(−s·x^{−s−1}). -/
+
 theorem em_zeta_cpow {s : ℂ} (hs : 1 < s.re) :
     (∑' n : ℕ, (n : ℂ) ^ (-s))
       = (∫ x in Ioi (1 : ℝ), (x : ℂ) ^ (-s)) + ((1 : ℝ) : ℂ) ^ (-s) / 2
@@ -458,7 +301,7 @@ theorem em_zeta_cpow {s : ℂ} (hs : 1 < s.re) :
     rw [Complex.cpow_neg, one_div]
   have h0 : ((0 : ℕ) : ℂ) ^ (-s) = 0 := by
     rw [Nat.cast_zero, Complex.zero_cpow (neg_ne_zero.mpr hs0)]
-  -- LHS: partial sum over `Ico 1 N` → the tsum.
+  
   have hLHS : Tendsto (fun N : ℕ => ∑ n ∈ Finset.Ico 1 N, (n : ℂ) ^ (-s)) atTop
       (𝓝 (∑' n : ℕ, (n : ℂ) ^ (-s))) := by
     have hrange : (fun N : ℕ => ∑ n ∈ Finset.Ico 1 N, (n : ℂ) ^ (-s))
@@ -470,7 +313,7 @@ theorem em_zeta_cpow {s : ℂ} (hs : 1 < s.re) :
             (Nat.zero_le 1) (by lia : 1 ≤ N), Nat.Ico_zero_eq_range, Finset.sum_range_one,
             h0, zero_add]
     rw [hrange]; exact hsummable.hasSum.tendsto_sum_nat
-  -- RHS component limits.
+  
   have hA : Tendsto (fun N : ℕ => ∫ x in (1 : ℝ)..(N : ℝ), (x : ℂ) ^ (-s)) atTop
       (𝓝 (∫ x in Ioi (1 : ℝ), (x : ℂ) ^ (-s))) :=
     intervalIntegral_tendsto_integral_Ioi 1 hI tendsto_natCast_atTop_atTop
@@ -506,8 +349,7 @@ theorem em_zeta_cpow {s : ℂ} (hs : 1 < s.re) :
       (𝓝 (∑' n : ℕ, (n : ℂ) ^ (-s))) := hLHS.congr' hEq
   exact tendsto_nhds_unique hLHS' hRHS
 
-/-- **Euler-Maclaurin representation of `riemannZeta`** for `Re s > 1`, via
-    `zeta_eq_tsum_one_div_nat_cpow`. -/
+
 theorem em_zeta_cpow_riemannZeta {s : ℂ} (hs : 1 < s.re) :
     riemannZeta s
       = (∫ x in Ioi (1 : ℝ), (x : ℂ) ^ (-s)) + ((1 : ℝ) : ℂ) ^ (-s) / 2
@@ -516,31 +358,17 @@ theorem em_zeta_cpow_riemannZeta {s : ℂ} (hs : 1 < s.re) :
   refine tsum_congr (fun n => ?_)
   rw [Complex.cpow_neg, one_div]
 
-/- ## E3. K=1 analytic continuation into the critical strip (THE PRIZE).
 
-    Define the EM closed form on `{Re s > 0}`:
-        emZetaRemainder s := ∫_1^∞ (sawBernoulli 1 x)·(−s·x^{−s−1})   -- converges for Re s > 0
-        emZetaClosed s     := 1/(s−1) + 1/2 + emZetaRemainder s
-    For `Re s > 1`, `∫_1^∞ x^{−s} = 1/(s−1)` and `1^{−s} = 1`, so `emZetaClosed s = riemannZeta s`
-    (from `em_zeta_cpow_riemannZeta`).  Both `riemannZeta` and `emZetaClosed` are analytic on
-    `{Re s > 0} \ {1}`, agree on the open set `{Re s > 1}` (which has accumulation points in the
-    larger strip), so by the identity theorem they agree on all of `{Re s > 0} \ {1}`.  That is
-    `em_zeta_strip`, which covers the whole critical strip. -/
 
-/-- The EM remainder integral `R(s) = ∫_1^∞ (sawBernoulli 1 x)·(−s·x^{−s−1})`.  Converges
-    absolutely for `Re s > 0` (integrand norm ≤ `(‖s‖/2)·x^{−Re s−1}`). -/
+
 noncomputable def emZetaRemainder (s : ℂ) : ℂ :=
   ∫ x in Ioi (1 : ℝ), (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1))
 
-/-- The EM closed form `1/(s−1) + 1/2 + R(s)` — analytic on `{Re s > 0} \ {1}`, agreeing with
-    `riemannZeta` there.  For `Re s > 1` the `1/(s−1)` is exactly `∫_1^∞ x^{−s}` and `1/2` is
-    `1^{−s}/2`. -/
+
 noncomputable def emZetaClosed (s : ℂ) : ℂ :=
   1 / (s - 1) + 1 / 2 + emZetaRemainder s
 
-/-- The saw remainder integrand is integrable on `(1, ∞)` for the *weaker* hypothesis `Re s > 0`
-    (not just `Re s > 1`): the same domination `‖·‖ ≤ (‖s‖/2)·x^{−Re s−1}` works, integrable since
-    `−Re s − 1 < −1 ⇔ Re s > 0`.  This is the convergence that powers the continuation. -/
+
 theorem em_cpow_remainder_integrableOn_strip {s : ℂ} (hs : 0 < s.re) :
     IntegrableOn (fun x : ℝ => (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1))) (Ioi 1) := by
   have hbase : IntegrableOn (fun x : ℝ => (‖s‖ * (1 / 2)) * x ^ (-s.re - 1)) (Ioi 1) :=
@@ -563,13 +391,12 @@ theorem em_cpow_remainder_integrableOn_strip {s : ℂ} (hs : 0 < s.re) :
         ≤ (1 / 2) * (‖s‖ * x ^ (-s.re - 1)) := by gcongr
       _ = (‖s‖ * (1 / 2)) * x ^ (-s.re - 1) := by ring
 
-/-- For `Re s > 1`, `emZetaClosed s = riemannZeta s` (unconditional identity in the region of
-    convergence).  The `1/(s−1)` is `∫_1^∞ x^{−s}` and `1/2` is `1^{−s}/2`. -/
+
 theorem emZetaClosed_eq_riemannZeta_of_one_lt {s : ℂ} (hs : 1 < s.re) :
     emZetaClosed s = riemannZeta s := by
   have hs1 : s ≠ 1 := by
     intro h; rw [h] at hs; simp at hs
-  -- ∫_1^∞ x^{−s} = 1/(s−1)
+  
   have hIntClosed : (∫ x in Ioi (1 : ℝ), (x : ℂ) ^ (-s)) = 1 / (s - 1) := by
     have hI := integral_Ioi_cpow_of_lt (a := -s) (by rw [Complex.neg_re]; linarith)
       (c := (1 : ℝ)) (by norm_num)
@@ -581,10 +408,9 @@ theorem emZetaClosed_eq_riemannZeta_of_one_lt {s : ℂ} (hs : 1 < s.re) :
     rw [Complex.ofReal_one, Complex.one_cpow]
   rw [emZetaClosed, emZetaRemainder, em_zeta_cpow_riemannZeta hs, hIntClosed, hone]
 
-/- ### E3 helpers for the analytic continuation. -/
 
-/-- Elementary global bound `log x ≤ x^δ / δ` for `x ≥ 1`, `δ > 0` (log grows slower than any
-    positive power).  `δ·log x = log(x^δ) ≤ x^δ − 1 ≤ x^δ`. -/
+
+
 theorem log_le_rpow_div {δ : ℝ} (hδ : 0 < δ) {x : ℝ} (hx : 1 ≤ x) :
     Real.log x ≤ x ^ δ / δ := by
   have hxpos : (0 : ℝ) < x := lt_of_lt_of_le zero_lt_one hx
@@ -597,28 +423,26 @@ theorem log_le_rpow_div {δ : ℝ} (hδ : 0 < δ) {x : ℝ} (hx : 1 ≤ x) :
     _ ≤ x ^ δ - 1 := hle
     _ ≤ x ^ δ := by linarith
 
-/-- The `s`-derivative of the EM remainder integrand at fixed real `x > 0`:
-        ∂_s [ ↑(saw x)·(−s·x^{−s−1}) ] = ↑(saw x)·((−1 + s·log(x:ℂ))·x^{−s−1}).
-    From `HasDerivAt.const_cpow` (derivative in the exponent) and the product/const-mul rules. -/
+
 theorem hasDerivAt_emIntegrand (x : ℝ) (hx : 0 < x) (s : ℂ) :
     HasDerivAt (fun s : ℂ => (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1)))
       ((sawBernoulli 1 x : ℂ) * ((-1 + s * Complex.log (x : ℂ)) * (x : ℂ) ^ (-s - 1))) s := by
   have hxc : (x : ℂ) ≠ 0 := by exact_mod_cast ne_of_gt hx
-  -- exponent map e s = -s - 1, derivative -1.
+  
   have he : HasDerivAt (fun s : ℂ => -s - 1) (-1) s := by
     simpa using ((hasDerivAt_id s).neg.sub_const (1 : ℂ))
-  -- (x:ℂ)^(e s) via const_cpow: derivative (x:ℂ)^(e s)·log(x:ℂ)·(-1).
+  
   have hcpow : HasDerivAt (fun s : ℂ => (x : ℂ) ^ (-s - 1))
       ((x : ℂ) ^ (-s - 1) * Complex.log (x : ℂ) * (-1)) s :=
     he.const_cpow (Or.inl hxc)
-  -- -s, derivative -1.
+  
   have hlin : HasDerivAt (fun s : ℂ => -s) (-1) s := (hasDerivAt_id s).neg
-  -- product (-s)·(x:ℂ)^(e s), then const-mul by ↑(saw x); package as the target function.
+  
   have hfull : HasDerivAt (fun s : ℂ => (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1)))
       ((sawBernoulli 1 x : ℂ)
         * (-1 * (x : ℂ) ^ (-s - 1) + -s * ((x : ℂ) ^ (-s - 1) * Complex.log (x : ℂ) * -1))) s :=
     (hlin.mul hcpow).const_mul (sawBernoulli 1 x : ℂ)
-  -- reconcile the derivative value algebraically.
+  
   have hval : (sawBernoulli 1 x : ℂ)
         * (-1 * (x : ℂ) ^ (-s - 1) + -s * ((x : ℂ) ^ (-s - 1) * Complex.log (x : ℂ) * -1))
       = (sawBernoulli 1 x : ℂ) * ((-1 + s * Complex.log (x : ℂ)) * (x : ℂ) ^ (-s - 1)) := by
@@ -626,8 +450,7 @@ theorem hasDerivAt_emIntegrand (x : ℝ) (hx : 0 < x) (s : ℂ) :
   rw [hval] at hfull
   exact hfull
 
-/-- Integrability on `(1,∞)` of the dominating bound `C · x^{−σ−1} + D · x^{δ−σ−1}` used for
-    differentiation under the integral, when `0 < δ < σ` (so both exponents are `< −1`). -/
+
 private theorem bound_integrableOn {C D σ δ : ℝ} (hσ : 0 < σ) (hδ : 0 < δ) (hδσ : δ < σ) :
     IntegrableOn (fun x : ℝ => C * x ^ (-σ - 1) + D * x ^ (δ - σ - 1)) (Ioi 1) := by
   have h1 : IntegrableOn (fun x : ℝ => C * x ^ (-σ - 1)) (Ioi 1) :=
@@ -636,12 +459,9 @@ private theorem bound_integrableOn {C D σ δ : ℝ} (hσ : 0 < σ) (hδ : 0 < �
     (integrableOn_Ioi_rpow_of_lt (a := δ - σ - 1) (by linarith) (by norm_num : (0:ℝ) < 1)).const_mul _
   exact h1.add h2
 
--- port: upstream compiled at the default 200000 heartbeats on Mathlib v4.32.0; on 56a00585 it times out at `whnf`.
+
 set_option maxHeartbeats 800000 in
-/-- **The EM remainder integral is complex-differentiable on `{Re s > 0}`** (E3 analytic core).
-    Differentiation under the integral sign via `hasDerivAt_integral_of_dominated_loc_of_deriv_le`,
-    with the local uniform domination `‖∂_s integrand‖ ≤ bound x` on a ball inside the half-plane
-    and `bound` integrable by `bound_integrableOn`. -/
+
 theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
     HasDerivAt emZetaRemainder
       (∫ x in Ioi (1 : ℝ),
@@ -653,7 +473,7 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
   have hεpos : 0 < ε := by rw [hεdef]; linarith
   have hδpos : 0 < δ := by rw [hδdef]; linarith
   have hδσ : δ < σ := by rw [hδdef]; linarith
-  -- The ball `s` region and the re-lower-bound on it.
+  
   set S : Set ℂ := Metric.ball s₀ ε with hSdef
   have hS_nhds : S ∈ 𝓝 s₀ := Metric.ball_mem_nhds s₀ hεpos
   have hre_lb : ∀ s ∈ S, σ ≤ s.re := by
@@ -665,24 +485,24 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
     have : |s.re - s₀.re| < ε := lt_of_le_of_lt h1 h2
     have := (abs_lt.mp this).1
     rw [hσdef, hεdef]; rw [hεdef] at this; linarith
-  -- Integrand F and derivative F'.
+  
   set F : ℂ → ℝ → ℂ := fun s x => (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1)) with hFdef
   set F' : ℂ → ℝ → ℂ := fun s x =>
     (sawBernoulli 1 x : ℂ) * ((-1 + s * Complex.log (x : ℂ)) * (x : ℂ) ^ (-s - 1)) with hF'def
-  -- The dominating bound.
+  
   set bnd : ℝ → ℝ := fun x => (1 / 2) * x ^ (-σ - 1)
     + ((1 / 2) * (‖s₀‖ + ε) * (1 / δ)) * x ^ (δ - σ - 1) with hbnddef
-  -- (a) measurability of F near s₀
+  
   have hF_meas : ∀ᶠ s in 𝓝 s₀, AEStronglyMeasurable (F s) (volume.restrict (Ioi 1)) := by
     filter_upwards with s
     apply Measurable.aestronglyMeasurable
     rw [hFdef]
     exact (Complex.measurable_ofReal.comp (sawBernoulli_measurable 1)).mul
       (measurable_const.mul (Complex.measurable_ofReal.pow_const _))
-  -- (b) F s₀ integrable
+  
   have hF_int : Integrable (F s₀) (volume.restrict (Ioi 1)) :=
     em_cpow_remainder_integrableOn_strip hs₀
-  -- (c) F' s₀ measurable
+  
   have hF'_meas : AEStronglyMeasurable (F' s₀) (volume.restrict (Ioi 1)) := by
     apply Measurable.aestronglyMeasurable
     rw [hF'def]
@@ -691,7 +511,7 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
     · exact measurable_const.add (measurable_const.mul
         (Complex.measurable_log.comp Complex.measurable_ofReal))
     · exact Complex.measurable_ofReal.pow_const _
-  -- (d) uniform bound on S
+  
   have h_bound : ∀ᵐ x ∂(volume.restrict (Ioi 1)), ∀ s ∈ S, ‖F' s x‖ ≤ bnd x := by
     rw [ae_restrict_iff' measurableSet_Ioi]
     filter_upwards with x hx s hs
@@ -703,7 +523,7 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
       calc ‖s‖ = ‖s₀ + (s - s₀)‖ := by ring_nf
         _ ≤ ‖s₀‖ + ‖s - s₀‖ := norm_add_le _ _
         _ ≤ ‖s₀‖ + ε := by linarith
-    -- ‖F' s x‖ = |saw|·‖(-1 + s log x)·x^{-s-1}‖ ≤ (1/2)·(1 + ‖s‖ log x)·x^{-σ-1}
+    
     have hlogeq : Complex.log (x : ℂ) = ((Real.log x : ℝ) : ℂ) := (Complex.ofReal_log hxpos.le).symm
     have hnormcpow : ‖(x : ℂ) ^ (-s - 1)‖ = x ^ (-s.re - 1) := by
       rw [Complex.norm_cpow_eq_rpow_re_of_pos hxpos, Complex.sub_re, Complex.neg_re,
@@ -711,7 +531,7 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
     have hlognn : 0 ≤ Real.log x := Real.log_nonneg hx1
     have hcpownn : (0 : ℝ) ≤ x ^ (-s.re - 1) := Real.rpow_nonneg hxpos.le _
     have hsaw := abs_sawBernoulli_one_le x
-    -- factor bound
+    
     have hfac : ‖(-1 + s * Complex.log (x : ℂ)) * (x : ℂ) ^ (-s - 1)‖
         ≤ (1 + ‖s‖ * Real.log x) * x ^ (-s.re - 1) := by
       rw [norm_mul, hnormcpow]
@@ -721,7 +541,7 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
         _ = 1 + ‖s‖ * ‖Complex.log (x : ℂ)‖ := by rw [norm_mul]; norm_num
         _ = 1 + ‖s‖ * Real.log x := by
             rw [hlogeq, Complex.norm_real, Real.norm_of_nonneg hlognn]
-    -- log bound: log x ≤ x^δ / δ
+    
     have hlogbd : Real.log x ≤ x ^ δ / δ := log_le_rpow_div hδpos hx1
     have hxδdivnn : (0 : ℝ) ≤ x ^ δ / δ := by positivity
     have hs₀εnn : (0 : ℝ) ≤ ‖s₀‖ + ε := by positivity
@@ -740,7 +560,7 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
           have hδne : δ ≠ 0 := ne_of_gt hδpos
           simp only [hbnddef, hxadd]
           field_simp
-  -- Assemble via the parametric-integral differentiation lemma.
+  
   have hbnd_int : Integrable bnd (volume.restrict (Ioi 1)) := by
     rw [hbnddef]
     exact bound_integrableOn (C := 1 / 2) (D := (1 / 2) * (‖s₀‖ + ε) * (1 / δ))
@@ -754,22 +574,21 @@ theorem emZetaRemainder_hasDerivAt {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
     (bound := bnd) (F := F) (F' := F') hS_nhds hF_meas hF_int hF'_meas h_bound hbnd_int h_diff
   exact hderiv
 
-/-- `emZetaRemainder` is differentiable at every `s` with `Re s > 0`. -/
+
 theorem emZetaRemainder_differentiableAt {s : ℂ} (hs : 0 < s.re) :
     DifferentiableAt ℂ emZetaRemainder s :=
   (emZetaRemainder_hasDerivAt hs).differentiableAt
 
-/- ### The critical-strip half-plane, slit at `1`, is preconnected. -/
 
-/-- The open right half-plane `{Re s > 0}`. -/
+
+
 def rightHalfPlane : Set ℂ := {s : ℂ | 0 < s.re}
 
-/-- The half-plane slit at `1` is preconnected: cover by four convex half-space intersections
-    (im>0, im<0, re<1, re>1), each avoiding `1` (whose im=0, re=1), chained by shared points. -/
+
 theorem isPreconnected_rightHalfPlane_diff_one :
     IsPreconnected (rightHalfPlane \ {1}) := by
   have hHconv : Convex ℝ rightHalfPlane := convex_halfSpace_re_gt 0
-  -- Four convex pieces.
+  
   set U₁ : Set ℂ := rightHalfPlane ∩ {s : ℂ | 0 < s.im} with hU₁
   set U₂ : Set ℂ := rightHalfPlane ∩ {s : ℂ | s.im < 0} with hU₂
   set U₃ : Set ℂ := rightHalfPlane ∩ {s : ℂ | s.re < 1} with hU₃
@@ -786,9 +605,9 @@ theorem isPreconnected_rightHalfPlane_diff_one :
   have pc₄ : IsPathConnected U₄ :=
     (hHconv.inter (convex_halfSpace_re_gt 1)).isPathConnected ⟨2, by
       constructor <;> simp [rightHalfPlane] <;> norm_num⟩
-  -- Shared points to chain: (U₃∪U₄ region) ∪ (U₁) ∪ (U₂).
-  -- First glue U₃ and U₁ via 1/2 + I; then that with U₂ via 1/2 - I; then with U₄ via 2 - I... but
-  -- U₄ meets U₂ via 2 - I.  Chain: ((U₃ ∪ U₁) ∪ U₂) ∪ U₄.
+  
+  
+  
   have g31 : IsPathConnected (U₃ ∪ U₁) :=
     pc₃.union pc₁ ⟨1/2 + I, by
       refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> simp [rightHalfPlane] <;> norm_num⟩
@@ -798,7 +617,7 @@ theorem isPreconnected_rightHalfPlane_diff_one :
   have g3124 : IsPathConnected (((U₃ ∪ U₁) ∪ U₂) ∪ U₄) :=
     g312.union pc₄ ⟨2 - I, by
       refine ⟨Or.inr ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> simp [rightHalfPlane] <;> norm_num⟩
-  -- The union equals `H \ {1}`.
+  
   have hcover : ((U₃ ∪ U₁) ∪ U₂) ∪ U₄ = rightHalfPlane \ {1} := by
     ext z
     simp only [hU₁, hU₂, hU₃, hU₄, Set.mem_union, Set.mem_inter_iff, Set.mem_diff,
@@ -809,7 +628,7 @@ theorem isPreconnected_rightHalfPlane_diff_one :
           rintro rfl <;> simp_all⟩
     · rintro ⟨hz, hz1⟩
       by_cases him : z.im = 0
-      · -- on real axis, re ≠ 1
+      · 
         have hre1 : z.re ≠ 1 := by
           intro h; exact hz1 (by apply Complex.ext <;> simp [h, him])
         rcases lt_or_gt_of_ne hre1 with h | h
@@ -821,9 +640,9 @@ theorem isPreconnected_rightHalfPlane_diff_one :
   rw [← hcover]
   exact g3124.isConnected.isPreconnected
 
-/- ### E3 capstone: the identity theorem transfer. -/
 
-/-- `emZetaClosed` is analytic on the slit half-plane `{Re s > 0} \ {1}`. -/
+
+
 theorem emZetaClosed_analyticOnNhd :
     AnalyticOnNhd ℂ emZetaClosed (rightHalfPlane \ {1}) := by
   apply DifferentiableOn.analyticOnNhd _ ?_
@@ -839,12 +658,11 @@ theorem emZetaClosed_analyticOnNhd :
       unfold emZetaClosed
       exact (hpole.add (differentiableAt_const _)).add hrem
     exact this.differentiableWithinAt
-  · -- the slit half-plane is open
+  · 
     apply IsOpen.sdiff _ isClosed_singleton
     exact (isOpen_lt continuous_const Complex.continuous_re)
 
-/-- `riemannZeta` is analytic on the slit half-plane `{Re s > 0} \ {1}` (it is analytic on all of
-    `{1}ᶜ`). -/
+
 theorem riemannZeta_analyticOnNhd_strip :
     AnalyticOnNhd ℂ riemannZeta (rightHalfPlane \ {1}) := by
   apply DifferentiableOn.analyticOnNhd _ ?_
@@ -854,27 +672,18 @@ theorem riemannZeta_analyticOnNhd_strip :
   · apply IsOpen.sdiff _ isClosed_singleton
     exact (isOpen_lt continuous_const Complex.continuous_re)
 
-/-- **THE PRIZE (E3): K=1 analytic continuation of the Euler-Maclaurin representation of ζ into
-    the critical strip.**  For every `s` with `0 < Re s` and `s ≠ 1`,
-        riemannZeta s = 1/(s−1) + 1/2 + ∫_1^∞ (sawBernoulli 1 x)·(−s·x^{−s−1}) dx,
-    with the remainder integral converging absolutely and bounded by `‖s‖/(2·Re s)`
-    (`emZetaRemainder_bound`).  This covers the entire critical strip `0 < Re s < 1`.
 
-    Proof: both sides are analytic on the (preconnected) slit half-plane and agree on the open
-    subset `{Re s > 1}` (where the series converges), so by the identity theorem
-    (`AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, anchored at `s = 2`) they agree on the
-    whole slit half-plane. -/
 theorem em_zeta_strip {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
     riemannZeta s
       = 1 / (s - 1) + 1 / 2
         + ∫ x in Ioi (1 : ℝ), (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1)) := by
-  -- reduce to `emZetaClosed s = riemannZeta s`.
+  
   suffices h : Set.EqOn emZetaClosed riemannZeta (rightHalfPlane \ {1}) by
     have hmem : s ∈ rightHalfPlane \ {1} := ⟨hs, by simpa using hs1⟩
     have heq := h hmem
     rw [emZetaClosed, emZetaRemainder] at heq
     exact heq.symm
-  -- identity theorem, anchored at s = 2.
+  
   have h2mem : (2 : ℂ) ∈ rightHalfPlane \ {1} := by
     refine ⟨?_, ?_⟩ <;> simp [rightHalfPlane]
   have hevent : emZetaClosed =ᶠ[𝓝 (2 : ℂ)] riemannZeta := by
@@ -886,103 +695,33 @@ theorem em_zeta_strip {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
   exact emZetaClosed_analyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
     riemannZeta_analyticOnNhd_strip isPreconnected_rightHalfPlane_diff_one h2mem hevent
 
-/- ## E4. Evaluator-facing enclosure (the A4 `checkBand` consumer shape).
 
-    The A4 interval evaluator needs: an EXPLICIT finite part it can box with `DIntv` arithmetic,
-    plus a RATIONAL error envelope on the (unevaluated) remainder.  `em_zeta_strip` already
-    delivers exactly this at `K = 1`: the finite part is the elementary closed form
-    `1/(s−1) + 1/2` (a reciprocal + a constant — directly boxable), and the remainder envelope is
-    `‖s‖/(2·Re s)`.  We package it as a single norm enclosure, and give the `σ = 1/2 + it`
-    critical-line specialization (the band the evaluator sweeps).
-
-    Interface for A4 (`DIntvDef.DIntv.memR`): supplied dyadic-interval enclosures of `Re(1/(s−1))`,
-    `Im(1/(s−1))`, the constant `1/2`, and the scalar envelope `‖s‖/(2·Re s)`, the evaluator boxes
-    `Re(ζ s)` and `Im(ζ s)` within
-        [Re(finite) − env, Re(finite) + env]  ×  [Im(finite) − env, Im(finite) + env].
-    (`stirlingFinite`-style, mirroring `StirlingBinet.logDeriv_gammaR_enclosure`.) -/
 
 end LeanClassics.DavenportHeilbronn.EM
 end
 
--- ===== LeanClassics.DHEMZetaTail =====
+
 section
-/-
-Ported from DrMurphyIsIn/Arda, telperion/examples/zeta_reflection/lean/EMZetaTail.lean at commit
-6fa9a1d29c877779fd3657265a20924c8032c026 (Lean 4.32 / Mathlib v4.32.0) to Lean 4.35 / Mathlib 56a00585 for rh-lab.
 
-Copyright of the original: the Arda authors. Licensed under the Apache License, Version 2.0
-(the "License"); you may not use this file except in compliance with the License. You may obtain
-a copy of the License at http://www.apache.org/licenses/LICENSE-2.0. Unless required by applicable
-law or agreed to in writing, software distributed under the License is distributed on an "AS IS"
-BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for
-the specific language governing permissions and limitations under the License.
 
-Changes from upstream: namespace ZetaReflection -> LeanClassics.DavenportHeilbronn.EM, imports
-renamed to the LeanClassics module names, and API-drift fixes listed in DHEMZeta_DRIFT.md.
--/
-/-  EMZetaTail.lean -- A2 Theorem 1, TAIL track: the order-K Euler-Maclaurin tail engine.
-
-    The blocker of PROGRAM ANDÚRIL's reflection track.  Builds on `EMZeta.lean` /
-    `EMZetaComplex.lean` (the K=1 chain).  The K=1 remainder envelope `‖s‖/(2·Re s)` proven in
-    `EMZetaComplex.em_zeta_strip_enclosure` is sign-LOOSE (≈14 at s=1/2+14i), so the G2 reflected
-    band could not be made sign-tight from it.  This file raises the Euler-Maclaurin order and cuts
-    the sum at a finite `N`, producing a remainder that DECAYS like `N^{-Re s - K + 1}`, small enough
-    to make `gLine` boxes sign-tight.
-
-    Architecture (bottom-up), ALL kernel-clean (AxiomGuardEMTail):
-
-      F.  Order-2/3 periodized "saw" Bernoulli sup bounds: `|sawBernoulli 2| ≤ 1/6`,
-          `|sawBernoulli 3| ≤ 1/12` (via `B₃ = y(1−y)(1/2−y)`), and `bernoulliFun_three` closed form.
-      G.  `em_saw_step` — the one IBP step raising the saw order by one over a unit cell (the proven
-          form of `EMZetaWip.em_saw_step_wip`), via the continuous polynomial surrogate
-          `B_{k+1}(x−m)/(k+1)`.  Endpoint saw values `B_{k+1}(0)`, `B_{k+1}(1)` (equal for `k+1≠1`).
-      G'. `em_saw_step_window` — sum `em_saw_step` over `[M,N]`; interior boundary terms telescope
-          (`bernoulliFun_endpoints_eq_of_ne_one`), leaving only `B_{k+1}(0)(fk N − fk M)/(k+1)`.
-      H.  `em_tail_integral_bound` — the reusable engine: `‖∫_N^∞ saw_k · c·x^{−s−k}‖`
-          ≤ `B·‖c‖·N^{−(Re s+k−1)}/(Re s+k−1)`, the `N`-decay that makes gLine boxes sign-tight.
-      I.  `em_tail3_bound` (order-3, `B = 1/12`) and `em_tail3_number` — THE NUMBER: at the G2 pilot
-          `s = 1/2 + 14i`, `N = 200`, the order-3 remainder is `≤ 10⁻³` (kernel-decided).  Clears the
-          go/no-go the K=1 envelope `‖s‖/(2·Re s) ≈ 14` failed.
-
-    REMAINING for the full ζ-order-K identity: tie `em_saw_step_window` to `riemannZeta` by
-    raising the K=1 remainder `∫_1^∞ saw₁·(−s x^{−s−1})` (from `EMZetaComplex.em_zeta_strip`) to
-    order 3 over `[N,∞)` — apply `em_saw_step_window` on `[N,M]` (complex cpow orders 2,3, derivative
-    coefficients `s(s+1)…`), then `M → ∞` (boundary terms → 0; integral → `∫_N^∞`), reusing the
-    `intervalIntegral_tendsto_integral_Ioi` limit pattern from `em_zeta_cpow`.  The remainder BOUND at
-    the endpoint is already `em_tail3_bound`; only the identity plumbing remains.
-
-    conjecture1_proved = False.  This is a classical analysis lemma (Euler-Maclaurin tail bound),
-    NOT a proof of RH.
--/
 
 open MeasureTheory intervalIntegral Set Filter Topology Complex
 open scoped Real
 
 namespace LeanClassics.DavenportHeilbronn.EM
 
-/- ## F. Order-k periodized Bernoulli: derivative tower and explicit sup bounds. -/
 
-/-- Explicit sup bound for the order-2 saw: `|sawBernoulli 2 x| ≤ 1/6`.
-    On the unit cell `y := {x} ∈ [0,1)`, `B₂(y) = y² − y + 1/6 = (y − 1/2)² − 1/12 ∈ [−1/12, 1/6]`. -/
+
+
 lemma abs_sawBernoulli_two_le (x : ℝ) : |sawBernoulli 2 x| ≤ 1 / 6 := by
   have h0 : (0 : ℝ) ≤ Int.fract x := Int.fract_nonneg x
   have h1 : Int.fract x < 1 := Int.fract_lt_one x
   rw [sawBernoulli, bernoulliFun_two, abs_le]
   constructor <;> nlinarith [sq_nonneg (Int.fract x - 1/2), h0, h1]
 
-/- ## G. The saw-order-raising IBP step over a unit cell.
 
-    The antiderivative tower: `sawBernoulli (k+1) / (k+1)` has derivative `sawBernoulli k` on the
-    OPEN cell `(m, m+1)` (from `antideriv_bernoulliFun`, since `Int.fract` has derivative `1` off
-    ℤ and `bernoulliFun (k+1)/(k+1)` has derivative `bernoulliFun k`).  IBP with this antiderivative
-    turns `∫ sawBernoulli k · fk` into a boundary term plus `∫ sawBernoulli (k+1) · fk'`, exactly
-    one order higher.  The endpoint saw values are `bernoulliFun (k+1) 0` and `bernoulliFun (k+1) 1`
-    (the cell is `[m, m+1]`), which for `k+1 ≠ 1` are EQUAL by `bernoulliFun_endpoints_eq_of_ne_one`
-    — the mechanism that makes the interior Bernoulli boundary terms telescope to zero. -/
 
-/-- The continuous polynomial surrogate `W y = bernoulliFun (k+1) (y - m) / (k+1)` for the shifted
-    saw antiderivative on the cell `[m, m+1]`.  It is C¹ everywhere with derivative
-    `bernoulliFun k (y - m)`, and agrees with `sawBernoulli (k+1) ·/(k+1)` on `[m, m+1)`. -/
+
 private noncomputable def sawSurrogate (k : ℕ) (m : ℤ) (y : ℝ) : ℝ :=
   bernoulliFun (k + 1) (y - m) / (k + 1)
 
@@ -999,37 +738,18 @@ private lemma sawSurrogate_hasDerivAt (k : ℕ) (m : ℤ) (y : ℝ) :
   rw [hfun] at hcomp
   exact hcomp
 
-/-- ℂ-valued telescoping sum of first differences. -/
+
 private lemma sum_telescope_diff_cpow (g : ℝ → ℂ) {M N : ℕ} (hMN : M ≤ N) :
     (∑ j ∈ Finset.Ico M N, (g ((j : ℝ) + 1) - g (j : ℝ))) = g (N : ℝ) - g (M : ℝ) := by
   induction N, hMN using Nat.le_induction with
   | base => simp
   | succ p hp ih => rw [Finset.sum_Ico_succ_top hp, ih]; push_cast; ring
 
-/- ## G'. Summed saw-order-raising over an integer window `[M, N]`.
 
-    Summing `em_saw_step` over the cells `[M,M+1], …, [N-1,N]` and telescoping via
-    `sum_integral_adjacent_intervals_Ico`, the interior boundary terms cancel (for `k+1 ≠ 1` the
-    saw endpoint values `B_{k+1}(0) = B_{k+1}(1)` agree, so adjacent cells contribute
-    `+B_{k+1}(0)·f(j)` and `−B_{k+1}(0)·f(j)`), leaving only the two outer endpoints:
-        ∫_M^N saw_k · fk
-          = B_{k+1}(0)·(fk N − fk M)/(k+1)  −  (∫_M^N saw_{k+1} · fk1)/(k+1).
-    (Here `k ≥ 1` so `k + 1 ≠ 1`, which is what makes the telescoping clean.) -/
 
-/- ## H. The order-K tail remainder integrals and their explicit `N`-decaying bounds.
 
-    The consumer needs a remainder over the TAIL `[N, ∞)` whose norm decays in `N`.  We work with
-    the complex integrand `sawBernoulli k x · (c · (x:ℂ)^(-s-k))` where `c` is the falling-factorial
-    coefficient `(-1)^k s(s+1)…(s+k-1)` (the k-th derivative coefficient of `x^{-s}`).  The norm
-    bound is the clean product form
-        ‖∫_N^∞ saw_k · c·x^{-s-k}‖ ≤ Bsup_k · ‖c‖ · N^{-Re s - k + 1} / (Re s + k - 1),
-    from `‖saw_k‖ ≤ Bsup_k`, `‖x^{-s-k}‖ = x^{-Re s - k}`, and `∫_N^∞ x^{-Re s -k} = N^{-Re s -k+1}/(Re s+k-1)`. -/
 
-/-- Generic explicit tail bound for a saw-weighted power integrand on `[N, ∞)`.
-    If `‖sawBernoulli k x‖ ≤ B` for all `x` (as a real bound on the real saw) and the integrand is
-    `sawBernoulli k x · (c · (x:ℂ)^(-s-k))`, then over `[N,∞)` with `N ≥ 1` and `Re s + k > 1`,
-        ‖∫‖ ≤ B · ‖c‖ · N^{-(Re s + k - 1)} / (Re s + k - 1).
-    This is the single reusable engine for all K. -/
+
 theorem em_tail_integral_bound {k : ℕ} {s c : ℂ} {B : ℝ} {N : ℕ}
     (hN : 1 ≤ N) (hexp : 1 < s.re + k) (hB : 0 ≤ B)
     (hsawB : ∀ x : ℝ, |sawBernoulli k x| ≤ B) :
@@ -1037,11 +757,11 @@ theorem em_tail_integral_bound {k : ℕ} {s c : ℂ} {B : ℝ} {N : ℕ}
       ≤ B * ‖c‖ * (N : ℝ) ^ (-(s.re + k - 1)) / (s.re + k - 1) := by
   have hNpos : (0 : ℝ) < N := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hN
   have hσk1 : 0 < s.re + k - 1 := by linarith
-  -- exponent for the norm: -(Re s + k) < -1.
+  
   have hexplt : -(s.re + (k : ℝ)) < -1 := by
     have : (1 : ℝ) < s.re + k := hexp
     linarith
-  -- integrand norm domination: ‖·‖ ≤ (B·‖c‖) · x^{-(Re s + k)} on (N,∞).
+  
   have hdom : IntegrableOn (fun x : ℝ => (B * ‖c‖) * x ^ (-(s.re + (k : ℝ)))) (Ioi (N : ℝ)) :=
     (integrableOn_Ioi_rpow_of_lt (a := -(s.re + (k : ℝ))) hexplt hNpos).const_mul _
   have hInt : IntegrableOn (fun x : ℝ => (sawBernoulli k x : ℂ) * (c * (x : ℂ) ^ (-s - k)))
@@ -1063,7 +783,7 @@ theorem em_tail_integral_bound {k : ℕ} {s c : ℂ} {B : ℝ} {N : ℕ}
           ≤ B * (‖c‖ * x ^ (-(s.re + (k : ℝ)))) := by
             gcongr; exact hsawB x
         _ = (B * ‖c‖) * x ^ (-(s.re + (k : ℝ))) := by ring
-  -- ‖∫‖ ≤ ∫‖·‖ ≤ ∫ dom = (B‖c‖)·N^{-(σ+k-1)}/(σ+k-1).
+  
   calc ‖∫ x in Ioi (N : ℝ), (sawBernoulli k x : ℂ) * (c * (x : ℂ) ^ (-s - k))‖
       ≤ ∫ x in Ioi (N : ℝ), ‖(sawBernoulli k x : ℂ) * (c * (x : ℂ) ^ (-s - k))‖ :=
         norm_integral_le_integral_norm _
@@ -1088,38 +808,13 @@ theorem em_tail_integral_bound {k : ℕ} {s c : ℂ} {B : ℝ} {N : ℕ}
         have hne : s.re + (k : ℝ) - 1 ≠ 0 := ne_of_gt hσk1
         field_simp
 
-/- ## H'. The SHIFTED-BASE tail engine `(w + x)^{-a}` (the Binet / Γℝ substrate).
 
-    The base-1 engine `em_tail_integral_bound` bounds saw-weighted `x^{-s-k}` tails.  The Binet
-    remainder `μ_K(w)` (Stirling series for `ψ`) is, up to the finite Bernoulli peel, an
-    Euler–Maclaurin tail of the trigamma power series `Σ (w+n)^{-2-k}` — a SHIFTED-BASE `(w+x)^{-a}`
-    tail.  This subsection generalizes the engine to that base.  Crucially the exponent is kept REAL
-    (`a : ℝ`, `a > 1`) — which is exactly the form the trigamma tail needs (`a = 2 + k ∈ ℕ`) — so
-    the norm is `‖(w+x)^{-a}‖ = ‖w+x‖^{-a}` (`Complex.norm_cpow_real`, no `exp(arg·im)` factor), and
-    the honest `N`-decay is driven by the base lower bound `‖w+x‖ ≥ Re(w+x) = Re w + x ≥ Re w + N`. -/
 
-/- ## I. The K = 3 instance and THE NUMBER (the go/no-go for full reflection).
 
-    The order-3 tail remainder integrand is `sawBernoulli 3 x · (c₃(s) · x^{-s-3})` where
-    `c₃(s) = -s(s+1)(s+2)` is the coefficient of `x^{-s-3}` in `d³/dx³(x^{-s})`.  `em_tail_integral_bound`
-    bounds this integral for ANY complex `c`; here we record it with the honest falling-factorial
-    coefficient and the proven saw-3 sup bound `1/12`, then evaluate the numeric envelope at the G2
-    pilot point `s = 1/2 + 14i` and certify a tail cut making it `< 10⁻³` (the K = 1 envelope
-    `‖s‖/(2·Re s) ≈ 14` did NOT — see EMZetaComplex.em_zeta_strip_enclosure). -/
 
-/- ## J. The order-2 windowed EM identity for the ζ integrand (complex).
 
-    We raise the K=1 windowed complex EM identity (`euler_maclaurin_one_window_cpow` applied to
-    `f x = (x:ℂ)^(-s)`) to order 2 using `em_saw_step_window` (real coefficients, applied to the
-    real and imaginary parts — but here directly to the ℂ integrand via linearity of the identity
-    over the real saw).  The order-2 remainder integrand carries the coefficient `c₂(s) = s(s+1)`.
 
-    We give the complex σ-direction derivatives to order 2 (the inputs `em_saw_step_window` needs),
-    then the windowed order-2 identity.  This is the reusable step; iterating once more gives order 3,
-    and the `[N,∞)` limit yields the ζ representation. -/
 
-/-- Second σ-direction derivative of `x^{-s}`: `d/dx(-s·x^{-s-1}) = s(s+1)·x^{-s-2}` for `x > 0`
-    and `s ≠ -1` (so the intermediate exponent `-s-1 ≠ 0`; always holds on `Re s > 0`). -/
 theorem hasDerivAt_cpow_neg2 {s : ℂ} (hs : s ≠ -1) {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun x : ℝ => -s * (x : ℂ) ^ (-s - 1)) (s * (s + 1) * (x : ℂ) ^ (-s - 2)) x := by
   have hx0 : x ≠ 0 := ne_of_gt hx
@@ -1133,13 +828,9 @@ theorem hasDerivAt_cpow_neg2 {s : ℂ} (hs : s ≠ -1) {x : ℝ} (hx : 0 < x) :
   rw [hval] at hfull
   exact hfull
 
-/- ### ℂ-valued saw-order-raising over a window (for the ζ integrand).
 
-    The ℂ lift of `em_saw_step` and `em_saw_step_window`.  The saw factor `sawBernoulli k x` stays
-    REAL (cast to ℂ); `fk, fk1` are ℂ-valued.  Proof structure is identical to the real versions
-    with `linear_combination` in place of `linarith` for the final ℂ arithmetic. -/
 
-/-- ℂ-valued one-step saw-order-raising over the unit cell `[m, m+1]`. -/
+
 theorem em_saw_step_cpow (k : ℕ) (m : ℤ) (fk fk1 : ℝ → ℂ)
     (hd : ∀ x ∈ Icc (m : ℝ) (m + 1), HasDerivAt fk (fk1 x) x)
     (hi : IntervalIntegrable fk1 volume (m : ℝ) (m + 1)) :
@@ -1147,7 +838,7 @@ theorem em_saw_step_cpow (k : ℕ) (m : ℤ) (fk fk1 : ℝ → ℂ)
       = ((bernoulliFun (k + 1) 1 : ℂ) * fk (m + 1) - (bernoulliFun (k + 1) 0 : ℂ) * fk m) / (k + 1)
         - (∫ x in (m : ℝ)..(m + 1), (sawBernoulli (k + 1) x : ℂ) * fk1 x) / (k + 1) := by
   have hcc : (m : ℝ) ≤ (m : ℝ) + 1 := by linarith
-  -- ℂ-cast polynomial surrogate W x = B_{k+1}(x-m)/(k+1).
+  
   set W : ℝ → ℂ := fun y => (bernoulliFun (k + 1) (y - m) / (k + 1) : ℝ) with hWdef
   have hW' : ∀ x, HasDerivAt W ((bernoulliFun k (x - m) : ℂ)) x := by
     intro x
@@ -1222,7 +913,7 @@ theorem em_saw_step_cpow (k : ℕ) (m : ℤ) (fk fk1 : ℝ → ℂ)
   push_cast
   linear_combination key
 
-/-- ℂ-valued summed saw-order-raising over `[M, N]` (`k ≥ 1`).  ℂ lift of `em_saw_step_window`. -/
+
 theorem em_saw_step_window_cpow {k : ℕ} (hk : 1 ≤ k) (M N : ℕ) (hMN : M ≤ N) (fk fk1 : ℝ → ℂ)
     (hd : ∀ x ∈ Icc (M : ℝ) N, HasDerivAt fk (fk1 x) x)
     (hi : ∀ j ∈ Finset.Ico M N, IntervalIntegrable fk1 volume (j : ℝ) (j + 1)) :
@@ -1249,7 +940,7 @@ theorem em_saw_step_window_cpow {k : ℕ} (hk : 1 ≤ k) (M N : ℕ) (hMN : M �
       (by rw [hcast]; exact hi j hj)
     simpa [hcast] using this
   have hsum := Finset.sum_congr rfl hstep
-  -- Integrability per cell (ℂ).
+  
   have hint_k : ∀ j ∈ Finset.Ico M N,
       IntervalIntegrable (fun x => (sawBernoulli k x : ℂ) * fk x) volume (j : ℝ) (j + 1) := by
     intro j hj
@@ -1304,7 +995,7 @@ theorem em_saw_step_window_cpow {k : ℕ} (hk : 1 ≤ k) (M N : ℕ) (hMN : M �
     have := intervalIntegral.sum_integral_adjacent_intervals_Ico
       (a := fun j : ℕ => (j : ℝ)) (f := fun x => (sawBernoulli (k + 1) x : ℂ) * fk1 x) (μ := volume) hMN hint
     simpa using this
-  -- Boundary telescoping (ℂ).
+  
   have hbdry : (∑ j ∈ Finset.Ico M N,
         ((bernoulliFun (k + 1) 1 : ℂ) * fk (j + 1) - (bernoulliFun (k + 1) 0 : ℂ) * fk j)) / (k + 1)
       = (bernoulliFun (k + 1) 0 : ℂ) * (fk N - fk M) / (k + 1) := by
@@ -1320,17 +1011,9 @@ theorem em_saw_step_window_cpow {k : ℕ} (hk : 1 ≤ k) (M N : ℕ) (hMN : M �
   rw [← Finset.sum_div, ← Finset.sum_div, htel_k1, htel_k, hbdry] at hsum
   exact hsum
 
-/- ## K. The order-2 tail identity for the ζ integrand, and its `[N, ∞)` form.
 
-    Raising the K=1 saw remainder integrand `saw₁·(−s x^{−s−1})` to order 2 on the tail `[N, ∞)`.
-    Over a finite window `[N, M]` this is `em_saw_step_window_cpow` (k=1); taking `M → ∞` (the K=1
-    endpoint value `−s·M^{−s−1} → 0`, and both integrals converge for `Re s > 0`) yields
-        ∫_N^∞ saw₁·(−s x^{−s−1})
-          = B₂(0)·(s·N^{−s−1})/2  −  (∫_N^∞ saw₂·(s(s+1) x^{−s−2}))/2,
-    with `B₂(0) = bernoulli 2 = 1/6`.  This is the order-2 tail EM step in closed form. -/
 
-/-- Integrability of the order-2 tail integrand `saw₂·(s(s+1) x^{−s−2})` on `(N, ∞)` for
-    `Re s > 0` (dominated by `(‖s(s+1)‖·(1/6)) x^{−Re s−2}`, exponent `< −1`). -/
+
 theorem em_tail2_integrableOn {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) :
     IntegrableOn (fun x : ℝ => (sawBernoulli 2 x : ℂ) * (s * (s + 1) * (x : ℂ) ^ (-s - 2))) (Ioi (N : ℝ)) := by
   have hNpos : (0 : ℝ) < N := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hN
@@ -1352,9 +1035,7 @@ theorem em_tail2_integrableOn {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re)
         ≤ (1 / 6) * (‖s * (s + 1)‖ * x ^ (-s.re - 2)) := by gcongr
       _ = (‖s * (s + 1)‖ * (1 / 6)) * x ^ (-s.re - 2) := by ring
 
-/-- The K=1 saw remainder integrand `saw₁·(−s x^{−s−1})` is integrable on `(N, ∞)` for `Re s > 0`
-    (the `Ioi 1` version is `EMZetaComplex.em_cpow_remainder_integrableOn_strip`; the `Ioi N`
-    version follows since `(N,∞) ⊆ (1,∞)` — but we reprove directly for a clean `N`-based form). -/
+
 theorem em_tail1_integrableOn {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) :
     IntegrableOn (fun x : ℝ => (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1))) (Ioi (N : ℝ)) := by
   have hNpos : (0 : ℝ) < N := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hN
@@ -1375,10 +1056,7 @@ theorem em_tail1_integrableOn {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re)
         ≤ (1 / 2) * (‖s‖ * x ^ (-s.re - 1)) := by gcongr
       _ = (‖s‖ * (1 / 2)) * x ^ (-s.re - 1) := by ring
 
-/-- **Order-2 tail EM step** (closed form).  For `Re s > 0`, `N ≥ 1`, `s ≠ -1`:
-        ∫_N^∞ saw₁·(−s x^{−s−1})
-          = (bernoulli 2 : ℂ)·(s·N^{−s−1})/2  −  (∫_N^∞ saw₂·(s(s+1) x^{−s−2}))/2.
-    Proven by `em_saw_step_window_cpow` (k=1) over `[N,M]` and `M → ∞`. -/
+
 theorem em_tail2_step {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) (hs1 : s ≠ -1) :
     (∫ x in Ioi (N : ℝ), (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1)))
       = (bernoulli 2 : ℂ) * (s * (N : ℝ) ^ (-s - 1)) / 2
@@ -1388,7 +1066,7 @@ theorem em_tail2_step {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) (hs1 : 
   set fk1 : ℝ → ℂ := fun x => s * (s + 1) * (x : ℂ) ^ (-s - 2) with hfk1
   have hI1 := em_tail1_integrableOn hN hs
   have hI2 := em_tail2_integrableOn hN hs
-  -- Finite-window identity for M ≥ N.
+  
   have hwin : ∀ M : ℕ, N ≤ M →
       (∫ x in (N : ℝ)..(M : ℝ), (sawBernoulli 1 x : ℂ) * fk x)
         = (6⁻¹ : ℂ) * (fk M - fk N) / (1 + 1)
@@ -1416,14 +1094,14 @@ theorem em_tail2_step {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) (hs1 : 
     have h2 : (1 : ℕ) + 1 = 2 := rfl
     rw [h2] at hstep
     convert hstep using 3 <;> norm_num
-  -- Limits as M → ∞ (over ℕ).
+  
   have hA : Tendsto (fun M : ℕ => ∫ x in (N : ℝ)..(M : ℝ), (sawBernoulli 1 x : ℂ) * fk x) atTop
       (𝓝 (∫ x in Ioi (N : ℝ), (sawBernoulli 1 x : ℂ) * fk x)) :=
     intervalIntegral_tendsto_integral_Ioi N hI1 tendsto_natCast_atTop_atTop
   have hB : Tendsto (fun M : ℕ => ∫ x in (N : ℝ)..(M : ℝ), (sawBernoulli 2 x : ℂ) * fk1 x) atTop
       (𝓝 (∫ x in Ioi (N : ℝ), (sawBernoulli 2 x : ℂ) * fk1 x)) :=
     intervalIntegral_tendsto_integral_Ioi N hI2 tendsto_natCast_atTop_atTop
-  -- endpoint `fk M = -s·M^{-s-1} → 0`.
+  
   have hEnd0 : Tendsto (fun M : ℕ => fk (M : ℝ)) atTop (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     have hnorm : (fun M : ℕ => ‖fk (M : ℝ)‖) =ᶠ[atTop] (fun M : ℕ => ‖s‖ * (M : ℝ) ^ (-s.re - 1)) := by
@@ -1438,7 +1116,7 @@ theorem em_tail2_step {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) (hs1 : 
       refine h0.congr (fun M => ?_)
       rw [show -(s.re + 1) = -s.re - 1 by ring]
     simpa using hz.const_mul ‖s‖
-  -- The RHS of the finite identity converges to the claimed limit.
+  
   have hRHS : Tendsto (fun M : ℕ =>
       (6⁻¹ : ℂ) * (fk M - fk N) / (1 + 1)
         - (∫ x in (N : ℝ)..(M : ℝ), (sawBernoulli 2 x : ℂ) * fk1 x) / (1 + 1)) atTop
@@ -1461,34 +1139,14 @@ theorem em_tail2_step {s : ℂ} {N : ℕ} (hN : 1 ≤ N) (hs : 0 < s.re) (hs1 : 
   push_cast
   ring
 
-/- ## L. The assembled order-3 tail identity and the ζ enclosure (checkBand consumer form). -/
+
 
 end LeanClassics.DavenportHeilbronn.EM
 end
 
--- ===== PowerfulFC.ZetaPartial =====
+
 section
-/-
-# Partial sums of `n^{-s}` against `ζ(s)` in the strip, second order (rung BG0)
 
-For `Re s > 0`, `s ≠ 1` and real `z ≥ 1`,
-
-  `∑_{1 ≤ n ≤ z} n^{-s} = ζ(s) + z^{1-s}/(1-s) − ψ(z) z^{-s} + R`,   `ψ(z) = {z} − 1/2`,
-  `‖R‖ ≤ (7‖s‖/12 + ‖s(s+1)‖/(12(Re s + 1))) z^{-Re s - 1}`,
-
-with `ζ` Mathlib's `riemannZeta` (analytic continuation). For real `σ` the bound is `(2σ/3) z^{-σ-1}`
-and `ζ(σ)` is real. At `σ = 2/3` this identifies Bateman–Grosswald's second constant: `ζ(2/3)` is the
-constant term of `∑_{a ≤ z} a^{-2/3} − 3 z^{1/3}` (`sum_two_thirds`); at `σ = 3/2` it gives
-`∑_{b ≤ z} b^{-3/2} = ζ(3/2) − 2 z^{-1/2} − ψ(z) z^{-3/2} + O(z^{-5/2})` (`sum_three_halves`).
-
-Proof. With `M = ⌊z⌋ + 1`: Euler–Maclaurin on `[1, M]` (`em_cpow_partial`), `ζ(s) = 1/(s−1) + 1/2 +
-∫_1^∞ saw₁ (−s x^{−s−1})` (`em_zeta_strip`, continuation by the identity theorem), and one more
-integration by parts on `[M, ∞)` (`em_tail2_step`) give the identity at the integer `M` with remainder
-`O(M^{−σ−1})`. The function `G(t) = t^{1−s}/(1−s) − (t − M + 1/2) t^{−s}` has `G'(t) = s (t − M + 1/2)
-t^{−s−1}`, so moving from `M` down to `z ∈ [M − 1, M)` costs at most `(‖s‖/2) z^{−σ−1}` (mean value
-theorem). The second order (the `ψ(z) z^{-s}` term) is what Bateman–Grosswald needs: a first-order
-`O(z^{-σ})` would leave an `O(y^{1/5})` error in each hyperbola count.
--/
 
 open Complex MeasureTheory Set Filter
 open LeanClassics.DavenportHeilbronn.EM
@@ -1497,7 +1155,7 @@ noncomputable section
 
 namespace PowerfulFC.ZetaPartial
 
-/-- `ζ(σ)` is real for real `σ`. -/
+
 theorem riemannZeta_ofReal_im (σ : ℝ) : (riemannZeta σ).im = 0 := by
   have h := riemannZeta_conj (σ : ℂ)
   rw [Complex.conj_ofReal] at h
@@ -1506,8 +1164,7 @@ theorem riemannZeta_ofReal_im (σ : ℝ) : (riemannZeta σ).im = 0 := by
 theorem riemannZeta_ofReal_eq (σ : ℝ) : riemannZeta σ = ((riemannZeta σ).re : ℂ) := by
   apply Complex.ext <;> simp [riemannZeta_ofReal_im]
 
-/-- The identity at an integer `M ≥ 1`: `∑_{n < M} n^{-s} = ζ(s) + M^{1−s}/(1−s) − M^{−s}/2 − T(M)`,
-`T(M) = ∫_M^∞ saw₁ · (−s x^{−s−1})`. -/
+
 theorem partial_eq_integer {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {M : ℕ} (hM : 1 ≤ M) :
     (∑ n ∈ Finset.Ico 1 M, (n : ℂ) ^ (-s))
       = riemannZeta s + ((M : ℝ) : ℂ) ^ (1 - s) / (1 - s) - ((M : ℝ) : ℂ) ^ (-s) / 2
@@ -1543,7 +1200,7 @@ theorem partial_eq_integer {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {M : ℕ} (
   field_simp
   ring
 
-/-- `‖T(M)‖ ≤ (‖s‖/12 + ‖s(s+1)‖/(12(σ+1))) M^{−σ−1}` (one more integration by parts). -/
+
 theorem norm_tail_le {s : ℂ} (hs : 0 < s.re) {M : ℕ} (hM : 1 ≤ M) :
     ‖∫ x in Ioi (M : ℝ), (sawBernoulli 1 x : ℂ) * (-s * (x : ℂ) ^ (-s - 1))‖
       ≤ (‖s‖ / 12 + ‖s * (s + 1)‖ / (12 * (s.re + 1))) * (M : ℝ) ^ (-s.re - 1) := by
@@ -1577,7 +1234,7 @@ theorem norm_tail_le {s : ℂ} (hs : 0 < s.re) {M : ℕ} (hM : 1 ≤ M) :
           field_simp
           ring
 
-/-- The interpolation function `G(t) = t^{1−s}/(1−s) − (t − M + 1/2) t^{−s}`. -/
+
 def G (s : ℂ) (M : ℝ) (t : ℝ) : ℂ :=
   (t : ℂ) ^ (1 - s) / (1 - s) - ((t : ℂ) - M + 1 / 2) * (t : ℂ) ^ (-s)
 
@@ -1599,7 +1256,7 @@ theorem hasDerivAt_G {s : ℂ} (hs1 : s ≠ 1) (M : ℝ) {t : ℝ} (ht : 0 < t) 
   field_simp
   ring
 
-/-- Moving from the integer `M` down to `z ∈ [M − 1, M]`. -/
+
 theorem norm_G_sub_le {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {M z : ℝ} (hz0 : 0 < z)
     (hzM : z ≤ M) (hMz : M - 1 ≤ z) :
     ‖G s M M - G s M z‖ ≤ ‖s‖ / 2 * z ^ (-s.re - 1) := by
@@ -1629,9 +1286,7 @@ theorem norm_G_sub_le {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {M z : ℝ} (hz0
         linarith
     _ = ‖s‖ / 2 * z ^ (-s.re - 1) := mul_one _
 
-/-- **BG0, complex form.** For `Re s > 0`, `s ≠ 1`, real `z ≥ 1`:
-`‖∑_{1 ≤ n ≤ z} n^{-s} − (ζ(s) + z^{1−s}/(1−s) − ({z} − 1/2) z^{−s})‖
-  ≤ (7‖s‖/12 + ‖s(s+1)‖/(12(Re s + 1))) z^{−Re s − 1}`. -/
+
 theorem norm_sum_sub_le {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {z : ℝ} (hz : 1 ≤ z) :
     ‖(∑ n ∈ Finset.Icc 1 ⌊z⌋₊, (n : ℂ) ^ (-s))
         - (riemannZeta s + (z : ℂ) ^ (1 - s) / (1 - s) - ((Int.fract z : ℝ) - 1 / 2 : ℂ) * (z : ℂ) ^ (-s))‖
@@ -1677,8 +1332,7 @@ theorem norm_sum_sub_le {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {z : ℝ} (hz 
         exact h2.trans (mul_le_mul_of_nonneg_left hpow hc)
     _ = (7 * ‖s‖ / 12 + ‖s * (s + 1)‖ / (12 * (s.re + 1))) * z ^ (-s.re - 1) := by ring
 
-/-- **BG0, real form.** For real `σ > 0`, `σ ≠ 1`, real `z ≥ 1`:
-`|∑_{1 ≤ n ≤ z} n^{-σ} − (ζ(σ) + z^{1−σ}/(1−σ) − ({z} − 1/2) z^{−σ})| ≤ (2σ/3) z^{−σ−1}`. -/
+
 theorem abs_sum_sub_le {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ ≠ 1) {z : ℝ} (hz : 1 ≤ z) :
     |(∑ n ∈ Finset.Icc 1 ⌊z⌋₊, (n : ℝ) ^ (-σ))
         - ((riemannZeta σ).re + z ^ (1 - σ) / (1 - σ) - (Int.fract z - 1 / 2) * z ^ (-σ))|
@@ -1710,8 +1364,7 @@ theorem abs_sum_sub_le {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ ≠ 1) {z : ℝ} (hz
   field_simp
   ring
 
-/-- **ζ(2/3) identification** (Bateman–Grosswald's second constant): for real `z ≥ 1`,
-`|∑_{1 ≤ a ≤ z} a^{-2/3} − (3 z^{1/3} + ζ(2/3) − ({z} − 1/2) z^{-2/3})| ≤ (4/9) z^{-5/3}`. -/
+
 theorem sum_two_thirds {z : ℝ} (hz : 1 ≤ z) :
     |(∑ n ∈ Finset.Icc 1 ⌊z⌋₊, (n : ℝ) ^ (-(2 / 3 : ℝ)))
         - (3 * z ^ ((1 : ℝ) / 3) + (riemannZeta (2 / 3)).re - (Int.fract z - 1 / 2) * z ^ (-(2 / 3 : ℝ)))|
@@ -1723,7 +1376,7 @@ theorem sum_two_thirds {z : ℝ} (hz : 1 ≤ z) :
   · ring
   · norm_num
 
-/-- `∑_{1 ≤ b ≤ z} b^{-3/2} = ζ(3/2) − 2 z^{-1/2} − ({z} − 1/2) z^{-3/2} + O(z^{-5/2})`, constant 1. -/
+
 theorem sum_three_halves {z : ℝ} (hz : 1 ≤ z) :
     |(∑ n ∈ Finset.Icc 1 ⌊z⌋₊, (n : ℝ) ^ (-(3 / 2 : ℝ)))
         - ((riemannZeta (3 / 2)).re - 2 * z ^ (-(1 / 2 : ℝ)) - (Int.fract z - 1 / 2) * z ^ (-(3 / 2 : ℝ)))|
@@ -1740,173 +1393,29 @@ end
 end
 
 
--- ===== PowerfulFC.Decomp =====
+
 section
-/-
-# Powerful numbers are exactly `a² b³` with `b` squarefree, uniquely
--/
+
 
 namespace PowerfulFC
-
-lemma powerful_sq_mul_cube (a b : ℕ) : (a ^ 2 * b ^ 3).Powerful := by
-  intro p hp
-  have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hdvd : p ∣ a ^ 2 * b ^ 3 := Nat.dvd_of_mem_primeFactors hp
-  rcases (Nat.Prime.dvd_mul hpp).1 hdvd with h | h
-  · exact Dvd.dvd.mul_right (pow_dvd_pow_of_dvd (hpp.dvd_of_dvd_pow h) 2) _
-  · refine Dvd.dvd.mul_left ?_ _
-    exact (pow_dvd_pow p (by norm_num : 2 ≤ 3)).trans (pow_dvd_pow_of_dvd (hpp.dvd_of_dvd_pow h) 3)
-
-/-- The exponent of `p` in `m² s` with `s` squarefree has parity `s.factorization p`. -/
-lemma factorization_sq_mul_sqfree {m s : ℕ} (hm : m ≠ 0) (hs : Squarefree s) (p : ℕ) :
-    s.factorization p = (m ^ 2 * s).factorization p % 2 := by
-  have hs0 : s ≠ 0 := hs.ne_zero
-  rw [Nat.factorization_mul (pow_ne_zero 2 hm) hs0, Nat.factorization_pow]
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  have h1 : s.factorization p ≤ 1 := hs.natFactorization_le_one p
-  omega
-
-lemma sqfree_unique {m s m' s' : ℕ} (hm : m ≠ 0) (hm' : m' ≠ 0) (hs : Squarefree s)
-    (hs' : Squarefree s') (h : m ^ 2 * s = m' ^ 2 * s') : s = s' := by
-  apply Nat.eq_of_factorization_eq hs.ne_zero hs'.ne_zero
-  intro p
-  rw [factorization_sq_mul_sqfree hm hs, factorization_sq_mul_sqfree hm' hs', h]
-
-lemma decomp_unique {a b c d : ℕ} (ha : a ≠ 0) (hc : c ≠ 0) (hb : Squarefree b) (hd : Squarefree d)
-    (h : a ^ 2 * b ^ 3 = c ^ 2 * d ^ 3) : a = c ∧ b = d := by
-  have hb0 : b ≠ 0 := hb.ne_zero
-  have hd0 : d ≠ 0 := hd.ne_zero
-  have hbd : b = d := by
-    refine sqfree_unique (m := a * b) (m' := c * d) (mul_ne_zero ha hb0) (mul_ne_zero hc hd0) hb hd ?_
-    calc (a * b) ^ 2 * b = a ^ 2 * b ^ 3 := by ring
-      _ = c ^ 2 * d ^ 3 := h
-      _ = (c * d) ^ 2 * d := by ring
-  subst hbd
-  refine ⟨?_, rfl⟩
-  have h2 : a ^ 2 = c ^ 2 := Nat.eq_of_mul_eq_mul_right (pow_pos (Nat.pos_of_ne_zero hb0) 3) h
-  exact Nat.pow_left_injective (by norm_num) h2
-
-lemma exists_decomp {n : ℕ} (hn : n ≠ 0) (hP : n.Powerful) :
-    ∃ a b : ℕ, 0 < a ∧ Squarefree b ∧ a ^ 2 * b ^ 3 = n := by
-  obtain ⟨s, m, hs0, hm0, hmn, hs⟩ := Nat.sq_mul_squarefree_of_pos (Nat.pos_of_ne_zero hn)
-  -- every prime factor of `s` divides `m`
-  have hsm : s ∣ m := by
-    rw [← Nat.factorization_le_iff_dvd hs0.ne' hm0.ne']
-    intro p
-    have h1 : s.factorization p ≤ 1 := hs.natFactorization_le_one p
-    rcases Nat.lt_or_ge (s.factorization p) 1 with h0 | h0
-    · omega
-    · have hps : p ∣ s := Nat.dvd_of_factorization_pos (by omega)
-      have hpp : p.Prime := Nat.prime_of_mem_primeFactors (Nat.support_factorization s ▸
-        Finsupp.mem_support_iff.2 (by omega))
-      have hpn : p ∣ n := hmn ▸ Dvd.dvd.mul_left hps _
-      have hp2 : p ^ 2 ∣ m ^ 2 * s := hmn ▸ hP p (Nat.mem_primeFactors.2 ⟨hpp, hpn, hn⟩)
-      have hpm : p ∣ m := by
-        by_contra hpm
-        have hcop : (p ^ 2).Coprime (m ^ 2) :=
-          Nat.Coprime.pow 2 2 ((Nat.Prime.coprime_iff_not_dvd hpp).2 hpm)
-        have : p * p ∣ s := by
-          rw [← pow_two]; exact hcop.dvd_of_dvd_mul_left hp2
-        exact hpp.one_lt.ne' (Nat.isUnit_iff.1 (hs p this))
-      have := (Nat.Prime.factorization_pos_of_dvd hpp hm0.ne' hpm)
-      omega
-  obtain ⟨c, rfl⟩ := hsm
-  refine ⟨c, s, Nat.pos_of_ne_zero (by rintro rfl; simp at hm0), hs, ?_⟩
-  rw [← hmn]; ring
 
 end PowerfulFC
 end
 
--- ===== PowerfulFC.Count =====
+
 section
-/-
-# `#{n ≤ N powerful} = ∑_{b ≤ K squarefree} ⌊√(N / b³)⌋`
--/
+
 
 open Finset
 
 namespace PowerfulFC
 
-lemma card_filter_sq_mul_cube_le (N b : ℕ) (hb : 0 < b) :
-    #{a ∈ Icc 1 N | a ^ 2 * b ^ 3 ≤ N} = Nat.sqrt (N / b ^ 3) := by
-  have hb3 : 0 < b ^ 3 := pow_pos hb 3
-  have : ({a ∈ Icc 1 N | a ^ 2 * b ^ 3 ≤ N} : Finset ℕ) = Icc 1 (Nat.sqrt (N / b ^ 3)) := by
-    ext a
-    simp only [mem_filter, mem_Icc]
-    rw [Nat.le_sqrt', Nat.le_div_iff_mul_le hb3]
-    constructor
-    · rintro ⟨⟨h1, _⟩, h3⟩; exact ⟨h1, h3⟩
-    · rintro ⟨h1, h3⟩
-      refine ⟨⟨h1, ?_⟩, h3⟩
-      calc a ≤ a ^ 2 := by nlinarith
-        _ ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_right _ hb3
-        _ ≤ N := h3
-  rw [this, Nat.card_Icc]; omega
-
-/-- The count of powerful numbers in `[1, N]`, given any `K` with `b³ ≤ N → b ≤ K`. -/
-theorem card_powerful_eq_sum (N K : ℕ) (hK : ∀ b, 1 ≤ b → b ^ 3 ≤ N → b ≤ K) :
-    #{n ∈ Icc 1 N | n.Powerful} =
-      ∑ b ∈ {b ∈ Icc 1 K | Squarefree b}, Nat.sqrt (N / b ^ 3) := by
-  set T : Finset (ℕ × ℕ) :=
-    {p ∈ Icc 1 N ×ˢ Icc 1 K | Squarefree p.2 ∧ p.1 ^ 2 * p.2 ^ 3 ≤ N} with hT
-  have himage : T.image (fun p => p.1 ^ 2 * p.2 ^ 3) = {n ∈ Icc 1 N | n.Powerful} := by
-    ext n
-    simp only [hT, mem_image, mem_filter, mem_product, mem_Icc, Prod.exists]
-    constructor
-    · rintro ⟨a, b, ⟨⟨⟨ha1, _⟩, hb1, _⟩, _, hle⟩, rfl⟩
-      refine ⟨⟨?_, hle⟩, powerful_sq_mul_cube a b⟩
-      exact Nat.one_le_iff_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (by omega)) (pow_ne_zero _ (by omega)))
-    · rintro ⟨⟨hn1, hnN⟩, hP⟩
-      obtain ⟨a, b, ha, hb, rfl⟩ := exists_decomp (by omega) hP
-      have hb0 : 0 < b := Nat.pos_of_ne_zero hb.ne_zero
-      have hb3 : 0 < b ^ 3 := pow_pos hb0 3
-      have ha2 : 0 < a ^ 2 := pow_pos ha 2
-      refine ⟨a, b, ⟨⟨⟨ha, ?_⟩, hb0, hK b hb0 ?_⟩, hb, hnN⟩, rfl⟩
-      · calc a ≤ a ^ 2 := by nlinarith
-          _ ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_right _ hb3
-          _ ≤ N := hnN
-      · calc b ^ 3 ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_left _ ha2
-          _ ≤ N := hnN
-  have hinj : Set.InjOn (fun p : ℕ × ℕ => p.1 ^ 2 * p.2 ^ 3) T := by
-    rintro ⟨a, b⟩ hab ⟨c, d⟩ hcd h
-    simp only [hT, coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at hab hcd
-    obtain ⟨h1, h2⟩ := decomp_unique (by omega) (by omega) hab.2.1 hcd.2.1 h
-    exact Prod.ext h1 h2
-  rw [← himage, card_image_of_injOn hinj]
-  rw [card_eq_sum_card_fiberwise (f := Prod.snd) (t := {b ∈ Icc 1 K | Squarefree b})]
-  · refine sum_congr rfl fun b hb => ?_
-    simp only [mem_filter, mem_Icc] at hb
-    rw [← card_filter_sq_mul_cube_le N b (by omega)]
-    refine card_bij (fun p _ => p.1) ?_ ?_ ?_
-    · intro p hp
-      simp only [hT, mem_filter, mem_product, mem_Icc] at hp ⊢
-      obtain ⟨⟨⟨⟨h1, h2⟩, _⟩, _, h4⟩, h5⟩ := hp
-      exact ⟨⟨h1, h2⟩, h5 ▸ h4⟩
-    · intro p hp q hq h
-      simp only [hT, mem_filter] at hp hq
-      exact Prod.ext h (hp.2.trans hq.2.symm)
-    · intro a ha
-      simp only [mem_filter, mem_Icc] at ha
-      refine ⟨(a, b), ?_, rfl⟩
-      simp only [hT, mem_filter, mem_product, mem_Icc]
-      exact ⟨⟨⟨ha.1, hb.1⟩, hb.2, ha.2⟩, trivial⟩
-  · intro p hp
-    simp only [hT, coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at hp
-    simp only [coe_filter, mem_Icc, Set.mem_ofPred_eq]
-    exact ⟨hp.1.2, hp.2.1⟩
-
 end PowerfulFC
 end
 
--- ===== PowerfulFC.Analytic =====
-section
-/-
-# The two real estimates behind Erdős–Szekeres
 
-* `sqrt_floor_div_cube`: with `N = ⌊x⌋₊` and `b ≥ 1`, `⌊√(N / b³)⌋ ≤ √x / (b √b) ≤ ⌊√(N / b³)⌋ + 1`.
-* `tail_le`: `∑_{b > K} g(b) ≤ 2 / √K` for `0 ≤ g(b) ≤ 1 / (b √b)` and `K ≥ 1`, by telescoping
-  `1 / ((m+1) √(m+1)) ≤ 2 (1/√m − 1/√(m+1))`.
--/
+section
+
 
 open Finset Real
 
@@ -1915,19 +1424,9 @@ namespace PowerfulFC
 end PowerfulFC
 end
 
--- ===== LeanClassics.SquarefreeCount =====
+
 section
-/-
-# Squarefree numbers: `#{n ≤ N squarefree} = 6N/π² + O(√N)`
 
-`abs_card_squarefree_sub_le`: for `N ≥ 1`, `|#{1 ≤ n ≤ N : n squarefree} − 6N/π²| ≤ 5 √N`.
-
-Proof. `μ(n)² = ∑_{d² ∣ n} μ(d)` (`sum_moebius_sq_dvd`, writing `n = b² a` with `a` squarefree,
-so that `d² ∣ n ↔ d ∣ b`), hence `∑_{n ≤ N} μ(n)² = ∑_{d ≤ √N} μ(d) ⌊N/d²⌋`
-(`sum_moebius_sq_eq`). Then `∑_d μ(d)/d² = 1/ζ(2) = 6/π²` (`tsum_moebius_div_sq`, from Mathlib's
-`LSeries_zeta_mul_Lseries_moebius` and `riemannZeta_two`), whose tail beyond `M` is at most `1/M`
-(`tail_le`).
--/
 
 open Real Finset ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
@@ -1936,73 +1435,14 @@ noncomputable section
 
 namespace LeanClassics.SquarefreeCount
 
-/-- With `a` squarefree, `d² ∣ b² a ↔ d ∣ b`. -/
-lemma sq_dvd_iff {a b d : ℕ} (ha : Squarefree a) (hb : b ≠ 0) (hd : d ≠ 0) :
-    d * d ∣ b ^ 2 * a ↔ d ∣ b := by
-  have ha0 : a ≠ 0 := ha.ne_zero
-  constructor
-  · intro h
-    rw [← Nat.factorization_le_iff_dvd hd hb]
-    rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)] at h
-    intro p
-    have hp := h p
-    have h1 := ha.natFactorization_le_one p
-    rw [Nat.factorization_mul hd hd, Nat.factorization_mul (pow_ne_zero 2 hb) ha0,
-      Nat.factorization_pow] at hp
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at hp
-    omega
-  · intro h
-    exact (Nat.mul_dvd_mul h h).trans (by rw [sq]; exact Dvd.intro a rfl)
-
-/-- `∑_{d² ∣ n} μ(d) = μ(n)²` for `n ≠ 0`. -/
-lemma sum_moebius_sq_dvd {n : ℕ} (hn : n ≠ 0) :
-    ∑ d ∈ n.divisors with d * d ∣ n, (μ d : ℤ) = μ n ^ 2 := by
-  obtain ⟨a, b, hab, ha⟩ := Nat.sq_mul_squarefree n
-  have hb : b ≠ 0 := by rintro rfl; simp at hab; exact hn hab.symm
-  have hfil : n.divisors.filter (fun d => d * d ∣ n) = b.divisors := by
-    ext d
-    simp only [mem_filter, Nat.mem_divisors]
-    constructor
-    · rintro ⟨⟨-, -⟩, h⟩
-      have hd : d ≠ 0 := by rintro rfl; simp at h; exact hn h
-      exact ⟨(sq_dvd_iff ha hb hd).mp (hab ▸ h), hb⟩
-    · rintro ⟨h, -⟩
-      have hd : d ≠ 0 := by rintro rfl; simp at h; exact hb h
-      have h2 := (sq_dvd_iff ha hb hd).mpr h
-      rw [hab] at h2
-      exact ⟨⟨(Dvd.intro d rfl).trans h2, hn⟩, h2⟩
-  rw [hfil, moebius_sq]
-  have hz : ∑ d ∈ b.divisors, (μ d : ℤ) = if b = 1 then 1 else 0 := by
-    have := congrArg (fun f : ArithmeticFunction ℤ => f b) moebius_mul_coe_zeta
-    simp only [coe_mul_zeta_apply, one_apply] at this
-    exact this
-  rw [hz]
-  by_cases hb1 : b = 1
-  · subst hb1
-    simp only [one_pow, one_mul] at hab
-    simp [hab ▸ ha]
-  · have hns : ¬ Squarefree n := fun hs => hb1 (Nat.isUnit_iff.mp
-      (hs b (by rw [← hab, sq]; exact Dvd.intro a rfl)))
-    simp [hb1, hns]
 
 end LeanClassics.SquarefreeCount
 end
 end
 
--- ===== LeanClassics.TotientSum =====
+
 section
-/-
-# `∑_{n ≤ N} φ(n) = 3N²/π² + O(N log N)`
 
-`abs_sum_totient_sub_le`: for `N ≥ 1`, `|∑_{1 ≤ n ≤ N} φ(n) − 3N²/π²| ≤ N (log N + 1)`.
-
-Proof. Möbius inversion of `∑_{d ∣ n} φ(d) = n` (Mathlib's `Nat.sum_totient` and
-`sum_eq_iff_sum_mul_moebius_eq`) gives `φ = μ * id`, so
-`∑_{n ≤ N} φ(n) = ∑_{a ≤ N} μ(a) K_a(K_a + 1)/2` with `K_a = ⌊N/a⌋` (Mathlib's
-`sum_Ioc_mul_eq_sum_sum`). Each term is `μ(a) N²/(2a²)` up to `N/(2a)`; the sum of these
-errors is at most `(N/2)(1 + log N)` (Mathlib's `harmonic_le_one_add_log`), and
-`(N²/2) |6/π² − ∑_{a ≤ N} μ(a)/a²| ≤ N/2` (`SquarefreeCount.tail_le`).
--/
 
 open Real Finset ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
@@ -2016,20 +1456,9 @@ end LeanClassics.TotientSum
 end
 end
 
--- ===== LeanClassics.SigmaSum =====
+
 section
-/-
-# `∑_{n ≤ N} σ(n) = π²N²/12 + O(N log N)`
 
-`abs_sum_sigma_one_sub_le`: for `N ≥ 1`, `|∑_{1 ≤ n ≤ N} σ(n) − π²N²/12| ≤ N (log N + 1)`,
-where `σ(n) = ∑_{d ∣ n} d` is Mathlib's `ArithmeticFunction.sigma 1`.
-
-Proof. `σ = ζ * id` (Mathlib's `zeta_mul_pow_eq_sigma`), so
-`∑_{n ≤ N} σ(n) = ∑_{a ≤ N} K_a(K_a + 1)/2` with `K_a = ⌊N/a⌋` (Mathlib's
-`sum_Ioc_mul_eq_sum_sum`). Each term is `N²/(2a²)` up to `N/(2a)` (`TotientSum.term_le`);
-the sum of these errors is at most `(N/2)(1 + log N)` (Mathlib's `harmonic_le_one_add_log`),
-and `(N²/2) |π²/6 − ∑_{a ≤ N} 1/a²| ≤ N/2` (`tail_le`, from Mathlib's `hasSum_zeta_two`).
--/
 
 open Real Finset
 
@@ -2042,22 +1471,9 @@ end LeanClassics.SigmaSum
 end
 end
 
--- ===== LeanClassics.RatioSums =====
+
 section
-/-
-# `∑_{n ≤ N} φ(n)/n = 6N/π² + O(log N)` and `∑_{n ≤ N} σ(n)/n = π²N/6 + O(log N)`
 
-`abs_sum_totient_div_sub_le`: for `N ≥ 1`, `|∑_{1 ≤ n ≤ N} φ(n)/n − 6N/π²| ≤ log N + 2`.
-
-`abs_sum_sigma_div_sub_le`: for `N ≥ 1`, `|∑_{1 ≤ n ≤ N} σ(n)/n − π²N/6| ≤ log N + 2`,
-where `σ(n) = ∑_{d ∣ n} d` is Mathlib's `ArithmeticFunction.sigma 1`.
-
-Proof. `φ(n)/n = ∑_{d ∣ n} μ(d)/d` (Möbius inversion of Mathlib's `Nat.sum_totient`) and
-`σ(n)/n = ∑_{d ∣ n} 1/d` (Mathlib's `sigma_eq_sum_div`). For `|g(d)| ≤ 1/d`,
-`∑_{n ≤ N} ∑_{d ∣ n} g(d) = ∑_{d ≤ N} g(d) ⌊N/d⌋` (Mathlib's `sum_Ioc_mul_eq_sum_sum`) is
-`N ∑_{d ≤ N} g(d)/d` up to `∑_{d ≤ N} 1/d ≤ 1 + log N` (`floor_sum_le`). The remaining
-`N |c − ∑_{d ≤ N} g(d)/d| ≤ 1` comes from `SquarefreeCount.tail_le` and `SigmaSum.tail_le`.
--/
 
 open Real Finset
 
@@ -2069,21 +1485,9 @@ end LeanClassics.RatioSums
 end
 end
 
--- ===== LeanClassics.TotientLogSum =====
+
 section
-/-
-# `∑_{n ≤ N} φ(n)/n² = (6/π²) log N + O(1)`
 
-`abs_sum_totient_div_sq_sub_le`: there is a constant `C` such that for every natural `N ≥ 1`,
-`|∑_{1 ≤ n ≤ N} φ(n)/n² − (6/π²) log N| ≤ C`.
-
-Proof. `φ(n)/n² = ∑_{d ∣ n} (μ(d)/d²)(1/(n/d))` (`RatioSums.totient_div_eq`), so
-`∑_{n ≤ N} φ(n)/n² = ∑_{d ≤ N} (μ(d)/d²) H(⌊N/d⌋)` with `H` the harmonic numbers (Mathlib's
-`sum_Ioc_mul_eq_sum_sum`). `|H(⌊N/d⌋) − log(N/d)| ≤ 1` (Mathlib's `log_le_harmonic_floor` and
-`harmonic_le_one_add_log`), `∑ log d/d²` converges (Mathlib's `log_le_rpow_div` and
-`summable_nat_rpow_inv`), and `log N |6/π² − ∑_{d ≤ N} μ(d)/d²| ≤ log N / N ≤ 1`
-(`SquarefreeCount.tail_le`). The constant is `π²/6 + 1 + ∑' log d/d²`.
--/
 
 open Real Finset
 
@@ -2095,23 +1499,9 @@ end LeanClassics.TotientLogSum
 end
 end
 
--- ===== LeanClassics.SquarefreeHarmonic =====
+
 section
-/-
-# `∑_{n ≤ N} μ(n)²/n = (6/π²) log N + O(1)`
 
-`abs_sum_moebius_sq_div_sub_le`: there is a constant `C` such that for every natural `N ≥ 1`,
-`|∑_{1 ≤ n ≤ N, n squarefree} 1/n − (6/π²) log N| ≤ C`, written with `μ(n)²` as the indicator
-of squarefree `n`.
-
-Proof. `μ(n)² = ∑_{k² ∣ n} μ(k)` (`SquarefreeCount.sum_moebius_sq_dvd`) and
-`∑_{n ≤ N, m ∣ n} 1/n = H(⌊N/m⌋)/m` (`sum_dvd_inv`) give
-`∑_{n ≤ N} μ(n)²/n = ∑_{k ≤ N} (μ(k)/k²) H(⌊N/k²⌋)`. For `k² ≤ N`,
-`|H(⌊N/k²⌋) − log(N/k²)| ≤ 1` (`TotientLogSum.harmonic_sub_log_le`); for `k² > N` the term is
-`0` and `|log(N/k²)| ≤ 2 log k`. With `∑ log k/k²` convergent
-(`TotientLogSum.summable_log_div_sq`) and `log N |6/π² − ∑_{k ≤ N} μ(k)/k²| ≤ 1`
-(`SquarefreeCount.tail_le`), the constant is `π²/6 + 4 ∑' log k/k² + 1`.
--/
 
 open Real Finset
 
@@ -2124,21 +1514,9 @@ end LeanClassics.SquarefreeHarmonic
 end
 end
 
--- ===== LeanClassics.TwoPowOmega =====
+
 section
-/-
-# `∑_{n ≤ N} 2^{ω(n)} = (6/π²) N log N + O(N)`
 
-`abs_sum_two_pow_omega_sub_le`: there is a constant `C` such that for every natural `N ≥ 1`,
-`|∑_{1 ≤ n ≤ N} 2^{ω(n)} − (6/π²) N log N| ≤ C N`, where `ω(n)` is the number of distinct
-prime factors (Mathlib's `ArithmeticFunction.cardDistinctFactors`).
-
-Proof. `2^{ω(n)}` counts the squarefree divisors of `n` (Mathlib's
-`sum_divisors_filter_squarefree`), so `2^{ω(n)} = ∑_{d ∣ n} μ(d)²` (`two_pow_omega_eq`) and
-`∑_{n ≤ N} 2^{ω(n)} = ∑_{d ≤ N} μ(d)² ⌊N/d⌋` (`RatioSums.sum_sum_divisors`). This is
-`N ∑_{d ≤ N} μ(d)²/d` up to at most `N`, and
-`SquarefreeHarmonic.abs_sum_moebius_sq_div_sub_le` finishes.
--/
 
 open Real Finset
 
@@ -2150,22 +1528,9 @@ end LeanClassics.TwoPowOmega
 end
 end
 
--- ===== LeanClassics.SquarefreeLSeries =====
+
 section
-/-
-# `∑ μ(n)²/n^s = ζ(s)/ζ(2s)` and `∑ 2^{ω(n)}/n^s = ζ(s)²/ζ(2s)` for `Re s > 1`
 
-`LSeries_moebius_sq`: for `Re s > 1`, `∑_{n ≥ 1} μ(n)² n^{−s} = ζ(s)/ζ(2s)` (the Dirichlet series of
-the squarefree indicator).
-
-`LSeries_two_pow_omega`: for `Re s > 1`, `∑_{n ≥ 1} 2^{ω(n)} n^{−s} = ζ(s)²/ζ(2s)`, where `ω(n)` is
-the number of distinct prime factors (Mathlib's `ArithmeticFunction.cardDistinctFactors`).
-
-Proof. `μ² = ζ * Q` with `Q(k²) = μ(k)` and `Q = 0` off the squares
-(`SquarefreeCount.sum_moebius_sq_dvd`), and `∑ Q(n) n^{−s} = ∑ μ(k) k^{−2s} = 1/ζ(2s)` (Mathlib's
-`LSeries_zeta_mul_Lseries_moebius` at `2s`). `2^ω = ζ * μ²` (`TwoPowOmega.two_pow_omega_eq`).
-Then Mathlib's `LSeries_mul'`.
--/
 
 open Complex ArithmeticFunction LSeries
 open scoped ArithmeticFunction.zeta ArithmeticFunction.Moebius
@@ -2184,21 +1549,9 @@ end LeanClassics.SquarefreeLSeries
 end
 end
 
--- ===== PowerfulFC.Main =====
+
 section
-/-
-# Erdős–Szekeres: `Q(x) = (ζ(3/2)/ζ(3)) x^{1/2} + O(x^{1/3})`, in formal-conjectures' wording
 
-The definitions `Q`, `A`, `B` and the statement `asymptotic_erdos_szekeres` are copied token for token from
-google-deepmind/formal-conjectures `FormalConjectures/Wikipedia/PowerfulNumbersDensity.lean` (commit `ea8e3e19`),
-under the same `open` line.
-
-Proof. Every powerful `n ≥ 1` is `a² b³` with `b` squarefree, uniquely (`PowerfulFC.Decomp`), so
-`Q(x) = ∑_{b ≤ x^{1/3}} μ²(b) ⌊√(x/b³)⌋` (`PowerfulFC.Count`). Each floor is within 1 of `√x / b^{3/2}`
-(`sqrt_floor_div_cube`), and `∑_{b > K} b^{-3/2} ≤ 2/√K` (`tail_le`), so with `K = ⌊x^{1/3}⌋`,
-`|Q(x) − √x ∑_b μ²(b) b^{-3/2}| ≤ 5 x^{1/3}` for `x ≥ 1`. Finally `∑ μ²(b) b^{-3/2} = ζ(3/2)/ζ(3)`
-(`LeanClassics.SquarefreeLSeries.LSeries_moebius_sq` at `s = 3/2`).
--/
 
 open Filter Asymptotics Real
 
@@ -2208,36 +1561,13 @@ namespace PowerfulFC
 open PowerfulNumbersDensity Finset ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
 
-lemma Q_eq_card {x : ℝ} (hx : 0 ≤ x) : Q x = #{n ∈ Icc 1 ⌊x⌋₊ | n.Powerful} := by
-  unfold Q
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext n
-  simp only [coe_filter, mem_Icc, Set.mem_ofPred_eq]
-  rw [Nat.le_floor_iff hx, Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero]
-  tauto
-
 end PowerfulFC
 
 end
 
--- ===== PowerfulFC.Hyperbola =====
+
 section
-/-
-# Rung BG1: the hyperbola count of `a² b³ ≤ y`, and Möbius over sixth powers
 
-`S N = #{(a, b) ≥ 1 : a² b³ ≤ N}` and `ψ t = {t} − 1/2`.
-
-1. `S_hyperbola`: for real `z, w ≥ 1` with `y = z³ w²`,
-   `S ⌊y⌋ = ∑_{b ≤ z} ⌊√(y/b³)⌋ + ∑_{a ≤ w} ⌊(y/a²)^{1/3}⌋ − ⌊z⌋⌊w⌋`.
-2. `S_eq_main_sub_psi`: inserting `⌊t⌋ = t − 1/2 − ψ(t)` and BG0, the `zw`, `ψ(z) w`, `ψ(w) z`, `z/2`, `w/2` terms
-   cancel exactly and
-   `S ⌊y⌋ = ζ(3/2) √y + ζ(2/3) y^{1/3} − ∑_{b ≤ z} ψ(√(y/b³)) − ∑_{a ≤ w} ψ((y/a²)^{1/3}) + E`,
-   `E = 1/4 − ψ(z) ψ(w) + √y R₁ + y^{1/3} R₂` (`R₁`, `R₂` the BG0 remainders), so
-   `|E| ≤ 1/2 + w/z + (4/9) z/w`; at `z = w` (`y = z⁵`), `|E| ≤ 2` (`abs_S_sub_main_le_two`).
-3. `Q_eq_sum_moebius_S`: `#{n ≤ N powerful} = ∑_{d ≥ 1} μ(d) S(N / d⁶)` (from `card_powerful_eq_sum` and
-   `μ²(b) = ∑_{d² ∣ b} μ(d)`, then `b = d² c`).
--/
 
 open Finset Real
 
@@ -2245,10 +1575,10 @@ noncomputable section
 
 namespace PowerfulFC.BG1
 
-/-- `S N = #{(a, b) : a, b ≥ 1, a² b³ ≤ N}`. -/
+
 def S (N : ℕ) : ℕ := #{p ∈ Icc 1 N ×ˢ Icc 1 N | p.1 ^ 2 * p.2 ^ 3 ≤ N}
 
-/-- The sawtooth `ψ(t) = {t} − 1/2`. -/
+
 def ψ (t : ℝ) : ℝ := Int.fract t - 1 / 2
 
 lemma floor_eq_sub_psi {t : ℝ} (ht : 0 ≤ t) : (⌊t⌋₊ : ℝ) = t - 1 / 2 - ψ t := by
@@ -2261,7 +1591,7 @@ lemma abs_psi_le (t : ℝ) : |ψ t| ≤ 1 / 2 := by
   rw [abs_le]
   constructor <;> linarith [Int.fract_nonneg t, Int.fract_lt_one t]
 
-/-- A count `#{b ∈ [1, N] : P b}` is `⌊t⌋` when `P b ↔ b ≤ t` for `b ≥ 1` and `P b → b ≤ N`. -/
+
 lemma card_filter_eq_floor {N : ℕ} {P : ℕ → Prop} [DecidablePred P] {t : ℝ} (ht : 0 ≤ t)
     (hP : ∀ b, 1 ≤ b → (P b ↔ (b : ℝ) ≤ t)) (hPN : ∀ b, 1 ≤ b → P b → b ≤ N) :
     #{b ∈ Icc 1 N | P b} = ⌊t⌋₊ := by
@@ -2280,7 +1610,7 @@ section hyperbola
 
 variable {z w : ℝ}
 
-/-- `#{a : a² b³ ≤ ⌊y⌋} = ⌊√(y/b³)⌋`. -/
+
 lemma card_a {y : ℝ} (hy : 0 ≤ y) {b : ℕ} (hb : 1 ≤ b) :
     #{a ∈ Icc 1 ⌊y⌋₊ | a ^ 2 * b ^ 3 ≤ ⌊y⌋₊} = ⌊√(y / (b : ℝ) ^ 3)⌋₊ := by
   have hb3 : (0 : ℝ) < (b : ℝ) ^ 3 := by positivity
@@ -2291,7 +1621,7 @@ lemma card_a {y : ℝ} (hy : 0 ≤ y) {b : ℕ} (hb : 1 ≤ b) :
       _ ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_right _ (by positivity)
       _ ≤ _ := h
 
-/-- `#{b : a² b³ ≤ ⌊y⌋} = ⌊(y/a²)^{1/3}⌋`. -/
+
 lemma card_b {y : ℝ} (hy : 0 ≤ y) {a : ℕ} (ha : 1 ≤ a) :
     #{b ∈ Icc 1 ⌊y⌋₊ | a ^ 2 * b ^ 3 ≤ ⌊y⌋₊} = ⌊(y / (a : ℝ) ^ 2) ^ ((1 : ℝ) / 3)⌋₊ := by
   have ha2 : (0 : ℝ) < (a : ℝ) ^ 2 := by positivity
@@ -2334,8 +1664,7 @@ lemma card_T2 {N W : ℕ} (hW : W ≤ N) :
   rw [card_filter]
   split_ifs with h <;> simp [h]
 
-/-- **Hyperbola identity** (natural form): for real `z, w ≥ 1` and `y = z³ w²`,
-`S ⌊y⌋ + ⌊z⌋⌊w⌋ = ∑_{b ≤ z} ⌊√(y/b³)⌋ + ∑_{a ≤ w} ⌊(y/a²)^{1/3}⌋`. -/
+
 theorem S_hyperbola_nat {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = z ^ 3 * w ^ 2) :
     S ⌊y⌋₊ + ⌊z⌋₊ * ⌊w⌋₊
       = ∑ b ∈ Icc 1 ⌊z⌋₊, ⌊√(y / (b : ℝ) ^ 3)⌋₊
@@ -2356,7 +1685,7 @@ theorem S_hyperbola_nat {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = z 
     nlinarith
   have hZN : Z ≤ N := Nat.floor_le_floor hzy
   have hWN : W ≤ N := Nat.floor_le_floor hwy
-  -- a pair with `a ≤ W` and `b ≤ Z` lies under the curve
+  
   have hin : ∀ a b : ℕ, a ≤ W → b ≤ Z → a ^ 2 * b ^ 3 ≤ N := by
     intro a b ha hb
     rw [hN, Nat.le_floor_iff hy0, hy]
@@ -2365,7 +1694,7 @@ theorem S_hyperbola_nat {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = z 
     push_cast
     calc (a : ℝ) ^ 2 * (b : ℝ) ^ 3 ≤ w ^ 2 * z ^ 3 := by gcongr
       _ = z ^ 3 * w ^ 2 := by ring
-  -- a pair under the curve has `b ≤ Z` or `a ≤ W`
+  
   have hout : ∀ a b : ℕ, a ^ 2 * b ^ 3 ≤ N → b ≤ Z ∨ a ≤ W := by
     intro a b h
     by_contra hc
@@ -2440,7 +1769,7 @@ lemma cbrt_y {z w : ℝ} (hz : 0 < z) (hw : 0 < w) :
   rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast z, ← Real.rpow_mul hz.le,
     ← Real.rpow_natCast w, ← Real.rpow_mul hw.le]; norm_num
 
-/-- The sum of the floors `⌊√(y/b³)⌋` over `b ≤ z`: `√y ∑ b^{-3/2} − ⌊z⌋/2 − ∑ ψ(√(y/b³))`. -/
+
 lemma sum_floor_b (y : ℝ) (Z : ℕ) :
     ∑ b ∈ Icc 1 Z, (⌊√(y / (b : ℝ) ^ 3)⌋₊ : ℝ)
       = √y * ∑ b ∈ Icc 1 Z, (b : ℝ) ^ (-(3 / 2 : ℝ)) - Z / 2 - ∑ b ∈ Icc 1 Z, ψ (√(y / (b : ℝ) ^ 3)) := by
@@ -2464,10 +1793,7 @@ lemma sum_floor_a {y : ℝ} (hy : 0 ≤ y) (W : ℕ) :
   · refine sum_congr rfl fun a ha => cbrt_div_sq hy (by exact_mod_cast (mem_Icc.1 ha).1)
   · ring
 
-/-- **BG1, exact form.** For real `z, w ≥ 1` and `y = z³ w²`, with `ψ(t) = {t} − 1/2`,
-`S ⌊y⌋ − (ζ(3/2) √y + ζ(2/3) y^{1/3} − ∑_{b ≤ z} ψ(√(y/b³)) − ∑_{a ≤ w} ψ((y/a²)^{1/3}))`
-`= 1/4 − ψ(z) ψ(w) + √y R₁ + y^{1/3} R₂`, where `R₁`, `R₂` are the BG0 remainders of `∑_{b ≤ z} b^{-3/2}` and
-`∑_{a ≤ w} a^{-2/3}`. -/
+
 theorem S_eq_main_sub_psi {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = z ^ 3 * w ^ 2) :
     (S ⌊y⌋₊ : ℝ)
         - ((riemannZeta (3 / 2)).re * √y + (riemannZeta (2 / 3)).re * y ^ ((1 : ℝ) / 3)
@@ -2505,8 +1831,7 @@ theorem S_eq_main_sub_psi {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = 
     - (Int.fract w - 1 / 2) * r4 - (⌊w⌋₊ : ℝ) * hZ - (z - 1 / 2 - (Int.fract z - 1 / 2)) * hW
     - hZ / 2 - hW / 2
 
-/-- **BG1, bound.** For real `z, w ≥ 1` and `y = z³ w²`,
-`|S ⌊y⌋ − (ζ(3/2) √y + ζ(2/3) y^{1/3} − ∑_{b ≤ z} ψ(√(y/b³)) − ∑_{a ≤ w} ψ((y/a²)^{1/3}))| ≤ 1/2 + w/z + (4/9) z/w`. -/
+
 theorem abs_S_sub_main_le {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = z ^ 3 * w ^ 2) :
     |(S ⌊y⌋₊ : ℝ)
         - ((riemannZeta (3 / 2)).re * √y + (riemannZeta (2 / 3)).re * y ^ ((1 : ℝ) / 3)
@@ -2541,8 +1866,7 @@ theorem abs_S_sub_main_le {y z w : ℝ} (hz : 1 ≤ z) (hw : 1 ≤ w) (hy : y = 
   rw [mul_left_comm, r6] at e2
   linarith
 
-/-- **BG1 at `z = w = y^{1/5}`.** For real `y ≥ 1`, with `z = y^{1/5}`:
-`|S ⌊y⌋ − (ζ(3/2) √y + ζ(2/3) y^{1/3} − ∑_{b ≤ z} ψ(√(y/b³)) − ∑_{a ≤ z} ψ((y/a²)^{1/3}))| ≤ 2`. -/
+
 theorem abs_S_sub_main_le_two {y : ℝ} (hy : 1 ≤ y) :
     |(S ⌊y⌋₊ : ℝ)
         - ((riemannZeta (3 / 2)).re * √y + (riemannZeta (2 / 3)).re * y ^ ((1 : ℝ) / 3)
@@ -2565,100 +1889,6 @@ section moebius
 open ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
 
-/-- `S M = ∑_{c ≤ M} ⌊√(M / c³)⌋`. -/
-lemma S_eq_sum (M : ℕ) : S M = ∑ c ∈ Icc 1 M, Nat.sqrt (M / c ^ 3) := by
-  unfold S
-  rw [card_filter, sum_product_right]
-  refine sum_congr rfl fun c hc => ?_
-  rw [← card_filter_sq_mul_cube_le M c (mem_Icc.1 hc).1, card_filter]
-
-lemma sqrt_ne_zero_imp {N b : ℕ} (h : Nat.sqrt (N / b ^ 3) ≠ 0) : b ^ 3 ≤ N := by
-  by_contra hc
-  push Not at hc
-  exact h (by rw [Nat.div_eq_of_lt hc]; rfl)
-
-/-- **Möbius over sixth powers.** `#{n ∈ [1, N] powerful} = ∑_{d ≤ N} μ(d) S(N / d⁶)`. -/
-theorem card_powerful_eq_sum_moebius (N : ℕ) :
-    (#{n ∈ Icc 1 N | n.Powerful} : ℤ) = ∑ d ∈ Icc 1 N, μ d * S (N / d ^ 6) := by
-  have hK : ∀ b, 1 ≤ b → b ^ 3 ≤ N → b ≤ N := fun b _ h => (Nat.le_self_pow (by norm_num) b).trans h
-  rw [card_powerful_eq_sum N N hK, sum_filter]
-  push_cast
-  -- `1[b squarefree] = μ(b)² = ∑_{d² ∣ b} μ(d)`
-  have h1 : ∀ b ∈ Icc 1 N, ((if Squarefree b then (Nat.sqrt (N / b ^ 3) : ℤ) else 0))
-      = ∑ d ∈ b.divisors with d * d ∣ b, μ d * (Nat.sqrt (N / b ^ 3) : ℤ) := by
-    intro b hb
-    have hb0 : b ≠ 0 := by have := (mem_Icc.1 hb).1; omega
-    rw [← sum_mul, LeanClassics.SquarefreeCount.sum_moebius_sq_dvd hb0]
-    split_ifs with h
-    · have := abs_moebius_eq_one_of_squarefree h
-      have h2 : (μ b) ^ 2 = 1 := by rw [← sq_abs, this]; norm_num
-      rw [h2, one_mul]
-    · rw [moebius_eq_zero_of_not_squarefree h]; simp
-  rw [sum_congr rfl h1, sum_sigma']
-  simp_rw [S_eq_sum, Nat.cast_sum, mul_sum]
-  rw [sum_sigma']
-  refine sum_bij_ne_zero (fun x _ _ => ⟨x.2, x.1 / (x.2 * x.2)⟩) ?_ ?_ ?_ ?_
-  · rintro ⟨b, d⟩ hx hne
-    simp only [mem_sigma, mem_Icc, mem_filter, Nat.mem_divisors] at hx ⊢
-    obtain ⟨⟨hb1, hbN⟩, ⟨hdb, -⟩, hdd⟩ := hx
-    have hb0 : 0 < b := by omega
-    have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hdb hb0
-    have hb3 : b ^ 3 ≤ N := sqrt_ne_zero_imp (right_ne_zero_of_mul hne |> fun h => by exact_mod_cast h)
-    obtain ⟨c, rfl⟩ := hdd
-    have hdd0 : 0 < d * d := Nat.mul_pos hd0 hd0
-    rw [Nat.mul_div_cancel_left c hdd0]
-    have hc0 : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; simp at hb0)
-    refine ⟨⟨hd0, (Nat.le_of_dvd hb0 hdb).trans hbN⟩, hc0, ?_⟩
-    rw [Nat.le_div_iff_mul_le (by positivity)]
-    calc c * d ^ 6 ≤ c ^ 3 * d ^ 6 := Nat.mul_le_mul_right _ (Nat.le_self_pow (by norm_num) c)
-      _ = (d * d * c) ^ 3 := by ring
-      _ ≤ N := hb3
-  · rintro ⟨b, d⟩ hx hne ⟨b', d'⟩ hx' hne' h
-    simp only [Sigma.mk.injEq] at h
-    obtain ⟨rfl, h2⟩ := h
-    simp only [mem_sigma, mem_filter] at hx hx'
-    have e1 := Nat.div_mul_cancel hx.2.2
-    have e2 := Nat.div_mul_cancel hx'.2.2
-    have : b = b' := by
-      rw [← e1, ← e2]; exact congrArg (· * (d * d)) (eq_of_heq h2)
-    subst this; rfl
-  · rintro ⟨d, c⟩ hx hne
-    simp only [mem_sigma, mem_Icc] at hx
-    obtain ⟨⟨hd1, -⟩, hc1, hcN⟩ := hx
-    have hd0 : 0 < d := hd1
-    have hb0 : 0 < d * d * c := by positivity
-    have hne' : Nat.sqrt (N / d ^ 6 / c ^ 3) ≠ 0 := by
-      intro h; apply hne; simp [h]
-    rw [Nat.div_div_eq_div_mul] at hne'
-    have hb3 : (d * d * c) ^ 3 ≤ N := by
-      exact sqrt_ne_zero_imp (b := d * d * c) (N := N) (by
-        rw [show (d * d * c) ^ 3 = d ^ 6 * c ^ 3 by ring]; exact hne')
-    refine ⟨⟨d * d * c, d⟩, ?_, ?_, ?_⟩
-    · simp only [mem_sigma, mem_Icc, mem_filter, Nat.mem_divisors]
-      refine ⟨⟨hb0, (Nat.le_self_pow (by norm_num) _).trans hb3⟩, ⟨⟨c * d, by ring⟩, hb0.ne'⟩,
-        ⟨c, by ring⟩⟩
-    · simp only at hne ⊢
-      refine mul_ne_zero (left_ne_zero_of_mul hne) ?_
-      rw [show (d * d * c) ^ 3 = d ^ 6 * c ^ 3 by ring]
-      exact_mod_cast hne'
-    · simp only [Sigma.mk.injEq, heq_eq_eq, true_and]
-      exact Nat.mul_div_cancel_left c (Nat.mul_pos hd0 hd0)
-  · rintro ⟨b, d⟩ hx hne
-    simp only [mem_sigma, mem_filter, mem_Icc, Nat.mem_divisors] at hx
-    obtain ⟨⟨hb1, -⟩, ⟨hdb, -⟩, c, rfl⟩ := hx
-    have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hdb (by omega)
-    simp only
-    rw [Nat.mul_div_cancel_left c (Nat.mul_pos hd0 hd0), Nat.div_div_eq_div_mul]
-    congr 4
-    ring
-
-/-- **Möbius over sixth powers, FC's `Q`.** For real `x ≥ 0`, `Q(x) = ∑_{d ≤ x} μ(d) S⌊x / d⁶⌋`
-(terms with `d⁶ > x` vanish). -/
-theorem Q_eq_sum_moebius_S {x : ℝ} (hx : 0 ≤ x) :
-    (PowerfulNumbersDensity.Q x : ℤ) = ∑ d ∈ Icc 1 ⌊x⌋₊, μ d * S ⌊x / ((d ^ 6 : ℕ) : ℝ)⌋₊ := by
-  rw [Q_eq_card hx, card_powerful_eq_sum_moebius]
-  refine sum_congr rfl fun d _ => ?_
-  rw [Nat.floor_div_natCast]
 
 end moebius
 
@@ -2666,38 +1896,15 @@ end PowerfulFC.BG1
 end
 end
 
--- ===== LeanClassics.VanDerCorput =====
+
 section
-/-
-# Van der Corput estimates, rung V1: the Kusmin–Landau first-derivative test
 
-`e x = exp(2πix)`.
-
-`kusmin_landau_discrete`: let `x : ℕ → ℝ` have differences `δₙ = x(n+1) − x(n)` that are nondecreasing
-and lie in `[k + λ, k + 1 − λ]` for one integer `k` and `0 < λ ≤ 1/2`, for every `n + 1 < N`. Then
-`‖∑_{n<N} e(x n)‖ ≤ cot(πλ/2)`.
-
-`kusmin_landau`: let `f` be differentiable with derivative `f'` on `[m, m + N − 1]` (`m : ℤ`), `f'` monotone
-(nondecreasing or nonincreasing) there and `k + λ ≤ f' ≤ k + 1 − λ` there. Then
-`‖∑_{n<N} e(f(m + n))‖ ≤ cot(πλ/2)`, and `kusmin_landau_inv` gives `≤ 1/λ`.
-
-This is Graham–Kolesnik, *Van der Corput's method of exponential sums*, Theorem 2.1 (there `‖f'‖ ≥ λ` with
-`f'` monotone; for a derivative that never reaches a near-integer value the two hypotheses are the same, since
-`f'` has the intermediate value property), with Kusmin's and Landau's constant `cot(πλ/2)`. Only the integers
-of the closed interval on which the hypotheses hold are summed.
-
-Proof (Kusmin–Landau). Subtract `k n` from `x n` (it does not change `e(x n)`), so `λ ≤ δₙ ≤ 1 − λ`. With
-`zₙ = e(xₙ)` and `cₙ = −1/2 − (i/2) cot(πδₙ)` one has `cₙ (e(δₙ) − 1) = 1`, so `zₙ = cₙ (zₙ₊₁ − zₙ)`.
-Abel summation gives `∑_{n ≤ L+1} zₙ = (1 + c_L) z_{L+1} − c₀ z₀ + ∑_{n<L} (cₙ − cₙ₊₁) zₙ₊₁`. Here
-`‖c₀‖, ‖1 + c_L‖ ≤ 1/(2 sin πλ)`, and `cₙ − cₙ₊₁ = (i/2)(cot πδₙ₊₁ − cot πδₙ)` telescopes because `cot` is
-decreasing on `(0, π)`, to at most `cot πλ`. The total is `1/sin πλ + cot πλ = cot(πλ/2)`.
--/
 
 namespace LeanClassics.VanDerCorput
 
 open Real Finset
 
-/-- `e(x) = exp(2πix)`. -/
+
 noncomputable def e (x : ℝ) : ℂ := Complex.exp (((2 * π * x : ℝ) : ℂ) * Complex.I)
 
 theorem e_add (x y : ℝ) : e (x + y) = e x * e y := by
@@ -2730,7 +1937,7 @@ theorem e_neg (x : ℝ) : e (-x) = (starRingEnd ℂ) (e x) := by
   push_cast
   ring
 
-/-- `cot` is nonincreasing on `(0, π)`: for `0 < πa ≤ πb < π`, `cot πb ≤ cot πa` (as `cos/sin`). -/
+
 theorem cot_anti {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b < 1) :
     Real.cos (π * b) / Real.sin (π * b) ≤ Real.cos (π * a) / Real.sin (π * a) := by
   have hsa : 0 < Real.sin (π * a) :=
@@ -2743,7 +1950,7 @@ theorem cot_anti {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b < 1) :
     Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos]) (by nlinarith [Real.pi_pos])
   linarith
 
-/-- On `[λ, 1 − λ]`, `sin(πδ) ≥ sin(πλ)`. -/
+
 theorem sin_ge {lam δ : ℝ} (h1 : lam ≤ δ) (h2 : δ ≤ 1 - lam) (hlam : 0 < lam) :
     Real.sin (π * lam) ≤ Real.sin (π * δ) := by
   rcases le_total δ (1 / 2) with hd | hd
@@ -2755,7 +1962,7 @@ theorem sin_ge {lam δ : ℝ} (h1 : lam ≤ δ) (h2 : δ ≤ 1 - lam) (hlam : 0 
     exact Real.sin_le_sin_of_le_of_le_pi_div_two (by nlinarith [Real.pi_pos])
       (by nlinarith [Real.pi_pos]) (by nlinarith [Real.pi_pos])
 
-/-- The Kusmin–Landau coefficient `c(δ) = −1/2 − (i/2) cot(πδ)`. -/
+
 noncomputable def cKL (δ : ℝ) : ℂ :=
   -1 / 2 - Complex.I / 2 * ((Real.cos (π * δ) / Real.sin (π * δ) : ℝ) : ℂ)
 
@@ -2812,7 +2019,7 @@ theorem norm_cKL_sub (a b : ℝ) :
   rw [this, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_div,
     abs_two]
 
-/-- Abel summation for `zₙ = cₙ (zₙ₊₁ − zₙ)`, `n < L + 1`. -/
+
 theorem abel (z c : ℕ → ℂ) (L : ℕ) (hz : ∀ n, n < L + 1 → z n = c n * (z (n + 1) - z n)) :
     ∑ n ∈ range (L + 2), z n =
       (1 + c L) * z (L + 1) - c 0 * z 0 + ∑ n ∈ range L, (c n - c (n + 1)) * z (n + 1) := by
@@ -2833,7 +2040,7 @@ theorem abel (z c : ℕ → ℂ) (L : ℕ) (hz : ∀ n, n < L + 1 → z n = c n 
   rw [sum_range_succ, key L (by omega)]
   ring
 
-/-- The constant: `(1 + cos πλ)/sin πλ = cot(πλ/2)`. -/
+
 theorem cot_half (lam : ℝ) (h0 : 0 < lam) (h1 : lam ≤ 1 / 2) :
     Real.cot (π * lam / 2) = (1 + Real.cos (π * lam)) / Real.sin (π * lam) := by
   have hu : π * lam = 2 * (π * lam / 2) := by ring
@@ -2845,8 +2052,7 @@ theorem cot_half (lam : ℝ) (h0 : 0 < lam) (h1 : lam ≤ 1 / 2) :
   field_simp
   ring
 
-/-- **Kusmin–Landau, discrete form.** Nondecreasing differences in `[k + λ, k + 1 − λ]` give
-`‖∑_{n<N} e(xₙ)‖ ≤ cot(πλ/2)`. -/
+
 theorem kusmin_landau_discrete (x : ℕ → ℝ) (N : ℕ) (k : ℤ) (lam : ℝ) (hlam : 0 < lam)
     (hlam' : lam ≤ 1 / 2)
     (hδ : ∀ n, n + 1 < N → (k : ℝ) + lam ≤ x (n + 1) - x n ∧ x (n + 1) - x n ≤ k + 1 - lam)
@@ -2857,7 +2063,7 @@ theorem kusmin_landau_discrete (x : ℕ → ℝ) (N : ℕ) (k : ℤ) (lam : ℝ)
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
   have hcl : 0 ≤ Real.cos (π * lam) :=
     Real.cos_nonneg_of_mem_Icc ⟨by nlinarith [Real.pi_pos], by nlinarith [Real.pi_pos]⟩
-  -- shift by `k n`
+  
   set y : ℕ → ℝ := fun n => x n - k * n with hy
   have hey : ∀ n, e (x n) = e (y n) := by
     intro n
@@ -2954,14 +2160,14 @@ theorem kusmin_landau_discrete (x : ℕ → ℝ) (N : ℕ) (k : ℤ) (lam : ℝ)
           field_simp
           ring
 
-/-- **Kusmin–Landau, nondecreasing `f'`.** -/
+
 theorem kusmin_landau_mono (f f' : ℝ → ℝ) (m : ℤ) (N : ℕ) (k : ℤ) (lam : ℝ) (hlam : 0 < lam)
     (hlam' : lam ≤ 1 / 2)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
     (hmono : MonotoneOn f' (Set.Icc (m : ℝ) (m + N - 1)))
     (hk : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), (k : ℝ) + lam ≤ f' t ∧ f' t ≤ k + 1 - lam) :
     ‖∑ n ∈ range N, e (f (m + n))‖ ≤ Real.cot (π * lam / 2) := by
-  -- the mean value theorem on `[m + n, m + n + 1]`
+  
   have mvt : ∀ n : ℕ, n + 1 < N → ∃ ξ ∈ Set.Icc ((m : ℝ) + n) (m + n + 1),
       ξ ∈ Set.Icc (m : ℝ) (m + N - 1) ∧ f (m + (n + 1 : ℕ)) - f (m + n) = f' ξ := by
     intro n hn
@@ -2991,9 +2197,7 @@ theorem kusmin_landau_mono (f f' : ℝ → ℝ) (m : ℤ) (N : ℕ) (k : ℤ) (l
     push_cast at *
     linarith
 
-/-- **Kusmin–Landau** (Graham–Kolesnik Theorem 2.1, with the constant `cot(πλ/2)`). If `f' = f′` on
-`[m, m + N − 1]`, `f'` is monotone there and `k + λ ≤ f' ≤ k + 1 − λ` there (`k ∈ ℤ`, `0 < λ ≤ 1/2`), then
-`‖∑_{n<N} e(f(m + n))‖ ≤ cot(πλ/2)`. -/
+
 theorem kusmin_landau (f f' : ℝ → ℝ) (m : ℤ) (N : ℕ) (k : ℤ) (lam : ℝ) (hlam : 0 < lam)
     (hlam' : lam ≤ 1 / 2)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
@@ -3012,8 +2216,7 @@ theorem kusmin_landau (f f' : ℝ → ℝ) (m : ℤ) (N : ℕ) (k : ℤ) (lam : 
     simp_rw [e_neg, ← map_sum, Complex.norm_conj] at h
     exact h
 
-/-- **Kusmin–Landau, `≪ 1/λ` form**: under the hypotheses of `kusmin_landau`,
-`‖∑_{n<N} e(f(m + n))‖ ≤ 1/λ`. -/
+
 theorem kusmin_landau_inv (f f' : ℝ → ℝ) (m : ℤ) (N : ℕ) (k : ℤ) (lam : ℝ) (hlam : 0 < lam)
     (hlam' : lam ≤ 1 / 2)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
@@ -3034,40 +2237,20 @@ theorem kusmin_landau_inv (f f' : ℝ → ℝ) (m : ℤ) (N : ℕ) (k : ℤ) (la
 end LeanClassics.VanDerCorput
 end
 
--- ===== LeanClassics.VanDerCorputSecond =====
+
 section
-/-
-# Van der Corput estimates, rung V2: the second-derivative test
 
-`van_der_corput_second`: let `f` have derivative `f'` and `f'` have derivative `f''` on `[m, m + N − 1]`
-(`m : ℤ`), with `λ ≤ f'' ≤ αλ` there and `λ > 0`. Then
-`‖∑_{n<N} e(f(m + n))‖ ≤ 4 α N √λ + 7/√λ`.
-
-`van_der_corput_second_delta` is the form with a free cut-off `0 < δ ≤ 1/2`: for `N ≥ 1`,
-`‖∑_{n<N} e(f(m + n))‖ ≤ (αλ(N − 1) + 2) · (2δ/λ + 1 + 1/δ)`.
-
-This is Graham–Kolesnik, *Van der Corput's method of exponential sums*, Theorem 2.2
-(`∑ e(f(n)) ≪ α (b − a) λ^{1/2} + λ^{−1/2}`), with explicit constants.
-
-Proof. Put `w = f' + δ` and cut `[m, m + N − 1]` into maximal blocks of integers on which `⌊w⌋` is a
-constant `j`; there are at most `⌊w(end)⌋ − ⌊w(m)⌋ + 1 ≤ αλ(N − 1) + 2` of them. Inside a block `f'` rises
-through `[j − δ, j + 1 − δ)`. Its first part, where `f' < j + δ`, has fewer than `2δ/λ + 1` points (`f'` grows
-by at least `λ` per step and the part spans less than `2δ`), and is bounded trivially. On the rest
-`j + δ ≤ f' ≤ j + 1 − δ` on the whole real interval (since `f'` is monotone), so Kusmin–Landau
-(`kusmin_landau_inv`) bounds it by `1/δ`. Taking `δ = √λ` (when `λ ≤ 1/4`; otherwise the trivial bound `N`
-already suffices, as `α ≥ 1`) gives the stated form.
--/
 
 namespace LeanClassics.VanDerCorput
 
 open Real Finset
 
-/-- The trivial bound `‖∑_{n<N} e(xₙ)‖ ≤ N`. -/
+
 theorem norm_sum_e_le (x : ℕ → ℝ) (N : ℕ) : ‖∑ n ∈ range N, e (x n)‖ ≤ N := by
   refine (norm_sum_le _ _).trans ?_
   simp [norm_e]
 
-/-- Splitting `∑_{n<N} g(m + n)` at `r ≤ N`. -/
+
 theorem sum_split (g : ℝ → ℂ) (m : ℤ) (N r : ℕ) (hr : r ≤ N) :
     ∑ n ∈ range N, g (m + n) =
       ∑ n ∈ range r, g (m + n) + ∑ n ∈ range (N - r), g (((m + r : ℤ) : ℝ) + n) := by
@@ -3079,7 +2262,7 @@ theorem sum_split (g : ℝ → ℂ) (m : ℤ) (N r : ℕ) (hr : r ≤ N) :
   push_cast
   ring
 
-/-- A sub-block `[m + s, m + s + q − 1]` of `[m, m + N − 1]` when `s + q ≤ N`. -/
+
 theorem Icc_sub (m : ℤ) (N s q : ℕ) (h : s + q ≤ N) :
     Set.Icc ((m + s : ℤ) : ℝ) ((m + s : ℤ) + (q : ℝ) - 1) ⊆ Set.Icc (m : ℝ) (m + N - 1) := by
   intro t ⟨h1, h2⟩
@@ -3088,8 +2271,7 @@ theorem Icc_sub (m : ℤ) (N s q : ℕ) (h : s + q ≤ N) :
   push_cast at h1 h2
   exact ⟨by linarith, by linarith⟩
 
-/-- The mean value theorem for `f'`: `a ≤ f'' ≤ b` on `I = [m, m + N − 1]` gives
-`a (t − s) ≤ f' t − f' s ≤ b (t − s)` for `s ≤ t` in `I`. -/
+
 theorem mvt_bounds (f' f'' : ℝ → ℝ) (lo hi : ℝ) (a b : ℝ)
     (hf' : ∀ t ∈ Set.Icc lo hi, HasDerivAt f' (f'' t) t)
     (ha : ∀ t ∈ Set.Icc lo hi, a ≤ f'' t) (hb : ∀ t ∈ Set.Icc lo hi, f'' t ≤ b)
@@ -3109,8 +2291,7 @@ theorem mvt_bounds (f' f'' : ℝ → ℝ) (lo hi : ℝ) (a b : ℝ)
   exact ⟨mul_le_mul_of_nonneg_right (ha ξ hξI) hpos.le,
     mul_le_mul_of_nonneg_right (hb ξ hξI) hpos.le⟩
 
-/-- One block. With `j = ⌊f'(m) + δ⌋` there is `1 ≤ r ≤ N` such that the first `r` terms have
-`‖∑_{n<r} e(f(m + n))‖ ≤ 2δ/λ + 1 + 1/δ`, and if `r < N` then `f'(m + r) + δ ≥ j + 1`. -/
+
 theorem block (f f' : ℝ → ℝ) (lam δ : ℝ) (hlam : 0 < lam) (hδ : 0 < δ) (hδ' : δ ≤ 1 / 2)
     (m : ℤ) (N : ℕ) (hN : 1 ≤ N)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
@@ -3132,7 +2313,7 @@ theorem block (f f' : ℝ → ℝ) (lam δ : ℝ) (hlam : 0 < lam) (hδ : 0 < δ
     intro s hs t ht hst
     have := hg s hs t ht hst
     nlinarith
-  -- the block end `r`
+  
   obtain ⟨r, hrN, hrspec, hrmin⟩ : ∃ r : ℕ, r ≤ N ∧ (r = N ∨ (j : ℝ) + 1 ≤ f' (m + r) + δ) ∧
       ∀ n < r, f' (m + n) + δ < j + 1 := by
     have hex : ∃ n : ℕ, n = N ∨ (j : ℝ) + 1 ≤ f' (m + n) + δ := ⟨N, Or.inl rfl⟩
@@ -3147,7 +2328,7 @@ theorem block (f f' : ℝ → ℝ) (lam δ : ℝ) (hlam : 0 < lam) (hδ : 0 < δ
       · omega
       · simp at h; linarith
     · exact h
-  -- the end `s` of the near-integer part
+  
   obtain ⟨s, hsr, hsspec, hsmin⟩ : ∃ s : ℕ, s ≤ r ∧ (s = r ∨ (j : ℝ) + δ ≤ f' (m + s)) ∧
       ∀ n < s, f' (m + n) < j + δ := by
     have hex : ∃ n : ℕ, n = r ∨ (j : ℝ) + δ ≤ f' (m + n) := ⟨r, Or.inl rfl⟩
@@ -3196,7 +2377,7 @@ theorem block (f f' : ℝ → ℝ) (lam δ : ℝ) (hlam : 0 < lam) (hδ : 0 < δ
       linarith
   linarith
 
-/-- The block decomposition, by induction on the number `K` of integers crossed by `f' + δ`. -/
+
 theorem blocks (f f' : ℝ → ℝ) (lam δ : ℝ) (hlam : 0 < lam) (hδ : 0 < δ) (hδ' : δ ≤ 1 / 2) (K : ℕ) :
     ∀ (m : ℤ) (N : ℕ), 1 ≤ N →
       (∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t) →
@@ -3251,9 +2432,7 @@ theorem blocks (f f' : ℝ → ℝ) (lam δ : ℝ) (hlam : 0 < lam) (hδ : 0 < �
     rw [hc]
     linarith
 
-/-- **Van der Corput's second-derivative test, with a free cut-off `δ`.** If `f' = f′` and `f'' = f′′` on
-`[m, m + N − 1]`, `N ≥ 1`, and `λ ≤ f'' ≤ αλ` there (`λ > 0`), then for every `0 < δ ≤ 1/2`,
-`‖∑_{n<N} e(f(m + n))‖ ≤ (αλ(N − 1) + 2)(2δ/λ + 1 + 1/δ)`. -/
+
 theorem van_der_corput_second_delta (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (hN : 1 ≤ N)
     (lam alpha δ : ℝ) (hlam : 0 < lam) (hδ : 0 < δ) (hδ' : δ ≤ 1 / 2)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
@@ -3291,9 +2470,7 @@ theorem van_der_corput_second_delta (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ)
   rw [this] at hS
   linarith
 
-/-- **Van der Corput's second-derivative test** (Graham–Kolesnik Theorem 2.2, explicit). If `f' = f′` and
-`f'' = f′′` on `[m, m + N − 1]` and `λ ≤ f'' ≤ αλ` there (`λ > 0`), then
-`‖∑_{n<N} e(f(m + n))‖ ≤ 4 α N √λ + 7/√λ`. -/
+
 theorem van_der_corput_second (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam alpha : ℝ) (hlam : 0 < lam)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
     (hf' : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f' (f'' t) t)
@@ -3345,32 +2522,9 @@ theorem van_der_corput_second (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam 
 end LeanClassics.VanDerCorput
 end
 
--- ===== PowerfulFC.PsiSum =====
+
 section
-/-
-# Rung BG2: the second-derivative bound for sums of the sawtooth `ψ`
 
-`ψ t = {t} − 1/2` (BG1). Main results, all unconditional:
-
-* `abs_sum_psi_le_delta`: if `λ ≤ f'' ≤ αλ` on `[m, m + N − 1]` (`λ > 0`), then for every `0 < Δ ≤ 1/2`,
-  `|∑_{n<N} ψ(f(m + n))| ≤ NΔ/2 + 4αN√(λ/Δ) + 7/√λ`.
-* `abs_sum_psi_le`: the same with `Δ = λ^{1/3}`:
-  `|∑_{n<N} ψ(f(m + n))| ≤ (1/2 + 4α) N λ^{1/3} + 7 λ^{−1/2}`.
-
-This is the classical van der Corput bound `∑ ψ(f(n)) ≪ N λ^{1/3} + λ^{−1/2}` (e.g. Graham–Kolesnik,
-*Van der Corput's method of exponential sums*, Ch. 1 + Thm 2.2; Krätzel, *Lattice points*, Thm 1.9 type), with explicit
-constants.
-
-Proof (no truncated Fourier series of `ψ` is needed).
-1. `P x = B₂({x}) = {x}² − {x} + 1/6` has the absolutely convergent expansion
-   `π² P x = ∑_{h ≥ 1} cos(2πhx)/h²` (Mathlib `hasSum_one_div_nat_pow_mul_cos`, `k = 1`).
-2. Sandwich (`P_add_sub_le`, `le_P_sub_sub`): for `0 ≤ Δ ≤ 1`,
-   `(P(x + Δ) − P x)/(2Δ) − Δ/2 ≤ ψ x ≤ (P x − P(x − Δ))/(2Δ) + Δ/2` (exact algebra on `{x}`; `P' = 2ψ`).
-3. Summing over `n` and expanding `P` (step 1): the shifted differences are `Re((e(h(c+Δ)) − e(hc)) S_h)/(π² h²)`
-   with `S_h = ∑_n e(h f(m+n))`, and `|e(hΔ) − 1| ≤ min(2, 2πhΔ)`.
-4. `‖S_h‖ ≤ 4α N √(hλ) + 7/√(hλ)` (`LeanClassics.VanDerCorput.van_der_corput_second` on `h f`), and the
-   `h`-series is split at `H = ⌊1/Δ⌋`.
--/
 
 open Finset Real LeanClassics.VanDerCorput
 
@@ -3379,10 +2533,10 @@ noncomputable section
 namespace PowerfulFC.BG2
 
 open PowerfulFC.BG1 (ψ)
-/-- `P x = B₂({x}) = {x}² − {x} + 1/6`, the periodic second Bernoulli function. -/
+
 def P (x : ℝ) : ℝ := Int.fract x ^ 2 - Int.fract x + 1 / 6
 
-/-- **Fourier series of `P`**: `∑_{h ≥ 0} cos(2πhx)/h² = π² P x` (the `h = 0` term is `0` since `1/0 = 0`). -/
+
 theorem hasSum_cos_P (x : ℝ) :
     HasSum (fun h : ℕ => 1 / (h : ℝ) ^ 2 * Real.cos (2 * π * h * x)) (π ^ 2 * P x) := by
   have hI : Int.fract x ∈ Set.Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩
@@ -3401,7 +2555,7 @@ theorem hasSum_cos_P (x : ℝ) :
   norm_num [Nat.factorial]
   left; ring
 
-/-- `{x + Δ}` for `0 ≤ Δ ≤ 1`: either `{x} + Δ`, or `{x} + Δ − 1` with `{x} + Δ ≥ 1`. -/
+
 lemma fract_add_cases (x Δ : ℝ) (h0 : 0 ≤ Δ) (h1 : Δ ≤ 1) :
     Int.fract (x + Δ) = Int.fract x + Δ ∨
       (Int.fract (x + Δ) = Int.fract x + Δ - 1 ∧ 1 ≤ Int.fract x + Δ) := by
@@ -3417,7 +2571,7 @@ lemma fract_add_cases (x Δ : ℝ) (h0 : 0 ≤ Δ) (h1 : Δ ≤ 1) :
     rw [sub_add_cancel] at h2
     rw [h2, Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩]
 
-/-- Upper sandwich step: `P(x + Δ) − P x ≤ 2Δψ(x) + Δ²` for `0 ≤ Δ ≤ 1`. -/
+
 lemma P_add_sub_le (x Δ : ℝ) (h0 : 0 ≤ Δ) (h1 : Δ ≤ 1) :
     P (x + Δ) - P x ≤ 2 * Δ * ψ x + Δ ^ 2 := by
   unfold P ψ
@@ -3425,7 +2579,7 @@ lemma P_add_sub_le (x Δ : ℝ) (h0 : 0 ≤ Δ) (h1 : Δ ≤ 1) :
   · nlinarith
   · nlinarith
 
-/-- Lower sandwich step: `2Δψ(x) − Δ² ≤ P x − P(x − Δ)` for `0 ≤ Δ ≤ 1`. -/
+
 lemma le_P_sub_sub (x Δ : ℝ) (h0 : 0 ≤ Δ) (h1 : Δ ≤ 1) :
     2 * Δ * ψ x - Δ ^ 2 ≤ P x - P (x - Δ) := by
   have hc := fract_add_cases (x - Δ) Δ h0 h1
@@ -3438,7 +2592,7 @@ lemma le_P_sub_sub (x Δ : ℝ) (h0 : 0 ≤ Δ) (h1 : Δ ≤ 1) :
     have hf1 := Int.fract_lt_one (x - Δ)
     rw [this]; nlinarith
 
-/- ### From `P` to exponential sums -/
+
 
 lemma re_e (t : ℝ) : (e t).re = Real.cos (2 * π * t) := by
   rw [e_eq]
@@ -3446,7 +2600,7 @@ lemma re_e (t : ℝ) : (e t).re = Real.cos (2 * π * t) := by
     Complex.I_im]
   ring
 
-/-- `‖e t − 1‖ ≤ min 2 (2π|t|)`. -/
+
 lemma norm_e_sub_one_le (t : ℝ) : ‖e t - 1‖ ≤ min 2 (2 * π * |t|) := by
   refine le_min ?_ ?_
   · calc ‖e t - 1‖ ≤ ‖e t‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
@@ -3457,10 +2611,10 @@ lemma norm_e_sub_one_le (t : ℝ) : ‖e t - 1‖ ≤ min 2 (2 * π * |t|) := by
     refine h.trans (le_of_eq ?_)
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
 
-/-- The shifted `P`-difference sum `T = ∑_{n<N} (P(uₙ + c + Δ) − P(uₙ + c))`. -/
+
 def T (u : ℕ → ℝ) (N : ℕ) (c Δ : ℝ) : ℝ := ∑ n ∈ range N, (P (u n + c + Δ) - P (u n + c))
 
-/-- The cosine difference sum at frequency `h`. -/
+
 def D (u : ℕ → ℝ) (N : ℕ) (c Δ : ℝ) (h : ℕ) : ℝ :=
   ∑ n ∈ range N, (Real.cos (2 * π * h * (u n + c + Δ)) - Real.cos (2 * π * h * (u n + c)))
 
@@ -3481,7 +2635,7 @@ lemma hasSum_T (u : ℕ → ℝ) (N : ℕ) (c Δ : ℝ) :
     refine sum_congr rfl fun n _ => ?_
     ring
 
-/-- `|D_h| ≤ min 2 (2πhΔ) · ‖∑_{n<N} e(h uₙ)‖` for `Δ ≥ 0`. -/
+
 lemma abs_D_le (u : ℕ → ℝ) (N : ℕ) (c Δ : ℝ) (hΔ : 0 ≤ Δ) (h : ℕ) :
     |D u N c Δ h| ≤ min 2 (2 * π * h * Δ) * ‖∑ n ∈ range N, e (h * u n)‖ := by
   have hre : D u N c Δ h =
@@ -3501,7 +2655,7 @@ lemma abs_D_le (u : ℕ → ℝ) (N : ℕ) (c Δ : ℝ) (hΔ : 0 ≤ Δ) (h : �
   rw [abs_of_nonneg (by positivity)]
   ring_nf
 
-/-- The weighted exponential-sum series `W = ∑_h h⁻² min(2, 2πhΔ) ‖S_h‖`. -/
+
 def W (u : ℕ → ℝ) (N : ℕ) (Δ : ℝ) : ℝ :=
   ∑' h : ℕ, 1 / (h : ℝ) ^ 2 * min 2 (2 * π * h * Δ) * ‖∑ n ∈ range N, e (h * u n)‖
 
@@ -3535,8 +2689,7 @@ lemma abs_T_le (u : ℕ → ℝ) (N : ℕ) (c Δ : ℝ) (hΔ : 0 ≤ Δ) :
   rw [← abs_of_pos (by positivity : (0 : ℝ) < π ^ 2), ← abs_mul, abs_le]
   exact ⟨by rw [W]; linarith, hup⟩
 
-/-- **ψ-sums by the weighted exponential-sum series.** For any real sequence `u` and `0 < Δ ≤ 1`,
-`|∑_{n<N} ψ(uₙ)| ≤ NΔ/2 + W/(2π²Δ)`, `W = ∑_h h⁻² min(2, 2πhΔ) ‖∑_{n<N} e(h uₙ)‖`. -/
+
 theorem abs_sum_psi_le_W (u : ℕ → ℝ) (N : ℕ) (Δ : ℝ) (h0 : 0 < Δ) (h1 : Δ ≤ 1) :
     |∑ n ∈ range N, ψ (u n)| ≤ N * Δ / 2 + W u N Δ / (2 * π ^ 2 * Δ) := by
   have hT0 := abs_T_le u N 0 Δ h0.le
@@ -3575,9 +2728,9 @@ theorem abs_sum_psi_le_W (u : ℕ → ℝ) (N : ℕ) (Δ : ℝ) (h0 : 0 < Δ) (h
   · nlinarith
   · nlinarith
 
-/- ### The `h`-series -/
 
-/-- `1/√(k+1) ≤ 2√(k+1) − 2√k`. -/
+
+
 lemma inv_sqrt_succ_le (k : ℝ) (hk : 0 ≤ k) : 1 / √(k + 1) ≤ 2 * √(k + 1) - 2 * √k := by
   have ha := Real.sqrt_nonneg k
   have hb : 0 < √(k + 1) := Real.sqrt_pos.mpr (by linarith)
@@ -3586,7 +2739,7 @@ lemma inv_sqrt_succ_le (k : ℝ) (hk : 0 ≤ k) : 1 / √(k + 1) ≤ 2 * √(k +
   rw [div_le_iff₀ hb]
   nlinarith [sq_nonneg (√(k + 1) - √k)]
 
-/-- `1/((k+1)√(k+1)) ≤ 2/√k − 2/√(k+1)` for `k ≥ 1`. -/
+
 lemma inv_pow_three_halves_le (k : ℝ) (hk : 1 ≤ k) :
     1 / ((k + 1) * √(k + 1)) ≤ 2 / √k - 2 / √(k + 1) := by
   have ha : 0 < √k := Real.sqrt_pos.mpr (by linarith)
@@ -3599,12 +2752,12 @@ lemma inv_pow_three_halves_le (k : ℝ) (hk : 1 ≤ k) :
   have hk1 : k + 1 = b ^ 2 := hb2.symm
   rw [hk1]
   rw [div_sub_div _ _ ha.ne' hb.ne', div_le_div_iff₀ (by positivity) (by positivity)]
-  -- `(2b − 2a) b³ − a b ≥ 0`, i.e. `b (b − a)² (2b + a) ≥ 0` using `b² − a² = 1`
+  
   have h1 : b ^ 2 - a ^ 2 = 1 := by rw [ha2, hb2]; ring
   have h2 : 0 ≤ b * ((b - a) ^ 2 * (2 * b + a)) := by positivity
   nlinarith [h1, h2]
 
-/-- Head sum: `∑_{i<K, i+1 ≤ H} 1/√(i+1) ≤ 2√(min K H)`. -/
+
 lemma sum_head_le (H K : ℕ) :
     ∑ i ∈ range K, (if i + 1 ≤ H then 1 / √((i : ℝ) + 1) else 0) ≤ 2 * √(min K H : ℕ) := by
   induction K with
@@ -3623,7 +2776,7 @@ lemma sum_head_le (H K : ℕ) :
       have := Real.sqrt_le_sqrt hle
       linarith
 
-/-- Tail sum: `∑_{i<K, i+1 > H} 1/((i+1)√(i+1)) ≤ 2/√H − 2/√(max K H)` for `H ≥ 1`. -/
+
 lemma sum_tail_le (H K : ℕ) (hH : 1 ≤ H) :
     ∑ i ∈ range K, (if H < i + 1 then 1 / (((i : ℝ) + 1) * √((i : ℝ) + 1)) else 0) ≤
       2 / √(H : ℝ) - 2 / √(max K H : ℕ) := by
@@ -3647,7 +2800,7 @@ lemma sum_tail_le (H K : ℕ) (hH : 1 ≤ H) :
       rw [hm]
       linarith
 
-/-- `∑_{i<K} 1/((i+1)√(i+1)) ≤ 3`. -/
+
 lemma sum_three_halves_le (K : ℕ) :
     ∑ i ∈ range K, 1 / (((i : ℝ) + 1) * √((i : ℝ) + 1)) ≤ 3 := by
   have h := sum_tail_le 1 K le_rfl
@@ -3665,8 +2818,7 @@ lemma sum_three_halves_le (K : ℕ) :
   simp only [Nat.cast_one, Real.sqrt_one, div_one] at h
   linarith
 
-/-- **The `h`-series bound.** If `‖S_h‖ ≤ A√h + B/√h` for every `h ≥ 1` (`A, B ≥ 0`), then for `Δ ≥ 0` and
-`H ≥ 1`, `∑_h h⁻² min(2, 2πhΔ) ‖S_h‖ ≤ 4πΔA√H + 4A/√H + 6πΔB`. -/
+
 theorem tsum_le_of_bound (S : ℕ → ℝ) (A B Δ : ℝ) (H : ℕ) (hA : 0 ≤ A) (hB : 0 ≤ B) (hΔ : 0 ≤ Δ)
     (hH : 1 ≤ H) (hS0 : ∀ h, 0 ≤ S h) (hS : ∀ h : ℕ, 1 ≤ h → S h ≤ A * √(h : ℝ) + B / √(h : ℝ)) :
     ∑' h : ℕ, 1 / (h : ℝ) ^ 2 * min 2 (2 * π * h * Δ) * S h ≤
@@ -3676,7 +2828,7 @@ theorem tsum_le_of_bound (S : ℕ → ℝ) (A B Δ : ℝ) (H : ℕ) (hA : 0 ≤ 
     have := hS0 h
     positivity
   refine Real.tsum_le_of_sum_range_le hnn fun K => ?_
-  -- per-term bound at `h = i + 1`
+  
   have hterm : ∀ i ∈ range K, 1 / ((i + 1 : ℕ) : ℝ) ^ 2 * min 2 (2 * π * (i + 1 : ℕ) * Δ) * S (i + 1) ≤
       2 * π * Δ * A * (if i + 1 ≤ H then 1 / √((i : ℝ) + 1) else 0) +
       2 * A * (if H < i + 1 then 1 / (((i : ℝ) + 1) * √((i : ℝ) + 1)) else 0) +
@@ -3746,9 +2898,9 @@ theorem tsum_le_of_bound (S : ℕ → ℝ) (A B Δ : ℝ) (H : ℕ) (hA : 0 ≤ 
         · exact mul_le_mul_of_nonneg_left h3 c3
     _ = 4 * π * Δ * A * √(H : ℝ) + 4 * A / √(H : ℝ) + 6 * π * Δ * B := by ring
 
-/- ### Van der Corput on each frequency, and the choice of `Δ` -/
 
-/-- `‖∑_{n<N} e(h f(m+n))‖ ≤ 4αN√λ · √h + (7/√λ)/√h` (`van_der_corput_second` applied to `h f`). -/
+
+
 lemma norm_S_le (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam alpha : ℝ) (hlam : 0 < lam)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
     (hf' : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f' (f'' t) t)
@@ -3769,8 +2921,7 @@ lemma norm_S_le (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam alpha : ℝ) (
   rw [div_div]
   ring
 
-/-- The final real-number step: with `t² ∈ [1/(2Δ), 1/Δ]`,
-`(4πΔAt + 4A/t + 6πΔB)/(2π²Δ) ≤ A/√Δ + B`. -/
+
 lemma final_alg (A B Δ t : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B) (hΔ : 0 < Δ) (ht : 0 < t)
     (ht1 : t ^ 2 ≤ 1 / Δ) (ht2 : 1 / (2 * Δ) ≤ t ^ 2) :
     (4 * π * Δ * A * t + 4 * A / t + 6 * π * Δ * B) / (2 * π ^ 2 * Δ) ≤ A / √Δ + B := by
@@ -3814,9 +2965,7 @@ lemma final_alg (A B Δ t : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B) (hΔ : 0 < Δ) (h
     mul_le_mul_of_nonneg_left k1 (by positivity)
   linarith
 
-/-- **ψ-sum second-derivative bound with a free cut-off.** If `f' = f′`, `f'' = f′′` on `[m, m + N − 1]` and
-`λ ≤ f'' ≤ αλ` there (`λ > 0`), then for every `0 < Δ ≤ 1/2`,
-`|∑_{n<N} ψ(f(m + n))| ≤ NΔ/2 + 4αN√(λ/Δ) + 7/√λ`. -/
+
 theorem abs_sum_psi_le_delta (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam alpha : ℝ) (hlam : 0 < lam)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
     (hf' : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f' (f'' t) t)
@@ -3859,9 +3008,7 @@ theorem abs_sum_psi_le_delta (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam a
   rw [hsq]
   linarith
 
-/-- **The ψ-sum second-derivative bound** (van der Corput; explicit constants). If `f' = f′`, `f'' = f′′` on
-`[m, m + N − 1]` and `λ ≤ f'' ≤ αλ` there (`λ > 0`), then
-`|∑_{n<N} ψ(f(m + n))| ≤ (1/2 + 4α) N λ^{1/3} + 7/√λ`. -/
+
 theorem abs_sum_psi_le (f f' f'' : ℝ → ℝ) (m : ℤ) (N : ℕ) (lam alpha : ℝ) (hlam : 0 < lam)
     (hf : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f (f' t) t)
     (hf' : ∀ t ∈ Set.Icc (m : ℝ) (m + N - 1), HasDerivAt f' (f'' t) t)
@@ -3902,33 +3049,16 @@ end PowerfulFC.BG2
 end
 end
 
--- ===== PowerfulFC.Dyadic =====
+
 section
-/-
-# Bateman–Grosswald rung BG3: dyadic bounds for the two ψ-sums
 
-BG1 (`PowerfulFC.BG1.abs_S_sub_main_le_two`) leaves two ψ-sums, with `Z = ⌊y^{1/5}⌋`:
-
-* `Ψ₁(y) = ∑_{b ∈ [1, Z]} ψ(√(y/b³))`,
-* `Ψ₂(y) = ∑_{a ∈ [1, Z]} ψ((y/a²)^{1/3})`.
-
-Here we prove, unconditionally, `|Ψ₁(y)| ≤ C₁ y^{1/7}` (`abs_Psi1_le`) and `|Ψ₂(y)| ≤ C₂ y^{2/15}`
-(`abs_Psi2_le`) for `y ≥ 1`.
-
-Method. Both summands are `ψ(A t^{-γ})` (`A = √y, γ = 3/2` and `A = y^{1/3}, γ = 2/3`), a convex function of
-`t`. Split `[L, Z]` into the doubling blocks `[L 2^k, L 2^{k+1}) ∩ [L, Z]` (`sum_blocks`); on a block starting at
-`M`, `f''` lies in `[λ, 2^{γ+2} λ]` with `λ = f''(2M)`, and BG2's van der Corput bound
-`PowerfulFC.BG2.abs_sum_psi_le` gives `≤ C₁ A^{1/3} M^{(1-γ)/3} + C₂ A^{-1/2} M^{(γ+2)/2}` (`block_bound`). The block
-bounds are geometric in `k` (`geom_neg`, `geom_pos`). For `Ψ₁` the first exponent `-1/6` is negative, so the blocks
-start at `L = ⌊y^{1/7}⌋ + 1` and the first `⌊y^{1/7}⌋` terms are bounded trivially by `1/2` each.
--/
 
 open Finset Real
 
 namespace PowerfulFC.BG3
 
 open PowerfulFC.BG1 (ψ)
-/-- Telescoping a sum over `[a 0, a K)` into the blocks `[a k, a (k+1))`. -/
+
 lemma sum_blocks (g : ℕ → ℝ) (a : ℕ → ℕ) (ha : Monotone a) (K : ℕ) :
     ∑ k ∈ range K, ∑ n ∈ Ico (a k) (a (k + 1)), g n = ∑ n ∈ Ico (a 0) (a K), g n := by
   induction K with
@@ -3947,7 +3077,7 @@ lemma mul_two_pow_rpow (L : ℕ) (u : ℝ) (k : ℕ) :
   rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast, ← Real.rpow_natCast,
     ← Real.rpow_mul (by norm_num), ← Real.rpow_mul (by norm_num), mul_comm (k : ℝ) u, mul_comm]
 
-/-- Geometric sum, decreasing ratio. -/
+
 lemma geom_neg (L : ℕ) (u : ℝ) (hu : u < 0) (K : ℕ) :
     ∑ k ∈ range K, ((L : ℝ) * 2 ^ k) ^ u ≤ (L : ℝ) ^ u / (1 - (2 : ℝ) ^ u) := by
   simp_rw [mul_two_pow_rpow, ← mul_sum]
@@ -3964,7 +3094,7 @@ lemma geom_neg (L : ℕ) (u : ℝ) (hu : u < 0) (K : ℕ) :
         mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right (by linarith) h1r.le) (by positivity)
     _ = _ := by ring
 
-/-- Geometric sum, increasing ratio: bounded by a constant times the top term. -/
+
 lemma geom_pos (L : ℕ) (u : ℝ) (hu : 0 < u) (K : ℕ) :
     ∑ k ∈ range (K + 1), ((L : ℝ) * 2 ^ k) ^ u
       ≤ (2 : ℝ) ^ u / ((2 : ℝ) ^ u - 1) * ((L : ℝ) * 2 ^ K) ^ u := by
@@ -3984,7 +3114,7 @@ lemma geom_pos (L : ℕ) (u : ℝ) (hu : 0 < u) (K : ℕ) :
         mul_le_mul_of_nonneg_left this hL
     _ = _ := by ring
 
-/-- `L 2^{⌊log₂(Z/L)⌋} ≤ Z < L 2^{⌊log₂(Z/L)⌋+1}`. -/
+
 lemma log_facts (L Z : ℕ) (hL : 1 ≤ L) (hLZ : L ≤ Z) :
     L * 2 ^ Nat.log 2 (Z / L) ≤ Z ∧ Z < L * 2 ^ (Nat.log 2 (Z / L) + 1) := by
   have hq : Z / L ≠ 0 := (Nat.div_pos hLZ hL).ne'
@@ -3994,9 +3124,7 @@ lemma log_facts (L Z : ℕ) (hL : 1 ≤ L) (hLZ : L ≤ Z) :
       _ ≤ L * 2 ^ (Nat.log 2 (Z / L) + 1) :=
         Nat.mul_le_mul_left L (Nat.succ_le_of_lt (Nat.lt_pow_succ_log_self (by norm_num) _))
 
-/-- **Block lemma.** For `M ≥ 1`, `N ≤ M`: `|∑_{i<N} ψ(A (M+i)^{-γ})| ≤ C₁ A^{1/3} M^{(1-γ)/3} + C₂ A^{-1/2}
-M^{(γ+2)/2}`, constants depending on `γ` only. From `PowerfulFC.BG2.abs_sum_psi_le` with `λ = f''(2M)`,
-`α = 2^{γ+2}`. -/
+
 theorem block_bound (γ : ℝ) (hγ : 0 < γ) :
     ∃ C1 C2 : ℝ, 0 ≤ C1 ∧ 0 ≤ C2 ∧ ∀ A : ℝ, 0 < A → ∀ M N : ℕ, 1 ≤ M → N ≤ M →
       |∑ i ∈ range N, ψ (A * ((M : ℝ) + i) ^ (-γ))|
@@ -4014,7 +3142,7 @@ theorem block_bound (γ : ℝ) (hγ : 0 < γ) :
   set lam := c * (2 * (M : ℝ)) ^ (-γ - 2) with hlam_def
   have hlam : 0 < lam := by positivity
   have h2pos : (0 : ℝ) < 2 ^ (γ + 2) := by positivity
-  -- the interval
+  
   have hI : ∀ t ∈ Set.Icc ((M : ℤ) : ℝ) ((M : ℤ) + N - 1), 0 < t ∧ (M : ℝ) ≤ t ∧ t ≤ 2 * M := by
     intro t ht
     simp only [Int.cast_natCast] at ht
@@ -4045,7 +3173,7 @@ theorem block_bound (γ : ℝ) (hγ : 0 < γ) :
         _ = 2 ^ (γ + 2) * (c * ((2 : ℝ) ^ (-γ - 2) * (M : ℝ) ^ (-γ - 2))) := by
           rw [← mul_assoc, ← mul_assoc, mul_comm _ c, mul_assoc c, h22]; ring)
   simp only [Int.cast_natCast] at key
-  -- powers of λ
+  
   have hpow : ∀ e : ℝ, lam ^ e
       = A ^ e * g ^ e * (2 : ℝ) ^ ((-γ - 2) * e) * (M : ℝ) ^ ((-γ - 2) * e) := by
     intro e
@@ -4081,8 +3209,7 @@ theorem block_bound (γ : ℝ) (hγ : 0 < γ) :
           * (M : ℝ) ^ ((-γ - 2) * (-1 / 2)) := by ring
   linarith
 
-/-- **Dyadic assembly.** For `1 ≤ L ≤ Z`, the ψ-sum over `[L, Z]` is at most the sum of the block bounds over the
-`⌊log₂(Z/L)⌋ + 1` doubling blocks starting at `L 2^k`. -/
+
 theorem sum_Ico_bound (γ : ℝ) (hγ : 0 < γ) :
     ∃ C1 C2 : ℝ, 0 ≤ C1 ∧ 0 ≤ C2 ∧ ∀ A : ℝ, 0 < A → ∀ L Z : ℕ, 1 ≤ L → L ≤ Z →
       |∑ n ∈ Ico L (Z + 1), ψ (A * (n : ℝ) ^ (-γ))|
@@ -4119,7 +3246,7 @@ theorem sum_Ico_bound (γ : ℝ) (hγ : 0 < γ) :
   push_cast at this ⊢
   exact this
 
-/-- `√(y/b³) = √y · b^{-3/2}`. -/
+
 lemma sqrt_div_cube_eq (y : ℝ) (b : ℝ) (hb : 0 < b) :
     √(y / b ^ 3) = √y * b ^ (-(3 / 2 : ℝ)) := by
   rw [Real.sqrt_div' _ (by positivity), Real.rpow_neg hb.le, div_eq_mul_inv]
@@ -4127,7 +3254,7 @@ lemma sqrt_div_cube_eq (y : ℝ) (b : ℝ) (hb : 0 < b) :
   rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hb.le]
   norm_num
 
-/-- `(y/a²)^{1/3} = y^{1/3} · a^{-2/3}`. -/
+
 lemma cbrt_div_sq_eq (y : ℝ) (hy : 0 ≤ y) (a : ℝ) (ha : 0 < a) :
     (y / a ^ 2) ^ ((1 : ℝ) / 3) = y ^ ((1 : ℝ) / 3) * a ^ (-(2 / 3 : ℝ)) := by
   rw [Real.div_rpow hy (by positivity), Real.rpow_neg ha.le, div_eq_mul_inv]
@@ -4135,7 +3262,7 @@ lemma cbrt_div_sq_eq (y : ℝ) (hy : 0 ≤ y) (a : ℝ) (ha : 0 < a) :
   rw [← Real.rpow_natCast, ← Real.rpow_mul ha.le]
   norm_num
 
-/-- **BG3, first sum.** `|Ψ₁(y)| ≤ C y^{1/7}` for `y ≥ 1`. -/
+
 theorem abs_Psi1_le : ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
     |∑ b ∈ Icc 1 ⌊y ^ ((1 : ℝ) / 5)⌋₊, ψ (√(y / (b : ℝ) ^ 3))| ≤ C * y ^ ((1 : ℝ) / 7) := by
   obtain ⟨C1, C2, hC1, hC2, hS⟩ := sum_Ico_bound (3 / 2) (by norm_num)
@@ -4162,7 +3289,7 @@ theorem abs_Psi1_le : ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
   rw [sum_congr rfl hterm, show Icc 1 Z = Ico 1 (Z + 1) by rfl]
   have hpos : 0 ≤ c1 * y ^ ((1 : ℝ) / 7) + c2 * y ^ ((1 : ℝ) / 7) := by positivity
   rcases lt_or_ge Z (T + 1) with hZT | hZT
-  · -- every term trivially
+  · 
     refine (abs_sum_psi_le_card _ _).trans ?_
     simp only [Nat.card_Ico, Nat.add_sub_cancel]
     have : (Z : ℝ) ≤ T := by exact_mod_cast Nat.lt_succ_iff.mp hZT
@@ -4177,14 +3304,14 @@ theorem abs_Psi1_le : ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
     rw [show (-(3 / 2 : ℝ)) = -(3 / 2) from rfl] at htail
     rw [sum_add_distrib, ← mul_sum, ← mul_sum] at htail
     norm_num at htail
-    -- exponents: (1 - 3/2)/3 = -1/6, (3/2 + 2)/2 = 7/4
+    
     have hA3 : (√y) ^ (1 / 3 : ℝ) = y ^ (1 / 6 : ℝ) := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hy0]; norm_num
     have hA2 : (√y) ^ (-(1 / 2) : ℝ) = y ^ (-1 / 4 : ℝ) := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hy0]; norm_num
     have g1 := geom_neg (T + 1) (-1 / 6) (by norm_num) (K + 1)
     have g2 := geom_pos (T + 1) (7 / 4) (by norm_num) K
-    -- L^{-1/6} ≤ y^{-1/42}
+    
     have hL : ((T + 1 : ℕ) : ℝ) ^ (-1 / 6 : ℝ) ≤ y ^ (-1 / 42 : ℝ) := by
       have : y ^ (-1 / 42 : ℝ) = (y ^ ((1 : ℝ) / 7)) ^ (-1 / 6 : ℝ) := by
         rw [← Real.rpow_mul hy0]; norm_num
@@ -4223,7 +3350,7 @@ theorem abs_Psi1_le : ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
     norm_num at htail t1 t2
     linarith
 
-/-- **BG3, second sum.** `|Ψ₂(y)| ≤ C y^{2/15}` for `y ≥ 1`. -/
+
 theorem abs_Psi2_le : ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
     |∑ a ∈ Icc 1 ⌊y ^ ((1 : ℝ) / 5)⌋₊, ψ ((y / (a : ℝ) ^ 2) ^ ((1 : ℝ) / 3))| ≤ C * y ^ ((2 : ℝ) / 15) := by
   obtain ⟨C1, C2, hC1, hC2, hS⟩ := sum_Ico_bound (2 / 3) (by norm_num)
@@ -4295,27 +3422,9 @@ theorem abs_Psi2_le : ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
 end PowerfulFC.BG3
 end
 
--- ===== PowerfulFC.BatemanGrosswald =====
+
 section
-/-
-# Bateman–Grosswald: `Q(x) = A x^{1/2} + B x^{1/3} + O(x^{1/6})`, in formal-conjectures' wording (rung BG4)
 
-The statement `asymptotic_bateman_grosswald` is copied token for token from google-deepmind/formal-conjectures
-`FormalConjectures/Wikipedia/PowerfulNumbersDensity.lean` (commit `ea8e3e19`), under the same `open` line, with
-`Q`, `A`, `B` the abbreviations of `PowerfulFC.Main` (also FC's, token for token).
-
-Proof (assembly of BG1-BG3).
-
-1. `abs_E_le`: with `E(y) = S⌊y⌋ − ζ(3/2)√y − ζ(2/3)y^{1/3}`, BG1 (`abs_S_sub_main_le_two`) and BG3
-   (`abs_Psi1_le`, `abs_Psi2_le`) give `|E(y)| ≤ C y^{1/7}` for `y ≥ 1` (`2/15 < 1/7`).
-2. `Q x = ∑_{d ≤ x} μ(d) S⌊x/d⁶⌋` (`BG1.Q_eq_sum_moebius_S`); the terms with `d > D = ⌊x^{1/6}⌋` vanish, and for
-   `d ≤ D`, `S⌊x/d⁶⌋ = ζ(3/2)√x d^{-3} + ζ(2/3)x^{1/3} d^{-2} + E(x/d⁶)` with `x/d⁶ ≥ 1`.
-3. `∑_{d ≤ D} |E(x/d⁶)| ≤ C x^{1/7} ∑_{d ≤ D} d^{-6/7} ≤ 7C x^{1/7} D^{1/7} ≤ 7C x^{1/6}` (`sum_rpow_le`, by
-   telescoping `t^{-6/7} ≤ 7(t^{1/7} − (t−1)^{1/7})`, Bernoulli).
-4. `1/ζ(k) = ∑ μ(n) n^{-k}` for `k = 2, 3` (`inv_zeta_eq`, from `LeanClassics.SquarefreeLSeries.LSeries_moebius`),
-   and the tails past `D` are `≤ 1/(2D²)` and `≤ 1/D` (`tail_bound`), so the main-term defects are
-   `≤ |ζ(3/2)| √x/(2D²) ≤ 2|ζ(3/2)| x^{1/6}` and `≤ |ζ(2/3)| x^{1/3}/D ≤ 2|ζ(2/3)| x^{1/6}`.
--/
 
 open Finset Real
 
@@ -4327,11 +3436,11 @@ open PowerfulFC.BG1 (S ψ)
 open ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
 
-/-- The error after the two main terms, `E(y) = S⌊y⌋ − ζ(3/2)√y − ζ(2/3) y^{1/3}`. -/
+
 def E (y : ℝ) : ℝ :=
   (S ⌊y⌋₊ : ℝ) - ((riemannZeta (3 / 2)).re * √y + (riemannZeta (2 / 3)).re * y ^ ((1 : ℝ) / 3))
 
-/-- **Step 1.** `|E(y)| ≤ C y^{1/7}` for `y ≥ 1`. -/
+
 theorem abs_E_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ y : ℝ, 1 ≤ y → |E y| ≤ C * y ^ ((1 : ℝ) / 7) := by
   obtain ⟨C1, h1⟩ := BG3.abs_Psi1_le
   obtain ⟨C2, h2⟩ := BG3.abs_Psi2_le
@@ -4351,7 +3460,7 @@ theorem abs_E_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ y : ℝ, 1 ≤ y → |E y| ≤ C
   rw [abs_le] at hB e1 e2 ⊢
   constructor <;> nlinarith
 
-/-- `t^{-6/7} ≤ 7 (t^{1/7} − (t − 1)^{1/7})` for `t ≥ 1` (Bernoulli). -/
+
 lemma rpow_step {t : ℝ} (ht : 1 ≤ t) :
     t ^ (-(6 / 7 : ℝ)) ≤ 7 * (t ^ ((1 : ℝ) / 7) - (t - 1) ^ ((1 : ℝ) / 7)) := by
   have ht0 : 0 < t := by linarith
@@ -4367,7 +3476,7 @@ lemma rpow_step {t : ℝ} (ht : 1 ≤ t) :
   rw [e2]
   nlinarith [mul_le_mul_of_nonneg_left hB hp]
 
-/-- **Step 3, the sum.** `∑_{i < D} (i+1)^{-6/7} ≤ 7 D^{1/7}`. -/
+
 lemma sum_rpow_le (D : ℕ) :
     ∑ i ∈ range D, ((i + 1 : ℕ) : ℝ) ^ (-(6 / 7 : ℝ)) ≤ 7 * (D : ℝ) ^ ((1 : ℝ) / 7) := by
   induction D with
@@ -4379,24 +3488,7 @@ lemma sum_rpow_le (D : ℕ) :
     rw [show (n : ℝ) + 1 - 1 = n by ring] at h
     linarith
 
-/-- Telescoping tail bound: if `|f (i + D + 1)| ≤ u i − u (i+1)` and `u ≥ 0`, then
-`|∑' f − ∑_{n < D+1} f| ≤ u 0`. -/
-lemma tail_bound {f : ℕ → ℝ} (u : ℕ → ℝ) (D : ℕ) (hf : Summable f)
-    (hstep : ∀ i, |f (i + (D + 1))| ≤ u i - u (i + 1)) (hu : ∀ i, 0 ≤ u i) :
-    |∑' n, f n - ∑ n ∈ range (D + 1), f n| ≤ u 0 := by
-  rw [← hf.sum_add_tsum_nat_add (D + 1), add_sub_cancel_left]
-  have hs : Summable fun i => f (i + (D + 1)) := (summable_nat_add_iff (D + 1)).2 hf
-  have hsa : Summable fun i => ‖f (i + (D + 1))‖ := by
-    simpa [Real.norm_eq_abs] using (summable_abs_iff.2 hs)
-  rw [← Real.norm_eq_abs]
-  refine (norm_tsum_le_tsum_norm hsa).trans ?_
-  refine Real.tsum_le_of_sum_range_le (fun i => norm_nonneg _) fun n => ?_
-  calc ∑ i ∈ range n, ‖f (i + (D + 1))‖ ≤ ∑ i ∈ range n, (u i - u (i + 1)) :=
-        sum_le_sum fun i _ => by rw [Real.norm_eq_abs]; exact hstep i
-    _ = u 0 - u n := sum_range_sub' _ _
-    _ ≤ u 0 := by linarith [hu n]
 
-/-- `μ(n) / n^k`. -/
 def f (k : ℕ) (n : ℕ) : ℝ := (μ n : ℝ) / (n : ℝ) ^ k
 
 lemma abs_f_le (k n : ℕ) : |f k n| ≤ 1 / (n : ℝ) ^ k := by
@@ -4409,7 +3501,7 @@ lemma summable_f {k : ℕ} (hk : 1 < k) : Summable (f k) := by
   refine Summable.of_norm_bounded (Real.summable_one_div_nat_pow.2 hk) fun n => ?_
   rw [Real.norm_eq_abs]; exact abs_f_le k n
 
-/-- **Step 4, constants.** `1/ζ(k) = ∑ μ(n) n^{-k}` for `k ≥ 2`. -/
+
 theorem inv_zeta_eq {k : ℕ} (hk : 1 < k) : ((riemannZeta k).re)⁻¹ = ∑' n : ℕ, f k n := by
   have hre : 1 < ((k : ℂ)).re := by simp; exact_mod_cast hk
   have hL := LeanClassics.SquarefreeLSeries.LSeries_moebius hre
@@ -4428,54 +3520,18 @@ theorem inv_zeta_eq {k : ℕ} (hk : 1 < k) : ((riemannZeta k).re)⁻¹ = ∑' n 
   rw [hLS, hz, ← Complex.ofReal_inv] at hL
   exact (Complex.ofReal_injective hL).symm
 
-/-- Tail of `μ(n)/n²` past `D`: at most `1/D`. -/
-lemma tail_two {D : ℕ} (hD : 1 ≤ D) :
-    |∑' n, f 2 n - ∑ n ∈ range (D + 1), f 2 n| ≤ 1 / (D : ℝ) := by
-  have h := tail_bound (f := f 2) (fun i => 1 / ((i : ℝ) + D)) D (summable_f (by norm_num)) ?_ ?_
-  · simpa using h
-  · intro i
-    refine (abs_f_le 2 _).trans ?_
-    have hD' : (1 : ℝ) ≤ D := by exact_mod_cast hD
-    have hm : (1 : ℝ) ≤ (i : ℝ) + D := by have := i.cast_nonneg (α := ℝ); linarith
-    push_cast
-    rw [show (i : ℝ) + (D + 1) = (i : ℝ) + D + 1 by ring,
-      show (i : ℝ) + 1 + D = (i : ℝ) + D + 1 by ring]
-    set m := (i : ℝ) + D
-    rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
-  · intro i; positivity
 
-/-- Tail of `μ(n)/n³` past `D`: at most `1/(2D²)`. -/
-lemma tail_three {D : ℕ} (hD : 1 ≤ D) :
-    |∑' n, f 3 n - ∑ n ∈ range (D + 1), f 3 n| ≤ 1 / (2 * (D : ℝ) ^ 2) := by
-  have h := tail_bound (f := f 3) (fun i => 1 / (2 * ((i : ℝ) + D) ^ 2)) D (summable_f (by norm_num)) ?_ ?_
-  · simpa using h
-  · intro i
-    refine (abs_f_le 3 _).trans ?_
-    have hD' : (1 : ℝ) ≤ D := by exact_mod_cast hD
-    have hm : (1 : ℝ) ≤ (i : ℝ) + D := by have := i.cast_nonneg (α := ℝ); linarith
-    push_cast
-    rw [show (i : ℝ) + (D + 1) = (i : ℝ) + D + 1 by ring,
-      show (i : ℝ) + 1 + D = (i : ℝ) + D + 1 by ring]
-    set m := (i : ℝ) + D
-    rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_pos (by linarith : (0 : ℝ) < m) (by linarith : (0 : ℝ) < m)]
-  · intro i; positivity
-
-lemma S_zero : S 0 = 0 := by simp [S]
-
-/-- `√(x/d⁶) = √x / d³`. -/
 lemma sqrt_div_six (x : ℝ) (d : ℝ) (hd : 0 ≤ d) : √(x / d ^ 6) = √x / d ^ 3 := by
   rw [Real.sqrt_div' x (by positivity), show d ^ 6 = (d ^ 3) ^ 2 by ring, Real.sqrt_sq (by positivity)]
 
-/-- `(x/d⁶)^{1/3} = x^{1/3} / d²`. -/
+
 lemma cbrt_div_six {x : ℝ} (hx : 0 ≤ x) (d : ℝ) (hd : 0 ≤ d) :
     (x / d ^ 6) ^ ((1 : ℝ) / 3) = x ^ ((1 : ℝ) / 3) / d ^ 2 := by
   rw [Real.div_rpow hx (by positivity), ← Real.rpow_natCast d 6, ← Real.rpow_mul hd,
     ← Real.rpow_natCast d 2]
   norm_num
 
-/-- `(x/d⁶)^{1/7} = x^{1/7} d^{-6/7}`. -/
+
 lemma rpow_seven_div_six {x : ℝ} (hx : 0 ≤ x) {d : ℝ} (hd : 0 < d) :
     (x / d ^ 6) ^ ((1 : ℝ) / 7) = x ^ ((1 : ℝ) / 7) * d ^ (-(6 / 7 : ℝ)) := by
   rw [Real.div_rpow hx (by positivity), ← Real.rpow_natCast d 6, ← Real.rpow_mul hd.le,
@@ -4503,7 +3559,7 @@ lemma mert_succ (n : ℕ) : mert (n + 1) = mert n + (μ (n + 1) : ℝ) := by
   simp only [mert]
   rw [Finset.sum_Ioc_succ_top (Nat.zero_le n)]
 
-/-- **Abel summation** from `D + 1` to `D + m`. -/
+
 lemma abel (g : ℕ → ℝ) (D m : ℕ) :
     ∑ i ∈ range m, (μ (D + 1 + i) : ℝ) * g (D + 1 + i) =
       ∑ i ∈ range m, mert (D + 1 + i) * (g (D + 1 + i) - g (D + 1 + i + 1)) +
@@ -4517,7 +3573,7 @@ lemma abel (g : ℕ → ℝ) (D m : ℕ) :
     rw [e1, e2, mert_succ (D + m)]
     ring
 
-/-- `y^{k+1} − x^{k+1} ≤ (k+1)(y − x) y^k` for `0 ≤ x ≤ y`. -/
+
 lemma pow_succ_sub_pow_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (k : ℕ) :
     y ^ (k + 1) - x ^ (k + 1) ≤ (k + 1) * (y - x) * y ^ k := by
   induction k with
@@ -4536,7 +3592,7 @@ lemma pow_succ_sub_pow_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (k : ℕ) :
     have : y * ((k + 1) * (y - x) * y ^ k) = (k + 1) * (y - x) * y ^ (k + 1) := by ring
     nlinarith
 
-/-- `1/n^k − 1/(n+1)^k ≤ k / n^{k+1}` for `n ≥ 1`. -/
+
 lemma inv_pow_sub_le {n : ℝ} (hn : 1 ≤ n) (k : ℕ) :
     1 / n ^ k - 1 / (n + 1) ^ k ≤ k / n ^ (k + 1) := by
   have hn0 : 0 < n := by linarith
@@ -4548,7 +3604,7 @@ lemma inv_pow_sub_le {n : ℝ} (hn : 1 ≤ n) (k : ℕ) :
   have hA : 0 < n ^ (j + 1) := by positivity
   have hB : 0 < (n + 1) ^ (j + 1) := by positivity
   rw [div_sub_div _ _ hA.ne' hB.ne', div_le_div_iff₀ (by positivity) (by positivity)]
-  -- `((n+1)^{j+1} − n^{j+1}) n^{j+2} ≤ (j+1) n^{j+1} (n+1)^{j+1}`
+  
   have e : (1 * (n + 1) ^ (j + 1) - n ^ (j + 1) * 1) * n ^ (j + 1 + 1) =
       ((n + 1) ^ (j + 1) - n ^ (j + 1)) * n * n ^ (j + 1) := by ring
   rw [e]
@@ -4564,7 +3620,7 @@ lemma inv_pow_sub_le {n : ℝ} (hn : 1 ≤ n) (k : ℕ) :
       ≤ (j + 1) * (n + 1) ^ (j + 1) * n ^ (j + 1) := mul_le_mul_of_nonneg_right h3 hA.le
     _ = ((j : ℝ) + 1) * (n ^ (j + 1) * (n + 1) ^ (j + 1)) := by ring
 
-/-- `b n^{-(b+1)} ≤ (n−1)^{-b} − n^{-b}` for `n ≥ 2`, `b ≥ 1` (Bernoulli). -/
+
 lemma rpow_neg_step {n b : ℝ} (hn : 2 ≤ n) (hb : 1 ≤ b) :
     b * n ^ (-(b + 1)) ≤ (n - 1) ^ (-b) - n ^ (-b) := by
   have hn0 : 0 < n := by linarith
@@ -4572,7 +3628,7 @@ lemma rpow_neg_step {n b : ℝ} (hn : 2 ≤ n) (hb : 1 ≤ b) :
   set s := 1 / (n - 1) with hs
   have hs0 : 0 ≤ s := by positivity
   have hB := one_add_mul_self_le_rpow_one_add (s := s) (by linarith) hb
-  -- `(n−1)^{-b} = n^{-b} (1 + s)^b`
+  
   have e1 : 1 + s = n / (n - 1) := by rw [hs]; field_simp; ring
   have e2 : (n - 1) ^ (-b) = n ^ (-b) * (1 + s) ^ b := by
     rw [e1, Real.div_rpow hn0.le hn1.le, Real.rpow_neg hn1.le, Real.rpow_neg hn0.le]
@@ -4591,7 +3647,7 @@ lemma rpow_neg_step {n b : ℝ} (hn : 2 ≤ n) (hb : 1 ≤ b) :
   have := mul_le_mul_of_nonneg_left this hp.le
   nlinarith
 
-/-- `∑_{i<m} (D+1+i)^{-(b+1)} ≤ D^{-b}/b` for `D ≥ 1`, `b ≥ 1`. -/
+
 lemma sum_rpow_tail_le {b : ℝ} (hb : 1 ≤ b) {D : ℕ} (hD : 1 ≤ D) (m : ℕ) :
     ∑ i ∈ range m, ((D + 1 + i : ℕ) : ℝ) ^ (-(b + 1)) ≤ (D : ℝ) ^ (-b) / b := by
   have hb0 : 0 < b := by linarith
@@ -4615,8 +3671,7 @@ lemma sum_rpow_tail_le {b : ℝ} (hb : 1 ≤ b) {D : ℕ} (hD : 1 ≤ D) (m : �
   rw [le_div_iff₀ hb0]
   linarith
 
-/-- **R2.** If `|M(n)| ≤ C n^a` for all `n` (`a ≤ k − 1`, `k ≥ 2`), then for `D ≥ 1`,
-`|∑' μ(n)/n^k − ∑_{n ≤ D} μ(n)/n^k| ≤ C (k/(k−a) + 2) D^{a−k}`. -/
+
 theorem abs_tail_le {C a : ℝ} {k : ℕ} (hk : 2 ≤ k) (hC : 0 ≤ C)
     (hak : a ≤ k - 1) (hM : ∀ n : ℕ, |mert n| ≤ C * (n : ℝ) ^ a) {D : ℕ} (hD : 1 ≤ D) :
     |∑' n, f k n - ∑ n ∈ range (D + 1), f k n| ≤
@@ -4632,19 +3687,19 @@ theorem abs_tail_le {C a : ℝ} {k : ℕ} (hk : 2 ≤ k) (hC : 0 ≤ C)
   rw [← hsum.sum_add_tsum_nat_add (D + 1), add_sub_cancel_left]
   have hs : Summable fun i => f k (i + (D + 1)) := (summable_nat_add_iff (D + 1)).2 hsum
   set B := C * (k / (k - a) + 2) * (D : ℝ) ^ (a - k)
-  -- every partial sum is bounded by `B`
+  
   have hpart : ∀ m : ℕ, |∑ i ∈ range m, f k (i + (D + 1))| ≤ B := by
     intro m
     have e : ∑ i ∈ range m, f k (i + (D + 1)) = ∑ i ∈ range m, (μ (D + 1 + i) : ℝ) * g (D + 1 + i) :=
       sum_congr rfl fun i _ => by rw [hfg, show i + (D + 1) = D + 1 + i by ring]
     rw [e, abel]
-    -- `n^a g n ≤ n^{a-k}`-type facts
+    
     have hrp : ∀ n : ℕ, 1 ≤ n → (n : ℝ) ^ a * (1 / (n : ℝ) ^ (k + 1)) = (n : ℝ) ^ (-(b + 1)) := by
       intro n hn
       have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
       rw [one_div, ← Real.rpow_natCast, ← Real.rpow_neg hn0.le, ← Real.rpow_add hn0]
       congr 1; rw [hbdef]; push_cast; ring
-    -- boundary term bound: for `n ≥ D`, `|M(n)| g(n+1) ≤ C D^{a−k}`
+    
     have hbdry : ∀ n : ℕ, D ≤ n → |mert n * g (n + 1)| ≤ C * (D : ℝ) ^ (a - k) := by
       intro n hn
       have hn1 : (1 : ℝ) ≤ n := hD1.trans (by exact_mod_cast hn)
@@ -4663,7 +3718,7 @@ theorem abs_tail_le {C a : ℝ} {k : ℕ} (hk : 2 ≤ k) (hC : 0 ≤ C)
         _ ≤ C * (D : ℝ) ^ (a - k) := by
             refine mul_le_mul_of_nonneg_left ?_ hC
             exact Real.rpow_le_rpow_of_nonpos hD0 (by exact_mod_cast hn) (by linarith)
-    -- interior terms
+    
     have hint : ∀ i ∈ range m, |mert (D + 1 + i) * (g (D + 1 + i) - g (D + 1 + i + 1))| ≤
         C * k * ((D + 1 + i : ℕ) : ℝ) ^ (-(b + 1)) := by
       intro i _
@@ -4705,8 +3760,7 @@ theorem abs_tail_le {C a : ℝ} {k : ℕ} (hk : 2 ≤ k) (hC : 0 ≤ C)
   have ht := hs.hasSum.tendsto_sum_nat
   exact le_of_tendsto' ((continuous_abs.tendsto _).comp ht) hpart
 
-/-- **R2, as `1/ζ(k)`.** Under the same hypotheses,
-`|1/ζ(k) − ∑_{n ≤ D} μ(n)/n^k| ≤ C (k/(k−a) + 2) D^{a−k}`. -/
+
 theorem abs_inv_zeta_sub_le {C a : ℝ} {k : ℕ} (hk : 2 ≤ k) (hC : 0 ≤ C)
     (hak : a ≤ k - 1) (hM : ∀ n : ℕ, |mert n| ≤ C * (n : ℝ) ^ a) {D : ℕ} (hD : 1 ≤ D) :
     |((riemannZeta k).re)⁻¹ - ∑ n ∈ range (D + 1), f k n| ≤
@@ -4714,7 +3768,7 @@ theorem abs_inv_zeta_sub_le {C a : ℝ} {k : ℕ} (hk : 2 ≤ k) (hC : 0 ≤ C)
   rw [inv_zeta_eq (by omega)]
   exact abs_tail_le hk hC hak hM hD
 
-/-- `k = 2`: `|1/ζ(2) − ∑_{n ≤ D} μ(n)/n²| ≤ C (2/(2−a) + 2) D^{a−2}` for `a ≤ 1`. -/
+
 theorem abs_tail_two_le {C a : ℝ} (hC : 0 ≤ C) (ha1 : a ≤ 1)
     (hM : ∀ n : ℕ, |mert n| ≤ C * (n : ℝ) ^ a) {D : ℕ} (hD : 1 ≤ D) :
     |((riemannZeta 2).re)⁻¹ - ∑ n ∈ range (D + 1), f 2 n| ≤
@@ -4722,7 +3776,7 @@ theorem abs_tail_two_le {C a : ℝ} (hC : 0 ≤ C) (ha1 : a ≤ 1)
   have := abs_inv_zeta_sub_le (k := 2) le_rfl hC (by norm_num; linarith) hM hD
   simpa using this
 
-/-- `k = 3`: `|1/ζ(3) − ∑_{n ≤ D} μ(n)/n³| ≤ C (3/(3−a) + 2) D^{a−3}` for `a ≤ 2`. -/
+
 theorem abs_tail_three_le {C a : ℝ} (hC : 0 ≤ C) (ha2 : a ≤ 2)
     (hM : ∀ n : ℕ, |mert n| ≤ C * (n : ℝ) ^ a) {D : ℕ} (hD : 1 ≤ D) :
     |((riemannZeta 3).re)⁻¹ - ∑ n ∈ range (D + 1), f 3 n| ≤
@@ -4740,7 +3794,7 @@ open PowerfulFC.BG1 (S)
 open PowerfulFC.BG4 (E f)
 open PowerfulFC.ETI
 
-/-- `E^{z} ≤ 2^{-z} s^{z}` for `z ≤ 0`, `s/2 ≤ E`, `0 < s`. -/
+
 lemma powerful_floor_rpow_le {s z : ℝ} (hs : 0 < s) {D : ℕ} (hD : s / 2 ≤ D) (hz : z ≤ 0) :
     (D : ℝ) ^ z ≤ s ^ z / (2 : ℝ) ^ z := by
   have h := Real.rpow_le_rpow_of_nonpos (by positivity : 0 < s / 2) hD hz
@@ -4778,7 +3832,7 @@ theorem OMA.solution : OMA.R_PowerfulNumbersDensity_error_term_improvement_R1.H3
   have hD2 : s / 2 ≤ D := by linarith
   set N := ⌊x⌋₊ with hN
   set L := ∑ d ∈ Icc 1 D, (μ d : ℝ) * S (N / d ^ 6)
-  -- Step 2: the small-`d` sum, termwise
+  
   set F : ℕ → ℝ := fun d => (μ d : ℝ) * (S ⌊x / (d : ℝ) ^ 6⌋₊ : ℝ) with hF
   have hF0 : F 0 = 0 := by simp [hF]
   have hLF : L = ∑ d ∈ range (D + 1), F d := by
@@ -4853,7 +3907,7 @@ theorem OMA.solution : OMA.R_PowerfulNumbersDensity_error_term_improvement_R1.H3
           mul_le_mul_of_nonneg_left (hS.trans (by linarith)) (by positivity)
       _ = 7 * C' * (x ^ ((1 : ℝ) / 7) * s ^ ((1 : ℝ) / 7)) := by ring
       _ = 7 * C' * x ^ ((1 + t) / 7) := by rw [hss]
-  -- Step 3: the two tails (R2)
+  
   have h3 := abs_tail_three_le hC (by linarith) hM hD1
   have h2 := abs_tail_two_le hC (by linarith) hM hD1
   have hT3 : |a3 * √x * (I3 - P3)| ≤ K3 * x ^ ((1 : ℝ) / 2 + (a - 3) * t) := by

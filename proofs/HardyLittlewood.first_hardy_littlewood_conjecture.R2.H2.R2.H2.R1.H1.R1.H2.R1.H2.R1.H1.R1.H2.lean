@@ -1,34 +1,20 @@
 import OMAReductions.R_HardyLittlewood_first_hardy_littlewood_conjecture_R2_H2_R2_H2_R1_H1_R1_H2_R1_H2_R1_H1_R1
 import Mathlib
 
--- Step: HardyLittlewood.first_hardy_littlewood_conjecture.R2.H2.R2.H2.R1.H1.R1.H2.R1.H2.R1.H1.R1.H2
--- Proves the major-arc L² bound O(log (N + 2)) for the W-tricked von Mangoldt remainder
--- exponential sum unconditionally via discrete Parseval and PNT in arithmetic progressions.
+
+
+
 section kitPNT
-/-!
-# Prime Number Theorem kit (namespace `OMAPNT`), self-contained, pinned Mathlib
 
-Route: Newman's analytic theorem (Zagier's version) in Mellin form, with the contour replaced by
-rectangles, so only Mathlib's Cauchy-Goursat for rectangles is needed.
-
-* `RI_pole`: rectangle Cauchy formula `∮ H(z)/z dz = 2πi H(0)` for `[-a,c]×[-b,b]`, `0<a≤c`.
-* `newman` / `newman_real`: if `a` is bounded measurable on `[1,∞)` and `∫_1^∞ a(x)x^{-z-1}dx`
-  extends holomorphically to an open set containing `Re z ≥ 0`, then `∫_1^X a(x)/x dx` converges.
-* `taub`: monotone `S` with convergent `∫_1^X (S(x)/x - c)/x dx` has `S(x)/x → c`.
-* `tendsto_psiAP`: PNT in arithmetic progressions, `ψ(x;q,b)/x → 1/φ(q)` for `b` a unit
-  (input: Mathlib's `LFunctionResidueClassAux` and non-vanishing of Dirichlet L-functions).
-* `tendsto_psi_div`, `tendsto_theta_div`, `tendsto_primeCounting_div`,
-  `primeCounting_isEquivalent`, `tendsto_primeCounting_nat`: the PNT.
--/
 
 open Complex MeasureTheory Filter Topology Set Asymptotics
 open scoped Interval
 
 namespace OMAPNT
 
-/-! ## Rectangle integrals -/
 
-/-- Boundary integral of `f` over the rectangle `[x0,x1] × [y0,y1]` (counterclockwise). -/
+
+
 noncomputable def RI (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) : ℂ :=
   (∫ x : ℝ in x0..x1, f (x + y0 * I)) - (∫ x : ℝ in x0..x1, f (x + y1 * I)) +
     I * (∫ y : ℝ in y0..y1, f (x1 + y * I)) - I * (∫ y : ℝ in y0..y1, f (x0 + y * I))
@@ -126,7 +112,7 @@ theorem RI_inv_sym {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   push_cast
   ring
 
-/-- Integrability of `f` on the four sides of a rectangle. -/
+
 def RIable (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) : Prop :=
   IntervalIntegrable (fun x : ℝ => f (x + y0 * I)) volume x0 x1 ∧
   IntervalIntegrable (fun x : ℝ => f (x + y1 * I)) volume x0 x1 ∧
@@ -150,14 +136,6 @@ theorem RI_add {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y
   unfold RI
   rw [intervalIntegral.integral_add hf.1 hg.1, intervalIntegral.integral_add hf.2.1 hg.2.1,
     intervalIntegral.integral_add hf.2.2.1 hg.2.2.1, intervalIntegral.integral_add hf.2.2.2 hg.2.2.2]
-  ring
-
-theorem RI_sub {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y1)
-    (hg : RIable g x0 x1 y0 y1) :
-    RI (fun z => f z - g z) x0 x1 y0 y1 = RI f x0 x1 y0 y1 - RI g x0 x1 y0 y1 := by
-  unfold RI
-  rw [intervalIntegral.integral_sub hf.1 hg.1, intervalIntegral.integral_sub hf.2.1 hg.2.1,
-    intervalIntegral.integral_sub hf.2.2.1 hg.2.2.1, intervalIntegral.integral_sub hf.2.2.2 hg.2.2.2]
   ring
 
 theorem RI_const_mul (k : ℂ) (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) :
@@ -228,13 +206,13 @@ theorem RI_pole {H : ℂ → ℂ} {V : Set ℂ} {a b c : ℝ} (ha : 0 < a) (hb :
     RI_const_mul, RI_inv ha hb hac, RI_eq_zero (hg.mono hR)]
   ring
 
-/-! ## Newman's analytic theorem, Mellin form -/
 
-/-- Truncated Mellin transform `∫_1^X a(x) x^{-z-1} dx`. -/
+
+
 noncomputable def GX (a : ℝ → ℝ) (X : ℝ) (z : ℂ) : ℂ :=
   ∫ x in (1 : ℝ)..X, (a x : ℂ) * (x : ℂ) ^ (-z - 1)
 
-/-- Mellin transform `∫_1^∞ a(x) x^{-z-1} dx`. -/
+
 noncomputable def Gint (a : ℝ → ℝ) (z : ℂ) : ℂ :=
   ∫ x in Ioi (1 : ℝ), (a x : ℂ) * (x : ℂ) ^ (-z - 1)
 
@@ -372,9 +350,9 @@ theorem GX_differentiable (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x|
 
 end analytic
 
-/-! ## Kernel estimates -/
 
-/-- Newman's kernel numerator `X^z (1 + z^2/R^2)` with `L = log X`. -/
+
+
 noncomputable def KN (L R : ℝ) (z : ℂ) : ℂ := Complex.exp (z * L) * (1 + z ^ 2 / (R : ℂ) ^ 2)
 
 theorem KN_zero (L R : ℝ) : KN L R 0 = 1 := by simp [KN]
@@ -443,7 +421,7 @@ theorem abs_mul_exp_le {x L : ℝ} (hx : x ≤ 0) (hL : 0 < L) :
   have h3 := Real.exp_pos (x * L)
   nlinarith
 
-/-! ## Newman's contour estimate -/
+
 
 theorem ii_h {F : ℂ → ℂ} {S : Set ℂ} (hF : ContinuousOn F S) {c p q : ℝ}
     (h : ∀ x ∈ [[p, q]], (x : ℂ) + c * I ∈ S) :
@@ -564,7 +542,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
   have hRm : R ∈ [[-R, R]] := right_mem_uIcc
   have hRmD : R ∈ [[-δ, R]] := right_mem_uIcc
   have hRδ : -R ≤ -δ := by linarith
-  -- integrability
+  
   have fb1 : IntervalIntegrable (fun x : ℝ => f (x + ((-R : ℝ) : ℂ) * I)) volume (-δ) 0 :=
     ii_h hfc (fun x hx => memh (uIcc_sub (by linarith) (by linarith) le_rfl hR.le hx) hmRm hmR0)
   have fb2 : IntervalIntegrable (fun x : ℝ => f (x + ((-R : ℝ) : ℂ) * I)) volume 0 R :=
@@ -585,7 +563,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
     ii_v hfc (fun y hy => memv hRmD hy hR0)
   have gr : IntervalIntegrable (fun y : ℝ => g ((R : ℂ) + y * I)) volume (-R) R :=
     ii_v hgc (fun y hy => memv hRm hy hR0)
-  -- decomposition
+  
   unfold RI at hP1 hP2
   rw [← intervalIntegral.integral_add_adjacent_intervals fb1 fb2,
     ← intervalIntegral.integral_add_adjacent_intervals ft1 ft2] at hP1
@@ -604,7 +582,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
         I * (∫ y in (-R)..R, g (((-R : ℝ) : ℂ) + y * I))) := by
     rw [mul_sub, ← hP1, ← hP2, hA1, hA2, hA3]
     ring
-  -- pointwise bounds
+  
   have hRpos2 : 0 < R ^ 2 := by positivity
   have pA : ∀ z : ℂ, 0 < z.re → z.re ≤ R → |z.im| = R → ‖f z - g z‖ ≤ 3 * B / R ^ 2 := by
     intro z h1 h2 h3
@@ -683,7 +661,7 @@ theorem newman_core (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
     calc ‖f z‖ = ‖G z * KN L R z / z‖ := rfl
       _ ≤ _ := this
       _ = 5 * M * Real.exp (-(δ * L)) / δ := by ring
-  -- integral bounds
+  
   have habsR : |(-R)| = R := by rw [abs_neg, abs_of_pos hR]
   have n1 : ‖∫ x in (0 : ℝ)..R, (f (x + ((-R : ℝ) : ℂ) * I) - g (x + ((-R : ℝ) : ℂ) * I))‖ ≤
       3 * B / R ^ 2 * (R - 0) :=
@@ -742,9 +720,7 @@ section newmanthm
 
 variable {a : ℝ → ℝ} {B : ℝ}
 
-/-- **Newman's analytic theorem** (Mellin form): if `a` is bounded and measurable on `[1,∞)` and
-its Mellin transform `∫_1^∞ a(x) x^{-z-1} dx` extends holomorphically to an open set containing
-`Re z ≥ 0`, then `∫_1^X a(x)/x dx` converges to the value at `0`. -/
+
 theorem newman (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
     {G : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) (hHP : ∀ z : ℂ, 0 ≤ z.re → z ∈ U)
     (hG : DifferentiableOn ℂ G U) (hGeq : ∀ z : ℂ, 0 < z.re → G z = Gint a z) :
@@ -773,7 +749,7 @@ theorem newman (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
   rw [dist_eq_norm, norm_sub_rev]
   nlinarith [Real.pi_pos]
 
-/-- Real form of Newman's theorem. -/
+
 theorem newman_real (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B)
     {G : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) (hHP : ∀ z : ℂ, 0 ≤ z.re → z ∈ U)
     (hG : DifferentiableOn ℂ G U) (hGeq : ∀ z : ℂ, 0 < z.re → G z = Gint a z) :
@@ -790,7 +766,7 @@ theorem newman_real (hmeas : Measurable a) (hbd : ∀ x, 1 ≤ x → |a x| ≤ B
 
 end newmanthm
 
-/-! ## Tauberian step: convergence of `∫ (S(x)/x - c)/x` forces `S(x)/x → c` -/
+
 
 section tauberian
 
@@ -825,7 +801,7 @@ theorem taub {S : ℝ → ℝ} {c l : ℝ} (hc : 0 < c) (hmono : Monotone S)
     intro μ hμ
     have := (hI.comp (tendsto_id.const_mul_atTop hμ)).sub hI
     simpa using this
-  -- upper bound
+  
   have up : ∀ ε > 0, ∀ᶠ x in atTop, S x / x ≤ c + ε := by
     intro ε hε
     by_contra h
@@ -869,7 +845,7 @@ theorem taub {S : ℝ → ℝ} {c l : ℝ} (hc : 0 < c) (hmono : Monotone S)
     have := hdiff x (μ * x) hx1 (by nlinarith)
     simp only [hIdef] at hxC this
     linarith
-  -- lower bound
+  
   have lo : ∀ ε > 0, ε < c → ∀ᶠ x in atTop, c - ε ≤ S x / x := by
     intro ε hε hεc
     by_contra h
@@ -942,7 +918,7 @@ theorem taub {S : ℝ → ℝ} {c l : ℝ} (hc : 0 < c) (hmono : Monotone S)
 
 end tauberian
 
-/-! ## Primes in arithmetic progressions and the Prime Number Theorem -/
+
 
 section application
 
@@ -950,7 +926,7 @@ open ArithmeticFunction ArithmeticFunction.vonMangoldt DirichletCharacter
 
 variable {q : ℕ}
 
-/-- Chebyshev's `ψ` restricted to the residue class `b` mod `q`. -/
+
 noncomputable def psiAP (b : ZMod q) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.Icc 1 ⌊x⌋₊, residueClass b k
 
@@ -994,7 +970,7 @@ theorem A_measurable (b : ZMod q) :
 
 variable [NeZero q]
 
-/-- The open set on which the auxiliary function is holomorphic (shifted by one). -/
+
 def Uq (q : ℕ) [NeZero q] : Set ℂ :=
   {z | z + 1 ≠ 0} ∩ {z | LFunctionTrivChar₁ q (z + 1) ≠ 0} ∩
     ⋂ χ ∈ {χ : DirichletCharacter ℂ q | χ ≠ 1}, {z | LFunction χ (z + 1) ≠ 0}
@@ -1021,7 +997,7 @@ theorem mem_Uq {z : ℂ} (hz : 0 ≤ z.re) : z ∈ Uq q := by
     intro χ hχ
     exact LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
 
-/-- The shifted auxiliary function `(Aux(z+1) - 1/φ(q)) / (z+1)`. -/
+
 noncomputable def Gq (b : ZMod q) (z : ℂ) : ℂ :=
   (LFunctionResidueClassAux b (z + 1) - (q.totient : ℂ)⁻¹) / (z + 1)
 
@@ -1105,7 +1081,7 @@ theorem Gq_eq (b : ZMod q) (hb : IsUnit b) {z : ℂ} (hz : 0 < z.re) :
   field_simp
   ring
 
-/-- **Prime number theorem in arithmetic progressions**: `ψ(x; q, b) / x → 1/φ(q)`. -/
+
 theorem tendsto_psiAP (b : ZMod q) (hb : IsUnit b) :
     Tendsto (fun x => psiAP b x / x) atTop (𝓝 (q.totient : ℝ)⁻¹) := by
   have hc : 0 < (q.totient : ℝ)⁻¹ := by
@@ -1117,79 +1093,9 @@ theorem tendsto_psiAP (b : ZMod q) (hb : IsUnit b) :
 
 end application
 
-/-! ## The Prime Number Theorem -/
+
 
 section pnt
-
-theorem psiAP_one (x : ℝ) : psiAP (1 : ZMod 1) x = Chebyshev.psi x := by
-  rw [psiAP, Chebyshev.psi, Icc_one_eq_Ioc_zero]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  exact Set.indicator_of_mem (s := {n : ℕ | (n : ZMod 1) = 1}) (Subsingleton.elim _ _) _
-
-/-- `ψ(x) / x → 1`. -/
-theorem tendsto_psi_div : Tendsto (fun x => Chebyshev.psi x / x) atTop (𝓝 1) := by
-  have := tendsto_psiAP (q := 1) (1 : ZMod 1) isUnit_one
-  simpa [psiAP_one] using this
-
-/-- `θ(x) / x → 1`. -/
-theorem tendsto_theta_div : Tendsto (fun x => Chebyshev.theta x / x) atTop (𝓝 1) := by
-  obtain ⟨C, hC⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
-  have h0 : Tendsto (fun x => (Chebyshev.psi x - Chebyshev.theta x) / x) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun x : ℝ => C / Real.sqrt x) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop Real.tendsto_sqrt_atTop
-    refine squeeze_zero' ?_ ?_ hlim
-    · filter_upwards [eventually_gt_atTop 0] with x hx
-      exact div_nonneg (sub_nonneg.mpr (Chebyshev.theta_le_psi x)) hx.le
-    · filter_upwards [eventually_gt_atTop 0] with x hx
-      have hs : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx
-      have hsq : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt hx.le
-      calc (Chebyshev.psi x - Chebyshev.theta x) / x ≤ C * Real.sqrt x / x :=
-            div_le_div_of_nonneg_right (hC x) hx.le
-        _ = C / Real.sqrt x := by
-            rw [div_eq_div_iff hx.ne' hs.ne', mul_assoc, hsq]
-  have := tendsto_psi_div.sub h0
-  simp only [sub_zero] at this
-  refine this.congr fun x => ?_
-  ring
-
-/-- **Prime Number Theorem**: `π(x) / (x / log x) → 1`. -/
-theorem tendsto_primeCounting_div : Tendsto
-    (fun x : ℝ => (Nat.primeCounting ⌊x⌋₊ : ℝ) / (x / Real.log x)) atTop (𝓝 1) := by
-  obtain ⟨C, hC⟩ := Chebyshev.primeCounting_sub_theta_div_log_isBigO.bound
-  have hE : Tendsto (fun x => ((Nat.primeCounting ⌊x⌋₊ : ℝ) - Chebyshev.theta x / Real.log x) *
-      (Real.log x / x)) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun x : ℝ => |C| / Real.log x) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop Real.tendsto_log_atTop
-    refine squeeze_zero_norm' ?_ hlim
-    filter_upwards [hC, eventually_gt_atTop 1] with x hx hx1
-    have hl : 0 < Real.log x := Real.log_pos hx1
-    have hx0 : 0 < x := by linarith
-    rw [norm_mul, Real.norm_eq_abs (Real.log x / x), abs_of_pos (by positivity)]
-    rw [Real.norm_eq_abs (x / Real.log x ^ 2), abs_of_pos (by positivity)] at hx
-    calc _ ≤ C * (x / Real.log x ^ 2) * (Real.log x / x) :=
-          mul_le_mul_of_nonneg_right hx (by positivity)
-      _ = C / Real.log x := by field_simp
-      _ ≤ |C| / Real.log x := div_le_div_of_nonneg_right (le_abs_self C) hl.le
-  have := tendsto_theta_div.add hE
-  simp only [add_zero] at this
-  refine this.congr' ?_
-  filter_upwards [eventually_gt_atTop 1] with x hx
-  have hl : 0 < Real.log x := Real.log_pos hx
-  have hx0 : 0 < x := by linarith
-  field_simp
-  ring
-
-/-- **Prime Number Theorem**, asymptotic-equivalence form: `π(x) ~ x / log x`. -/
-theorem primeCounting_isEquivalent : (fun x : ℝ => (Nat.primeCounting ⌊x⌋₊ : ℝ)) ~[atTop]
-    (fun x : ℝ => x / Real.log x) :=
-  isEquivalent_of_tendsto_one tendsto_primeCounting_div
-
-/-- **Prime Number Theorem** for natural numbers: `π(n) / (n / log n) → 1`. -/
-theorem tendsto_primeCounting_nat : Tendsto
-    (fun n : ℕ => (Nat.primeCounting n : ℝ) / ((n : ℝ) / Real.log n)) atTop (𝓝 1) := by
-  have := tendsto_primeCounting_div.comp tendsto_natCast_atTop_atTop
-  refine this.congr fun n => ?_
-  simp [Function.comp, Nat.floor_natCast]
 
 end pnt
 

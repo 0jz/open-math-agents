@@ -1,9 +1,7 @@
 import OMAReductions.R_Green100_green_100_parts_ii_R1_H2_R1_H2_R1_H2_R1_H3_R1_H1_R1
 import Mathlib
 
-/-!
-Proof of step H2 (Alekseev-Liu-Thom Proposition 3.4, approximate orthogonality and resolvent energy).
--/
+
 
 namespace OMA.Proof_Green100_H3_R1_H1
 
@@ -11,7 +9,7 @@ open Filter Matrix
 open scoped Topology ComplexOrder
 
 
-/- ### Section 1: Polymorphic Hilbert-Schmidt norm, operator bounds, spectral calculus, and SVD -/
+
 
 noncomputable def ss {α β : Type*} [Fintype α] [Fintype β] (A : Matrix α β ℂ) : ℝ :=
   ∑ i, ∑ j, ‖A i j‖ ^ 2
@@ -35,22 +33,6 @@ lemma ss_conjTranspose {α β : Type*} [Fintype α] [Fintype β] (A : Matrix α 
   rw [Finset.sum_comm]
   simp [Matrix.conjTranspose_apply]
 
-lemma ss_star {α : Type*} [Fintype α] (A : Matrix α α ℂ) : ss (star A) = ss A :=
-  ss_conjTranspose A
-
-lemma ss_eq_zero_iff {α β : Type*} [Fintype α] [Fintype β] (A : Matrix α β ℂ) :
-    ss A = 0 ↔ A = 0 := by
-  constructor
-  · intro h
-    ext i j
-    have h1 : ∀ a ∈ (Finset.univ : Finset α), (∑ b, ‖A a b‖ ^ 2) = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _).1 h
-    have h2 : ∀ b ∈ (Finset.univ : Finset β), ‖A i b‖ ^ 2 = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _).1 (h1 i (Finset.mem_univ _))
-    simpa using h2 j (Finset.mem_univ _)
-  · rintro rfl
-    exact ss_zero
-
 lemma trace_conjTranspose_mul_self_eq {α β : Type*} [Fintype α] [Fintype β] (A : Matrix α β ℂ) :
     (Aᴴ * A).trace = ((ss A : ℝ) : ℂ) := by
   simp only [ss, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
@@ -62,10 +44,6 @@ lemma trace_conjTranspose_mul_self_eq {α β : Type*} [Fintype α] [Fintype β] 
 lemma re_trace_conjTranspose_mul_self {α β : Type*} [Fintype α] [Fintype β] (A : Matrix α β ℂ) :
     ((Aᴴ * A).trace).re = ss A := by
   rw [trace_conjTranspose_mul_self_eq, Complex.ofReal_re]
-
-lemma trace_mul_conjTranspose_self_eq {α β : Type*} [Fintype α] [Fintype β] (A : Matrix α β ℂ) :
-    (A * Aᴴ).trace = ((ss A : ℝ) : ℂ) := by
-  rw [Matrix.trace_mul_comm, trace_conjTranspose_mul_self_eq]
 
 lemma re_trace_conjTranspose_mul_comm {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α β ℂ) :
     ((Aᴴ * B).trace).re = ((Bᴴ * A).trace).re := by
@@ -105,11 +83,6 @@ lemma ss_add_le' {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α β �
   have h3 := ss_nonneg (A - B)
   linarith
 
-lemma ss_sub_le' {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α β ℂ) :
-    ss (A - B) ≤ 2 * ss A + 2 * ss B := by
-  rw [sub_eq_add_neg, ← ss_neg B]
-  exact ss_add_le' A (-B)
-
 lemma norm_trace_conjTranspose_mul_le {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α β ℂ) :
     ‖(Aᴴ * B).trace‖ ≤ Real.sqrt (ss A) * Real.sqrt (ss B) := by
   let u : EuclideanSpace ℂ (α × β) := WithLp.toLp 2 (fun p => A p.1 p.2)
@@ -142,23 +115,6 @@ lemma sqrt_ss_add_le' {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α
     have hsqB : Real.sqrt (ss B) ^ 2 = ss B := Real.sq_sqrt (ss_nonneg B)
     nlinarith
   exact Real.sqrt_le_iff.2 ⟨by positivity, h1⟩
-
-lemma sqrt_ss_sub_le' {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α β ℂ) :
-    Real.sqrt (ss (A - B)) ≤ Real.sqrt (ss A) + Real.sqrt (ss B) := by
-  rw [sub_eq_add_neg, ← ss_neg B]
-  exact sqrt_ss_add_le' A (-B)
-
-lemma sqrt_ss_sum_le' {α β ι : Type*} [Fintype α] [Fintype β] (s : Finset ι)
-    (f : ι → Matrix α β ℂ) :
-    Real.sqrt (ss (∑ a ∈ s, f a)) ≤ ∑ a ∈ s, Real.sqrt (ss (f a)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [ss_zero]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (sqrt_ss_add_le' _ _).trans (by gcongr)
-
-/- Operator norm predicate on rectangular matrices -/
 
 def OpBound {α β : Type*} [Fintype α] [Fintype β] (M : Matrix α β ℂ) (C : ℝ) : Prop :=
   0 ≤ C ∧ ∀ v : β → ℂ, ∑ i, ‖(M.mulVec v) i‖ ^ 2 ≤ C ^ 2 * ∑ j, ‖v j‖ ^ 2
@@ -212,13 +168,6 @@ lemma opBound_add {α β : Type*} [Fintype α] [Fintype β]
   have h4 := pow_le_pow_left₀ (norm_nonneg _) h3 2
   rw [hu, hnorm, mul_pow, Real.sq_sqrt hv_nn] at h4
   exact h4
-
-lemma opBound_sub {α β : Type*} [Fintype α] [Fintype β]
-    {A B : Matrix α β ℂ} {C1 C2 : ℝ} (hA : OpBound A C1) (hB : OpBound B C2) :
-    OpBound (A - B) (C1 + C2) := by
-  have hneg : OpBound (-B) C2 := ⟨hB.1, fun v => by simpa [Matrix.neg_mulVec] using hB.2 v⟩
-  rw [sub_eq_add_neg]
-  exact opBound_add hA hneg
 
 lemma vec_norm_sq_eq_dot {α : Type*} [Fintype α] (v : α → ℂ) :
     ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) = star v ⬝ᵥ v := by
@@ -320,42 +269,6 @@ lemma ss_mul_unitary' {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
   rw [← ss_conjTranspose, Matrix.conjTranspose_mul, ← Matrix.star_eq_conjTranspose,
     ss_unitary_mul' (Unitary.star_mem hU), ss_conjTranspose]
 
-lemma opBound_iff_toEuclideanCLM {k : ℕ} (M : Matrix (Fin k) (Fin k) ℂ) {C : ℝ} (hC : 0 ≤ C) :
-    OpBound M C ↔ ‖Matrix.toEuclideanCLM (n := Fin k) (𝕜 := ℂ) M‖ ≤ C := by
-  constructor
-  · intro h
-    refine ContinuousLinearMap.opNorm_le_bound _ hC fun v => ?_
-    have h1 := h.2 (fun i => v i)
-    have h2 : ‖Matrix.toEuclideanCLM (n := Fin k) (𝕜 := ℂ) M v‖ ^ 2 ≤ (C * ‖v‖) ^ 2 := by
-      rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-      exact h1
-    have hCnn : 0 ≤ C * ‖v‖ := mul_nonneg hC (norm_nonneg v)
-    nlinarith [norm_nonneg (Matrix.toEuclideanCLM (n := Fin k) (𝕜 := ℂ) M v)]
-  · intro h
-    refine ⟨hC, fun v => ?_⟩
-    let ev : EuclideanSpace ℂ (Fin k) := WithLp.toLp 2 v
-    have h1 := (Matrix.toEuclideanCLM (n := Fin k) (𝕜 := ℂ) M).le_opNorm ev
-    have h2 : ‖Matrix.toEuclideanCLM (n := Fin k) (𝕜 := ℂ) M ev‖ ≤ C * ‖ev‖ :=
-      h1.trans (mul_le_mul_of_nonneg_right h (norm_nonneg ev))
-    have h3 := pow_le_pow_left₀ (norm_nonneg _) h2 2
-    rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h3
-    exact h3
-
-lemma opBound_of_ss_le {α β : Type*} [Fintype α] [Fintype β] (M : Matrix α β ℂ) :
-    OpBound M (Real.sqrt (ss M)) := by
-  refine ⟨Real.sqrt_nonneg _, fun v => ?_⟩
-  rw [Real.sq_sqrt (ss_nonneg M)]
-  calc ∑ i, ‖(M.mulVec v) i‖ ^ 2
-      = ∑ i, ‖∑ j, M i j * v j‖ ^ 2 := rfl
-    _ ≤ ∑ i, (∑ j, ‖M i j‖ ^ 2) * (∑ j, ‖v j‖ ^ 2) := by
-        refine Finset.sum_le_sum fun i _ => ?_
-        have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset β)
-          (fun j => ‖M i j‖) (fun j => ‖v j‖)
-        have htri : ‖∑ j, M i j * v j‖ ≤ ∑ j, ‖M i j‖ * ‖v j‖ :=
-          (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => (norm_mul _ _).le)
-        exact (pow_le_pow_left₀ (norm_nonneg _) htri 2).trans hcs
-    _ = ss M * ∑ j, ‖v j‖ ^ 2 := by rw [← Finset.sum_mul]; rfl
-
 lemma opBound_of_conjTranspose_mul_le {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
     {M : Matrix α β ℂ} {C : ℝ} (hC : 0 ≤ C)
     (h : ((C ^ 2 : ℂ) • (1 : Matrix β β ℂ) - Mᴴ * M).PosSemidef) : OpBound M C := by
@@ -377,7 +290,7 @@ lemma opBound_of_conjTranspose_mul_le {α β : Type*} [Fintype α] [Fintype β] 
   rw [hcalc, Complex.ofReal_re] at hre
   linarith
 
-/- Functional calculus on Hermitian matrices -/
+
 
 noncomputable def hermFn {α : Type*} [Fintype α] [DecidableEq α]
     (A : Matrix α α ℂ) (hA : A.IsHermitian) (f : ℝ → ℝ) : Matrix α α ℂ :=
@@ -510,8 +423,7 @@ lemma hermFn_opBound {α : Type*} [Fintype α] [DecidableEq α]
   have hi := hf i
   nlinarith [sq_abs (f (hA.eigenvalues i)), abs_nonneg (f (hA.eigenvalues i))]
 
-/-- Crucial spectral uniqueness: intertwining two diagonalizable Hermitian matrices transfers
-to arbitrary functions `f : ℝ → ℝ`! -/
+
 lemma diag_intertwine_fn {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
     {μ : α → ℝ} {ν : β → ℝ} {Q : Matrix α β ℂ}
     (hQ : Matrix.diagonal (fun i => (μ i : ℂ)) * Q = Q * Matrix.diagonal (fun j => (ν j : ℂ)))
@@ -635,11 +547,6 @@ lemma hermFn_conj_unitary {α : Type*} [Fintype α] [DecidableEq α]
   unfold hermFn
   rw [star_mul]; simp only [Matrix.mul_assoc]
 
-lemma hermFn_comp {α : Type*} [Fintype α] [DecidableEq α]
-    (A : Matrix α α ℂ) (hA : A.IsHermitian) (f g : ℝ → ℝ) :
-    hermFn (hermFn A hA f) (hermFn_isHermitian A hA f) g = hermFn A hA (g ∘ f) :=
-  hermFn_indep_diag (hermFn_isHermitian A hA f) hA.eigenvectorUnitary.2 (f ∘ hA.eigenvalues) rfl g
-
 lemma hermFn_eig_bounds_of_posSemidef {α : Type*} [Fintype α] [DecidableEq α]
     {A : Matrix α α ℂ} (hA : A.IsHermitian) {a : ℝ}
     (h : (A - (a : ℂ) • (1 : Matrix α α ℂ)).PosSemidef) (i : α) :
@@ -722,7 +629,7 @@ lemma posSemidef_mul_conjTranspose_self {α β : Type*} [Fintype α] [Fintype β
     (A : Matrix α β ℂ) : (A * Aᴴ).PosSemidef := by
   simpa [Matrix.conjTranspose_conjTranspose] using posSemidef_conjTranspose_mul_self Aᴴ
 
-/-- Hilbert-Schmidt Lipschitz inequality for scalar functions on Hermitian matrices. -/
+
 theorem hs_lipschitz {α : Type*} [Fintype α] [DecidableEq α]
     {A B : Matrix α α ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian)
     {g : ℝ → ℝ} {L : ℝ} (_hL : 0 ≤ L) (hg : ∀ x y, |g x - g y| ≤ L * |x - y|) :
@@ -769,7 +676,7 @@ theorem hs_lipschitz {α : Type*} [Fintype α] [DecidableEq α]
     _ = L ^ 2 * (‖Q i j‖ ^ 2 * (id (hA.eigenvalues i) - id (hB.eigenvalues j)) ^ 2) := by
         dsimp only [id]; ring
 
-/- Orthogonal projections, rank, join, and partial order -/
+
 
 def IsProj {α : Type*} [Fintype α] [DecidableEq α] (P : Matrix α α ℂ) : Prop :=
   star P = P ∧ P * P = P
@@ -808,12 +715,6 @@ lemma IsProj.ss_eq_re_trace {α : Type*} [Fintype α] [DecidableEq α] {P : Matr
     (hP : IsProj P) : ss P = (P.trace).re := by
   rw [← re_trace_conjTranspose_mul_self, hP.conjTranspose_eq, hP.2]
 
-lemma IsProj.trace_real {α : Type*} [Fintype α] [DecidableEq α] {P : Matrix α α ℂ}
-    (hP : IsProj P) : P.trace = ((P.trace).re : ℂ) := by
-  have h := trace_conjTranspose_mul_self_eq P
-  rw [hP.conjTranspose_eq, hP.2, hP.ss_eq_re_trace] at h
-  exact h
-
 lemma IsProj.eigenvalues_zero_or_one {α : Type*} [Fintype α] [DecidableEq α] {P : Matrix α α ℂ}
     (hP : IsProj P) (i : α) : hP.isHermitian.eigenvalues i = 0 ∨ hP.isHermitian.eigenvalues i = 1 := by
   have hsq : hermFn P hP.isHermitian (fun t => t * t) = hermFn P hP.isHermitian id := by
@@ -846,10 +747,6 @@ lemma projRank_cast {α : Type*} [Fintype α] [DecidableEq α] {P : Matrix α α
   · simp [h0]
   · simp [h1]
 
-lemma projRank_eq_zero_iff {α : Type*} [Fintype α] [DecidableEq α] {P : Matrix α α ℂ}
-    (hP : IsProj P) : projRank P hP = 0 ↔ P = 0 := by
-  rw [← Nat.cast_eq_zero (R := ℝ), projRank_cast, ← hP.ss_eq_re_trace, ss_eq_zero_iff]
-
 lemma projRank_le_card {α : Type*} [Fintype α] [DecidableEq α] {P : Matrix α α ℂ}
     (hP : IsProj P) : projRank P hP ≤ Fintype.card α :=
   Finset.card_le_univ _
@@ -862,98 +759,6 @@ lemma IsProj.hermFn_indicator {α : Type*} [Fintype α] [DecidableEq α]
   refine hermFn_congr A hA fun i => ?_
   split_ifs <;> ring
 
-lemma proj_le_iff_posSemidef {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) :
-    P * Q = P ↔ (Q - P).PosSemidef := by
-  constructor
-  · intro hPQ
-    have hQP : Q * P = P := by
-      have := congrArg star hPQ
-      rwa [star_mul, hP.1, hQ.1] at this
-    have hsub : IsProj (Q - P) := by
-      refine ⟨by rw [star_sub, hQ.1, hP.1], ?_⟩
-      rw [sub_mul, mul_sub, mul_sub, hQ.2, hP.2, hPQ, hQP]; abel
-    exact hsub.posSemidef
-  · intro hsub
-    have htr : ((P * (1 - Q)).trace).re = 0 := by
-      have h1 : 0 ≤ ((P * (1 - Q)).trace).re :=
-        posSemidef_trace_mul_nonneg hP.posSemidef hQ.one_sub.posSemidef
-      have h2 : ((P * (1 - Q)).trace).re ≤ ((Q * (1 - Q)).trace).re := by
-        have := posSemidef_trace_mul_nonneg hQ.one_sub.posSemidef hsub
-        rw [mul_sub, Matrix.trace_sub, Complex.sub_re, Matrix.trace_mul_comm (1 - Q) Q,
-          Matrix.trace_mul_comm (1 - Q) P] at this
-        linarith
-      have h3 : Q * (1 - Q) = 0 := by rw [mul_sub, mul_one, hQ.2, sub_self]
-      rw [h3, Matrix.trace_zero, Complex.zero_re] at h2
-      linarith
-    have hss : ss ((1 - Q) * P) = 0 := by
-      rw [← re_trace_conjTranspose_mul_self, Matrix.conjTranspose_mul, hP.conjTranspose_eq,
-        hQ.one_sub.conjTranspose_eq, Matrix.mul_assoc, ← Matrix.mul_assoc (1 - Q) (1 - Q),
-        hQ.one_sub.2, ← Matrix.mul_assoc, Matrix.trace_mul_comm (P * (1 - Q)) P, ← Matrix.mul_assoc,
-        hP.2, htr]
-    have h0 : (1 - Q) * P = 0 := (ss_eq_zero_iff _).1 hss
-    have hQP : Q * P = P := by
-      rw [sub_mul, one_mul, sub_eq_zero] at h0; exact h0.symm
-    have := congrArg star hQP
-    rwa [star_mul, hP.1, hQ.1] at this
-
-lemma proj_le_symm {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) (h : P * Q = P) : Q * P = P := by
-  have := congrArg star h; rwa [star_mul, hP.1, hQ.1] at this
-
-lemma proj_sub_isProj {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) (h : P * Q = P) : IsProj (Q - P) := by
-  have hQP := proj_le_symm hP hQ h
-  exact ⟨by rw [star_sub, hQ.1, hP.1], by rw [sub_mul, mul_sub, mul_sub, hQ.2, hP.2, h, hQP]; abel⟩
-
-lemma proj_dist_sq {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) :
-    ss (P - Q) = (P.trace).re + (Q.trace).re - 2 * ((P * Q).trace).re := by
-  rw [ss_sub_eq', hP.ss_eq_re_trace, hQ.ss_eq_re_trace, hP.conjTranspose_eq]; ring
-
-lemma proj_trace_mul_le_left {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) : ((P * Q).trace).re ≤ (P.trace).re := by
-  have h := posSemidef_trace_mul_nonneg hP.posSemidef hQ.one_sub.posSemidef
-  rw [mul_sub, mul_one, Matrix.trace_sub, Complex.sub_re] at h
-  linarith
-
-lemma proj_trace_mul_le_right {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) : ((P * Q).trace).re ≤ (Q.trace).re := by
-  rw [Matrix.trace_mul_comm]
-  exact proj_trace_mul_le_left hQ hP
-
-lemma proj_abs_trace_sub_le_dist_sq {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) :
-    |(P.trace).re - (Q.trace).re| ≤ ss (P - Q) := by
-  rw [proj_dist_sq hP hQ, abs_le]
-  constructor <;> linarith [proj_trace_mul_le_left hP hQ, proj_trace_mul_le_right hP hQ]
-
-lemma proj_orth_add {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) (hPQ : P * Q = 0) : IsProj (P + Q) := by
-  have hQP : Q * P = 0 := by
-    have := congrArg star hPQ; rwa [star_mul, hP.1, hQ.1, star_zero] at this
-  exact ⟨by rw [star_add, hP.1, hQ.1],
-    by rw [add_mul, mul_add, mul_add, hP.2, hQ.2, hPQ, hQP, add_zero, zero_add]⟩
-
-lemma proj_finset_sum {α ι : Type*} [Fintype α] [DecidableEq α]
-    (s : Finset ι) (P : ι → Matrix α α ℂ)
-    (hP : ∀ i ∈ s, IsProj (P i))
-    (horth : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → P i * P j = 0) :
-    IsProj (∑ i ∈ s, P i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [IsProj.zero]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    have hPa := hP a (Finset.mem_insert_self a s)
-    have hPs := ih (fun i hi => hP i (Finset.mem_insert_of_mem hi))
-      (fun i hi j hj hij => horth i (Finset.mem_insert_of_mem hi) j (Finset.mem_insert_of_mem hj) hij)
-    refine proj_orth_add hPa hPs ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_eq_zero fun i hi =>
-      horth a (Finset.mem_insert_self a s) i (Finset.mem_insert_of_mem hi) (fun h => ha (h ▸ hi))
-
-/-- Helper: `finrank (range (mulVecLin R)) = projRank R` for any projection `R`. -/
 lemma proj_finrank_range {α : Type*} [Fintype α] [DecidableEq α] {R : Matrix α α ℂ} (hR : IsProj R) :
     Module.finrank ℂ (LinearMap.range (Matrix.mulVecLin R)) = projRank R hR := by
   let U := (hR.isHermitian.eigenvectorUnitary : Matrix α α ℂ)
@@ -1023,86 +828,6 @@ lemma proj_finrank_range {α : Type*} [Fintype α] [DecidableEq α] {R : Matrix 
     ext x; simp
   rw [himg, finrank_span_eq_card hli, Fintype.card_coe]
 
-/-- Join of two projections `P ∨ Q` via support of `P + Q`, with `tr(P ∨ Q) ≤ tr(P) + tr(Q)`. -/
-lemma proj_join_exists {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) :
-    ∃ J : Matrix α α ℂ, IsProj J ∧ P * J = P ∧ Q * J = Q ∧
-      (J.trace).re ≤ (P.trace).re + (Q.trace).re := by
-  let S := P + Q
-  have hS_psd : S.PosSemidef := hP.posSemidef.add hQ.posSemidef
-  have hS : S.IsHermitian := hS_psd.isHermitian
-  have hSeig : ∀ i, 0 ≤ hS.eigenvalues i :=
-    hS.posSemidef_iff_eigenvalues_nonneg.1 hS_psd
-  let J := hermFn S hS (fun t => if 0 < t then 1 else 0)
-  have hJ : IsProj J := IsProj.hermFn_indicator S hS (fun t => 0 < t)
-  have hSJ : S * (1 - J) = 0 := by
-    have h1 : 1 - J = hermFn S hS (fun t => if 0 < t then 0 else 1) := by
-      dsimp only [J]
-      rw [← hermFn_one S hS, hermFn_sub]
-      refine hermFn_congr S hS fun i => by split_ifs <;> ring
-    rw [h1]
-    conv_lhs => arg 1; rw [← hermFn_id S hS]
-    rw [hermFn_mul]
-    have hz : hermFn S hS (fun t => id t * if 0 < t then 0 else 1) = hermFn S hS (fun _ => 0) := by
-      refine hermFn_congr S hS fun i => ?_
-      split_ifs with hi
-      · simp
-      · have h0 : hS.eigenvalues i = 0 := le_antisymm (not_lt.1 hi) (hSeig i)
-        simp [h0]
-    rw [hz, hermFn_const]; simp
-  have hsum0 : ((P * (1 - J)).trace).re + ((Q * (1 - J)).trace).re = 0 := by
-    rw [← Complex.add_re, ← Matrix.trace_add, ← add_mul, hSJ, Matrix.trace_zero, Complex.zero_re]
-  have hP0 : ((P * (1 - J)).trace).re = 0 := by
-    have h1 := posSemidef_trace_mul_nonneg hP.posSemidef hJ.one_sub.posSemidef
-    have h2 := posSemidef_trace_mul_nonneg hQ.posSemidef hJ.one_sub.posSemidef
-    linarith
-  have hQ0 : ((Q * (1 - J)).trace).re = 0 := by
-    have h1 := posSemidef_trace_mul_nonneg hP.posSemidef hJ.one_sub.posSemidef
-    have h2 := posSemidef_trace_mul_nonneg hQ.posSemidef hJ.one_sub.posSemidef
-    linarith
-  have hle_of : ∀ {R : Matrix α α ℂ}, IsProj R → ((R * (1 - J)).trace).re = 0 → R * J = R := by
-    intro R hR htr
-    have hss : ss ((1 - J) * R) = 0 := by
-      rw [← re_trace_conjTranspose_mul_self, Matrix.conjTranspose_mul, hR.conjTranspose_eq,
-        hJ.one_sub.conjTranspose_eq, Matrix.mul_assoc, ← Matrix.mul_assoc (1 - J) (1 - J),
-        hJ.one_sub.2, ← Matrix.mul_assoc, Matrix.trace_mul_comm (R * (1 - J)) R, ← Matrix.mul_assoc,
-        hR.2, htr]
-    have h0 : (1 - J) * R = 0 := (ss_eq_zero_iff _).1 hss
-    rw [sub_mul, one_mul, sub_eq_zero] at h0
-    have := congrArg star h0.symm; rwa [star_mul, hR.1, hJ.1] at this
-  have htr_le : (J.trace).re ≤ (P.trace).re + (Q.trace).re := by
-    let fP : (α → ℂ) →ₗ[ℂ] (α → ℂ) := Matrix.mulVecLin P
-    let fQ : (α → ℂ) →ₗ[ℂ] (α → ℂ) := Matrix.mulVecLin Q
-    let fJ : (α → ℂ) →ₗ[ℂ] (α → ℂ) := Matrix.mulVecLin J
-    have hsub_ran : LinearMap.range fJ ≤ LinearMap.range fP ⊔ LinearMap.range fQ := by
-      rintro _ ⟨v, rfl⟩
-      let Sinv := hermFn S hS (fun t => if 0 < t then t⁻¹ else 0)
-      have hJeq : J = S * Sinv := by
-        dsimp only [J, Sinv]
-        conv_rhs => arg 1; rw [← hermFn_id S hS]
-        rw [hermFn_mul]
-        refine hermFn_congr S hS fun i => ?_
-        split_ifs with hi
-        · exact (mul_inv_cancel₀ (ne_of_gt hi)).symm
-        · simp
-      have h1 : fJ v = fP (Sinv.mulVec v) + fQ (Sinv.mulVec v) := by
-        change J.mulVec v = P.mulVec (Sinv.mulVec v) + Q.mulVec (Sinv.mulVec v)
-        rw [hJeq, ← Matrix.add_mulVec, Matrix.mulVec_mulVec]
-      rw [h1]
-      exact Submodule.add_mem_sup (LinearMap.mem_range_self fP _) (LinearMap.mem_range_self fQ _)
-    have hsup_le : Module.finrank ℂ (↑(LinearMap.range fP ⊔ LinearMap.range fQ) : Type _) ≤
-        Module.finrank ℂ (LinearMap.range fP) + Module.finrank ℂ (LinearMap.range fQ) := by
-      have h := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range fP) (LinearMap.range fQ)
-      omega
-    have hfr : projRank J hJ ≤ projRank P hP + projRank Q hQ := by
-      rw [← proj_finrank_range hJ, ← proj_finrank_range hP, ← proj_finrank_range hQ]
-      exact (Submodule.finrank_mono hsub_ran).trans hsup_le
-    have hfr' : (projRank J hJ : ℝ) ≤ (projRank P hP : ℝ) + (projRank Q hQ : ℝ) := by
-      exact_mod_cast hfr
-    rwa [projRank_cast hJ, projRank_cast hP, projRank_cast hQ] at hfr'
-  exact ⟨J, hJ, hle_of hP hP0, hle_of hQ hQ0, htr_le⟩
-
-/- Positive-part trace subadditivity -/
 
 lemma hermFn_posPart_trace_le {α : Type*} [Fintype α] [DecidableEq α]
     {A B : Matrix α α ℂ} (hA : A.IsHermitian) (hB : B.PosSemidef)
@@ -1127,17 +852,12 @@ lemma hermFn_posPart_trace_le {α : Type*} [Fintype α] [DecidableEq α]
     _ = (B.trace).re := by rw [one_mul]
 
 
-/- ### Section 2: Boundary energy, discrete spectral coarea, polar coarea, and quantum Cheeger -/
+
 
 noncomputable def energy {α ι : Type*} [Fintype α] [Fintype ι]
     (u : ι → Matrix α α ℂ) (x : Matrix α α ℂ) : ℝ :=
   (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) *
     ∑ a : ι, ss (u a * x - x * u a)
-
-noncomputable def interDefect {α β ι : Type*} [Fintype α] [Fintype β] [Fintype ι]
-    (u : ι → Matrix α α ℂ) (v : ι → Matrix β β ℂ) (Y : Matrix β α ℂ) : ℝ :=
-  (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) *
-    ∑ a : ι, ss (v a * Y - Y * u a)
 
 noncomputable def ntrace {α : Type*} [Fintype α] (A : Matrix α α ℂ) : ℝ :=
   ((A.trace).re) / (Fintype.card α : ℝ)
@@ -1146,86 +866,6 @@ lemma energy_nonneg {α ι : Type*} [Fintype α] [Fintype ι]
     (u : ι → Matrix α α ℂ) (x : Matrix α α ℂ) : 0 ≤ energy u x := by
   unfold energy
   exact mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => ss_nonneg _)
-
-lemma interDefect_nonneg {α β ι : Type*} [Fintype α] [Fintype β] [Fintype ι]
-    (u : ι → Matrix α α ℂ) (v : ι → Matrix β β ℂ) (Y : Matrix β α ℂ) :
-    0 ≤ interDefect u v Y := by
-  unfold interDefect
-  exact mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => ss_nonneg _)
-
-lemma energy_le_ss_div {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq α]
-    [Nonempty ι] [Nonempty α]
-    {u : ι → Matrix α α ℂ} (hu : ∀ a, u a ∈ Matrix.unitaryGroup α ℂ) (x : Matrix α α ℂ) :
-    energy u x ≤ ss x / (Fintype.card α : ℝ) := by
-  have hι : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 Fintype.card_pos
-  have hα : (0 : ℝ) < (Fintype.card α : ℝ) := Nat.cast_pos.2 Fintype.card_pos
-  unfold energy
-  have hsum : ∑ a : ι, ss (u a * x - x * u a) ≤ ∑ _a : ι, 4 * ss x := by
-    refine Finset.sum_le_sum fun a _ => ?_
-    calc ss (u a * x - x * u a) ≤ 2 * ss (u a * x) + 2 * ss (x * u a) := ss_sub_le' _ _
-      _ = 4 * ss x := by rw [ss_unitary_mul' (hu a), ss_mul_unitary' (hu a)]; ring
-  calc (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) * ∑ a : ι, ss (u a * x - x * u a)
-      ≤ (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) * ∑ _a : ι, 4 * ss x :=
-        mul_le_mul_of_nonneg_left hsum (by positivity)
-    _ = ss x / (Fintype.card α : ℝ) := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        field_simp [hι.ne', hα.ne']
-
-lemma interDefect_le_ss_div {α β ι : Type*} [Fintype α] [Fintype β] [Fintype ι]
-    [DecidableEq α] [DecidableEq β] [Nonempty ι] [Nonempty α]
-    {u : ι → Matrix α α ℂ} (hu : ∀ a, u a ∈ Matrix.unitaryGroup α ℂ)
-    {v : ι → Matrix β β ℂ} (hv : ∀ a, v a ∈ Matrix.unitaryGroup β ℂ) (Y : Matrix β α ℂ) :
-    interDefect u v Y ≤ ss Y / (Fintype.card α : ℝ) := by
-  have hι : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 Fintype.card_pos
-  have hα : (0 : ℝ) < (Fintype.card α : ℝ) := Nat.cast_pos.2 Fintype.card_pos
-  unfold interDefect
-  have hsum : ∑ a : ι, ss (v a * Y - Y * u a) ≤ ∑ _a : ι, 4 * ss Y := by
-    refine Finset.sum_le_sum fun a _ => ?_
-    calc ss (v a * Y - Y * u a) ≤ 2 * ss (v a * Y) + 2 * ss (Y * u a) := ss_sub_le' _ _
-      _ = 4 * ss Y := by rw [ss_unitary_mul' (hv a), ss_mul_unitary' (hu a)]; ring
-  calc (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) * ∑ a : ι, ss (v a * Y - Y * u a)
-      ≤ (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) * ∑ _a : ι, 4 * ss Y :=
-        mul_le_mul_of_nonneg_left hsum (by positivity)
-    _ = ss Y / (Fintype.card α : ℝ) := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        field_simp [hι.ne', hα.ne']
-
-lemma energy_add_le {α ι : Type*} [Fintype α] [Fintype ι]
-    (u : ι → Matrix α α ℂ) (x y : Matrix α α ℂ) :
-    energy u (x + y) ≤ 2 * energy u x + 2 * energy u y := by
-  unfold energy
-  have h : ∑ a : ι, ss (u a * (x + y) - (x + y) * u a) ≤
-      2 * (∑ a : ι, ss (u a * x - x * u a)) + 2 * (∑ a : ι, ss (u a * y - y * u a)) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun a _ => ?_
-    have heq : u a * (x + y) - (x + y) * u a = (u a * x - x * u a) + (u a * y - y * u a) := by
-      rw [mul_add, add_mul]; abel
-    rw [heq]; exact ss_add_le' _ _
-  have hpos : (0 : ℝ) ≤ 1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ)) := by positivity
-  nlinarith
-
-lemma interDefect_add_le {α β ι : Type*} [Fintype α] [Fintype β] [Fintype ι]
-    (u : ι → Matrix α α ℂ) (v : ι → Matrix β β ℂ) (X Y : Matrix β α ℂ) :
-    interDefect u v (X + Y) ≤ 2 * interDefect u v X + 2 * interDefect u v Y := by
-  unfold interDefect
-  have h : ∑ a : ι, ss (v a * (X + Y) - (X + Y) * u a) ≤
-      2 * (∑ a : ι, ss (v a * X - X * u a)) + 2 * (∑ a : ι, ss (v a * Y - Y * u a)) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun a _ => ?_
-    have heq : v a * (X + Y) - (X + Y) * u a = (v a * X - X * u a) + (v a * Y - Y * u a) := by
-      rw [Matrix.mul_add, Matrix.add_mul]; abel
-    rw [heq]; exact ss_add_le' _ _
-  have hpos : (0 : ℝ) ≤ 1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ)) := by positivity
-  nlinarith
-
-lemma energy_one_sub {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq α]
-    (u : ι → Matrix α α ℂ) (x : Matrix α α ℂ) : energy u (1 - x) = energy u x := by
-  unfold energy
-  congr 1
-  refine Finset.sum_congr rfl fun a _ => ?_
-  have h : u a * (1 - x) - (1 - x) * u a = -(u a * x - x * u a) := by
-    rw [mul_sub, sub_mul, mul_one, one_mul]; abel
-  rw [h, ss_neg]
 
 lemma energy_hermFn_formula {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq α]
     {u : ι → Matrix α α ℂ} (_hu : ∀ a, u a ∈ Matrix.unitaryGroup α ℂ)
@@ -1330,10 +970,7 @@ lemma energy_weights_sums {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq
     field_simp [hα.ne']
   exact ⟨h1, h2, h3, h4⟩
 
-/-- Discrete coarea grid on `[a, b]` avoiding a finite breakpoint set `S`:
-produces midpoints `s k ∈ (a, b) \ S` and positive weights `w k` summing to `b - a`
-such that for all `x, y ∈ S`, `∑ k, w k * (if (s k ≤ x) ≠ (s k ≤ y) then 1 else 0) ≤ |x - y|`,
-and for all `x ∈ S ∩ [a, b]`, `∑ k, w k * (if s k ≤ x then 1 else 0) = x - a`. -/
+
 lemma discrete_coarea_grid {a b : ℝ} (hab : a < b) (S : Finset ℝ) :
     ∃ (m : ℕ) (_hm : 0 < m) (s : Fin m → ℝ) (w : Fin m → ℝ),
       (∀ k, a < s k ∧ s k < b ∧ s k ∉ S) ∧
@@ -1538,102 +1175,7 @@ lemma discrete_coarea_grid {a b : ℝ} (hab : a < b) (S : Finset ℝ) :
     rw [htm, ht0, min_eq_left hxb, min_eq_right hax]
   exact ⟨m, hm, s, w, hs_props, hw_pos, hw_sum, hpair, hexact⟩
 
-/-- Lemma 2.3 (first part): global spectral coarea on `[a, b]` for a single Hermitian matrix `x`. -/
-lemma spectral_coarea_single {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq α]
-    [Nonempty ι] [Nonempty α]
-    {u : ι → Matrix α α ℂ} (hu : ∀ a, u a ∈ Matrix.unitaryGroup α ℂ)
-    {x : Matrix α α ℂ} (hx : x.IsHermitian) {a b : ℝ} (hab : a < b) :
-    ∃ s ∈ Set.Ioo a b, (∀ i, hx.eigenvalues i ≠ s) ∧
-      energy u (hermFn x hx (fun t => if s ≤ t then 1 else 0)) ≤
-        Real.sqrt (energy u x) / (2 * (b - a)) := by
-  classical
-  let S : Finset ℝ := Finset.univ.image hx.eigenvalues
-  obtain ⟨m, hm, s, w, hs, hw_pos, hw_sum, hpair, _⟩ := discrete_coarea_grid hab S
-  let U := (hx.eigenvectorUnitary : Matrix α α ℂ)
-  let c : α → α → ℝ := fun i j =>
-    (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) *
-      ∑ r : ι, ‖(star U * u r * U) i j‖ ^ 2
-  obtain ⟨hc_nn, _, _, hc_sum⟩ := energy_weights_sums hu hx.eigenvectorUnitary.2
-  have hEx : energy u x = ∑ i, ∑ j, c i j * (hx.eigenvalues i - hx.eigenvalues j) ^ 2 := by
-    have h := energy_hermFn_formula hu hx id
-    rwa [hermFn_id] at h
-  have hEs : ∀ k : Fin m,
-      energy u (hermFn x hx (fun t => if s k ≤ t then 1 else 0)) =
-        ∑ i, ∑ j, c i j * (if (s k ≤ hx.eigenvalues i) ≠ (s k ≤ hx.eigenvalues j) then (1 : ℝ) else 0) := by
-    intro k
-    rw [energy_hermFn_formula hu hx]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    congr 1
-    by_cases hi : s k ≤ hx.eigenvalues i <;> by_cases hj : s k ≤ hx.eigenvalues j <;>
-      simp [hi, hj]
-  have havg : ∑ k : Fin m, w k * energy u (hermFn x hx (fun t => if s k ≤ t then 1 else 0)) ≤
-      (1 / 2) * Real.sqrt (energy u x) := by
-    simp_rw [hEs]
-    calc ∑ k : Fin m, w k * ∑ i, ∑ j, c i j *
-            (if (s k ≤ hx.eigenvalues i) ≠ (s k ≤ hx.eigenvalues j) then (1 : ℝ) else 0)
-        = ∑ i, ∑ j, c i j * ∑ k : Fin m, w k *
-            (if (s k ≤ hx.eigenvalues i) ≠ (s k ≤ hx.eigenvalues j) then (1 : ℝ) else 0) := by
-          simp_rw [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          refine Finset.sum_congr rfl fun k _ => by ring
-      _ ≤ ∑ i, ∑ j, c i j * |hx.eigenvalues i - hx.eigenvalues j| := by
-          refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-          exact mul_le_mul_of_nonneg_left
-            (hpair _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))
-                   _ (Finset.mem_image_of_mem _ (Finset.mem_univ j)))
-            (hc_nn i j)
-      _ ≤ Real.sqrt (∑ i, ∑ j, c i j) * Real.sqrt (energy u x) := by
-          rw [hEx]
-          have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (α × α))
-            (fun p => Real.sqrt (c p.1 p.2))
-            (fun p => Real.sqrt (c p.1 p.2) * |hx.eigenvalues p.1 - hx.eigenvalues p.2|)
-          have hlhs : (∑ p : α × α, Real.sqrt (c p.1 p.2) *
-              (Real.sqrt (c p.1 p.2) * |hx.eigenvalues p.1 - hx.eigenvalues p.2|)) =
-              ∑ i, ∑ j, c i j * |hx.eigenvalues i - hx.eigenvalues j| := by
-            rw [Fintype.sum_prod_type]
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-            rw [← mul_assoc, Real.mul_self_sqrt (hc_nn i j)]
-          have hr1 : (∑ p : α × α, Real.sqrt (c p.1 p.2) ^ 2) = ∑ i, ∑ j, c i j := by
-            rw [Fintype.sum_prod_type]
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-              Real.sq_sqrt (hc_nn i j)
-          have hr2 : (∑ p : α × α, (Real.sqrt (c p.1 p.2) *
-              |hx.eigenvalues p.1 - hx.eigenvalues p.2|) ^ 2) =
-              ∑ i, ∑ j, c i j * (hx.eigenvalues i - hx.eigenvalues j) ^ 2 := by
-            rw [Fintype.sum_prod_type]
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
-              rw [mul_pow, Real.sq_sqrt (hc_nn i j), sq_abs]
-          rw [hlhs, hr1, hr2] at hcs
-          have hsum_nn : 0 ≤ ∑ i, ∑ j, c i j * |hx.eigenvalues i - hx.eigenvalues j| :=
-            Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
-              mul_nonneg (hc_nn i j) (abs_nonneg _)
-          have hsq := Real.sqrt_le_sqrt hcs
-          rw [Real.sqrt_sq hsum_nn, Real.sqrt_mul (Finset.sum_nonneg fun i _ =>
-            Finset.sum_nonneg fun j _ => hc_nn i j)] at hsq
-          exact hsq
-      _ = (1 / 2) * Real.sqrt (energy u x) := by
-          rw [hc_sum, show Real.sqrt (1 / 4 : ℝ) = 1 / 2 by norm_num]
-  -- Pick `k` minimizing `energy u (1_{[s k, ∞)}(x))`
-  have hne : (Finset.univ : Finset (Fin m)).Nonempty := ⟨⟨0, hm⟩, Finset.mem_univ _⟩
-  obtain ⟨k0, _, hk0⟩ := Finset.exists_min_image Finset.univ
-    (fun k : Fin m => energy u (hermFn x hx (fun t => if s k ≤ t then 1 else 0))) hne
-  refine ⟨s k0, ⟨(hs k0).1, (hs k0).2.1⟩, fun i hi => (hs k0).2.2 (hi ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i)), ?_⟩
-  have hba : 0 < b - a := sub_pos.2 hab
-  have hmin_le : (b - a) * energy u (hermFn x hx (fun t => if s k0 ≤ t then 1 else 0)) ≤
-      (1 / 2) * Real.sqrt (energy u x) := by
-    calc (b - a) * energy u (hermFn x hx (fun t => if s k0 ≤ t then 1 else 0))
-        = ∑ k : Fin m, w k * energy u (hermFn x hx (fun t => if s k0 ≤ t then 1 else 0)) := by
-          rw [← Finset.sum_mul, hw_sum]
-      _ ≤ ∑ k : Fin m, w k * energy u (hermFn x hx (fun t => if s k ≤ t then 1 else 0)) :=
-          Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (hk0 k (Finset.mem_univ k)) (hw_pos k).le
-      _ ≤ (1 / 2) * Real.sqrt (energy u x) := havg
-  rw [le_div_iff₀ (by linarith)]
-  linarith
 
-/-- Lemma 2.3 (second part): joint spectral coarea on `[a, b] ⊆ (0, 1]` for a family of positive contractions. -/
 lemma spectral_coarea_family {α ι γ : Type*} [Fintype α] [Fintype ι] [Fintype γ]
     [DecidableEq α] [Nonempty ι] [Nonempty α]
     {u : ι → Matrix α α ℂ} (hu : ∀ r, u r ∈ Matrix.unitaryGroup α ℂ)
@@ -1821,9 +1363,9 @@ lemma spectral_coarea_family {α ι γ : Type*} [Fintype α] [Fintype ι] [Finty
   rw [one_div, inv_mul_eq_div, le_div_iff₀ hba]
   linarith
 
-/- ### Section 3: Proof of H2 (Alekseev-Liu-Thom Lemma 3.2 `phy:resolvents` + Lemma 3.3 `phy:covariance`) -/
 
-/-- Inverse of a strictly positive Hermitian matrix `A ≥ c • 1` (`c > 0`) via spectral calculus. -/
+
+
 noncomputable def posInv {α : Type*} [Fintype α] [DecidableEq α]
     (A : Matrix α α ℂ) (hA : A.IsHermitian) : Matrix α α ℂ :=
   hermFn A hA (fun t => t⁻¹)
@@ -1852,7 +1394,7 @@ lemma posInv_props {α : Type*} [Fintype α] [DecidableEq α]
     rw [abs_of_pos (inv_pos.2 hi)]
     exact inv_anti₀ hc (heig i)
 
-/-- Operator anti-monotonicity of inverse: `0 < c • 1 ≤ M ≤ N` implies `N⁻¹ ≤ M⁻¹`. -/
+
 lemma posInv_anti {α : Type*} [Fintype α] [DecidableEq α]
     {M N : Matrix α α ℂ} {c : ℝ} (hc : 0 < c)
     (hM_ge : (M - ((c : ℝ) : ℂ) • (1 : Matrix α α ℂ)).PosSemidef)
@@ -1874,7 +1416,7 @@ lemma posInv_anti {α : Type*} [Fintype α] [DecidableEq α]
   have hN_DN : N * DN = 1 := hNp.2.2.2.1
   have hDM_psd : DM.PosSemidef := hMp.2.1
   have hDN_psd : DN.PosSemidef := hNp.2.1
-  -- X := M^{-1/2} N M^{-1/2} ≥ 1, so X^{-1} ≤ 1, hence DN = M^{-1/2} X^{-1} M^{-1/2} ≤ DM
+  
   have hM_eig : ∀ i, c ≤ hMh.eigenvalues i := hermFn_eig_bounds_of_posSemidef hMh hM_ge
   let Mh := hermFn M hMh Real.sqrt
   let Mi := hermFn M hMh (fun t => (Real.sqrt t)⁻¹)
@@ -1937,7 +1479,7 @@ lemma posInv_anti {α : Type*} [Fintype α] [DecidableEq α]
   rwa [hsimp] at hconj
 
 set_option maxHeartbeats 600000 in
-/-- Lemma 3.2 (`phy:resolvents`) for a self-adjoint unitary (`uᴴ = u`, `u * u = 1`), zero-calculus proof. -/
+
 lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
     {u : Matrix α α ℂ} (hu_sa : uᴴ = u) (hu_sq : u * u = 1)
     (f : Fin m → Matrix α α ℂ) (hf : ∀ i, IsProj (f i))
@@ -1972,7 +1514,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
       change (((lam : ℝ) : ℂ) • (1 : Matrix α α ℂ))ᴴ = _
       rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, Complex.star_def, Complex.conj_ofReal]
     exact hlam_h.add hA.isHermitian
-  -- Nonnegativity of H(A) := Re tr(A u A⁻¹ u) - |α|
+  
   have hH_nn : ∀ (A : Matrix α α ℂ) (hA_psd : A.PosSemidef),
       let M := ((lam : ℝ) : ℂ) • (1 : Matrix α α ℂ) + A
       let hM := hpos_herm A hA_psd
@@ -2051,7 +1593,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
         Complex.re_ofReal_mul, Complex.ofReal_re]
       ring
     linarith
-  -- One finite step bound for A(t) = lam • 1 + S_i + t • f_i, t' = t + h
+  
   have hstep : ∀ (i : Fin m) (t h : ℝ) (ht : 0 ≤ t) (hh : 0 < h) (_hth : t + h ≤ 1),
       let A := ((lam : ℝ) : ℂ) • (1 : Matrix α α ℂ) + (S i + ((t : ℝ) : ℂ) • f i)
       let A' := ((lam : ℝ) : ℂ) • (1 : Matrix α α ℂ) + (S i + (((t + h : ℝ) : ℂ) • f i))
@@ -2136,7 +1678,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
               simp only [Matrix.mul_assoc]
       rw [hBi'_diff, mul_sub, Matrix.mul_smul, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, hDt'_sub]
       ring
-    -- Evaluate main derivative term: Re tr(f Bi - f Dt B Dt) ≤ lam⁻¹ ss([u, f]) - (lam/2) ss([u, Dt] f)
+    
     let K := Dt - Bi
     have hK_eq : K = u * (u * Dt - Dt * u) := by
       dsimp only [K, Bi]; rw [mul_sub, ← Matrix.mul_assoc u u Dt, hu_sq, one_mul, Matrix.mul_assoc]
@@ -2310,7 +1852,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
       rw [heq, Complex.sub_re, Complex.neg_re]
       have h1 := neg_le_abs (((u * f i - f i * u)ᴴ * (u * Dt - Dt * u)).trace).re
       linarith
-    -- Bound O(h^2) remainder crudely by (card α) * (lam⁻¹^2 + (m + 2) lam⁻¹^3)
+    
     have hB_op : OpBound B (1 + (m : ℝ) + 1) := by
       have hS_op : ∀ s : Finset (Fin m), OpBound (∑ j ∈ s, f j) (s.card : ℝ) := fun s => by
         induction s using Finset.induction_on with
@@ -2382,7 +1924,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
         h ^ 2 * ((Fintype.card α : ℝ) * (lam⁻¹ ^ 2 + (1 + (m : ℝ) + 1) * lam⁻¹ ^ 3)) := by
       rw [Complex.sub_re]; exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg h)
     linarith
-  -- Resolvent comparison for t ≤ lam / 2: ss([u, D_0] f) ≤ 18 ss([u, D_t] f) + 2 lam⁻² ss([u, f])
+  
   have hcomp : ∀ (i : Fin m) (t : ℝ) (ht : 0 ≤ t) (_htle : t ≤ lam / 2),
       have hAp : (S i + ((t : ℝ) : ℂ) • f i).PosSemidef :=
         (hS_psd _).add ((hf i).posSemidef.smul (Complex.le_def.2 ⟨by simp [ht], by simp⟩))
@@ -2494,13 +2036,13 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
       linarith
     rw [mul_pow, mul_pow, Real.sq_sqrt (ss_nonneg _), Real.sq_sqrt (ss_nonneg _)] at h2ab
     linarith
-  -- Now average over N grid steps and let N -> ∞ via le_of_forall_pos_le_add!
+  
   refine le_of_forall_pos_le_add fun δ hδ => ?_
   let M0 : ℝ := (Fintype.card α : ℝ) * (lam⁻¹ ^ 2 + (1 + (m : ℝ) + 1) * lam⁻¹ ^ 3)
   have hM0_nn : 0 ≤ M0 := by dsimp only [M0]; positivity
   let E_tot : ℝ := ∑ i : Fin m, ss (u * f i - f i * u)
   have hEtot_nn : 0 ≤ E_tot := Finset.sum_nonneg fun _ _ => ss_nonneg _
-  -- Choose N large enough that K = ⌊N * lam / 2⌋ ≥ 1 and discretization error ≤ δ
+  
   let B_err : ℝ := 288 * lam⁻¹ ^ 4 * E_tot + 144 * (m : ℝ) * M0 * lam⁻¹ ^ 2 + 1
   obtain ⟨N0, hN0⟩ := exists_nat_gt (max (4 * lam⁻¹) (B_err / δ))
   let N := max N0 1
@@ -2518,7 +2060,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
     have h2 : (N : ℝ) * lam / 2 ≤ (N : ℝ) := by nlinarith
     exact_mod_cast h1.trans h2
   have hK_lo : (N : ℝ) * lam / 2 - 1 ≤ (K : ℝ) := by linarith [Nat.lt_floor_add_one ((N : ℝ) * lam / 2)]
-  -- Telescope H_unnorm across all i : Fin m and all k : Fin N
+  
   let Dt_ik : Fin m → Fin N → Matrix α α ℂ := fun i k =>
     posInv (((lam : ℝ) : ℂ) • (1 : Matrix α α ℂ) + (S i + (((k.1 : ℝ) / (N : ℝ) : ℝ) : ℂ) • f i))
       (hpos_herm _ ((hS_psd _).add ((hf i).posSemidef.smul (Complex.le_def.2 ⟨by simp; positivity, by simp⟩))))
@@ -2640,7 +2182,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
             rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
               Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
     linarith
-  -- Average hcomp over k < K
+  
   have havg_K : (K : ℝ) * ∑ i : Fin m, ss ((u * D i - D i * u) * f i) ≤
       18 * (∑ i : Fin m, ∑ k : Fin N, ss ((u * Dt_ik i k - Dt_ik i k * u) * f i)) +
       (K : ℝ) * (2 * lam⁻¹ ^ 2 * E_tot) := by
@@ -2678,7 +2220,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
       _ ≤ ∑ i : Fin m, (18 * (∑ k : Fin N, ss ((u * Dt_ik i k - Dt_ik i k * u) * f i)) +
             (K : ℝ) * (2 * lam⁻¹ ^ 2 * ss (u * f i - f i * u))) := Finset.sum_le_sum fun i _ => hstep_i i
       _ = _ := by rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
-  -- Combine htelesc and havg_K
+  
   have hsum_bd : ∑ i : Fin m, ∑ k : Fin N, ss ((u * Dt_ik i k - Dt_ik i k * u) * f i) ≤
       (N : ℝ) * (2 * lam⁻¹ ^ 2 * E_tot + 2 * (m : ℝ) * M0 * lam⁻¹ / (N : ℝ)) := by
     have h1 := mul_le_mul_of_nonneg_left htelesc (by positivity : (0 : ℝ) ≤ 2 * (N : ℝ) * lam⁻¹)
@@ -2758,7 +2300,7 @@ lemma lemma_resolvents_sa {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
     dsimp only [B_err]; rw [← add_div]; exact div_le_div_of_nonneg_right (by linarith) hN_pos.le
   linarith
 
-/-- Lemma 3.2 (`phy:resolvents`) for a general unitary `u`, via `2d × 2d` self-adjoint dilation. -/
+
 lemma lemma_resolvents {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
     {u : Matrix α α ℂ} (hu : u ∈ Matrix.unitaryGroup α ℂ)
     (f : Fin m → Matrix α α ℂ) (hf : ∀ i, IsProj (f i))
@@ -2946,7 +2488,7 @@ lemma lemma_resolvents {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
   rw [← Finset.mul_sum] at hmain'
   linarith
 
-/-- `(Real.sqrt (max t 1))⁻¹` is `(1 / 2)`-Lipschitz on `ℝ`. -/
+
 lemma inv_sqrt_max_one_lipschitz (x y : ℝ) :
     |(Real.sqrt (max x 1))⁻¹ - (Real.sqrt (max y 1))⁻¹| ≤ (1 / 2 : ℝ) * |x - y| := by
   have hmono : ∀ a b : ℝ, 1 ≤ a → a ≤ b →
@@ -3000,7 +2542,7 @@ lemma inv_sqrt_max_one_lipschitz (x y : ℝ) :
     have h2 : max x 1 - max y 1 ≤ |max x 1 - max y 1| := le_abs_self _
     linarith
 
-/-- If a projection `P` factors through a projection `F` (`P = A * F * B`), then `Re tr(P) ≤ Re tr(F)`. -/
+
 lemma proj_re_trace_le_of_factor {α : Type*} [Fintype α] [DecidableEq α]
     {P F A B : Matrix α α ℂ} (hP : IsProj P) (hF : IsProj F) (hfac : P = A * F * B) :
     (P.trace).re ≤ (F.trace).re := by
@@ -3031,7 +2573,7 @@ theorem proof_H2 :
   have hlam0 : 0 < lam := by dsimp only [lam]; positivity
   have hlam1 : lam ≤ 1 := by dsimp only [lam]; nlinarith
   have hlam_inv_ge1 : 1 ≤ lam⁻¹ := by rw [one_le_inv₀ hlam0]; exact hlam1
-  -- Cumulative sums S_seq r = (1 - e) + ∑_{j < r} f j and resolvents R_seq r = (lam • 1 + S_seq r)⁻¹
+  
   let S_seq : ℕ → Matrix (Fin d) (Fin d) ℂ := fun r =>
     (1 - e) + ∑ j ∈ Finset.univ.filter (fun j : Fin m => j.1 < r), f j
   have hS_seq_psd : ∀ r, (S_seq r).PosSemidef := fun r => by
@@ -3070,7 +2612,7 @@ theorem proof_H2 :
         · right; have : j.1 ≠ i.1 := fun h1 => heq (Fin.ext h1); omega
       · rintro (rfl | h) <;> omega
     rw [hfilt, Finset.sum_insert (by simp)]; abel
-  -- Woodbury factorization: H i = 1 + f i * R_seq i * f i, X i = √lam • (R_seq i * f i * H_i^{-1/2}), D i = X i * X iᴴ
+  
   let H : Fin m → Matrix (Fin d) (Fin d) ℂ := fun i => 1 + f i * R_seq i.1 * f i
   have hH_ge1 : ∀ i, (H i - ((1 : ℝ) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)).PosSemidef := fun i => by
     have heq : H i - ((1 : ℝ) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ) = (f i)ᴴ * R_seq i.1 * f i := by
@@ -3190,7 +2732,7 @@ theorem proof_H2 :
     rw [hHnhH] at hconj2
     simpa using hconj2
   have hXh_op : ∀ i, OpBound (X i)ᴴ 1 := fun i => opBound_conjTranspose (hX_op i)
-  -- Energy bound on ∑ D i via lemma_resolvents (prepended with g 0 = 1 - e, g (i+1) = f i)
+  
   let g : Fin (m + 1) → Matrix (Fin d) (Fin d) ℂ := Fin.cases (1 - e) f
   have hg : ∀ k, IsProj (g k) := Fin.cases he.one_sub hf
   have hres_unit : ∀ (U : Matrix (Fin d) (Fin d) ℂ), U ∈ Matrix.unitaryGroup (Fin d) ℂ →
@@ -3448,7 +2990,7 @@ theorem proof_H2 :
         dsimp only [lam]; field_simp [hγ0.ne']
       linarith
     exact hsum_a.trans hpow
-  -- Telescoping sum ∑ D i = lam • (R_seq 0 - R_seq m)
+  
   have hsum_D : ∑ i : Fin m, D i = ((lam : ℝ) : ℂ) • (R_seq 0 - R_seq m) := by
     have htel : ∀ n : ℕ, ∑ k ∈ Finset.range n, (R_seq k - R_seq (k + 1)) = R_seq 0 - R_seq n := fun n => by
       induction n with
@@ -3460,7 +3002,7 @@ theorem proof_H2 :
       _ = ((lam : ℝ) : ℂ) • ∑ k ∈ Finset.range m, (R_seq k - R_seq (k + 1)) :=
           congrArg (((lam : ℝ) : ℂ) • ·) (Fin.sum_univ_eq_sum_range (fun k => R_seq k - R_seq (k + 1)) m)
       _ = ((lam : ℝ) : ℂ) • (R_seq 0 - R_seq m) := by rw [htel m]
-  -- Exact formula for 1 - lam • R_seq 0 = (1 / (lam + 1)) • (1 - e)
+  
   have h1_sub_lamR0 : (1 : Matrix (Fin d) (Fin d) ℂ) - ((lam : ℝ) : ℂ) • R_seq 0 =
       (((1 / (lam + 1) : ℝ) : ℂ)) • (1 - e) := by
     let F0 := (1 : Matrix (Fin d) (Fin d) ℂ) - e
@@ -3504,14 +3046,14 @@ theorem proof_H2 :
     simp only [Fintype.card_fin, Complex.natCast_re] at htr
     dsimp only [ntrace]; simp only [Fintype.card_fin]
     rw [← Finset.sum_div, div_le_one hd']; linarith
-  -- Spectral coarea on [γ, 2γ]
+  
   obtain ⟨s, ⟨hs_lo, hs_hi⟩, _, hs_E⟩ :=
     spectral_coarea_family (u := fun a => (u a : Matrix (Fin d) (Fin d) ℂ))
       (fun a => (u a).2) D hD_psd hγ0 (by linarith : γ < 2 * γ)
   let q : Fin m → Matrix (Fin d) (Fin d) ℂ := fun i =>
     hermFn (D i) (hD_psd i).isHermitian (fun t => if s ≤ t then 1 else 0)
   have hq : ∀ i, IsProj (q i) := fun i => IsProj.hermFn_indicator (D i) (hD_psd i).isHermitian (fun t => s ≤ t)
-  -- (1) Rank bound: (q i).trace.re ≤ (f i).trace.re (and same for support projection of D i)
+  
   have hq_tr_le : ∀ i, ((q i).trace).re ≤ ((f i).trace).re := fun i => by
     let M := hermFn (D i) (hD_psd i).isHermitian (fun t => if s ≤ t then t⁻¹ else 0)
     have hq_fac : q i = D i * M := by
@@ -3528,7 +3070,7 @@ theorem proof_H2 :
     have hfac : q i = X i * f i * ((X i)ᴴ * M) := by
       rw [hX_f, ← Matrix.mul_assoc (X i) (X i)ᴴ M]; exact hq_fac
     exact proj_re_trace_le_of_factor (hq i) (hf i) hfac
-  -- (2) Energy bound: ∑ E(q i) ≤ 37 * γ ^ 2
+  
   have hq_E : ∑ i : Fin m, E (q i) ≤ 37 * γ ^ 2 := by
     have hE_eq : ∀ y : Matrix (Fin d) (Fin d) ℂ, energy (fun a => (u a : Matrix (Fin d) (Fin d) ℂ)) y = E y := fun y => by
       dsimp only [energy, E, ss]; simp only [Fintype.card_fin]
@@ -3557,7 +3099,7 @@ theorem proof_H2 :
       have : 2 * γ - γ = γ := by ring
       rw [this]; field_simp [hγ0.ne']
     linarith
-  -- (3) Past-overlap moment: ∑ Re tr(S i * S i * q i) / d ≤ 3 * γ
+  
   have hS2_q : ∑ i : Fin m, ((S i * S i * q i).trace).re / (d : ℝ) ≤ 3 * γ := by
     have hterm : ∀ i : Fin m, ((S i * S i * q i).trace).re ≤ γ * ((f i).trace).re := fun i => by
       have hSi_eq : S i = S_seq i.1 := rfl
@@ -3577,7 +3119,7 @@ theorem proof_H2 :
         · linarith
       have h1 := posSemidef_trace_mul_le hS2_psd hq_le_D
       rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Complex.re_ofReal_mul] at h1
-      -- Bound Re tr(S i * S i * D i) = ss (S i * X i) ≤ lam * tr(f i)
+      
       have hS2_D : ((S i * S i * D i).trace).re ≤ lam * ((f i).trace).re := by
         have htr_ss : ((S i * S i * D i).trace).re = ss (S i * X i) := by
           rw [← re_trace_conjTranspose_mul_self]
@@ -3642,7 +3184,7 @@ theorem proof_H2 :
             exact h2.trans htr_le
           exact mul_le_mul_of_nonneg_left h1 hγ0.le
       _ = 3 * γ := by ring
-  -- (4) Positive-part covering defect R := (1 - ∑ q i)_+
+  
   let A_cov := (1 : Matrix (Fin d) (Fin d) ℂ) - ∑ i : Fin m, q i
   have hA_cov_sa : A_cov.IsHermitian := by
     have hsum_sa : (∑ i : Fin m, q i).IsHermitian := by
@@ -3655,7 +3197,7 @@ theorem proof_H2 :
     dsimp only [R]; conv => arg 1; arg 2; rw [← hermFn_id A_cov hA_cov_sa]
     rw [hermFn_sub]
     exact hermFn_posSemidef_of_nonneg A_cov hA_cov_sa _ fun j => by dsimp only [id]; linarith [le_max_left (hA_cov_sa.eigenvalues j) 0]
-  -- Bound R.trace.re / d ≤ ((1 - e).trace.re + pLow.trace.re) / d + 7 * γ
+  
   let T_pos : Fin m → Matrix (Fin d) (Fin d) ℂ := fun i =>
     hermFn (D i) (hD_psd i).isHermitian (fun t => if t < s then t else 0)
   have hT_pos_psd : ∀ i, (T_pos i).PosSemidef := fun i =>
@@ -3672,7 +3214,7 @@ theorem proof_H2 :
     rw [hDq, hermFn_sub]
     have hD_le1 : (1 - D i).PosSemidef := by
       have h2 := hXh_op i
-      -- Directly from OpBound (X i)ᴴ 1: (X i * (X i)ᴴ) ≤ 1
+      
       rw [Matrix.posSemidef_iff_dotProduct_mulVec]
       refine ⟨(Matrix.isHermitian_one).sub (hD_psd i).isHermitian, fun v => ?_⟩
       have hmul : star v ⬝ᵥ ((1 - D i).mulVec v) = star v ⬝ᵥ v - star ((X i)ᴴ.mulVec v) ⬝ᵥ ((X i)ᴴ.mulVec v) := by
@@ -3724,7 +3266,7 @@ theorem proof_H2 :
     rw [Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, Complex.sub_re, Complex.re_ofReal_mul] at htr_le'
     have := mul_le_mul_of_nonneg_left hPsupp_tr (by positivity : (0 : ℝ) ≤ 2 * γ)
     linarith
-  -- Construct dominating PSD matrix B_dom = (1 - ∑ D i) + ∑ T_pos i ≥ A_cov
+  
   let B_dom := (1 - ∑ i : Fin m, D i) + ∑ i : Fin m, T_pos i
   have h1_sub_sumD_psd : (1 - ∑ i : Fin m, D i).PosSemidef := by
     rw [hsum_D, smul_sub]
@@ -3752,7 +3294,7 @@ theorem proof_H2 :
     exact this _
   have hR_tr_le_B : (R.trace).re ≤ (B_dom.trace).re :=
     hermFn_posPart_trace_le hA_cov_sa hB_dom_psd hB_dom_ge
-  -- Bound Re tr(lam • R_seq m) / d ≤ (pLow.trace.re) / d + γ via posInv_anti
+  
   have hRm_tr : ((((lam : ℝ) : ℂ) • R_seq m).trace).re / (d : ℝ) ≤ (pLow.trace).re / (d : ℝ) + γ := by
     let M_lo := ((lam : ℝ) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ) + ((γ : ℝ) : ℂ) • (1 - pLow)
     have hMlo_ge : (M_lo - ((lam : ℝ) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)).PosSemidef := by
