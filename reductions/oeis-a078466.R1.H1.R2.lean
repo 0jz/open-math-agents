@@ -1,12 +1,14 @@
 import OMAReductions.R_oeis_a078466_R1
 
 /-!
-# A078466: descent for two infinite families of seeds
+# A078466: descent for four infinite families of seeds
 
 An odd seed congruent to 3 modulo 8 has a tail common to the strictly
 smaller odd seed (n+1)/4. For q = 2^k, the even seed 8q-2 reaches the
-pair (1, 5q-3) after 3k+6 steps. Both families therefore follow from
-strong induction on the seed.
+pair (1, 5q-3) after 3k+6 steps. The odd seeds 4q-1 and 64q-3 respectively
+reach (1, 3q-3) and (1, 11q-3) after 3k+3 and 3k+9 steps. For the
+family 4q-1, the smaller seed is positive for k ≥ 1. Each family therefore
+follows from strong induction on the seed.
 -/
 
 -- Credit: @Goldgom
@@ -112,6 +114,15 @@ private theorem advance_power (n k i a : ℕ) (ha : Odd a)
       omega
     · rwa [show i + 3 * (k + 1) + 2 = i + 3 + 3 * k + 2 by omega]
 
+private theorem finish_power {n k i a : ℕ} (ha : Odd a)
+    (h0 : x n (i + 1) = a) (h1 : x n (i + 2) = 2 ^ k) :
+    x n (i + 3 * k + 2) = 1 ∧
+      x n (i + 3 * k + 3) = (a + 4 * (2 ^ k - 1) - 1) / 2 := by
+  obtain ⟨h2, h3⟩ := advance_power n k i a ha h0 h1
+  obtain ⟨u, hu⟩ := ha
+  refine ⟨h3, ?_⟩
+  rw [x, h2, h3, step_symm, difference_step _ _ (by omega) (by omega)]
+
 private theorem initial_five (q : ℕ) (hq : 0 < q) :
     x (8 * q - 2) 6 = 6 * q - 1 ∧ x (8 * q - 2) 7 = q := by
   have h3 : x (8 * q - 2) 3 = 8 * q - 1 := by
@@ -142,18 +153,83 @@ theorem even_descent (k : ℕ) :
   have hq : 0 < (2 : ℕ) ^ k := by positivity
   obtain ⟨h0, h1⟩ := initial_five (2 ^ k) hq
   have ho : Odd (6 * 2 ^ k - 1) := ⟨3 * 2 ^ k - 1, by omega⟩
-  obtain ⟨h2, h3⟩ := advance_power (8 * 2 ^ k - 2) k 5 (6 * 2 ^ k - 1) ho h0 h1
-  have ha : x (8 * 2 ^ k - 2) (3 * k + 6) = 10 * 2 ^ k - 5 := by
-    rw [show 3 * k + 6 = 5 + 3 * k + 1 by omega, h2]
+  obtain ⟨h2, h3⟩ := finish_power (i := 5) ho h0 h1
+  constructor
+  · rwa [show 3 * k + 7 = 5 + 3 * k + 2 by omega]
+  · rw [show 3 * k + 8 = 5 + 3 * k + 3 by omega, h3]
     omega
-  have hb : x (8 * 2 ^ k - 2) (3 * k + 7) = 1 := by
-    rwa [show 3 * k + 7 = 5 + 3 * k + 2 by omega]
-  refine ⟨hb, ?_⟩
-  rw [show 3 * k + 8 = (3 * k + 5) + 3 by omega, x,
-    show 3 * k + 5 + 1 = 3 * k + 6 by omega,
-    show 3 * k + 5 + 2 = 3 * k + 7 by omega, ha, hb,
-    step_symm (10 * 2 ^ k - 5), difference_step _ _ (by omega) (by omega)]
+
+private theorem initial_two (q : ℕ) (hq : 0 < q) :
+    x (4 * q - 1) 3 = 2 * q - 1 ∧ x (4 * q - 1) 4 = q := by
+  have h3 : x (4 * q - 1) 3 = 2 * q - 1 := by
+    change step 1 (4 * q - 1) = _
+    rw [difference_step _ _ (by omega) (by omega)]
+    omega
+  refine ⟨h3, ?_⟩
+  change step (4 * q - 1) (x (4 * q - 1) 3) = _
+  rw [h3, step_symm (4 * q - 1), difference_step _ _ (by omega) (by omega)]
   omega
+
+/-- Starting at `(1, 4 * 2^k - 1)` reaches `(1, 3 * 2^k - 3)` after `3*k+3` steps. -/
+theorem first_odd_descent (k : ℕ) :
+    x (4 * 2 ^ k - 1) (3 * k + 4) = 1 ∧
+    x (4 * 2 ^ k - 1) (3 * k + 5) = 3 * 2 ^ k - 3 := by
+  have hq : 0 < (2 : ℕ) ^ k := by positivity
+  obtain ⟨h0, h1⟩ := initial_two (2 ^ k) hq
+  have ho : Odd (2 * 2 ^ k - 1) := ⟨2 ^ k - 1, by omega⟩
+  obtain ⟨h2, h3⟩ := finish_power (i := 2) ho h0 h1
+  constructor
+  · rwa [show 3 * k + 4 = 2 + 3 * k + 2 by omega]
+  · rw [show 3 * k + 5 = 2 + 3 * k + 3 by omega, h3]
+    omega
+
+private theorem initial_eight (q : ℕ) (hq : 0 < q) :
+    x (64 * q - 3) 9 = 18 * q - 1 ∧ x (64 * q - 3) 10 = q := by
+  have h3 : x (64 * q - 3) 3 = 32 * q - 2 := by
+    change step 1 (64 * q - 3) = _
+    rw [difference_step _ _ (by omega) (by omega)]
+    omega
+  have h4 : x (64 * q - 3) 4 = 96 * q - 5 := by
+    change step (64 * q - 3) (x (64 * q - 3) 3) = _
+    rw [h3, sum_step _ _ (by omega)]
+    omega
+  have h5 : x (64 * q - 3) 5 = 128 * q - 7 := by
+    change step (x (64 * q - 3) 3) (x (64 * q - 3) 4) = _
+    rw [h3, h4, sum_step _ _ (by omega)]
+    omega
+  have h6 : x (64 * q - 3) 6 = 16 * q - 1 := by
+    change step (x (64 * q - 3) 4) (x (64 * q - 3) 5) = _
+    rw [h4, h5, difference_step _ _ (by omega) (by omega)]
+    omega
+  have h7 : x (64 * q - 3) 7 = 56 * q - 3 := by
+    change step (x (64 * q - 3) 5) (x (64 * q - 3) 6) = _
+    rw [h5, h6, step_symm (128 * q - 7), difference_step _ _ (by omega) (by omega)]
+    omega
+  have h8 : x (64 * q - 3) 8 = 20 * q - 1 := by
+    change step (x (64 * q - 3) 6) (x (64 * q - 3) 7) = _
+    rw [h6, h7, difference_step _ _ (by omega) (by omega)]
+    omega
+  have h9 : x (64 * q - 3) 9 = 18 * q - 1 := by
+    change step (x (64 * q - 3) 7) (x (64 * q - 3) 8) = _
+    rw [h7, h8, step_symm (56 * q - 3), difference_step _ _ (by omega) (by omega)]
+    omega
+  refine ⟨h9, ?_⟩
+  change step (x (64 * q - 3) 8) (x (64 * q - 3) 9) = _
+  rw [h8, h9, step_symm (20 * q - 1), difference_step _ _ (by omega) (by omega)]
+  omega
+
+/-- Starting at `(1, 64 * 2^k - 3)` reaches `(1, 11 * 2^k - 3)` after `3*k+9` steps. -/
+theorem second_odd_descent (k : ℕ) :
+    x (64 * 2 ^ k - 3) (3 * k + 10) = 1 ∧
+    x (64 * 2 ^ k - 3) (3 * k + 11) = 11 * 2 ^ k - 3 := by
+  have hq : 0 < (2 : ℕ) ^ k := by positivity
+  obtain ⟨h0, h1⟩ := initial_eight (2 ^ k) hq
+  have ho : Odd (18 * 2 ^ k - 1) := ⟨9 * 2 ^ k - 1, by omega⟩
+  obtain ⟨h2, h3⟩ := finish_power (i := 8) ho h0 h1
+  constructor
+  · rwa [show 3 * k + 10 = 8 + 3 * k + 2 by omega]
+  · rw [show 3 * k + 11 = 8 + 3 * k + 3 by omega, h3]
+    omega
 
 private theorem bounded_of_tails_eq {n m k l : ℕ}
     (h : ∀ j : ℕ, x n (k + j + 1) = x m (l + j + 1))
@@ -169,8 +245,16 @@ private theorem bounded_of_tails_eq {n m k l : ℕ}
   · have hi' : i ∈ Finset.range k := Finset.mem_range.mpr (by omega)
     exact (Finset.le_sup (f := fun j ↦ x n (j + 1)) hi').trans (le_max_right _ _)
 
+private theorem bounded_of_seed_entry {n m t : ℕ}
+    (h0 : x n (t + 1) = 1) (h1 : x n (t + 2) = m)
+    (hm : ∃ B : ℕ, ∀ i : ℕ, x m (i + 1) ≤ B) :
+    ∃ B : ℕ, ∀ i : ℕ, x n (i + 1) ≤ B :=
+  bounded_of_tails_eq (tails_eq (k := t) (l := 0) (m := m) h0 h1) hm
+
 /-- Boundedness for the remaining odd seeds. -/
 def H1 : Prop := ∀ n : ℕ, 1 ≤ n → Odd n → n % 8 ≠ 3 →
+    (∀ k : ℕ, 1 ≤ k → n ≠ 4 * 2 ^ k - 1) →
+    (∀ k : ℕ, n ≠ 64 * 2 ^ k - 3) →
     ∃ B : ℕ, ∀ i : ℕ, OMA.S_oeis_a078466.x n (i + 1) ≤ B
 
 /-- Boundedness for the remaining even seeds. -/
@@ -189,10 +273,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a078466_R1.H1 := by
         have hpos : 1 ≤ 5 * 2 ^ e - 3 := by omega
         have hlt : 5 * 2 ^ e - 3 < 8 * 2 ^ e - 2 := by omega
         obtain ⟨h0, h1⟩ := even_descent e
-        have hs := tails_eq (k := 3 * e + 6) (l := 0) (m := 5 * 2 ^ e - 3)
-          (show x (8 * 2 ^ e - 2) (3 * e + 6 + 1) = x (5 * 2 ^ e - 3) (0 + 1) from h0)
-          (show x (8 * 2 ^ e - 2) (3 * e + 6 + 2) = x (5 * 2 ^ e - 3) (0 + 2) from h1)
-        exact bounded_of_tails_eq hs (ih _ hlt hpos)
+        exact bounded_of_seed_entry (t := 3 * e + 6) h0 h1 (ih _ hlt hpos)
       · exact heven n hn he (fun e heq ↦ hpow ⟨e, heq⟩)
     · by_cases hr : n % 8 = 3
       · let m := 2 * (n / 8) + 1
@@ -204,6 +285,27 @@ theorem main : H1 → H2 → OMA.R_oeis_a078466_R1.H1 := by
           rw [hnm, show 3 + j + 1 = 4 + j by omega, show 1 + j + 1 = 2 + j by omega]
           exact odd_merge m hm hmo j
         exact bounded_of_tails_eq hs (ih m hlt hm)
-      · exact hodd n hn ho hr
+      · by_cases hfirst : ∃ k : ℕ, 1 ≤ k ∧ n = 4 * 2 ^ k - 1
+        · obtain ⟨k, hk, rfl⟩ := hfirst
+          have hq : 2 ≤ (2 : ℕ) ^ k := by
+            cases k with
+            | zero => omega
+            | succ k =>
+              have hp : 0 < (2 : ℕ) ^ k := by positivity
+              rw [pow_succ]
+              omega
+          have hpos : 1 ≤ 3 * 2 ^ k - 3 := by omega
+          have hlt : 3 * 2 ^ k - 3 < 4 * 2 ^ k - 1 := by omega
+          obtain ⟨h0, h1⟩ := first_odd_descent k
+          exact bounded_of_seed_entry (t := 3 * k + 3) h0 h1 (ih _ hlt hpos)
+        · by_cases hsecond : ∃ k : ℕ, n = 64 * 2 ^ k - 3
+          · obtain ⟨k, rfl⟩ := hsecond
+            have hq : 0 < (2 : ℕ) ^ k := by positivity
+            have hpos : 1 ≤ 11 * 2 ^ k - 3 := by omega
+            have hlt : 11 * 2 ^ k - 3 < 64 * 2 ^ k - 3 := by omega
+            obtain ⟨h0, h1⟩ := second_odd_descent k
+            exact bounded_of_seed_entry (t := 3 * k + 9) h0 h1 (ih _ hlt hpos)
+          · exact hodd n hn ho hr (fun k hk heq ↦ hfirst ⟨k, hk, heq⟩)
+              (fun k heq ↦ hsecond ⟨k, heq⟩)
 
 end OMA.R_oeis_a078466_R1_H1_R2
