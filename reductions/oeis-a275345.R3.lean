@@ -11,6 +11,9 @@ identifies this normalized spectrum with the ordered-factorization counts.
 For prime powers the reciprocal of the spectral radius is the root of
 `(1-r)^e = r^2` in `(0,1)`. The unproved step concerns the largest root
 for pairs above radius ten whose counts of ordered factorizations cross.
+For those pairs it suffices to show stability of a common radius upon adjoining
+a common fresh prime. The fifth-extension uniqueness theorem verifies the
+separate rigidity step proposed in PR #174559.
 
 PR #174443 gives a different proof of the signature-to-radius direction
 using permutation similarity of divisor blocks.
@@ -20,11 +23,11 @@ namespace OMA.R_oeis_a275345_R3
 open OMA.S_oeis_a275345 Matrix Polynomial ArithmeticFunction
 open scoped zeta PowerSeries NNReal ENNReal
 
-/-- Above radius ten each size has strictly more ordered factorizations for some slot count. -/
+/-- For the remaining pairs, adjoining the same fresh prime preserves equal radii. -/
 def H1 : Prop := ∀ m n : ℕ, 0 < m → 0 < n → 10 < b m → ¬ (IsPrimePow m ∧ IsPrimePow n) →
   (∃ i : ℕ, (ζ^(i+1)) m < (ζ^(i+1)) n) →
   (∃ j : ℕ, (ζ^(j+1)) n < (ζ^(j+1)) m) →
-  b m = b n → (B m).charpoly * (X-1)^n = (B n).charpoly * (X-1)^m
+  b m = b n → ∀ p : ℕ, p.Prime → ¬p ∣ m → ¬p ∣ n → b (p*m) = b (p*n)
 
 /-- Recover all prime exponents from all non-unit eigenvalues with multiplicity. -/
 def H2 : Prop := ∀ m n : ℕ, 0 < m → 0 < n →
@@ -41,7 +44,11 @@ def H3 : Prop := ∀ p q a d : ℕ, p.Prime → q.Prime → a ≠ 0 → d ≠ 0 
 def H4 : Prop := (∀ m n : ℕ, 0 < m → 0 < n → ¬ (IsPrimePow m ∧ IsPrimePow n) →
   (∀ k : ℕ, (ζ^(k+1)) m ≤ (ζ^(k+1)) n) →
   (∃ k : ℕ, (ζ^(k+1)) m < (ζ^(k+1)) n) → b m < b n) ∧
-  (∀ m n : ℕ, 0 < m → 0 < n → b m ≤ 10 → b m = b n → signature m = signature n)
+  (∀ m n : ℕ, 0 < m → 0 < n → b m ≤ 10 → b m = b n → signature m = signature n) ∧
+  (∀ (a d : ℕ) (u v : ℕ → ℕ), 0<a → 0<d → (∀ k, 0<u k) → (∀ k, 0<v k) →
+    (∀ k, signature (u k) = signature a + Multiset.replicate k 1) →
+    (∀ k, signature (v k) = signature d + Multiset.replicate k 1) →
+    (∀ k, b (u k) = b (v k)) → signature a = signature d)
 
 section
 
@@ -217,26 +224,58 @@ private theorem sig_power {p a : ℕ} (hp : p.Prime) (ha : a ≠ 0) : signature 
 
 end
 
+/-- A new prime contributes a single new exponent one. -/
+private theorem fresh_signature {n p : ℕ} (hn : 0<n) (hp : p.Prime) (fresh : ¬p ∣ n) :
+    signature (p*n) = 1 ::ₘ signature n := by
+  have out : p ∉ n.primeFactors := fun h => fresh (Nat.dvd_of_mem_primeFactors h)
+  have primes : (p*n).primeFactors = insert p n.primeFactors := by
+    rw [Nat.primeFactors_mul hp.ne_zero hn.ne',hp.primeFactors,Finset.singleton_union]
+  have head : (p*n).factorization p=1 := by
+    rw [Nat.factorization_mul hp.ne_zero hn.ne',Finsupp.add_apply,hp.factorization_self,Nat.factorization_eq_zero_of_not_dvd fresh,add_zero]
+  have tail (q : ℕ) (hq : q∈n.primeFactors) : (p*n).factorization q=n.factorization q := by
+    have ne : p ≠ q := fun he => out (he ▸ hq)
+    rw [Nat.factorization_mul hp.ne_zero hn.ne',Finsupp.add_apply,hp.factorization,Finsupp.single_eq_of_ne ne.symm,zero_add]
+  unfold signature; rw [primes,Finset.insert_val_of_notMem out,Multiset.map_cons,head]; congr 1
+  exact Multiset.map_congr rfl tail
+
 theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_oeis_a275345.main := by
-  intro other identify powers strict m n hm hn
-  constructor
-  · intro h
+  intro transfer identify powers known
+  have forward {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (s : signature m=signature n) : b m = b n :=
+    congrArg ENNReal.toReal (same_radius hm hn ((identify m n hm hn).1.mpr s))
+  have stable {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (eq : b m=b n) {p : ℕ} (hp : p.Prime)
+      (fm : ¬ p ∣ m) (fn : ¬ p ∣ n) : b (p*m) = b (p*n) := by
+    have lift (s : signature m = signature n) : b (p*m) = b (p*n) :=
+      forward (Nat.mul_pos hp.pos hm) (Nat.mul_pos hp.pos hn) (by rw [fresh_signature hm hp fm,fresh_signature hn hp fn,s])
     by_cases low : b m ≤ 10
-    · exact strict.2 m n hm hn low h
+    · exact lift (known.2.1 m n hm hn low eq)
     have high : 10 < b m := lt_of_not_ge low
     by_cases hpow : IsPrimePow m ∧ IsPrimePow n
-    · obtain ⟨p,a,hp,ha,rfl⟩ := (isPrimePow_nat_iff _).1 hpow.1
-      obtain ⟨q,d,hq,hd,rfl⟩ := (isPrimePow_nat_iff _).1 hpow.2
-      rw [sig_power hp ha.ne',sig_power hq hd.ne',(powers _ _ _ _ hp hq ha.ne' hd.ne').mp h]
+    · obtain ⟨q,a,hq,ha,rfl⟩ := (isPrimePow_nat_iff _).1 hpow.1
+      obtain ⟨u,d,hu,hd,rfl⟩ := (isPrimePow_nat_iff _).1 hpow.2
+      apply lift; rw [sig_power hq ha.ne',sig_power hu hd.ne',(powers _ _ _ _ hq hu ha.ne' hd.ne').mp eq]
     · by_cases mn : ∃ k : ℕ, (ζ^(k+1)) m < (ζ^(k+1)) n
       · by_cases nm : ∃ k : ℕ, (ζ^(k+1)) n < (ζ^(k+1)) m
-        · exact (identify m n hm hn).1.mp (other m n hm hn high hpow mn nm h)
-        · exact False.elim ((strict.1 m n hm hn hpow (fun k => le_of_not_gt (fun hk => nm ⟨k,hk⟩)) mn).ne h)
+        · exact transfer m n hm hn high hpow mn nm eq p hp fm fn
+        · exact False.elim ((known.1 m n hm hn hpow (fun k => le_of_not_gt (fun hk => nm ⟨k,hk⟩)) mn).ne eq)
       · by_cases nm : ∃ k : ℕ, (ζ^(k+1)) n < (ζ^(k+1)) m
-        · exact False.elim ((strict.1 n m hn hm (fun p => hpow p.symm) (fun k => le_of_not_gt (fun hk => mn ⟨k,hk⟩)) nm).ne h.symm)
-        · exact (identify m n hm hn).2.mp (fun k => le_antisymm
-            (le_of_not_gt (fun hk => nm ⟨k,hk⟩)) (le_of_not_gt (fun hk => mn ⟨k,hk⟩)))
-  · intro h
-    exact congrArg ENNReal.toReal (same_radius hm hn ((identify m n hm hn).1.mpr h))
+        · exact False.elim ((known.1 n m hn hm (fun h => hpow h.symm) (fun k => le_of_not_gt (fun hk => mn ⟨k,hk⟩)) nm).ne eq.symm)
+        · exact lift ((identify m n hm hn).2.mp (fun k => le_antisymm
+            (le_of_not_gt (fun hk => nm ⟨k,hk⟩)) (le_of_not_gt (fun hk => mn ⟨k,hk⟩))))
+  intro m n hm hn
+  refine ⟨?_,forward hm hn⟩; intro equal
+  have extend (k : ℕ) : ∃ u v : ℕ, 0<u ∧ 0<v ∧
+      signature u=signature m+Multiset.replicate k 1 ∧ signature v=signature n+Multiset.replicate k 1 ∧ b u=b v := by
+    induction k with
+    | zero => exact ⟨m,n,hm,hn,by simp,by simp,equal⟩
+    | succ k ih =>
+      obtain ⟨u,v,hu,hv,su,sv,e⟩ := ih
+      obtain ⟨p,hbig,hp⟩ := Nat.exists_infinite_primes (u+v+1)
+      have fu : ¬p ∣ u := fun h => (by have := Nat.le_of_dvd hu h; omega)
+      have fv : ¬p ∣ v := fun h => (by have := Nat.le_of_dvd hv h; omega)
+      exact ⟨p*u,p*v,Nat.mul_pos hp.pos hu,Nat.mul_pos hp.pos hv,
+        by rw [fresh_signature hu hp fu,su,Multiset.replicate_succ,Multiset.add_cons],
+        by rw [fresh_signature hv hp fv,sv,Multiset.replicate_succ,Multiset.add_cons],stable hu hv e hp fu fv⟩
+  choose u v hu hv su sv eq using extend
+  exact known.2.2 m n u v hm hn hu hv su sv eq
 
 end OMA.R_oeis_a275345_R3

@@ -9,7 +9,13 @@ weighted sum representation compares signatures, and its integer evaluations
 at rational thresholds certify isolating intervals. A prime power minimizes the
 radius at fixed total exponent. The number of divisors gives a second bound.
 Together these leave 2598 candidate signatures up to radius ten, with arbitrary
-matrix sizes. Every interval and exclusion in the final table is checked in Lean.
+matrix sizes. Every interval and exclusion in the table is checked in Lean.
+
+For two families extended by fresh primes, equality at every fifth stage
+forces equality of all original factorization counts. The rates `j^5/4^(j+1)`
+are distinct and have their unique maximum at four. Normalizing at the largest
+rate where the counts differ and applying dominated convergence proves rigidity.
+PR #174559 proposed this separate extension test.
 
 The original OEIS A275345 conjecture is due to Mats Granvik. The registered
 statement was supplied by @rgoldman73-dev.
@@ -52,7 +58,7 @@ private theorem ratio (s : Multiset ℕ) (k : ℕ) :
       _ = ((e+k+1) * (e+k).choose k) * (count s k * (s.map (fun e => e+k+1)).prod) := by rw [← he]; exact congrArg _ ih
       _ = _ := by unfold count; ac_rfl
 
-private theorem count_pos (s : Multiset ℕ) (k : ℕ) : 0 < count s k := by
+theorem count_pos (s : Multiset ℕ) (k : ℕ) : 0 < count s k := by
   induction s using Multiset.induction_on with
   | empty => simp [count]
   | cons e s ih => simpa only [count,Multiset.map_cons,Multiset.prod_cons] using Nat.mul_pos (Nat.choose_pos (Nat.le_add_left k e)) ih
@@ -484,7 +490,7 @@ theorem chains_eq (n : ℕ) : chains n = (if n=1 then 1 else 0) + X * ∑ d ∈ 
 
 @[simp] theorem chains_one : chains 1 = 1 := by rw [chains_eq]; simp
 
-private theorem eval_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (p : ℕ[X]) :
+theorem eval_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (p : ℕ[X]) :
     p.eval₂ (Nat.castRingHom ℝ) x ≤ p.eval₂ (Nat.castRingHom ℝ) y := by
   rw [eval₂_eq_sum,eval₂_eq_sum]; apply Finset.sum_le_sum
   intro i _; exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hxy _) (Nat.cast_nonneg _)
@@ -621,7 +627,7 @@ open Matrix Polynomial
 open scoped NNReal ENNReal
 noncomputable section
 
-private theorem root_exists {n : ℕ} (hn : 1<n) : ∃ r : ℝ, 0<r ∧ G n r = 1+r⁻¹ := by
+theorem root_exists {n : ℕ} (hn : 1<n) : ∃ r : ℝ, 0<r ∧ G n r = 1+r⁻¹ := by
   let f : ℝ → ℝ := fun x => x*G n x - (1+x)
   have hc : Continuous f := (continuous_id.mul ((chains n).continuous_eval₂ (Nat.castRingHom ℝ))).sub (continuous_const.add continuous_id)
   have hhi := lower (by norm_num : (0:ℝ) ≤ 2) hn
@@ -634,7 +640,7 @@ private theorem norm_G (n : ℕ) (z : ℂ) : ‖G n z‖ ≤ G n ‖z‖ := by
   apply le_trans (norm_sum_le _ _) (Finset.sum_le_sum (fun i _ => ?_))
   simp [norm_pow]
 
-private theorem ofReal_G (n : ℕ) (x : ℝ) : (↑(G n x) : ℂ) = G n (x:ℂ) := by
+theorem ofReal_G (n : ℕ) (x : ℝ) : (↑(G n x) : ℂ) = G n (x:ℂ) := by
   unfold G; rw [eval₂_eq_sum,eval₂_eq_sum]; simp [Polynomial.sum]
 
 theorem real_radius {n : ℕ} (hn : 1<n) {r : ℝ} (hr : 0<r) (eq : G n r=1+r⁻¹) :
@@ -661,7 +667,7 @@ theorem real_radius {n : ℕ} (hn : 1<n) {r : ℝ} (hr : 0<r) (eq : G n r=1+r⁻
   change ‖G n (z-1)⁻¹‖ ≤ G n r at bound
   rw [← eqz,eq] at bound; linarith
 
-private theorem radius_one : (spectralRadius ℂ (B 1)).toReal = 1 := by
+theorem radius_one : (spectralRadius ℂ (B 1)).toReal = 1 := by
   have hm : B 1 = 1 := by ext i j; fin_cases i; fin_cases j; norm_num [B,Matrix.one_apply]
   rw [hm]; simp [spectrum.spectralRadius_one]
 
@@ -689,7 +695,7 @@ open ArithmeticFunction Polynomial Filter
 open scoped zeta Topology
 noncomputable section
 
-private theorem polynomial_bound (s : Multiset ℕ) : ∃ C d : ℕ, ∀ k : ℕ, 1 ≤ k → DivisorSpectrum.count s k ≤ C*k^d := by
+theorem polynomial_bound (s : Multiset ℕ) : ∃ C d : ℕ, ∀ k : ℕ, 1 ≤ k → DivisorSpectrum.count s k ≤ C*k^d := by
   induction s using Multiset.induction_on with
   | empty => exact ⟨1,0,fun _ _ => by simp [DivisorSpectrum.count]⟩
   | cons e s ih =>
@@ -703,7 +709,7 @@ private theorem polynomial_bound (s : Multiset ℕ) : ∃ C d : ℕ, ∀ k : ℕ
     simpa [DivisorSpectrum.count,pow_add,mul_assoc,mul_left_comm,mul_comm] using Nat.mul_le_mul hchoose (h k hk)
 
 set_option maxHeartbeats 1400000 in
-private theorem summable_counts {n : ℕ} (hn : 0<n) {z : ℝ} (hz : 0<z) (hz1 : z<1) :
+theorem summable_counts {n : ℕ} (hn : 0<n) {z : ℝ} (hz : 0<z) (hz1 : z<1) :
     Summable fun k : ℕ => (((ζ^k) n : ℕ) : ℝ) * z^k := by
   obtain ⟨C,d,bound⟩ := polynomial_bound (DivisorSpectrum.sig n)
   have big : (fun k : ℕ => (((ζ^k) n : ℕ):ℝ)) =O[atTop] (fun k : ℕ => ((k^d:ℕ):ℝ)) := by
@@ -716,7 +722,7 @@ private theorem summable_counts {n : ℕ} (hn : 0<n) {z : ℝ} (hz : 0<z) (hz1 :
   exact (summable_norm_mul_geometric_of_norm_lt_one (k:=d) (u:=fun k => (ζ^k) n)
     (by simpa [Real.norm_eq_abs,abs_of_pos hz] using hz1) big).of_norm
 
-private def W (n : ℕ) (z : ℝ) := ∑' k : ℕ, (((ζ^k) n : ℕ):ℝ)*z^k
+def W (n : ℕ) (z : ℝ) := ∑' k : ℕ, (((ζ^k) n : ℕ):ℝ)*z^k
 
 private theorem resolvent_sum {n : ℕ} (hn : 0<n) {z : ℝ} (hz : 0<z) (hz1 : z<1) :
     (1-z)*W n z = (if n=1 then 1 else 0)+ z * ∑ d ∈ n.properDivisors, W d z := by
@@ -779,7 +785,7 @@ namespace DivisorChains
 open ArithmeticFunction
 open scoped zeta
 
-private theorem zeta_positive (n : ℕ) (hn : 0<n) (k : ℕ) : 0 < (ζ^(k+1)) n := by
+theorem zeta_positive (n : ℕ) (hn : 0<n) (k : ℕ) : 0 < (ζ^(k+1)) n := by
   rw [DivisorSpectrum.zeta_power _ hn.ne']; exact DivisorSpectrum.count_pos _ _
 
 private theorem zeta_one (k : ℕ) : (ζ^(k+1)) 1 = 1 := by
@@ -5896,6 +5902,371 @@ theorem bounded_classification_10 {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
 end
 end DivisorChains
 
+
+namespace FreshSpectrum
+open Filter
+open scoped Topology
+
+noncomputable def rate (j : ℕ) : ℝ := (j:ℝ)^5 / 4^(j+1)
+
+theorem rate_nonneg (j : ℕ) : 0 ≤ rate j := by unfold rate; positivity
+
+theorem rate_pos {j : ℕ} (hj : 0<j) : 0 < rate j := by unfold rate; positivity
+
+@[simp] theorem rate_four : rate 4 = 1 := by norm_num [rate]
+
+private theorem rate_step (j : ℕ) (hj : 4≤j) : rate (j+1)<rate j := by
+  have p : (0:ℝ)<4^(j+1) := by positivity
+  rw [rate,rate,pow_succ (4:ℝ) (j+1),div_lt_div_iff₀ (by positivity) p]
+  push_cast
+  have hi : (4:ℝ) ≤ j := by exact_mod_cast hj
+  let x : ℝ := j-4
+  have hx : 0 ≤ x := sub_nonneg.mpr hi
+  have e : (j:ℝ) = x+4 := by dsimp [x]; ring
+  have curve : ((j:ℝ)+1)^5 < 4*j^5 := by
+    rw [e]; nlinarith [pow_nonneg hx 2,pow_nonneg hx 3,pow_nonneg hx 4,pow_nonneg hx 5]
+  calc
+    _ < (4*(j:ℝ)^5)*4^(j+1) := mul_lt_mul_of_pos_right curve p
+    _ = _ := by ring
+
+private theorem rate_drop {j k : ℕ} (hj : 4≤j) (h : j<k) : rate k < rate j := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rcases eq_or_lt_of_le (Nat.le_of_lt_succ h) with e|lt
+    · subst k; exact rate_step j hj
+    · exact (rate_step k (by omega)).trans (ih lt)
+
+theorem rate_le_one (j : ℕ) : rate j ≤ 1 := by
+  by_cases h : j≤4
+  · interval_cases j <;> norm_num [rate]
+  · exact (rate_drop (j:=4) (by decide) (by omega)).le.trans_eq rate_four
+
+theorem rate_inj : Function.Injective rate := by
+  have compare {i j : ℕ} (h : i<j) : rate i ≠ rate j := by
+    by_cases hz : i=0
+    · subst i; have := rate_pos (j:=j) h; simpa [rate] using this.ne
+    by_cases hi : 4 ≤ i
+    · exact (rate_drop hi h).ne'
+    by_cases hj : j≤9
+    · interval_cases i <;> interval_cases j <;> first | omega | norm_num [rate]
+    · have small : rate j < rate 9 := rate_drop (by decide) (by omega)
+      have large : rate 9 < rate i := by interval_cases i <;> first | omega | norm_num [rate]
+      exact (small.trans large).ne'
+  intro i j eq; by_contra ne; rcases lt_or_gt_of_ne ne with lt|gt
+  · exact compare lt eq
+  · exact compare gt eq.symm
+
+private theorem rate_tends_to_zero : Tendsto rate atTop (𝓝 0) := by
+  have h := (summable_pow_mul_geometric_of_norm_lt_one 5 (r := (1/4:ℝ)) (by norm_num)).tendsto_atTop_zero
+  convert! h.div_const 4 using 1
+  · ext j; simp [rate,pow_succ,div_eq_mul_inv,mul_assoc,mul_comm,mul_left_comm]
+  · simp
+
+/-- The nonzero terms of any nonempty positive support have a unique largest rate. -/
+theorem max_rate {w : ℕ → ℝ} (exists_pos : ∃ j : ℕ, 0<j ∧ w j ≠ 0) :
+    ∃ t : ℕ, w t ≠ 0 ∧ 0 < rate t ∧ ∀ j, w j ≠ 0 → j≠t → rate j < rate t := by
+  classical
+  obtain ⟨j,hj,hz⟩ := exists_pos
+  obtain ⟨K,hK⟩ := eventually_atTop.mp (rate_tends_to_zero.eventually_lt_const (rate_pos hj))
+  let S := (Finset.range (max K j+1)).filter (fun i => w i ≠ 0)
+  have inc : j∈S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hz⟩
+  obtain ⟨t,ht,largest⟩ := S.exists_max_image rate ⟨j,inc⟩
+  have bound := largest j inc
+  refine ⟨t,(Finset.mem_filter.mp ht).2,(rate_pos hj).trans_le bound,?_⟩
+  intro i wi ne
+  by_cases low : i < max K j+1
+  · exact lt_of_le_of_ne (largest i (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr low,wi⟩)) (fun e => ne (rate_inj e))
+  · exact (hK i (by omega)).trans_le bound
+
+end FreshSpectrum
+
+namespace FreshSpectrum
+open ArithmeticFunction DivisorChains
+open scoped zeta
+noncomputable section
+
+abbrev weight (n j : ℕ) : ℝ := ((ζ^j) n : ℕ)
+abbrev radius (n : ℕ) : ℝ := (spectralRadius ℂ (B n)).toReal
+
+private theorem weight_ext {n u k : ℕ} (hn : 0<n) (hu : 0<u) (hk : 0<k)
+    (s : DivisorSpectrum.sig u = DivisorSpectrum.sig n + Multiset.replicate k 1) (j : ℕ) :
+    weight u j = weight n j * j^k := by
+  cases j with
+  | zero =>
+    have ne : u≠1 := by
+      rintro rfl; have hc := congrArg Multiset.card s; simp [DivisorSpectrum.sig] at hc; omega
+    simp [weight,one_apply,ne,Nat.ne_of_gt hk]
+  | succ j =>
+    simp only [weight,DivisorSpectrum.zeta_power _ hn.ne',DivisorSpectrum.zeta_power _ hu.ne',s,DivisorSpectrum.count,
+      Multiset.map_add,Multiset.map_replicate,Multiset.prod_add,Multiset.prod_replicate,Nat.cast_mul,Nat.cast_pow]
+    rw [← Nat.choose_symm_add (a:=1) (b:=j),Nat.choose_one_right]; push_cast; ring
+
+private theorem power_identity (j h : ℕ) (z : ℝ) :
+    (j:ℝ)^(5*h)*z^(j+1) = rate j ^ h * ((4:ℝ)^h * z)^(j+1) := by
+  rw [rate,div_pow,mul_pow,← pow_mul,← pow_mul,← pow_mul,Nat.mul_comm h (j+1)]
+  field_simp
+
+private theorem summand {n u h : ℕ} (hn : 0<n) (hu : 0<u) (hh : 0<h)
+    (s : DivisorSpectrum.sig u = DivisorSpectrum.sig n + Multiset.replicate (5*h) 1) (z : ℝ) (j : ℕ) :
+    z*(weight u j*z^j) = weight n j * rate j^h * ((4:ℝ)^h*z)^(j+1) := by
+  rw [weight_ext hn hu (by omega) s]
+  calc
+    _ = weight n j * ((j:ℝ)^(5*h)*z^(j+1)) := by ring
+    _ = _ := by rw [power_identity]; ring
+
+theorem mass_sum {n u h : ℕ} (hn : 0<n) (hu : 0<u) (hh : 0<h)
+    (s : DivisorSpectrum.sig u = DivisorSpectrum.sig n + Multiset.replicate (5*h) 1)
+    {z : ℝ} (hz : 0<z) (hz1 : z<1) :
+    HasSum (fun j : ℕ => weight n j * rate j^h * ((4:ℝ)^h*z)^(j+1)) (z*W u z) := by
+  apply HasSum.congr_fun ((summable_counts hu hz hz1).hasSum.mul_left z)
+  intro j; exact (summand hn hu hh s z j).symm
+
+private theorem gt_one_of_ext {n u k : ℕ} (hu : 0<u) (hk : 0<k)
+    (s : DivisorSpectrum.sig u = DivisorSpectrum.sig n + Multiset.replicate k 1) : 1<u := by
+  by_contra! h; have e : u=1 := by omega
+  subst u; have hc := congrArg Multiset.card s; simp [DivisorSpectrum.sig] at hc; omega
+
+theorem radius_gt_one {u : ℕ} (hu : 1<u) : 1 < radius u := by
+  obtain ⟨r,hr,eq⟩ := root_exists hu
+  rw [radius,real_radius hu hr eq,ENNReal.toReal_ofReal (by positivity)]; linarith [inv_pos.mpr hr]
+
+private theorem inverse_argument {L : ℝ} (h : 1<L) : L⁻¹/(1-L⁻¹) = (L-1)⁻¹ := by
+  field_simp [show L≠0 by linarith,show L-1≠0 by linarith]
+
+private theorem test_mass {u : ℕ} (hu : 1<u) {L : ℝ} (hl : 1<L) :
+    radius u ≤ L ↔ (1-L⁻¹)*(L⁻¹*W u L⁻¹) ≤ 1 := by
+  have hz : 0<L⁻¹ := inv_pos.mpr (by linarith)
+  have hz1 : L⁻¹<1 := (inv_lt_one₀ (by linarith)).mpr hl
+  rw [radius,compare_cutoff hu hl,← inverse_argument hl,factorization_transform (by omega) hz hz1]
+  rw [← mul_le_mul_iff_right₀ hz]; have hL : L⁻¹*L=1 := inv_mul_cancel₀ (by linarith)
+  rw [hL]; ring_nf
+
+theorem exact_mass {u : ℕ} (hu : 1<u) : (1-(radius u)⁻¹)*((radius u)⁻¹*W u (radius u)⁻¹) = 1 := by
+  obtain ⟨r,hr,eq⟩ := root_exists hu
+  let L := radius u
+  have hl : 1<L := radius_gt_one hu
+  have re : L = 1+r⁻¹ := by rw [show L = (spectralRadius ℂ (B u)).toReal from rfl,real_radius hu hr eq,ENNReal.toReal_ofReal (by positivity)]
+  have zpos : 0 < L⁻¹ := inv_pos.mpr (by linarith)
+  have less : L⁻¹ < 1 := (inv_lt_one₀ (by linarith)).mpr hl
+  have e := factorization_transform (n:=u) (by omega) zpos less
+  rw [inverse_argument hl,show (L-1)⁻¹=r from by rw [re]; simp,eq,← re] at e
+  change (1-L⁻¹)*(L⁻¹*W u L⁻¹) = 1
+  calc
+    _ = L⁻¹*((1-L⁻¹)*W u L⁻¹) := by ring
+    _ = 1 := by rw [← e,inv_mul_cancel₀ (by linarith)]
+
+/-- Along five fresh-prime extensions per stage, the radius is comparable
+    with `4^h`, with constants independent of the extension height. -/
+theorem bounded_scale {n : ℕ} (hn : 0<n) : ∃ c : ℝ, 0<c ∧ ∀ {u h : ℕ}, 0<u → 0<h →
+    DivisorSpectrum.sig u = DivisorSpectrum.sig n + Multiset.replicate (5*h) 1 →
+    c ≤ (4:ℝ)^h*(radius u)⁻¹ ∧ (4:ℝ)^h*(radius u)⁻¹ ≤ 2 := by
+  let C := 2+W n (1/2)
+  have wpos : 0≤W n (1/2) := tsum_nonneg (fun j => mul_nonneg (Nat.cast_nonneg _) (by positivity))
+  have C2 : 2≤C := by dsimp [C]; linarith
+  have Cpos : 0<C := by linarith
+  have ci : 0<C⁻¹ := inv_pos.mpr Cpos
+  refine ⟨C⁻¹,ci,?_⟩
+  intro u h hu hh s
+  have hu' := gt_one_of_ext hu (by omega) s
+  have rpos : 0 < radius u := lt_trans zero_lt_one (radius_gt_one hu')
+  have growth : (4:ℝ) ≤ 4^h := by simpa using pow_le_pow_right₀ (by norm_num : (1:ℝ)≤4) hh
+  have powpos : 0 < (4:ℝ)^h := by positivity
+  constructor
+  · let L := C*4^h
+    have hl : 1<L := by dsimp [L]; nlinarith
+    have hz : 0<L⁻¹ := inv_pos.mpr (by linarith)
+    have hz1 : L⁻¹<1 := (inv_lt_one₀ (by linarith)).mpr hl
+    have profile := mass_sum hn hu hh s hz hz1
+    have scale : (4:ℝ)^h*L⁻¹ = C⁻¹ := by dsimp [L]; field_simp
+    rw [scale] at profile
+    have hb : ∀j : ℕ, weight n j * rate j^h * (C⁻¹)^(j+1) ≤ C⁻¹*(weight n j * (1/2:ℝ)^j) := by
+      intro j
+      have x : rate j^h ≤ 1 := pow_le_one₀ (rate_nonneg j) (rate_le_one j)
+      have y := pow_le_pow_left₀ ci.le ((inv_le_comm₀ Cpos (by norm_num : (0:ℝ)<1/2)).mpr (by simpa using C2)) j
+      rw [pow_succ]; calc
+        _ ≤ (weight n j*1)*((1/2:ℝ)^j*C⁻¹) := by gcongr
+        _ = _ := by ring
+    have sum := profile.tsum_eq ▸ profile.summable.tsum_le_tsum hb ((summable_counts hn (by norm_num : (0:ℝ)<1/2) (by norm_num)).mul_left C⁻¹)
+    rw [tsum_mul_left] at sum
+    change L⁻¹*W u L⁻¹ ≤ C⁻¹*W n (1/2) at sum
+    have last : C⁻¹*W n (1/2) ≤ 1 := by rw [← div_eq_inv_mul,div_le_one Cpos]; dsimp [C]; linarith
+    have nonneg : 0 ≤ L⁻¹*W u L⁻¹ := mul_nonneg hz.le (tsum_nonneg (fun _ => by positivity))
+    have small : radius u ≤ L := (test_mass hu' hl).mpr (by nlinarith [mul_nonneg hz.le nonneg])
+    change radius u ≤ C*4^h at small
+    rw [← div_eq_mul_inv,le_div_iff₀ rpos,← div_eq_inv_mul,div_le_iff₀ Cpos]; linarith
+  · let L := (4:ℝ)^h/2
+    have hl : 1<L := by dsimp [L]; linarith
+    have hz : 0<L⁻¹ := inv_pos.mpr (by linarith)
+    have hz1 : L⁻¹<1 := (inv_lt_one₀ (by linarith)).mpr hl
+    have profile := mass_sum hn hu hh s hz hz1
+    have scale : (4:ℝ)^h*L⁻¹ = 2 := by dsimp [L]; field_simp
+    rw [scale] at profile
+    have term := profile.summable.le_tsum (4:ℕ) (fun j _ => mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (rate_nonneg j) _)) (by positivity))
+    rw [profile.tsum_eq,rate_four,one_pow,mul_one] at term
+    have positive : (1:ℝ) ≤ weight n 4 := by exact_mod_cast zeta_positive n hn 3
+    have invle : L⁻¹≤1/2 := (inv_le_comm₀ (by linarith) (by norm_num)).mpr (by dsimp [L]; norm_num; linarith)
+    have large : L < radius u := lt_of_not_ge (fun sm => by
+      have upper := (test_mass hu' hl).mp sm
+      norm_num at term
+      nlinarith [mul_nonneg (show 0≤1/2-L⁻¹ by linarith) (show 0≤L⁻¹*W u L⁻¹ by linarith)])
+    rw [← div_eq_mul_inv,div_le_iff₀ rpos]; dsimp [L] at large; linarith
+
+end
+end FreshSpectrum
+
+namespace FreshSpectrum
+open Filter
+open scoped Topology
+
+/-- A nonzero profile has one largest exponential rate. Uniform upper and
+    lower bounds on the variable scale keep its contribution visible, while
+    dominated convergence removes all the terms with smaller rates. -/
+theorem unique_profile {w b : ℕ → ℝ} {c : ℝ} (hc : 0<c)
+    (bounds : ∀ h, c ≤ b h ∧ b h ≤ 2)
+    (summable : Summable (fun j : ℕ => |w j| * rate j * 2^(j+1)))
+    (cancel : ∀ h : ℕ, HasSum (fun j : ℕ => w j*rate j^(h+1)*b h^(j+1)) 0) :
+    ∀ j : ℕ, 0<j → w j=0 := by
+  by_contra! diff
+  obtain ⟨t,wt,rt,largest⟩ := max_rate diff
+  let rest (h j : ℕ) := if j=t then 0 else w j*(rate j/rate t)^(h+1)*b h^(j+1)
+  let major (j : ℕ) := (|w j| *rate j*2^(j+1))/rate t
+  have pbase (h : ℕ) : 0<b h := hc.trans_le (bounds h).1
+  have ratio0 (j : ℕ) : 0 ≤ rate j / rate t := div_nonneg (rate_nonneg j) rt.le
+  have norm_bound (h j : ℕ) (ne : j≠t) : ‖rest h j‖ ≤ |w j| *(rate j/rate t)^(h+1)*2^(j+1) := by
+    simp only [rest,if_neg ne,Real.norm_eq_abs,abs_mul,abs_pow,abs_of_nonneg (ratio0 j),abs_of_pos (pbase h)]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (pbase h).le (bounds h).2 _) (mul_nonneg (abs_nonneg _) (pow_nonneg (ratio0 j) _))
+  have conv (j : ℕ) : Tendsto (fun h => rest h j) atTop (𝓝 0) := by
+    by_cases ne : j=t
+    · simp [rest,ne]
+    by_cases z : w j=0
+    · simp [rest,ne,z]
+    apply squeeze_zero_norm (fun h => norm_bound h j ne)
+    have lim := (tendsto_pow_atTop_nhds_zero_of_lt_one (ratio0 j) ((div_lt_one rt).mpr (largest j z ne))).comp
+      (tendsto_add_atTop_nat 1)
+    simpa using (lim.const_mul |w j|).mul_const (2^(j+1):ℝ)
+  have dominated (h j : ℕ) : ‖rest h j‖ ≤ major j := by
+    have nonneg : 0 ≤ major j := div_nonneg (mul_nonneg (mul_nonneg (abs_nonneg _) (rate_nonneg j)) (by positivity)) rt.le
+    by_cases ne : j=t
+    · simpa [rest,ne] using nonneg
+    by_cases zero : w j=0
+    · simpa [rest,ne,zero] using nonneg
+    have low : (rate j/rate t)^(h+1) ≤ rate j/rate t := by
+      rw [pow_succ]; exact mul_le_of_le_one_left (ratio0 j) (pow_le_one₀ (ratio0 j) ((div_le_one rt).mpr (largest j zero ne).le))
+    apply (norm_bound h j ne).trans
+    calc
+      _ ≤ |w j| *(rate j/rate t)*2^(j+1) := by gcongr
+      _ = _ := by unfold major; ring
+  have vanish : Tendsto (fun h => ∑' j,rest h j) atTop (𝓝 0) := by
+    have h := tendsto_tsum_of_dominated_convergence (bound:=major) (g:=fun _ => (0:ℝ))
+      (summable.div_const _) conv (Eventually.of_forall dominated)
+    simpa using h
+  have value (h : ℕ) : ∑' j, rest h j = -(w t*b h^(t+1)) := by
+    let all (j : ℕ) := w j*(rate j/rate t)^(h+1)*b h^(j+1)
+    have allSum : HasSum all 0 := by
+      have hs := (cancel h).div_const (rate t^(h+1))
+      rw [zero_div] at hs
+      refine HasSum.congr_fun hs ?_; intro j; dsimp [all]; rw [div_pow]; ring
+    have decomp := allSum.summable.tsum_eq_add_tsum_ite t
+    rw [allSum.tsum_eq] at decomp
+    change 0 = all t+ ∑' j,ite (j=t) 0 (all j) at decomp
+    change (∑' j,ite (j=t) 0 (all j)) = _
+    have head : all t = w t*b h^(t+1) := by simp [all,rt.ne']
+    linarith
+  have floor (h : ℕ) : |w t| *c^(t+1) ≤ ‖∑' j,rest h j‖ := by
+    rw [value,Real.norm_eq_abs,abs_neg,abs_mul,abs_pow,abs_of_pos (pbase h)]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hc.le (bounds h).1 _) (abs_nonneg _)
+  have e : |w t| *c^(t+1) ≤ 0 := le_of_tendsto_of_tendsto tendsto_const_nhds (by simpa using vanish.norm) (Eventually.of_forall floor)
+  exact (mul_pos (abs_pos.mpr wt) (pow_pos hc _)).not_ge e
+
+end FreshSpectrum
+
+namespace FreshSpectrum
+open ArithmeticFunction DivisorChains
+open scoped zeta
+noncomputable section
+
+private theorem weight_summable {n : ℕ} (hn : 0<n) :
+    Summable (fun j : ℕ => weight n j * rate j * 2^(j+1)) := by
+  have geom := summable_pow_mul_geometric_of_norm_lt_one 5 (r := (2/3:ℝ)) (by norm_num)
+  let M := ∑' j : ℕ, (j:ℝ)^5*(2/3:ℝ)^j
+  have term (j : ℕ) : (j:ℝ)^5*(2/3:ℝ)^j ≤ M := geom.le_tsum j (fun _ _ => by positivity)
+  have big := (summable_counts hn (by norm_num : (0:ℝ)<3/4) (by norm_num)).mul_left (M/2)
+  apply Summable.of_nonneg_of_le (fun j => mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (rate_nonneg j)) (by positivity)) _ big
+  intro j
+  have algebra : weight n j * rate j * 2^(j+1) = ((j:ℝ)^5*(2/3:ℝ)^j) * (weight n j * (3/4:ℝ)^j) / 2 := by
+    rw [rate]; have a : (2/3:ℝ)^j*(3/4:ℝ)^j=(1/2:ℝ)^j := by rw [← mul_pow]; norm_num
+    calc
+      _ = weight n j * (j:ℝ)^5 * ((2:ℝ)^(j+1)/4^(j+1)) := by ring
+      _ = weight n j * (j:ℝ)^5 * ((1/2:ℝ)^(j+1)) := by rw [← div_pow]; norm_num
+      _ = _ := by rw [pow_succ (1/2:ℝ) j,← a]; ring
+  rw [algebra]
+  calc
+    _ ≤ M*(weight n j * (3/4:ℝ)^j)/2 := by gcongr; exact term j
+    _ = _ := by ring
+
+private theorem difference_summable {a b : ℕ} (ha : 0<a) (hb : 0<b) :
+    Summable (fun j : ℕ => |weight a j - weight b j| * rate j * 2^(j+1)) := by
+  apply Summable.of_nonneg_of_le (fun j => mul_nonneg (mul_nonneg (abs_nonneg _) (rate_nonneg j)) (by positivity)) _ ((weight_summable ha).add (weight_summable hb))
+  intro j; change _ ≤ weight a j*rate j*2^(j+1)+weight b j*rate j*2^(j+1)
+  rw [← add_mul,← add_mul]; gcongr
+  · exact rate_nonneg j
+  have u : 0 ≤ weight a j := Nat.cast_nonneg _
+  have v : 0 ≤ weight b j := Nat.cast_nonneg _
+  exact abs_le.mpr ⟨by linarith,by linarith⟩
+
+/-- Agreement after every fifth fresh-prime extension forces the original
+    prime signatures to coincide. -/
+theorem fresh_rigidity {a b : ℕ} (ha : 0<a) (hb : 0<b)
+    (u v : ℕ → ℕ) (hu : ∀ h, 0 < u h) (hv : ∀ h, 0 < v h)
+    (su : ∀ h, DivisorSpectrum.sig (u h) = DivisorSpectrum.sig a + Multiset.replicate (5*(h+1)) 1)
+    (sv : ∀ h, DivisorSpectrum.sig (v h) = DivisorSpectrum.sig b + Multiset.replicate (5*(h+1)) 1)
+    (equal : ∀ h, radius (u h) = radius (v h)) : DivisorSpectrum.sig a = DivisorSpectrum.sig b := by
+  obtain ⟨c,hc,ub⟩ := bounded_scale ha
+  let β (h : ℕ) := (4:ℝ)^(h+1)*(radius (u h))⁻¹
+  have bounds (h : ℕ) : c ≤ β h ∧ β h ≤ 2 := ub (hu h) (Nat.succ_pos h) (su h)
+  have many {n w : ℕ} (hw : 0<w) (h : ℕ) (sig : DivisorSpectrum.sig w = DivisorSpectrum.sig n + Multiset.replicate (5*(h+1)) 1) : 1<w := by
+    by_contra! hle; have e : w=1 := by omega
+    subst w; have he := congrArg Multiset.card sig; simp [DivisorSpectrum.sig] at he
+  have cancel (h : ℕ) : HasSum (fun j : ℕ => (weight a j-weight b j)*rate j^(h+1)*β h^(j+1)) 0 := by
+    let L := radius (u h)
+    have pu := many (hu h) h (su h)
+    have pv := many (hv h) h (sv h)
+    have hl : 1<L := radius_gt_one pu
+    have hz : 0<L⁻¹ := inv_pos.mpr (by linarith)
+    have less : L⁻¹ < 1 := (inv_lt_one₀ (by linarith)).mpr hl
+    have e1 := exact_mass pu
+    have e2 := exact_mass pv
+    rw [← equal h] at e2
+    have em : L⁻¹*W (u h) L⁻¹ = L⁻¹*W (v h) L⁻¹ := by
+      apply (mul_right_inj' (show (1-L⁻¹)≠0 by linarith)).mp
+      exact e1.trans e2.symm
+    have sum := (mass_sum ha (hu h) (Nat.succ_pos h) (su h) hz less).sub (mass_sum hb (hv h) (Nat.succ_pos h) (sv h) hz less)
+    rw [em,sub_self] at sum
+    apply HasSum.congr_fun sum
+    intro j; dsimp [β,L]; ring
+  have identified := unique_profile hc bounds (difference_summable ha hb) cancel
+  apply (DivisorSpectrum.zeta_powers_identify a b ha.ne' hb.ne').mp
+  intro k; have e := sub_eq_zero.mp (identified (k+1) (Nat.succ_pos k)); exact_mod_cast e
+
+/-- Fresh extensions by one distinct prime at a time give a complete
+    spectral invariant even if the single-radius converse remains open. -/
+theorem all_extensions {a b : ℕ} (ha : 0<a) (hb : 0<b)
+    (m n : ℕ → ℕ) (hm : ∀ k, 0 < m k) (hn : ∀ k, 0 < n k)
+    (sm : ∀ k, DivisorSpectrum.sig (m k) = DivisorSpectrum.sig a + Multiset.replicate k 1)
+    (sn : ∀ k, DivisorSpectrum.sig (n k) = DivisorSpectrum.sig b + Multiset.replicate k 1) :
+    (∀ k, radius (m k) = radius (n k)) ↔ DivisorSpectrum.sig a = DivisorSpectrum.sig b := by
+  constructor
+  · intro h; exact fresh_rigidity ha hb (fun i => m (5*(i+1))) (fun i => n (5*(i+1)))
+      (fun _ => hm _) (fun _ => hn _) (fun _ => sm _) (fun _ => sn _) (fun _ => h _)
+  · intro s k
+    have id : DivisorSpectrum.sig (m k) = DivisorSpectrum.sig (n k) := by rw [sm,sn,s]
+    exact congrArg ENNReal.toReal (DivisorSpectrum.same_radius (hm _) (hn _) ((DivisorSpectrum.spectrum_identifies_signature _ _ (hm _) (hn _)).mpr id))
+
+end
+end FreshSpectrum
+
 theorem OMA.solution : OMA.R_oeis_a275345_R3.H4 :=
   ⟨fun _ _ hm hn _ le lt => DivisorChains.strict_positive_counts hm hn le lt,
-   fun _ _ hm hn small eq => (DivisorChains.bounded_classification_10 hm hn (Or.inl small)).mp eq⟩
+   fun _ _ hm hn small eq => (DivisorChains.bounded_classification_10 hm hn (Or.inl small)).mp eq,
+   fun _ _ u v ha hb hu hv su sv eq => (FreshSpectrum.all_extensions ha hb u v hu hv su sv).mp eq⟩
