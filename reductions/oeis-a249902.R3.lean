@@ -27,6 +27,10 @@ test excludes k = 35352 and the base-two test excludes k = 52560.
 If R is prime, it is coprime to the Lucas number F_(p+1) + F_(p-1), which
 lies strictly between zero and R. The gcd supplies proper factors at
 p = 19381, 62581 and 194911.
+Two small indices give a further coprimality test. The absolute value of
+3^(2a) + 1 minus C_(2b) times 3^a is positive and smaller than R for
+a, b at most (p-1)/2 and b positive, where C denotes the Lucas numbers.
+The gcd with R gives proper factors in both tail branches.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -1431,6 +1435,17 @@ theorem prime_repunit_coprime_short_lucas {p : ℕ} (hp : 5 ≤ p)
   obtain ⟨hpos, hlt⟩ := short_lucas_lt_repunit hp
   exact hprime.coprime_iff_not_dvd.mpr (fun hd => hlt.not_ge (Nat.le_of_dvd hpos hd))
 
+private theorem repunit_dvd_of_odd_power_congruence {p q : ℕ} (hq : Odd q)
+    (hpow : (3 : ZMod q) ^ p = 1) :
+    q ∣ (3 ^ p - 1) / 2 := by
+  have hpos : 1 ≤ (3 : ℕ) ^ p := Nat.one_le_pow p 3 (by decide)
+  have hmod : (3 : ℕ) ^ p ≡ 1 [MOD q] :=
+    (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using hpow)
+  have hdiv : q ∣ (3 : ℕ) ^ p - 1 := (Nat.modEq_iff_dvd' hpos).mp hmod.symm
+  have hodd : (3 ^ p : ℕ) % 2 = 1 := Nat.odd_iff.mp ((show Odd (3 : ℕ) by decide).pow)
+  have he : 2 * ((3 ^ p - 1) / 2) = (3 : ℕ) ^ p - 1 := by omega
+  exact (Nat.coprime_two_right.mpr hq).dvd_of_dvd_mul_left (he.symm ▸ hdiv)
+
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 0 in
@@ -1454,16 +1469,129 @@ theorem short_lucas_tail_factors :
   have hbig : (3 : ℕ) ^ 18 ≤ 3 ^ p := Nat.pow_le_pow_right (by decide) (by omega)
   norm_num at hbig
   have hpow : (3 : ZMod q) ^ p = 1 := powers _ hv
-  have hmod : (3 : ℕ) ^ p ≡ 1 [MOD q] :=
-    (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using hpow)
-  have hdiv : q ∣ (3 : ℕ) ^ p - 1 :=
-    (Nat.modEq_iff_dvd' (by omega)).mp hmod.symm
-  have hodd : (3 ^ p : ℕ) % 2 = 1 := Nat.odd_iff.mp ((show Odd (3 : ℕ) by decide).pow)
-  have he : 2 * ((3 ^ p - 1) / 2) = (3 : ℕ) ^ p - 1 := by omega
-  have hcop : q.Coprime 2 := Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hqodd)
-  have hfactor : q ∣ (3 ^ p - 1) / 2 := hcop.dvd_of_dvd_mul_left (he.symm ▸ hdiv)
+  have hfactor := repunit_dvd_of_odd_power_congruence (Nat.odd_iff.mpr hqodd) hpow
   exact ⟨hclass, hp, hq, by omega,
     Nat.dvd_gcd hfactor (by simpa only [Nat.fastFib_eq] using hf)⟩
+
+private theorem even_lucas_le_three_pow (b : ℕ) (hb : 1 ≤ b) :
+    Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) ≤ 3 ^ b := by
+  induction b, hb using Nat.le_induction with
+  | base => decide
+  | succ n hn ih =>
+    have hnext : Nat.fib (2 * (n + 1) + 1) =
+        Nat.fib (2 * n) + 2 * Nat.fib (2 * n + 1) := by
+      rw [show 2 * (n + 1) + 1 = (2 * n + 1) + 2 by omega, Nat.fib_add_two,
+        show 2 * n + 1 + 1 = 2 * n + 2 by omega, Nat.fib_add_two]
+      omega
+    have hprev : Nat.fib (2 * n) ≤ 2 * Nat.fib (2 * n - 1) := by
+      have hmono : Nat.fib (2 * n - 2) ≤ Nat.fib (2 * n - 1) := Nat.fib_mono (by omega)
+      have he : Nat.fib (2 * n) = Nat.fib (2 * n - 2) + Nat.fib (2 * n - 1) := by
+        calc
+          _ = Nat.fib ((2 * n - 2) + 2) := congrArg Nat.fib (by omega)
+          _ = Nat.fib (2 * n - 2) + Nat.fib (2 * n - 2 + 1) := Nat.fib_add_two
+          _ = _ := by rw [show 2 * n - 2 + 1 = 2 * n - 1 by omega]
+      omega
+    rw [hnext, show 2 * (n + 1) - 1 = 2 * n + 1 by omega, pow_succ]
+    omega
+
+/-- A relation between a small power of three and a small power of the
+quadratic unit with trace three supplies a nonzero proper-factor witness. -/
+theorem repunit_small_lucas_norm_bounds {p a b s : ℕ} (hs : 2 * s + 1 ≤ p)
+    (ha : a ≤ s) (hb : b ≤ s) (hbpos : 0 < b) :
+    let E := ((3 : ℤ) ^ (2 * a) + 1 -
+      ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs
+    0 < E ∧ E < (3 ^ p - 1) / 2 := by
+  let C := Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1)
+  let X := (3 : ℕ) ^ (2 * a) + 1
+  let Y := C * (3 : ℕ) ^ a
+  change 0 < ((X : ℤ) - (Y : ℤ)).natAbs ∧
+    ((X : ℤ) - (Y : ℤ)).natAbs < (3 ^ p - 1) / 2
+  have hpos : ((X : ℤ) - (Y : ℤ)) ≠ 0 := by
+    intro h
+    by_cases ha0 : a = 0
+    · have h₁ : Nat.fib 3 ≤ Nat.fib (2 * b + 1) := Nat.fib_mono (by omega)
+      have h₂ : Nat.fib 1 ≤ Nat.fib (2 * b - 1) := Nat.fib_mono (by omega)
+      norm_num at h₁ h₂
+      have e : X = Y := by exact_mod_cast (sub_eq_zero.mp h)
+      simp [X, Y, ha0, C] at e
+      omega
+    · have e : X = Y := by exact_mod_cast (sub_eq_zero.mp h)
+      have ef := congrArg (fun n : ℕ => (n : ZMod 3)) e
+      simp only [X, Y, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_one,
+        Nat.cast_ofNat, show (3 : ZMod 3) = 0 by decide, zero_pow ha0,
+        zero_pow (show 2 * a ≠ 0 by omega), zero_add, mul_zero] at ef
+      exact one_ne_zero ef
+  have hX : X ≤ (3 : ℕ) ^ (2 * s) + 1 := by
+    exact Nat.add_le_add_right (Nat.pow_le_pow_right (by decide) (by omega)) 1
+  have hY : Y ≤ (3 : ℕ) ^ (2 * s) := by
+    calc
+      Y ≤ 3 ^ b * 3 ^ a := Nat.mul_le_mul_right _ (even_lucas_le_three_pow b hbpos)
+      _ = 3 ^ (b + a) := (pow_add _ _ _).symm
+      _ ≤ 3 ^ (2 * s) := Nat.pow_le_pow_right (by decide) (by omega)
+  have hdiff : ((X : ℤ) - (Y : ℤ)).natAbs ≤ (3 : ℕ) ^ (2 * s) + 1 := by
+    rcases le_total X Y with h | h
+    · rw [← Int.natAbs_neg, neg_sub, ← Int.ofNat_sub h, Int.natAbs_natCast]
+      exact (Nat.sub_le Y X).trans (hY.trans (Nat.le_succ _))
+    · rw [← Int.ofNat_sub h, Int.natAbs_natCast]
+      exact (Nat.sub_le X Y).trans hX
+  have hlarge : 3 * (3 : ℕ) ^ (2 * s) ≤ 3 ^ p := by
+    calc
+      3 * (3 : ℕ) ^ (2 * s) = 3 ^ (2 * s + 1) := by rw [pow_succ]; ring
+      _ ≤ 3 ^ p := Nat.pow_le_pow_right (by decide) hs
+  have hpow : (3 : ℕ) ^ 2 ≤ 3 ^ (2 * s) :=
+    Nat.pow_le_pow_right (by decide) (by omega)
+  norm_num at hpow
+  exact ⟨Int.natAbs_pos.mpr hpos, by omega⟩
+
+theorem prime_repunit_coprime_small_lucas_norm {p a b : ℕ} (hp : 3 ≤ p)
+    (ha : a ≤ (p - 1) / 2) (hb : b ≤ (p - 1) / 2) (hbpos : 0 < b)
+    (hprime : ((3 ^ p - 1) / 2).Prime) :
+    ((3 ^ p - 1) / 2).Coprime
+      ((3 : ℤ) ^ (2 * a) + 1 -
+        ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs := by
+  obtain ⟨hpos, hlt⟩ := repunit_small_lucas_norm_bounds (p := p) (s := (p - 1) / 2)
+    (by omega) ha hb hbpos
+  exact hprime.coprime_iff_not_dvd.mpr (fun hd => hlt.not_ge (Nat.le_of_dvd hpos hd))
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 0 in
+/-- Examples of proper factors obtained from two short indices. -/
+theorem small_lucas_norm_tail_factors :
+    let witnesses : List (ℕ × ℕ × ℕ × ℕ) :=
+      [(18121, 181211, 6, 25), (30253, 5021999, 51, 166), (80473, 4828381, 191, 95)]
+    ∀ w ∈ witnesses,
+      let p := w.1
+      let (q, a, b) := w.2
+      12001 < p ∧ a ≤ p.sqrt ∧ b ≤ p.sqrt ∧ 0 < b ∧
+        1 < q ∧ q < (3 ^ p - 1) / 2 ∧ q ∣ Nat.gcd ((3 ^ p - 1) / 2)
+          ((3 : ℤ) ^ (2 * a) + 1 -
+            ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs := by
+  intro witnesses
+  have cert : ∀ w ∈ witnesses,
+      let p := w.1
+      let (q, a, b) := w.2
+      12001 < p ∧ a ≤ p.sqrt ∧ b ≤ p.sqrt ∧ 0 < b ∧ 1 < q ∧ q % 2 = 1 ∧
+        q ∣ ((3 : ℤ) ^ (2 * a) + 1 -
+          ((Nat.fastFib (2 * b + 1) + Nat.fastFib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs := by
+    decide +kernel
+  have powers : ∀ w ∈ witnesses, (3 : ZMod w.2.1) ^ w.1 = 1 := by
+    intro w hw
+    simp only [witnesses, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl <;> reduce_mod_char
+  intro ⟨p, q, a, b⟩ hw
+  obtain ⟨hp, ha, hb, hbpos, hq, ho, hf⟩ := cert _ hw
+  dsimp only at hp ha hb hbpos hq ho hf ⊢
+  have hf' : q ∣ ((3 : ℤ) ^ (2 * a) + 1 -
+      ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs := by
+    simpa only [Nat.fastFib_eq] using hf
+  have hs : 3 ≤ p.sqrt := Nat.le_sqrt'.mpr (by norm_num; omega)
+  have hsq : p.sqrt * p.sqrt ≤ p := Nat.sqrt_le p
+  have hmul : 3 * p.sqrt ≤ p.sqrt * p.sqrt := Nat.mul_le_mul_right _ hs
+  obtain ⟨hpos, hlt⟩ := repunit_small_lucas_norm_bounds (p := p) (s := p.sqrt)
+    (by omega) ha hb hbpos
+  have hrep : q ∣ (3 ^ p - 1) / 2 := repunit_dvd_of_odd_power_congruence
+    (Nat.odd_iff.mpr ho) (powers _ hw)
+  exact ⟨hp, ha, hb, hbpos, hq, (Nat.le_of_dvd hpos hf').trans_lt hlt, Nat.dvd_gcd hrep hf'⟩
 
 /-- The tail with k congruent to 0 modulo 30 after the neighbor and repunit tests. -/
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
@@ -1475,6 +1603,9 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
+  (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
+    R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
+      ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1488,6 +1619,9 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
+  (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
+    R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
+      ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1532,6 +1666,9 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
     have lucas : ((3 ^ (k + 1) - 1) / 2).Coprime (Nat.fib (k + 2) + Nat.fib k) := by
       simpa only [Nat.add_sub_cancel] using
         prime_repunit_coprime_short_lucas (p := k + 1) (by omega) hs
+    have smallNorm (a b : ℕ) (ha : a ≤ k / 2) (hb : b ≤ k / 2) (hbpos : 0 < b) :=
+      prime_repunit_coprime_small_lucas_norm (p := k + 1) (by omega)
+        (by simpa only [Nat.add_sub_cancel] using ha) (by simpa only [Nat.add_sub_cancel] using hb) hbpos hs
     have lengthWheel := coprime_small hp (by decide : 0 < 9240) (by omega)
     have pairWheel := wheel k 6046539385975627 9240 (by decide)
       (by decide +kernel) size hl hu
@@ -1565,11 +1702,11 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       have no3761 := avoid_residue k 3761 1880 1540 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
-        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas smallNorm baseTwo baseFive hl hu hs).elim
     · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
-        no137 no223 no283 no431 no601 no257 no3259 lucas baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no601 no257 no3259 lucas smallNorm baseTwo baseFive hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
