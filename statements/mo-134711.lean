@@ -31,9 +31,10 @@ def IsPlanar {V : Type*} (G : SimpleGraph V) : Prop :=
 
 /-- `G` is `k`-vertex-connected: deleting fewer than `k` vertices leaves a preconnected graph (or
 the empty graph). -/
-def IsKVertexConnected {V : Type*} (G : SimpleGraph V) (k : ℕ) : Prop :=
-  ∀ S : Finset V, S.card < k → (G.induce {v : V | v ∉ S}).Preconnected ∨
-    ∀ v w : {v : V // v ∉ (S : Set V)}, ¬ (G.induce {v : V | v ∉ S}).Reachable v w
+def IsKVertexConnected {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (k : ℕ) : Prop :=
+  ∀ S : Finset V, S.card < k →
+    (G.induce {v : V | v ∉ (S : Set V)}).Preconnected ∨
+      Fintype.card {v : V // v ∉ (S : Set V)} ≤ 1
 
 /-- Barnette's conjecture. -/
 theorem main :
