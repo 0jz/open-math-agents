@@ -9,7 +9,8 @@ OEIS A319036 reports a larger computational range for the neighboring primes.
 The modulus 6046539385975627 is the product of 7, 11, 31, 43, 71, 211, 17, 23,
 89 and 113. The combined test on the two neighbors uses 9 rather than 3, so
 its period is 9240 even when an individual neighbor's residue has twice the
-period. The primes 47, 59 and 127 yield further exclusions at separate periods.
+period. The primes 47, 59, 127, 233 and 2089 yield further exclusions at separate
+periods. The factor 131 gives an additional exclusion in the second branch.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -268,12 +269,14 @@ private lemma classes_mod_thirty (k : ℕ) (h : 12000 < k)
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
+  k % 116 ≠ 44 → k % 522 ≠ 90 →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
 /-- The tail with k congruent to 12 modulo 30 after the combined neighbor sieve. -/
 def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
+  k % 116 ≠ 44 → k % 522 ≠ 90 → k % 65 ≠ 37 →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
 set_option maxRecDepth 50000 in
@@ -317,9 +320,15 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       (by decide +kernel) (by omega) hl hu
     have no127 := avoid_residue k 127 126 54 (by decide) (by decide +kernel)
       (by decide +kernel) (by omega) hl hu
+    have no233 := avoid_residue k 233 116 44 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
+    have no2089 := avoid_residue k 2089 522 90 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
+    have no131 := avoid_residue k 131 65 37 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
     rcases classes_mod_thirty k tail hl hu hp (by omega) with c | c
-    · exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 hl hu hs).elim
-    · exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 hl hu hs).elim
+    · exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 hl hu hs).elim
+    · exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131 hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
