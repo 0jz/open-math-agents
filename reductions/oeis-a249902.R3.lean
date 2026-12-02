@@ -31,6 +31,9 @@ Two small indices give a further coprimality test. The absolute value of
 3^(2a) + 1 minus C_(2b) times 3^a is positive and smaller than R for
 a, b at most (p-1)/2 and b positive, where C denotes the Lucas numbers.
 The gcd with R gives proper factors in both tail branches.
+Signed Pell norms give another test. Every prime factor q of R satisfying
+3*(q-1) <= 2*p*(p-1) divides one of these norms. The test covers both
+tail branches, including examples at p = 12433 and p = 14341.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -1593,6 +1596,312 @@ theorem small_lucas_norm_tail_factors :
     (Nat.odd_iff.mpr ho) (powers _ hw)
   exact ⟨hp, ha, hb, hbpos, hq, (Nat.le_of_dvd hpos hf').trans_lt hlt, Nat.dvd_gcd hrep hf'⟩
 
+private theorem pell_trace_bounds {b : ℕ} (hb : 0 < b) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    2 ≤ (P ^ b).re ∧ 2 * (P ^ b).re ≤ 4 ^ b := by
+  intro P
+  have hre (n : ℕ) : (P ^ (n + 1)).re = 2 * (P ^ n).re + 3 * (P ^ n).im := by
+    rw [pow_succ, QuadraticAlgebra.re_mul]
+    change (P ^ n).re * 2 + 3 * (P ^ n).im * 1 = _
+    ring
+  have him (n : ℕ) : (P ^ (n + 1)).im = (P ^ n).re + 2 * (P ^ n).im := by
+    rw [pow_succ, QuadraticAlgebra.im_mul]
+    change (P ^ n).re * 1 + (P ^ n).im * 2 + 0 * (P ^ n).im * 1 = _
+    ring
+  have haux (n : ℕ) : 1 ≤ (P ^ n).re ∧ 0 ≤ (P ^ n).im ∧ 3 * (P ^ n).im ≤ 2 * (P ^ n).re := by
+    induction n with
+    | zero => norm_num [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+    | succ n ih => rw [hre, him]; omega
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hb.ne'
+  refine ⟨by have := haux n; rw [hre]; omega, ?_⟩
+  induction n with
+  | zero => decide
+  | succ n ih =>
+      have hi := ih (Nat.succ_pos n)
+      change 2 * (P ^ (n + 1)).re ≤ (4 : ℤ) ^ (n + 1) at hi
+      have := haux (n + 1)
+      rw [hre (n + 1), pow_succ (4 : ℤ) (n + 1)]
+      omega
+
+private theorem repunit_odd_of_odd_length {p : ℕ} (hp : Odd p) : Odd ((3 ^ p - 1) / 2) := by
+  have hm : (3 ^ p : ℕ) % 4 = 3 := by
+    obtain ⟨t, ht⟩ := hp
+    rw [ht, pow_add, pow_mul]
+    change (9 ^ t * 3) % 4 = 3
+    rw [Nat.mul_mod, Nat.pow_mod]
+    simp
+  have := twice_repunit p
+  exact Nat.odd_iff.mpr (by omega)
+
+theorem repunit_pell_norm_bounds {p a b s : ℕ} {e : ℤ} (hs : 2 * s + 1 ≤ p)
+    (ha : a ≤ s) (hb : 3 * b ≤ 2 * s) (hbpos : 0 < b) (he : e = 1 ∨ e = -1) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    let E := ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs
+    0 < E ∧ E < 2 * ((3 ^ p - 1) / 2) ∧ 2 ∣ E := by
+  intro P E
+  obtain ⟨hD, hDb⟩ := pell_trace_bounds hbpos
+  change 2 ≤ (P ^ b).re at hD
+  change 2 * (P ^ b).re ≤ (4 : ℤ) ^ b at hDb
+  have hC : 2 * (P ^ b).re ≤ (3 : ℤ) ^ s := hDb.trans (by
+    by_contra! h
+    have hsq : ((4 : ℤ) ^ b) ^ 2 ≤ ((3 : ℤ) ^ s) ^ 2 := calc
+      _ = (16 : ℤ) ^ b := by rw [pow_right_comm]; norm_num
+      _ ≤ (27 : ℤ) ^ b := pow_le_pow_left₀ (by decide) (by decide) _
+      _ = (3 : ℤ) ^ (3 * b) := by rw [pow_mul]; norm_num
+      _ ≤ (3 : ℤ) ^ (2 * s) := pow_le_pow_right₀ (by decide) hb
+      _ = _ := by rw [mul_comm, pow_mul]
+    exact hsq.not_gt (pow_lt_pow_left₀ h (by positivity) (by decide)))
+  let S := (3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a
+  change 0 < S.natAbs ∧ S.natAbs < 2 * ((3 ^ p - 1) / 2) ∧ 2 ∣ S.natAbs
+  have hne : S ≠ 0 := by
+    intro h
+    by_cases ha0 : a = 0
+    · rcases he with rfl | rfl <;> simp [S, ha0] at h <;> omega
+    · have hf := congrArg (fun n : ℤ => (n : ZMod 3)) h
+      simp only [S, Int.cast_sub, Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_one,
+        Int.cast_zero, Int.cast_ofNat, show (3 : ZMod 3) = 0 by decide, zero_pow ha0,
+        zero_pow (show 2 * a ≠ 0 by omega), zero_add, mul_zero, sub_zero] at hf
+      exact one_ne_zero hf
+  have hX : (3 : ℤ) ^ (2 * a) + 1 ≤ 3 ^ (2 * s) + 1 := by
+    gcongr
+    norm_num
+  have hY : |e * (2 * (P ^ b).re) * (3 : ℤ) ^ a| ≤ (3 : ℤ) ^ (2 * s) := by
+    have heabs : |e| = 1 := by rcases he with rfl | rfl <;> norm_num
+    rw [abs_mul, abs_mul, heabs, one_mul, abs_of_nonneg (by omega : 0 ≤ 2 * (P ^ b).re),
+      abs_of_nonneg (by positivity : 0 ≤ (3 : ℤ) ^ a), two_mul s, pow_add]
+    exact mul_le_mul hC (pow_le_pow_right₀ (by decide) ha) (by positivity) (by positivity)
+  have habs : |S| ≤ 2 * (3 : ℤ) ^ (2 * s) + 1 := by
+    refine (abs_sub _ _).trans ?_
+    rw [abs_of_nonneg (by positivity : 0 ≤ (3 : ℤ) ^ (2 * a) + 1)]
+    omega
+  have hNat : S.natAbs ≤ 2 * (3 : ℕ) ^ (2 * s) + 1 := by
+    rw [← Int.natCast_natAbs] at habs
+    exact_mod_cast habs
+  have hlarge : 3 * (3 : ℕ) ^ (2 * s) ≤ 3 ^ p := by
+    rw [mul_comm, ← pow_succ]
+    exact Nat.pow_le_pow_right (by decide) hs
+  have hpow : (3 : ℕ) ^ 2 ≤ 3 ^ (2 * s) := Nat.pow_le_pow_right (by decide) (by omega)
+  have htwice := twice_repunit p
+  refine ⟨Int.natAbs_pos.mpr hne, by omega, ?_⟩
+  apply Int.natCast_dvd_natCast.mp
+  apply Int.dvd_natAbs.mpr
+  obtain ⟨t, ht⟩ := (show Odd ((3 : ℤ) ^ (2 * a)) from (by decide : Odd (3 : ℤ)).pow)
+  refine ⟨t + 1 - e * (P ^ b).re * (3 : ℤ) ^ a, ?_⟩
+  dsimp [S]
+  rw [ht]
+  ring
+
+theorem prime_repunit_coprime_pell_norm {p a b : ℕ} {e : ℤ} (hp : Odd p)
+    (ha : a ≤ (p - 1) / 2) (hb : 3 * b ≤ p - 1) (hbpos : 0 < b) (he : e = 1 ∨ e = -1)
+    (hr : ((3 ^ p - 1) / 2).Prime) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    ((3 ^ p - 1) / 2).Coprime
+      ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs := by
+  intro P
+  have hp' := Nat.odd_iff.mp hp
+  let R := (3 ^ p - 1) / 2
+  let E := ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs
+  change R.Coprime E
+  have hodd : R % 2 = 1 := Nat.odd_iff.mp (repunit_odd_of_odd_length hp)
+  have hR : 0 < R := hr.pos
+  have hbounds : 0 < E ∧ E < 2 * R ∧ 2 ∣ E :=
+    repunit_pell_norm_bounds (s := (p - 1) / 2) (by omega) ha (by omega) hbpos he
+  obtain ⟨hpos, hlt, heven⟩ := hbounds
+  change 0 < E at hpos
+  change E < 2 * R at hlt
+  change 2 ∣ E at heven
+  apply hr.coprime_iff_not_dvd.mpr
+  rintro ⟨t, ht⟩
+  change E = R * t at ht
+  by_cases h : 2 ≤ t
+  · have hle : 2 * R ≤ R * t := by rw [mul_comm 2 R]; exact Nat.mul_le_mul_left R h
+    exact (hlt.not_ge (ht ▸ hle))
+  · have ht0 : t ≠ 0 := by
+      intro hz
+      rw [hz, mul_zero] at ht
+      exact hpos.ne' ht
+    have ht' : t = 1 := by omega
+    have hEvenR : 2 ∣ R := by rwa [ht, ht', mul_one] at heven
+    omega
+
+private theorem pell_power_at_sqrt {K : Type*} [CommRing K] {w : K} (hw : w ^ 2 = 3) (b : ℕ) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    (2 + w) ^ b = ((P ^ b).re : K) + ((P ^ b).im : K) * w := by
+  intro P
+  induction b with
+  | zero => norm_num [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+  | succ n ih =>
+      rw [pow_succ (2 + w), ih, pow_succ P, QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul]
+      change _ = (((P ^ n).re * 2 + 3 * (P ^ n).im * 1 : ℤ) : K) +
+        (((P ^ n).re * 1 + (P ^ n).im * 2 + 0 * (P ^ n).im * 1 : ℤ) : K) * w
+      push_cast
+      linear_combination ((P ^ n).im : K) * hw
+
+/-- A short order relation for the Pell unit produces a signed norm witness. -/
+theorem pell_norm_of_short_order {K : Type*} [Field K] {p b : ℕ} {z w : K}
+    (hpo : Odd p) (hz : IsPrimitiveRoot z p) (hw : w ^ 2 = 3)
+    (hord : ((2 + w) ^ b) ^ (2 * p) = 1) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    ∃ a ≤ (p - 1) / 2, ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
+      z ^ (2 * a) + 1 - (e : K) * (2 * ((P ^ b).re : K)) * z ^ a = 0 := by
+  intro P
+  have hpmod := Nat.odd_iff.mp hpo
+  let : NeZero p := ⟨by omega⟩
+  let u : K := 2 + w
+  let v : K := 2 - w
+  have huv : u * v = 1 := by dsimp [u, v]; linear_combination -hw
+  have hsq : ((u ^ b) ^ p) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm p 2]
+    exact hord
+  rw [pow_two, mul_self_eq_one_iff] at hsq
+  obtain ⟨e, he, hsign⟩ : ∃ e : ℤ, (e = 1 ∨ e = -1) ∧ (u ^ b) ^ p = (e : K) := by
+    rcases hsq with h | h
+    · exact ⟨1, Or.inl rfl, by simpa using h⟩
+    · exact ⟨-1, Or.inr rfl, by simpa using h⟩
+  let c : K := e
+  let A := c * u ^ b
+  let B := c * v ^ b
+  have hc : c * c = 1 := by rcases he with rfl | rfl <;> simp [c]
+  have hcp : c ^ p = c := by
+    rcases he with rfl | rfl
+    · simp [c]
+    · simpa [c] using hpo.neg_one_pow (α := K)
+  have hAB : A * B = 1 := by
+    calc
+      _ = (c * c) * (u * v) ^ b := by dsimp [A, B]; rw [mul_pow]; ring
+      _ = 1 := by rw [hc, huv, one_pow, one_mul]
+  have hAp : A ^ p = 1 := by change (c * u ^ b) ^ p = 1; rw [mul_pow, hcp, hsign, hc]
+  obtain ⟨j, hj, hjA⟩ := hz.eq_pow_of_pow_eq_one hAp
+  obtain ⟨a, ha, hra⟩ : ∃ a ≤ (p - 1) / 2, z ^ a = A ∨ z ^ a = B := by
+    by_cases h : j ≤ (p - 1) / 2
+    · exact ⟨j, h, Or.inl hjA⟩
+    · let a := p - j
+      have hza : z ^ a * A = 1 := by
+        rw [← hjA, ← pow_add, show a + j = p from Nat.sub_add_cancel hj.le, hz.pow_eq_one]
+      have hA0 : A ≠ 0 := fun h0 => zero_ne_one (by simpa only [h0, zero_mul] using hAB)
+      have hB : z ^ a = B := by
+        apply mul_right_cancel₀ hA0
+        rw [hza, mul_comm B, hAB]
+      exact ⟨a, by dsimp [a]; omega, Or.inr hB⟩
+  have htr : A + B = c * (2 * ((P ^ b).re : K)) := by
+    have hn : (-w) ^ 2 = 3 := by simpa using hw
+    let rx : K := (P ^ b).re
+    let ix : K := (P ^ b).im
+    have hU : u ^ b = rx + ix * w := pell_power_at_sqrt hw b
+    have hV : v ^ b = rx + ix * (-w) :=
+      (congrArg (fun t : K => t ^ b) (sub_eq_add_neg (2 : K) w)).trans
+        (pell_power_at_sqrt hn b)
+    calc
+      _ = c * (rx + ix * w) + c * (rx + ix * (-w)) :=
+        congrArg₂ (fun r t : K => c * r + c * t) hU hV
+      _ = c * (2 * rx) := by ring
+  have hn : z ^ (2 * a) + 1 - c * (2 * ((P ^ b).re : K)) * z ^ a =
+      (z ^ a - A) * (z ^ a - B) := by
+    rw [← htr, mul_comm 2 a, pow_mul]
+    linear_combination -hAB
+  refine ⟨a, ha, e, he, ?_⟩
+  change z ^ (2 * a) + 1 - c * (2 * ((P ^ b).re : K)) * z ^ a = 0
+  rcases hra with h | h
+  · rw [hn, h, sub_self, zero_mul]
+  · rw [hn, h, sub_self, mul_zero]
+
+/-- A factor in the quadratic size range has a signed Pell norm witness.
+The square root needed for this witness is a power of 3 in the residue field. -/
+theorem repunit_small_factor_has_pell_norm {p q : ℕ} (hp : p.Prime) (hp2 : 2 < p)
+    (hq : q.Prime) (hqR : q ∣ (3 ^ p - 1) / 2) (hsize : 3 * (q - 1) ≤ 2 * p * (p - 1)) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    ∃ a ≤ (p - 1) / 2, ∃ b : ℕ, 0 < b ∧ 3 * b ≤ p - 1 ∧
+      ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
+        q ∣ ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs := by
+  intro P
+  let : Fact q.Prime := ⟨hq⟩
+  have hpo := hp.odd_of_ne_two hp2.ne'
+  have hpmod := Nat.odd_iff.mp hpo
+  have hq2 : 2 < q := by
+    have hqle := hq.two_le
+    by_contra! h
+    have he : q = 2 := by omega
+    subst q
+    have hm := Nat.odd_iff.mp (repunit_odd_of_odd_length hpo)
+    omega
+  have hz := repunit_factor_primitive hp hq2 hqR
+  have hqmod := Nat.odd_iff.mp (hq.odd_of_ne_two hq2.ne')
+  have hpdiv : p ∣ q - 1 := hz.eq_orderOf ▸ ZMod.orderOf_dvd_card_sub_one (hz.ne_zero hp.ne_zero)
+  obtain ⟨b, hqshape⟩ := hpo.coprime_two_left.mul_dvd_of_dvd_of_dvd
+    (show 2 ∣ q - 1 by omega) hpdiv
+  have hbpos : 0 < b := by
+    by_contra! h
+    rw [show b = 0 by omega, mul_zero] at hqshape
+    omega
+  have hbwin : 3 * b ≤ p - 1 := by
+    apply Nat.le_of_mul_le_mul_left (c := 2 * p) (hc := by positivity)
+    calc
+      2 * p * (3 * b) = 3 * (q - 1) := by rw [hqshape]; ring
+      _ ≤ 2 * p * (p - 1) := hsize
+  let w : ZMod q := (3 : ZMod q) ^ ((p + 1) / 2)
+  have hw : w ^ 2 = 3 := by
+    dsimp [w]
+    rw [← pow_mul, show (p + 1) / 2 * 2 = p + 1 by omega, pow_succ, hz.pow_eq_one, one_mul]
+  have huv : (2 + w) * (2 - w) = 1 := by linear_combination -hw
+  have hu0 : 2 + w ≠ 0 := fun h => zero_ne_one (by simpa only [h, zero_mul] using huv)
+  have hor : ((2 + w) ^ b) ^ (2 * p) = 1 := by
+    rw [← pow_mul, show b * (2 * p) = q - 1 by rw [hqshape]; ring]
+    exact ZMod.pow_card_sub_one_eq_one hu0
+  obtain ⟨a, ha, e, he, hzero⟩ := pell_norm_of_short_order hpo hz hw hor
+  refine ⟨a, ha, b, hbpos, hbwin, e, he, ?_⟩
+  apply Int.natCast_dvd_natCast.mp
+  apply Int.dvd_natAbs.mpr
+  apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+  simpa only [Int.cast_sub, Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_one, Int.cast_ofNat] using hzero
+
+set_option maxRecDepth 50000 in
+/-- Signed Pell certificates for proper factors in the two tail branches. -/
+theorem pell_norm_tail_factors :
+    let witnesses : List (ℕ × ℕ × ℕ × ℕ) := [(12433, 149197, 911, 6), (14341, 172093, 212, 2)]
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    ∀ w ∈ witnesses,
+      let (p, q, a, b) := w
+      let R := (3 ^ p - 1) / 2
+      12001 < p ∧ p.Prime ∧ a ≤ (p - 1) / 2 ∧ 0 < b ∧ 3 * b ≤ p - 1 ∧
+        1 < q ∧ q < R ∧
+          q ∣ Nat.gcd R ((3 : ℤ) ^ (2 * a) + 1 + (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs := by
+  intro witnesses P
+  have data : ∀ w ∈ witnesses,
+      let (p, q, a, b) := w
+      12001 < p ∧ p.Prime ∧ a ≤ (p - 1) / 2 ∧ 0 < b ∧ 3 * b ≤ p - 1 ∧
+        1 < q ∧ q % 2 = 1 ∧ 2 * q + 1 < (3 : ℕ) ^ 13 := by
+    intro w hw
+    simp only [witnesses, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl <;> norm_num
+  have hpow : ∀ w ∈ witnesses, (3 : ZMod w.2.1) ^ w.1 = 1 := by
+    intro w hw
+    simp only [witnesses, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl <;> reduce_mod_char
+  have hnorm : ∀ w ∈ witnesses,
+      let z : ZMod w.2.1 := 3
+      z ^ (2 * w.2.2.1) + 1 + (2 * ((P ^ w.2.2.2).re : ZMod w.2.1)) * z ^ w.2.2.1 = 0 := by
+    intro w hw
+    simp only [witnesses, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · change (3 : ZMod 149197) ^ (2 * 911) + 1 + (2 * ((P ^ 6).re : ZMod 149197)) * 3 ^ 911 = 0
+      rw [show (P ^ 6).re = 1351 by decide]
+      reduce_mod_char
+    · change (3 : ZMod 172093) ^ (2 * 212) + 1 + (2 * ((P ^ 2).re : ZMod 172093)) * 3 ^ 212 = 0
+      rw [show (P ^ 2).re = 7 by decide]
+      reduce_mod_char
+  intro ⟨p, q, a, b⟩ hw
+  obtain ⟨hp, hpp, ha, hb0, hb, hq, hodd, hsize⟩ := data _ hw
+  dsimp only at hp hpp ha hb0 hb hq hodd hsize ⊢
+  have hlarge : (3 : ℕ) ^ 13 ≤ 3 ^ p := Nat.pow_le_pow_right (by decide) (by omega)
+  norm_num at hsize hlarge
+  have htwice := twice_repunit p
+  have hqR := repunit_dvd_of_odd_power_congruence (Nat.odd_iff.mpr hodd) (hpow _ hw)
+  refine ⟨hp, hpp, ha, hb0, hb, hq, by omega, Nat.dvd_gcd hqR ?_⟩
+  apply Int.natCast_dvd_natCast.mp
+  apply Int.dvd_natAbs.mpr
+  apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+  simpa only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_one, Int.cast_ofNat] using hnorm _ hw
+
 /-- The tail with k congruent to 0 modulo 30 after the neighbor and repunit tests. -/
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
@@ -1602,10 +1911,13 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   k % 1880 ≠ 1540 →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
+  let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
       ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs) →
+  (∀ (a b : ℕ) (e : ℤ), a ≤ k / 2 → 0 < b → 3 * b ≤ k → e = 1 ∨ e = -1 →
+    R.Coprime ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1618,10 +1930,13 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 75 ≠ 42 →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
+  let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
       ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs) →
+  (∀ (a b : ℕ) (e : ℤ), a ≤ k / 2 → 0 < b → 3 * b ≤ k → e = 1 ∨ e = -1 →
+    R.Coprime ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1669,6 +1984,10 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
     have smallNorm (a b : ℕ) (ha : a ≤ k / 2) (hb : b ≤ k / 2) (hbpos : 0 < b) :=
       prime_repunit_coprime_small_lucas_norm (p := k + 1) (by omega)
         (by simpa only [Nat.add_sub_cancel] using ha) (by simpa only [Nat.add_sub_cancel] using hb) hbpos hs
+    have pellNorm (a b : ℕ) (e : ℤ) (ha : a ≤ k / 2) (hb0 : 0 < b) (hb : 3 * b ≤ k)
+        (he : e = 1 ∨ e = -1) :=
+      prime_repunit_coprime_pell_norm (p := k + 1) (hp.odd_of_ne_two (by omega))
+        (by simpa only [Nat.add_sub_cancel] using ha) (by simpa only [Nat.add_sub_cancel] using hb) hb0 he hs
     have lengthWheel := coprime_small hp (by decide : 0 < 9240) (by omega)
     have pairWheel := wheel k 6046539385975627 9240 (by decide)
       (by decide +kernel) size hl hu
@@ -1702,11 +2021,11 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       have no3761 := avoid_residue k 3761 1880 1540 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
-        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas smallNorm baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas smallNorm pellNorm baseTwo baseFive hl hu hs).elim
     · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
-        no137 no223 no283 no431 no601 no257 no3259 lucas smallNorm baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no601 no257 no3259 lucas smallNorm pellNorm baseTwo baseFive hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
