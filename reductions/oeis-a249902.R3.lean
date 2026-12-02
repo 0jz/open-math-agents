@@ -34,6 +34,9 @@ The gcd with R gives proper factors in both tail branches.
 Signed Pell norms give another test. Every prime factor q of R satisfying
 3*(q-1) <= 2*p*(p-1) divides one of these norms. The test covers both
 tail branches, including examples at p = 12433 and p = 14341.
+Comparing short products of 2, 3, and the Pell unit gives norms that detect
+all prime factors q < (h+1)^3 when 5h+2 <= p. At p = 29671 this gives a
+proper factor exceeding p^2.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -1598,7 +1601,7 @@ theorem small_lucas_norm_tail_factors :
 
 private theorem pell_trace_bounds {b : ℕ} (hb : 0 < b) :
     let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
-    2 ≤ (P ^ b).re ∧ 2 * (P ^ b).re ≤ 4 ^ b := by
+    2 ≤ (P ^ b).re ∧ 0 < (P ^ b).im ∧ 2 * (P ^ b).re ≤ 4 ^ b := by
   intro P
   have hre (n : ℕ) : (P ^ (n + 1)).re = 2 * (P ^ n).re + 3 * (P ^ n).im := by
     rw [pow_succ, QuadraticAlgebra.re_mul]
@@ -1613,7 +1616,7 @@ private theorem pell_trace_bounds {b : ℕ} (hb : 0 < b) :
     | zero => norm_num [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
     | succ n ih => rw [hre, him]; omega
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hb.ne'
-  refine ⟨by have := haux n; rw [hre]; omega, ?_⟩
+  refine ⟨by have := haux n; rw [hre]; omega, by have := haux n; rw [him]; omega, ?_⟩
   induction n with
   | zero => decide
   | succ n ih =>
@@ -1639,7 +1642,7 @@ theorem repunit_pell_norm_bounds {p a b s : ℕ} {e : ℤ} (hs : 2 * s + 1 ≤ p
     let E := ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs
     0 < E ∧ E < 2 * ((3 ^ p - 1) / 2) ∧ 2 ∣ E := by
   intro P E
-  obtain ⟨hD, hDb⟩ := pell_trace_bounds hbpos
+  obtain ⟨hD, _, hDb⟩ := pell_trace_bounds hbpos
   change 2 ≤ (P ^ b).re at hD
   change 2 * (P ^ b).re ≤ (4 : ℤ) ^ b at hDb
   have hC : 2 * (P ^ b).re ≤ (3 : ℤ) ^ s := hDb.trans (by
@@ -1737,6 +1740,19 @@ private theorem pell_power_at_sqrt {K : Type*} [CommRing K] {w : K} (hw : w ^ 2 
       push_cast
       linear_combination ((P ^ n).im : K) * hw
 
+private theorem pell_trace_at_sqrt {K : Type*} [CommRing K] {w : K} (hw : w ^ 2 = 3) (j : ℕ) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    (2 + w) ^ j + (2 - w) ^ j = 2 * ((P ^ j).re : K) := by
+  intro P
+  have hw' : (-w) ^ 2 = 3 := by simpa using hw
+  have h₁ : (2 + w) ^ j = ((P ^ j).re : K) + ((P ^ j).im : K) * w := pell_power_at_sqrt hw j
+  have h₂ : (2 - w) ^ j = ((P ^ j).re : K) + ((P ^ j).im : K) * (-w) :=
+    (congrArg (fun t : K => t ^ j) (sub_eq_add_neg (2 : K) w)).trans (pell_power_at_sqrt hw' j)
+  calc
+    _ = (((P ^ j).re : K) + ((P ^ j).im : K) * w) +
+        (((P ^ j).re : K) + ((P ^ j).im : K) * (-w)) := congrArg₂ (· + ·) h₁ h₂
+    _ = _ := by ring
+
 /-- A short order relation for the Pell unit produces a signed norm witness. -/
 theorem pell_norm_of_short_order {K : Type*} [Field K] {p b : ℕ} {z w : K}
     (hpo : Odd p) (hz : IsPrimitiveRoot z p) (hw : w ^ 2 = 3)
@@ -1784,17 +1800,9 @@ theorem pell_norm_of_short_order {K : Type*} [Field K] {p b : ℕ} {z w : K}
         rw [hza, mul_comm B, hAB]
       exact ⟨a, by dsimp [a]; omega, Or.inr hB⟩
   have htr : A + B = c * (2 * ((P ^ b).re : K)) := by
-    have hn : (-w) ^ 2 = 3 := by simpa using hw
-    let rx : K := (P ^ b).re
-    let ix : K := (P ^ b).im
-    have hU : u ^ b = rx + ix * w := pell_power_at_sqrt hw b
-    have hV : v ^ b = rx + ix * (-w) :=
-      (congrArg (fun t : K => t ^ b) (sub_eq_add_neg (2 : K) w)).trans
-        (pell_power_at_sqrt hn b)
-    calc
-      _ = c * (rx + ix * w) + c * (rx + ix * (-w)) :=
-        congrArg₂ (fun r t : K => c * r + c * t) hU hV
-      _ = c * (2 * rx) := by ring
+    change c * u ^ b + c * v ^ b = _
+    rw [← mul_add]
+    exact congrArg (fun t : K => c * t) (pell_trace_at_sqrt hw b)
   have hn : z ^ (2 * a) + 1 - c * (2 * ((P ^ b).re : K)) * z ^ a =
       (z ^ a - A) * (z ^ a - B) := by
     rw [← htr, mul_comm 2 a, pow_mul]
@@ -1902,6 +1910,257 @@ theorem pell_norm_tail_factors :
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
   simpa only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_one, Int.cast_ofNat] using hnorm _ hw
 
+private theorem two_three_powers_injective {a b a' b' : ℕ}
+    (h : (2 : ℤ) ^ a * 3 ^ b = 2 ^ a' * 3 ^ b') : a = a' ∧ b = b' := by
+  have he : (2 : ℕ) ^ a * 3 ^ b = 2 ^ a' * 3 ^ b' := by exact_mod_cast h
+  have h₂ := congrArg (fun n : ℕ => n.factorization 2) he
+  have h₃ := congrArg (fun n : ℕ => n.factorization 3) he
+  simp only [Nat.factorization_mul (by positivity : (2 : ℕ) ^ _ ≠ 0)
+    (by positivity : (3 : ℕ) ^ _ ≠ 0), Nat.factorization_pow, Nat.prime_two.factorization,
+    Nat.prime_three.factorization, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_apply] at h₂ h₃
+  exact ⟨by simpa using h₂, by simpa using h₃⟩
+
+private theorem pell_scalar_norm_ne_zero {A B : ℤ} {c d : ℕ} (hB : 0 < B)
+    (hne : A ≠ B ∨ c ≠ d) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    A ^ 2 + B ^ 2 - A * B * (2 * (P ^ c.dist d).re) ≠ 0 := by
+  intro P hz
+  let j := c.dist d
+  let D := (P ^ j).re
+  let I := (P ^ j).im
+  change A ^ 2 + B ^ 2 - A * B * (2 * D) = 0 at hz
+  by_cases hj : j = 0
+  · have hcd : c = d := by dsimp [j, Nat.dist] at hj; omega
+    have hD : D = 1 := by simp [D, hj, QuadraticAlgebra.re_one]
+    have hs : (A - B) ^ 2 = 0 := by rw [hD] at hz; linear_combination hz
+    have hzero := (pow_eq_zero_iff (by decide : (2 : ℕ) ≠ 0)).mp hs
+    exact (hne.resolve_right (not_not_intro hcd)) (sub_eq_zero.mp hzero)
+  · have hP : (P ^ j).norm = 1 := by rw [map_pow, show P.norm = 1 by decide, one_pow]
+    have hnorm : D * D - 3 * I * I = 1 := by
+      simpa only [QuadraticAlgebra.norm_def, zero_mul, zero_add, add_zero] using hP
+    have hn (t : ℤ) : (3 : ℤ) ≠ t * t := by
+      intro h
+      have hm : 3 = t.natAbs * t.natAbs := by simpa [Int.natAbs_mul] using congrArg Int.natAbs h
+      have hdvd : t.natAbs ∣ 3 := ⟨t.natAbs, hm⟩
+      rcases (Nat.dvd_prime Nat.prime_three).mp hdvd with h₁ | h₃ <;> simp_all
+    let z : Zsqrtd 3 := ⟨A - B * D, B * I⟩
+    have hzNorm : z.norm = 0 := by
+      change (A - B * D) * (A - B * D) - 3 * (B * I) * (B * I) = 0
+      linear_combination hz + B ^ 2 * hnorm
+    have hzi := congrArg Zsqrtd.im ((Zsqrtd.norm_eq_zero hn z).mp hzNorm)
+    change B * I = 0 at hzi
+    have hi : 0 < I := (pell_trace_bounds (Nat.pos_of_ne_zero hj)).2.1
+    exact (mul_pos hB hi).ne' hzi
+
+theorem repunit_pell_collision_bounds {p h : ℕ} (hsize : 5 * h + 2 ≤ p)
+    {a b : Fin (h + 1) × Fin (h + 1) × Fin (h + 1)} (hab : a ≠ b) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    let A := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+    let B := (2 : ℤ) ^ b.1.val * 3 ^ b.2.1.val
+    let E := (A ^ 2 + B ^ 2 - A * B * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs
+    0 < E ∧ E < (3 ^ p - 1) / 2 := by
+  intro P A B E
+  let j := a.2.2.val.dist b.2.2.val
+  let C := 2 * (P ^ j).re
+  let S := A ^ 2 + B ^ 2 - A * B * C
+  change 0 < S.natAbs ∧ S.natAbs < (3 ^ p - 1) / 2
+  have hA : 0 < A := by dsimp [A]; positivity
+  have hB : 0 < B := by dsimp [B]; positivity
+  have hne : A ≠ B ∨ a.2.2.val ≠ b.2.2.val := by
+    by_contra! h
+    obtain ⟨h₁, h₂⟩ := two_three_powers_injective h.1
+    exact hab (Prod.ext (Fin.ext h₁) (Prod.ext (Fin.ext h₂) (Fin.ext h.2)))
+  have hsne : S ≠ 0 := pell_scalar_norm_ne_zero hB hne
+  have hj : j ≤ h := by
+    have ha := (a.2.2).isLt
+    have hb := (b.2.2).isLt
+    dsimp [j, Nat.dist]
+    omega
+  have hC : 0 ≤ C ∧ C ≤ 2 * (4 : ℤ) ^ h := by
+    by_cases hj₀ : j = 0
+    · have hz : C = 2 := by simp [C, hj₀, QuadraticAlgebra.re_one]
+      have hpow : (1 : ℤ) ≤ 4 ^ h := one_le_pow₀ (by decide)
+      omega
+    · obtain ⟨hD, _, hDC⟩ := pell_trace_bounds (Nat.pos_of_ne_zero hj₀)
+      change 2 ≤ (P ^ j).re at hD
+      change C ≤ 4 ^ j at hDC
+      have h4 : (4 : ℤ) ^ j ≤ 4 ^ h := pow_le_pow_right₀ (by decide) hj
+      have h4pos : 0 ≤ (4 : ℤ) ^ h := by positivity
+      exact ⟨by dsimp [C]; omega, by omega⟩
+  have hAB (v : Fin (h + 1) × Fin (h + 1) × Fin (h + 1)) :
+      (2 : ℤ) ^ v.1.val * 3 ^ v.2.1.val ≤ (6 : ℤ) ^ h := by
+    rw [show (6 : ℤ) = 2 * 3 by decide, mul_pow]
+    exact mul_le_mul (pow_le_pow_right₀ (by decide) (Nat.le_of_lt_succ v.1.isLt))
+      (pow_le_pow_right₀ (by decide) (Nat.le_of_lt_succ v.2.1.isLt)) (by positivity) (by positivity)
+  have ha : A ≤ (6 : ℤ) ^ h := hAB a
+  have hb : B ≤ (6 : ℤ) ^ h := hAB b
+  have hpos : 0 ≤ (6 : ℤ) ^ h := by positivity
+  have h144 : (6 : ℤ) ^ h * 6 ^ h * (2 * 4 ^ h) = 2 * (144 : ℤ) ^ h := calc
+    _ = 2 * ((6 : ℤ) ^ h * 6 ^ h * 4 ^ h) := by ring
+    _ = _ := by rw [← mul_pow, ← mul_pow]; norm_num
+  have hsqs : A ^ 2 + B ^ 2 ≤ 2 * (144 : ℤ) ^ h := by
+    have ha₂ := pow_le_pow_left₀ hA.le ha 2
+    have hb₂ := pow_le_pow_left₀ hB.le hb 2
+    have hv : (6 : ℤ) ^ h * 6 ^ h ≤ (144 : ℤ) ^ h := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (by decide) (by decide) _
+    rw [pow_two] at ha₂ hb₂
+    linarith
+  have hprod : A * B * C ≤ 2 * (144 : ℤ) ^ h := by
+    rw [← h144]
+    exact mul_le_mul (mul_le_mul ha hb hB.le hpos) hC.2 hC.1 (mul_nonneg hpos hpos)
+  have hS : |S| ≤ 2 * (144 : ℤ) ^ h := by
+    have h₁ : 0 ≤ A ^ 2 + B ^ 2 := by positivity
+    have h₂ := mul_nonneg (mul_nonneg hA.le hB.le) hC.1
+    exact abs_le.mpr ⟨by dsimp [S]; linarith, by dsimp [S]; linarith⟩
+  have h144le : (144 : ℤ) ^ h ≤ (3 : ℤ) ^ (5 * h) := by
+    rw [pow_mul]
+    exact pow_le_pow_left₀ (by decide) (by decide) _
+  have hnat : S.natAbs ≤ 2 * (3 : ℕ) ^ (5 * h) := by
+    have hl := hS.trans (mul_le_mul_of_nonneg_left h144le (by decide : (0 : ℤ) ≤ 2))
+    rw [← Int.natCast_natAbs] at hl
+    exact_mod_cast hl
+  have hbig : 9 * (3 : ℕ) ^ (5 * h) ≤ 3 ^ p := calc
+    _ = 3 ^ (5 * h + 2) := by rw [pow_add, mul_comm]; norm_num
+    _ ≤ _ := Nat.pow_le_pow_right (by decide) hsize
+  have hpow : 0 < (3 : ℕ) ^ (5 * h) := by positivity
+  have htwice := twice_repunit p
+  exact ⟨Int.natAbs_pos.mpr hsne, by omega⟩
+
+private theorem pell_collision_zero {K : Type*} [CommRing K] {w A B : K} {c d : ℕ}
+    (hw : w ^ 2 = 3) (h : A * (2 + w) ^ c = B * (2 + w) ^ d) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    A ^ 2 + B ^ 2 - A * B * (2 * ((P ^ c.dist d).re : K)) = 0 := by
+  intro P
+  let u := 2 + w
+  let v := 2 - w
+  have huv : u * v = 1 := by dsimp [u, v]; linear_combination -hw
+  have hunit (n : ℕ) : u ^ n * v ^ n = 1 := by rw [← mul_pow, huv, one_pow]
+  have descend (X Y : K) (m n : ℕ) (hnm : n ≤ m) (he : X * u ^ m = Y * u ^ n) :
+      X ^ 2 + Y ^ 2 - X * Y * (2 * ((P ^ (m - n)).re : K)) = 0 := by
+    let j := m - n
+    have hj : j + n = m := Nat.sub_add_cancel hnm
+    rw [← hj, pow_add, ← mul_assoc] at he
+    have hX : X * u ^ j = Y := by
+      have he' := congrArg (fun z : K => z * v ^ n) he
+      simpa only [mul_assoc, hunit, mul_one] using he'
+    have ht : u ^ j + v ^ j = 2 * ((P ^ j).re : K) := pell_trace_at_sqrt hw j
+    calc
+      _ = (X * u ^ j - Y) * (X * v ^ j - Y) := by
+        change X ^ 2 + Y ^ 2 - X * Y * (2 * ((P ^ j).re : K)) = _
+        rw [← ht]
+        linear_combination -(X ^ 2) * hunit j
+      _ = 0 := by rw [hX, sub_self, zero_mul]
+  rcases le_total d c with hc | hc
+  · rw [Nat.dist_eq_sub_of_le_right hc]
+    exact descend A B c d hc h
+  · rw [Nat.dist_eq_sub_of_le hc, add_comm (A ^ 2), mul_comm A B]
+    exact descend B A d c hc h.symm
+
+/-- A collision of short products forces divisibility of their Pell norm. -/
+theorem repunit_pell_collision_dvd {q h : ℕ} {w : ZMod q} (hw : w ^ 2 = 3)
+    {a b : Fin (h + 1) × Fin (h + 1) × Fin (h + 1)}
+    (he : (2 : ZMod q) ^ a.1.val * 3 ^ a.2.1.val * (2 + w) ^ a.2.2.val =
+      2 ^ b.1.val * 3 ^ b.2.1.val * (2 + w) ^ b.2.2.val) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    let A := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+    let B := (2 : ℤ) ^ b.1.val * 3 ^ b.2.1.val
+    q ∣ (A ^ 2 + B ^ 2 - A * B * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs := by
+  intro P A B
+  apply Int.natCast_dvd_natCast.mp
+  apply Int.dvd_natAbs.mpr
+  apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+  simpa only [A, B, Int.cast_sub, Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_ofNat] using
+    pell_collision_zero hw he
+
+/-- Any prime factor below the cubic cardinality bound is detected by a
+norm of two short products of 2, 3, and the Pell unit. -/
+theorem repunit_factor_has_pell_collision {p q h : ℕ} (hp : p.Prime) (hp2 : 2 < p)
+    (hq : q.Prime) (hqR : q ∣ (3 ^ p - 1) / 2) (hsmall : q < (h + 1) ^ 3) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    ∃ a b : Fin (h + 1) × Fin (h + 1) × Fin (h + 1), a ≠ b ∧
+      let A := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+      let B := (2 : ℤ) ^ b.1.val * 3 ^ b.2.1.val
+      q ∣ (A ^ 2 + B ^ 2 - A * B * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs := by
+  intro P
+  let : Fact q.Prime := ⟨hq⟩
+  have ho := hp.odd_of_ne_two hp2.ne'
+  have hpmod := Nat.odd_iff.mp ho
+  have hq2 : 2 < q := by
+    have hqle := hq.two_le
+    by_contra! h
+    have he : q = 2 := by omega
+    subst q
+    have hm := Nat.odd_iff.mp (repunit_odd_of_odd_length ho)
+    omega
+  have hz := repunit_factor_primitive hp hq2 hqR
+  let w : ZMod q := (3 : ZMod q) ^ ((p + 1) / 2)
+  have hw : w ^ 2 = 3 := by
+    dsimp [w]
+    rw [← pow_mul, show (p + 1) / 2 * 2 = p + 1 by omega, pow_succ, hz.pow_eq_one, one_mul]
+  let T := Fin (h + 1) × Fin (h + 1) × Fin (h + 1)
+  let f (t : T) : ZMod q :=
+    (2 : ZMod q) ^ t.1.val * 3 ^ t.2.1.val * (2 + w) ^ t.2.2.val
+  have hn : ¬ Function.Injective f := by
+    intro hf
+    have hc := Fintype.card_le_of_injective f hf
+    have : NeZero q := ⟨hq.ne_zero⟩
+    have he : Fintype.card T = (h + 1) ^ 3 := by
+      simp only [T, Fintype.card_prod, Fintype.card_fin]
+      ring
+    rw [he, ZMod.card q] at hc
+    exact hsmall.not_ge hc
+  have hc : ∃ a b : T, f a = f b ∧ a ≠ b := by
+    classical
+    by_contra h
+    apply hn
+    intro a b he
+    by_contra hab
+    exact h ⟨a, b, he, hab⟩
+  obtain ⟨a, b, he, hab⟩ := hc
+  exact ⟨a, b, hab, repunit_pell_collision_dvd hw he⟩
+
+theorem prime_repunit_coprime_pell_collision {p h : ℕ} (hsize : 5 * h + 2 ≤ p)
+    (hr : ((3 ^ p - 1) / 2).Prime)
+    {a b : Fin (h + 1) × Fin (h + 1) × Fin (h + 1)} (hab : a ≠ b) :
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    let A := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+    let B := (2 : ℤ) ^ b.1.val * 3 ^ b.2.1.val
+    ((3 ^ p - 1) / 2).Coprime
+      (A ^ 2 + B ^ 2 - A * B * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs := by
+  intro P A B
+  obtain ⟨hpos, hlt⟩ := repunit_pell_collision_bounds hsize hab
+  exact hr.coprime_iff_not_dvd.mpr (fun hd => hlt.not_ge (Nat.le_of_dvd hpos hd))
+
+/-- A Pell collision gives a proper factor above the square of the length. -/
+theorem pell_collision_tail_factor :
+    let q := 962705267
+    let R := (3 ^ 29671 - 1) / 2
+    let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+    let a : Fin 5934 × Fin 5934 × Fin 5934 := (0, 5263, 0)
+    let b : Fin 5934 × Fin 5934 × Fin 5934 := (82, 0, 70)
+    let A := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+    let B := (2 : ℤ) ^ b.1.val * 3 ^ b.2.1.val
+    let E := (A ^ 2 + B ^ 2 - A * B * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs
+    29671 ^ 2 < q ∧ q < R ∧ q ∣ Nat.gcd R E := by
+  intro q R P a b A B E
+  have hw : (950725842 : ZMod q) ^ 2 = 3 := by
+    change (950725842 : ZMod 962705267) ^ 2 = 3
+    reduce_mod_char
+  have he : (2 : ZMod q) ^ a.1.val * 3 ^ a.2.1.val * (2 + 950725842) ^ a.2.2.val =
+      2 ^ b.1.val * 3 ^ b.2.1.val * (2 + 950725842) ^ b.2.2.val := by
+    change (2 : ZMod 962705267) ^ 0 * 3 ^ 5263 * (2 + 950725842) ^ 0 =
+      2 ^ 82 * 3 ^ 0 * (2 + 950725842) ^ 70
+    reduce_mod_char
+  have hd : q ∣ E := repunit_pell_collision_dvd hw he
+  have hsize : 5 * 5933 + 2 ≤ 29671 := by decide
+  have hE : 0 < E ∧ E < R := repunit_pell_collision_bounds hsize (show a ≠ b by decide)
+  have hpow : (3 : ZMod q) ^ 29671 = 1 := by
+    change (3 : ZMod 962705267) ^ 29671 = 1
+    reduce_mod_char
+  have hqR : q ∣ R := repunit_dvd_of_odd_power_congruence (show Odd q by decide) hpow
+  exact ⟨by decide, (Nat.le_of_dvd hE.1 hd).trans_lt hE.2, Nat.dvd_gcd hqR hd⟩
+
 /-- The tail with k congruent to 0 modulo 30 after the neighbor and repunit tests. -/
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
@@ -1912,12 +2171,17 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
   let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+  let h := (k - 1) / 5
+  let T := Fin (h + 1) × Fin (h + 1) × Fin (h + 1)
+  let M (a : T) := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
       ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs) →
   (∀ (a b : ℕ) (e : ℤ), a ≤ k / 2 → 0 < b → 3 * b ≤ k → e = 1 ∨ e = -1 →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs) →
+  (∀ a b : T, a ≠ b → R.Coprime
+    ((M a) ^ 2 + (M b) ^ 2 - M a * M b * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1931,12 +2195,17 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
   let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
+  let h := (k - 1) / 5
+  let T := Fin (h + 1) × Fin (h + 1) × Fin (h + 1)
+  let M (a : T) := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
       ((Nat.fib (2 * b + 1) + Nat.fib (2 * b - 1) : ℕ) : ℤ) * (3 : ℤ) ^ a).natAbs) →
   (∀ (a b : ℕ) (e : ℤ), a ≤ k / 2 → 0 < b → 3 * b ≤ k → e = 1 ∨ e = -1 →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 - e * (2 * (P ^ b).re) * (3 : ℤ) ^ a).natAbs) →
+  (∀ a b : T, a ≠ b → R.Coprime
+    ((M a) ^ 2 + (M b) ^ 2 - M a * M b * (2 * (P ^ a.2.2.val.dist b.2.2.val).re)).natAbs) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1988,6 +2257,10 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
         (he : e = 1 ∨ e = -1) :=
       prime_repunit_coprime_pell_norm (p := k + 1) (hp.odd_of_ne_two (by omega))
         (by simpa only [Nat.add_sub_cancel] using ha) (by simpa only [Nat.add_sub_cancel] using hb) hb0 he hs
+    let h := (k - 1) / 5
+    let T := Fin (h + 1) × Fin (h + 1) × Fin (h + 1)
+    have hsize : 5 * h + 2 ≤ k + 1 := by dsimp [h]; omega
+    have collisionNorm (a b : T) (hab : a ≠ b) := prime_repunit_coprime_pell_collision hsize hs hab
     have lengthWheel := coprime_small hp (by decide : 0 < 9240) (by omega)
     have pairWheel := wheel k 6046539385975627 9240 (by decide)
       (by decide +kernel) size hl hu
@@ -2021,11 +2294,13 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       have no3761 := avoid_residue k 3761 1880 1540 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
-        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas smallNorm pellNorm baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas smallNorm pellNorm collisionNorm
+        baseTwo baseFive hl hu hs).elim
     · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
-        no137 no223 no283 no431 no601 no257 no3259 lucas smallNorm pellNorm baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no601 no257 no3259 lucas smallNorm pellNorm collisionNorm
+        baseTwo baseFive hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
