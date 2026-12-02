@@ -15,6 +15,7 @@ branches. The prime 251 excludes one lift modulo 125 in the first branch,
 and 131 and 601 give additional exclusions in the second branch.
 The factor 3761 excludes the first-branch class k = 1540 modulo 1880.
 This covers p = k+1 = 2704981, a probable-prime entry of OEIS A028491.
+The factors 257 and 3259 exclude k = 80 modulo 128 and k = 669 modulo 1629.
 
 There is also an index-dependent condition on the repunit itself. If the
 length p = k+1 and the repunit R are prime, 3 has exact order p modulo R.
@@ -23,6 +24,9 @@ the least residue of the base-two Fermat quotient (2^(p-1)-1)/p modulo p.
 For base five the least residue of 5^((R-1)/p) divides 3^k.
 The two examples below pass the preceding periodic filters. The base-five
 test excludes k = 35352 and the base-two test excludes k = 52560.
+If R is prime, it is coprime to the Lucas number F_(p+1) + F_(p-1), which
+lies strictly between zero and R. The gcd supplies proper factors at
+p = 19381, 62581 and 194911.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -1390,6 +1394,77 @@ theorem listed_tail_neighbor_factors :
   · exact Or.inl ((Nat.modEq_iff_dvd' (by omega)).mp ((hpow.mul_left 2).trans hl).symm)
   · exact Or.inr (Nat.modEq_zero_iff_dvd.mp (((hpow.mul_left 2).add_right 1).trans hu))
 
+private theorem fibonacci_le_binary_bound (n : ℕ) : Nat.fib (n + 2) ≤ 2 ^ n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [pow_succ, Nat.fib_add_two]
+    have hmono := Nat.fib_le_fib_succ (n := n + 1)
+    change Nat.fib (n + 1) ≤ Nat.fib (n + 2) at hmono
+    change Nat.fib (n + 1) + Nat.fib (n + 2) ≤ 2 ^ n * 2
+    omega
+
+theorem short_lucas_lt_repunit {p : ℕ} (hp : 5 ≤ p) :
+    0 < Nat.fib (p + 1) + Nat.fib (p - 1) ∧
+    Nat.fib (p + 1) + Nat.fib (p - 1) < (3 ^ p - 1) / 2 := by
+  have hpos : 0 < Nat.fib (p + 1) := Nat.fib_pos.mpr (by omega)
+  have hmain := fibonacci_le_binary_bound (p - 1)
+  rw [show p - 1 + 2 = p + 1 by omega] at hmain
+  have hmono : Nat.fib (p - 1) ≤ Nat.fib (p + 1) := Nat.fib_mono (by omega)
+  have hsum : Nat.fib (p + 1) + Nat.fib (p - 1) ≤ 2 ^ p := by
+    have he : 2 ^ p = 2 ^ (p - 1) * 2 := by
+      rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ p)]
+    omega
+  have hpow (n : ℕ) (hn : 3 ≤ n) : 2 * 2 ^ n + 3 ≤ 3 ^ n := by
+    induction n, hn using Nat.le_induction with
+    | base => decide
+    | succ n hn ih =>
+      simp only [pow_succ]
+      omega
+  have hbound := hpow p (by omega)
+  exact ⟨by omega, by omega⟩
+
+/-- The Lucas number at the prime length gives a short proper-factor test. -/
+theorem prime_repunit_coprime_short_lucas {p : ℕ} (hp : 5 ≤ p)
+    (hprime : ((3 ^ p - 1) / 2).Prime) :
+    ((3 ^ p - 1) / 2).Coprime (Nat.fib (p + 1) + Nat.fib (p - 1)) := by
+  obtain ⟨hpos, hlt⟩ := short_lucas_lt_repunit hp
+  exact hprime.coprime_iff_not_dvd.mpr (fun hd => hlt.not_ge (Nat.le_of_dvd hpos hd))
+
+
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 0 in
+/-- Proper common factors found by the short Lucas gcd in the first tail branch. -/
+theorem short_lucas_tail_factors :
+    let witnesses : List (ℕ × ℕ) := [(19381, 193811), (62581, 11139419), (194911, 46388819)]
+    ∀ v ∈ witnesses, (v.1 - 1) % 30 = 0 ∧ 12001 < v.1 ∧
+      1 < v.2 ∧ v.2 < (3 ^ v.1 - 1) / 2 ∧
+      v.2 ∣ Nat.gcd ((3 ^ v.1 - 1) / 2) (Nat.fib (v.1 + 1) + Nat.fib (v.1 - 1)) := by
+  intro witnesses
+  have cert : ∀ v ∈ witnesses, (v.1 - 1) % 30 = 0 ∧ 12001 < v.1 ∧
+      1 < v.2 ∧ v.2 ≤ 46388819 ∧ v.2 % 2 = 1 ∧
+      v.2 ∣ Nat.fastFib (v.1 + 1) + Nat.fastFib (v.1 - 1) := by decide +kernel
+  have powers : ∀ v ∈ witnesses, (3 : ZMod v.2) ^ v.1 = 1 := by
+    intro v hv
+    simp only [witnesses, List.mem_cons, List.not_mem_nil, or_false] at hv
+    rcases hv with rfl | rfl | rfl <;> reduce_mod_char
+  intro ⟨p, q⟩ hv
+  obtain ⟨hclass, hp, hq, hqmax, hqodd, hf⟩ := cert _ hv
+  dsimp only at hclass hp hq hqmax hqodd hf ⊢
+  have hbig : (3 : ℕ) ^ 18 ≤ 3 ^ p := Nat.pow_le_pow_right (by decide) (by omega)
+  norm_num at hbig
+  have hpow : (3 : ZMod q) ^ p = 1 := powers _ hv
+  have hmod : (3 : ℕ) ^ p ≡ 1 [MOD q] :=
+    (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using hpow)
+  have hdiv : q ∣ (3 : ℕ) ^ p - 1 :=
+    (Nat.modEq_iff_dvd' (by omega)).mp hmod.symm
+  have hodd : (3 ^ p : ℕ) % 2 = 1 := Nat.odd_iff.mp ((show Odd (3 : ℕ) by decide).pow)
+  have he : 2 * ((3 ^ p - 1) / 2) = (3 : ℕ) ^ p - 1 := by omega
+  have hcop : q.Coprime 2 := Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hqodd)
+  have hfactor : q ∣ (3 ^ p - 1) / 2 := hcop.dvd_of_dvd_mul_left (he.symm ▸ hdiv)
+  exact ⟨hclass, hp, hq, by omega,
+    Nat.dvd_gcd hfactor (by simpa only [Nat.fastFib_eq] using hf)⟩
+
 /-- The tail with k congruent to 0 modulo 30 after the neighbor and repunit tests. -/
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
@@ -1397,7 +1472,9 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   k % 116 ≠ 44 → k % 522 ≠ 90 →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 125 ≠ 40 →
   k % 1880 ≠ 1540 →
+  k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
+  R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1408,7 +1485,9 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
   k % 116 ≠ 44 → k % 522 ≠ 90 → k % 65 ≠ 37 →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 75 ≠ 42 →
+  k % 128 ≠ 80 → k % 1629 ≠ 669 →
   let R := (3 ^ (k + 1) - 1) / 2
+  R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
@@ -1450,6 +1529,9 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       let : Fact (k + 1).Prime := ⟨hp⟩
       simpa only [Nat.add_sub_cancel] using repunit_base_two_fermat_quotient (p := k + 1) (by omega) hs
     have baseFive := repunit_character_value_dvd k 5 (by omega) hp hs (by decide) repSize
+    have lucas : ((3 ^ (k + 1) - 1) / 2).Coprime (Nat.fib (k + 2) + Nat.fib k) := by
+      simpa only [Nat.add_sub_cancel] using
+        prime_repunit_coprime_short_lucas (p := k + 1) (by omega) hs
     have lengthWheel := coprime_small hp (by decide : 0 < 9240) (by omega)
     have pairWheel := wheel k 6046539385975627 9240 (by decide)
       (by decide +kernel) size hl hu
@@ -1473,17 +1555,21 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       (by decide +kernel) (by omega) hl hu
     have no431 := avoid_residue k 431 43 33 (by decide) (by decide +kernel)
       (by decide +kernel) (by omega) hl hu
+    have no257 := avoid_residue k 257 128 80 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
+    have no3259 := avoid_residue k 3259 1629 669 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
     rcases classes_mod_thirty k tail hl hu hp (by omega) with c | c
     · have no251 := avoid_residue k 251 125 40 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       have no3761 := avoid_residue k 3761 1880 1540 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
-        no137 no223 no283 no431 no251 no3761 baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas baseTwo baseFive hl hu hs).elim
     · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
-        no137 no223 no283 no431 no601 baseTwo baseFive hl hu hs).elim
+        no137 no223 no283 no431 no601 no257 no3259 lucas baseTwo baseFive hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
