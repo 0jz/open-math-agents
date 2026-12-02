@@ -1,8 +1,8 @@
-import OMAReductions.R_oeis_a288424_R1
+import OMAReductions.R_oeis_a288424_R1_H2_R1
 
-/-! Nonnegativity of the partial sums of A288384. The leading column contains
-distinct natural numbers, so each prefix sums to at least the corresponding
-prefix of 0, 1, 2, ... .
+/-! Bounds for the prefix excess of the leading column. Inserting an omitted
+value into a prefix gives one more distinct natural number and hence a
+stronger lower bound on the sum.
 Credit: @ssseeesss83 -/
 
 open OMA.S_oeis_a288424 Finset
@@ -89,13 +89,36 @@ private lemma least_sum (s : Finset ℕ) :
     rw [card_insert_of_notMem ha, sum_range_succ, sum_insert ha]
     omega
 
-theorem OMA.solution : OMA.R_oeis_a288424_R1.H1 := by
-  intro n
-  have h := least_sum ((range (n + 1)).image lead)
+private lemma prefix_nonnegative (N : ℕ) :
+    0 ≤ ∑ k ∈ range N, ((lead k : ℤ) - k) := by
+  have h := least_sum ((range N).image lead)
   rw [card_image_of_injective _ column_injective, card_range,
     sum_image (fun _ _ _ _ he => column_injective he)] at h
-  change 0 ≤ ∑ k ∈ range (n + 1), ((lead k : ℤ) - k)
   rw [sum_sub_distrib, sub_nonneg]
-  have hcast : (↑(∑ k ∈ range (n + 1), k : ℕ) : ℤ) ≤
-      (↑(∑ k ∈ range (n + 1), lead k : ℕ) : ℤ) := Int.ofNat_le.mpr h
-  simpa only [Nat.cast_sum] using hcast
+  have hc : (↑(∑ k ∈ range N, k : ℕ) : ℤ) ≤
+      (↑(∑ k ∈ range N, lead k : ℕ) : ℤ) := Int.ofNat_le.mpr h
+  simpa only [Nat.cast_sum] using hc
+
+theorem OMA.solution : OMA.R_oeis_a288424_R1_H2_R1.H1 := by
+  intro n
+  constructor
+  · change (lead n : ℤ) - n ≤ ∑ k ∈ range (n + 1), ((lead k : ℤ) - k)
+    rw [sum_range_succ]
+    linarith [prefix_nonnegative n]
+  · intro m hm
+    let s := (range (n + 1)).image lead
+    have hm' : m ∉ s := by
+      intro hmem
+      obtain ⟨i, hi, he⟩ := mem_image.mp hmem
+      exact hm i (by have := mem_range.mp hi; omega) he
+    have hx := least_sum (insert m s)
+    rw [card_insert_of_notMem hm', sum_insert hm'] at hx
+    dsimp only [s] at hx
+    rw [card_image_of_injective _ column_injective, card_range, sum_range_succ,
+      sum_image (fun _ _ _ _ he => column_injective he)] at hx
+    have hc : (↑((∑ k ∈ range (n + 1), k) + (n + 1) : ℕ) : ℤ) ≤
+        (↑(m + ∑ k ∈ range (n + 1), lead k : ℕ) : ℤ) := Int.ofNat_le.mpr hx
+    simp only [Nat.cast_add, Nat.cast_sum, Nat.cast_one] at hc
+    change (n : ℤ) + 1 - m ≤ ∑ k ∈ range (n + 1), ((lead k : ℤ) - k)
+    rw [sum_sub_distrib]
+    linarith
