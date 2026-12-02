@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a249902
 
 /-!
-# A249902: verified finite range and a stronger periodic sieve for the tail
+# A249902: verified finite range and necessary conditions for the tail
 
 The finite check uses proper factors and base-2 Fermat witnesses through k = 12000.
 OEIS A319036 reports a larger computational range for the neighboring primes.
@@ -37,6 +37,9 @@ tail branches, including examples at p = 12433 and p = 14341.
 Comparing short products of 2, 3, and the Pell unit gives norms that detect
 all prime factors q < (h+1)^3 when 5h+2 <= p. At p = 29671 this gives a
 proper factor exceeding p^2.
+Write k = 2^t*d with d odd and let A = (3^k-1)/2^t. If all three
+candidates are prime, the gcd of their product with
+2^A - (2*3^k-1)*(3^d-1)/2 + 1 is exactly the product of the neighbors.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -2161,6 +2164,513 @@ theorem pell_collision_tail_factor :
   have hqR : q ∣ R := repunit_dvd_of_odd_power_congruence (show Odd q by decide) hpow
   exact ⟨by decide, (Nat.le_of_dvd hE.1 hd).trans_lt hE.2, Nat.dvd_gcd hqR hd⟩
 
+private theorem lower_neighbor_three_euler {k : ℕ} (hk : 0 < k)
+    (hl : (2 * 3 ^ k - 1).Prime) :
+    (3 : ZMod (2 * 3 ^ k - 1)) ^ (3 ^ k - 1) = -1 := by
+  let L := 2 * 3 ^ k - 1
+  let : Fact L.Prime := ⟨hl⟩
+  let : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  obtain ⟨s, hs⟩ := (show Odd ((3 : ℕ) ^ k) from (show Odd (3 : ℕ) by decide).pow)
+  have h4 : L % 4 = 1 := by dsimp [L]; omega
+  have hL : L + 1 = 2 * 3 ^ k := by dsimp [L]; omega
+  have hL3 : (L : ZMod 3) = -1 := by
+    have he := congrArg (fun n : ℕ => (n : ZMod 3)) hL
+    push_cast at he
+    rw [show (3 : ZMod 3) = 0 by decide, zero_pow hk.ne'] at he
+    linear_combination he
+  have hs3 : legendreSym 3 (L : ℤ) = -1 := by
+    apply (legendreSym.eq_neg_one_iff' 3).mpr
+    rw [hL3]
+    exact fun h => (ZMod.exists_sq_eq_neg_one_iff.mp h) (by decide)
+  have hsym : legendreSym L 3 = -1 :=
+    (legendreSym.quadratic_reciprocity_one_mod_four (p := L) (q := 3) h4 (by decide)).symm.trans hs3
+  have hpow := legendreSym.eq_pow L 3
+  rw [hsym, show L / 2 = 3 ^ k - 1 by dsimp [L]; omega] at hpow
+  simpa only [Int.cast_neg, Int.cast_one, Int.cast_ofNat] using hpow.symm
+
+private theorem upper_neighbor_euler {k : ℕ} (hk : 0 < k) (hk4 : (3 ^ k : ℕ) % 4 = 1)
+    (hu : (2 * 3 ^ k + 1).Prime) :
+    (2 : ZMod (2 * 3 ^ k + 1)) ^ (3 ^ k) = -1 ∧
+    (3 : ZMod (2 * 3 ^ k + 1)) ^ (3 ^ k) = -1 := by
+  let U := 2 * 3 ^ k + 1
+  let : Fact U.Prime := ⟨hu⟩
+  let : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have hU8 : U % 8 = 3 := by dsimp [U]; omega
+  have hsym₂ : legendreSym U 2 = -1 := by
+    apply (legendreSym.eq_neg_one_iff U).mpr
+    rw [show ((2 : ℤ) : ZMod U) = 2 by norm_num]
+    intro h
+    have h8 := (ZMod.exists_sq_eq_two_iff (p := U) (by dsimp [U]; omega)).mp h
+    omega
+  have hU3 : (U : ZMod 3) = 1 := by
+    dsimp [U]
+    push_cast
+    rw [show (3 : ZMod 3) = 0 by decide, zero_pow hk.ne']
+    simp
+  have hs3 : legendreSym 3 (U : ℤ) = 1 :=
+    (legendreSym.eq_one_iff' 3 (by rw [hU3]; exact one_ne_zero)).mpr
+      (by rw [hU3]; exact ⟨1, by simp⟩)
+  have hsym₃ : legendreSym U 3 = -1 := by
+    have h := legendreSym.quadratic_reciprocity_three_mod_four
+      (p := U) (q := 3) (by omega) (by decide)
+    rw [hs3] at h
+    change (1 : ℤ) = -legendreSym U 3 at h
+    simpa only [neg_neg] using (congrArg Neg.neg h).symm
+  have hhalf : U / 2 = 3 ^ k := by dsimp [U]; omega
+  have h₂ := legendreSym.eq_pow U 2
+  have h₃ := legendreSym.eq_pow U 3
+  rw [hsym₂, hhalf] at h₂
+  rw [hsym₃, hhalf] at h₃
+  exact ⟨by simpa using h₂.symm, by simpa using h₃.symm⟩
+
+private theorem two_pow_dvd_three_pow_pred (t : ℕ) :
+    (2 : ℕ) ^ (t + 1) ∣ 3 ^ ((2 : ℕ) ^ t) - 1 := by
+  induction t with
+  | zero => decide
+  | succ t ih =>
+      let z : ℕ := 3 ^ ((2 : ℕ) ^ t)
+      have hodd : Odd z := (show Odd (3 : ℕ) by decide).pow
+      have he : 2 ∣ z + 1 := by have := Nat.odd_iff.mp hodd; omega
+      change 2 ^ (t + 1 + 1) ∣ 3 ^ ((2 : ℕ) ^ (t + 1)) - 1
+      rw [pow_succ 2 (t + 1), pow_succ 2 t, pow_mul]
+      change 2 ^ (t + 1) * 2 ∣ z ^ 2 - 1
+      rw [show z ^ 2 - 1 = (z - 1) * (z + 1) by simpa [mul_comm] using Nat.pow_two_sub_pow_two z 1]
+      exact Nat.mul_dvd_mul ih he
+
+private theorem dyadic_neighbor_data {k : ℕ} (hk : 0 < k) (heven : Even k) :
+    let t := padicValNat 2 k
+    let e := (2 : ℕ) ^ t
+    let d := k / e
+    let A := (3 ^ k - 1) / e
+    0 < t ∧ Odd d ∧ k = e * d ∧ e * A + 1 = 3 ^ k ∧ Even A := by
+  intro t e d A
+  have he : e ∣ k := by
+    simpa only [Nat.factorization_def k Nat.prime_two] using Nat.ordProj_dvd k 2
+  have ht : 0 < t := by
+    have h := (Nat.pow_dvd_iff_le_padicValNat (p := 2) (by decide) hk.ne').mp
+      (show (2 : ℕ) ^ 1 ∣ k by simpa using heven.two_dvd)
+    exact h
+  have hd : Odd d := Nat.coprime_two_left.mp (by
+    simpa only [Nat.factorization_def k Nat.prime_two] using Nat.coprime_ordCompl Nat.prime_two hk.ne')
+  have hk' : k = e * d := (Nat.mul_div_cancel' he).symm
+  have hz : (1 : ℕ) ≡ 3 ^ e [MOD 2 * e] := by
+    apply (Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by decide))).mpr
+    simpa only [pow_succ, mul_comm] using two_pow_dvd_three_pow_pred t
+  have hX : (1 : ℕ) ≡ 3 ^ k [MOD 2 * e] := by
+    simpa only [one_pow, ← pow_mul, ← hk'] using hz.pow d
+  have hD : 2 * e ∣ 3 ^ k - 1 :=
+    (Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by decide))).mp hX
+  have heX : e ∣ 3 ^ k - 1 := (dvd_mul_left e 2).trans hD
+  have hA : e * A = 3 ^ k - 1 := Nat.mul_div_cancel' heX
+  refine ⟨ht, hd, hk', by have := Nat.one_le_pow k 3 (by decide); omega, ?_⟩
+  exact (even_iff_two_dvd).mpr ((Nat.dvd_div_iff_mul_dvd heX).mpr (by simpa [mul_comm] using hD))
+
+/-- Removing the full power of two from the common index gives exact residues
+of a single power of two at both prime neighbors. -/
+theorem prime_neighbors_dyadic_residues {k : ℕ} (hk : 0 < k) (heven : Even k)
+    (hl : (2 * 3 ^ k - 1).Prime) (hu : (2 * 3 ^ k + 1).Prime) :
+    let e := (2 : ℕ) ^ padicValNat 2 k
+    let d := k / e
+    let A := (3 ^ k - 1) / e
+    (2 : ZMod (2 * 3 ^ k - 1)) ^ A = -1 ∧
+      (2 : ZMod (2 * 3 ^ k + 1)) ^ A = -(3 ^ d) := by
+  intro e d A
+  let x : ℕ := 3 ^ k
+  let L := 2 * x - 1
+  let U := 2 * x + 1
+  let : Fact L.Prime := ⟨hl⟩
+  let : Fact U.Prime := ⟨hu⟩
+  obtain ⟨ht, hd, hk', hA, hAeven⟩ := dyadic_neighbor_data hk heven
+  change k = e * d at hk'
+  change e * A + 1 = x at hA
+  change Even A at hAeven
+  have hxOdd : Odd x := (show Odd (3 : ℕ) by decide).pow
+  have hx : 1 ≤ x := Nat.one_le_pow _ _ (by decide)
+  have hx4 : x % 4 = 1 := by
+    obtain ⟨n, hn⟩ := heven
+    have hk2 : k = 2 * n := by omega
+    dsimp [x]
+    rw [hk2, pow_mul]
+    change 9 ^ n % 4 = 1
+    rw [Nat.pow_mod]
+    simp
+  refine ⟨?_, ?_⟩
+  · have hL : L + 1 = 2 * x := by dsimp [L]; omega
+    have hrel : (2 : ZMod L) * 3 ^ k = 1 := by
+      have h := congrArg (fun n : ℕ => (n : ZMod L)) hL
+      rw [Nat.cast_add, ZMod.natCast_self, zero_add, Nat.cast_one] at h
+      simpa [x] using h.symm
+    have heq : k * A = (x - 1) * d := by
+      conv_lhs => rw [hk']
+      rw [show x - 1 = e * A by omega]
+      ring
+    have h := congrArg (fun v : ZMod L => v ^ A) hrel
+    rw [mul_pow, one_pow, ← pow_mul, heq, pow_mul, lower_neighbor_three_euler hk hl,
+      hd.neg_one_pow] at h
+    linear_combination -h
+  · obtain ⟨h₂, h₃⟩ := upper_neighbor_euler hk hx4 hu
+    have hrel : (2 : ZMod U) * 3 ^ k = -1 := by
+      have h := ZMod.natCast_self U
+      dsimp [U, x] at h
+      push_cast at h
+      linear_combination h
+    have htwo : (2 : ZMod U) ≠ 0 := by
+      intro h
+      rw [h, zero_mul] at hrel
+      exact (neg_ne_zero.mpr one_ne_zero) hrel.symm
+    let B : ZMod U := 2 ^ A
+    let V : ZMod U := -(3 ^ d)
+    have eeven : Even e := by
+      have he : 2 ∣ e := dvd_pow_self _ (by omega : padicValNat 2 k ≠ 0)
+      exact (even_iff_two_dvd).mpr he
+    have hpow : B ^ e = V ^ e := by
+      apply mul_left_cancel₀ htwo
+      have h₁ : (2 : ZMod U) * B ^ e = -1 := by
+        dsimp [B]
+        rw [← pow_mul, mul_comm A e, ← pow_succ', hA, h₂]
+      have h₂ : (2 : ZMod U) * V ^ e = -1 := by
+        dsimp [V]
+        rw [eeven.neg_pow, ← pow_mul, mul_comm d e, ← hk', hrel]
+      exact h₁.trans h₂.symm
+    have hb : B ^ x = 1 := by
+      dsimp [B]
+      rw [pow_right_comm, h₂, hAeven.neg_pow, one_pow]
+    have hv : V ^ x = 1 := by
+      dsimp [V]
+      rw [hxOdd.neg_pow, pow_right_comm, h₃, hd.neg_one_pow, neg_neg]
+    have hv0 : V ≠ 0 := by
+      intro h
+      rw [h, zero_pow (by omega : x ≠ 0)] at hv
+      exact zero_ne_one hv
+    have heX : e.Coprime x := hxOdd.coprime_two_left.pow_left _
+    have h₁ : (B * V⁻¹) ^ e = 1 := by rw [mul_pow, inv_pow, hpow, mul_inv_cancel₀ (pow_ne_zero _ hv0)]
+    have h₂ : (B * V⁻¹) ^ x = 1 := by rw [mul_pow, inv_pow, hb, hv, inv_one, mul_one]
+    have h := Nat.dvd_gcd (orderOf_dvd_of_pow_eq_one h₁) (orderOf_dvd_of_pow_eq_one h₂)
+    rw [heX.gcd_eq_one] at h
+    have hratio : B * V⁻¹ = 1 := by simpa using (orderOf_dvd_iff_pow_eq_one.mp h)
+    change B = V
+    calc
+      B = (B * V⁻¹) * V := by rw [mul_assoc, inv_mul_cancel₀ hv0, mul_one]
+      _ = V := by rw [hratio, one_mul]
+
+private theorem prime_repunit_coprime_dyadic_difference {k : ℕ} (hk : 10 ≤ k) (heven : Even k)
+    (hk3 : 3 ∣ k) (hr : ((3 ^ (k + 1) - 1) / 2).Prime) :
+    let L : ℕ := 2 * 3 ^ k - 1
+    let R : ℕ := (3 ^ (k + 1) - 1) / 2
+    let e := (2 : ℕ) ^ padicValNat 2 k
+    let d := k / e
+    let A := (3 ^ k - 1) / e
+    let C := (L : ℤ) * (((3 ^ d - 1) / 2 : ℕ) : ℤ) - 1
+    R.Coprime ((2 : ℤ) ^ A - C).natAbs := by
+  intro L R e d A C
+  let t := padicValNat 2 k
+  let x : ℕ := 3 ^ k
+  let s : ℕ := 3 ^ d
+  let f := (s - 1) / 2
+  let b : ZMod R := 2 ^ A
+  let : Fact R.Prime := ⟨hr⟩
+  obtain ⟨ht, _, hk', hA, _⟩ := dyadic_neighbor_data (by omega : 0 < k) heven
+  change 0 < t at ht
+  change k = e * d at hk'
+  change e * A + 1 = x at hA
+  have hxS : x = s ^ e := by
+    dsimp [x, s]
+    rw [← pow_mul, mul_comm d e, ← hk']
+  have hR : 2 * R + 1 = 3 * x := by
+    calc
+      _ = 3 ^ (k + 1) := twice_repunit (k + 1)
+      _ = _ := by dsimp [x]; rw [pow_succ, mul_comm]
+  have hL : 3 * L + 1 = 4 * R := by
+    have hpos : 1 ≤ x := Nat.one_le_pow _ _ (by decide)
+    change 3 * (2 * x - 1) + 1 = 4 * R
+    omega
+  have hxlarge : (3 : ℕ) ^ 3 ≤ 3 ^ k := Nat.pow_le_pow_right (by decide) (by omega : 3 ≤ k)
+  change 27 ≤ x at hxlarge
+  have hRlarge : 2 < R := by omega
+  have h2nz : (2 : ZMod R) ≠ 0 := fun h =>
+    hRlarge.not_ge (Nat.le_of_dvd (by decide) ((CharP.cast_eq_zero_iff (ZMod R) R 2).mp h))
+  have hf : 2 * f + 1 = s := by
+    obtain ⟨j, hj⟩ := (show Odd s from (show Odd (3 : ℕ) by decide).pow)
+    change 2 * ((s - 1) / 2) + 1 = s
+    rw [hj]
+    omega
+  apply hr.coprime_iff_not_dvd.mpr
+  intro hdiv
+  have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr
+    (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr hdiv))
+  have hbC : b = (L : ZMod R) * (f : ZMod R) - 1 := by
+    apply sub_eq_zero.mp
+    simpa only [b, C, s, f, Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_one,
+      Int.cast_ofNat, Int.cast_natCast] using hzero
+  have hLcast : (3 : ZMod R) * (L : ZMod R) + 1 = 0 := by
+    simpa using (congrArg (fun z : ℕ => (z : ZMod R)) hL)
+  have hfcast : (2 : ZMod R) * (f : ZMod R) + 1 = (s : ZMod R) := by
+    simpa using (congrArg (fun z : ℕ => (z : ZMod R)) hf)
+  have hbase : (-6 : ZMod R) * b = (s : ZMod R) + 5 := by
+    rw [hbC]
+    linear_combination -(2 * (f : ZMod R)) * hLcast + hfcast
+  have hpower (m : ℕ) (hm : b ^ m = 1) : ((s : ZMod R) + 5) ^ m = (-6) ^ m := by
+    have h := congrArg (fun z : ZMod R => z ^ m) hbase
+    rw [mul_pow, hm, mul_one] at h
+    exact h.symm
+  rcases eq_or_lt_of_le (show 1 ≤ t by omega) with ht1 | ht2
+  · have he2 : e = 2 := by change 2 ^ t = 2; rw [← ht1, pow_one]
+    have hd5 : 5 ≤ d := by rw [he2] at hk'; omega
+    have hs243 : (3 : ℕ) ^ 5 ≤ 3 ^ d := Nat.pow_le_pow_right (by decide) hd5
+    change 243 ≤ s at hs243
+    have hx2 : x = s ^ 2 := by simpa only [he2] using hxS
+    have hm : b ^ 3 = 1 := by
+      have heq : A * 3 = R - 1 := by rw [he2] at hA; omega
+      dsimp [b]
+      rw [← pow_mul, heq]
+      exact ZMod.pow_card_sub_one_eq_one h2nz
+    have hR2 : 2 * R + 1 = 3 * (s * s) := by rwa [← pow_two, ← hx2]
+    have hsZ : (3 : ZMod R) * (s : ZMod R) ^ 2 = 1 := by
+      have hz := congrArg (fun z : ℕ => (z : ZMod R)) hR2
+      simpa [pow_two, eq_comm] using hz
+    have hpol := hpower 3 hm
+    have hrem : (226 : ZMod R) * (s : ZMod R) + 1038 = 0 := by
+      linear_combination 3 * hpol - ((s : ZMod R) + 15) * hsZ
+    have hcast : ((226 * s + 1038 : ℕ) : ZMod R) = 0 := by push_cast; exact hrem
+    have hle := Nat.le_of_dvd (by positivity : 0 < 226 * s + 1038)
+      ((ZMod.natCast_eq_zero_iff _ _).mp hcast)
+    have hsq := Nat.mul_le_mul_right s hs243
+    omega
+  · let n : ℕ := 2 ^ (t - 2)
+    have hn : 0 < n := by dsimp [n]; positivity
+    have he4 : e = 4 * n := by
+      change 2 ^ t = 4 * 2 ^ (t - 2)
+      rw [← show (2 : ℕ) ^ 2 = 4 by decide, ← pow_add, show 2 + (t - 2) = t by omega]
+    have hk4 : k = 4 * (n * d) := by rw [hk', he4, mul_assoc]
+    have hx16 : x % 16 = 1 := by
+      dsimp [x]
+      rw [hk4, pow_mul, Nat.pow_mod]
+      simp only [show (3 : ℕ) ^ 4 % 16 = 1 by decide, one_pow]
+      decide
+    have hR8 : R % 8 = 1 := by omega
+    have hsq : IsSquare (2 : ZMod R) :=
+      (ZMod.exists_sq_eq_two_iff (p := R) (by omega)).mpr (Or.inl hR8)
+    have hleg : legendreSym R 2 = 1 :=
+      (legendreSym.eq_one_iff' R (by simpa using h2nz)).mpr (by simpa using hsq)
+    have hE := legendreSym.eq_pow R 2
+    rw [hleg, Int.cast_one] at hE
+    have hRexp : R / 2 = A * (3 * n) := by
+      have hA4 : 4 * (n * A) + 1 = x := by rwa [← mul_assoc, ← he4]
+      calc
+        _ = 3 * (n * A) := by omega
+        _ = _ := by ring
+    have hm : b ^ (3 * n) = 1 := by
+      dsimp [b]
+      rw [← pow_mul, ← hRexp]
+      simpa using hE.symm
+    have hpol := hpower (3 * n) hm
+    have hdpos : 0 < d := Nat.pos_of_ne_zero (fun h => by
+      rw [h, mul_zero] at hk'
+      exact (by omega : k ≠ 0) hk')
+    have hd3 : 3 ∣ d := by
+      rw [hk'] at hk3
+      refine (Nat.prime_three.dvd_mul.mp hk3).resolve_left ?_
+      intro h
+      have h' := Nat.prime_three.dvd_of_dvd_pow (show 3 ∣ (2 : ℕ) ^ t from h)
+      exact (by decide : ¬ 3 ∣ (2 : ℕ)) h'
+    have hs27 : (3 : ℕ) ^ 3 ≤ 3 ^ d := Nat.pow_le_pow_right (by decide) (Nat.le_of_dvd hdpos hd3)
+    change 27 ≤ s at hs27
+    have hs16 : 16 * s ^ 3 ≤ s ^ 4 := by
+      rw [pow_succ s 3, mul_comm (s ^ 3) s]
+      exact Nat.mul_le_mul_right _ (by omega)
+    have hpositive : 2 * (s + 5) ^ 3 ≤ s ^ 4 := calc
+      _ ≤ 2 * (2 * s) ^ 3 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
+      _ = 16 * s ^ 3 := by rw [mul_pow]; ring
+      _ ≤ _ := hs16
+    have hsix : 2 * (6 : ℕ) ^ 3 ≤ s ^ 4 := calc
+      _ ≤ 2 * s ^ 3 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
+      _ ≤ 16 * s ^ 3 := Nat.mul_le_mul_right _ (by decide)
+      _ ≤ _ := hs16
+    have hbound (v : ℕ) (hv : 2 * v ^ 3 ≤ s ^ 4) : 2 * v ^ (3 * n) ≤ s ^ (4 * n) := calc
+      _ = 2 * (v ^ 3) ^ n := by rw [pow_mul v 3 n]
+      _ ≤ 2 ^ n * (v ^ 3) ^ n := Nat.mul_le_mul_right _ (Nat.le_self_pow hn.ne' 2)
+      _ = (2 * v ^ 3) ^ n := (mul_pow _ _ _).symm
+      _ ≤ (s ^ 4) ^ n := Nat.pow_le_pow_left hv _
+      _ = _ := (pow_mul _ _ _).symm
+    have hheight : (s + 5) ^ (3 * n) + 6 ^ (3 * n) ≤ x := by
+      have h₁ := hbound _ hpositive
+      have h₂ := hbound _ hsix
+      rw [he4] at hxS
+      omega
+    let E : ℤ := ((s : ℤ) + 5) ^ (3 * n) - (-6) ^ (3 * n)
+    have hsmall : (6 : ℤ) ^ (3 * n) < ((s : ℤ) + 5) ^ (3 * n) :=
+      pow_lt_pow_left₀ (by exact_mod_cast (show 6 < s + 5 by omega)) (by decide) (by omega)
+    have habs : |(-6 : ℤ) ^ (3 * n)| = (6 : ℤ) ^ (3 * n) := by rw [abs_pow]; norm_num
+    have hEpos : 0 < E := by
+      refine sub_pos.mpr ((le_abs_self _).trans_lt ?_)
+      rwa [habs]
+    have hEL : E.natAbs ≤ x := by
+      have hcast : E ≤ ((s : ℤ) + 5) ^ (3 * n) + 6 ^ (3 * n) := by
+        have h := neg_abs_le ((-6 : ℤ) ^ (3 * n))
+        rw [habs] at h
+        dsimp [E]
+        linarith
+      have hheight' : ((s : ℤ) + 5) ^ (3 * n) + 6 ^ (3 * n) ≤ (x : ℤ) := by exact_mod_cast hheight
+      have hle : (E.natAbs : ℤ) ≤ (x : ℤ) := by
+        rw [Int.natCast_natAbs, abs_of_pos hEpos]
+        exact hcast.trans hheight'
+      exact_mod_cast hle
+    have hzero : (E : ZMod R) = 0 := by
+      dsimp [E]
+      push_cast
+      exact sub_eq_zero.mpr hpol
+    have hD : R ∣ E.natAbs := Int.natCast_dvd_natCast.mp
+      (Int.dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hzero))
+    have hle := Nat.le_of_dvd (Int.natAbs_pos.mpr hEpos.ne') hD
+    omega
+
+/-- A single signed difference has gcd exactly the product of the neighbors
+with the product of all three prime candidates. -/
+theorem triple_prime_dyadic_gcd {k : ℕ} (hk : 10 ≤ k) (heven : Even k) (hk3 : 3 ∣ k)
+    (hl : (2 * 3 ^ k - 1).Prime) (hu : (2 * 3 ^ k + 1).Prime)
+    (hr : ((3 ^ (k + 1) - 1) / 2).Prime) :
+    let L : ℕ := 2 * 3 ^ k - 1
+    let U : ℕ := 2 * 3 ^ k + 1
+    let R : ℕ := (3 ^ (k + 1) - 1) / 2
+    let e := (2 : ℕ) ^ padicValNat 2 k
+    let d := k / e
+    let A := (3 ^ k - 1) / e
+    let C := (L : ℤ) * (((3 ^ d - 1) / 2 : ℕ) : ℤ) - 1
+    Nat.gcd (L * U * R) ((2 : ℤ) ^ A - C).natAbs = L * U := by
+  intro L U R e d A C
+  let s : ℕ := 3 ^ d
+  let f := (s - 1) / 2
+  let E := ((2 : ℤ) ^ A - C).natAbs
+  have hLU : L + 2 = U := by dsimp [L, U]; have := Nat.one_le_pow k 3 (by decide); omega
+  have hcop : L.Coprime U := hl.coprime_iff_not_dvd.mpr (fun hd =>
+    (show L ≠ U by omega) ((Nat.prime_dvd_prime_iff_eq hl hu).mp hd))
+  have hf : 2 * f + 1 = s := by
+    obtain ⟨j, hj⟩ := (show Odd s from (show Odd (3 : ℕ) by decide).pow)
+    change 2 * ((s - 1) / 2) + 1 = s
+    rw [hj]
+    omega
+  obtain ⟨hL, hU⟩ := prime_neighbors_dyadic_residues (by omega : 0 < k) heven hl hu
+  have hdl : L ∣ E := by
+    apply Int.natCast_dvd_natCast.mp
+    apply Int.dvd_natAbs.mpr
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+    simpa only [C, Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_one, Int.cast_ofNat,
+      Int.cast_natCast, ZMod.natCast_self, zero_mul, zero_sub, sub_eq_zero] using hL
+  have hdu : U ∣ E := by
+    have hlU : (L : ZMod U) + 2 = 0 := by
+      simpa using (congrArg (fun n : ℕ => (n : ZMod U)) hLU)
+    have hfU : (2 : ZMod U) * (f : ZMod U) + 1 = (s : ZMod U) := by
+      simpa using (congrArg (fun n : ℕ => (n : ZMod U)) hf)
+    apply Int.natCast_dvd_natCast.mp
+    apply Int.dvd_natAbs.mpr
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+    simp only [C, Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_one, Int.cast_ofNat, Int.cast_natCast]
+    change (2 : ZMod U) ^ A - ((L : ZMod U) * (f : ZMod U) - 1) = 0
+    have hb : (2 : ZMod U) ^ A = -(s : ZMod U) := by simpa only [s, Nat.cast_pow, Nat.cast_ofNat] using hU
+    rw [hb]
+    linear_combination -(f : ZMod U) * hlU + hfU
+  have hR : R.Coprime E := prime_repunit_coprime_dyadic_difference hk heven hk3 hr
+  change Nat.gcd (L * U * R) E = L * U
+  obtain ⟨j, hj⟩ := hcop.mul_dvd_of_dvd_of_dvd hdl hdu
+  have hjc : R.Coprime j := hR.of_dvd_right (hj.symm ▸ dvd_mul_left j (L * U))
+  rw [hj, Nat.gcd_mul_left, hjc.gcd_eq_one, mul_one]
+
+/-- The old exponent gives the required lower residue at the displayed factors,
+but the divided exponent detects failure of the joint gcd condition. -/
+theorem dyadic_neighbor_tail_examples :
+    let examples : List (ℕ × ℕ × ℕ) := [(12432, 439, 146), (13680, 18041, 9020)]
+    ∀ w ∈ examples,
+      let (k, q, _) := w
+      let L : ℕ := 2 * 3 ^ k - 1
+      let U : ℕ := 2 * 3 ^ k + 1
+      let R : ℕ := (3 ^ (k + 1) - 1) / 2
+      let e := (2 : ℕ) ^ padicValNat 2 k
+      let d := k / e
+      let A := (3 ^ k - 1) / e
+      let C := (L : ℤ) * (((3 ^ d - 1) / 2 : ℕ) : ℤ) - 1
+      12000 < k ∧ q.Prime ∧ q ∣ L ∧ q < L ∧ (2 : ZMod q) ^ ((3 ^ k - 1) / 2) = 1 ∧
+        Nat.gcd (L * U * R) ((2 : ℤ) ^ A - C).natAbs ≠ L * U := by
+  intro examples
+  have data : ∀ w ∈ examples,
+      let (k, q, r) := w
+      12000 < k ∧ q.Prime ∧ 2 < q ∧ q ≤ 18041 ∧ r < q - 1 ∧
+        k % 2 = 0 ∧ padicValNat 2 k = 4 := by
+    have valFour {k : ℕ} (hk : k ≠ 0) (h₁ : 16 ∣ k) (h₂ : ¬32 ∣ k) : padicValNat 2 k = 4 := by
+      have hle := (Nat.pow_dvd_iff_le_padicValNat (p := 2) (by decide) hk).mp
+        (show (2 : ℕ) ^ 4 ∣ k from h₁)
+      have hlt : ¬5 ≤ padicValNat 2 k := fun h => h₂
+        ((Nat.pow_dvd_iff_le_padicValNat (p := 2) (by decide) hk).mpr h)
+      omega
+    intro w hw
+    simp only [examples, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact ⟨by decide, by norm_num, by decide, by decide, by decide, by decide,
+        valFour (by decide) (by decide) (by decide)⟩
+    · exact ⟨by decide, by norm_num, by decide, by decide, by decide, by decide,
+        valFour (by decide) (by decide) (by decide)⟩
+  have powers : ∀ w ∈ examples,
+      (3 : ZMod (16 * (w.2.1 - 1))) ^ w.1 = ((16 * w.2.2 + 1 : ℕ) : ZMod (16 * (w.2.1 - 1))) ∧
+        (2 : ZMod w.2.1) * 3 ^ w.1 = 1 ∧ (2 : ZMod w.2.1) ^ w.2.2 = 1 := by
+    intro w hw
+    simp only [examples, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl <;> refine ⟨?_, ?_, ?_⟩ <;> reduce_mod_char
+  intro ⟨k, q, r⟩ hw
+  let L : ℕ := 2 * 3 ^ k - 1
+  let U : ℕ := 2 * 3 ^ k + 1
+  let R : ℕ := (3 ^ (k + 1) - 1) / 2
+  let e := (2 : ℕ) ^ padicValNat 2 k
+  let d := k / e
+  let A := (3 ^ k - 1) / e
+  let C := (L : ℤ) * (((3 ^ d - 1) / 2 : ℕ) : ℤ) - 1
+  change 12000 < k ∧ q.Prime ∧ q ∣ L ∧ q < L ∧ (2 : ZMod q) ^ ((3 ^ k - 1) / 2) = 1 ∧
+    Nat.gcd (L * U * R) ((2 : ℤ) ^ A - C).natAbs ≠ L * U
+  obtain ⟨hk, hq, hq₂, hql, hrl, hEven, hdyadic⟩ := data _ hw
+  obtain ⟨hpow, hlpow, hsmallPow⟩ := powers _ hw
+  dsimp only at hk hq hq₂ hql hrl hEven hdyadic hpow hlpow hsmallPow
+  let : Fact q.Prime := ⟨hq⟩
+  have hx : 1 ≤ (3 : ℕ) ^ k := Nat.one_le_pow _ _ (by decide)
+  have hqL : q ∣ L := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    change (((2 * 3 ^ k - 1 : ℕ)) : ZMod q) = 0
+    rw [Nat.cast_sub (by omega : 1 ≤ 2 * 3 ^ k)]
+    push_cast
+    exact sub_eq_zero.mpr hlpow
+  have hmod : (3 ^ k : ℕ) ≡ 16 * r + 1 [MOD 16 * (q - 1)] :=
+    (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa only [Nat.cast_pow, Nat.cast_ofNat] using hpow)
+  have hpred : ((3 ^ k - 1 : ℕ) % (16 * (q - 1))) = 16 * r := by
+    have h := hmod.sub_right hx (show 1 ≤ 16 * r + 1 by omega)
+    change (3 ^ k - 1) % (16 * (q - 1)) = (16 * r + 1 - 1) % (16 * (q - 1)) at h
+    rwa [Nat.add_sub_cancel, Nat.mod_eq_of_lt (Nat.mul_lt_mul_of_pos_left hrl (by decide))] at h
+  have hmodA : A % (q - 1) = r := by
+    change ((3 ^ k - 1) / 2 ^ padicValNat 2 k) % (q - 1) = r
+    rw [hdyadic, show (2 : ℕ) ^ 4 = 16 by decide, ← Nat.mod_mul_right_div_self, hpred]
+    omega
+  have hnonzero : (2 : ZMod q) ≠ 0 := fun h =>
+    hq₂.not_ge (Nat.le_of_dvd (by decide) ((CharP.cast_eq_zero_iff (ZMod q) q 2).mp h))
+  have hb : (2 : ZMod q) ^ A = 1 := by
+    rw [pow_eq_pow_mod A (ZMod.pow_card_sub_one_eq_one hnonzero), hmodA]
+    exact hsmallPow
+  have hM : (3 ^ k - 1) / 2 = 8 * A := by
+    have h := (dyadic_neighbor_data (by omega : 0 < k) (Nat.even_iff.mpr hEven)).2.2.2.1
+    change 2 ^ padicValNat 2 k * A + 1 = 3 ^ k at h
+    rw [hdyadic, show (2 : ℕ) ^ 4 = 16 by decide] at h
+    omega
+  have hold : (2 : ZMod q) ^ ((3 ^ k - 1) / 2) = 1 := by
+    rw [hM, mul_comm 8 A, pow_mul, hb, one_pow]
+  have hlarge : (3 : ℕ) ^ 12 ≤ 3 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
+  have hqLt : q < L := by change q < 2 * 3 ^ k - 1; norm_num at hlarge; omega
+  refine ⟨hk, hq, hqL, hqLt, hold, ?_⟩
+  intro h
+  have hg := Nat.gcd_dvd_right (L * U * R) ((2 : ℤ) ^ A - C).natAbs
+  rw [h] at hg
+  have hqE := (dvd_mul_of_dvd_left hqL U).trans hg
+  have hz := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr
+    (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr hqE))
+  have hLzero := (ZMod.natCast_eq_zero_iff _ _).mpr hqL
+  apply hnonzero
+  simpa only [C, Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_one, Int.cast_ofNat,
+    Int.cast_natCast, hb, hLzero, zero_mul, zero_sub, sub_neg_eq_add, one_add_one_eq_two] using hz
+
 /-- The tail with k congruent to 0 modulo 30 after the neighbor and repunit tests. -/
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
@@ -2169,11 +2679,18 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 125 ≠ 40 →
   k % 1880 ≠ 1540 →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
+  let L : ℕ := 2 * 3 ^ k - 1
+  let U : ℕ := 2 * 3 ^ k + 1
   let R := (3 ^ (k + 1) - 1) / 2
   let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
   let h := (k - 1) / 5
   let T := Fin (h + 1) × Fin (h + 1) × Fin (h + 1)
   let M (a : T) := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+  let e := (2 : ℕ) ^ padicValNat 2 k
+  let d := k / e
+  let A := (3 ^ k - 1) / e
+  let C := (L : ℤ) * (((3 ^ d - 1) / 2 : ℕ) : ℤ) - 1
+  Nat.gcd (L * U * R) ((2 : ℤ) ^ A - C).natAbs = L * U →
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
@@ -2193,11 +2710,18 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   k % 116 ≠ 44 → k % 522 ≠ 90 → k % 65 ≠ 37 →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 75 ≠ 42 →
   k % 128 ≠ 80 → k % 1629 ≠ 669 →
+  let L : ℕ := 2 * 3 ^ k - 1
+  let U : ℕ := 2 * 3 ^ k + 1
   let R := (3 ^ (k + 1) - 1) / 2
   let P : QuadraticAlgebra ℤ 3 0 := ⟨2, 1⟩
   let h := (k - 1) / 5
   let T := Fin (h + 1) × Fin (h + 1) × Fin (h + 1)
   let M (a : T) := (2 : ℤ) ^ a.1.val * 3 ^ a.2.1.val
+  let e := (2 : ℕ) ^ padicValNat 2 k
+  let d := k / e
+  let A := (3 ^ k - 1) / e
+  let C := (L : ℤ) * (((3 ^ d - 1) / 2 : ℕ) : ℤ) - 1
+  Nat.gcd (L * U * R) ((2 : ℤ) ^ A - C).natAbs = L * U →
   R.Coprime (Nat.fib (k + 2) + Nat.fib k) →
   (∀ a b : ℕ, a ≤ k / 2 → b ≤ k / 2 → 0 < b →
     R.Coprime ((3 : ℤ) ^ (2 * a) + 1 -
@@ -2288,18 +2812,23 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       (by decide +kernel) (by omega) hl hu
     have no3259 := avoid_residue k 3259 1629 669 (by decide) (by decide +kernel)
       (by decide +kernel) (by omega) hl hu
+    have parity : Even k := by
+      apply Nat.even_iff.mpr
+      have := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega))
+      omega
+    have dyadic (hk3 : 3 ∣ k) := triple_prime_dyadic_gcd (by omega : 10 ≤ k) parity hk3 hl hu hs
     rcases classes_mod_thirty k tail hl hu hp (by omega) with c | c
     · have no251 := avoid_residue k 251 125 40 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       have no3761 := avoid_residue k 3761 1880 1540 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
-        no137 no223 no283 no431 no251 no3761 no257 no3259 lucas smallNorm pellNorm collisionNorm
+        no137 no223 no283 no431 no251 no3761 no257 no3259 (dyadic (by omega)) lucas smallNorm pellNorm collisionNorm
         baseTwo baseFive hl hu hs).elim
     · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
-        no137 no223 no283 no431 no601 no257 no3259 lucas smallNorm pellNorm collisionNorm
+        no137 no223 no283 no431 no601 no257 no3259 (dyadic (by omega)) lucas smallNorm pellNorm collisionNorm
         baseTwo baseFive hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
