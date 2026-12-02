@@ -1,0 +1,7 @@
+import OMAStatements.S_mo_80340
+import Mathlib
+
+theorem OMA.solution : type_of% @OMA.S_mo_80340.main := by
+  intro k m A U B hA hB hAB
+  exact Matrix.add_mul_mul_inv_eq_sub (hA := hA) (hC := hB) (hAC := hAB)
+
