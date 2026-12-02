@@ -10,7 +10,9 @@ The modulus 6046539385975627 is the product of 7, 11, 31, 43, 71, 211, 17, 23,
 89 and 113. The combined test on the two neighbors uses 9 rather than 3, so
 its period is 9240 even when an individual neighbor's residue has twice the
 period. The primes 47, 59, 127, 233 and 2089 yield further exclusions at separate
-periods. The factor 131 gives an additional exclusion in the second branch.
+periods. The primes 137, 223, 283 and 431 give further exclusions in both
+branches. The prime 251 excludes one lift modulo 125 in the first branch,
+and 131 and 601 give additional exclusions in the second branch.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
@@ -270,6 +272,7 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
   k % 116 ≠ 44 → k % 522 ≠ 90 →
+  k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 125 ≠ 40 →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
 /-- The tail with k congruent to 12 modulo 30 after the combined neighbor sieve. -/
@@ -277,6 +280,7 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
   k % 116 ≠ 44 → k % 522 ≠ 90 → k % 65 ≠ 37 →
+  k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 75 ≠ 42 →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
 set_option maxRecDepth 50000 in
@@ -326,9 +330,23 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
       (by decide +kernel) (by omega) hl hu
     have no131 := avoid_residue k 131 65 37 (by decide) (by decide +kernel)
       (by decide +kernel) (by omega) hl hu
+    have no137 := avoid_residue k 137 68 58 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
+    have no223 := avoid_residue k 223 111 42 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
+    have no283 := avoid_residue k 283 141 123 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
+    have no431 := avoid_residue k 431 43 33 (by decide) (by decide +kernel)
+      (by decide +kernel) (by omega) hl hu
     rcases classes_mod_thirty k tail hl hu hp (by omega) with c | c
-    · exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 hl hu hs).elim
-    · exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131 hl hu hs).elim
+    · have no251 := avoid_residue k 251 125 40 (by decide) (by decide +kernel)
+        (by decide +kernel) (by omega) hl hu
+      exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
+        no137 no223 no283 no431 no251 hl hu hs).elim
+    · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
+        (by decide +kernel) (by omega) hl hu
+      exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
+        no137 no223 no283 no431 no601 hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
