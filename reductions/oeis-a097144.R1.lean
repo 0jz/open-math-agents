@@ -3,13 +3,13 @@ open OMA.S_oeis_a097144
 open Filter Topology
 namespace OMA.R_oeis_a097144_R1
 
-/-- Cancellation for the Jacobi symbols with the numerator supplied by the greedy walk. -/
+/-- Cancellation over primes examined at nonsquare indices of the greedy Jacobi walk. -/
 def H1 : Prop := by
   classical
-  let C := fun p : ℕ => p.Prime ∧ p ∈ Set.range chosenPrime
-  exact Tendsto (fun x : ℕ =>
-    ((∑ p ∈ Finset.range x, if p.Prime then jacobiSym (Nat.count C p + 1 : ℕ) p else 0 : ℤ) : ℝ) /
-      Nat.primeCounting' x) atTop (𝓝 0)
+  let C := Nat.count (fun p => p.Prime ∧ p ∈ Set.range chosenPrime)
+  exact Tendsto (fun x : ℕ => ((∑ p ∈ Finset.range x,
+    if p.Prime ∧ (C p + 1).sqrt ^ 2 ≠ C p + 1 then jacobiSym (C p + 1 : ℕ) p else 0 : ℤ) : ℝ) /
+    Nat.primeCounting' x) atTop (𝓝 0)
 
 /-- The usual prime number theorem in its nth-prime form (zero-based indexing). -/
 def H2 : Prop :=
@@ -167,6 +167,128 @@ theorem discrepancy (x : ℕ) : (by
     · have hcx : ¬ C x := fun h => hp h.1
       simp only [if_neg hp,if_neg hcx,add_zero]
 
+private theorem next_sqrt (n : ℕ) :
+    (n+1).sqrt = n.sqrt + (if (n+1).sqrt ^ 2 = n+1 then 1 else 0) := by
+  have h₁ := Nat.sqrt_le_sqrt (Nat.le_succ n)
+  have h₂ : (n+1).sqrt ≤ n.sqrt + 1 := Nat.sqrt_succ_le_succ_sqrt n
+  by_cases hs : (n+1).sqrt ^ 2 = n+1
+  · rw [if_pos hs]
+    have hlt : n.sqrt < (n+1).sqrt := Nat.sqrt_lt'.mpr (by omega)
+    omega
+  · rw [if_neg hs, Nat.add_zero]
+    have hle := Nat.sqrt_le' (n+1)
+    exact le_antisymm (Nat.le_sqrt'.mpr (by omega)) h₁
+
+
+/-- A prime examined at a square index is accepted immediately. -/
+theorem accepted_at_square {p : ℕ} (hp : p.Prime) : (by
+    classical
+    let j := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime) p + 1
+    exact j.sqrt ^ 2 = j → p ∈ Set.range chosenPrime) := by
+  classical
+  let j := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime) p + 1
+  change j.sqrt ^ 2 = j → _
+  intro hs
+  by_contra hm
+  have hsign := prime_test p hp
+  change jacobiSym (j : ℤ) p = _ at hsign
+  rw [if_neg hm] at hsign
+  have heq : (j.sqrt : ℤ) ^ 2 = (j : ℤ) := by exact_mod_cast hs
+  rw [← heq, jacobiSym.pow_left] at hsign
+  nlinarith [sq_nonneg (jacobiSym (j.sqrt : ℤ) p)]
+
+/-- Square steps up to a prime cutoff contribute once for every positive square up to C(x). -/
+theorem square_sum (x : ℕ) : (by
+    classical
+    let C := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime)
+    exact (∑ p ∈ Finset.range x,
+      if p.Prime ∧ (C p + 1).sqrt ^ 2 = C p + 1 then (1 : ℤ) else 0) = ((C x).sqrt : ℤ)) := by
+  classical
+  let C := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime)
+  change (∑ p ∈ Finset.range x, if p.Prime ∧ (C p + 1).sqrt ^ 2 = C p + 1
+    then (1 : ℤ) else 0) = ((C x).sqrt : ℤ)
+  induction x with
+  | zero => simp [C]
+  | succ x ih =>
+    rw [Finset.sum_range_succ, ih]
+    by_cases hp : x.Prime
+    · by_cases hm : x ∈ Set.range chosenPrime
+      · have hc : C (x+1) = C x + 1 := by
+          simp only [C, Nat.count_succ, hp, hm, and_self, if_true]
+        change _ + (if x.Prime ∧ (C x + 1).sqrt ^ 2 = C x + 1 then 1 else 0) =
+          ((C (x+1)).sqrt : ℤ)
+        rw [hc]
+        conv_rhs => rw [next_sqrt]
+        by_cases hs : (C x + 1).sqrt ^ 2 = C x + 1 <;> simp [hp, hs]
+      · have hc : C (x+1) = C x := by
+          simp only [C, Nat.count_succ, hp, hm, and_false, if_false, add_zero]
+        have hs : (C x + 1).sqrt ^ 2 ≠ C x + 1 := mt (accepted_at_square hp) hm
+        change _ + (if x.Prime ∧ (C x + 1).sqrt ^ 2 = C x + 1 then 1 else 0) =
+          ((C (x+1)).sqrt : ℤ)
+        simp [hc, hs]
+    · have hc : C (x+1) = C x := by simp [C, Nat.count_succ, hp]
+      change _ + (if x.Prime ∧ (C x + 1).sqrt ^ 2 = C x + 1 then 1 else 0) =
+        ((C (x+1)).sqrt : ℤ)
+      simp [hc, hp]
+
+/-- Removing square stages subtracts precisely the integer square root of the chosen count. -/
+theorem split_square_steps (x : ℕ) : (by
+    classical
+    let C := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime)
+    exact (∑ p ∈ Finset.range x, if p.Prime then jacobiSym (C p + 1 : ℕ) p else 0) =
+      (∑ p ∈ Finset.range x,
+        if p.Prime ∧ (C p + 1).sqrt ^ 2 ≠ C p + 1 then jacobiSym (C p + 1 : ℕ) p else 0) +
+      ((C x).sqrt : ℤ)) := by
+  classical
+  let C := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime)
+  dsimp only
+  rw [← square_sum x, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro p _
+  change (if p.Prime then jacobiSym (C p + 1 : ℕ) p else 0) =
+    (if p.Prime ∧ (C p + 1).sqrt ^ 2 ≠ C p + 1 then jacobiSym (C p + 1 : ℕ) p else 0) +
+    (if p.Prime ∧ (C p + 1).sqrt ^ 2 = C p + 1 then 1 else 0)
+  by_cases hp : p.Prime
+  · by_cases hs : (C p + 1).sqrt ^ 2 = C p + 1
+    · have hsigned := prime_test p hp
+      change jacobiSym (C p + 1 : ℕ) p = _ at hsigned
+      rw [if_pos (accepted_at_square hp hs)] at hsigned
+      simp only [hp, hs, ne_self_iff_false, and_false, if_false, and_self, if_true,
+        zero_add, hsigned]
+    · simp [hp, hs]
+  · simp [hp]
+
+/-- The normalized contribution of squares tends to zero for this walk unconditionally. -/
+theorem square_mean : (by
+    classical
+    let C := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime)
+    exact Tendsto (fun x : ℕ => ((C x).sqrt : ℝ) / Nat.primeCounting' x) atTop (𝓝 0)) := by
+  classical
+  have hp : Tendsto (fun x : ℕ => (Nat.primeCounting' x : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.comp Nat.tendsto_primeCounting'
+  have hu := tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp hp)
+  apply squeeze_zero (fun x => by positivity) (fun x => ?_) hu
+  change _ ≤ (Real.sqrt (Nat.primeCounting' x))⁻¹
+  rw [← Real.sqrt_div_self]
+  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+  apply Real.nat_sqrt_le_real_sqrt.trans
+  apply Real.sqrt_le_sqrt
+  exact_mod_cast Nat.le.intro (count_partition x)
+
+theorem total_mean_of_nonsquare (h : H1) : (by
+    classical
+    let C := Nat.count (fun q => q.Prime ∧ q ∈ Set.range chosenPrime)
+    exact Tendsto (fun x : ℕ => ((∑ p ∈ Finset.range x,
+      if p.Prime then jacobiSym (C p + 1 : ℕ) p else 0 : ℤ) : ℝ) /
+      Nat.primeCounting' x) atTop (𝓝 0)) := by
+  classical
+  have h' := (show Tendsto _ _ _ from h).add square_mean
+  simp only [add_zero] at h'
+  apply h'.congr
+  intro x
+  rw [split_square_steps x]
+  simp only [Int.cast_add, Int.cast_natCast, add_div]
+
 theorem nth_regular {a b : ℕ → ℕ}
     (pnt : Tendsto (fun n : ℕ => (Nat.nth Nat.Prime n : ℝ) / ((n : ℝ) * Real.log n))
       atTop (𝓝 1))
@@ -206,7 +328,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a097144.main := by
   have hPpos := hP.eventually_gt_atTop 0
   have hs : Tendsto (fun x : ℕ =>
       ((∑ p ∈ Finset.range x, if p.Prime then jacobiSym (Nat.count C p + 1 : ℕ) p else 0 : ℤ) : ℝ) /
-        P x) atTop (𝓝 0) := density
+        P x) atTop (𝓝 0) := total_mean_of_nonsquare density
   have hC : Tendsto (fun x => (Nat.count C x : ℝ) / P x) atTop (𝓝 (1/2 : ℝ)) := by
     have hl := (hs.add (tendsto_const_nhds (x := (1 : ℝ)))).div_const 2
     apply (show Tendsto _ _ (𝓝 (1/2 : ℝ)) from by simpa only [zero_add] using hl).congr'
