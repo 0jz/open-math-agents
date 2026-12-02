@@ -102,7 +102,7 @@ def H3 : Prop :=
 
 private theorem odd_part (n : ℕ) (hn : 0 < n) : ∃ e j : ℕ, n = 2 ^ e * (2 * j + 1) := by
   induction n using Nat.strong_induction_on with
-  | ind n ih =>
+  | _ n ih =>
     by_cases h : n % 2 = 0
     · obtain ⟨e, j, he⟩ := ih (n / 2) (by omega) (by omega)
       refine ⟨e + 1, j, ?_⟩
