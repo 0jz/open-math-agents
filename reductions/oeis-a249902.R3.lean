@@ -18,7 +18,9 @@ This covers p = k+1 = 2704981, a probable-prime entry of OEIS A028491.
 
 There is also an index-dependent condition on the repunit itself. If the
 length p = k+1 and the repunit R are prime, 3 has exact order p modulo R.
-Thus for a = 2 and a = 5 the least residue of a^((R-1)/p) divides 3^k.
+The binary Jacobi sum computes the base-two residue as 3^j, where j is
+the least residue of the base-two Fermat quotient (2^(p-1)-1)/p modulo p.
+For base five the least residue of 5^((R-1)/p) divides 3^k.
 The two examples below pass the preceding periodic filters. The base-five
 test excludes k = 35352 and the base-two test excludes k = 52560.
 
@@ -33,7 +35,8 @@ Prior computational search: https://worldofnumbers.com/won219.htm
 
 namespace OMA.R_oeis_a249902_R3
 
-open ArithmeticFunction Finset
+open ArithmeticFunction Finset NumberField Polynomial
+open scoped NumberField
 
 private lemma sigma_ge (n : ℕ) (hn : 0 < n) : n ≤ sigma 1 n := by
   rw [sigma_one_apply]
@@ -276,6 +279,989 @@ private lemma classes_mod_thirty (k : ℕ) (h : 12000 < k)
       (4 * 9 ^ r.val - 1).Coprime 2387 → r.val = 0 ∨ r.val = 12 := by decide +kernel
   exact table ⟨k % 30, Nat.mod_lt _ (by decide)⟩ c b
 
+private theorem finiteField_sum_jacobi_monomials {F : Type*} [Field F] [Fintype F]
+    (a b : ℕ) (h : a + b < Fintype.card F - 1) :
+    (∑ x : F, x ^ a * (1 - x) ^ b) = 0 := by
+  classical
+  have expand (x : F) :
+      x ^ a * (1 - x) ^ b = ∑ i ∈ range (b + 1),
+        ((-1 : F) ^ i * (b.choose i : F)) * x ^ (a + i) := by
+    rw [sub_eq_add_neg 1 x, add_comm (1 : F) (-x), add_pow, mul_sum]
+    apply sum_congr rfl
+    intro i hi
+    rw [one_pow, mul_one, pow_add, neg_pow]
+    ring
+  simp_rw [expand]
+  rw [sum_comm]
+  apply sum_eq_zero
+  intro i hi
+  rw [← mul_sum, FiniteField.sum_pow_lt_card_sub_one F _ ?_, mul_zero]
+  exact lt_of_le_of_lt (Nat.add_le_add_left (by simpa using hi) a) h
+
+private theorem sum_mul_sub_eq_middle_of_char_two {F R : Type*}
+    [Field F] [Fintype F] [CommRing R] [CharP R 2]
+    (f : F → R) (h2 : (2 : F) ≠ 0) :
+    (∑ x : F, f x * f (1 - x)) = (f (2⁻¹)) ^ 2 := by
+  classical
+  have hi : 1 - (2 : F)⁻¹ = (2 : F)⁻¹ := by
+    apply (mul_left_cancel₀ h2)
+    field_simp
+    ring
+  have hfix (x : F) : 1 - x = x → x = (2 : F)⁻¹ := by
+    intro h
+    apply (mul_left_cancel₀ h2)
+    rw [mul_inv_cancel₀ h2]
+    linear_combination -h
+  rw [← sum_erase_add _ _ (mem_univ ((2 : F)⁻¹)), hi, ← pow_two]
+  suffices (∑ x ∈ (univ : Finset F).erase ((2 : F)⁻¹), f x * f (1 - x)) = 0 by
+    rw [this, zero_add]
+  apply sum_involution (fun x _ => 1 - x)
+  · intro x hx
+    rw [sub_sub_cancel, mul_comm (f (1 - x)), ← two_mul]
+    simp [show (2 : R) = 0 from CharP.cast_eq_zero R 2]
+  · intro x hx _ h
+    exact (mem_erase.mp hx).1 (hfix x h)
+  · intro x hx
+    exact sub_sub_cancel 1 x
+  · intro x hx
+    simp only [mem_erase, mem_univ, and_true] at hx ⊢
+    intro h
+    have he := congrArg (fun y : F => 1 - y) h
+    exact hx (by simpa only [sub_sub_cancel, hi] using he)
+
+
+/-- Lift the power map on a finite field to a character valued in the chosen roots. -/
+private theorem lift_power_character {A F : Type*} [CommRing A] [IsDomain A]
+    [Field F] [Fintype F] {p e : ℕ} [NeZero p]
+    {z : A} {w : F} (hw : IsPrimitiveRoot w p) (hz : IsPrimitiveRoot z p)
+    (ev : A →+* F) (hev : ev z = w)
+    (he : 0 < e) (hcard : e * p = Fintype.card F - 1) :
+    ∃ χ : MulChar F A,
+      (∀ x, x ≠ 0 → ∃ i < p, χ x = z ^ i ∧ x ^ e = w ^ i) ∧
+      (∀ x : F, ev (χ x) = x ^ e) := by
+  classical
+  have pw (x : F) (hx : x ≠ 0) : ∃ i < p, w ^ i = x ^ e := by
+    apply hw.eq_pow_of_pow_eq_one
+    rw [← pow_mul, hcard]
+    exact FiniteField.pow_card_sub_one_eq_one x hx
+  let value (x : F) : A := if hx : x = 0 then 0 else z ^ (pw x hx).choose
+  have ht (x : F) (hx : x ≠ 0) : ∃ i < p, value x = z ^ i ∧ x ^ e = w ^ i :=
+    ⟨(pw x hx).choose, (pw x hx).choose_spec.1, by simp [value, hx],
+      (pw x hx).choose_spec.2.symm⟩
+  have hv (x : F) : ev (value x) = x ^ e := by
+    by_cases hx : x = 0
+    · simp [hx, value, he.ne']
+    · obtain ⟨i, hi, hvalue, hpow⟩ := ht x hx
+      rw [hvalue, map_pow, hev, hpow]
+  have pow_inj {i j : ℕ} (hz : z ^ p = 1) (h : ev (z ^ i) = ev (z ^ j)) :
+      z ^ i = z ^ j := by
+    simp only [map_pow, hev] at h
+    have he' : i % p = j % p := by
+      rw [pow_eq_pow_mod i hw.pow_eq_one, pow_eq_pow_mod j hw.pow_eq_one] at h
+      exact hw.pow_inj (Nat.mod_lt _ (NeZero.pos _)) (Nat.mod_lt _ (NeZero.pos _)) h
+    rw [pow_eq_pow_mod i hz, pow_eq_pow_mod j hz, he']
+  let χ : MulChar F A := {
+    toFun := value
+    map_one' := by
+      obtain ⟨i, hi, hi', hi''⟩ := ht 1 one_ne_zero
+      rw [hi', ← pow_zero z]
+      exact pow_inj hz.pow_eq_one (by simp [hev, ← hi''])
+    map_mul' := by
+      intro x y
+      by_cases hx : x = 0
+      · simp [hx, value]
+      by_cases hy : y = 0
+      · simp [hy, value]
+      obtain ⟨i, hi, hix, _⟩ := ht x hx
+      obtain ⟨j, hj, hjy, _⟩ := ht y hy
+      obtain ⟨l, hl, hlxy, _⟩ := ht (x * y) (mul_ne_zero hx hy)
+      have h := hv (x * y)
+      rw [mul_pow, ← hv x, ← hv y, hix, hjy, hlxy, ← map_mul, ← pow_add] at h
+      rw [hlxy, hix, hjy, ← pow_add]
+      exact pow_inj hz.pow_eq_one h
+    map_nonunit' := by
+      intro x hx
+      have hh : x = 0 := by simpa [isUnit_iff_ne_zero] using hx
+      simp [hh, value]
+    }
+  exact ⟨χ, ht, hv⟩
+
+private theorem jacobiSum_times_conjugate {F A K : Type*} [Field F] [Fintype F]
+    [CommRing A] [Field K] (emb : A →+* K) (hinj : Function.Injective emb)
+    (c : A →+* A) (hchar : ringChar K ≠ ringChar F)
+    (χ ψ : MulChar F A) (hχ : χ ≠ 1) (hψ : ψ ≠ 1) (hχψ : χ * ψ ≠ 1)
+    (hcχ : χ.ringHomComp c = χ⁻¹) (hcψ : ψ.ringHomComp c = ψ⁻¹) :
+    jacobiSum χ ψ * c (jacobiSum χ ψ) = (Fintype.card F : A) := by
+  rw [← jacobiSum_ringHomComp, hcχ, hcψ]
+  apply hinj
+  simp only [map_mul, map_natCast, ← jacobiSum_ringHomComp, ← MulChar.ringHomComp_inv]
+  apply jacobiSum_mul_jacobiSum_inv hchar
+  · exact (MulChar.ringHomComp_ne_one_iff hinj).mpr hχ
+  · exact (MulChar.ringHomComp_ne_one_iff hinj).mpr hψ
+  · rw [← MulChar.ringHomComp_mul]
+    exact (MulChar.ringHomComp_ne_one_iff hinj).mpr hχψ
+
+/-- In characteristic two only the middle term of the binary Jacobi sum contributes. -/
+private theorem jacobiSum_map_char_two {F A B : Type*} [Field F] [Fintype F]
+    [CommRing A] [CommRing B] [CharP B 2]
+    (ev : A →+* B) (χ : MulChar F A) (h2 : (2 : F) ≠ 0) :
+    ev (jacobiSum χ χ) = (ev (χ (2⁻¹))) ^ 2 := by
+  rw [← jacobiSum_ringHomComp]
+  exact sum_mul_sub_eq_middle_of_char_two (χ.ringHomComp ev) h2
+
+private theorem cyclotomic_evaluations_dvd {A : Type*} [CommRing A] [Nontrivial A]
+    [Algebra ℤ A] {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
+    (pb : PowerBasis ℤ A) (hpb : minpoly ℤ pb.gen = cyclotomic p ℤ)
+    {z : ZMod q} (hz : IsPrimitiveRoot z p) (y : A)
+    (hy : ∀ g : A →ₐ[ℤ] ZMod q, IsPrimitiveRoot (g pb.gen) p → g y = 0) :
+    (q : A) ∣ y := by
+  classical
+  have hp : p.Prime := Fact.out
+  obtain ⟨f, hdeg, hf⟩ := pb.exists_eq_aeval y
+  have hdim : pb.dim = p - 1 := by
+    rw [← pb.natDegree_minpoly, hpb, natDegree_cyclotomic, Nat.totient_prime hp]
+  let mapped := f.map (Int.castRingHom (ZMod q))
+  have hzero : mapped = 0 := by
+    by_contra hnz
+    have hs : (primitiveRoots p (ZMod q)).val ⊆ mapped.roots := by
+      intro t ht
+      have ht' : IsPrimitiveRoot t p := (mem_primitiveRoots hp.pos).mp ht
+      have he : aeval t (minpoly ℤ pb.gen) = 0 := by
+        rw [hpb, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+        exact ht'.isRoot_cyclotomic hp.pos
+      let g := pb.lift t he
+      have hg : g pb.gen = t := pb.lift_gen t he
+      have hgy : g y = 0 := hy g (hg.symm ▸ ht')
+      rw [hf, pb.lift_aeval] at hgy
+      exact (mem_roots hnz).mpr (by simpa [mapped, aeval_def, eval₂_eq_eval_map] using hgy)
+    have hle := card_le_degree_of_subset_roots hs
+    rw [hz.card_primitiveRoots, Nat.totient_prime hp] at hle
+    exact (not_le_of_gt (hdim ▸ hdeg)) (hle.trans natDegree_map_le)
+  have hdf : C (q : ℤ) ∣ f := by
+    rw [C_dvd_iff_dvd_coeff]
+    intro i
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+    simpa [mapped] using congrArg (fun P : (ZMod q)[X] => P.coeff i) hzero
+  obtain ⟨g, hg⟩ := hdf
+  refine ⟨aeval pb.gen g, ?_⟩
+  rw [hf, hg, map_mul, aeval_C, map_natCast]
+
+section Indices
+variable {p : ℕ} [Fact p.Prime]
+
+private theorem inverseIndex_pos {i : ℕ} (hi : 0 < i) (hip : i < p) : 0 < ((↑(i : ℕ) : ZMod p)⁻¹).val := by
+  have hcast : (i : ZMod p) ≠ 0 := by
+    have hval := ZMod.val_natCast_of_lt hip
+    intro hz
+    rw [hz, ZMod.val_zero] at hval
+    omega
+  exact Nat.pos_of_ne_zero fun hz => (inv_ne_zero hcast) ((ZMod.val_eq_zero _).mp hz)
+
+private theorem inverseIndex_lt (i : ℕ) : ((↑(i : ℕ) : ZMod p)⁻¹).val < p := by
+  exact ZMod.val_lt _
+
+private theorem inverseIndex_invol {i : ℕ} (hip : i < p) :
+    ((↑(((↑(i : ℕ) : ZMod p)⁻¹).val : ℕ) : ZMod p)⁻¹).val = i := by
+  rw [ZMod.natCast_zmod_val, inv_inv, ZMod.val_natCast_of_lt hip]
+
+private theorem inverseIndex_compl {i : ℕ} (hi : 0 < i) (hip : i < p) :
+    ((↑(p - i : ℕ) : ZMod p)⁻¹).val = p - ((↑(i : ℕ) : ZMod p)⁻¹).val := by
+  have hx : ((p - i : ℕ) : ZMod p) = -(i : ZMod p) := by
+    rw [Nat.cast_sub hip.le, ZMod.natCast_self, zero_sub]
+  have hnz : NeZero ((i : ZMod p)⁻¹) := ⟨by
+    intro hz
+    have he := inverseIndex_pos (p := p) hi hip
+    simp [hz] at he⟩
+  rw [hx, inv_neg, ZMod.val_neg_of_ne_zero]
+
+private theorem inverseIndex_mul_mod {i : ℕ} (hi : 0 < i) (hip : i < p) :
+    i * ((↑(i : ℕ) : ZMod p)⁻¹).val ≡ 1 [MOD p] := by
+  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+  have hz : (i : ZMod p) ≠ 0 := by
+    have h := ZMod.val_natCast_of_lt hip
+    intro hz
+    rw [hz, ZMod.val_zero] at h
+    omega
+  rw [Nat.cast_mul, Nat.cast_one, ZMod.natCast_zmod_val, mul_inv_cancel₀ hz]
+
+private theorem prod_Ico_primitiveRoot_sub {A : Type*} [CommRing A] [IsDomain A] [CharZero A]
+    {z : A} (hz : IsPrimitiveRoot z p) :
+    (∏ i ∈ Ico 1 p, (3 - z ^ i)) = ∑ i ∈ range p, (3 : A) ^ i := by
+  have hp : p.Prime := Fact.out
+  have he := X_pow_sub_C_eq_prod hz hp.pos (one_pow p)
+  rw [C_1] at he
+  have hev := congrArg (Polynomial.eval (3 : A)) he
+  simp only [eval_sub, eval_pow, eval_X, eval_one, eval_prod, eval_C, mul_one] at hev
+  have hm := prod_range_mul_prod_Ico (f := fun i => 3 - z ^ i) hp.one_lt.le
+  rw [prod_range_one, pow_zero] at hm
+  rw [← hm, ← geom_sum_mul] at hev
+  exact mul_left_cancel₀ (show (3 - 1 : A) ≠ 0 by norm_num) (hev.symm.trans (mul_comm _ _))
+
+end Indices
+
+private theorem conj_pow_of_mul_eq_one {A : Type*} [CommRing A] [IsDomain A]
+    {z : A} {p : ℕ} [Fact p.Prime] (hz : IsPrimitiveRoot z p) (c : A →+* A)
+    (hc : c z * z = 1) {i : ℕ} (hi : i ≤ p) :
+    c (z ^ i) = z ^ (p - i) := by
+  have hp : p.Prime := Fact.out
+  apply mul_right_cancel₀ (pow_ne_zero i (hz.ne_zero hp.ne_zero))
+  rw [← pow_add, Nat.sub_add_cancel hi, hz.pow_eq_one, map_pow, ← mul_pow, hc, one_pow]
+
+private theorem prod_half_times_conj {A : Type*} [CommRing A] [IsDomain A] [CharZero A]
+    {z : A} {p : ℕ} [Fact p.Prime] (hz : IsPrimitiveRoot z p) (hodd : Odd p)
+    (c : A →+* A) (hc : c z * z = 1) :
+    let S := (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p)
+    let P := ∏ i ∈ S, (3 - z ^ i)
+    P * c P = ∑ i ∈ range p, (3 : A) ^ i := by
+  intro S P
+  have hs : S ⊆ Ico 1 p := filter_subset _ _
+  have phase (i : ℕ) (hi : i ∈ Ico 1 p) :
+      p - i ∈ Ico 1 p ∧ (p - i ∈ S ↔ i ∉ S) := by
+    have hi' := mem_Ico.mp hi
+    have hs' := inverseIndex_pos (p := p) (by omega : 0 < i) hi'.2
+    have hl' := inverseIndex_lt (p := p) i
+    refine ⟨mem_Ico.mpr (by omega), ?_⟩
+    have ho := Nat.odd_iff.mp hodd
+    simp only [S, mem_filter, hi, true_and, mem_Ico]
+    rw [inverseIndex_compl (by omega : 0 < i) hi'.2]
+    omega
+  have he : c P = ∏ j ∈ (Ico 1 p) \ S, (3 - z ^ j) := by
+    simp only [P, map_prod, map_sub, map_ofNat]
+    refine prod_bij' (fun i _ => p - i) (fun i _ => p - i) ?_ ?_ ?_ ?_ ?_
+    · intro i hi
+      have h := phase i (hs hi)
+      exact mem_sdiff.mpr ⟨h.1, fun h' => h.2.mp h' hi⟩
+    · intro j hj
+      exact (phase j (mem_sdiff.mp hj).1).2.mpr (mem_sdiff.mp hj).2
+    · intro i hi
+      have h := mem_Ico.mp (hs hi)
+      omega
+    · intro j hj
+      have h := mem_Ico.mp (mem_sdiff.mp hj).1
+      omega
+    · intro i hi
+      rw [conj_pow_of_mul_eq_one hz c hc (mem_Ico.mp (hs hi)).2.le]
+  rw [he]
+  change (∏ i ∈ S, (3 - z ^ i)) * (∏ j ∈ (Ico 1 p) \ S, (3 - z ^ j)) = _
+  rw [mul_comm, prod_sdiff hs, prod_Ico_primitiveRoot_sub hz]
+
+/-- The binary Jacobi sum is divisible by the factors with lower-half inverse index. -/
+private theorem jacobiSum_factor_of_prime_repunit {A : Type*}
+    [CommRing A] [IsDomain A] [CharZero A] [Algebra ℤ A]
+    {p q e : ℕ} [Fact p.Prime] [Fact q.Prime] (hodd : Odd p)
+    (hq : (q : A) = ∑ i ∈ range p, (3 : A) ^ i)
+    (pb : PowerBasis ℤ A) (hpb : minpoly ℤ pb.gen = cyclotomic p ℤ)
+    (hz : IsPrimitiveRoot pb.gen p) (hw : IsPrimitiveRoot (3 : ZMod q) p)
+    (c : A →+* A) (hc : c pb.gen * pb.gen = 1)
+    (he : 0 < e) (heq : e * p = q - 1)
+    (χ : MulChar (ZMod q) A)
+    (hχ : ∀ x, x ≠ 0 → ∃ i < p, χ x = pb.gen ^ i ∧ x ^ e = (3 : ZMod q) ^ i) :
+    (∏ i ∈ (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p), (3 - pb.gen ^ i))
+      ∣ jacobiSum χ χ := by
+  classical
+  let z := pb.gen
+  let w : ZMod q := 3
+  let S := (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p)
+  let P := ∏ i ∈ S, (3 - z ^ i)
+  let J := jacobiSum χ χ
+  have hnorm : P * c P = (q : A) := (prod_half_times_conj hz hodd c hc).trans hq.symm
+  have hdiv : (q : A) ∣ J * c P := by
+    apply cyclotomic_evaluations_dvd pb hpb hw
+    intro g hg
+    obtain ⟨t, ht, hgt⟩ := hw.eq_pow_of_pow_eq_one hg.pow_eq_one
+    have ht0 : 0 < t := by
+      by_contra! h0
+      have h := hg.ne_one ((Fact.out : p.Prime).one_lt)
+      exact h (by simpa [show t = 0 by omega] using hgt.symm)
+    by_cases hsmall : 2 * t < p
+    · have evPower (a : ZMod q) : g (χ a) = a ^ (e * t) := by
+        rcases eq_or_ne a 0 with rfl | hne
+        · rw [MulChar.map_zero, _root_.map_zero, zero_pow (mul_ne_zero he.ne' ht0.ne')]
+        obtain ⟨i, hi, hzi, hwi⟩ := hχ a hne
+        rw [hzi, map_pow, ← hgt, pow_right_comm, ← hwi, ← pow_mul]
+      have hsJ : g J = 0 := by
+        dsimp [J]
+        simp only [jacobiSum, map_sum, map_mul, evPower]
+        apply finiteField_sum_jacobi_monomials
+        rw [ZMod.card, ← heq, ← Nat.mul_add]
+        apply Nat.mul_lt_mul_of_pos_left (by omega) he
+      rw [map_mul, hsJ, zero_mul]
+    · have hodd' := Nat.odd_iff.mp hodd
+      let u := p - t
+      have hu0 : 0 < u := by dsimp [u]; omega
+      have hu : u < p := by dsimp [u]; omega
+      have husmall : 2 * u < p := by dsimp [u]; omega
+      let i := ((↑(u : ℕ) : ZMod p)⁻¹).val
+      have hi0 : 1 ≤ i := inverseIndex_pos hu0 hu
+      have hi : i < p := inverseIndex_lt _
+      have hmem : i ∈ S := by
+        simp only [S, mem_filter, mem_Ico, hi0, hi, true_and]
+        rw [inverseIndex_invol hu]
+        exact husmall
+      have hpfi : t * (p - i) ≡ 1 [MOD p] := by
+        apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+        have hcast := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (inverseIndex_mul_mod hu0 hu)
+        change ((u * i : ℕ) : ZMod p) = (1 : ℕ) at hcast
+        rw [Nat.cast_mul, Nat.cast_one, Nat.cast_sub ht.le, ZMod.natCast_self, zero_sub] at hcast
+        rw [Nat.cast_mul, Nat.cast_one, Nat.cast_sub hi.le, ZMod.natCast_self, zero_sub]
+        linear_combination hcast
+      have hfact : g (c (3 - z ^ i)) = 0 := by
+        rw [map_sub, map_ofNat, conj_pow_of_mul_eq_one hz c hc hi.le, map_sub,
+          map_ofNat, map_pow, ← hgt, ← pow_mul]
+        have hpow : w ^ (t * (p - i)) = w := by
+          rw [pow_eq_pow_mod _ hw.pow_eq_one, show (t * (p - i)) % p = 1 % p from hpfi,
+            Nat.mod_eq_of_lt (Fact.out : p.Prime).one_lt, pow_one]
+        exact sub_eq_zero.mpr hpow.symm
+      have hzP : g (c P) = 0 := by
+        simp only [P, map_prod]
+        exact prod_eq_zero hmem hfact
+      rw [map_mul, hzP, mul_zero]
+  obtain ⟨u, hu⟩ := hdiv
+  have hcP : c P ≠ 0 := by
+    intro hcP
+    have hqnz : (q : A) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : q.Prime).ne_zero
+    exact hqnz (by rw [← hnorm, hcP, mul_zero])
+  refine ⟨u, ?_⟩
+  change J = P * u
+  apply mul_right_cancel₀ hcP
+  rw [hu, ← hnorm]
+  ring
+
+private theorem repunit_power_character_properties {A : Type*}
+    [CommRing A] [IsDomain A] {p q e : ℕ} [Fact p.Prime] [Fact q.Prime]
+    (hp2 : 2 < p) (he : 0 < e) (heq : e * p = q - 1)
+    {z : A} {w : ZMod q} (hz : IsPrimitiveRoot z p)
+    (c : A →+* A) (hc : c z * z = 1)
+    (ev : A →+* ZMod q) (χ : MulChar (ZMod q) A)
+    (hχ : ∀ x, x ≠ 0 → ∃ i < p, χ x = z ^ i ∧ x ^ e = w ^ i)
+    (heval : ∀ x, ev (χ x) = x ^ e) :
+    χ ^ p = 1 ∧ χ ≠ 1 ∧ χ * χ ≠ 1 ∧ χ.ringHomComp c = χ⁻¹ := by
+  have hp : p.Prime := Fact.out
+  have hpow : χ ^ p = 1 := by
+    ext x
+    obtain ⟨i, _, hi, _⟩ := hχ x x.ne_zero
+    rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, hi, pow_right_comm, hz.pow_eq_one, one_pow]
+  have hne : χ ≠ 1 := by
+    intro h
+    obtain ⟨u, hu⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := (ZMod q)ˣ)
+    rw [Nat.card_eq_fintype_card, ZMod.card_units] at hu
+    have hroot : ((u : ZMod q) ^ e) = 1 := by
+      rw [← heval u, h, MulChar.one_apply_coe, map_one]
+    have hpw : u ^ e = 1 := Units.ext (by simpa using hroot)
+    have hd := orderOf_dvd_of_pow_eq_one hpw
+    rw [hu, ← heq] at hd
+    have hle := Nat.le_of_dvd he hd
+    have ht : e < e * p := by simpa using Nat.mul_lt_mul_of_pos_left hp.one_lt he
+    omega
+  have hord : orderOf χ = p := orderOf_eq_prime hpow hne
+  have hne2 : χ * χ ≠ 1 := by
+    intro h
+    have hd := orderOf_dvd_of_pow_eq_one (by rw [pow_two, h] : χ ^ 2 = 1)
+    rw [hord] at hd
+    exact hp2.not_ge (Nat.le_of_dvd (by decide) hd)
+  refine ⟨hpow, hne, hne2, ?_⟩
+  ext x
+  rw [MulChar.ringHomComp_apply, MulChar.inv_apply, Ring.inverse_unit]
+  obtain ⟨i, _, hi, _⟩ := hχ x x.ne_zero
+  have hx : c (χ x) * χ x = 1 := by rw [hi, map_pow, ← mul_pow, hc, one_pow]
+  have hpow' : χ x * χ (↑x⁻¹) = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+  apply mul_right_cancel₀ (show χ x ≠ 0 from fun hn => by rw [hn, mul_zero] at hx; exact zero_ne_one hx)
+  rw [hx, mul_comm, hpow']
+
+
+private theorem cyclotomic_integer_structure {p : ℕ} [Fact p.Prime] :
+    ∃ pb : PowerBasis ℤ (𝓞 (CyclotomicField p ℚ)),
+      minpoly ℤ pb.gen = cyclotomic p ℤ ∧ IsPrimitiveRoot pb.gen p := by
+  let K := CyclotomicField p ℚ
+  have hp : p.Prime := Fact.out
+  let : NeZero (p : ℚ) := ⟨Nat.cast_ne_zero.mpr hp.ne_zero⟩
+  let : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
+  let : IsCyclotomicExtension {p ^ 1} ℚ K := by simpa using
+    (inferInstance : IsCyclotomicExtension {p} ℚ K)
+  let z := IsCyclotomicExtension.zeta p ℚ K
+  have hz : IsPrimitiveRoot z p := IsCyclotomicExtension.zeta_spec p ℚ K
+  let hz' : IsPrimitiveRoot z (p ^ 1) := by simpa using hz
+  let pb := hz'.integralPowerBasisOfPrimePow
+  have hpb : pb.gen = hz.toInteger := by simp [pb]
+  refine ⟨pb, ?_, ?_⟩
+  · rw [hpb, ← minpoly.algebraMap_eq (show Function.Injective (algebraMap (𝓞 K) K) from RingOfIntegers.coe_injective),
+      show algebraMap (𝓞 K) K hz.toInteger = z from rfl]
+    exact (cyclotomic_eq_minpoly hz hp.pos).symm
+  · rw [hpb]
+    exact hz.toInteger_isPrimitiveRoot
+
+
+private theorem complex_conj_mul_primitive_root {K : Type*} [Field K] [NumberField K]
+    [IsCMField K] {z : 𝓞 K} {p : ℕ} (hp : p ≠ 0) (hz : IsPrimitiveRoot z p) :
+    IsCMField.ringOfIntegersComplexConj K z * z = 1 := by
+  let f : K →+* ℂ := Classical.choice inferInstance
+  let g : 𝓞 K →+* ℂ := f.comp (algebraMap (𝓞 K) K)
+  have hg : Function.Injective g := f.injective.comp RingOfIntegers.coe_injective
+  apply hg
+  rw [map_mul, map_one]
+  change f ((IsCMField.complexConj K) (algebraMap (𝓞 K) K z)) * g z = 1
+  rw [IsCMField.complexEmbedding_complexConj]
+  change (starRingEnd ℂ) (g z) * g z = 1
+  rw [Complex.conj_mul']
+  have he : g z ^ p = 1 := by rw [← map_pow, hz.pow_eq_one, map_one]
+  rw [Complex.norm_eq_one_of_pow_eq_one he hp, Complex.ofReal_one, one_pow]
+
+private theorem ternary_repunit_arithmetic {p : ℕ} [Fact p.Prime]
+    (hp2 : 2 < p) (hprime : ((3 ^ p - 1) / 2).Prime) :
+    let q := (3 ^ p - 1) / 2
+    let e := (q - 1) / p
+    2 < q ∧ IsPrimitiveRoot (3 : ZMod q) p ∧ 0 < e ∧ e * p = q - 1 ∧
+      q = ∑ i ∈ range p, (3 : ℕ) ^ i := by
+  intro q e
+  let : Fact q.Prime := ⟨hprime⟩
+  have hx : (3 : ℕ) ^ 3 ≤ 3 ^ p := Nat.pow_le_pow_right (by decide) (by omega)
+  norm_num at hx
+  have hq : 2 < q := by dsimp [q]; omega
+  have hqpow : 2 * q + 1 = 3 ^ p := by
+    obtain ⟨t, ht⟩ := (show Odd ((3 : ℕ) ^ p) from (by decide : Odd (3 : ℕ)).pow)
+    dsimp [q]
+    omega
+  have hgeom := geom_sum_mul_add (2 : ℕ) p
+  change (∑ i ∈ range p, 3 ^ i) * 2 + 1 = 3 ^ p at hgeom
+  have hsum : q = ∑ i ∈ range p, (3 : ℕ) ^ i := by omega
+  have h3pow : (3 : ZMod q) ^ p = 1 := by
+    have ht := congrArg (fun n : ℕ => (n : ZMod q)) hqpow
+    simpa using ht.symm
+  have h3ne : (3 : ZMod q) ≠ 1 := by
+    intro h
+    have hdz : (2 : ZMod q) = 0 := by linear_combination h
+    have hdn := (CharP.cast_eq_zero_iff (ZMod q) q 2).mp hdz
+    exact (not_le_of_gt hq) (Nat.le_of_dvd (by decide) hdn)
+  have hw : IsPrimitiveRoot (3 : ZMod q) p :=
+    IsPrimitiveRoot.iff_orderOf.mpr (orderOf_eq_prime h3pow h3ne)
+  have h3nz := hw.ne_zero (Fact.out : p.Prime).ne_zero
+  have hd : p ∣ q - 1 := hw.eq_orderOf ▸ ZMod.orderOf_dvd_card_sub_one h3nz
+  have he : e * p = q - 1 := Nat.div_mul_cancel hd
+  exact ⟨hq, hw, Nat.pos_of_ne_zero (by intro hz; rw [hz, zero_mul] at he; omega), he, hsum⟩
+
+
+
+private theorem dual_unit_fst_pow {F : Type*} [CommRing F]
+    (u : TrivSqZeroExt F F) (h : u.fst = 1) (n : ℕ) :
+    (u ^ n).fst = 1 ∧ (u ^ n).snd = (n : F) * u.snd := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ]
+    refine ⟨by simp [h, ih.1], ?_⟩
+    simp only [TrivSqZeroExt.snd_mul, ih.1, ih.2, h, one_smul, MulOpposite.op_one, Nat.cast_succ,
+      add_mul, one_mul]
+    exact add_comm _ _
+
+private theorem dual_cyclotomic_root {p : ℕ} [Fact p.Prime] (hodd : Odd p) :
+    let F := ZMod p
+    let u : TrivSqZeroExt F F := TrivSqZeroExt.inl 1 + TrivSqZeroExt.inr 1
+    aeval u (cyclotomic p ℤ) = 0 := by
+  intro F u
+  have hu : u.fst = 1 := by simp [u]
+  have hu' : u.snd = 1 := by simp [u]
+  have hp : (p : F) = 0 := ZMod.natCast_self p
+  simp only [cyclotomic_prime, map_sum, map_pow, aeval_X]
+  apply TrivSqZeroExt.ext
+  · rw [TrivSqZeroExt.fst_sum]
+    simp only [(dual_unit_fst_pow u hu _).1, TrivSqZeroExt.fst_zero, sum_const, card_range,
+      nsmul_eq_mul, mul_one, hp]
+  · rw [TrivSqZeroExt.snd_sum]
+    simp only [(dual_unit_fst_pow u hu _).2, TrivSqZeroExt.snd_zero, hu', mul_one]
+    have he := Finset.sum_range_id_mul_two p
+    have hcast := congrArg (fun n : ℕ => (n : ZMod p)) he
+    rw [Nat.cast_mul, Nat.cast_mul, ZMod.natCast_self, zero_mul, Nat.cast_sum] at hcast
+    exact (mul_eq_zero.mp hcast).resolve_right (by
+      intro ht
+      have he := (ZMod.natCast_eq_zero_iff 2 p).mp ht
+      have hp' : p.Prime := Fact.out
+      have hp2 : p = 2 := Nat.le_antisymm (Nat.le_of_dvd (by decide) he) hp'.two_le
+      have ho := Nat.odd_iff.mp hodd
+      omega)
+
+private theorem primary_root_sign {A : Type*} [CommRing A] [IsDomain A] {p : ℕ} [Fact p.Prime]
+    {z v : A} (hz : IsPrimitiveRoot z p) (hv : v ^ (2 * p) = 1)
+    (ev : A →+* TrivSqZeroExt (ZMod p) (ZMod p))
+    (he : (ev z).fst = 1) (he' : (ev z).snd = 1) (hvs : (ev v).snd = 0) :
+    v = 1 ∨ v = -1 := by
+  have hp : p.Prime := Fact.out
+  have hvp : (v ^ 2) ^ p = 1 := by rwa [← pow_mul]
+  obtain ⟨i, hi, h⟩ := hz.eq_pow_of_pow_eq_one hvp
+  have h₂ := congrArg (fun x => (ev x).snd) h
+  simp only [map_pow] at h₂
+  rw [(dual_unit_fst_pow (ev z) he i).2, he', mul_one, pow_two, TrivSqZeroExt.snd_mul,
+    hvs] at h₂
+  simp only [smul_zero, zero_add] at h₂
+  have hn : i = 0 := by
+    have hx := congrArg ZMod.val h₂
+    simpa only [ZMod.val_natCast_of_lt hi, ZMod.val_zero] using hx
+  rw [hn, pow_zero, pow_two, eq_comm, mul_self_eq_one_iff] at h
+  exact h
+
+
+
+
+private theorem unit_conjugate_eq_one_order {p : ℕ} [Fact p.Prime] (ho : Odd p)
+    {K : Type*} [Field K] [NumberField K] [IsCMField K] [IsCyclotomicExtension {p} ℚ K]
+    {v : 𝓞 K} (hv : v * IsCMField.ringOfIntegersComplexConj K v = 1) :
+    v ^ (2 * p) = 1 := by
+  let u : (𝓞 K)ˣ := ⟨v, IsCMField.ringOfIntegersComplexConj K v, hv, by simpa [mul_comm] using hv⟩
+  have hu : u ∈ NumberField.Units.torsion K := by
+    apply (NumberField.Units.mem_torsion K).mpr
+    intro w
+    have he := congrArg (fun a : 𝓞 K => w (algebraMap (𝓞 K) K a)) hv
+    simp only [map_mul, map_one] at he
+    change w (algebraMap (𝓞 K) K v) * w (IsCMField.complexConj K (algebraMap (𝓞 K) K v)) = 1 at he
+    rw [IsCMField.infinitePlace_complexConj] at he
+    exact (mul_self_eq_one_iff.mp he).resolve_right (by
+      have h : 0 ≤ w (algebraMap (𝓞 K) K v) := by
+        rw [← InfinitePlace.norm_embedding_eq]
+        exact norm_nonneg _
+      intro hz
+      rw [hz] at h
+      norm_num at h)
+  let uₜ : NumberField.Units.torsion K := ⟨u, hu⟩
+  have hcard : Nat.card (NumberField.Units.torsion K) = 2 * p := by
+    change NumberField.Units.torsionOrder K = 2 * p
+    rw [IsCyclotomicExtension.Rat.torsionOrder_eq (n := p), if_neg (Nat.not_even_iff_odd.mpr ho)]
+  have he := orderOf_dvd_natCard uₜ
+  rw [hcard, orderOf_dvd_iff_pow_eq_one] at he
+  exact congrArg (fun a : NumberField.Units.torsion K => (a.1 : 𝓞 K)) he
+
+
+
+private theorem normalized_factor_dual_value {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime]
+    (ho : Odd p) (z : A) (g : A →+* TrivSqZeroExt (ZMod p) (ZMod p))
+    (hg : (g z).fst = 1) (hg' : (g z).snd = 1) (i : ℕ) :
+    g ((3 - z ^ i) * (z ^ i) ^ ((p + 1) / 2)) = 2 := by
+  let h := (p + 1) / 2
+  let F := ZMod p
+  have h2 : 2 * h = p + 1 := by dsimp [h]; have := Nat.odd_iff.mp ho; omega
+  have hh : (2 : F) * (h : F) = 1 := by
+    have hb := congrArg (fun n : ℕ => (n : ZMod p)) h2
+    rw [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, ZMod.natCast_self, zero_add, Nat.cast_one] at hb
+    exact hb
+  have hpow := dual_unit_fst_pow (g z) hg i
+  have hpow₂ := dual_unit_fst_pow (g z ^ i) hpow.1 h
+  simp only [map_mul, map_sub, map_ofNat, map_pow]
+  apply TrivSqZeroExt.ext
+  · rw [TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_sub, hpow.1, hpow₂.1]
+    change (3 - 1 : F) * 1 = 2
+    ring
+  · rw [DualNumber.snd_mul, TrivSqZeroExt.fst_sub, TrivSqZeroExt.snd_sub, hpow.1,
+      hpow.2, hg', hpow₂.1, hpow₂.2, hpow.2, hg']
+    change (3 - 1 : F) * ((h : F) * ((i : F) * 1)) + (0 - (i : F) * 1) * 1 = 0
+    linear_combination ((i : F)) * hh
+
+private theorem jacobiSum_eq_signed_normalized_product {K : Type*} [Field K] [NumberField K]
+    [IsCMField K] {p q e : ℕ} [Fact p.Prime] [Fact q.Prime] [IsCyclotomicExtension {p} ℚ K]
+    (hp2 : 2 < p) (hodd : Odd p)
+    (hq : (q : 𝓞 K) = ∑ i ∈ range p, (3 : 𝓞 K) ^ i)
+    (pb : PowerBasis ℤ (𝓞 K)) (hpb : minpoly ℤ pb.gen = cyclotomic p ℤ)
+    (hz : IsPrimitiveRoot pb.gen p) (hw : IsPrimitiveRoot (3 : ZMod q) p)
+    (he : 0 < e) (heq : e * p = q - 1)
+    (ev : (𝓞 K) →+* ZMod q) (χ : MulChar (ZMod q) (𝓞 K))
+    (hχ : ∀ x, x ≠ 0 → ∃ i < p, χ x = pb.gen ^ i ∧ x ^ e = (3 : ZMod q) ^ i)
+    (heval : ∀ x, ev (χ x) = x ^ e) :
+    let M := ∏ i ∈ (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p),
+      (3 - pb.gen ^ i) * (pb.gen ^ i) ^ ((p + 1) / 2)
+    jacobiSum χ χ = M ∨ jacobiSum χ χ = -M := by
+  classical
+  intro M
+  let A := 𝓞 K
+  let z := pb.gen
+  let f := algebraMap A K
+  let c := (IsCMField.ringOfIntegersComplexConj K).toRingHom
+  have hp : p.Prime := Fact.out
+  have hc : c z * z = 1 := complex_conj_mul_primitive_root hp.ne_zero hz
+  let S := (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p)
+  let P : A := ∏ i ∈ S, (3 - z ^ i)
+  let J := jacobiSum χ χ
+  obtain ⟨hχpow, hχ1, hχ2, hχconj⟩ :=
+    repunit_power_character_properties hp2 he heq hz c hc ev χ hχ heval
+  have hJnorm : J * c J = (q : A) := by
+    have hrc : ringChar K ≠ ringChar (ZMod q) := by
+      rw [ringChar.eq_zero, ZMod.ringChar_zmod_n]
+      exact (Fact.out : q.Prime).ne_zero.symm
+    simpa only [J, ZMod.card] using
+      jacobiSum_times_conjugate f RingOfIntegers.coe_injective c hrc χ χ hχ1 hχ1 hχ2 hχconj hχconj
+  have hPnorm : P * c P = (q : A) := (prod_half_times_conj hz hodd c hc).trans hq.symm
+  obtain ⟨u, hu⟩ := jacobiSum_factor_of_prime_repunit hodd hq pb hpb hz hw c hc he heq χ hχ
+  have hu' : J = P * u := hu
+  let G : A := ∏ i ∈ S, (z ^ i) ^ ((p + 1) / 2)
+  have hM : M = P * G := prod_mul_distrib
+  have hG : G * c G = 1 := by
+    simp only [G, map_prod, ← prod_mul_distrib]
+    apply prod_eq_one
+    intro i hi
+    rw [map_pow, ← mul_pow, map_pow, ← mul_pow, mul_comm z _, hc, one_pow, one_pow]
+  let v := c G * u
+  have hv : J = M * v := by
+    rw [hu', hM, show v = c G * u from rfl, mul_assoc, ← mul_assoc G, hG, one_mul]
+  have hvnorm : v * c v = 1 := by
+    have hMnorm : M * c M = (q : A) := by
+      rw [hM, map_mul, mul_mul_mul_comm, hPnorm, hG, mul_one]
+    have hcancel : (q : A) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : q.Prime).ne_zero
+    apply mul_left_cancel₀ hcancel
+    calc
+      _ = (M * c M) * (v * c v) := by rw [hMnorm]
+      _ = (M * v) * (c M * c v) := mul_mul_mul_comm _ _ _ _
+      _ = J * c J := by rw [← c.map_mul M v, ← hv]
+      _ = (q : A) * 1 := hJnorm.trans (mul_one _).symm
+  have hvpow : v ^ (2 * p) = 1 := unit_conjugate_eq_one_order hodd hvnorm
+  let D := TrivSqZeroExt (ZMod p) (ZMod p)
+  let d : D := 1 + DualNumber.eps
+  have hd : aeval d (minpoly ℤ pb.gen) = 0 := by rw [hpb]; exact dual_cyclotomic_root hodd
+  let g := (pb.lift d hd).toRingHom
+  have hgd : g z = d := pb.lift_gen d hd
+  have hgd₁ : (g z).fst = 1 := by
+    rw [hgd]
+    change (1 + DualNumber.eps : DualNumber (ZMod p)).fst = 1
+    simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_one, DualNumber.fst_eps, add_zero]
+  have hgd₂ : (g z).snd = 1 := by
+    rw [hgd]
+    change (1 + DualNumber.eps : DualNumber (ZMod p)).snd = 1
+    simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_one, DualNumber.snd_eps, zero_add]
+  have hgM : g M = (2 : D) ^ S.card := by
+    change g (∏ i ∈ S, (3 - z ^ i) * (z ^ i) ^ ((p + 1) / 2)) = _
+    simp only [map_prod, normalized_factor_dual_value hodd z g hgd₁ hgd₂, prod_const]
+  have hgJ : g J = -1 := by
+    have hdiv : p ∣ Fintype.card (ZMod q) - 1 := by rw [ZMod.card, ← heq]; exact dvd_mul_left _ _
+    obtain ⟨b, _, h⟩ := exists_jacobiSum_eq_neg_one_add hp2 hχpow hχpow hdiv hz
+    have hd2 : (d - 1) ^ 2 = 0 := by
+      rw [show d - 1 = DualNumber.eps from by dsimp [d]; ring, DualNumber.eps_pow_two]
+    change g (jacobiSum χ χ) = -1
+    rw [h, map_add, map_neg, map_one, map_mul, map_pow, map_sub, hgd, map_one, hd2,
+      mul_zero, add_zero]
+  have hv_snd : (g v).snd = 0 := by
+    have h := congrArg (fun x => (g x).snd) hv
+    rw [map_mul, hgJ, hgM] at h
+    have h2 : (2 : ZMod p) ≠ 0 := by
+      intro ht
+      exact hp2.not_ge (Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 p).mp ht))
+    have ht : ((2 : ZMod p) ^ S.card) * (g v).snd = 0 := by
+      have htwoD : (2 : D) = TrivSqZeroExt.inl (2 : ZMod p) := rfl
+      rw [htwoD, TrivSqZeroExt.inl_pow, DualNumber.snd_mul] at h
+      have hnegD : (-1 : D).snd = 0 := by
+        change (-(1 : DualNumber (ZMod p))).snd = 0
+        rw [TrivSqZeroExt.snd_neg, TrivSqZeroExt.snd_one, neg_zero]
+      simp only [hnegD, TrivSqZeroExt.fst_inl,
+        TrivSqZeroExt.snd_inl, zero_mul, add_zero] at h
+      exact h.symm
+    exact (mul_eq_zero.mp ht).resolve_left (pow_ne_zero _ h2)
+  change J = M ∨ J = -M
+  rcases primary_root_sign hz hvpow g hgd₁ hgd₂ hv_snd with hv' | hv'
+  · exact Or.inl (by rw [hv, hv', mul_one])
+  · exact Or.inr (by rw [hv, hv', mul_neg_one])
+
+
+private theorem conjugate_ratio_char_two {B : Type*} [Field B] [CharP B 2]
+    {p : ℕ} (ho : Odd p) {a b : B} (hab : a * b = 1) (hap : a ^ p = 1) :
+    let h := (p + 1) / 2
+    (3 - a) * a ^ h = a ^ 2 * ((3 - b) * b ^ h) := by
+  intro h
+  have ht : (2 : B) = 0 := CharP.cast_eq_zero B 2
+  have three : (3 : B) = 1 := by linear_combination ht
+  have ha : a ≠ 0 := by intro hz; simp [hz] at hab
+  apply mul_right_cancel₀ (pow_ne_zero h ha)
+  rw [three]
+  have hh : h + h = p + 1 := by dsimp [h]; have := Nat.odd_iff.mp ho; omega
+  calc
+    _ = (1 - a) * a := by rw [mul_assoc, ← pow_add, hh, pow_succ, hap, one_mul]
+    _ = a ^ 2 * (1 - b) := by
+      linear_combination (a - a ^ 2) * ht + a * hab
+    _ = (a ^ 2 * ((1 - b) * b ^ h)) * a ^ h := by
+      rw [mul_assoc, mul_assoc, ← mul_pow, mul_comm b a, hab, one_pow, mul_one]
+
+private theorem normalized_product_ratio_char_two {A B : Type*}
+    [CommRing A] [IsDomain A] [Field B] [CharP B 2] {p : ℕ} [Fact p.Prime]
+    (ho : Odd p) {z : A} (hz : IsPrimitiveRoot z p)
+    (c : A →+* A) (hc : c z * z = 1) (g : A →+* B) (S : Finset ℕ) :
+    let M := ∏ i ∈ S, (3 - z ^ i) * (z ^ i) ^ ((p + 1) / 2)
+    g M = (g z) ^ (2 * ∑ i ∈ S, i) * g (c M) := by
+  intro M
+  simp only [M, map_prod]
+  have hterm (i : ℕ) :
+      g ((3 - z ^ i) * (z ^ i) ^ ((p + 1) / 2)) =
+        (g z) ^ (2 * i) * g (c ((3 - z ^ i) * (z ^ i) ^ ((p + 1) / 2))) := by
+    simp only [map_mul, map_sub, map_ofNat, map_pow]
+    have hab : (g z) ^ i * (g (c z)) ^ i = 1 := by
+      rw [← mul_pow, ← map_mul, mul_comm z _, hc, map_one, one_pow]
+    have ha : ((g z) ^ i) ^ p = 1 := by
+      rw [pow_right_comm, ← map_pow, hz.pow_eq_one, map_one, one_pow]
+    rw [mul_comm 2 i, pow_mul]
+    exact conjugate_ratio_char_two ho hab ha
+  rw [Finset.prod_congr rfl (fun i _ => hterm i), prod_mul_distrib, prod_pow_eq_pow_sum, ← mul_sum]
+
+/-- The binary Jacobi sum determines the unique exponent for the base-two
+character of a prime ternary repunit. The sum of inverse indices can be
+computed with arithmetic modulo the length. -/
+private theorem repunit_base_two_character_index {p : ℕ} [Fact p.Prime] (hp2 : 2 < p)
+    (hr : ((3 ^ p - 1) / 2).Prime) :
+    let R := (3 ^ p - 1) / 2
+    let B := ∑ i ∈ (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p), i
+    ∃ j < p, (2 : ZMod R) ^ ((R - 1) / p) = 3 ^ j ∧ p ∣ 2 * j + B := by
+  classical
+  intro R B
+  let : Fact R.Prime := ⟨hr⟩
+  have hp : p.Prime := Fact.out
+  have ho := hp.odd_of_ne_two hp2.ne'
+  let E := (R - 1) / p
+  obtain ⟨hr2, hw, hE, hreq, hsum⟩ := ternary_repunit_arithmetic hp2 hr
+  let K := CyclotomicField p ℚ
+  let : NeZero (p : ℚ) := ⟨Nat.cast_ne_zero.mpr hp.ne_zero⟩
+  let : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
+  let : NumberField K := CyclotomicField.instNumberField p ℚ
+  let : IsCMField K := IsCyclotomicExtension.Rat.isCMField K (S := {p}) ⟨p, by simp, hp2⟩
+  obtain ⟨pb, hpb, hz⟩ := cyclotomic_integer_structure (p := p)
+  let A := 𝓞 K
+  let z : A := pb.gen
+  have hroot : aeval (3 : ZMod R) (minpoly ℤ pb.gen) = 0 := by
+    rw [hpb, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+    exact hw.isRoot_cyclotomic hp.pos
+  let ev := (pb.lift (3 : ZMod R) hroot).toRingHom
+  have hev : ev z = 3 := pb.lift_gen _ _
+  have hEcard : E * p = Fintype.card (ZMod R) - 1 := by rwa [ZMod.card]
+  obtain ⟨χ, hχ, hevχ⟩ := lift_power_character hw hz ev hev hE hEcard
+  have hq : (R : A) = ∑ i ∈ range p, (3 : A) ^ i := by
+    exact_mod_cast hsum
+  let S := (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p)
+  let M : A := ∏ i ∈ S, (3 - z ^ i) * (z ^ i) ^ ((p + 1) / 2)
+  let J := jacobiSum χ χ
+  let c := (IsCMField.ringOfIntegersComplexConj K).toRingHom
+  have hc : c z * z = 1 := complex_conj_mul_primitive_root hp.ne_zero hz
+  have hJ : J = M ∨ J = -M :=
+    jacobiSum_eq_signed_normalized_product hp2 ho hq pb hpb hz hw hE hreq ev χ hχ hevχ
+  have hR2 : (2 : ZMod R) ≠ 0 := by
+    intro he
+    exact hr2.not_ge (Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 R).mp he))
+  obtain ⟨j, hj, hjχ, hjpow⟩ := hχ (2 : ZMod R) hR2
+  refine ⟨j, hj, hjpow, ?_⟩
+  let F := AlgebraicClosure (ZMod 2)
+  let : CharP F 2 := charP_of_injective_ringHom (algebraMap (ZMod 2) F).injective 2
+  let : NeZero (p : ZMod 2) := ⟨by
+    intro he
+    have hz := Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff p 2).mp he)
+    have := Nat.odd_iff.mp ho
+    omega⟩
+  let : NeZero (p : F) := NeZero.nat_of_injective (algebraMap (ZMod 2) F).injective
+  obtain ⟨w, hw'⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot F p
+  have hroot₂ : aeval w (minpoly ℤ pb.gen) = 0 := by
+    rw [hpb, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+    exact hw'.isRoot_cyclotomic hp.pos
+  let g := (pb.lift w hroot₂).toRingHom
+  have hg : g z = w := pb.lift_gen _ _
+  have hneg (x : F) : -x = x := by
+    have h2 : (2 : F) = 0 := CharP.cast_eq_zero F 2
+    linear_combination -x * h2
+  have hJg : g J = g M ∧ g (c J) = g (c M) := by
+    rcases hJ with h | h
+    · rw [h]
+      exact ⟨rfl, rfl⟩
+    · rw [h, map_neg, map_neg, map_neg, hneg, hneg]
+      exact ⟨rfl, rfl⟩
+  have hratio : g J = w ^ (2 * B) * g (c J) := by
+    rw [hJg.1, hJg.2]
+    have h := normalized_product_ratio_char_two ho hz c hc g S
+    change g M = (g z) ^ (2 * B) * g (c M) at h
+    rwa [hg] at h
+  obtain ⟨_, _, _, hconjχ⟩ := repunit_power_character_properties hp2 hE hreq hz c hc ev χ hχ hevχ
+  have hconjmid : c (χ ((2 : ZMod R)⁻¹)) = χ 2 := by
+    have h := congrArg (fun η : MulChar (ZMod R) A => η ((2 : ZMod R)⁻¹)) hconjχ
+    simpa only [MulChar.ringHomComp_apply, MulChar.inv_apply', inv_inv] using h
+  have hval : g (χ 2) = w ^ j := by rw [hjχ, map_pow, hg]
+  have hval₂ : (g (χ 2)) ^ 2 = w ^ (2 * j) := by rw [hval, ← pow_mul, mul_comm j 2]
+  have hJconj : g (c J) = w ^ (2 * j) := by
+    have h := jacobiSum_map_char_two (g.comp c) χ hR2
+    change g (c J) = (g (c (χ ((2 : ZMod R)⁻¹)))) ^ 2 at h
+    rwa [hconjmid, hval₂] at h
+  have himul : g J * w ^ (2 * j) = 1 := by
+    rw [jacobiSum_map_char_two g χ hR2, ← hval₂, ← mul_pow, ← map_mul, ← map_mul,
+      inv_mul_cancel₀ hR2, map_one, map_one, one_pow]
+  rw [hratio, hJconj, ← pow_add, ← pow_add] at himul
+  have hd := (hw'.pow_eq_one_iff_dvd _).mp himul
+  have hd' : p ∣ 2 * (2 * j + B) := by
+    convert hd using 1
+    ring
+  exact (hp.dvd_mul.mp hd').resolve_left (fun he => hp2.not_ge (Nat.le_of_dvd (by decide) he))
+
+private theorem choose_pred_prime_mod {p : ℕ} [Fact p.Prime] :
+    ∀ i < p, ((p - 1).choose i : ZMod p) = (-1) ^ i := by
+  intro i
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    intro hi
+    have hineq : i ≤ p - 1 := by omega
+    have hp : p.Prime := Fact.out
+    have hne : ((i + 1 : ℕ) : ZMod p) ≠ 0 := by
+      intro hz
+      have he := ZMod.val_natCast_of_lt hi
+      rw [hz, ZMod.val_zero] at he
+      omega
+    have he := congrArg (fun n : ℕ => (n : ZMod p)) (Nat.choose_succ_right_eq (p - 1) i)
+    rw [Nat.cast_mul, Nat.cast_mul, ih (by omega)] at he
+    have hsub : (((p - 1) - i : ℕ) : ZMod p) = -((i + 1 : ℕ) : ZMod p) := by
+      rw [Nat.cast_sub hineq, Nat.cast_sub hp.one_lt.le, ZMod.natCast_self, zero_sub, Nat.cast_one,
+        Nat.cast_add, Nat.cast_one]
+      ring
+    rw [hsub] at he
+    apply mul_right_cancel₀ hne
+    rw [he, pow_succ]
+    ring
+
+private theorem fermatQuotient_two_eq_alternating {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
+    (2 : ZMod p) * (((2 ^ (p - 1) - 1) / p : ℕ) : ZMod p) =
+      ∑ i ∈ range (p - 1), ((-1 : ZMod p) ^ i) * ((i + 1 : ℕ) : ZMod p)⁻¹ := by
+  have hp : p.Prime := Fact.out
+  have hpc : p - 1 + 1 = p := Nat.sub_add_cancel hp.one_lt.le
+  let a (i : ℕ) := p.choose (i + 1) / p
+  have hpa {i : ℕ} (hi : i < p - 1) : p * a i = p.choose (i + 1) :=
+    Nat.mul_div_cancel' (hp.dvd_choose_self (by omega) (by omega))
+  have himt {i : ℕ} (hi : i < p - 1) :
+      (a i : ZMod p) = (-1) ^ i * ((i + 1 : ℕ) : ZMod p)⁻¹ := by
+    have hh := Nat.add_one_mul_choose_eq (p - 1) i
+    rw [hpc, ← hpa hi] at hh
+    have hcancel : a i * (i + 1) = (p - 1).choose i := by
+      apply Nat.eq_of_mul_eq_mul_left hp.pos
+      rw [← mul_assoc, ← hh]
+    have hcast := congrArg (fun n : ℕ => (n : ZMod p)) hcancel
+    rw [Nat.cast_mul, choose_pred_prime_mod i (by omega)] at hcast
+    have hne : ((i + 1 : ℕ) : ZMod p) ≠ 0 := by
+      intro hz
+      have hv := ZMod.val_natCast_of_lt (by omega : i + 1 < p)
+      rw [hz, ZMod.val_zero] at hv
+      omega
+    exact (eq_mul_inv_iff_mul_eq₀ hne).mpr hcast
+  have hmid : (∑ i ∈ range (p - 1), p.choose (i + 1)) = 2 * (2 ^ (p - 1) - 1) := by
+    have hsum := Nat.sum_range_choose p
+    rw [sum_range_succ, Nat.choose_self] at hsum
+    have hprior := sum_range_succ' (fun i => p.choose i) (p - 1)
+    rw [hpc, Nat.choose_zero_right] at hprior
+    have hpow : (2 : ℕ) ^ p = 2 ^ (p - 1) * 2 := by
+      conv_lhs => rw [← hpc, pow_succ]
+    have hge := Nat.one_le_pow (p - 1) 2 (by decide)
+    omega
+  have hsum : p * (∑ i ∈ range (p - 1), a i) = 2 * (2 ^ (p - 1) - 1) := by
+    rw [mul_sum, ← hmid]
+    apply sum_congr rfl
+    exact fun i hi => hpa (mem_range.mp hi)
+  have h2D : p ∣ 2 ^ (p - 1) - 1 := by
+    have hd : p ∣ 2 * (2 ^ (p - 1) - 1) := hsum ▸ dvd_mul_right _ _
+    exact (hp.dvd_mul.mp hd).resolve_left (fun he => hp2.not_ge (Nat.le_of_dvd (by decide) he))
+  have hcalc : (∑ i ∈ range (p - 1), a i) = 2 * ((2 ^ (p - 1) - 1) / p) := by
+    apply Nat.eq_of_mul_eq_mul_left hp.pos
+    rw [hsum, mul_left_comm, Nat.mul_div_cancel' h2D]
+  rw [← Nat.cast_ofNat (R := ZMod p) (n := 2), ← Nat.cast_mul, ← hcalc, Nat.cast_sum]
+  exact sum_congr rfl (fun i hi => himt (mem_range.mp hi))
+
+private theorem sum_range_even_odd {A : Type*} [AddCommMonoid A] (f : ℕ → A) (n : ℕ) :
+    ∑ i ∈ range (2 * n), f i = ∑ j ∈ range n, (f (2 * j) + f (2 * j + 1)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega]
+    rw [sum_range_succ, sum_range_succ, ih, sum_range_succ]
+    abel
+
+private theorem alternating_eq_neg_half_harmonic {p : ℕ} [Fact p.Prime] (ho : Odd p) (hp2 : 2 < p) :
+    (∑ i ∈ range (p - 1), ((-1 : ZMod p) ^ i) * ((i + 1 : ℕ) : ZMod p)⁻¹) =
+      - ∑ j ∈ range (p / 2), ((j + 1 : ℕ) : ZMod p)⁻¹ := by
+  let H := p / 2
+  let od (j : ℕ) := (((2 * j + 1 : ℕ) : ZMod p))⁻¹
+  let ev (j : ℕ) := (((2 * j + 2 : ℕ) : ZMod p))⁻¹
+  have hp := Nat.odd_iff.mp ho
+  have hH : 2 * H + 1 = p := by dsimp [H]; omega
+  have href : (∑ j ∈ range H, od j) = -∑ j ∈ range H, ev j := by
+    rw [← sum_range_reflect od H, ← sum_neg_distrib]
+    apply sum_congr rfl
+    intro j hj
+    have hj' := mem_range.mp hj
+    have ha : (2 * (H - 1 - j) + 1) + (2 * j + 2) = p := by omega
+    have hcast := congrArg (fun n : ℕ => (n : ZMod p)) ha
+    rw [Nat.cast_add, ZMod.natCast_self, ← eq_neg_iff_add_eq_zero] at hcast
+    dsimp [od, ev]
+    rw [hcast, inv_neg]
+  have h2 : (2 : ZMod p) ≠ 0 := fun h =>
+    hp2.not_ge (Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 p).mp h))
+  have ht (j : ℕ) : ((2 : ZMod p) * ev j) = ((j + 1 : ℕ) : ZMod p)⁻¹ := by
+    have hh : (2 * j + 2) = 2 * (j + 1) := by omega
+    dsimp [ev]
+    rw [hh, Nat.cast_mul, Nat.cast_ofNat, mul_inv_rev, mul_left_comm, mul_inv_cancel₀ h2, mul_one]
+  have hsplit : (∑ i ∈ range (p - 1), ((-1 : ZMod p) ^ i) * ((i + 1 : ℕ) : ZMod p)⁻¹) =
+      ∑ j ∈ range H, (od j - ev j) := by
+    rw [show p - 1 = 2 * H by omega, sum_range_even_odd]
+    apply sum_congr rfl
+    intro j _
+    have hsgn : (-1 : ZMod p) ^ (2 * j) = 1 := by rw [pow_mul]; norm_num
+    rw [hsgn, pow_succ, hsgn, one_mul, one_mul, neg_one_mul, sub_eq_add_neg]
+  rw [hsplit, sum_sub_distrib, href]
+  change - (∑ j ∈ range H, ev j) - ∑ j ∈ range H, ev j =
+    - ∑ j ∈ range H, ((j + 1 : ℕ) : ZMod p)⁻¹
+  simp_rw [← ht, ← mul_sum]
+  ring
+
+private theorem cast_inverse_indices_sum {p : ℕ} [Fact p.Prime] (hodd : Odd p) :
+    ((∑ i ∈ (Ico 1 p).filter (fun k => 2 * ((↑(k : ℕ) : ZMod p)⁻¹).val < p), i : ℕ) : ZMod p) =
+      ∑ j ∈ range (p / 2), ((j + 1 : ℕ) : ZMod p)⁻¹ := by
+  rw [Nat.cast_sum]
+  have ho := Nat.odd_iff.mp hodd
+  refine sum_bij' (fun i _ => ((↑(i : ℕ) : ZMod p)⁻¹).val - 1) (fun j _ => ((↑(j + 1 : ℕ) : ZMod p)⁻¹).val) ?_ ?_ ?_ ?_ ?_
+  · intro i hi
+    obtain ⟨hi, hb⟩ := mem_filter.mp hi
+    have hi' := mem_Ico.mp hi
+    have h0 := inverseIndex_pos (by omega : 0 < i) hi'.2
+    exact mem_range.mpr (by omega)
+  · intro j hj
+    have hj' := mem_range.mp hj
+    have hjp : j + 1 < p := by omega
+    have hi := inverseIndex_pos (by omega : 0 < j + 1) hjp
+    have hip := inverseIndex_lt (p := p) (j + 1)
+    exact mem_filter.mpr ⟨mem_Ico.mpr (by omega), by rw [inverseIndex_invol hjp]; omega⟩
+  · intro i hi
+    have hi' := mem_Ico.mp (mem_filter.mp hi).1
+    have h0 := inverseIndex_pos (by omega : 0 < i) hi'.2
+    rw [Nat.sub_add_cancel h0, inverseIndex_invol hi'.2]
+  · intro j hj
+    have hj' := mem_range.mp hj
+    rw [inverseIndex_invol (by omega : j + 1 < p), Nat.add_sub_cancel]
+  · intro i hi
+    have hi' := mem_Ico.mp (mem_filter.mp hi).1
+    have h0 := inverseIndex_pos (by omega : 0 < i) hi'.2
+    rw [Nat.sub_add_cancel h0]
+    rw [ZMod.natCast_zmod_val, inv_inv]
+
+/-- The ordinary base-two Fermat quotient of the length selects the
+base-two character value of a prime ternary repunit. -/
+theorem repunit_base_two_fermat_quotient {p : ℕ} [Fact p.Prime] (hp2 : 2 < p)
+    (hr : ((3 ^ p - 1) / 2).Prime) :
+    let R := (3 ^ p - 1) / 2
+    (2 : ZMod R) ^ ((R - 1) / p) = 3 ^ ((((2 : ℕ) ^ (p - 1) - 1) / p) % p) := by
+  intro R
+  let B := ∑ i ∈ (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p), i
+  let Q := ((2 : ℕ) ^ (p - 1) - 1) / p
+  have hp : p.Prime := Fact.out
+  have ho := hp.odd_of_ne_two hp2.ne'
+  obtain ⟨j, hj, hv, hd⟩ := repunit_base_two_character_index hp2 hr
+  have hsum : (2 : ZMod p) * (Q : ZMod p) = -(B : ZMod p) := by
+    change (2 : ZMod p) * (Q : ZMod p) = -(
+      (∑ i ∈ (Ico 1 p).filter (fun i => 2 * ((↑(i : ℕ) : ZMod p)⁻¹).val < p), i : ℕ) : ZMod p)
+    rw [cast_inverse_indices_sum ho, ← alternating_eq_neg_half_harmonic ho hp2]
+    exact fermatQuotient_two_eq_alternating hp2
+  have hc : (2 : ZMod p) * (j : ZMod p) + (B : ZMod p) = 0 := by
+    have h := (ZMod.natCast_eq_zero_iff (2 * j + B) p).mpr hd
+    simpa only [Nat.cast_mul, Nat.cast_add, Nat.cast_ofNat] using h
+  have htwo : (2 : ZMod p) ≠ 0 := fun he =>
+    hp2.not_ge (Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 p).mp he))
+  have hjq : (j : ZMod p) = (Q : ZMod p) := by
+    apply mul_left_cancel₀ htwo
+    linear_combination hc - hsum
+  have hjmod : j = Q % p := by
+    have he := congrArg ZMod.val hjq
+    simpa only [ZMod.val_natCast_of_lt hj, ZMod.val_natCast] using he
+  change (2 : ZMod R) ^ ((R - 1) / p) = 3 ^ (Q % p)
+  rwa [← hjmod]
+
 private lemma twice_repunit (p : ℕ) : 2 * ((3 ^ p - 1) / 2) + 1 = 3 ^ p := by
   obtain ⟨t, ht⟩ := (show Odd ((3 : ℕ) ^ p) from (by decide : Odd (3 : ℕ)).pow)
   omega
@@ -412,7 +1398,7 @@ def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 125 ≠ 40 →
   k % 1880 ≠ 1540 →
   let R := (3 ^ (k + 1) - 1) / 2
-  ((2 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
+  (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
@@ -423,7 +1409,7 @@ def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   k % 116 ≠ 44 → k % 522 ≠ 90 → k % 65 ≠ 37 →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 75 ≠ 42 →
   let R := (3 ^ (k + 1) - 1) / 2
-  ((2 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
+  (2 : ZMod R) ^ ((R - 1) / (k + 1)) = 3 ^ ((((2 : ℕ) ^ k - 1) / (k + 1)) % (k + 1)) →
   ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
@@ -460,7 +1446,9 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
     norm_num at low
     have size : 6046539385975627 < 2 * 3 ^ k - 1 := by omega
     have repSize : 5 < (3 ^ (k + 1) - 1) / 2 := by rw [pow_succ]; omega
-    have baseTwo := repunit_character_value_dvd k 2 (by omega) hp hs (by decide) (by omega)
+    have baseTwo := by
+      let : Fact (k + 1).Prime := ⟨hp⟩
+      simpa only [Nat.add_sub_cancel] using repunit_base_two_fermat_quotient (p := k + 1) (by omega) hs
     have baseFive := repunit_character_value_dvd k 5 (by omega) hp hs (by decide) repSize
     have lengthWheel := coprime_small hp (by decide : 0 < 9240) (by omega)
     have pairWheel := wheel k 6046539385975627 9240 (by decide)
