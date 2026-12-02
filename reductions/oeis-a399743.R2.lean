@@ -730,12 +730,33 @@ theorem row_176 :
       p.card+m.card ≤ 61 := by
   exact explicit_row 176 61 80986073077738841119459091051490416275091748694009598286226581 (by decide +kernel)
 
+/-- An explicit representation of row 193 with at most 66 positions. -/
+theorem row_193 :
+    ∃ p m : Finset (Fin (193+1)), Disjoint p m ∧
+      (∑ i ∈ p, (Nat.choose 193 i.val : ℤ)) - (∑ i ∈ m, (Nat.choose 193 i.val : ℤ)) = (Nat.fib 193 : ℤ) ∧
+      p.card+m.card ≤ 66 := by
+  exact explicit_row 193 66 19401503327337351203144506351846355224210967801075440932053839254466 (by decide +kernel)
+
+/-- An explicit representation of row 194 with at most 65 positions. -/
+theorem row_194 :
+    ∃ p m : Finset (Fin (194+1)), Disjoint p m ∧
+      (∑ i ∈ p, (Nat.choose 194 i.val : ℤ)) - (∑ i ∈ m, (Nat.choose 194 i.val : ℤ)) = (Nat.fib 194 : ℤ) ∧
+      p.card+m.card ≤ 65 := by
+  exact explicit_row 194 65 160096311393070048641541565290897581874682755733306260820085131351691 (by decide +kernel)
+
 /-- An explicit representation of row 196 with at most 65 positions. -/
 theorem row_196 :
     ∃ p m : Finset (Fin (196+1)), Disjoint p m ∧
       (∑ i ∈ p, (Nat.choose 196 i.val : ℤ)) - (∑ i ∈ m, (Nat.choose 196 i.val : ℤ)) = (Nat.fib 196 : ℤ) ∧
       p.card+m.card ≤ 65 := by
   exact explicit_row 196 65 1026288427444311096469758903908603470043657063839491478013993510820435 (by decide +kernel)
+
+/-- An explicit representation of row 197 with at most 68 positions. -/
+theorem row_197 :
+    ∃ p m : Finset (Fin (197+1)), Disjoint p m ∧
+      (∑ i ∈ p, (Nat.choose 197 i.val : ℤ)) - (∑ i ∈ m, (Nat.choose 197 i.val : ℤ)) = (Nat.fib 197 : ℤ) ∧
+      p.card+m.card ≤ 68 := by
+  exact explicit_row 197 68 901621773496885009606591199430797578385750057372775167219255928708536 (by decide +kernel)
 
 /-- An explicit representation of row 198 with at most 64 positions. -/
 theorem row_198 :
@@ -758,19 +779,25 @@ theorem row_200 :
       p.card+m.card ≤ 66 := by
   exact explicit_row 200 66 20922727668138676260503226410857443573335628134373102277001260397008292 (by decide +kernel)
 
-theorem newly_checked (n : ℕ) (hn : n ∈ ([147, 171, 176, 196, 198, 199, 200] : List ℕ)) :
+theorem newly_checked (n : ℕ) (hn : n ∈ ([147, 171, 176, 193, 194, 196, 197, 198, 199, 200] : List ℕ)) :
     ∃ p m : Finset (Fin (n+1)), Disjoint p m ∧
       (∑ i ∈ p, (n.choose i.val : ℤ)) - (∑ i ∈ m, (n.choose i.val : ℤ)) = (Nat.fib n : ℤ) ∧
       p.card+m.card ≤ (n+2)/3+2 := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · obtain ⟨p,m,hd,he,hb⟩ := row_147
     exact ⟨p,m,hd,he,hb.trans (by decide)⟩
   · obtain ⟨p,m,hd,he,hb⟩ := row_171
     exact ⟨p,m,hd,he,hb.trans (by decide)⟩
   · obtain ⟨p,m,hd,he,hb⟩ := row_176
     exact ⟨p,m,hd,he,hb.trans (by decide)⟩
+  · obtain ⟨p,m,hd,he,hb⟩ := row_193
+    exact ⟨p,m,hd,he,hb.trans (by decide)⟩
+  · obtain ⟨p,m,hd,he,hb⟩ := row_194
+    exact ⟨p,m,hd,he,hb.trans (by decide)⟩
   · obtain ⟨p,m,hd,he,hb⟩ := row_196
+    exact ⟨p,m,hd,he,hb.trans (by decide)⟩
+  · obtain ⟨p,m,hd,he,hb⟩ := row_197
     exact ⟨p,m,hd,he,hb.trans (by decide)⟩
   · obtain ⟨p,m,hd,he,hb⟩ := row_198
     exact ⟨p,m,hd,he,hb.trans (by decide)⟩
@@ -788,7 +815,7 @@ theorem checked_through_186 (n : ℕ) (hn : n ≤ 186) :
       (∑ i ∈ p, (n.choose i.val : ℤ)) - (∑ i ∈ m, (n.choose i.val : ℤ)) = (Nat.fib n : ℤ) ∧
       p.card + m.card ≤ (n+2)/3+2 := by
   have cover : ∀ i : Fin 187, (i.val < 147 ∨ i.val ∈ ([148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173, 174, 175, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 201, 202, 203, 204, 205] : List ℕ)) ∨
-      i.val ∈ ([147, 171, 176, 196, 198, 199, 200] : List ℕ) := by decide +kernel
+      i.val ∈ ([147, 171, 176, 193, 194, 196, 197, 198, 199, 200] : List ℕ) := by decide +kernel
   rcases cover ⟨n, by omega⟩ with h | h
   · exact initial_and_selected_checked n h
   · exact newly_checked n h
@@ -800,7 +827,7 @@ open Finset
 open A399743.R2Base
 
 /-- A short central block whose rounded completion is an admissible even-row witness. -/
-def H1 : Prop := ∀ m : ℕ, (205 < 2*m ∨ 2*m ∈ ([187, 188, 189, 190, 191, 192, 193, 194, 195, 197] : List ℕ)) →
+def H1 : Prop := ∀ m : ℕ, (205 < 2*m ∨ 2*m ∈ ([187, 188, 189, 190, 191, 192, 195] : List ℕ)) →
   let n := 2*m
   let cut := (n+1)/6+1
   let width := n/2+1-cut
@@ -815,7 +842,7 @@ def H1 : Prop := ∀ m : ℕ, (205 < 2*m ∨ 2*m ∈ ([187, 188, 189, 190, 191, 
     (∑ k ∈ range cut, (s.2[k]?.getD 0).natAbs) + (∑ i, (c i).natAbs) ≤ (n+2)/3+2
 
 /-- A short central block whose rounded completion is an admissible odd-row witness. -/
-def H2 : Prop := ∀ m : ℕ, (205 < 2*m+1 ∨ 2*m+1 ∈ ([187, 188, 189, 190, 191, 192, 193, 194, 195, 197] : List ℕ)) →
+def H2 : Prop := ∀ m : ℕ, (205 < 2*m+1 ∨ 2*m+1 ∈ ([187, 188, 189, 190, 191, 192, 195] : List ℕ)) →
   let n := 2*m+1
   let cut := (n+1)/6+1
   let width := n/2+1-cut
@@ -843,7 +870,7 @@ theorem central_coefficients_necessary (all_rows : ∀ n : ℕ,
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a399743.main := by
   intro h₁ h₂ n
-  by_cases todo : (205 < n ∨ n ∈ ([187, 188, 189, 190, 191, 192, 193, 194, 195, 197] : List ℕ))
+  by_cases todo : (205 < n ∨ n ∈ ([187, 188, 189, 190, 191, 192, 195] : List ℕ))
   · by_cases even : n%2=0
     · have e : 2*(n/2)=n := by omega
       have h := (central_iff _ _ _).mp (h₁ (n/2) (by simpa only [e] using todo))
@@ -852,7 +879,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a399743.main := by
       have h := (central_iff _ _ _).mp (h₂ (n/2) (by simpa only [e] using todo))
       exact e ▸ h
   · have cover : ∀ i : Fin 206, (i.val < 147 ∨ i.val ∈ ([148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173, 174, 175, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 201, 202, 203, 204, 205] : List ℕ)) ∨
-        i.val ∈ ([147, 171, 176, 196, 198, 199, 200] : List ℕ) ∨ i.val ∈ ([187, 188, 189, 190, 191, 192, 193, 194, 195, 197] : List ℕ) := by decide +kernel
+        i.val ∈ ([147, 171, 176, 193, 194, 196, 197, 198, 199, 200] : List ℕ) ∨ i.val ∈ ([187, 188, 189, 190, 191, 192, 195] : List ℕ) := by decide +kernel
     have hn : n < 206 := by
       by_contra! hn
       exact todo (Or.inl (by omega))
