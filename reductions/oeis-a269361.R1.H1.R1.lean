@@ -1,12 +1,14 @@
 import OMAReductions.R_oeis_a269361_R1
 
 /-!
-Reduce descent in the fibbinary-product graph to connectivity at primes.
+Reduce descent in the fibbinary-product graph to two exceptional prime cases.
 An odd dilation of a two-edge path admits another two-edge path: repeat its
 two legal binary products in separated blocks whose place-value sum is
 divisible by the dilation. This transports root paths multiplicatively.
 Multiplying an odd number by 3 when it is 3 modulo 4 gives a vertex in the
-root class. Factorization then reduces connectivity to the two prime cases.
+root class. An odd neighbor made from smaller prime factors therefore suffices
+by strong induction. A kernel computation supplies all such witnesses through
+8191. The remaining hypotheses concern only larger primes without such a neighbor.
 -/
 namespace OMA.R_oeis_a269361_R1_H1_R1
 
@@ -82,14 +84,47 @@ private theorem scale {d y : ℕ} (hd : Odd d)
     obtain ⟨w,hw,he'⟩ := bridge he hz
     exact (ih.2.1.tail hw).tail he'
 
-/-- Every prime 1 modulo 4 belongs to the component of 1. -/
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+/-- Every odd input from 3 through 8191 has an odd neighbor of its normalized
+vertex all of whose prime factors are strictly smaller than the input. -/
+private theorem small_neighbors (p : ℕ) (low : 3 ≤ p) (bound : p ≤ 8191) (op : Odd p) :
+    ∃ m : ℕ, Odd m ∧ (∀ q : ℕ, q.Prime → q ∣ m → q < p) ∧
+      IsFibbinary ((if p%4 = 1 then p else 3*p)*m) := by
+  let candidates := (List.range 911).map (fun i => 4*i+1) ++ [12201, 28217]
+  let valid (n m : ℕ) : Bool :=
+    let v := (if n%4 = 1 then n else 3*n)*m
+    decide (v &&& (2*v) = 0) && decide (m%2 = 1) &&
+      (decide (m < n) || m.primeFactorsList.all (fun q => decide (q < n)))
+  have covered : (List.range 4095).all (fun i => candidates.any (valid (2*i+3))) = true := by
+    dsimp only [candidates, valid]
+    decide +kernel
+  let i := (p-3)/2
+  have index : i < 4095 := by dsimp [i]; omega
+  have eqn : 2*i+3 = p := by have := Nat.odd_iff.mp op; dsimp [i]; omega
+  have member := List.all_eq_true.mp covered i (List.mem_range.mpr index)
+  change candidates.any (valid (2*i+3)) = true at member
+  rw [eqn] at member
+  obtain ⟨m, _, hm⟩ := List.any_eq_true.mp member
+  simp only [valid, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, List.all_eq_true] at hm
+  obtain ⟨⟨mask, odd⟩, small⟩ := hm
+  have om : Odd m := Nat.odd_iff.mpr odd
+  refine ⟨m, om, ?_, FibGraph.fibOfMask mask⟩
+  intro q hq hd
+  rcases small with lt | factors
+  · exact (Nat.le_of_dvd om.pos hd).trans_lt lt
+  · exact factors q (Nat.mem_primeFactorsList'.mpr ⟨hq, hd, om.pos.ne'⟩)
+
+/-- Exceptional primes 1 modulo 4 belong to the component of 1. -/
 def H1 : Prop :=
-  ∀ p : ℕ, p.Prime → p%4 = 1 →
+  ∀ p : ℕ, 8191 < p → p.Prime → p%4 = 1 →
+    (¬ ∃ m : ℕ, Odd m ∧ (∀ q : ℕ, q.Prime → q ∣ m → q < p) ∧ IsFibbinary (p*m)) →
     Relation.ReflTransGen (fun u v : ℕ => 0 < v ∧ IsFibbinary (u*v)) 1 p
 
-/-- Three times every prime 3 modulo 4 belongs to the component of 1. -/
+/-- Three times each exceptional prime 3 modulo 4 belongs to the component of 1. -/
 def H2 : Prop :=
-  ∀ p : ℕ, p.Prime → p%4 = 3 →
+  ∀ p : ℕ, 8191 < p → p.Prime → p%4 = 3 →
+    (¬ ∃ m : ℕ, Odd m ∧ (∀ q : ℕ, q.Prime → q ∣ m → q < p) ∧ IsFibbinary ((3*p)*m)) →
     Relation.ReflTransGen (fun u v : ℕ => 0 < v ∧ IsFibbinary (u*v)) 1 (3*p)
 
 theorem main : H1 → H2 → OMA.R_oeis_a269361_R1.H1 := by
@@ -122,20 +157,49 @@ theorem main : H1 → H2 → OMA.R_oeis_a269361_R1.H1 := by
         ring
       have back := reverse (Nat.mul_pos ha.pos hb.pos) (scale (ha.mul hb) nine)
       simpa [c, Nat.mul_mod a b, ha3, hb3] using pn.trans back.2
-  have all_odd (n : ℕ) : Odd n → P 1 (c n) := by
-    refine Nat.recOnMul (motive := fun t => Odd t → P 1 (c t)) ?_ ?_ ?_ ?_ n
-    · simp
-    · intro _; exact .refl
-    · intro p hp ho
-      rcases residues ho with h | h
-      · simpa [c, h] using hp1 p hp h
-      · simpa [c, h] using hp3 p hp h
-    · intro a b pa pb hab
-      obtain ⟨ha,hb⟩ := Nat.odd_mul.mp hab
-      exact product ha hb (pa ha) (pb hb)
+  have of_factors (n : ℕ) (hn : Odd n)
+      (connected : ∀ q : ℕ, q.Prime → Odd q → q ∣ n → P 1 (c q)) : P 1 (c n) := by
+    induction n using Nat.recOnMul with
+    | zero => simp at hn
+    | one => exact .refl
+    | prime p hp => exact connected p hp hn dvd_rfl
+    | mul a b pa pb =>
+      obtain ⟨ha,hb⟩ := Nat.odd_mul.mp hn
+      exact product ha hb (pa ha (fun q hq oq h => connected q hq oq (dvd_mul_of_dvd_left h b)))
+        (pb hb (fun q hq oq h => connected q hq oq (dvd_mul_of_dvd_right h a)))
+  let W (p : ℕ) : Prop :=
+    ∃ m : ℕ, Odd m ∧ (∀ q : ℕ, q.Prime → q ∣ m → q < p) ∧ IsFibbinary (c p*m)
+  have primes (p : ℕ) : p.Prime → Odd p → P 1 (c p) := by
+    induction p using Nat.strong_induction_on with
+    | h p ih =>
+      intro hp op
+      by_cases hw : W p
+      · obtain ⟨m, om, smooth, edge⟩ := hw
+        have hmod : c p % 4 = 1 := by
+          rcases residues op with h | h <;> simp [c, Nat.mul_mod 3 p, h]
+        have oc := odd_c op
+        have oddPart_eq {x : ℕ} (ox : Odd x) : oddPart x = x := by
+          simpa using FibGraph.oddPartSplit 0 ox
+        have hm := FibGraph.edgePreserves oc.pos (by rwa [oddPart_eq oc])
+          (show 0 < m ∧ IsFibbinary (c p*m) from ⟨om.pos, edge⟩)
+        rw [oddPart_eq om] at hm
+        have reach := of_factors m om (fun q hq oq h => ih q (smooth q hq h) hq oq)
+        have pm : P 1 m := by simpa only [c, if_pos hm] using reach
+        exact pm.tail ⟨oc.pos, by simpa only [Nat.mul_comm m] using edge⟩
+      · have big : 8191 < p := by
+          by_contra! small
+          have low : 3 ≤ p := by have := hp.two_le; have := Nat.odd_iff.mp op; omega
+          exact hw (small_neighbors p low small op)
+        rcases residues op with h | h
+        · have no := hw
+          simp only [W, c, if_pos h] at no ⊢
+          exact hp1 p big hp h no
+        · have no := hw
+          simp only [W, c, if_neg (show p%4 ≠ 1 by omega)] at no ⊢
+          exact hp3 p big hp h no
   intro y hy hclass _
   have ho : Odd y := ⟨y/2, by omega⟩
   refine ⟨1, by decide, by omega, by simp [oddPart], ?_⟩
-  simpa only [c, if_pos hclass] using all_odd y ho
+  simpa only [c, if_pos hclass] using of_factors y ho (fun q hq oq _ => primes q hq oq)
 
 end OMA.R_oeis_a269361_R1_H1_R1
