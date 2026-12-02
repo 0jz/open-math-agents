@@ -14,9 +14,11 @@ def H1 : Prop :=
     ∃ q : ℕ, q.Prime ∧ q ≤ 9781 ∧ (n-q).Prime
 
 /-- A signed Fourier estimate for either periodic restriction of the Mangoldt weights.
-Choose the modulus 421 with none, or the prime-square sieve through k with some k. -/
+Only centers whose every prime representation stays in the diagonal residue class
+modulo 8 require this estimate. Choose the fixed sieve with none or the moving sieve with some k. -/
 def H2 : Prop :=
   ∀ p : ℕ, p.Prime → 2*10^18 < p → ¬(2*p-3).Prime → ¬(2*p-5).Prime →
+    (∀ q r : ℕ, q.Prime → r.Prime → q+r=2*p → q%8=p%8) →
     ∀ hn : NeZero (2*p), letI := hn;
       ∃ choice : Option ℕ,
         let K := choice.getD 10;
@@ -27,6 +29,38 @@ def H2 : Prop :=
         let f : ZMod (2*p) → ℂ := fun a => (w a.val:ℂ);
         ((2*p:ℕ):ℝ)*((Real.log p)^2 + 2*((Nat.primesLE (Nat.nthRoot (K+1) (2*p))).card:ℝ)*(Real.log (2*p))^2)
           < (∑ m ∈ Finset.range (2*p), w m)^2 + ∑ k ∈ Finset.univ.erase (0:ZMod (2*p)), ((ZMod.dft f k)^2).re
+
+open scoped Classical in
+/-- The extra premise of H2 restricts centers to a power-saving exceptional set:
+the two modulus-four Goldbach exceptional counts on the right are bounded by
+Liu and Zhan (see also Bauer--Wang, Acta Arith. 159, p. 227, eq. (1.2)). -/
+lemma exceptional_centers_le (X : ℕ) :
+    let S := fun a : ℕ => (Icc 4 (4*X)).filter (fun n => n%4=2 ∧
+      ¬ ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q+r=n ∧ q%4=a ∧ r%4=a)
+    let E := (Ioc X (2*X)).filter (fun p => p.Prime ∧ 2<p ∧
+      ∀ q r : ℕ, q.Prime → r.Prime → q+r=2*p → q%8=p%8)
+    E.card ≤ (S 1).card + (S 3).card := by
+  classical
+  intro S E
+  have sub : E.image (2*·) ⊆ S 1 ∪ S 3 := by
+    intro n hn
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hn
+    obtain ⟨hI,hprime,h2,hr⟩ := mem_filter.mp hp
+    have hu := (mem_Ioc.mp hI).2
+    have ho := Nat.odd_iff.mp (hprime.odd_of_ne_two (by omega))
+    have interval : 2*p ∈ Icc 4 (4*X) := mem_Icc.mpr ⟨by omega,by omega⟩
+    have enter (a : ℕ) (ha : a≠p%4) : 2*p ∈ S a := by
+      refine mem_filter.mpr ⟨interval,by omega,?_⟩
+      rintro ⟨q,r,hq,hrp,hs,hq4,_⟩
+      have hh := hr q r hq hrp hs
+      omega
+    by_cases h : p%4 = 1
+    · exact mem_union_right _ (enter 3 (by omega))
+    · exact mem_union_left _ (enter 1 (by omega))
+  calc
+    E.card = (E.image (2*·)).card := (card_image_of_injective E (fun a b h => by omega)).symm
+    _ ≤ _ := card_le_card sub
+    _ ≤ _ := card_union_le _ _
 
 set_option maxHeartbeats 1500000 in
 lemma pair_of_spectral (spectral : H2) {p : ℕ} (hp : p.Prime) (hb : 2*10^18<p)
@@ -328,15 +362,22 @@ lemma pair_of_spectral (spectral : H2) {p : ℕ} (hp : p.Prime) (hb : 2*10^18<p)
     have hw : wheelWeight K 0 = 0 := by simp [wheelWeight,ArithmeticFunction.map_zero]
     rw [← restricted_identity _ hw] at spectral
     exact (not_lt_of_ge (mul_le_mul_of_nonneg_left (arbitrary_cutoff (K:=K) hp hn) (by positivity))) spectral
-  obtain ⟨choice, hc⟩ := spectral p hp hb h3 h5 inferInstance
-  cases choice with
-  | none =>
-    apply filter_suffices hp
-    push_cast at hc
-    exact hc
-  | some k =>
-    apply cutoff_suffices (K:=k) hp
-    simpa only [wheelWeight,wheelAllowed,mass,modes,Option.getD,Nat.cast_mul,Nat.cast_ofNat] using hc
+  by_cases same : ∀ q r : ℕ, q.Prime → r.Prime → q+r=2*p → q%8=p%8
+  · obtain ⟨choice, hc⟩ := spectral p hp hb h3 h5 same inferInstance
+    cases choice with
+    | none =>
+      apply filter_suffices hp
+      push_cast at hc
+      exact hc
+    | some k =>
+      apply cutoff_suffices (K:=k) hp
+      simpa only [wheelWeight,wheelAllowed,mass,modes,Option.getD,Nat.cast_mul,Nat.cast_ofNat] using hc
+  · push Not at same
+    obtain ⟨q,r,hq,hr,hs,hm⟩ := same
+    by_cases h : q<p
+    · exact ⟨q,h,hq,by rwa [show 2*p-q=r by omega]⟩
+    · have hne : q≠p := fun he => hm (congrArg (·%8) he)
+      exact ⟨r,by omega,hr,by rwa [show 2*p-r=q by omega]⟩
 
 lemma coprime_certificate {n : ℕ} (hn : n < 141 ^ 2) (hlarge : 140 < n)
     (hc : n.Coprime (Nat.factorial 140)) : n.Prime := by
