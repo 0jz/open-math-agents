@@ -1,0 +1,15 @@
+import OMAStatements.S_mo_462475
+import Mathlib
+
+theorem OMA.solution : type_of% @OMA.S_mo_462475.main := by
+  refine ⟨5, [{0,1},{1,2},{3,4}], {1,3}, {1,4}, {0,2,3}, {0,2,4}, by decide, by decide,
+    by decide, by decide, by decide, by decide, by decide, ?_, ?_, ⟨{1,3}, by decide⟩,
+    ⟨{1,3}, by decide⟩⟩
+  · have h : ∀ S : Finset (Fin 5), S ⊆ {0,2,3} → S ≠ {0,2,3} →
+        ¬ ∀ c ∈ [({0,1} : Finset (Fin 5)),{1,2},{3,4}], (c ∩ S).Nonempty := by decide
+    intro S hS
+    exact h S hS.subset hS.ne
+  · have h : ∀ S : Finset (Fin 5), S ⊆ {0,2,4} → S ≠ {0,2,4} →
+        ¬ ∀ c ∈ [({0,1} : Finset (Fin 5)),{1,2},{3,4}], (c ∩ S).Nonempty := by decide
+    intro S hS
+    exact h S hS.subset hS.ne
