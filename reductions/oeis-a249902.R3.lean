@@ -13,12 +13,21 @@ period. The primes 47, 59, 127, 233 and 2089 yield further exclusions at separat
 periods. The primes 137, 223, 283 and 431 give further exclusions in both
 branches. The prime 251 excludes one lift modulo 125 in the first branch,
 and 131 and 601 give additional exclusions in the second branch.
+The factor 3761 excludes the first-branch class k = 1540 modulo 1880.
+This covers p = k+1 = 2704981, a probable-prime entry of OEIS A028491.
+
+There is also an index-dependent condition on the repunit itself. If the
+length p = k+1 and the repunit R are prime, 3 has exact order p modulo R.
+Thus for a = 2 and a = 5 the least residue of a^((R-1)/p) divides 3^k.
+The two examples below pass the preceding periodic filters. The base-five
+test excludes k = 35352 and the base-two test excludes k = 52560.
 
 Credit: @hcx111113242
 The prime-power and prime-length lemmas are adapted from R2 by @bennybuoy,
 who credited R1 by @physbuzz for both arguments.
 Problem source: https://oeis.org/A249902
 Related bound: https://oeis.org/A319036
+Ternary repunit prime lengths: https://oeis.org/A028491
 Prior computational search: https://worldofnumbers.com/won219.htm
 -/
 
@@ -267,20 +276,155 @@ private lemma classes_mod_thirty (k : ℕ) (h : 12000 < k)
       (4 * 9 ^ r.val - 1).Coprime 2387 → r.val = 0 ∨ r.val = 12 := by decide +kernel
   exact table ⟨k % 30, Nat.mod_lt _ (by decide)⟩ c b
 
-/-- The tail with k congruent to 0 modulo 30 after the combined neighbor sieve. -/
+private lemma twice_repunit (p : ℕ) : 2 * ((3 ^ p - 1) / 2) + 1 = 3 ^ p := by
+  obtain ⟨t, ht⟩ := (show Odd ((3 : ℕ) ^ p) from (by decide : Odd (3 : ℕ)).pow)
+  omega
+
+private lemma repunit_factor_primitive {p m : ℕ} (hp : p.Prime) (hm : 2 < m)
+    (hd : m ∣ (3 ^ p - 1) / 2) : IsPrimitiveRoot (3 : ZMod m) p := by
+  let : Fact p.Prime := ⟨hp⟩
+  have hr := (ZMod.natCast_eq_zero_iff _ _).mpr hd
+  have hpow := congrArg (fun n : ℕ => (n : ZMod m)) (twice_repunit p)
+  apply IsPrimitiveRoot.iff_orderOf.mpr
+  apply orderOf_eq_prime
+  · simpa [hr] using hpow.symm
+  · intro he
+    have hzero : (2 : ZMod m) = 0 := by linear_combination he
+    exact hm.not_ge (Nat.le_of_dvd (by decide) ((CharP.cast_eq_zero_iff (ZMod m) m 2).mp hzero))
+
+private lemma repunit_character_value_dvd (k a : ℕ) (hk : 1 ≤ k)
+    (hp : (k + 1).Prime) (hr : ((3 ^ (k + 1) - 1) / 2).Prime)
+    (ha : 0 < a) (hsmall : a < (3 ^ (k + 1) - 1) / 2) :
+    let R := (3 ^ (k + 1) - 1) / 2
+    ((a : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k := by
+  intro R
+  let : Fact R.Prime := ⟨hr⟩
+  have hx : 3 ≤ (3 : ℕ) ^ k := Nat.le_self_pow (by omega : k ≠ 0) 3
+  have hrep : 2 * R + 1 = (3 : ℕ) ^ (k + 1) := twice_repunit _
+  have hbound : 3 ^ k < R := by rw [pow_succ] at hrep; omega
+  have hord := repunit_factor_primitive hp (by omega : 2 < R) (dvd_refl R)
+  have h3nz : (3 : ZMod R) ≠ 0 := by
+    intro h
+    have hz := hord.pow_eq_one
+    simp [h] at hz
+  have hdiv : k + 1 ∣ R - 1 := hord.eq_orderOf ▸ ZMod.orderOf_dvd_card_sub_one h3nz
+  have hanz : (a : ZMod R) ≠ 0 := fun he =>
+    hsmall.not_ge (Nat.le_of_dvd ha ((ZMod.natCast_eq_zero_iff _ _).mp he))
+  have hroot : ((a : ZMod R) ^ ((R - 1) / (k + 1))) ^ (k + 1) = 1 := by
+    rw [← pow_mul, Nat.div_mul_cancel hdiv, ZMod.pow_card_sub_one_eq_one hanz]
+  obtain ⟨i, hi, he⟩ := hord.eq_pow_of_pow_eq_one hroot
+  have hik : i ≤ k := by omega
+  have hiR := (Nat.pow_le_pow_right (by decide : 0 < 3) hik).trans_lt hbound
+  rw [← he, ← Nat.cast_ofNat (R := ZMod R) (n := 3), ← Nat.cast_pow,
+    ZMod.val_natCast_of_lt hiR]
+  exact pow_dvd_pow 3 hik
+
+/-- A global power of three must have the same index at every factor of R. -/
+private lemma incompatible_factor_indices {p q r a E i j : ℕ}
+    (hp : p.Prime) (hq : 2 < q) (hr : 2 < r)
+    (hqR : q ∣ (3 ^ p - 1) / 2) (hrR : r ∣ (3 ^ p - 1) / 2)
+    (hi : i < p) (hj : j < p) (hne : i ≠ j)
+    (hqi : a ^ E ≡ 3 ^ i [MOD q]) (hrj : a ^ E ≡ 3 ^ j [MOD r]) :
+    ¬ (a ^ E % ((3 ^ p - 1) / 2)) ∣ 3 ^ (p - 1) := by
+  intro hd
+  obtain ⟨t, ht, he⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp hd
+  have htp : t < p := by have := hp.pos; omega
+  have hglobal : a ^ E ≡ 3 ^ t [MOD (3 ^ p - 1) / 2] := by
+    change a ^ E % _ = 3 ^ t % _
+    rw [← he, Nat.mod_mod]
+  have index {m n : ℕ} (hm : 2 < m) (hd : m ∣ (3 ^ p - 1) / 2) (hn : n < p)
+      (hlocal : a ^ E ≡ 3 ^ n [MOD m]) : n = t := by
+    apply (repunit_factor_primitive hp hm hd).pow_inj hn htp
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using
+      (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hlocal.symm.trans (hglobal.of_dvd hd))
+  exact hne ((index hq hqR hi hqi).trans (index hr hrR hj hrj).symm)
+
+private lemma character_at_factor {a m E e i : ℕ} (hcycle : (a : ZMod m) ^ (m - 1) = 1)
+    (he : E % (m - 1) = e) (hvalue : (a : ZMod m) ^ e = 3 ^ i) :
+    a ^ E ≡ 3 ^ i [MOD m] := by
+  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+  simpa only [Nat.cast_pow, Nat.cast_ofNat, pow_eq_pow_mod E hcycle, he] using hvalue
+
+/-- Each of the two local residues is a p-th root of unity. Their distinct
+indices disprove the base-five divisibility in H2. -/
+theorem repunit_base_five_obstruction_35352 :
+    let p := 35353
+    let R := (3 ^ p - 1) / 2
+    ¬ (5 ^ ((R - 1) / p) % R) ∣ 3 ^ (p - 1) := by
+  intro p R
+  apply incompatible_factor_indices (p := p) (a := 5) (E := (R - 1) / p)
+    (q := 353531) (r := 15272497) (i := 34225) (j := 18925)
+  case hp => norm_num [p]
+  case hqi =>
+    exact character_at_factor (e := 34870) (by reduce_mod_char) (by decide +kernel) (by reduce_mod_char)
+  case hrj =>
+    exact character_at_factor (e := 6044880) (by reduce_mod_char) (by decide +kernel) (by reduce_mod_char)
+  all_goals decide +kernel
+
+/-- The two local indices disprove the base-two divisibility in H1. -/
+theorem repunit_base_two_obstruction_52560 :
+    let p := 52561
+    let R := (3 ^ p - 1) / 2
+    ¬ (2 ^ ((R - 1) / p) % R) ∣ 3 ^ (p - 1) := by
+  intro p R
+  apply incompatible_factor_indices (p := p) (a := 2) (E := (R - 1) / p)
+    (q := 630733) (r := 1156343) (i := 47273) (j := 2222)
+  case hp => norm_num [p]
+  case hqi =>
+    exact character_at_factor (e := 153504) (by reduce_mod_char) (by decide +kernel) (by reduce_mod_char)
+  case hrj =>
+    exact character_at_factor (e := 363748) (by reduce_mod_char) (by decide +kernel) (by reduce_mod_char)
+  all_goals decide +kernel
+
+/-- Every length above 12001 listed in OEIS A028491 on 2026-12-02 has a
+proper factor in one of its two neighbors. The proof works independently
+of the primality status of the listed ternary repunits. -/
+theorem listed_tail_neighbor_factors :
+    let certificates : List (ℕ × ℕ) :=
+      [(36913, 43), (43063, 47), (49681, 23), (57917, 7), (483611, 7),
+       (877843, 17), (2215303, 131), (2704981, 3761), (3598867, 17),
+       (7973131, 17), (8530117, 31)]
+    ∀ v ∈ certificates, 1 < v.2 ∧ v.2 < 2 * 3 ^ (v.1 - 1) - 1 ∧
+      (v.2 ∣ 2 * 3 ^ (v.1 - 1) - 1 ∨ v.2 ∣ 2 * 3 ^ (v.1 - 1) + 1) := by
+  intro certificates
+  have table : ∀ v ∈ certificates, 12001 < v.1 ∧ 1 < v.2 ∧ v.2 ≤ 3761 ∧
+      3 ^ (v.2 - 1) ≡ 1 [MOD v.2] ∧
+      (2 * 3 ^ ((v.1 - 1) % (v.2 - 1)) ≡ 1 [MOD v.2] ∨
+       2 * 3 ^ ((v.1 - 1) % (v.2 - 1)) + 1 ≡ 0 [MOD v.2]) := by decide +kernel
+  intro ⟨p, q⟩ hv
+  obtain ⟨hp, hq, hqsize, cycle, side⟩ := table _ hv
+  dsimp only at hp hq hqsize cycle side ⊢
+  have low : (3 : ℕ) ^ 8 ≤ 3 ^ (p - 1) := Nat.pow_le_pow_right (by decide) (by omega)
+  norm_num at low
+  have h := (cycle.pow ((p - 1) / (q - 1))).mul_right (3 ^ ((p - 1) % (q - 1)))
+  have hpow : 3 ^ (p - 1) ≡ 3 ^ ((p - 1) % (q - 1)) [MOD q] := by
+    simpa only [← pow_mul, ← pow_add, Nat.div_add_mod, one_pow, one_mul] using h
+  refine ⟨hq, by omega, ?_⟩
+  rcases side with hl | hu
+  · exact Or.inl ((Nat.modEq_iff_dvd' (by omega)).mp ((hpow.mul_left 2).trans hl).symm)
+  · exact Or.inr (Nat.modEq_zero_iff_dvd.mp (((hpow.mul_left 2).add_right 1).trans hu))
+
+/-- The tail with k congruent to 0 modulo 30 after the neighbor and repunit tests. -/
 def H1 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 0 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
   k % 116 ≠ 44 → k % 522 ≠ 90 →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 125 ≠ 40 →
+  k % 1880 ≠ 1540 →
+  let R := (3 ^ (k + 1) - 1) / 2
+  ((2 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
+  ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
-/-- The tail with k congruent to 12 modulo 30 after the combined neighbor sieve. -/
+/-- The tail with k congruent to 12 modulo 30 after the neighbor and repunit tests. -/
 def H2 : Prop := ∀ k : ℕ, 12000 < k → k % 30 = 12 → (k + 1).Prime →
   (k + 1).Coprime 9240 → (4 * 9 ^ (k % 9240) - 1).Coprime 6046539385975627 →
   k % 23 ≠ 6 → k % 29 ≠ 11 → k % 126 ≠ 54 →
   k % 116 ≠ 44 → k % 522 ≠ 90 → k % 65 ≠ 37 →
   k % 68 ≠ 58 → k % 111 ≠ 42 → k % 141 ≠ 123 → k % 43 ≠ 33 → k % 75 ≠ 42 →
+  let R := (3 ^ (k + 1) - 1) / 2
+  ((2 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
+  ((5 : ZMod R) ^ ((R - 1) / (k + 1))).val ∣ 3 ^ k →
   (2 * 3 ^ k - 1).Prime → (2 * 3 ^ k + 1).Prime → ¬ ((3 ^ (k + 1) - 1) / 2).Prime
 
 set_option maxRecDepth 50000 in
@@ -315,6 +459,9 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
     have low : (3 : ℕ) ^ 40 ≤ 3 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
     norm_num at low
     have size : 6046539385975627 < 2 * 3 ^ k - 1 := by omega
+    have repSize : 5 < (3 ^ (k + 1) - 1) / 2 := by rw [pow_succ]; omega
+    have baseTwo := repunit_character_value_dvd k 2 (by omega) hp hs (by decide) (by omega)
+    have baseFive := repunit_character_value_dvd k 5 (by omega) hp hs (by decide) repSize
     have lengthWheel := coprime_small hp (by decide : 0 < 9240) (by omega)
     have pairWheel := wheel k 6046539385975627 9240 (by decide)
       (by decide +kernel) size hl hu
@@ -341,12 +488,14 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a249902.main := by
     rcases classes_mod_thirty k tail hl hu hp (by omega) with c | c
     · have no251 := avoid_residue k 251 125 40 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
+      have no3761 := avoid_residue k 3761 1880 1540 (by decide) (by decide +kernel)
+        (by decide +kernel) (by omega) hl hu
       exact (h₁ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089
-        no137 no223 no283 no431 no251 hl hu hs).elim
+        no137 no223 no283 no431 no251 no3761 baseTwo baseFive hl hu hs).elim
     · have no601 := avoid_residue k 601 75 42 (by decide) (by decide +kernel)
         (by decide +kernel) (by omega) hl hu
       exact (h₂ k tail c hp lengthWheel pairWheel no47 no59 no127 no233 no2089 no131
-        no137 no223 no283 no431 no601 hl hu hs).elim
+        no137 no223 no283 no431 no601 baseTwo baseFive hl hu hs).elim
   · rintro (rfl | rfl)
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
     · norm_num [sigma_one_apply, Nat.divisors]; decide +kernel
