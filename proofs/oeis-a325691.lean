@@ -1,171 +1,172 @@
 import OMAStatements.S_oeis_a325691
 import Mathlib
 
-/-!
-# A325691: Barker's recurrence
+-- The argument follows the accepted proof of OEIS A325695 (the template entry).
+-- Proof: for fixed u (a = u+1) the admissible v are those with n - 4a <= 2v and 3a + 2v <= n,
+-- so the inner count is F' - G' with F' = (n-3a)/2 + 1 (if 3a <= n) and G' = (n-4a+1)/2.
+-- Shifting u by 4 in F' and by 3 in G' gives the explicit step
+-- term (n+12) + (G'(n+12,0) + G'(n+12,1) + G'(n+12,2)) = term n + (F'(n+12,0) + ... + F'(n+12,3)).
+-- The order-9 recurrence then follows by induction in steps of 12 (omega for the step,
+-- kernel evaluation for k < 12), and the generating function identity is the recurrence
+-- read coefficientwise, with the coefficients of degree at most 8 checked directly.
 
-Write C(r) for the number of partitions (x, y, z) of r into 3 parts with x <= y <= z <= x + y.
-Adding 1 to every part maps the partitions of r with z <= x + y + 1 onto the partitions of r + 3
-with smallest part at least 2 and z <= x + y; exactly one partition of r + 3 with smallest part 1
-qualifies, (1, floor(r/2) + 1, ceil(r/2) + 1). The partitions with z = x + y + 1 exist only for odd
-r and number floor((r - 1)/4) = DD(r). Hence C(r + 3) = C(r) + DD(r) + 1, DD(r + 4) = DD(r) + (r mod 2)
-and r mod 2 has period 2, so Barker's operator (E^3 - 1)(E^2 - 1)(E^4 - 1) annihilates C.
--/
+namespace OMA.P_a325691
+open OMA.S_oeis_a325691 PowerSeries
 
-namespace PA325691
+def F' (n u : ℕ) : ℕ := if 3*(u+1) ≤ n then (n - 3*(u+1))/2 + 1 else 0
+def G' (n u : ℕ) : ℕ := (n - 4*(u+1) + 1)/2
 
-theorem icc_range' (k X : ℕ) (f : ℕ → ℕ) :
-    ∑ i ∈ Finset.Icc k X, f i = ∑ j ∈ Finset.range (X + 1 - k), f (k + j) := by
-  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
-
-/-- Weighted sum over the partitions `j + i + (r - i - j)` of `r` with fixed smallest part `j`. -/
-def I3 (w : ℕ → ℕ → ℕ → ℕ) (r j : ℕ) : ℕ :=
-  ∑ u ∈ Finset.range ((r - j) / 2 + 1 - j), w j (j + u) (r - (j + u) - j)
-
-/-- Weighted sum over the partitions of `r` into 3 parts, all at least `k`. -/
-def H3 (w : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) : ℕ :=
-  ∑ s ∈ Finset.range (r / 3 + 1 - k), I3 w r (k + s)
-
-theorem I3_shift (w : ℕ → ℕ → ℕ → ℕ) (r j : ℕ) :
-    I3 w (r + 3) (j + 1) = I3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r j := by
-  unfold I3
-  rw [show (r + 3 - (j + 1)) / 2 + 1 - (j + 1) = (r - j) / 2 + 1 - j by omega]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  rw [Finset.mem_range] at hu
-  rw [show r + 3 - (j + 1 + u) - (j + 1) = r - (j + u) - j + 1 by omega,
-    show j + 1 + u = j + u + 1 by omega]
-
-theorem H3_shift (w : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
-    H3 w (r + 3) (k + 1) = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r k := by
-  unfold H3
-  rw [show (r + 3) / 3 + 1 - (k + 1) = r / 3 + 1 - k by omega]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [show k + 1 + s = k + s + 1 by omega]
-  exact I3_shift w r (k + s)
-
-theorem H3_peel (w : ℕ → ℕ → ℕ → ℕ) (r : ℕ) :
-    H3 w (r + 3) 1 = H3 (fun x y z => w (x + 1) (y + 1) (z + 1)) r 1 + I3 w (r + 3) 1 := by
-  unfold H3
-  rw [show (r + 3) / 3 + 1 - 1 = r / 3 + 1 - 1 + 1 by omega, Finset.sum_range_succ',
-    Nat.add_zero]
-  congr 1
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [show 1 + (s + 1) = 1 + s + 1 by omega]
-  exact I3_shift w r (1 + s)
-
-theorem H3_congr (w w' : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) (h : ∀ x y z, w x y z = w' x y z) :
-    H3 w r k = H3 w' r k := by
-  rw [show w = w' from funext fun x => funext fun y => funext fun z => h x y z]
-
-theorem H3_add (f g : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
-    H3 (fun x y z => f x y z + g x y z) r k = H3 f r k + H3 g r k := by
-  unfold H3 I3
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [← Finset.sum_add_distrib]
-
-/-- The indicator that the largest part `z` is at most `y + x`. -/
-def w (x y z : ℕ) : ℕ := if z ≤ y + x then 1 else 0
-
-/-- The indicator of the near-degenerate partitions `z = x + y + 1`. -/
-def w' (x y z : ℕ) : ℕ := if z = x + y + 1 then 1 else 0
-
-def C (r : ℕ) : ℕ := H3 w r 1
-
-def DD (r : ℕ) : ℕ := if r % 2 = 1 then (r - 1) / 4 else 0
-
-def Par (r : ℕ) : ℕ := r % 2
-
-theorem I3_deg (r j : ℕ) (hj : 1 ≤ j) :
-    I3 w' r j = if r % 2 = 1 ∧ 4 * j + 1 ≤ r then 1 else 0 := by
-  unfold I3 w'
-  split_ifs with h
-  · rw [Finset.sum_eq_single ((r - 4 * j - 1) / 2)]
-    · rw [if_pos (by omega)]
-    · intro b hb hne
-      rw [Finset.mem_range] at hb
-      rw [if_neg (by omega)]
-    · intro hn
-      exfalso
-      apply hn
-      rw [Finset.mem_range]
-      omega
-  · refine Finset.sum_eq_zero fun u hu => ?_
-    rw [Finset.mem_range] at hu
-    rw [if_neg (by omega)]
-
-theorem cnt (r K : ℕ) :
-    ∑ s ∈ Finset.range K, (if 4 * (1 + s) + 1 ≤ r then 1 else 0) = min K ((r - 1) / 4) := by
-  induction K with
-  | zero => simp
-  | succ K ih =>
-    rw [Finset.sum_range_succ, ih]
-    split_ifs <;> omega
-
-theorem deg_eq (r : ℕ) : H3 w' r 1 = DD r := by
-  unfold H3 DD
-  rw [Finset.sum_congr rfl fun s _ => I3_deg r (1 + s) (by omega)]
-  by_cases hr : r % 2 = 1
-  · simp only [hr, true_and]
-    rw [cnt, if_pos trivial]
-    omega
-  · rw [if_neg hr]
-    exact Finset.sum_eq_zero fun s _ => if_neg fun h => hr h.1
-
-theorem slice (r : ℕ) : I3 w (r + 3) 1 = 1 := by
-  unfold I3 w
-  rw [Finset.sum_eq_single (r / 2)]
-  · rw [if_pos (by omega)]
-  · intro b hb hne
-    rw [Finset.mem_range] at hb
-    rw [if_neg (by omega)]
-  · intro hn
-    exfalso
-    apply hn
-    rw [Finset.mem_range]
-    omega
-
-theorem relC (r : ℕ) : C (r + 3) = C r + DD r + 1 := by
-  unfold C
-  rw [H3_peel, H3_congr _ (fun x y z => w x y z + w' x y z) r 1
-    (fun x y z => by unfold w w'; split_ifs <;> omega), H3_add, deg_eq, slice]
-
-theorem relD (r : ℕ) : DD (r + 4) = DD r + Par r := by
-  unfold DD Par
-  split_ifs <;> omega
-
-theorem relP (r : ℕ) : Par (r + 2) = Par r := by
-  unfold Par
+lemma allowed_iff (n u v : ℕ) :
+    allowed n u v = true ↔ 3*(u+1)+2*v ≤ n ∧ n ≤ 4*(u+1)+2*v := by
+  simp only [allowed, decide_eq_true_eq]
   omega
 
-theorem a_eq (n : ℕ) : OMA.S_oeis_a325691.a n = C n := by
-  unfold OMA.S_oeis_a325691.a C H3
-  rw [icc_range']
-  refine Finset.sum_congr rfl fun s _ => ?_
-  unfold I3
-  rw [icc_range']
-  rfl
+lemma card_eq (n u : ℕ) :
+    ((Finset.range (n+1)).filter (fun v => allowed n u v)).card + G' n u = F' n u := by
+  unfold F' G'
+  split_ifs with h
+  · have hs : (Finset.range (n+1)).filter (fun v => allowed n u v) =
+        Finset.Ico ((n - 4*(u+1) + 1)/2) ((n - 3*(u+1))/2 + 1) := by
+      ext v
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico, allowed_iff]
+      omega
+    rw [hs, Nat.card_Ico]
+    omega
+  · have hs : (Finset.range (n+1)).filter (fun v => allowed n u v) = ∅ := by
+      ext v
+      simp only [Finset.mem_filter, Finset.mem_range, allowed_iff, Finset.notMem_empty,
+        iff_false]
+      omega
+    rw [hs, Finset.card_empty]
+    omega
 
-end PA325691
+lemma term_eq (n : ℕ) :
+    term n + ∑ u ∈ Finset.range (n+1), G' n u = ∑ u ∈ Finset.range (n+1), F' n u := by
+  simp only [term, ← Finset.sum_add_distrib, card_eq]
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a325691.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  simp only [show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega,
-    show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega, show m + 9 - 6 = m + 3 by omega,
-    show m + 9 - 7 = m + 2 by omega, show m + 9 - 9 = m by omega, PA325691.a_eq]
-  have hRC_0 : (PA325691.C (m + 3) : ℤ) = PA325691.C m + PA325691.DD m + 1 := by
-    exact_mod_cast PA325691.relC m
-  have hRC_2 : (PA325691.C (m + 5) : ℤ) = PA325691.C (m + 2) + PA325691.DD (m + 2) + 1 := by
-    exact_mod_cast PA325691.relC (m + 2)
-  have hRC_4 : (PA325691.C (m + 7) : ℤ) = PA325691.C (m + 4) + PA325691.DD (m + 4) + 1 := by
-    exact_mod_cast PA325691.relC (m + 4)
-  have hRC_6 : (PA325691.C (m + 9) : ℤ) = PA325691.C (m + 6) + PA325691.DD (m + 6) + 1 := by
-    exact_mod_cast PA325691.relC (m + 6)
-  have hRD_0 : (PA325691.DD (m + 4) : ℤ) = PA325691.DD m + PA325691.Par m := by
-    exact_mod_cast PA325691.relD m
-  have hRD_2 : (PA325691.DD (m + 6) : ℤ) = PA325691.DD (m + 2) + PA325691.Par (m + 2) := by
-    exact_mod_cast PA325691.relD (m + 2)
-  have hRP_0 : (PA325691.Par (m + 2) : ℤ) = PA325691.Par m := by
-    exact_mod_cast PA325691.relP m
-  linear_combination hRC_0 - hRC_2 - hRC_4 + hRC_6 - hRD_0 + hRD_2 + hRP_0
+lemma sumF_ext (n j : ℕ) :
+    ∑ u ∈ Finset.range (n+1+j), F' n u = ∑ u ∈ Finset.range (n+1), F' n u := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [show n+1+(j+1) = (n+1+j)+1 by omega, Finset.sum_range_succ, ih]
+    have : F' n (n+1+j) = 0 := by unfold F'; split_ifs <;> omega
+    rw [this, add_zero]
+
+lemma sumG_ext (n j : ℕ) :
+    ∑ u ∈ Finset.range (n+1+j), G' n u = ∑ u ∈ Finset.range (n+1), G' n u := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [show n+1+(j+1) = (n+1+j)+1 by omega, Finset.sum_range_succ, ih]
+    have : G' n (n+1+j) = 0 := by unfold G'; omega
+    rw [this, add_zero]
+
+lemma sumF_shift (n : ℕ) :
+    ∑ u ∈ Finset.range (n+12+1), F' (n+12) u = ∑ u ∈ Finset.range (n+1), F' n u +
+      (F' (n+12) 0 + F' (n+12) 1 + F' (n+12) 2 + F' (n+12) 3) := by
+  rw [show n+12+1 = 4 + (n+1+8) by omega, Finset.sum_range_add]
+  have : ∀ u, F' (n+12) (4+u) = F' n u := by
+    intro u; unfold F'
+    have h1 : (3*(4+u+1) ≤ n+12) ↔ 3*(u+1) ≤ n := by omega
+    have h2 : n + 12 - 3*(4+u+1) = n - 3*(u+1) := by omega
+    simp only [h1, h2]
+  simp only [this]
+  rw [sumF_ext]
+  have hs : ∑ u ∈ Finset.range 4, F' (n+12) u =
+      F' (n+12) 0 + F' (n+12) 1 + F' (n+12) 2 + F' (n+12) 3 := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  rw [hs]
+  ring
+
+lemma sumG_shift (n : ℕ) :
+    ∑ u ∈ Finset.range (n+12+1), G' (n+12) u = ∑ u ∈ Finset.range (n+1), G' n u +
+      (G' (n+12) 0 + G' (n+12) 1 + G' (n+12) 2) := by
+  rw [show n+12+1 = 3 + (n+1+9) by omega, Finset.sum_range_add]
+  have : ∀ u, G' (n+12) (3+u) = G' n u := by
+    intro u; unfold G'
+    have h2 : n + 12 - 4*(3+u+1) = n - 4*(u+1) := by omega
+    rw [h2]
+  simp only [this]
+  rw [sumG_ext]
+  have hs : ∑ u ∈ Finset.range 3, G' (n+12) u = G' (n+12) 0 + G' (n+12) 1 + G' (n+12) 2 := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  rw [hs]
+  ring
+
+lemma key (n : ℕ) :
+    term (n+12) + ((n+9)/2 + (n+5)/2 + (n+1)/2) =
+      term n + ((n+9)/2 + 1 + ((n+6)/2 + 1) + ((n+3)/2 + 1) + (n/2 + 1)) := by
+  have h1 := term_eq (n+12)
+  have h2 := term_eq n
+  rw [sumF_shift, sumG_shift] at h1
+  have hG : G' (n+12) 0 + G' (n+12) 1 + G' (n+12) 2 = (n+9)/2 + (n+5)/2 + (n+1)/2 := by
+    unfold G'; omega
+  have hF : F' (n+12) 0 + F' (n+12) 1 + F' (n+12) 2 + F' (n+12) 3 =
+      (n+9)/2 + 1 + ((n+6)/2 + 1) + ((n+3)/2 + 1) + (n/2 + 1) := by
+    unfold F'; split_ifs <;> omega
+  omega
+
+set_option maxRecDepth 100000 in
+lemma base (k : ℕ) (hk : k < 12) :
+    term (k+9)+term (k+4)+term (k+3)+term (k+2) =
+      term (k+7)+term (k+6)+term (k+5)+term k := by
+  interval_cases k <;> decide +kernel
+
+lemma recur : ∀ k : ℕ, term (k+9)+term (k+4)+term (k+3)+term (k+2) =
+      term (k+7)+term (k+6)+term (k+5)+term k := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    by_cases hk : k < 12
+    · exact base k hk
+    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 12 := ⟨k - 12, by omega⟩
+      have IH := ih j (by omega)
+      have e1 := key (j+9)
+      have e2 := key (j+4)
+      have e3 := key (j+3)
+      have e4 := key (j+2)
+      have e5 := key (j+7)
+      have e6 := key (j+6)
+      have e7 := key (j+5)
+      have e8 := key j
+      rw [show j+12+9 = j+9+12 by omega, show j+12+4 = j+4+12 by omega,
+        show j+12+3 = j+3+12 by omega, show j+12+2 = j+2+12 by omega,
+        show j+12+7 = j+7+12 by omega, show j+12+6 = j+6+12 by omega,
+        show j+12+5 = j+5+12 by omega]
+      omega
+
+set_option maxRecDepth 100000 in
+lemma small : term 0 = 0 ∧ term 1 = 0 ∧ term 2 = 0 ∧ term 3 = 1 ∧ term 4 = 1 ∧
+    term 5 = 1 ∧ term 6 = 2 ∧ term 7 = 2 ∧ term 8 = 3 := by
+  decide +kernel
+
+lemma poly_eq : ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2) : PowerSeries ℚ) =
+    1 - X^2 - X^3 - X^4 + X^5 + X^6 + X^7 - X^9 := by ring
+
+lemma gf : ((1-X)^3*(1+X)^2*(1+X^2)*(1+X+X^2))*series =
+    (X^3*(1+X-X^4) : PowerSeries ℚ) := by
+  rw [poly_eq, show (X^3*(1+X-X^4) : PowerSeries ℚ) = X^3 + X^4 - X^7 by ring]
+  ext n
+  simp only [sub_mul, add_mul, one_mul, map_sub, map_add, coeff_X_pow_mul', series, coeff_mk,
+    coeff_X_pow]
+  obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8⟩ := small
+  by_cases hn : 9 ≤ n
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 9 := ⟨n - 9, by omega⟩
+    have h := recur k
+    have h' : ((term (k+9) : ℚ) + term (k+4) + term (k+3) + term (k+2)) =
+        term (k+7) + term (k+6) + term (k+5) + term k := by exact_mod_cast h
+    simp only [show 2 ≤ k+9 by omega, show 3 ≤ k+9 by omega, show 4 ≤ k+9 by omega,
+      show 5 ≤ k+9 by omega, show 6 ≤ k+9 by omega, show 7 ≤ k+9 by omega,
+      show 9 ≤ k+9 by omega, if_true, show k+9 ≠ 3 by omega, show k+9 ≠ 4 by omega,
+      show k+9 ≠ 7 by omega, if_false,
+      show k+9-2 = k+7 by omega, show k+9-3 = k+6 by omega, show k+9-4 = k+5 by omega,
+      show k+9-5 = k+4 by omega, show k+9-6 = k+3 by omega, show k+9-7 = k+2 by omega,
+      show k+9-9 = k by omega]
+    linarith
+  · interval_cases n <;> simp [s0, s1, s2, s3, s4, s5, s6, s7, s8] <;> norm_num
+
+end OMA.P_a325691
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a325691.main :=
+  ⟨OMA.P_a325691.recur, OMA.P_a325691.gf⟩

@@ -1,107 +1,115 @@
 import OMAStatements.S_oeis_a180319
 
-open Finset OMA.S_oeis_a180319
+/-- Pairs in `[0, m)²` at distance exactly `d`. -/
+def a180319_R (m d : ℕ) : Finset (ℕ × ℕ) :=
+  (Finset.range m ×ˢ Finset.range m).filter (fun p => p.1 + d = p.2 ∨ p.2 + d = p.1)
 
-def OMA.V (k n x : ℕ) : ℕ :=
-  (if k ≤ x ∧ x - k < n then 1 else 0) + (if x + k < n then 1 else 0)
+lemma a180319_card_R (m d : ℕ) (hd : 0 < d) : (a180319_R m d).card = 2 * (m - d) := by
+  unfold a180319_R
+  rw [Finset.filter_or, Finset.card_union_of_disjoint]
+  · have h1 : ((Finset.range m ×ˢ Finset.range m).filter (fun p : ℕ × ℕ => p.1 + d = p.2)).card
+        = m - d := by
+      rw [← Finset.card_range (m - d)]
+      symm
+      apply Finset.card_nbij' (fun i => (i, i + d)) (fun p => p.1)
+      · intro i hi; simp at hi ⊢; omega
+      · intro p hp; simp at hp ⊢; omega
+      · intro i hi; simp
+      · intro p hp; simp at hp ⊢; ext <;> simp; omega
+    have h2 : ((Finset.range m ×ˢ Finset.range m).filter (fun p : ℕ × ℕ => p.2 + d = p.1)).card
+        = m - d := by
+      rw [← Finset.card_range (m - d)]
+      symm
+      apply Finset.card_nbij' (fun i => (i + d, i)) (fun p => p.2)
+      · intro i hi; simp at hi ⊢; omega
+      · intro p hp; simp at hp ⊢; omega
+      · intro i hi; simp
+      · intro p hp; simp at hp ⊢; ext <;> simp; omega
+    rw [h1, h2]; ring
+  · rw [Finset.disjoint_left]
+    intro p hp hq
+    simp at hp hq
+    omega
 
-lemma OMA.tsum (k x : ℕ) (hk : 1 ≤ k) : ∀ m : ℕ,
-    (∑ x' ∈ range m, if ((x : ℤ) - (x' : ℤ)).natAbs = k then 1 else 0) = OMA.V k m x := by
-  intro m
-  unfold OMA.V
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [sum_range_succ, ih]
-    split_ifs <;> omega
-
-lemma OMA.g1 (k n : ℕ) : ∀ m : ℕ, m ≤ n →
-    (∑ x ∈ range m, if k ≤ x ∧ x - k < n then 1 else 0) = m - k := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    intro h
-    rw [sum_range_succ, ih (by omega)]
-    split_ifs <;> omega
-
-lemma OMA.g2 (k n : ℕ) : ∀ m : ℕ,
-    (∑ x ∈ range m, if x + k < n then 1 else 0) = min m (n - k) := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [sum_range_succ, ih]
-    split_ifs <;> omega
-
-lemma OMA.vsum (k n : ℕ) : ∑ x ∈ range n, OMA.V k n x = n - k + (n - k) := by
-  unfold OMA.V
-  rw [sum_add_distrib, OMA.g1 k n n le_rfl, OMA.g2]
-  omega
-
-lemma OMA.fac (f g : ℕ → ℕ) (s t : Finset ℕ) :
-    ∑ x ∈ s, ∑ y ∈ t, f x * g y = (∑ x ∈ s, f x) * ∑ y ∈ t, g y := by
-  rw [sum_mul]
-  exact sum_congr rfl fun x _ => by rw [mul_sum]
-
-lemma OMA.inner (x x' y m : ℕ) :
-    (∑ y' ∈ range m, if (((x : ℤ) - (x' : ℤ)).natAbs = 1 ∧ ((y : ℤ) - (y' : ℤ)).natAbs = 2) ∨
-        (((x : ℤ) - (x' : ℤ)).natAbs = 2 ∧ ((y : ℤ) - (y' : ℤ)).natAbs = 1) then 1 else 0) =
-      (if ((x : ℤ) - (x' : ℤ)).natAbs = 1 then 1 else 0) *
-          (∑ y' ∈ range m, if ((y : ℤ) - (y' : ℤ)).natAbs = 2 then 1 else 0) +
-        (if ((x : ℤ) - (x' : ℤ)).natAbs = 2 then 1 else 0) *
-          (∑ y' ∈ range m, if ((y : ℤ) - (y' : ℤ)).natAbs = 1 then 1 else 0) := by
-  by_cases h1 : ((x : ℤ) - (x' : ℤ)).natAbs = 1
-  · simp [h1]
-  · by_cases h2 : ((x : ℤ) - (x' : ℤ)).natAbs = 2 <;> simp [h1, h2]
-
-lemma OMA.a_eq (n : ℕ) : a n = (n - 1 + (n - 1)) * (2 * n - 2 + (2 * n - 2)) +
-    (n - 2 + (n - 2)) * (2 * n - 1 + (2 * n - 1)) := by
-  have e1 := fun x : ℕ => OMA.tsum 1 x le_rfl
-  have e2 := fun x : ℕ => OMA.tsum 2 x (by norm_num)
-  unfold a board
-  rw [card_filter]
-  simp only [sum_product, OMA.inner, e1, e2, sum_add_distrib, ← sum_mul]
-  rw [OMA.fac (OMA.V 1 n) (OMA.V 2 (2 * n)), OMA.fac (OMA.V 2 n) (OMA.V 1 (2 * n)),
-    OMA.vsum, OMA.vsum, OMA.vsum, OMA.vsum]
+lemma a180319_count (n : ℕ) :
+    OMA.S_oeis_a180319.a n = 2 * (n - 1) * (2 * (2 * n - 2)) + 2 * (n - 2) * (2 * (2 * n - 1)) := by
+  have hT : OMA.S_oeis_a180319.a n =
+      ((a180319_R n 1 ×ˢ a180319_R (2 * n) 2) ∪ (a180319_R n 2 ×ˢ a180319_R (2 * n) 1)).card := by
+    unfold OMA.S_oeis_a180319.a OMA.S_oeis_a180319.board
+    apply Finset.card_nbij' (fun pq => ((pq.1.1, pq.2.1), (pq.1.2, pq.2.2)))
+      (fun pq => ((pq.1.1, pq.2.1), (pq.1.2, pq.2.2)))
+    · intro pq hpq
+      simp [a180319_R] at hpq ⊢
+      omega
+    · intro pq hpq
+      simp [a180319_R] at hpq ⊢
+      omega
+    · intro pq _; rfl
+    · intro pq _; rfl
+  have hdisj : Disjoint (a180319_R n 1 ×ˢ a180319_R (2 * n) 2) (a180319_R n 2 ×ˢ a180319_R (2 * n) 1) := by
+    rw [Finset.disjoint_left]
+    intro p hp hq
+    simp [a180319_R] at hp hq
+    omega
+  rw [hT, Finset.card_union_of_disjoint hdisj, Finset.card_product, Finset.card_product,
+    a180319_card_R _ _ (by norm_num), a180319_card_R _ _ (by norm_num),
+    a180319_card_R _ _ (by norm_num), a180319_card_R _ _ (by norm_num)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a180319.main := by
-  have h1 : ∀ n : ℕ, 1 < n → (a n : ℤ) = 4 * (4 - 9 * n + 4 * n ^ 2) := by
+  have hc : ∀ n : ℕ, 1 < n → (OMA.S_oeis_a180319.a n : ℤ) = 4 * (4 - 9 * n + 4 * n ^ 2) := by
     intro n hn
+    rw [a180319_count]
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-    rw [OMA.a_eq]
-    simp only [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega,
-      show 2 * (m + 2) - 2 = 2 * m + 2 by omega, show 2 * (m + 2) - 1 = 2 * m + 3 by omega]
+    rw [show m + 2 - 1 = m + 1 by omega, show 2 * (m + 2) - 2 = 2 * m + 2 by omega,
+      show m + 2 - 2 = m by omega, show 2 * (m + 2) - 1 = 2 * m + 3 by omega]
     push_cast
     ring
-  refine ⟨h1, fun n hn => ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    show (a (m + 5) : ℤ) = 3 * a (m + 4) - 3 * a (m + 3) + a (m + 2)
-    rw [h1 (m + 5) (by omega), h1 (m + 4) (by omega), h1 (m + 3) (by omega), h1 (m + 2) (by omega)]
+  refine ⟨hc, ?_, ?_⟩
+  · intro n hn
+    rw [hc n (by omega), hc (n - 1) (by omega), hc (n - 2) (by omega), hc (n - 3) (by omega)]
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+    rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
+      show m + 3 - 3 = m by omega]
     push_cast
     ring
-  · ext k
-    have q : ∀ j : ℕ, 1 < j → (a j : ℚ) = 4 * (4 - 9 * j + 4 * j ^ 2) := fun j hj => by
-      have := h1 j hj
+  · have hq : ∀ n : ℕ, 1 < n → (OMA.S_oeis_a180319.a n : ℚ) = 4 * (4 - 9 * n + 4 * n ^ 2) := by
+      intro n hn
+      have := hc n hn
       exact_mod_cast this
-    rw [show ((1 - PowerSeries.X) ^ 3 : PowerSeries ℚ) =
-        1 - 3 • PowerSeries.X ^ 1 + 3 • PowerSeries.X ^ 2 - PowerSeries.X ^ 3 by ring,
-      show (4 * PowerSeries.X ^ 2 * (2 + 7 * PowerSeries.X - PowerSeries.X ^ 2) : PowerSeries ℚ) =
-        8 • PowerSeries.X ^ 2 + 28 • PowerSeries.X ^ 3 - 4 • PowerSeries.X ^ 4 by ring]
-    simp only [mul_add, mul_sub, mul_one, mul_smul_comm, map_add, map_sub, map_nsmul,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
-    by_cases hk : k < 5
-    · interval_cases k <;> norm_num [OMA.a_eq]
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 5 := ⟨k - 5, by omega⟩
-      have e1 : m + 5 - 1 = m + 4 := rfl
-      have e2 : m + 5 - 2 = m + 3 := rfl
-      have e3 : m + 5 - 3 = m + 2 := rfl
-      simp only [e1, e2, e3, if_pos (show 1 ≤ m + 5 by omega), if_pos (show 2 ≤ m + 5 by omega),
-        if_pos (show 3 ≤ m + 5 by omega), if_neg (show ¬ (m + 5 = 0) by omega),
-        if_neg (show ¬ (m + 4 = 0) by omega), if_neg (show ¬ (m + 3 = 0) by omega),
-        if_neg (show ¬ (m + 2 = 0) by omega), if_neg (show ¬ (m + 5 = 2) by omega),
-        if_neg (show ¬ (m + 5 = 3) by omega), if_neg (show ¬ (m + 5 = 4) by omega),
-        q (m + 5) (by omega), q (m + 4) (by omega), q (m + 3) (by omega), q (m + 2) (by omega),
-        nsmul_eq_mul]
+    have h1 : OMA.S_oeis_a180319.a 1 = 0 := by rw [a180319_count]
+    ext m
+    have e3 : (1 - PowerSeries.X : PowerSeries ℚ) ^ 3 =
+        1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3 := by ring
+    rw [e3]
+    set f : ℕ → ℚ := fun n => if n = 0 then (0 : ℚ) else (OMA.S_oeis_a180319.a n : ℚ) with hf
+    rw [show PowerSeries.mk f * (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3)
+        = PowerSeries.mk f - PowerSeries.C (3 : ℚ) * (PowerSeries.mk f * PowerSeries.X ^ 1)
+          + PowerSeries.C (3 : ℚ) * (PowerSeries.mk f * PowerSeries.X ^ 2)
+          - PowerSeries.mk f * PowerSeries.X ^ 3 by simp only [map_ofNat]; ring]
+    rw [show (4 : PowerSeries ℚ) * PowerSeries.X ^ 2 * (2 + 7 * PowerSeries.X - PowerSeries.X ^ 2)
+        = PowerSeries.C (8 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (28 : ℚ) * PowerSeries.X ^ 3
+          - PowerSeries.C (4 : ℚ) * PowerSeries.X ^ 4 by simp only [map_ofNat]; ring]
+    simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
+      PowerSeries.coeff_mk]
+    simp only [PowerSeries.coeff_C]
+    have hf0 : ∀ n : ℕ, 1 < n → f n = 4 * (4 - 9 * n + 4 * n ^ 2) := by
+      intro n hn; rw [hf]; simp only [show n ≠ 0 by omega, if_false]; exact hq n hn
+    have hf1 : f 1 = 0 := by rw [hf]; simp [h1]
+    have hf00 : f 0 = 0 := by rw [hf]; simp
+    rcases Nat.lt_or_ge m 5 with hm | hm
+    · interval_cases m
+      · simp [hf]
+      · simp [hf00, hf1]
+      · simp [hf00, hf1, hf0 2 (by norm_num)]; norm_num
+      · simp [hf00, hf1, hf0 2 (by norm_num), hf0 3 (by norm_num)]; norm_num
+      · simp [hf1, hf0 2 (by norm_num), hf0 3 (by norm_num), hf0 4 (by norm_num)]; norm_num
+    · simp only [show 1 ≤ m by omega, show 2 ≤ m by omega, show 3 ≤ m by omega,
+        show 4 ≤ m by omega, show m - 2 ≠ 0 by omega, show m - 3 ≠ 0 by omega,
+        show m - 4 ≠ 0 by omega, if_true, if_false]
+      rw [hf0 m (by omega), hf0 (m - 1) (by omega), hf0 (m - 2) (by omega),
+        hf0 (m - 3) (by omega)]
+      obtain ⟨k, rfl⟩ : ∃ k, m = k + 3 := ⟨m - 3, by omega⟩
+      rw [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega,
+        show k + 3 - 3 = k by omega]
       push_cast
       ring
