@@ -102,13 +102,7 @@ theorem ne0 : (1 - 25 * X) ^ 4 * (4 + T) ^ 5 ≠ (0 : ℚ⟦X⟧) := by
 
 theorem LG_eq : LG = 768000 * X ^ 4 := mul_left_cancel₀ ne0 LG_mul
 
-theorem rec (n : ℕ) (hn : 5 ≤ n) :
-    41*(n : ℚ)*((n : ℚ)-1)*((n : ℚ)-2)*((n : ℚ)-3)*a n -
-      3*(1367*(n : ℚ)-4100)*((n : ℚ)-1)*((n : ℚ)-2)*((n : ℚ)-3)*a (n-1) +
-      50*((n : ℚ)-2)*((n : ℚ)-3)*(3077*(n : ℚ)^2-21533*(n : ℚ)+38136)*a (n-2) -
-      250*((n : ℚ)-3)*(10265*(n : ℚ)^3-123135*(n : ℚ)^2+494446*(n : ℚ)-664572)*a (n-3) +
-      1875*(8575*(n : ℚ)^4-154250*(n : ℚ)^3+1039765*(n : ℚ)^2-3112730*(n : ℚ)+3491808)*a (n-4) -
-      625*(5*(n : ℚ)-22)*(5*(n : ℚ)-21)*(5*(n : ℚ)-24)*(5*(n : ℚ)-23)*a (n-5) = 0 := by
+theorem rec : type_of% @OMA.S_oeis_a025758.main := by
   have h := congrArg (coeff n) LG_eq
   unfold LG at h
   simp only [map_add, coeff_X_pow_mul', coeff_C_mul, coeff_th, show 0 ≤ n by omega, show 1 ≤ n by omega,
