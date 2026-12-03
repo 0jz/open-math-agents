@@ -26,11 +26,8 @@ theorem cat_eq : cat ^ 2 * X + 1 = cat := by
   have := congrArg (map (Nat.castRingHom ℚ)) catalanSeries_sq_mul_X_add_one
   simpa [cat] using this
 
-theorem nC' (n : ℕ) [n.AtLeastTwo] : (OfNat.ofNat n : PowerSeries ℚ) = C (OfNat.ofNat n : ℚ) :=
-  (map_ofNat C n).symm
-
 theorem h4 : (4 : PowerSeries ℚ) * C (1 / 4) = 1 := by
-  rw [nC', ← map_mul]; norm_num
+  rw [nC, ← map_mul]; norm_num
 
 theorem sqrt_exists (u : PowerSeries ℚ) (hu : constantCoeff u = 0) :
     ∃ S : PowerSeries ℚ, S ^ 2 = 1 - 4 * u ∧ constantCoeff S = 1 := by
@@ -51,9 +48,7 @@ theorem exists_gf : ∃ A U V : PowerSeries ℚ, CF A U V := by
     norm_num
   obtain ⟨B, hB⟩ := hd
   have hW : constantCoeff (2 * (-3 + 3 * X) : PowerSeries ℚ) ≠ 0 := by
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, map_zero]
-    norm_num
+    simp [map_ofNat]
   have hinv := PowerSeries.mul_inv_cancel (2 * (-3 + 3 * X) : PowerSeries ℚ) hW
   set A : PowerSeries ℚ := B * (2 * (-3 + 3 * X))⁻¹ with hAdef
   have h2a : 2 * (X * (-3 + 3 * X)) * A = S - (1) := by
@@ -66,20 +61,14 @@ theorem exists_gf : ∃ A U V : PowerSeries ℚ, CF A U V := by
     intro h0
     have := congrArg constantCoeff h0
     revert this
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, map_zero]
-    norm_num
+    simp [map_ofNat]
   have hq := (mul_eq_zero.mp hq4).resolve_left hne4
   have hcv : constantCoeff (1 - 3 * X * A : PowerSeries ℚ) ≠ 0 := by
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, map_zero]
-    norm_num
+    simp [map_ofNat]
   set V : PowerSeries ℚ := (1 - 3 * X * A)⁻¹ with hV
   have hv : V * (1 - 3 * X * A) = 1 := PowerSeries.inv_mul_cancel _ hcv
   have hcu : constantCoeff (1 - 2 * X * V : PowerSeries ℚ) ≠ 0 := by
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, map_zero]
-    norm_num
+    simp [map_ofNat]
   set U : PowerSeries ℚ := (1 - 2 * X * V)⁻¹ with hU
   have hu : U * (1 - 2 * X * V) = 1 := PowerSeries.inv_mul_cancel _ hcu
   have hw : (1 - 2 * X - 3 * X * A) * (A * (1 - X * U) - 1) = 0 := by
@@ -88,9 +77,7 @@ theorem exists_gf : ∃ A U V : PowerSeries ℚ, CF A U V := by
     intro h0
     have := congrArg constantCoeff h0
     revert this
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat, map_zero]
-    norm_num
+    simp [map_ofNat]
   refine ⟨A, U, V, ?_, hu, hv⟩
   exact sub_eq_zero.mp ((mul_eq_zero.mp hw).resolve_left hwne)
 

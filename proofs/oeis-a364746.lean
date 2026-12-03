@@ -54,32 +54,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a364746.main := by
   have hn1 : 0 < n + 1 := Nat.succ_pos n
   refine ⟨?_, ?_⟩
   · unfold T A
-    have c1 : 1 ≤ n ∧ n * (n + 1) ≤ 2 * H := ⟨hn, by omega⟩
-    have c2 : ¬ (1 ≤ n ∧ n * (n + 1) ≤ 2 * (H - 1)) := by
-      rintro ⟨_, h⟩
-      omega
-    rw [if_pos c1, if_neg c2]
-    have e1 : c H n = 0 + 1 :=
-      OMA.ceil364746 H n (by omega) 0 2 (by norm_num) (by linarith) (by linarith)
-    have e2 : c H (n + 1) = -1 + 1 :=
+    rw [if_pos ⟨hn, by omega⟩, if_neg (by rintro ⟨_, h⟩; omega),
+      OMA.ceil364746 H n (by omega) 0 2 (by norm_num) (by linarith) (by linarith),
       OMA.ceil364746 H (n + 1) hn1 (-1) 2 (by norm_num) (by push_cast; linarith)
-        (by push_cast; linarith)
-    rw [e1, e2]
+        (by push_cast; linarith)]
     norm_num
   · intro i
     obtain ⟨t, j, hij, hj⟩ : ∃ t j, i = t * (n * (n + 1)) + j ∧ j = i % (n * (n + 1)) :=
-      ⟨i / (n * (n + 1)), i % (n * (n + 1)), by
-        rw [mul_comm]
-        exact (Nat.div_add_mod i _).symm, rfl⟩
+      ⟨i / (n * (n + 1)), i % (n * (n + 1)),
+        by rw [mul_comm]; exact (Nat.div_add_mod i _).symm, rfl⟩
     rw [← hj]
     have hjlt : j < n * (n + 1) := by
       rw [hj]
       exact Nat.mod_lt _ (by positivity)
     obtain ⟨κ, ρ, hκ, hρ, hjκ⟩ : ∃ κ ρ, κ = j / (n + 1) ∧ ρ = j % (n + 1) ∧
         j = κ * (n + 1) + ρ :=
-      ⟨_, _, rfl, rfl, by
-        rw [mul_comm]
-        exact (Nat.div_add_mod j _).symm⟩
+      ⟨_, _, rfl, rfl, by rw [mul_comm]; exact (Nat.div_add_mod j _).symm⟩
     have hρn : ρ ≤ n := by
       have h := Nat.mod_lt j hn1
       rw [← hρ] at h
@@ -87,14 +77,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a364746.main := by
     have hκn : κ < n := by
       rw [hκ]
       exact Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hjlt)
-    unfold S
+    unfold S T A
     rw [← hκ, ← hρ]
-    unfold T A
-    have c1 : 1 ≤ n ∧ n * (n + 1) ≤ 2 * (H + 1 + i) := ⟨hn, by omega⟩
-    have c2 : 1 ≤ n ∧ n * (n + 1) ≤ 2 * (H + 1 + i - 1) := ⟨hn, by omega⟩
-    rw [if_pos c1, if_pos c2]
-    have eN : H + 1 + i - 1 = H + i := by omega
-    rw [eN]
+    rw [if_pos ⟨hn, by omega⟩, if_pos ⟨hn, by omega⟩,
+      show H + 1 + i - 1 = H + i by omega]
     have hi : (i : ℤ) = t * ((n : ℤ) * ((n : ℤ) + 1)) + ((κ : ℤ) * ((n : ℤ) + 1) + ρ) := by
       rw [hij, hjκ]
       push_cast
@@ -150,24 +136,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a364746.main := by
         rintro ⟨h, _⟩
         omega
       rcases Nat.lt_trichotomy (κ + ρ + 1) n with hw | hw | hw
-      · have s1 : ¬ (ρ + κ + 1 = n) := by omega
-        rw [F1a (by omega), F0a (by omega), if_neg s1, if_neg s2]
+      · rw [F1a (by omega), F0a (by omega), if_neg (by omega), if_neg s2]
         ring
-      · have s1 : ρ + κ + 1 = n := by omega
-        rw [F1b (by omega) (by omega), F0a (by omega), if_pos s1]
+      · rw [F1b (by omega) (by omega), F0a (by omega), if_pos (by omega)]
         ring
-      · have s1 : ¬ (ρ + κ + 1 = n) := by omega
-        rw [F1b (by omega) (by omega), F0b hw, if_neg s1, if_neg s2]
+      · rw [F1b (by omega) (by omega), F0b hw, if_neg (by omega), if_neg s2]
         ring
     · have hρeq : ρ = n := by omega
       rw [G1b hρeq, G0]
-      have s1 : ¬ (ρ + κ + 1 = n) := by omega
       rcases Nat.lt_or_ge (κ + 1) n with hk | hk
-      · have s2 : ρ = n ∧ κ + 1 < n := ⟨hρeq, hk⟩
-        rw [F1b (by omega) (by omega), F0b (by omega), if_neg s1, if_pos s2]
+      · rw [F1b (by omega) (by omega), F0b (by omega), if_neg (by omega),
+          if_pos ⟨hρeq, hk⟩]
         ring
-      · have s2 : ¬ (ρ = n ∧ κ + 1 < n) := by
-          rintro ⟨_, h⟩
-          omega
-        rw [F1c (by omega), F0b (by omega), if_neg s1, if_neg s2]
+      · rw [F1c (by omega), F0b (by omega), if_neg (by omega),
+          if_neg (by rintro ⟨_, h⟩; omega)]
         ring
