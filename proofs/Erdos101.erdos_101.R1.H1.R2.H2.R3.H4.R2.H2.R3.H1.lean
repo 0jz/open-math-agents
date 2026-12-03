@@ -1,97 +1,119 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R2_H2_R3_H4_R2_H2_R3
--- Credit: @Oceanswave
 
-/-!
-Any two lines of the same fixed slope `m` are either disjoint or equal, since a line through
-distinct points `p, q` with `p 1 - m * p 0 = q 1 - m * q 0` is uniquely characterized by
-`z 1 - m * z 0 = p 1 - m * p 0`. Thus the four-point sets in `S` along slope-`m` lines in `A`
-are pairwise disjoint, yielding `4 * |B| ≤ |S|` for `m = 2` and `m = -2`.
--/
+theorem OMA.aux_col_line (p0 q0 : EuclideanSpace ℝ (Fin 2)) :
+    Collinear ℝ ((affineSpan ℝ {p0, q0} : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))) : Set (EuclideanSpace ℝ (Fin 2))) := by
+  rw [collinear_iff_of_mem (p₀ := p0) (left_mem_affineSpan_pair ℝ p0 q0)]
+  refine ⟨q0 -ᵥ p0, fun p hp => ?_⟩
+  obtain ⟨r, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hp
+  exact ⟨r, by simp [AffineMap.lineMap_apply]⟩
 
-theorem OMA.solution :
-    OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R3_H4_R2_H2_R3.H1 := by
+theorem OMA.aux_line_unique (S : Set (EuclideanSpace ℝ (Fin 2))) (k : ℕ)
+    (L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))
+    (hL : L ∈ EuclideanGeometry.linesWithPointsFor k S) (p q : EuclideanSpace ℝ (Fin 2))
+    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : L = affineSpan ℝ {p, q} := by
+  obtain ⟨⟨p0, _, q0, _, _, rfl⟩, _⟩ := hL
+  have := (OMA.aux_col_line p0 q0).affineSpan_eq_of_ne hp hq hne
+  rw [AffineSubspace.affineSpan_coe] at this
+  exact this.symm
+
+theorem OMA.aux_two_pts (S : Set (EuclideanSpace ℝ (Fin 2))) (k : ℕ)
+    (L L' : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))
+    (hL : L ∈ EuclideanGeometry.linesWithPointsFor k S)
+    (hL' : L' ∈ EuclideanGeometry.linesWithPointsFor k S) (p q : EuclideanSpace ℝ (Fin 2))
+    (hp : p ∈ L) (hq : q ∈ L) (hp' : p ∈ L') (hq' : q ∈ L') (hne : p ≠ q) : L = L' := by
+  rw [OMA.aux_line_unique S k L hL p q hp hq hne, OMA.aux_line_unique S k L' hL' p q hp' hq' hne]
+
+theorem OMA.aux_on_card (S : Finset (EuclideanSpace ℝ (Fin 2))) (k : ℕ)
+    (L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))
+    (hL : L ∈ EuclideanGeometry.linesWithPointsFor k (S : Set (EuclideanSpace ℝ (Fin 2))))
+    (P : Finset (EuclideanSpace ℝ (Fin 2))) (hP : ∀ x, x ∈ P ↔ x ∈ S ∧ x ∈ L) : P.card = k := by
+  have h := hL.2
+  have e : ((L : Set (EuclideanSpace ℝ (Fin 2))) ∩ (S : Set (EuclideanSpace ℝ (Fin 2)))) = (P : Set (EuclideanSpace ℝ (Fin 2))) := by
+    ext x
+    simp only [Set.mem_inter_iff, SetLike.mem_coe, hP]
+    tauto
+  rw [e, Set.ncard_coe_finset] at h
+  exact h
+
+theorem OMA.aux_par_eq (c : ℝ) (S : Set (EuclideanSpace ℝ (Fin 2))) (k : ℕ)
+    (L L' : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))
+    (hL : L ∈ EuclideanGeometry.linesWithPointsFor k S)
+    (hL' : L' ∈ EuclideanGeometry.linesWithPointsFor k S)
+    (p q p' q' x : EuclideanSpace ℝ (Fin 2))
+    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) (hs : p 1 - c * p 0 = q 1 - c * q 0)
+    (hp' : p' ∈ L') (hq' : q' ∈ L') (hne' : p' ≠ q') (hs' : p' 1 - c * p' 0 = q' 1 - c * q' 0)
+    (hx : x ∈ L) (hx' : x ∈ L') : L = L' := by
+  have hv0 : q 0 - p 0 ≠ 0 := by
+    intro h0
+    apply hne
+    ext i
+    fin_cases i
+    · simp; linarith
+    · simp; have : q 1 = p 1 := by rw [show q 0 = p 0 by linarith] at hs; linarith
+      linarith
+  have hv'0 : q' 0 - p' 0 ≠ 0 := by
+    intro h0
+    apply hne'
+    ext i
+    fin_cases i
+    · simp; linarith
+    · simp; have : q' 1 = p' 1 := by rw [show q' 0 = p' 0 by linarith] at hs'; linarith
+      linarith
+  have hdir : q' - p' = ((q' 0 - p' 0) / (q 0 - p 0)) • (q - p) := by
+    ext i
+    fin_cases i
+    · simp; field_simp
+    · simp
+      have h1 : q 1 - p 1 = c * (q 0 - p 0) := by linarith
+      have h2 : q' 1 - p' 1 = c * (q' 0 - p' 0) := by linarith
+      rw [h1, h2]; field_simp
+  have hy' : (q' - p') +ᵥ x ∈ L' :=
+    AffineSubspace.vadd_mem_of_mem_direction (AffineSubspace.vsub_mem_direction hq' hp') hx'
+  have hy : (q' - p') +ᵥ x ∈ L := by
+    rw [hdir]
+    exact AffineSubspace.vadd_mem_of_mem_direction
+      (Submodule.smul_mem _ _ (AffineSubspace.vsub_mem_direction hq hp)) hx
+  have hxy : x ≠ (q' - p') +ᵥ x := by
+    intro h
+    apply hne'
+    have h2 : q' - p' = 0 := by
+      have := congrArg (fun z => z - x) h
+      simpa using this.symm
+    exact (sub_eq_zero.mp h2).symm
+  exact OMA.aux_two_pts S k L L' hL hL' x _ hx hy hx' hy' hxy
+
+theorem OMA.aux_par_count (c : ℝ) (S : Finset (EuclideanSpace ℝ (Fin 2)))
+    (B : Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))))
+    (hB : ∀ L ∈ B, L ∈ EuclideanGeometry.linesWithPointsFor 4 (S : Set (EuclideanSpace ℝ (Fin 2))) ∧
+      ∃ p ∈ S, ∃ q ∈ S, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧ p 1 - c * p 0 = q 1 - c * q 0) :
+    4 * B.card ≤ S.card := by
+  classical
+  have hc : ∀ L ∈ B, (S.filter (fun x => x ∈ L)).card = 4 := fun L hL =>
+    OMA.aux_on_card S 4 L (hB L hL).1 _ (fun x => by simp)
+  have hdisj : ∀ L ∈ B, ∀ L' ∈ B, L ≠ L' →
+      Disjoint (S.filter (fun x => x ∈ L)) (S.filter (fun x => x ∈ L')) := by
+    intro L hL L' hL' hne
+    rw [Finset.disjoint_left]
+    intro x h1 h2
+    rw [Finset.mem_filter] at h1 h2
+    obtain ⟨hl, p, _, q, _, hp, hq, hpq, hs⟩ := hB L hL
+    obtain ⟨hl', p', _, q', _, hp', hq', hpq', hs'⟩ := hB L' hL'
+    exact hne (OMA.aux_par_eq c _ 4 L L' hl hl' p q p' q' x hp hq hpq hs hp' hq' hpq' hs' h1.2 h2.2)
+  have hsub : B.biUnion (fun L => S.filter (fun x => x ∈ L)) ⊆ S := by
+    intro x hx
+    obtain ⟨L, _, hx⟩ := Finset.mem_biUnion.mp hx
+    exact (Finset.mem_filter.mp hx).1
+  have h1 := Finset.card_le_card hsub
+  rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hc, Finset.sum_const, smul_eq_mul] at h1
+  omega
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R3_H4_R2_H2_R3.H1 := by
   classical
   intro S A hA
-  have hfour : ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4 := by
-    intro L hL
-    have he : ((S.filter (fun p => p ∈ L) : Finset (EuclideanSpace ℝ (Fin 2))) :
-          Set (EuclideanSpace ℝ (Fin 2))) =
-        (L : Set (EuclideanSpace ℝ (Fin 2))) ∩ (S : Set (EuclideanSpace ℝ (Fin 2))) := by
-      ext p
-      simp only [Finset.mem_filter, Set.mem_inter_iff, SetLike.mem_coe, and_comm]
-    rw [← Set.ncard_coe_finset, he]
-    exact (hA L hL).2
-  have hline : ∀ L ∈ A, ∀ {p q : EuclideanSpace ℝ (Fin 2)},
-      p ∈ L → q ∈ L → p ≠ q → line[ℝ, p, q] = L := by
-    intro L hL p q hp hq hne
-    obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hA L hL
-    exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
-  have hslope : ∀ m : ℝ,
-      4 * (A.filter (fun L => ∃ p ∈ S, ∃ q ∈ S, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧
-        p 1 - m * p 0 = q 1 - m * q 0)).card ≤ S.card := by
-    intro m
-    let B := A.filter (fun L => ∃ p ∈ S, ∃ q ∈ S, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧
-      p 1 - m * p 0 = q 1 - m * q 0)
-    have hchar : ∀ L ∈ A, ∀ {p q : EuclideanSpace ℝ (Fin 2)},
-        p ∈ L → q ∈ L → p ≠ q → p 1 - m * p 0 = q 1 - m * q 0 →
-        ∀ z : EuclideanSpace ℝ (Fin 2), z ∈ L ↔ z 1 - m * z 0 = p 1 - m * p 0 := by
-      intro L hL p q hpL hqL hpq hmq z
-      have hpq0 : p 0 ≠ q 0 := by
-        intro h0
-        apply hpq
-        apply PiLp.ext
-        intro i
-        fin_cases i
-        · exact h0
-        · change p 1 = q 1
-          rw [h0] at hmq
-          linarith
-      rw [← hline L hL hpL hqL hpq, mem_affineSpan_pair_iff_exists_lineMap_eq]
-      constructor
-      · rintro ⟨t, ht⟩
-        have hz0 : z 0 = (1 - t) * p 0 + t * q 0 := by
-          rw [← ht, AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply,
-            PiLp.smul_apply, smul_eq_mul, smul_eq_mul]
-        have hz1 : z 1 = (1 - t) * p 1 + t * q 1 := by
-          rw [← ht, AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply,
-            PiLp.smul_apply, smul_eq_mul, smul_eq_mul]
-        rw [hz0, hz1]
-        linear_combination -t * hmq
-      · intro hz
-        have hne0 : q 0 - p 0 ≠ 0 := sub_ne_zero.mpr hpq0.symm
-        let t : ℝ := (z 0 - p 0) / (q 0 - p 0)
-        have htq : t * (q 0 - p 0) = z 0 - p 0 := div_mul_cancel₀ (z 0 - p 0) hne0
-        refine ⟨t, ?_⟩
-        apply PiLp.ext
-        intro i
-        fin_cases i
-        · change (AffineMap.lineMap p q t) 0 = z 0
-          rw [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, PiLp.smul_apply,
-            smul_eq_mul, smul_eq_mul]
-          linear_combination htq
-        · change (AffineMap.lineMap p q t) 1 = z 1
-          rw [AffineMap.lineMap_apply_module, PiLp.add_apply, PiLp.smul_apply, PiLp.smul_apply,
-            smul_eq_mul, smul_eq_mul]
-          linear_combination m * htq - t * hmq - hz
-    let f : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)) → Finset (EuclideanSpace ℝ (Fin 2)) :=
-      fun L => S.filter (fun r => r ∈ L)
-    have hdisj : (B : Set (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))).PairwiseDisjoint f := by
-      intro L hL M hM hne
-      obtain ⟨hLA, p, _, q, _, hpL, hqL, hpq, hmq⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hL)
-      obtain ⟨hMA, p', _, q', _, hp'M, hq'M, hp'q', hmq'⟩ :=
-        Finset.mem_filter.mp (Finset.mem_coe.mp hM)
-      refine Finset.disjoint_left.mpr fun r hrL hrM => hne ?_
-      have hcL := hchar L hLA hpL hqL hpq hmq
-      have hcM := hchar M hMA hp'M hq'M hp'q' hmq'
-      have hrc : p 1 - m * p 0 = p' 1 - m * p' 0 :=
-        ((hcL r).mp (Finset.mem_filter.mp hrL).2).symm.trans
-          ((hcM r).mp (Finset.mem_filter.mp hrM).2)
-      exact SetLike.ext fun z => (hcL z).trans (by rw [hrc]; exact (hcM z).symm)
-    calc 4 * B.card
-        = ∑ _L ∈ B, 4 := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-      _ = ∑ L ∈ B, (f L).card :=
-            Finset.sum_congr rfl fun L hL => (hfour L (Finset.mem_filter.mp hL).1).symm
-      _ = (B.biUnion f).card := (Finset.card_biUnion hdisj).symm
-      _ ≤ S.card :=
-            Finset.card_le_card (Finset.biUnion_subset.mpr fun _ _ => Finset.filter_subset _ S)
-  exact ⟨hslope 2, hslope (-2)⟩
+  constructor
+  · exact OMA.aux_par_count 2 S _ (fun L hL => by
+      rw [Finset.mem_filter] at hL
+      exact ⟨hA L hL.1, hL.2⟩)
+  · exact OMA.aux_par_count (-2) S _ (fun L hL => by
+      rw [Finset.mem_filter] at hL
+      exact ⟨hA L hL.1, hL.2⟩)

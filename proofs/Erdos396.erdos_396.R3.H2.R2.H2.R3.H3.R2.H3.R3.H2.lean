@@ -1,21 +1,36 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R3
 
-/-- For each exponent from one through L, adding one to n carries modulo the
-corresponding prime power. Its residue is therefore large enough to count. -/
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R3.H2 := by
-  intro n p L hp hn hdiv
-  have hlog : L ≤ Nat.log p (2 * n) :=
-    Nat.le_log_of_pow_le hp.one_lt ((Nat.le_of_dvd (by omega) hdiv).trans (by omega))
-  have sub : Finset.Icc 1 L ⊆
-      (Finset.Icc 1 (Nat.log p (2 * n))).filter (fun j => p ^ j ≤ 2 * (n % p ^ j)) := by
-    intro j hj
-    obtain ⟨hj₁, hjL⟩ := Finset.mem_Icc.mp hj
-    refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hj₁, hjL.trans hlog⟩, ?_⟩
-    have hq : 1 < p ^ j := one_lt_pow₀ hp.one_lt (by omega)
-    have hd : p ^ j ∣ n + 1 := (Nat.pow_dvd_pow p hjL).trans hdiv
-    have hnd : ¬ p ^ j ∣ n := fun h => (Nat.not_dvd_of_pos_of_lt (by decide) hq)
-      (by simpa using Nat.dvd_sub hd h)
-    have carry := Nat.le_mod_add_mod_of_dvd_add_of_not_dvd hd hnd
-    rw [Nat.mod_eq_of_lt hq] at carry
+theorem OMA.aux_main : ∀ n p L : ℕ, p.Prime → 0 < n → p ^ L ∣ n + 1 →
+    L ≤ ((Finset.Icc 1 (Nat.log p (2 * n))).filter fun j => p ^ j ≤ 2 * (n % p ^ j)).card := by
+  intro n p L hp hn hd
+  have hp2 := hp.two_le
+  have hsub : Finset.Icc 1 L ⊆ (Finset.Icc 1 (Nat.log p (2 * n))).filter
+      (fun j => p ^ j ≤ 2 * (n % p ^ j)) := by
+    intro i hi
+    rw [Finset.mem_Icc] at hi
+    have hdi : p ^ i ∣ n + 1 := (pow_dvd_pow p hi.2).trans hd
+    have hpi : 2 ≤ p ^ i := by
+      calc 2 ≤ p := hp2
+        _ = p ^ 1 := (pow_one p).symm
+        _ ≤ p ^ i := Nat.pow_le_pow_right (by omega) hi.1
+    have hle : p ^ i ≤ n + 1 := Nat.le_of_dvd (by omega) hdi
+    have hmod : n % p ^ i = p ^ i - 1 := by
+      obtain ⟨c, hc⟩ := hdi
+      have hc1 : 1 ≤ c := by
+        rcases Nat.eq_zero_or_pos c with h0 | h0
+        · rw [h0] at hc; omega
+        · exact h0
+      have e : n = (p ^ i - 1) + p ^ i * (c - 1) := by
+        have : p ^ i * c = p ^ i * (c - 1) + p ^ i := by
+          rw [← Nat.mul_succ]; congr 1; omega
+        omega
+      rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+    rw [Finset.mem_filter, Finset.mem_Icc]
+    refine ⟨⟨hi.1, ?_⟩, by rw [hmod]; omega⟩
+    by_contra hcon
+    have := Nat.lt_pow_of_log_lt hp.one_lt (not_le.mp hcon)
     omega
-  simpa using Finset.card_le_card sub
+  have := Finset.card_le_card hsub
+  simpa using this
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R3.H2 := OMA.aux_main
