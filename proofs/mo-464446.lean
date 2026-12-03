@@ -2,7 +2,7 @@ import OMAStatements.S_mo_464446
 
 open OMA.S_mo_464446
 
-theorem OMA.disproof : ¬ type_of% @main := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_464446.main) := by
   intro h
   obtain ⟨_, left⟩ := h 2 2 Neg.neg neg_injective.injOn
   -- The opposite constant vectors and the zero input have the same image.
