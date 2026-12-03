@@ -16,29 +16,35 @@ import OMAReductions.R_wp_hodge_conjecture_R1
 -- * H2: the open core restricted to d <= 2k <= 2d - 4 (cohomological codimension 2 <= d-k <= d/2).
 --   For d <= 10 this leaves 16 of the 28 (d,k) pairs of R1.H3; the smallest is (d,k) = (4,2).
 --
--- Proof note for H1 (classical derivation; rational coefficients throughout; r := d - 2k ≥ 1;
--- h := c₁(O(1))|_X; homology is singular homology of X with ℚ coefficients).
--- (1) Period dictionary. A smooth rational 2m-cycle on X has vanishing periods against every closed
---     pure off-diagonal form iff its class is a Hodge class (Poincaré dual of type (d-m,d-m)): by de Rham
---     and the ∂∂̄-lemma, closed forms of pure type (a,b) represent all of H^{a,b}(X), and periods compute
---     the pairing (Deligne, The Hodge Conjecture, pp. 45-46; the statement file adopts this reading).
--- (2) Hard Lefschetz. h^r ∩ - : H_{2(d-k)}(X;ℚ) → H_{2k}(X;ℚ) is an isomorphism (Poincaré dual of
---     L^r : H^{2k} → H^{2d-2k}) and a morphism of Hodge structures, so γ := (h^r ∩ -)⁻¹[c] is a Hodge class.
--- (3) Smooth representative. Smooth singular homology of the manifold X equals singular homology, so γ
---     is represented by a cycle c' of C^∞ simplices in X; a simplex smooth up to its boundary extends to a
---     C^∞ map on the affine coordinate space (Seeley/Whitney extension), as IsSmoothSimplex asks. By (1) c'
---     satisfies the period hypothesis. c' depends only on [c], so it can be chosen before Y', a', L'.
--- (4) Localized cap. Let Λ ⊆ CP^n be the common zero set of the first r forms of L' (any linear space:
---     the forms may be dependent or zero, and Y' ∩ Λ need not have the expected dimension, i.e. the cut
---     may be non-proper, singular or empty). Each form trivialises O(1) off its zero set, so h lifts to
---     H²(CP^n, CP^n ∖ {ℓᵢ = 0}) (the absolute group when ℓᵢ = 0), and the cup product lifts h^r to
---     H^{2r}(CP^n, CP^n ∖ Λ). Y' is a compact algebraic set, hence triangulable (Łojasiewicz) with
---     K := Y' ∩ Λ a subcomplex, so K is an ENR with retracting neighbourhoods, and the relative cap
---     product gives h^r ∩ [a']_{Y'} = image of some β ∈ H_{2k}(K;ℚ). Pushing forward to X (projection
---     formula): image of β = h^r ∩ [a'] = h^r ∩ γ = [c] in H_{2k}(X;ℚ). Any singular cycle a on K
---     representing β, with a rational chain b in X bounding c - a, gives the conclusion. If K = ∅ then
---     β = 0, [c] = 0 and a = 0 works. Nothing uses smoothness of Y', genericity of L', or the witness
---     property; the witness is used only in `main` to bound dim(Y' ∩ Λ) by k (SmallSupport).
+-- Proof note for H1 (classical derivation; rational coefficients; r := d - 2k ≥ 1; h := c₁(O(1))|_X;
+-- H_* = singular homology with ℚ coefficients). Each L' j is a homogeneous LINEAR form (possibly ≡ 0),
+-- so each zero set carries exactly h; no degree factors and no constant forms can occur.
+-- (1) Period dictionary: a smooth rational 2m-cycle has vanishing periods against all closed pure
+--     off-diagonal forms iff its class is a Hodge class (harmonic pure-type representatives + Stokes;
+--     Deligne, "The Hodge Conjecture", Clay Millennium Prize Problems volume, §1; the statement file
+--     adopts this reading).
+-- (2) Hard Lefschetz: h^r ∩ - : H_{2(d-k)}(X) → H_{2k}(X) is an isomorphism (Poincaré dual of L^r;
+--     Voisin, Hodge Theory I, Thm 6.25), a morphism of ℚ-Hodge structures up to Tate twist, so its inverse
+--     preserves Hodge classes: γ := (h^r ∩ -)⁻¹[c] is a rational Hodge class.
+-- (3) Smooth rational representative: smooth singular homology ≅ singular homology with ℚ coefficients
+--     (Lee, Introduction to Smooth Manifolds, 2nd ed., Thm 18.7); a simplex σ smooth on a convex neighbourhood U
+--     of the standard simplex extends to all of the affine coordinate space as σ ∘ ρ, ρ a smooth map into U that
+--     is the identity near the simplex (no cutoff of the manifold-valued map), as IsSmoothSimplex asks. By (1) c'
+--     satisfies the period hypothesis; c' depends only on [c], so it is chosen before Y', a', L'.
+-- (4) Localized cap (any cut: singular, non-proper or empty). Λ := zeros of the first r forms of L'.
+--     Each ℓᵢ is a section of O(1), so H := c₁(O(1)) lifts (Thom class) to H²(CP^n, CP^n ∖ {ℓᵢ = 0}) (H²(CP^n)
+--     if ℓᵢ ≡ 0); these opens are excisive, so the relative cup gives e ∈ H^{2r}(CP^n, CP^n ∖ Λ) over H^r.
+--     (Y', K := Y' ∩ Λ) is a compact triangulable pair (Łojasiewicz; Hironaka, Proc. Sympos. Pure Math. 29,
+--     1975), K a compact ENR, and
+--     the cap with supports H^{2r}(Y', Y'∖K) ⊗ H_{2(d-k)}(Y') → H_{2k}(K), with j_*(e ∩ z) = ē ∩ z for
+--     j : K ⊆ Y' and ē the image of e in H^{2r}(Y') (built by excision + a regular neighbourhood of K
+--     retracting onto K; Fulton, Intersection Theory, §19.1, cap products (2) and compatibility (8), in
+--     Borel–Moore homology, = singular homology on the compact triangulable K; Dold, Lectures on Algebraic
+--     Topology, VII §12 and VIII §7), gives β with j_*β = H^r|_{Y'} ∩ [a']_{Y'}; it also covers K = ∅.
+--     Projection formula: i_*β = h^r ∩ i_*[a'] = h^r ∩ γ = [c]; this uses only i_*[a'] = [c'] in H(X), exactly the
+--     hypothesis c' - a' = ∂b' in X (no homology inside Y' is needed). A rational cycle a on K representing β
+--     and b in X with ∂b = c - a give the conclusion; K = ∅ forces [c] = 0 and a = 0. No smoothness of Y',
+--     properness or genericity is used; the witness property is used only in `main` (SmallSupport).
 
 namespace OMA.R_wp_hodge_conjecture_R1_H3_R1
 
