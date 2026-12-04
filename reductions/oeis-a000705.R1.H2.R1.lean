@@ -53,11 +53,11 @@ theorem approximation {a b k : ℝ} (hb : 1 ≤ b) (hab : b < a)
     (ht : Real.log (1+b⁻¹) = k * Real.log (1+a⁻¹)) :
     let A := 2*a+1
     let B := 2*b+1
-    0 < k - A/B ∧ B^2 * (k - A/B) < 3*k/8 ∧ (k < 8/5 → B^2 * (k - A/B) < 2/5) := by
+    0 < k - A/B ∧ B^2 * (k - A/B) ≤ 3*(A/B)/8 ∧ (k < 8/5 → B^2 * (k - A/B) < 2/5) := by
   let A := 2*a+1
   let B := 2*b+1
   let R := A/B
-  change 0 < k-R ∧ B^2*(k-R) < 3*k/8 ∧ (k < 8/5 → B^2*(k-R) < 2/5)
+  change 0 < k-R ∧ B^2*(k-R) ≤ 3*R/8 ∧ (k < 8/5 → B^2*(k-R) < 2/5)
   have hb0 : 0 < b := by linarith
   have ha := hb0.trans hab
   have hA : 0 < A := by dsimp [A]; positivity
@@ -93,7 +93,7 @@ theorem approximation {a b k : ℝ} (hb : 1 ≤ b) (hab : b < a)
     nlinarith [mul_nonneg hR.le (sub_nonneg.mpr hsB),
       mul_nonneg (mul_nonneg (sq_nonneg B) (hR.trans hRk).le) (sub_nonneg.mpr hsa1),
       congrArg (fun z : ℝ => B^2*z) eq]
-  refine ⟨sub_pos.mpr hRk, by linarith, ?_⟩
+  refine ⟨sub_pos.mpr hRk, hbase, ?_⟩
   intro hk
   have hAub : A < (8/5)*B := (div_lt_iff₀ hB).mp (hRk.trans hk)
   have hsA : 25/192 ≤ B^2*(((2*a+1)/2 * Real.log (1+a⁻¹))-1) := by
@@ -105,10 +105,12 @@ theorem approximation {a b k : ℝ} (hb : 1 ≤ b) (hab : b < a)
     mul_nonneg (hR.trans hRk).le (sub_nonneg.mpr hsA),
     congrArg (fun z : ℝ => B^2*z) eq]
 
-/-- For close primes only convergents of their logarithm ratio need to be tested. -/
+/-- For close primes only convergents below their log ratio within the stated error need testing. -/
 def H1 : Prop := ∀ p q a b : ℕ, p.Prime → q.Prime → p < q → 0 < b → b < a →
   let k := Real.log q / Real.log p
-  k < 8/5 →
+  let B := 2*(b:ℝ)+1
+  let err := k - (2*(a:ℝ)+1)/B
+  k < 8/5 → 0 < err → B^2 * err < 2/5 →
   (∃ j : ℕ, ((2*a+1 : ℕ) : ℚ) / (2*b+1 : ℕ) = k.convergent j) →
   Real.log (1+(b:ℝ)⁻¹) ≠ k * Real.log (1+(a:ℝ)⁻¹)
 
@@ -117,7 +119,7 @@ def H2 : Prop := ∀ p q a b : ℕ, p.Prime → q.Prime → p < q → 0 < b → 
   let k := Real.log q / Real.log p
   let B := (2*(b:ℝ)+1)
   let err := k - (2*(a:ℝ)+1)/B
-  8/5 ≤ k → 0 < err → B^2 * err < 3*k/8 →
+  8/5 ≤ k → 0 < err → B^2 * err ≤ 3*((2*(a:ℝ)+1)/B)/8 →
   Real.log (1+(b:ℝ)⁻¹) ≠ k * Real.log (1+(a:ℝ)⁻¹)
 
 theorem main : H1 → H2 → OMA.R_oeis_a000705_R1.H2 := by
@@ -140,7 +142,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a000705_R1.H2 := by
   obtain ⟨hpos,hwide,hclose⟩ := approximation (by exact_mod_cast hb : 1 ≤ (b:ℝ))
     (by exact_mod_cast hab : (b:ℝ) < a) ht
   by_cases hk : k < 8/5
-  · apply close p q a b hp hq hlt hb hab hk _ ht
+  · apply close p q a b hp hq hlt hb hab hk hpos (hclose hk) _ ht
     let r := ((2*a+1 : ℕ) : ℚ) / (2*b+1 : ℕ)
     have hd : r.den ∣ 2*b+1 := by
       have hd' := Rat.den_dvd ((2*a+1:ℕ):ℤ) ((2*b+1:ℕ):ℤ)
