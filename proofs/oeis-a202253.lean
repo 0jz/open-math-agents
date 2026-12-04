@@ -14,19 +14,19 @@ lemma card_arrays (n : ℕ) : (arrays n).card = (pairs n).card := by
   apply card_nbij' (fun t => (t.1 - t.2.1, t.2.1 - t.2.2))
     (fun p => ((p.2 - p.1) / 3 + p.1, (p.2 - p.1) / 3, (p.2 - p.1) / 3 - p.2))
   · rintro ⟨x, y, z⟩ h
-    simp only [arrays, coe_filter, Set.mem_ofPred_eq, mem_product, mem_Icc, mem_coe] at h
-    simp only [pairs, coe_filter, Set.mem_ofPred_eq, mem_product, mem_Icc, mem_coe]
+    simp [arrays] at h
+    simp [pairs]
     omega
   · rintro ⟨u, v⟩ h
-    simp only [pairs, coe_filter, Set.mem_ofPred_eq, mem_product, mem_Icc, mem_coe] at h
-    simp only [arrays, coe_filter, Set.mem_ofPred_eq, mem_product, mem_Icc, mem_coe]
+    simp [pairs] at h
+    simp [arrays]
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [arrays, coe_filter, Set.mem_ofPred_eq, mem_product, mem_Icc, mem_coe] at h
-    simp only [Prod.mk.injEq]
+    simp [arrays] at h
+    simp
     omega
   · rintro ⟨u, v⟩ h
-    simp only [pairs, coe_filter, Set.mem_ofPred_eq, mem_product, mem_Icc, mem_coe] at h
+    simp [pairs] at h
     simp only [Prod.mk.injEq]
     omega
 
@@ -37,17 +37,17 @@ lemma card_pairs (n : ℕ) :
     (pairs n).card = (cls n 0).card ^ 2 + (cls n 1).card ^ 2 + (cls n 2).card ^ 2 := by
   have hsplit : pairs n = (cls n 0 ×ˢ cls n 0) ∪ (cls n 1 ×ˢ cls n 1) ∪ (cls n 2 ×ˢ cls n 2) := by
     ext ⟨u, v⟩
-    simp only [pairs, cls, mem_filter, mem_product, mem_Icc, mem_union]
+    simp [pairs, cls]
     omega
   have d1 : Disjoint (cls n 0 ×ˢ cls n 0) (cls n 1 ×ˢ cls n 1) := by
     rw [disjoint_left]
     rintro ⟨u, v⟩ h1 h2
-    simp only [cls, mem_filter, mem_product, mem_Icc] at h1 h2
+    simp [cls] at h1 h2
     omega
   have d2 : Disjoint ((cls n 0 ×ˢ cls n 0) ∪ (cls n 1 ×ˢ cls n 1)) (cls n 2 ×ˢ cls n 2) := by
     rw [disjoint_left]
     rintro ⟨u, v⟩ h1 h2
-    simp only [cls, mem_filter, mem_product, mem_Icc, mem_union] at h1 h2
+    simp [cls] at h1 h2
     omega
   rw [hsplit, card_union_of_disjoint d2, card_union_of_disjoint d1, card_product, card_product,
     card_product]
@@ -58,15 +58,15 @@ lemma card_cls (n : ℕ) (r : ℤ) (hr0 : 0 ≤ r) (hr : r < 3) :
   have h : (cls n r).card = (Icc (-((n + r) / 3)) ((n - r) / 3)).card := by
     apply card_nbij' (fun u => u / 3) (fun t => 3 * t + r)
     · intro u hu
-      simp only [cls, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_coe] at hu
-      simp only [mem_coe, mem_Icc]
+      simp [cls] at hu
+      simp
       omega
     · intro t ht
-      simp only [mem_coe, mem_Icc] at ht
-      simp only [cls, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_coe]
+      simp at ht
+      simp [cls]
       omega
     · intro u hu
-      simp only [cls, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_coe] at hu
+      simp [cls] at hu
       show 3 * (u / 3) + r = u
       omega
     · intro t ht
@@ -114,7 +114,7 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n → a n = 1 + 2 * ((2 * n ^ 2 + 2 * n)
   rw [c0, c1, c2]
   have hk := key (n : ℤ) (by positivity)
   push_cast
-  simp only [sub_zero, add_zero] at hk ⊢
+  simp at hk ⊢
   linarith
 
 /-- Controls from the entry: a(1..6) = 3, 9, 17, 27, 41, 57, by kernel computation from the
