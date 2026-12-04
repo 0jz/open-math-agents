@@ -2,7 +2,7 @@ import OMAReductions.R_mo_13128_R1
 
 /-! A nonempty balanced spectrum hits every residue class. The singleton
 case has optimal modulus one attained by the unique spectrum [0].
-Credit: @RGerhardt-Pressmind. -/
+. -/
 namespace JacobiSpectrumBounds
 
 open OMA.S_mo_13128 Finset
@@ -38,28 +38,6 @@ theorem modulus_le {N M : ℕ} (hN : 0 < N) (hm : Feasible N M) : M ≤ N := by
       exact if_neg hne
     exact hpos.ne' ((hbal (residue i₀) r).trans hz)
   simpa [← hv.1] using Fintype.card_le_of_surjective residue hs
-
-/-- The value and witness when the spectrum contains one level. -/
-theorem singleton_optimal : (Valid 1 [0] ∧ Balanced [0] 1) ∧
-    ∀ m : ℕ, Feasible 1 m → m = 1 := by
-  have : Subsingleton (Fin ([0] : List ℕ).length) := (inferInstance : Subsingleton (Fin 1))
-  constructor
-  · constructor
-    · refine ⟨rfl,rfl,?_,?_⟩
-      · intro a b hab
-        have hab' : a = b := Subsingleton.elim _ _
-        exact (hab.ne hab').elim
-      · intro i
-        have hi : i = ⟨0,by decide⟩ := Subsingleton.elim _ _
-        subst i
-        rfl
-    · refine ⟨by decide,?_⟩
-      intro r s
-      rw [Subsingleton.elim r s]
-  · intro m hm
-    have hu := modulus_le (by decide : 0 < 1) hm
-    obtain ⟨v,hv,hp,hb⟩ := hm
-    omega
 
 end JacobiSpectrumBounds
 

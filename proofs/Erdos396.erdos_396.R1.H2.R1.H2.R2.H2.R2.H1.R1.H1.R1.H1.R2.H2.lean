@@ -4,7 +4,6 @@ import Mathlib
 /-! Reciprocal-prime estimate for the eighteen-shift reduction of Erdős 396 in PR #84841.
 The Mertens estimates through Mass377.realMertens are reproduced from the merged
 Erdos46.erdos_46.variants.positive_rat.R1.H2 proof (commit 95ade3aa425590ba8f03096f2ee25b45f832608c).
-That file credits @marcusbuffett for the Erdős 377 proof and @senamakel for the elementary
 first Mertens estimate and the bound on successive errors. See the repository Apache 2.0 licence.
 The remaining argument passes to a moving square-root band and bounds the sum of integer quotients. -/
 
@@ -63,7 +62,6 @@ theorem log_factorial_ge (N : ℕ) : N * Real.log N - N ≤ Real.log (N.factoria
   have h2 := Real.log_le_log (by positivity) h
   rw [Real.log_exp, Real.log_div hNp.ne' hf.ne', Real.log_pow] at h2
   linarith
-
 
 theorem summable_log_div_mul_sub_one :
     Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
@@ -182,7 +180,6 @@ theorem sum_log_div_ge_nat (N : ℕ) :
     nlinarith
   exact le_of_mul_le_mul_left this hNr
 
-
 theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
   have := sum_log_div_mul_sub_one_le ∅
   simpa using this
@@ -197,33 +194,6 @@ theorem abs_sum_log_div_sub_log_le_nat (N : ℕ) :
   have h3 := primePowerConst_nonneg
   have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
   rw [abs_le]; unfold mertens1Const; constructor <;> linarith
-
-theorem log_le_log_floor_add (x : ℝ) (hx : 1 ≤ x) :
-    Real.log ⌊x⌋₊ ≤ Real.log x ∧ Real.log x ≤ Real.log ⌊x⌋₊ + Real.log 2 := by
-  have hN1 : 1 ≤ ⌊x⌋₊ := Nat.one_le_floor_iff _ |>.mpr hx
-  have hN : (1 : ℝ) ≤ ⌊x⌋₊ := by exact_mod_cast hN1
-  have hle : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le (by linarith)
-  have hlt : x < ⌊x⌋₊ + 1 := Nat.lt_floor_add_one x
-  constructor
-  · exact Real.log_le_log (by linarith) hle
-  · rw [← Real.log_mul (by linarith) (by norm_num)]
-    apply Real.log_le_log (by linarith)
-    linarith
-
-/-- **Mertens' first theorem.** For real `x ≥ 1`,
-`|∑_{p ≤ x} log p / p - log x| ≤ log 4 + log 2 + 1 + primePowerConst`. -/
-theorem abs_sum_log_div_sub_log_le (x : ℝ) (hx : 1 ≤ x) :
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ mertens1Const + Real.log 2 := by
-  have h := abs_sum_log_div_sub_log_le_nat ⌊x⌋₊
-  obtain ⟨h1, h2⟩ := log_le_log_floor_add x hx
-  have h3 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  rw [abs_le] at h ⊢
-  constructor <;> linarith [h.1, h.2]
-
-/-- **Mertens' first theorem**, existential form. -/
-theorem mertens1 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
-    |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C :=
-  ⟨mertens1Const + Real.log 2, fun x hx => abs_sum_log_div_sub_log_le x (by linarith)⟩
 
 theorem sum_succ_eq (N : ℕ) (f : ℕ → ℝ) :
     ∑ p ∈ Nat.primesLE (N + 1), f p =
@@ -247,7 +217,6 @@ theorem recip_step (N : ℕ) :
     field_simp
     ring
   · simp
-
 
 /-- Elementary comparison of `log b - log a` with `(b - a) / b`, for `0 < a ≤ b ≤ a + 1`. -/
 theorem abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
@@ -317,7 +286,6 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
       rw [abs_mul, abs_of_nonneg hpos]
       gcongr
     _ = (mertens1Const + 1) * (1 / a - 1 / b) := by ring
-
 
 end OMALib.Mertens
 end

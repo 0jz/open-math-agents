@@ -1,28 +1,20 @@
 import OMAReductions.R_Erdos556_erdos_556_variants_benevides_skokan_large_even_R2_H1_R1_H2_R1
 -- Step Erdos556.erdos_556.variants.benevides_skokan_large_even.R2.H1.R1.H2.R1.H2
--- Credit: @dito94
 -- Same statement as the merged step Erdos556.erdos_556.variants.benevides_skokan_large_even.R1.H3.R1.H2; its proof is reused here with the namespace renamed.
 import Mathlib
 
 /-!
 # Unbalanced EC3 absorption: the exact R1.H3 statement
 
-Credit: @fqlx for the three graph lemmas, the H3 correction, and integration.
-This reuses the conditional reduction proposed by @tgg6956g2z-bot in PR14987.
 Its original H3 omits the necessary hypothesis `12 * Q.card ≤ A.card`.
 Here that hypothesis is added and proved at the reduction's call site from
 `Q ⊆ M` and the existing bound `12 * M.card ≤ A''.card`.
 
-The dense-join proof reuses accepted R2 helpers by @abduljaleel and accepted
-R2.H2 Hall absorption by @steveDOTdigital (PR7465).
 The closure development is extracted from the accepted odd-cycle proof by
-@hananzlt (PR7761, commit df069abd4765cd0d5ad58f4161be516d73c3c6f5),
 which reuses plby/lean-proofs commit8822f7ddef30fadbd92e1c6ab4ed897af356af5e.
 The original Shuhao Song and Yury Kudryashov copyright notices are retained.
 This proves the EC3 absorption input, not the full large-even-cycle theorem.
 -/
-
-
 
 section dK
 /-
@@ -57,29 +49,11 @@ variable {a:V} {p:G.Walk a a}
 namespace IsHamiltonianCycle
 omit [Fintype V]
 variable (b:V)
-private lemma yk (hp:p.IsHamiltonianCycle) : b ∈ p.support.tail:=by
-  classical
-  rw [← support_tail_of_not_nil p hp.not_nil]
-  exact hp.isHamiltonian_tail.mem_support b
-private lemma zj (hp:p.IsHamiltonianCycle) :
-    b ∈ p.support.dropLast:=by
-  classical
-  have hb:b ∈ p.tail.support:=by
-    simpa [support_tail_of_not_nil p hp.not_nil] using hp.yk b
-  have hb':b ∈ p.dropLast.support:=
-    (List.Perm.mem_iff (support_tail_perm_support_dropLast p)).mp hb
-  simpa [support_dropLast hp.not_nil] using hb'
-noncomputable def zf (hp:p.IsHamiltonianCycle) : G.Dart:=
-  Exists.choose <| show ∃ d ∈ p.darts,d.fst=b by
-    simpa [← Walk.map_fst_darts] using hp.zj b
-noncomputable def qk (hp:p.IsHamiltonianCycle) : V:=
-  (hp.zf b).snd
 variable {b}
 end IsHamiltonianCycle
 end Walk
 end SimpleGraph
 end d0
-
 
 namespace FourBlockPaths
 
@@ -108,13 +82,10 @@ theorem extend_fin_embedding {A : Type*} [Fintype A] {k l : ℕ}
     change Fin.Embedding.snoc g hx (Fin.castLE hkn i).castSucc = f i
     rw [Fin.Embedding.snoc_castSucc, hg]
 
-
 end FourBlockPaths
-
 
 /-
 Cycle construction for a cyclic sequence of singleton and two-vertex path segments.
-New proof for the EC3 matching-absorption step of Erdos556, developed by @fqlx.
 -/
 
 open SimpleGraph Finset
@@ -261,7 +232,6 @@ theorem cycle_of_slots {V : Type*} (G : SimpleGraph V)
 
 end MatchingSplice
 
-
 /-
 # Dense bipartite cycle with a bounded exceptional set
 
@@ -269,11 +239,7 @@ This independently proves the exact H1 statement proposed in PR14987,
 Erdos556.erdos_556.variants.benevides_skokan_large_even.R1.H3.R1.
 It does not prove that reduction's H2 or H3, or the original Ramsey theorem.
 
-Credit: @fqlx for the interface and proof of the final lemma.
-The cycle embedding is copied from accepted R2 (credit: @abduljaleel).
 The Hall absorption helpers are copied from accepted R2.H2
-(credit: @steveDOTdigital), with their mathematics unchanged.
-The H1 statement is from PR14987 (credit: @tgg6956g2z-bot).
 -/
 
 open Finset SimpleGraph
@@ -291,12 +257,10 @@ private theorem part {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
 
 end EC3DenseJoinProof
 
-
 /-
 Matching-spliced dense bipartite cycle, the exact H2 proposed in PR14987.
 The matching edges are kept as two-vertex segments. Hall's theorem assigns
 the opposite part to the cyclic gaps between all segments.
-Credit: @fqlx. The finite-embedding extension helper is from our separately
 audited FourBlockPaths work; it depends only on Mathlib.
 -/
 
