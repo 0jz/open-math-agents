@@ -105,10 +105,12 @@ but in what was being certified.
 * **Proofs** (`Proof`): Hilbert-style — a proof of a sentence `φ` is a finite
   list of formulas ending in `φ`, each entry either an axiom instance or
   obtained from two earlier entries by modus ponens.  Generalization is
-  handled by the vacuous-`∀` axiom scheme (`φ → ∀ φ` when the bound
-  variable does not occur in `φ`), and instantiation by the ground-term
-  `∀`-elimination and `∃`-introduction schemes (see below) — no rules with
-  side conditions beyond the schemes themselves.
+  handled by the vacuous-`∀` axiom scheme (`φ → ∀ φ` for CLOSED `φ` only:
+  under the De Bruijn semantics a binder shifts the reading of EVERY free
+  variable of the body, so quantifying over a fresh variable is vacuous
+  exactly when the formula has no free variables at all), and instantiation
+  by the ground-term `∀`-elimination and `∃`-introduction schemes (see
+  below) — no rules with side conditions beyond the schemes themselves.
 * **Checking** (`checkProof`): each entry is checked against an explicit
   decidable axiom scheme (`isAxiom`) or against modus ponens with any earlier
   pair, by structural recursion on the proof list accumulating the
@@ -774,8 +776,10 @@ instance built by the substitution machinery; universal instantiation
 enumerating the ground subterms of the instantiated side as candidate `t`
 (an honest restriction, disclosed in the module docstring: instantiation is
 by ground terms, weaker than full first-order logic); and vacuous
-universal introduction `φ → ∀ φ` when the bound variable does not occur
-in `φ`.  No scheme concludes a computational primitive by fiat — the
+universal introduction `φ → ∀ φ` for CLOSED `φ` (no free De Bruijn
+indices — the binder re-reads every free variable, so a weaker
+closedness test would be unsound).  No scheme concludes a computational
+primitive by fiat — the
 answer-sentences are composites over the primitives, and what is provable
 is exactly what these schemes derive.
 
@@ -812,7 +816,7 @@ def isAxiom : Form → Bool
       (.zero :: formCands ψ).any
         (fun t => termGround t && decide (substForm φ 0 t = ψ))
   | .imp φ (.allU φ') =>
-      decide (φ = φ' ∧ ¬ (freeFormVars φ).contains 0)
+      decide (φ = φ' ∧ freeFormVars φ = [])
   | .imp φ (.imp _ φ') => decide (φ = φ')
   | _ => false
 
