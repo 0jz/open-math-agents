@@ -2019,43 +2019,9 @@ theorem b_recur (q : ℕ) : (b (q + 9) : ℤ) = b (q + 8) + b (q + 6) - 2 * b (q
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 24 := ⟨q - 24, by omega⟩
       have h0 : (b (v + 9) : ℤ) = b (v + 8) + b (v + 6) - 2 * b (v + 5) + b (v + 4) + b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
       have hd := drec v
-      have s1 : (b (v + 25) : ℤ) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (le_trans (by decide : 1 ≤ 1) (Nat.le_add_left _ v))
-        rw [show v + 1 + 24 = v + 25 from Nat.add_assoc _ _ _,
-          show v + 1 - 1 = v + 0 from Nat.add_sub_assoc (by decide : 1 ≤ 1) v] at h
-        exact_mod_cast h
-      have s2 : (b (v + 26) : ℤ) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (le_trans (by decide : 1 ≤ 2) (Nat.le_add_left _ v))
-        rw [show v + 2 + 24 = v + 26 from Nat.add_assoc _ _ _,
-          show v + 2 - 1 = v + 1 from Nat.add_sub_assoc (by decide : 1 ≤ 2) v] at h
-        exact_mod_cast h
-      have s4 : (b (v + 28) : ℤ) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (le_trans (by decide : 1 ≤ 4) (Nat.le_add_left _ v))
-        rw [show v + 4 + 24 = v + 28 from Nat.add_assoc _ _ _,
-          show v + 4 - 1 = v + 3 from Nat.add_sub_assoc (by decide : 1 ≤ 4) v] at h
-        exact_mod_cast h
-      have s5 : (b (v + 29) : ℤ) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (le_trans (by decide : 1 ≤ 5) (Nat.le_add_left _ v))
-        rw [show v + 5 + 24 = v + 29 from Nat.add_assoc _ _ _,
-          show v + 5 - 1 = v + 4 from Nat.add_sub_assoc (by decide : 1 ≤ 5) v] at h
-        exact_mod_cast h
-      have s6 : (b (v + 30) : ℤ) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (le_trans (by decide : 1 ≤ 6) (Nat.le_add_left _ v))
-        rw [show v + 6 + 24 = v + 30 from Nat.add_assoc _ _ _,
-          show v + 6 - 1 = v + 5 from Nat.add_sub_assoc (by decide : 1 ≤ 6) v] at h
-        exact_mod_cast h
-      have s8 : (b (v + 32) : ℤ) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (le_trans (by decide : 1 ≤ 8) (Nat.le_add_left _ v))
-        rw [show v + 8 + 24 = v + 32 from Nat.add_assoc _ _ _,
-          show v + 8 - 1 = v + 7 from Nat.add_sub_assoc (by decide : 1 ≤ 8) v] at h
-        exact_mod_cast h
-      have s9 : (b (v + 33) : ℤ) = b (v + 9) + dv (v + 8) := by
-        have h := b_step (v + 9) (le_trans (by decide : 1 ≤ 9) (Nat.le_add_left _ v))
-        rw [show v + 9 + 24 = v + 33 from Nat.add_assoc _ _ _,
-          show v + 9 - 1 = v + 8 from Nat.add_sub_assoc (by decide : 1 ≤ 9) v] at h
-        exact_mod_cast h
-      show (b (v + 33) : ℤ) = b (v + 32) + b (v + 30) - 2 * b (v + 29) + b (v + 28) + b (v + 26) - b (v + 25)
-      linear_combination s9 - (1) * s8 - (1) * s6 - (-2) * s5 - (1) * s4 - (1) * s2 - (-1) * s1 + h0 + hd
+      have s : ∀ k, (b (v + k + 1 + 24) : ℤ) = b (v + k + 1) + dv (v + k) := fun k => by
+        rw [b_step (v + k + 1) (by omega)]; simp
+      linear_combination (norm := ring_nf) s 8 - s 7 - s 5 + 2 * s 4 - s 3 - s 1 + s 0 + h0 + hd
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - 2 * a (n - 4) + a (n - 5) + a (n - 7) - a (n - 8) := by
@@ -2065,139 +2031,22 @@ theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - 2 *
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 9, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (b n) (Nat.mul 2 (bk n 4))) (bk n 8)
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (bk n 1) (bk n 3)) (bk n 5)) (bk n 7)) (ind n 0)) (Nat.mul 3 (ind n 1))) (Nat.mul 4 (ind n 2))) (Nat.mul 4 (ind n 3))) (Nat.mul 2 (ind n 4))) (Nat.mul 4 (ind n 5))) (Nat.mul 4 (ind n 6))) (Nat.mul 3 (ind n 7))) (ind n 8)
-
-def gfK : PLift ((allR 9 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
-/-- The coefficient identity of the g.f. below 9, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 9) :
-    1 * (b (n) : ℚ) - 1 * (if 1 ≤ n then (b (n - 1) : ℚ) else 0) - 1 * (if 3 ≤ n then (b (n - 3) : ℚ) else 0) + 2 * (if 4 ≤ n then (b (n - 4) : ℚ) else 0) - 1 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) - 1 * (if 7 ≤ n then (b (n - 7) : ℚ) else 0) + 1 * (if 8 ≤ n then (b (n - 8) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 3 + (if n = 2 then (1 : ℚ) else 0) * 4 + (if n = 3 then (1 : ℚ) else 0) * 4 + (if n = 4 then (1 : ℚ) else 0) * 2 + (if n = 5 then (1 : ℚ) else 0) * 4 + (if n = 6 then (1 : ℚ) else 0) * 4 + (if n = 7 then (1 : ℚ) else 0) * 3 + (if n = 8 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 9 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 9) : ℚ) - 1 * (if 1 ≤ q + 9 then (b (q + 9 - 1) : ℚ) else 0) - 1 * (if 3 ≤ q + 9 then (b (q + 9 - 3) : ℚ) else 0) + 2 * (if 4 ≤ q + 9 then (b (q + 9 - 4) : ℚ) else 0) - 1 * (if 5 ≤ q + 9 then (b (q + 9 - 5) : ℚ) else 0) - 1 * (if 7 ≤ q + 9 then (b (q + 9 - 7) : ℚ) else 0) + 1 * (if 8 ≤ q + 9 then (b (q + 9 - 8) : ℚ) else 0) =
-      (if q + 9 = 0 then (1 : ℚ) else 0) * 1 + (if q + 9 = 1 then (1 : ℚ) else 0) * 3 + (if q + 9 = 2 then (1 : ℚ) else 0) * 4 + (if q + 9 = 3 then (1 : ℚ) else 0) * 4 + (if q + 9 = 4 then (1 : ℚ) else 0) * 2 + (if q + 9 = 5 then (1 : ℚ) else 0) * 4 + (if q + 9 = 6 then (1 : ℚ) else 0) * 4 + (if q + 9 = 7 then (1 : ℚ) else 0) * 3 + (if q + 9 = 8 then (1 : ℚ) else 0) * 1 := by
-  have h : (b (q + 9) : ℤ) = b (q + 8) + b (q + 6) - 2 * b (q + 5) + b (q + 4) + b (q + 2) - b (q + 1) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 9 - 1 = q + 8 from Nat.add_sub_assoc (by decide : 1 ≤ 9) q, show q + 9 - 3 = q + 6 from Nat.add_sub_assoc (by decide : 3 ≤ 9) q, show q + 9 - 4 = q + 5 from Nat.add_sub_assoc (by decide : 4 ≤ 9) q, show q + 9 - 5 = q + 4 from Nat.add_sub_assoc (by decide : 5 ≤ 9) q, show q + 9 - 7 = q + 2 from Nat.add_sub_assoc (by decide : 7 ≤ 9) q, show q + 9 - 8 = q + 1 from Nat.add_sub_assoc (by decide : 8 ≤ 9) q, show 1 ≤ q + 9 from le_trans (by decide : 1 ≤ 9) (Nat.le_add_left 9 q), show 3 ≤ q + 9 from le_trans (by decide : 3 ≤ 9) (Nat.le_add_left 9 q), show 4 ≤ q + 9 from le_trans (by decide : 4 ≤ 9) (Nat.le_add_left 9 q), show 5 ≤ q + 9 from le_trans (by decide : 5 ≤ 9) (Nat.le_add_left 9 q), show 7 ≤ q + 9 from le_trans (by decide : 7 ≤ 9) (Nat.le_add_left 9 q), show 8 ≤ q + 9 from le_trans (by decide : 8 ≤ 9) (Nat.le_add_left 9 q), show ¬ q + 9 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 9) (Nat.le_add_left 9 q)), show ¬ q + 9 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 9) (Nat.le_add_left 9 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * ((X - 1) ^ 2 * (X ^ 4 + 1) * (X ^ 2 + X + 1)) = C 1 * A - C 1 * (A * X ^ 1) - C 1 * (A * X ^ 3) + C 2 * (A * X ^ 4) - C 1 * (A * X ^ 5) - C 1 * (A * X ^ 7) + C 1 * (A * X ^ 8) := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : (X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 3 + X ^ 2 * C 4 + X ^ 3 * C 4 + X ^ 4 * C 2 + X ^ 5 * C 4 + X ^ 6 * C 4 + X ^ 7 * C 3 + X ^ 8 * C 1 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 + 1) * (X ^ 2 + X + 1)) =
-      X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 9 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 + 1) * (X ^ 2 + X + 1)) =
-      X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - 2 * a (n - 4) + a (n - 5) + a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 17, 22, 27, 30, 35, 39, 42, 48, 52, 56, 62, 65, 69, 74, 77, 82, 87, 91, 96, 100, 104, 108, 112, 117, 121, 126, 131, 134, 139, 143, 146, 152, 156, 160, 166, 169, 173, 178, 181, 186, 191, 195, 200, 204, 208, 212] := Count.controls
-
-/-- The step a(n + 24) = a(n) + 104 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 24) = a n + 104 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 24, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (24 * k + 1) = 104 * k + 4 ∧
-    a (24 * k + 2) = 104 * k + 8 ∧
-    a (24 * k + 3) = 104 * k + 13 ∧
-    a (24 * k + 4) = 104 * k + 17 ∧
-    a (24 * k + 5) = 104 * k + 22 ∧
-    a (24 * k + 6) = 104 * k + 27 ∧
-    a (24 * k + 7) = 104 * k + 30 ∧
-    a (24 * k + 8) = 104 * k + 35 ∧
-    a (24 * k + 9) = 104 * k + 39 ∧
-    a (24 * k + 10) = 104 * k + 42 ∧
-    a (24 * k + 11) = 104 * k + 48 ∧
-    a (24 * k + 12) = 104 * k + 52 ∧
-    a (24 * k + 13) = 104 * k + 56 ∧
-    a (24 * k + 14) = 104 * k + 62 ∧
-    a (24 * k + 15) = 104 * k + 65 ∧
-    a (24 * k + 16) = 104 * k + 69 ∧
-    a (24 * k + 17) = 104 * k + 74 ∧
-    a (24 * k + 18) = 104 * k + 77 ∧
-    a (24 * k + 19) = 104 * k + 82 ∧
-    a (24 * k + 20) = 104 * k + 87 ∧
-    a (24 * k + 21) = 104 * k + 91 ∧
-    a (24 * k + 22) = 104 * k + 96 ∧
-    a (24 * k + 23) = 104 * k + 100 ∧
-    a (24 * k + 24) = 104 * k + 104 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 + 1) * (X ^ 2 + X + 1)) =
-      X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 ∧
-    ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + a (n - 3) - 2 * a (n - 4) + a (n - 5) + a (n - 7) - a (n - 8) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a311943
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a311943.main :=
-  OMA.S_oeis_a311943.conjecture
+open PowerSeries OMA.S_oeis_a311943 Count in
+theorem OMA.solution : type_of% @OMA.S_oeis_a311943.main := by
+  refine ⟨?_, recur⟩
+  rw [show (((X - 1) ^ 2 * (X ^ 4 + 1) * (X ^ 2 + X + 1)) : ℚ⟦X⟧) = 1 - X ^ 1 - X ^ 3 + 2 * X ^ 4 - X ^ 5 - X ^ 7 + X ^ 8 by ring,
+    show (X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 : ℚ⟦X⟧) = 1 + 3 * X ^ 1 + 4 * X ^ 2 + 4 * X ^ 3 + 2 * X ^ 4 + 4 * X ^ 5 + 4 * X ^ 6 + 3 * X ^ 7 + X ^ 8 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 9 with hn | hn
+  · interval_cases n <;> norm_num [a_eq_b, b, initV, dv, dtabV, tblV, ctabN, nmod, Nat.shiftRight_eq_div_pow]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
+    have h := recur (m + 9) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

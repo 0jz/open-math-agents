@@ -2592,125 +2592,22 @@ theorem recur : ∀ n : ℕ, 23 < n → (a n : ℤ) = 2 * a (n - 10) - a (n - 20
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 24, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (b n) (bk n 20)) (ind n 21)) (ind n 23)
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.mul 2 (bk n 10)) (ind n 0)) (Nat.mul 4 (ind n 1))) (Nat.mul 8 (ind n 2))) (Nat.mul 13 (ind n 3))) (Nat.mul 17 (ind n 4))) (Nat.mul 22 (ind n 5))) (Nat.mul 26 (ind n 6))) (Nat.mul 31 (ind n 7))) (Nat.mul 36 (ind n 8))) (Nat.mul 40 (ind n 9))) (Nat.mul 43 (ind n 10))) (Nat.mul 40 (ind n 11))) (Nat.mul 38 (ind n 12))) (Nat.mul 31 (ind n 13))) (Nat.mul 29 (ind n 14))) (Nat.mul 18 (ind n 15))) (Nat.mul 20 (ind n 16))) (Nat.mul 12 (ind n 17))) (Nat.mul 10 (ind n 18))) (Nat.mul 3 (ind n 19))) (Nat.mul 2 (ind n 20))
-
-def gfK : PLift ((allR 24 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
-/-- The coefficient identity of the g.f. below 24, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 24) :
-    1 * (b (n) : ℚ) - 2 * (if 10 ≤ n then (b (n - 10) : ℚ) else 0) + 1 * (if 20 ≤ n then (b (n - 20) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 4 + (if n = 2 then (1 : ℚ) else 0) * 8 + (if n = 3 then (1 : ℚ) else 0) * 13 + (if n = 4 then (1 : ℚ) else 0) * 17 + (if n = 5 then (1 : ℚ) else 0) * 22 + (if n = 6 then (1 : ℚ) else 0) * 26 + (if n = 7 then (1 : ℚ) else 0) * 31 + (if n = 8 then (1 : ℚ) else 0) * 36 + (if n = 9 then (1 : ℚ) else 0) * 40 + (if n = 10 then (1 : ℚ) else 0) * 43 + (if n = 11 then (1 : ℚ) else 0) * 40 + (if n = 12 then (1 : ℚ) else 0) * 38 + (if n = 13 then (1 : ℚ) else 0) * 31 + (if n = 14 then (1 : ℚ) else 0) * 29 + (if n = 15 then (1 : ℚ) else 0) * 18 + (if n = 16 then (1 : ℚ) else 0) * 20 + (if n = 17 then (1 : ℚ) else 0) * 12 + (if n = 18 then (1 : ℚ) else 0) * 10 + (if n = 19 then (1 : ℚ) else 0) * 3 + (if n = 20 then (1 : ℚ) else 0) * 2 - (if n = 21 then (1 : ℚ) else 0) * 1 - (if n = 23 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 24 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 24) : ℚ) - 2 * (if 10 ≤ q + 24 then (b (q + 24 - 10) : ℚ) else 0) + 1 * (if 20 ≤ q + 24 then (b (q + 24 - 20) : ℚ) else 0) =
-      (if q + 24 = 0 then (1 : ℚ) else 0) * 1 + (if q + 24 = 1 then (1 : ℚ) else 0) * 4 + (if q + 24 = 2 then (1 : ℚ) else 0) * 8 + (if q + 24 = 3 then (1 : ℚ) else 0) * 13 + (if q + 24 = 4 then (1 : ℚ) else 0) * 17 + (if q + 24 = 5 then (1 : ℚ) else 0) * 22 + (if q + 24 = 6 then (1 : ℚ) else 0) * 26 + (if q + 24 = 7 then (1 : ℚ) else 0) * 31 + (if q + 24 = 8 then (1 : ℚ) else 0) * 36 + (if q + 24 = 9 then (1 : ℚ) else 0) * 40 + (if q + 24 = 10 then (1 : ℚ) else 0) * 43 + (if q + 24 = 11 then (1 : ℚ) else 0) * 40 + (if q + 24 = 12 then (1 : ℚ) else 0) * 38 + (if q + 24 = 13 then (1 : ℚ) else 0) * 31 + (if q + 24 = 14 then (1 : ℚ) else 0) * 29 + (if q + 24 = 15 then (1 : ℚ) else 0) * 18 + (if q + 24 = 16 then (1 : ℚ) else 0) * 20 + (if q + 24 = 17 then (1 : ℚ) else 0) * 12 + (if q + 24 = 18 then (1 : ℚ) else 0) * 10 + (if q + 24 = 19 then (1 : ℚ) else 0) * 3 + (if q + 24 = 20 then (1 : ℚ) else 0) * 2 - (if q + 24 = 21 then (1 : ℚ) else 0) * 1 - (if q + 24 = 23 then (1 : ℚ) else 0) * 1 := by
-  have h : (b (q + 24) : ℤ) = 2 * b (q + 14) - b (q + 4) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 24 - 10 = q + 14 from Nat.add_sub_assoc (by decide : 10 ≤ 24) q, show q + 24 - 20 = q + 4 from Nat.add_sub_assoc (by decide : 20 ≤ 24) q, show 10 ≤ q + 24 from le_trans (by decide : 10 ≤ 24) (Nat.le_add_left 24 q), show 20 ≤ q + 24 from le_trans (by decide : 20 ≤ 24) (Nat.le_add_left 24 q), show ¬ q + 24 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 12 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 12 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 13 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 13 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 14 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 14 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 15 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 15 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 16 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 16 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 17 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 17 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 18 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 18 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 19 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 19 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 20 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 20 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 21 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 21 < 24) (Nat.le_add_left 24 q)), show ¬ q + 24 = 23 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 23 < 24) (Nat.le_add_left 24 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * (X ^ 20 - 2 * X ^ 10 + 1) = C 1 * A - C 2 * (A * X ^ 10) + C 1 * (A * X ^ 20) := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : (-X ^ 23 - X ^ 21 + 2 * X ^ 20 + 3 * X ^ 19 + 10 * X ^ 18 + 12 * X ^ 17 + 20 * X ^ 16 + 18 * X ^ 15 + 29 * X ^ 14 + 31 * X ^ 13 + 38 * X ^ 12 + 40 * X ^ 11 + 43 * X ^ 10 + 40 * X ^ 9 + 36 * X ^ 8 + 31 * X ^ 7 + 26 * X ^ 6 + 22 * X ^ 5 + 17 * X ^ 4 + 13 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 4 + X ^ 2 * C 8 + X ^ 3 * C 13 + X ^ 4 * C 17 + X ^ 5 * C 22 + X ^ 6 * C 26 + X ^ 7 * C 31 + X ^ 8 * C 36 + X ^ 9 * C 40 + X ^ 10 * C 43 + X ^ 11 * C 40 + X ^ 12 * C 38 + X ^ 13 * C 31 + X ^ 14 * C 29 + X ^ 15 * C 18 + X ^ 16 * C 20 + X ^ 17 * C 12 + X ^ 18 * C 10 + X ^ 19 * C 3 + X ^ 20 * C 2 - X ^ 21 * C 1 - X ^ 23 * C 1 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 20 - 2 * X ^ 10 + 1) =
-      -X ^ 23 - X ^ 21 + 2 * X ^ 20 + 3 * X ^ 19 + 10 * X ^ 18 + 12 * X ^ 17 + 20 * X ^ 16 + 18 * X ^ 15 + 29 * X ^ 14 + 31 * X ^ 13 + 38 * X ^ 12 + 40 * X ^ 11 + 43 * X ^ 10 + 40 * X ^ 9 + 36 * X ^ 8 + 31 * X ^ 7 + 26 * X ^ 6 + 22 * X ^ 5 + 17 * X ^ 4 + 13 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 24 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 24 := ⟨n - 24, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 20 - 2 * X ^ 10 + 1) =
-      -X ^ 23 - X ^ 21 + 2 * X ^ 20 + 3 * X ^ 19 + 10 * X ^ 18 + 12 * X ^ 17 + 20 * X ^ 16 + 18 * X ^ 15 + 29 * X ^ 14 + 31 * X ^ 13 + 38 * X ^ 12 + 40 * X ^ 11 + 43 * X ^ 10 + 40 * X ^ 9 + 36 * X ^ 8 + 31 * X ^ 7 + 26 * X ^ 6 + 22 * X ^ 5 + 17 * X ^ 4 + 13 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 23 < n → (a n : ℤ) = 2 * a (n - 10) - a (n - 20) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 17, 22, 26, 31, 36, 40, 45, 48, 54, 57, 63, 62, 72, 74, 82, 83, 91, 91, 100, 100, 109, 102, 118, 117, 128, 126, 137, 134, 146, 143, 155, 142, 164, 160, 174, 169, 183, 177, 192, 186, 201, 182, 210, 203, 220, 212] := Count.controls
-
-/-- The step a(n + 10) = a(n) + Count.dv (n - 4) for n ≥ 4. -/
-theorem a_step (n : ℕ) (hn : 4 ≤ n) : a (n + 10) = a n + Count.dv (n - 4) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 10, for n ≥ 4. -/
-theorem a_closed (k : ℕ) :
-    a (10 * k + 4) = 46 * k + 17 ∧
-    a (10 * k + 5) = 40 * k + 22 ∧
-    a (10 * k + 6) = 46 * k + 26 ∧
-    a (10 * k + 7) = 43 * k + 31 ∧
-    a (10 * k + 8) = 46 * k + 36 ∧
-    a (10 * k + 9) = 43 * k + 40 ∧
-    a (10 * k + 10) = 46 * k + 45 ∧
-    a (10 * k + 11) = 43 * k + 48 ∧
-    a (10 * k + 12) = 46 * k + 54 ∧
-    a (10 * k + 13) = 43 * k + 57 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 20 - 2 * X ^ 10 + 1) =
-      -X ^ 23 - X ^ 21 + 2 * X ^ 20 + 3 * X ^ 19 + 10 * X ^ 18 + 12 * X ^ 17 + 20 * X ^ 16 + 18 * X ^ 15 + 29 * X ^ 14 + 31 * X ^ 13 + 38 * X ^ 12 + 40 * X ^ 11 + 43 * X ^ 10 + 40 * X ^ 9 + 36 * X ^ 8 + 31 * X ^ 7 + 26 * X ^ 6 + 22 * X ^ 5 + 17 * X ^ 4 + 13 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 ∧
-    ∀ n : ℕ, 23 < n → (a n : ℤ) = 2 * a (n - 10) - a (n - 20) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a311936
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a311936.main :=
-  OMA.S_oeis_a311936.conjecture
+open PowerSeries OMA.S_oeis_a311936 Count in
+theorem OMA.solution : type_of% @OMA.S_oeis_a311936.main := by
+  refine ⟨?_, recur⟩
+  rw [show ((X ^ 20 - 2 * X ^ 10 + 1) : ℚ⟦X⟧) = 1 - 2 * X ^ 10 + X ^ 20 by ring,
+    show (-X ^ 23 - X ^ 21 + 2 * X ^ 20 + 3 * X ^ 19 + 10 * X ^ 18 + 12 * X ^ 17 + 20 * X ^ 16 + 18 * X ^ 15 + 29 * X ^ 14 + 31 * X ^ 13 + 38 * X ^ 12 + 40 * X ^ 11 + 43 * X ^ 10 + 40 * X ^ 9 + 36 * X ^ 8 + 31 * X ^ 7 + 26 * X ^ 6 + 22 * X ^ 5 + 17 * X ^ 4 + 13 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = 1 + 4 * X ^ 1 + 8 * X ^ 2 + 13 * X ^ 3 + 17 * X ^ 4 + 22 * X ^ 5 + 26 * X ^ 6 + 31 * X ^ 7 + 36 * X ^ 8 + 40 * X ^ 9 + 43 * X ^ 10 + 40 * X ^ 11 + 38 * X ^ 12 + 31 * X ^ 13 + 29 * X ^ 14 + 18 * X ^ 15 + 20 * X ^ 16 + 12 * X ^ 17 + 10 * X ^ 18 + 3 * X ^ 19 + 2 * X ^ 20 - X ^ 21 - X ^ 23 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 24 with hn | hn
+  · interval_cases n <;> norm_num [a_eq_b, b, initV, dv, dtabV, tblV, ctabN, nmod, Nat.shiftRight_eq_div_pow]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 24 := ⟨n - 24, by omega⟩
+    have h := recur (m + 24) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

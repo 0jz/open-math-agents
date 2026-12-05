@@ -2300,113 +2300,9 @@ theorem b_recur (q : ℕ) : (b (q + 21) : ℤ) = 2 * b (q + 20) - 3 * b (q + 19)
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 56 := ⟨q - 56, by omega⟩
       have h0 : (b (v + 21) : ℤ) = 2 * b (v + 20) - 3 * b (v + 19) + 4 * b (v + 18) - 5 * b (v + 17) + 6 * b (v + 16) - 7 * b (v + 15) + 8 * b (v + 14) - 8 * b (v + 13) + 8 * b (v + 12) - 8 * b (v + 11) + 8 * b (v + 10) - 8 * b (v + 9) + 8 * b (v + 8) - 7 * b (v + 7) + 6 * b (v + 6) - 5 * b (v + 5) + 4 * b (v + 4) - 3 * b (v + 3) + 2 * b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
       have hd := drec v
-      have s1 : (b (v + 57) : ℤ) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (le_trans (by decide : 1 ≤ 1) (Nat.le_add_left _ v))
-        rw [show v + 1 + 56 = v + 57 from Nat.add_assoc _ _ _,
-          show v + 1 - 1 = v + 0 from Nat.add_sub_assoc (by decide : 1 ≤ 1) v] at h
-        exact_mod_cast h
-      have s2 : (b (v + 58) : ℤ) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (le_trans (by decide : 1 ≤ 2) (Nat.le_add_left _ v))
-        rw [show v + 2 + 56 = v + 58 from Nat.add_assoc _ _ _,
-          show v + 2 - 1 = v + 1 from Nat.add_sub_assoc (by decide : 1 ≤ 2) v] at h
-        exact_mod_cast h
-      have s3 : (b (v + 59) : ℤ) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (le_trans (by decide : 1 ≤ 3) (Nat.le_add_left _ v))
-        rw [show v + 3 + 56 = v + 59 from Nat.add_assoc _ _ _,
-          show v + 3 - 1 = v + 2 from Nat.add_sub_assoc (by decide : 1 ≤ 3) v] at h
-        exact_mod_cast h
-      have s4 : (b (v + 60) : ℤ) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (le_trans (by decide : 1 ≤ 4) (Nat.le_add_left _ v))
-        rw [show v + 4 + 56 = v + 60 from Nat.add_assoc _ _ _,
-          show v + 4 - 1 = v + 3 from Nat.add_sub_assoc (by decide : 1 ≤ 4) v] at h
-        exact_mod_cast h
-      have s5 : (b (v + 61) : ℤ) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (le_trans (by decide : 1 ≤ 5) (Nat.le_add_left _ v))
-        rw [show v + 5 + 56 = v + 61 from Nat.add_assoc _ _ _,
-          show v + 5 - 1 = v + 4 from Nat.add_sub_assoc (by decide : 1 ≤ 5) v] at h
-        exact_mod_cast h
-      have s6 : (b (v + 62) : ℤ) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (le_trans (by decide : 1 ≤ 6) (Nat.le_add_left _ v))
-        rw [show v + 6 + 56 = v + 62 from Nat.add_assoc _ _ _,
-          show v + 6 - 1 = v + 5 from Nat.add_sub_assoc (by decide : 1 ≤ 6) v] at h
-        exact_mod_cast h
-      have s7 : (b (v + 63) : ℤ) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (le_trans (by decide : 1 ≤ 7) (Nat.le_add_left _ v))
-        rw [show v + 7 + 56 = v + 63 from Nat.add_assoc _ _ _,
-          show v + 7 - 1 = v + 6 from Nat.add_sub_assoc (by decide : 1 ≤ 7) v] at h
-        exact_mod_cast h
-      have s8 : (b (v + 64) : ℤ) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (le_trans (by decide : 1 ≤ 8) (Nat.le_add_left _ v))
-        rw [show v + 8 + 56 = v + 64 from Nat.add_assoc _ _ _,
-          show v + 8 - 1 = v + 7 from Nat.add_sub_assoc (by decide : 1 ≤ 8) v] at h
-        exact_mod_cast h
-      have s9 : (b (v + 65) : ℤ) = b (v + 9) + dv (v + 8) := by
-        have h := b_step (v + 9) (le_trans (by decide : 1 ≤ 9) (Nat.le_add_left _ v))
-        rw [show v + 9 + 56 = v + 65 from Nat.add_assoc _ _ _,
-          show v + 9 - 1 = v + 8 from Nat.add_sub_assoc (by decide : 1 ≤ 9) v] at h
-        exact_mod_cast h
-      have s10 : (b (v + 66) : ℤ) = b (v + 10) + dv (v + 9) := by
-        have h := b_step (v + 10) (le_trans (by decide : 1 ≤ 10) (Nat.le_add_left _ v))
-        rw [show v + 10 + 56 = v + 66 from Nat.add_assoc _ _ _,
-          show v + 10 - 1 = v + 9 from Nat.add_sub_assoc (by decide : 1 ≤ 10) v] at h
-        exact_mod_cast h
-      have s11 : (b (v + 67) : ℤ) = b (v + 11) + dv (v + 10) := by
-        have h := b_step (v + 11) (le_trans (by decide : 1 ≤ 11) (Nat.le_add_left _ v))
-        rw [show v + 11 + 56 = v + 67 from Nat.add_assoc _ _ _,
-          show v + 11 - 1 = v + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) v] at h
-        exact_mod_cast h
-      have s12 : (b (v + 68) : ℤ) = b (v + 12) + dv (v + 11) := by
-        have h := b_step (v + 12) (le_trans (by decide : 1 ≤ 12) (Nat.le_add_left _ v))
-        rw [show v + 12 + 56 = v + 68 from Nat.add_assoc _ _ _,
-          show v + 12 - 1 = v + 11 from Nat.add_sub_assoc (by decide : 1 ≤ 12) v] at h
-        exact_mod_cast h
-      have s13 : (b (v + 69) : ℤ) = b (v + 13) + dv (v + 12) := by
-        have h := b_step (v + 13) (le_trans (by decide : 1 ≤ 13) (Nat.le_add_left _ v))
-        rw [show v + 13 + 56 = v + 69 from Nat.add_assoc _ _ _,
-          show v + 13 - 1 = v + 12 from Nat.add_sub_assoc (by decide : 1 ≤ 13) v] at h
-        exact_mod_cast h
-      have s14 : (b (v + 70) : ℤ) = b (v + 14) + dv (v + 13) := by
-        have h := b_step (v + 14) (le_trans (by decide : 1 ≤ 14) (Nat.le_add_left _ v))
-        rw [show v + 14 + 56 = v + 70 from Nat.add_assoc _ _ _,
-          show v + 14 - 1 = v + 13 from Nat.add_sub_assoc (by decide : 1 ≤ 14) v] at h
-        exact_mod_cast h
-      have s15 : (b (v + 71) : ℤ) = b (v + 15) + dv (v + 14) := by
-        have h := b_step (v + 15) (le_trans (by decide : 1 ≤ 15) (Nat.le_add_left _ v))
-        rw [show v + 15 + 56 = v + 71 from Nat.add_assoc _ _ _,
-          show v + 15 - 1 = v + 14 from Nat.add_sub_assoc (by decide : 1 ≤ 15) v] at h
-        exact_mod_cast h
-      have s16 : (b (v + 72) : ℤ) = b (v + 16) + dv (v + 15) := by
-        have h := b_step (v + 16) (le_trans (by decide : 1 ≤ 16) (Nat.le_add_left _ v))
-        rw [show v + 16 + 56 = v + 72 from Nat.add_assoc _ _ _,
-          show v + 16 - 1 = v + 15 from Nat.add_sub_assoc (by decide : 1 ≤ 16) v] at h
-        exact_mod_cast h
-      have s17 : (b (v + 73) : ℤ) = b (v + 17) + dv (v + 16) := by
-        have h := b_step (v + 17) (le_trans (by decide : 1 ≤ 17) (Nat.le_add_left _ v))
-        rw [show v + 17 + 56 = v + 73 from Nat.add_assoc _ _ _,
-          show v + 17 - 1 = v + 16 from Nat.add_sub_assoc (by decide : 1 ≤ 17) v] at h
-        exact_mod_cast h
-      have s18 : (b (v + 74) : ℤ) = b (v + 18) + dv (v + 17) := by
-        have h := b_step (v + 18) (le_trans (by decide : 1 ≤ 18) (Nat.le_add_left _ v))
-        rw [show v + 18 + 56 = v + 74 from Nat.add_assoc _ _ _,
-          show v + 18 - 1 = v + 17 from Nat.add_sub_assoc (by decide : 1 ≤ 18) v] at h
-        exact_mod_cast h
-      have s19 : (b (v + 75) : ℤ) = b (v + 19) + dv (v + 18) := by
-        have h := b_step (v + 19) (le_trans (by decide : 1 ≤ 19) (Nat.le_add_left _ v))
-        rw [show v + 19 + 56 = v + 75 from Nat.add_assoc _ _ _,
-          show v + 19 - 1 = v + 18 from Nat.add_sub_assoc (by decide : 1 ≤ 19) v] at h
-        exact_mod_cast h
-      have s20 : (b (v + 76) : ℤ) = b (v + 20) + dv (v + 19) := by
-        have h := b_step (v + 20) (le_trans (by decide : 1 ≤ 20) (Nat.le_add_left _ v))
-        rw [show v + 20 + 56 = v + 76 from Nat.add_assoc _ _ _,
-          show v + 20 - 1 = v + 19 from Nat.add_sub_assoc (by decide : 1 ≤ 20) v] at h
-        exact_mod_cast h
-      have s21 : (b (v + 77) : ℤ) = b (v + 21) + dv (v + 20) := by
-        have h := b_step (v + 21) (le_trans (by decide : 1 ≤ 21) (Nat.le_add_left _ v))
-        rw [show v + 21 + 56 = v + 77 from Nat.add_assoc _ _ _,
-          show v + 21 - 1 = v + 20 from Nat.add_sub_assoc (by decide : 1 ≤ 21) v] at h
-        exact_mod_cast h
-      show (b (v + 77) : ℤ) = 2 * b (v + 76) - 3 * b (v + 75) + 4 * b (v + 74) - 5 * b (v + 73) + 6 * b (v + 72) - 7 * b (v + 71) + 8 * b (v + 70) - 8 * b (v + 69) + 8 * b (v + 68) - 8 * b (v + 67) + 8 * b (v + 66) - 8 * b (v + 65) + 8 * b (v + 64) - 7 * b (v + 63) + 6 * b (v + 62) - 5 * b (v + 61) + 4 * b (v + 60) - 3 * b (v + 59) + 2 * b (v + 58) - b (v + 57)
-      linear_combination s21 - (2) * s20 - (-3) * s19 - (4) * s18 - (-5) * s17 - (6) * s16 - (-7) * s15 - (8) * s14 - (-8) * s13 - (8) * s12 - (-8) * s11 - (8) * s10 - (-8) * s9 - (8) * s8 - (-7) * s7 - (6) * s6 - (-5) * s5 - (4) * s4 - (-3) * s3 - (2) * s2 - (-1) * s1 + h0 + hd
+      have s : ∀ k, (b (v + k + 1 + 56) : ℤ) = b (v + k + 1) + dv (v + k) := fun k => by
+        rw [b_step (v + k + 1) (by omega)]; simp
+      linear_combination (norm := ring_nf) s 20 - 2 * s 19 + 3 * s 18 - 4 * s 17 + 5 * s 16 - 6 * s 15 + 7 * s 14 - 8 * s 13 + 8 * s 12 - 8 * s 11 + 8 * s 10 - 8 * s 9 + 8 * s 8 - 8 * s 7 + 7 * s 6 - 6 * s 5 + 5 * s 4 - 4 * s 3 + 3 * s 2 - 2 * s 1 + s 0 + h0 + hd
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 20 < n → (a n : ℤ) = 2 * a (n - 1) - 3 * a (n - 2) + 4 * a (n - 3) - 5 * a (n - 4) + 6 * a (n - 5) - 7 * a (n - 6) + 8 * a (n - 7) - 8 * a (n - 8) + 8 * a (n - 9) - 8 * a (n - 10) + 8 * a (n - 11) - 8 * a (n - 12) + 8 * a (n - 13) - 7 * a (n - 14) + 6 * a (n - 15) - 5 * a (n - 16) + 4 * a (n - 17) - 3 * a (n - 18) + 2 * a (n - 19) - a (n - 20) := by
@@ -2416,171 +2312,22 @@ theorem recur : ∀ n : ℕ, 20 < n → (a n : ℤ) = 2 * a (n - 1) - 3 * a (n -
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 21, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (b n) (Nat.mul 3 (bk n 2))) (Nat.mul 5 (bk n 4))) (Nat.mul 7 (bk n 6))) (Nat.mul 8 (bk n 8))) (Nat.mul 8 (bk n 10))) (Nat.mul 8 (bk n 12))) (Nat.mul 7 (bk n 14))) (Nat.mul 5 (bk n 16))) (Nat.mul 3 (bk n 18))) (bk n 20)
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.mul 2 (bk n 1)) (Nat.mul 4 (bk n 3))) (Nat.mul 6 (bk n 5))) (Nat.mul 8 (bk n 7))) (Nat.mul 8 (bk n 9))) (Nat.mul 8 (bk n 11))) (Nat.mul 8 (bk n 13))) (Nat.mul 6 (bk n 15))) (Nat.mul 4 (bk n 17))) (Nat.mul 2 (bk n 19))) (ind n 0)) (Nat.mul 2 (ind n 1))) (Nat.mul 3 (ind n 2))) (Nat.mul 5 (ind n 3))) (Nat.mul 4 (ind n 4))) (Nat.mul 8 (ind n 5))) (Nat.mul 5 (ind n 6))) (Nat.mul 12 (ind n 7))) (Nat.mul 7 (ind n 8))) (Nat.mul 13 (ind n 9))) (Nat.mul 6 (ind n 10))) (Nat.mul 13 (ind n 11))) (Nat.mul 7 (ind n 12))) (Nat.mul 12 (ind n 13))) (Nat.mul 5 (ind n 14))) (Nat.mul 8 (ind n 15))) (Nat.mul 4 (ind n 16))) (Nat.mul 5 (ind n 17))) (Nat.mul 3 (ind n 18))) (Nat.mul 2 (ind n 19))) (ind n 20)
-
-def gfK : PLift ((allR 21 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
-/-- The coefficient identity of the g.f. below 21, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 21) :
-    1 * (b (n) : ℚ) - 2 * (if 1 ≤ n then (b (n - 1) : ℚ) else 0) + 3 * (if 2 ≤ n then (b (n - 2) : ℚ) else 0) - 4 * (if 3 ≤ n then (b (n - 3) : ℚ) else 0) + 5 * (if 4 ≤ n then (b (n - 4) : ℚ) else 0) - 6 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) + 7 * (if 6 ≤ n then (b (n - 6) : ℚ) else 0) - 8 * (if 7 ≤ n then (b (n - 7) : ℚ) else 0) + 8 * (if 8 ≤ n then (b (n - 8) : ℚ) else 0) - 8 * (if 9 ≤ n then (b (n - 9) : ℚ) else 0) + 8 * (if 10 ≤ n then (b (n - 10) : ℚ) else 0) - 8 * (if 11 ≤ n then (b (n - 11) : ℚ) else 0) + 8 * (if 12 ≤ n then (b (n - 12) : ℚ) else 0) - 8 * (if 13 ≤ n then (b (n - 13) : ℚ) else 0) + 7 * (if 14 ≤ n then (b (n - 14) : ℚ) else 0) - 6 * (if 15 ≤ n then (b (n - 15) : ℚ) else 0) + 5 * (if 16 ≤ n then (b (n - 16) : ℚ) else 0) - 4 * (if 17 ≤ n then (b (n - 17) : ℚ) else 0) + 3 * (if 18 ≤ n then (b (n - 18) : ℚ) else 0) - 2 * (if 19 ≤ n then (b (n - 19) : ℚ) else 0) + 1 * (if 20 ≤ n then (b (n - 20) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 2 + (if n = 2 then (1 : ℚ) else 0) * 3 + (if n = 3 then (1 : ℚ) else 0) * 5 + (if n = 4 then (1 : ℚ) else 0) * 4 + (if n = 5 then (1 : ℚ) else 0) * 8 + (if n = 6 then (1 : ℚ) else 0) * 5 + (if n = 7 then (1 : ℚ) else 0) * 12 + (if n = 8 then (1 : ℚ) else 0) * 7 + (if n = 9 then (1 : ℚ) else 0) * 13 + (if n = 10 then (1 : ℚ) else 0) * 6 + (if n = 11 then (1 : ℚ) else 0) * 13 + (if n = 12 then (1 : ℚ) else 0) * 7 + (if n = 13 then (1 : ℚ) else 0) * 12 + (if n = 14 then (1 : ℚ) else 0) * 5 + (if n = 15 then (1 : ℚ) else 0) * 8 + (if n = 16 then (1 : ℚ) else 0) * 4 + (if n = 17 then (1 : ℚ) else 0) * 5 + (if n = 18 then (1 : ℚ) else 0) * 3 + (if n = 19 then (1 : ℚ) else 0) * 2 + (if n = 20 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 21 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 21) : ℚ) - 2 * (if 1 ≤ q + 21 then (b (q + 21 - 1) : ℚ) else 0) + 3 * (if 2 ≤ q + 21 then (b (q + 21 - 2) : ℚ) else 0) - 4 * (if 3 ≤ q + 21 then (b (q + 21 - 3) : ℚ) else 0) + 5 * (if 4 ≤ q + 21 then (b (q + 21 - 4) : ℚ) else 0) - 6 * (if 5 ≤ q + 21 then (b (q + 21 - 5) : ℚ) else 0) + 7 * (if 6 ≤ q + 21 then (b (q + 21 - 6) : ℚ) else 0) - 8 * (if 7 ≤ q + 21 then (b (q + 21 - 7) : ℚ) else 0) + 8 * (if 8 ≤ q + 21 then (b (q + 21 - 8) : ℚ) else 0) - 8 * (if 9 ≤ q + 21 then (b (q + 21 - 9) : ℚ) else 0) + 8 * (if 10 ≤ q + 21 then (b (q + 21 - 10) : ℚ) else 0) - 8 * (if 11 ≤ q + 21 then (b (q + 21 - 11) : ℚ) else 0) + 8 * (if 12 ≤ q + 21 then (b (q + 21 - 12) : ℚ) else 0) - 8 * (if 13 ≤ q + 21 then (b (q + 21 - 13) : ℚ) else 0) + 7 * (if 14 ≤ q + 21 then (b (q + 21 - 14) : ℚ) else 0) - 6 * (if 15 ≤ q + 21 then (b (q + 21 - 15) : ℚ) else 0) + 5 * (if 16 ≤ q + 21 then (b (q + 21 - 16) : ℚ) else 0) - 4 * (if 17 ≤ q + 21 then (b (q + 21 - 17) : ℚ) else 0) + 3 * (if 18 ≤ q + 21 then (b (q + 21 - 18) : ℚ) else 0) - 2 * (if 19 ≤ q + 21 then (b (q + 21 - 19) : ℚ) else 0) + 1 * (if 20 ≤ q + 21 then (b (q + 21 - 20) : ℚ) else 0) =
-      (if q + 21 = 0 then (1 : ℚ) else 0) * 1 + (if q + 21 = 1 then (1 : ℚ) else 0) * 2 + (if q + 21 = 2 then (1 : ℚ) else 0) * 3 + (if q + 21 = 3 then (1 : ℚ) else 0) * 5 + (if q + 21 = 4 then (1 : ℚ) else 0) * 4 + (if q + 21 = 5 then (1 : ℚ) else 0) * 8 + (if q + 21 = 6 then (1 : ℚ) else 0) * 5 + (if q + 21 = 7 then (1 : ℚ) else 0) * 12 + (if q + 21 = 8 then (1 : ℚ) else 0) * 7 + (if q + 21 = 9 then (1 : ℚ) else 0) * 13 + (if q + 21 = 10 then (1 : ℚ) else 0) * 6 + (if q + 21 = 11 then (1 : ℚ) else 0) * 13 + (if q + 21 = 12 then (1 : ℚ) else 0) * 7 + (if q + 21 = 13 then (1 : ℚ) else 0) * 12 + (if q + 21 = 14 then (1 : ℚ) else 0) * 5 + (if q + 21 = 15 then (1 : ℚ) else 0) * 8 + (if q + 21 = 16 then (1 : ℚ) else 0) * 4 + (if q + 21 = 17 then (1 : ℚ) else 0) * 5 + (if q + 21 = 18 then (1 : ℚ) else 0) * 3 + (if q + 21 = 19 then (1 : ℚ) else 0) * 2 + (if q + 21 = 20 then (1 : ℚ) else 0) * 1 := by
-  have h : (b (q + 21) : ℤ) = 2 * b (q + 20) - 3 * b (q + 19) + 4 * b (q + 18) - 5 * b (q + 17) + 6 * b (q + 16) - 7 * b (q + 15) + 8 * b (q + 14) - 8 * b (q + 13) + 8 * b (q + 12) - 8 * b (q + 11) + 8 * b (q + 10) - 8 * b (q + 9) + 8 * b (q + 8) - 7 * b (q + 7) + 6 * b (q + 6) - 5 * b (q + 5) + 4 * b (q + 4) - 3 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 21 - 1 = q + 20 from Nat.add_sub_assoc (by decide : 1 ≤ 21) q, show q + 21 - 2 = q + 19 from Nat.add_sub_assoc (by decide : 2 ≤ 21) q, show q + 21 - 3 = q + 18 from Nat.add_sub_assoc (by decide : 3 ≤ 21) q, show q + 21 - 4 = q + 17 from Nat.add_sub_assoc (by decide : 4 ≤ 21) q, show q + 21 - 5 = q + 16 from Nat.add_sub_assoc (by decide : 5 ≤ 21) q, show q + 21 - 6 = q + 15 from Nat.add_sub_assoc (by decide : 6 ≤ 21) q, show q + 21 - 7 = q + 14 from Nat.add_sub_assoc (by decide : 7 ≤ 21) q, show q + 21 - 8 = q + 13 from Nat.add_sub_assoc (by decide : 8 ≤ 21) q, show q + 21 - 9 = q + 12 from Nat.add_sub_assoc (by decide : 9 ≤ 21) q, show q + 21 - 10 = q + 11 from Nat.add_sub_assoc (by decide : 10 ≤ 21) q, show q + 21 - 11 = q + 10 from Nat.add_sub_assoc (by decide : 11 ≤ 21) q, show q + 21 - 12 = q + 9 from Nat.add_sub_assoc (by decide : 12 ≤ 21) q, show q + 21 - 13 = q + 8 from Nat.add_sub_assoc (by decide : 13 ≤ 21) q, show q + 21 - 14 = q + 7 from Nat.add_sub_assoc (by decide : 14 ≤ 21) q, show q + 21 - 15 = q + 6 from Nat.add_sub_assoc (by decide : 15 ≤ 21) q, show q + 21 - 16 = q + 5 from Nat.add_sub_assoc (by decide : 16 ≤ 21) q, show q + 21 - 17 = q + 4 from Nat.add_sub_assoc (by decide : 17 ≤ 21) q, show q + 21 - 18 = q + 3 from Nat.add_sub_assoc (by decide : 18 ≤ 21) q, show q + 21 - 19 = q + 2 from Nat.add_sub_assoc (by decide : 19 ≤ 21) q, show q + 21 - 20 = q + 1 from Nat.add_sub_assoc (by decide : 20 ≤ 21) q, show 1 ≤ q + 21 from le_trans (by decide : 1 ≤ 21) (Nat.le_add_left 21 q), show 2 ≤ q + 21 from le_trans (by decide : 2 ≤ 21) (Nat.le_add_left 21 q), show 3 ≤ q + 21 from le_trans (by decide : 3 ≤ 21) (Nat.le_add_left 21 q), show 4 ≤ q + 21 from le_trans (by decide : 4 ≤ 21) (Nat.le_add_left 21 q), show 5 ≤ q + 21 from le_trans (by decide : 5 ≤ 21) (Nat.le_add_left 21 q), show 6 ≤ q + 21 from le_trans (by decide : 6 ≤ 21) (Nat.le_add_left 21 q), show 7 ≤ q + 21 from le_trans (by decide : 7 ≤ 21) (Nat.le_add_left 21 q), show 8 ≤ q + 21 from le_trans (by decide : 8 ≤ 21) (Nat.le_add_left 21 q), show 9 ≤ q + 21 from le_trans (by decide : 9 ≤ 21) (Nat.le_add_left 21 q), show 10 ≤ q + 21 from le_trans (by decide : 10 ≤ 21) (Nat.le_add_left 21 q), show 11 ≤ q + 21 from le_trans (by decide : 11 ≤ 21) (Nat.le_add_left 21 q), show 12 ≤ q + 21 from le_trans (by decide : 12 ≤ 21) (Nat.le_add_left 21 q), show 13 ≤ q + 21 from le_trans (by decide : 13 ≤ 21) (Nat.le_add_left 21 q), show 14 ≤ q + 21 from le_trans (by decide : 14 ≤ 21) (Nat.le_add_left 21 q), show 15 ≤ q + 21 from le_trans (by decide : 15 ≤ 21) (Nat.le_add_left 21 q), show 16 ≤ q + 21 from le_trans (by decide : 16 ≤ 21) (Nat.le_add_left 21 q), show 17 ≤ q + 21 from le_trans (by decide : 17 ≤ 21) (Nat.le_add_left 21 q), show 18 ≤ q + 21 from le_trans (by decide : 18 ≤ 21) (Nat.le_add_left 21 q), show 19 ≤ q + 21 from le_trans (by decide : 19 ≤ 21) (Nat.le_add_left 21 q), show 20 ≤ q + 21 from le_trans (by decide : 20 ≤ 21) (Nat.le_add_left 21 q), show ¬ q + 21 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 12 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 12 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 13 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 13 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 14 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 14 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 15 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 15 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 16 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 16 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 17 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 17 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 18 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 18 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 19 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 19 < 21) (Nat.le_add_left 21 q)), show ¬ q + 21 = 20 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 20 < 21) (Nat.le_add_left 21 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * ((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1) * (X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 6 + X ^ 5 + X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) = C 1 * A - C 2 * (A * X ^ 1) + C 3 * (A * X ^ 2) - C 4 * (A * X ^ 3) + C 5 * (A * X ^ 4) - C 6 * (A * X ^ 5) + C 7 * (A * X ^ 6) - C 8 * (A * X ^ 7) + C 8 * (A * X ^ 8) - C 8 * (A * X ^ 9) + C 8 * (A * X ^ 10) - C 8 * (A * X ^ 11) + C 8 * (A * X ^ 12) - C 8 * (A * X ^ 13) + C 7 * (A * X ^ 14) - C 6 * (A * X ^ 15) + C 5 * (A * X ^ 16) - C 4 * (A * X ^ 17) + C 3 * (A * X ^ 18) - C 2 * (A * X ^ 19) + C 1 * (A * X ^ 20) := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : ((X ^ 2 + X + 1) ^ 2 * (X ^ 16 + 3 * X ^ 13 - 3 * X ^ 12 + 5 * X ^ 11 - 2 * X ^ 10 + 4 * X ^ 9 - 2 * X ^ 8 + 4 * X ^ 7 - 2 * X ^ 6 + 5 * X ^ 5 - 3 * X ^ 4 + 3 * X ^ 3 + 1) : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 2 + X ^ 2 * C 3 + X ^ 3 * C 5 + X ^ 4 * C 4 + X ^ 5 * C 8 + X ^ 6 * C 5 + X ^ 7 * C 12 + X ^ 8 * C 7 + X ^ 9 * C 13 + X ^ 10 * C 6 + X ^ 11 * C 13 + X ^ 12 * C 7 + X ^ 13 * C 12 + X ^ 14 * C 5 + X ^ 15 * C 8 + X ^ 16 * C 4 + X ^ 17 * C 5 + X ^ 18 * C 3 + X ^ 19 * C 2 + X ^ 20 * C 1 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1) * (X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 6 + X ^ 5 + X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
-      (X ^ 2 + X + 1) ^ 2 * (X ^ 16 + 3 * X ^ 13 - 3 * X ^ 12 + 5 * X ^ 11 - 2 * X ^ 10 + 4 * X ^ 9 - 2 * X ^ 8 + 4 * X ^ 7 - 2 * X ^ 6 + 5 * X ^ 5 - 3 * X ^ 4 + 3 * X ^ 3 + 1) := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 21 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 21 := ⟨n - 21, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1) * (X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 6 + X ^ 5 + X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
-      (X ^ 2 + X + 1) ^ 2 * (X ^ 16 + 3 * X ^ 13 - 3 * X ^ 12 + 5 * X ^ 11 - 2 * X ^ 10 + 4 * X ^ 9 - 2 * X ^ 8 + 4 * X ^ 7 - 2 * X ^ 6 + 5 * X ^ 5 - 3 * X ^ 4 + 3 * X ^ 3 + 1) := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 20 < n → (a n : ℤ) = 2 * a (n - 1) - 3 * a (n - 2) + 4 * a (n - 3) - 5 * a (n - 4) + 6 * a (n - 5) - 7 * a (n - 6) + 8 * a (n - 7) - 8 * a (n - 8) + 8 * a (n - 9) - 8 * a (n - 10) + 8 * a (n - 11) - 8 * a (n - 12) + 8 * a (n - 13) - 7 * a (n - 14) + 6 * a (n - 15) - 5 * a (n - 16) + 4 * a (n - 17) - 3 * a (n - 18) + 2 * a (n - 19) - a (n - 20) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 17, 21, 25, 30, 37, 43, 47, 51, 56, 60, 62, 64, 70, 77, 81, 85, 89, 94, 99, 103, 109, 115, 120, 124, 126, 128, 132, 137, 143, 149, 153, 158, 163, 167, 171, 175, 182, 188, 190, 192, 196, 201, 205, 209, 215, 222] := Count.controls
-
-/-- The step a(n + 56) = a(n) + 252 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 56) = a n + 252 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 56, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (56 * k + 1) = 252 * k + 4 ∧
-    a (56 * k + 2) = 252 * k + 8 ∧
-    a (56 * k + 3) = 252 * k + 13 ∧
-    a (56 * k + 4) = 252 * k + 17 ∧
-    a (56 * k + 5) = 252 * k + 21 ∧
-    a (56 * k + 6) = 252 * k + 25 ∧
-    a (56 * k + 7) = 252 * k + 30 ∧
-    a (56 * k + 8) = 252 * k + 37 ∧
-    a (56 * k + 9) = 252 * k + 43 ∧
-    a (56 * k + 10) = 252 * k + 47 ∧
-    a (56 * k + 11) = 252 * k + 51 ∧
-    a (56 * k + 12) = 252 * k + 56 ∧
-    a (56 * k + 13) = 252 * k + 60 ∧
-    a (56 * k + 14) = 252 * k + 62 ∧
-    a (56 * k + 15) = 252 * k + 64 ∧
-    a (56 * k + 16) = 252 * k + 70 ∧
-    a (56 * k + 17) = 252 * k + 77 ∧
-    a (56 * k + 18) = 252 * k + 81 ∧
-    a (56 * k + 19) = 252 * k + 85 ∧
-    a (56 * k + 20) = 252 * k + 89 ∧
-    a (56 * k + 21) = 252 * k + 94 ∧
-    a (56 * k + 22) = 252 * k + 99 ∧
-    a (56 * k + 23) = 252 * k + 103 ∧
-    a (56 * k + 24) = 252 * k + 109 ∧
-    a (56 * k + 25) = 252 * k + 115 ∧
-    a (56 * k + 26) = 252 * k + 120 ∧
-    a (56 * k + 27) = 252 * k + 124 ∧
-    a (56 * k + 28) = 252 * k + 126 ∧
-    a (56 * k + 29) = 252 * k + 128 ∧
-    a (56 * k + 30) = 252 * k + 132 ∧
-    a (56 * k + 31) = 252 * k + 137 ∧
-    a (56 * k + 32) = 252 * k + 143 ∧
-    a (56 * k + 33) = 252 * k + 149 ∧
-    a (56 * k + 34) = 252 * k + 153 ∧
-    a (56 * k + 35) = 252 * k + 158 ∧
-    a (56 * k + 36) = 252 * k + 163 ∧
-    a (56 * k + 37) = 252 * k + 167 ∧
-    a (56 * k + 38) = 252 * k + 171 ∧
-    a (56 * k + 39) = 252 * k + 175 ∧
-    a (56 * k + 40) = 252 * k + 182 ∧
-    a (56 * k + 41) = 252 * k + 188 ∧
-    a (56 * k + 42) = 252 * k + 190 ∧
-    a (56 * k + 43) = 252 * k + 192 ∧
-    a (56 * k + 44) = 252 * k + 196 ∧
-    a (56 * k + 45) = 252 * k + 201 ∧
-    a (56 * k + 46) = 252 * k + 205 ∧
-    a (56 * k + 47) = 252 * k + 209 ∧
-    a (56 * k + 48) = 252 * k + 215 ∧
-    a (56 * k + 49) = 252 * k + 222 ∧
-    a (56 * k + 50) = 252 * k + 227 ∧
-    a (56 * k + 51) = 252 * k + 231 ∧
-    a (56 * k + 52) = 252 * k + 235 ∧
-    a (56 * k + 53) = 252 * k + 239 ∧
-    a (56 * k + 54) = 252 * k + 244 ∧
-    a (56 * k + 55) = 252 * k + 248 ∧
-    a (56 * k + 56) = 252 * k + 252 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1) * (X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 6 + X ^ 5 + X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
-      (X ^ 2 + X + 1) ^ 2 * (X ^ 16 + 3 * X ^ 13 - 3 * X ^ 12 + 5 * X ^ 11 - 2 * X ^ 10 + 4 * X ^ 9 - 2 * X ^ 8 + 4 * X ^ 7 - 2 * X ^ 6 + 5 * X ^ 5 - 3 * X ^ 4 + 3 * X ^ 3 + 1) ∧
-    ∀ n : ℕ, 20 < n → (a n : ℤ) = 2 * a (n - 1) - 3 * a (n - 2) + 4 * a (n - 3) - 5 * a (n - 4) + 6 * a (n - 5) - 7 * a (n - 6) + 8 * a (n - 7) - 8 * a (n - 8) + 8 * a (n - 9) - 8 * a (n - 10) + 8 * a (n - 11) - 8 * a (n - 12) + 8 * a (n - 13) - 7 * a (n - 14) + 6 * a (n - 15) - 5 * a (n - 16) + 4 * a (n - 17) - 3 * a (n - 18) + 2 * a (n - 19) - a (n - 20) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a311824
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a311824.main :=
-  OMA.S_oeis_a311824.conjecture
+open PowerSeries OMA.S_oeis_a311824 Count in
+theorem OMA.solution : type_of% @OMA.S_oeis_a311824.main := by
+  refine ⟨?_, recur⟩
+  rw [show (((X - 1) ^ 2 * (X ^ 2 + 1) * (X ^ 4 + 1) * (X ^ 6 - X ^ 5 + X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 6 + X ^ 5 + X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) : ℚ⟦X⟧) = 1 - 2 * X ^ 1 + 3 * X ^ 2 - 4 * X ^ 3 + 5 * X ^ 4 - 6 * X ^ 5 + 7 * X ^ 6 - 8 * X ^ 7 + 8 * X ^ 8 - 8 * X ^ 9 + 8 * X ^ 10 - 8 * X ^ 11 + 8 * X ^ 12 - 8 * X ^ 13 + 7 * X ^ 14 - 6 * X ^ 15 + 5 * X ^ 16 - 4 * X ^ 17 + 3 * X ^ 18 - 2 * X ^ 19 + X ^ 20 by ring,
+    show ((X ^ 2 + X + 1) ^ 2 * (X ^ 16 + 3 * X ^ 13 - 3 * X ^ 12 + 5 * X ^ 11 - 2 * X ^ 10 + 4 * X ^ 9 - 2 * X ^ 8 + 4 * X ^ 7 - 2 * X ^ 6 + 5 * X ^ 5 - 3 * X ^ 4 + 3 * X ^ 3 + 1) : ℚ⟦X⟧) = 1 + 2 * X ^ 1 + 3 * X ^ 2 + 5 * X ^ 3 + 4 * X ^ 4 + 8 * X ^ 5 + 5 * X ^ 6 + 12 * X ^ 7 + 7 * X ^ 8 + 13 * X ^ 9 + 6 * X ^ 10 + 13 * X ^ 11 + 7 * X ^ 12 + 12 * X ^ 13 + 5 * X ^ 14 + 8 * X ^ 15 + 4 * X ^ 16 + 5 * X ^ 17 + 3 * X ^ 18 + 2 * X ^ 19 + X ^ 20 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 21 with hn | hn
+  · interval_cases n <;> norm_num [a_eq_b, b, initV, dv, dtabV, tblV, ctabN, nmod, Nat.shiftRight_eq_div_pow]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 21 := ⟨n - 21, by omega⟩
+    have h := recur (m + 21) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

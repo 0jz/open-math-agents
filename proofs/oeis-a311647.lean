@@ -2371,127 +2371,22 @@ theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 3) + a (n - 5) - a 
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 11, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (b n) (bk n 8)) (ind n 9)) (ind n 10)
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (bk n 3) (bk n 5)) (ind n 0)) (Nat.mul 4 (ind n 1))) (Nat.mul 8 (ind n 2))) (Nat.mul 11 (ind n 3))) (Nat.mul 15 (ind n 4))) (Nat.mul 13 (ind n 5))) (Nat.mul 9 (ind n 6))) (Nat.mul 5 (ind n 7))) (Nat.mul 2 (ind n 8))
-
-/-- The coefficient identity of the g.f. below 11, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 11) :
-    1 * (b (n) : ℚ) - 1 * (if 3 ≤ n then (b (n - 3) : ℚ) else 0) - 1 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) + 1 * (if 8 ≤ n then (b (n - 8) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 4 + (if n = 2 then (1 : ℚ) else 0) * 8 + (if n = 3 then (1 : ℚ) else 0) * 11 + (if n = 4 then (1 : ℚ) else 0) * 15 + (if n = 5 then (1 : ℚ) else 0) * 13 + (if n = 6 then (1 : ℚ) else 0) * 9 + (if n = 7 then (1 : ℚ) else 0) * 5 + (if n = 8 then (1 : ℚ) else 0) * 2 - (if n = 9 then (1 : ℚ) else 0) * 1 - (if n = 10 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 (by decide +kernel : (allR 11 fun n => Nat.beq (gfL n) (gfR n)) = true) n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 11 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 11) : ℚ) - 1 * (if 3 ≤ q + 11 then (b (q + 11 - 3) : ℚ) else 0) - 1 * (if 5 ≤ q + 11 then (b (q + 11 - 5) : ℚ) else 0) + 1 * (if 8 ≤ q + 11 then (b (q + 11 - 8) : ℚ) else 0) =
-      (if q + 11 = 0 then (1 : ℚ) else 0) * 1 + (if q + 11 = 1 then (1 : ℚ) else 0) * 4 + (if q + 11 = 2 then (1 : ℚ) else 0) * 8 + (if q + 11 = 3 then (1 : ℚ) else 0) * 11 + (if q + 11 = 4 then (1 : ℚ) else 0) * 15 + (if q + 11 = 5 then (1 : ℚ) else 0) * 13 + (if q + 11 = 6 then (1 : ℚ) else 0) * 9 + (if q + 11 = 7 then (1 : ℚ) else 0) * 5 + (if q + 11 = 8 then (1 : ℚ) else 0) * 2 - (if q + 11 = 9 then (1 : ℚ) else 0) * 1 - (if q + 11 = 10 then (1 : ℚ) else 0) * 1 := by
-  have h : (b (q + 11) : ℤ) = b (q + 8) + b (q + 6) - b (q + 3) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 11 - 3 = q + 8 from Nat.add_sub_assoc (by decide : 3 ≤ 11) q, show q + 11 - 5 = q + 6 from Nat.add_sub_assoc (by decide : 5 ≤ 11) q, show q + 11 - 8 = q + 3 from Nat.add_sub_assoc (by decide : 8 ≤ 11) q, show 3 ≤ q + 11 from le_trans (by decide : 3 ≤ 11) (Nat.le_add_left 11 q), show 5 ≤ q + 11 from le_trans (by decide : 5 ≤ 11) (Nat.le_add_left 11 q), show 8 ≤ q + 11 from le_trans (by decide : 8 ≤ 11) (Nat.le_add_left 11 q), show ¬ q + 11 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 11) (Nat.le_add_left 11 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * (X ^ 8 - X ^ 5 - X ^ 3 + 1) = C 1 * A - C 1 * (A * X ^ 3) - C 1 * (A * X ^ 5) + C 1 * (A * X ^ 8) := by
-  simp only [map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : (-X ^ 10 - X ^ 9 + 2 * X ^ 8 + 5 * X ^ 7 + 9 * X ^ 6 + 13 * X ^ 5 + 15 * X ^ 4 + 11 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 4 + X ^ 2 * C 8 + X ^ 3 * C 11 + X ^ 4 * C 15 + X ^ 5 * C 13 + X ^ 6 * C 9 + X ^ 7 * C 5 + X ^ 8 * C 2 - X ^ 9 * C 1 - X ^ 10 * C 1 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 8 - X ^ 5 - X ^ 3 + 1) =
-      -X ^ 10 - X ^ 9 + 2 * X ^ 8 + 5 * X ^ 7 + 9 * X ^ 6 + 13 * X ^ 5 + 15 * X ^ 4 + 11 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 11 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 8 - X ^ 5 - X ^ 3 + 1) =
-      -X ^ 10 - X ^ 9 + 2 * X ^ 8 + 5 * X ^ 7 + 9 * X ^ 6 + 13 * X ^ 5 + 15 * X ^ 4 + 11 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 3) + a (n - 5) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 12, 19, 22, 25, 32, 35, 39, 45, 48, 52, 58, 62, 65, 71, 75, 78, 85, 88, 91, 98, 101, 105, 111, 114, 118, 124, 128, 131, 137, 141, 144, 151, 154, 157, 164, 167, 171, 177, 180, 184, 190, 194, 197, 203, 207, 210, 217] := Count.controls
-
-/-- The step a(n + 15) = a(n) + 66 for n ≥ 3. -/
-theorem a_step (n : ℕ) (hn : 3 ≤ n) : a (n + 15) = a n + 66 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 15, for n ≥ 3. -/
-theorem a_closed (k : ℕ) :
-    a (15 * k + 3) = 66 * k + 12 ∧
-    a (15 * k + 4) = 66 * k + 19 ∧
-    a (15 * k + 5) = 66 * k + 22 ∧
-    a (15 * k + 6) = 66 * k + 25 ∧
-    a (15 * k + 7) = 66 * k + 32 ∧
-    a (15 * k + 8) = 66 * k + 35 ∧
-    a (15 * k + 9) = 66 * k + 39 ∧
-    a (15 * k + 10) = 66 * k + 45 ∧
-    a (15 * k + 11) = 66 * k + 48 ∧
-    a (15 * k + 12) = 66 * k + 52 ∧
-    a (15 * k + 13) = 66 * k + 58 ∧
-    a (15 * k + 14) = 66 * k + 62 ∧
-    a (15 * k + 15) = 66 * k + 65 ∧
-    a (15 * k + 16) = 66 * k + 71 ∧
-    a (15 * k + 17) = 66 * k + 75 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 8 - X ^ 5 - X ^ 3 + 1) =
-      -X ^ 10 - X ^ 9 + 2 * X ^ 8 + 5 * X ^ 7 + 9 * X ^ 6 + 13 * X ^ 5 + 15 * X ^ 4 + 11 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 3) + a (n - 5) - a (n - 8) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a311647
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a311647.main :=
-  OMA.S_oeis_a311647.conjecture
+open PowerSeries OMA.S_oeis_a311647 Count in
+theorem OMA.solution : type_of% @OMA.S_oeis_a311647.main := by
+  refine ⟨?_, recur⟩
+  rw [show ((X ^ 8 - X ^ 5 - X ^ 3 + 1) : ℚ⟦X⟧) = 1 - X ^ 3 - X ^ 5 + X ^ 8 by ring,
+    show (-X ^ 10 - X ^ 9 + 2 * X ^ 8 + 5 * X ^ 7 + 9 * X ^ 6 + 13 * X ^ 5 + 15 * X ^ 4 + 11 * X ^ 3 + 8 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = 1 + 4 * X ^ 1 + 8 * X ^ 2 + 11 * X ^ 3 + 15 * X ^ 4 + 13 * X ^ 5 + 9 * X ^ 6 + 5 * X ^ 7 + 2 * X ^ 8 - X ^ 9 - X ^ 10 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 11 with hn | hn
+  · interval_cases n <;> norm_num [a_eq_b, b, initV, dv, dtabV, tblV, ctabN, nmod, Nat.shiftRight_eq_div_pow]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
+    have h := recur (m + 11) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

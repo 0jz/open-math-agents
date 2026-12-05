@@ -2857,160 +2857,22 @@ theorem recur : ∀ n : ℕ, 18 < n → (a n : ℤ) = a (n - 5) + a (n - 9) - a 
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 19, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (b n) (bk n 14)) (ind n 15)) (ind n 16)) (ind n 17)) (ind n 18)
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (bk n 5) (bk n 9)) (ind n 0)) (Nat.mul 4 (ind n 1))) (Nat.mul 7 (ind n 2))) (Nat.mul 12 (ind n 3))) (Nat.mul 17 (ind n 4))) (Nat.mul 17 (ind n 5))) (Nat.mul 26 (ind n 6))) (Nat.mul 19 (ind n 7))) (Nat.mul 24 (ind n 8))) (Nat.mul 21 (ind n 9))) (Nat.mul 17 (ind n 10))) (Nat.mul 15 (ind n 11))) (Nat.mul 9 (ind n 12))) (Nat.mul 5 (ind n 13))) (Nat.mul 2 (ind n 14))
-
-def gfK : PLift ((allR 19 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
-/-- The coefficient identity of the g.f. below 19, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 19) :
-    1 * (b (n) : ℚ) - 1 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) - 1 * (if 9 ≤ n then (b (n - 9) : ℚ) else 0) + 1 * (if 14 ≤ n then (b (n - 14) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 4 + (if n = 2 then (1 : ℚ) else 0) * 7 + (if n = 3 then (1 : ℚ) else 0) * 12 + (if n = 4 then (1 : ℚ) else 0) * 17 + (if n = 5 then (1 : ℚ) else 0) * 17 + (if n = 6 then (1 : ℚ) else 0) * 26 + (if n = 7 then (1 : ℚ) else 0) * 19 + (if n = 8 then (1 : ℚ) else 0) * 24 + (if n = 9 then (1 : ℚ) else 0) * 21 + (if n = 10 then (1 : ℚ) else 0) * 17 + (if n = 11 then (1 : ℚ) else 0) * 15 + (if n = 12 then (1 : ℚ) else 0) * 9 + (if n = 13 then (1 : ℚ) else 0) * 5 + (if n = 14 then (1 : ℚ) else 0) * 2 - (if n = 15 then (1 : ℚ) else 0) * 1 - (if n = 16 then (1 : ℚ) else 0) * 1 - (if n = 17 then (1 : ℚ) else 0) * 1 - (if n = 18 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 19 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 19) : ℚ) - 1 * (if 5 ≤ q + 19 then (b (q + 19 - 5) : ℚ) else 0) - 1 * (if 9 ≤ q + 19 then (b (q + 19 - 9) : ℚ) else 0) + 1 * (if 14 ≤ q + 19 then (b (q + 19 - 14) : ℚ) else 0) =
-      (if q + 19 = 0 then (1 : ℚ) else 0) * 1 + (if q + 19 = 1 then (1 : ℚ) else 0) * 4 + (if q + 19 = 2 then (1 : ℚ) else 0) * 7 + (if q + 19 = 3 then (1 : ℚ) else 0) * 12 + (if q + 19 = 4 then (1 : ℚ) else 0) * 17 + (if q + 19 = 5 then (1 : ℚ) else 0) * 17 + (if q + 19 = 6 then (1 : ℚ) else 0) * 26 + (if q + 19 = 7 then (1 : ℚ) else 0) * 19 + (if q + 19 = 8 then (1 : ℚ) else 0) * 24 + (if q + 19 = 9 then (1 : ℚ) else 0) * 21 + (if q + 19 = 10 then (1 : ℚ) else 0) * 17 + (if q + 19 = 11 then (1 : ℚ) else 0) * 15 + (if q + 19 = 12 then (1 : ℚ) else 0) * 9 + (if q + 19 = 13 then (1 : ℚ) else 0) * 5 + (if q + 19 = 14 then (1 : ℚ) else 0) * 2 - (if q + 19 = 15 then (1 : ℚ) else 0) * 1 - (if q + 19 = 16 then (1 : ℚ) else 0) * 1 - (if q + 19 = 17 then (1 : ℚ) else 0) * 1 - (if q + 19 = 18 then (1 : ℚ) else 0) * 1 := by
-  have h : (b (q + 19) : ℤ) = b (q + 14) + b (q + 10) - b (q + 5) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 19 - 5 = q + 14 from Nat.add_sub_assoc (by decide : 5 ≤ 19) q, show q + 19 - 9 = q + 10 from Nat.add_sub_assoc (by decide : 9 ≤ 19) q, show q + 19 - 14 = q + 5 from Nat.add_sub_assoc (by decide : 14 ≤ 19) q, show 5 ≤ q + 19 from le_trans (by decide : 5 ≤ 19) (Nat.le_add_left 19 q), show 9 ≤ q + 19 from le_trans (by decide : 9 ≤ 19) (Nat.le_add_left 19 q), show 14 ≤ q + 19 from le_trans (by decide : 14 ≤ 19) (Nat.le_add_left 19 q), show ¬ q + 19 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 12 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 12 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 13 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 13 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 14 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 14 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 15 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 15 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 16 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 16 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 17 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 17 < 19) (Nat.le_add_left 19 q)), show ¬ q + 19 = 18 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 18 < 19) (Nat.le_add_left 19 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * (X ^ 14 - X ^ 9 - X ^ 5 + 1) = C 1 * A - C 1 * (A * X ^ 5) - C 1 * (A * X ^ 9) + C 1 * (A * X ^ 14) := by
-  simp only [map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : (-X ^ 18 - X ^ 17 - X ^ 16 - X ^ 15 + 2 * X ^ 14 + 5 * X ^ 13 + 9 * X ^ 12 + 15 * X ^ 11 + 17 * X ^ 10 + 21 * X ^ 9 + 24 * X ^ 8 + 19 * X ^ 7 + 26 * X ^ 6 + 17 * X ^ 5 + 17 * X ^ 4 + 12 * X ^ 3 + 7 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 4 + X ^ 2 * C 7 + X ^ 3 * C 12 + X ^ 4 * C 17 + X ^ 5 * C 17 + X ^ 6 * C 26 + X ^ 7 * C 19 + X ^ 8 * C 24 + X ^ 9 * C 21 + X ^ 10 * C 17 + X ^ 11 * C 15 + X ^ 12 * C 9 + X ^ 13 * C 5 + X ^ 14 * C 2 - X ^ 15 * C 1 - X ^ 16 * C 1 - X ^ 17 * C 1 - X ^ 18 * C 1 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - X ^ 9 - X ^ 5 + 1) =
-      -X ^ 18 - X ^ 17 - X ^ 16 - X ^ 15 + 2 * X ^ 14 + 5 * X ^ 13 + 9 * X ^ 12 + 15 * X ^ 11 + 17 * X ^ 10 + 21 * X ^ 9 + 24 * X ^ 8 + 19 * X ^ 7 + 26 * X ^ 6 + 17 * X ^ 5 + 17 * X ^ 4 + 12 * X ^ 3 + 7 * X ^ 2 + 4 * X + 1 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 19 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 19 := ⟨n - 19, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - X ^ 9 - X ^ 5 + 1) =
-      -X ^ 18 - X ^ 17 - X ^ 16 - X ^ 15 + 2 * X ^ 14 + 5 * X ^ 13 + 9 * X ^ 12 + 15 * X ^ 11 + 17 * X ^ 10 + 21 * X ^ 9 + 24 * X ^ 8 + 19 * X ^ 7 + 26 * X ^ 6 + 17 * X ^ 5 + 17 * X ^ 4 + 12 * X ^ 3 + 7 * X ^ 2 + 4 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 18 < n → (a n : ℤ) = a (n - 5) + a (n - 9) - a (n - 14) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 12, 17, 18, 30, 26, 36, 39, 39, 52, 47, 58, 58, 64, 70, 70, 79, 79, 86, 91, 92, 98, 104, 104, 114, 113, 119, 126, 125, 136, 132, 144, 144, 148, 157, 153, 166, 165, 170, 176, 178, 184, 188, 191, 197, 200, 205, 210] := Count.controls
-
-/-- The step a(n + 45) = a(n) + 192 for n ≥ 5. -/
-theorem a_step (n : ℕ) (hn : 5 ≤ n) : a (n + 45) = a n + 192 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 45, for n ≥ 5. -/
-theorem a_closed (k : ℕ) :
-    a (45 * k + 5) = 192 * k + 18 ∧
-    a (45 * k + 6) = 192 * k + 30 ∧
-    a (45 * k + 7) = 192 * k + 26 ∧
-    a (45 * k + 8) = 192 * k + 36 ∧
-    a (45 * k + 9) = 192 * k + 39 ∧
-    a (45 * k + 10) = 192 * k + 39 ∧
-    a (45 * k + 11) = 192 * k + 52 ∧
-    a (45 * k + 12) = 192 * k + 47 ∧
-    a (45 * k + 13) = 192 * k + 58 ∧
-    a (45 * k + 14) = 192 * k + 58 ∧
-    a (45 * k + 15) = 192 * k + 64 ∧
-    a (45 * k + 16) = 192 * k + 70 ∧
-    a (45 * k + 17) = 192 * k + 70 ∧
-    a (45 * k + 18) = 192 * k + 79 ∧
-    a (45 * k + 19) = 192 * k + 79 ∧
-    a (45 * k + 20) = 192 * k + 86 ∧
-    a (45 * k + 21) = 192 * k + 91 ∧
-    a (45 * k + 22) = 192 * k + 92 ∧
-    a (45 * k + 23) = 192 * k + 98 ∧
-    a (45 * k + 24) = 192 * k + 104 ∧
-    a (45 * k + 25) = 192 * k + 104 ∧
-    a (45 * k + 26) = 192 * k + 114 ∧
-    a (45 * k + 27) = 192 * k + 113 ∧
-    a (45 * k + 28) = 192 * k + 119 ∧
-    a (45 * k + 29) = 192 * k + 126 ∧
-    a (45 * k + 30) = 192 * k + 125 ∧
-    a (45 * k + 31) = 192 * k + 136 ∧
-    a (45 * k + 32) = 192 * k + 132 ∧
-    a (45 * k + 33) = 192 * k + 144 ∧
-    a (45 * k + 34) = 192 * k + 144 ∧
-    a (45 * k + 35) = 192 * k + 148 ∧
-    a (45 * k + 36) = 192 * k + 157 ∧
-    a (45 * k + 37) = 192 * k + 153 ∧
-    a (45 * k + 38) = 192 * k + 166 ∧
-    a (45 * k + 39) = 192 * k + 165 ∧
-    a (45 * k + 40) = 192 * k + 170 ∧
-    a (45 * k + 41) = 192 * k + 176 ∧
-    a (45 * k + 42) = 192 * k + 178 ∧
-    a (45 * k + 43) = 192 * k + 184 ∧
-    a (45 * k + 44) = 192 * k + 188 ∧
-    a (45 * k + 45) = 192 * k + 191 ∧
-    a (45 * k + 46) = 192 * k + 197 ∧
-    a (45 * k + 47) = 192 * k + 200 ∧
-    a (45 * k + 48) = 192 * k + 205 ∧
-    a (45 * k + 49) = 192 * k + 210 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - X ^ 9 - X ^ 5 + 1) =
-      -X ^ 18 - X ^ 17 - X ^ 16 - X ^ 15 + 2 * X ^ 14 + 5 * X ^ 13 + 9 * X ^ 12 + 15 * X ^ 11 + 17 * X ^ 10 + 21 * X ^ 9 + 24 * X ^ 8 + 19 * X ^ 7 + 26 * X ^ 6 + 17 * X ^ 5 + 17 * X ^ 4 + 12 * X ^ 3 + 7 * X ^ 2 + 4 * X + 1 ∧
-    ∀ n : ℕ, 18 < n → (a n : ℤ) = a (n - 5) + a (n - 9) - a (n - 14) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a310784
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a310784.main :=
-  OMA.S_oeis_a310784.conjecture
+open PowerSeries OMA.S_oeis_a310784 Count in
+theorem OMA.solution : type_of% @OMA.S_oeis_a310784.main := by
+  refine ⟨?_, recur⟩
+  rw [show ((X ^ 14 - X ^ 9 - X ^ 5 + 1) : ℚ⟦X⟧) = 1 - X ^ 5 - X ^ 9 + X ^ 14 by ring,
+    show (-X ^ 18 - X ^ 17 - X ^ 16 - X ^ 15 + 2 * X ^ 14 + 5 * X ^ 13 + 9 * X ^ 12 + 15 * X ^ 11 + 17 * X ^ 10 + 21 * X ^ 9 + 24 * X ^ 8 + 19 * X ^ 7 + 26 * X ^ 6 + 17 * X ^ 5 + 17 * X ^ 4 + 12 * X ^ 3 + 7 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = 1 + 4 * X ^ 1 + 7 * X ^ 2 + 12 * X ^ 3 + 17 * X ^ 4 + 17 * X ^ 5 + 26 * X ^ 6 + 19 * X ^ 7 + 24 * X ^ 8 + 21 * X ^ 9 + 17 * X ^ 10 + 15 * X ^ 11 + 9 * X ^ 12 + 5 * X ^ 13 + 2 * X ^ 14 - X ^ 15 - X ^ 16 - X ^ 17 - X ^ 18 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 19 with hn | hn
+  · interval_cases n <;> norm_num [a_eq_b, b, initV, dv, dtabV, tblV, ctabN, nmod, Nat.shiftRight_eq_div_pow]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 19 := ⟨n - 19, by omega⟩
+    have h := recur (m + 19) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

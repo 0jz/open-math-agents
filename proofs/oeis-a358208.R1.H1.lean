@@ -108,7 +108,6 @@ lemma five_block (t : ℕ) (ht : t % 5 = 2)
   · exact ⟨t+4,by omega,c4⟩
   exact ⟨t+5,by omega,by omega⟩
 
-
 lemma force_sigma {y v p r e : ℕ} (hr : r.Prime) (h : y ≡ v [MOD r^(e+1)])
     (hv : r^e ∣ v) (hnv : ¬ r^(e+1) ∣ v) (hs : p ∣ sigma 1 (r^e)) : p ∣ sigma 1 y := by
   apply sigma_dvd_of_exact_power hr ?_ ?_ hs
@@ -180,14 +179,6 @@ theorem small_prime_recurrence : OMA.R_oeis_a358208_R1.H1 := by
   · exact recurrence_two
   · exact recurrence_three
   · exact recurrence_five
-
-/-- Positive integers with any of the three small prime divisors all occur. -/
-theorem attained_of_small_factor {m : ℕ} (hm : 0 < m) (h : 2 ∣ m ∨ 3 ∣ m ∨ 5 ∣ m) :
-    ∃ j : ℕ, m ∈ terms j := by
-  rcases h with h | h | h
-  · exact OMA.R_oeis_a358208_R1.covers_multiples (by decide : Nat.Prime 2) hm h recurrence_two
-  · exact OMA.R_oeis_a358208_R1.covers_multiples (by decide : Nat.Prime 3) hm h recurrence_three
-  · exact OMA.R_oeis_a358208_R1.covers_multiples (by decide : Nat.Prime 5) hm h recurrence_five
 
 end OMA.A358208Small
 
