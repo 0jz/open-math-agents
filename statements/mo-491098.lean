@@ -14,7 +14,7 @@ weaker extinction-point question.
 -/
 
 open Set
-open scoped Interval
+open scoped Interval ContDiff
 
 namespace OMA.S_mo_491098
 
@@ -27,7 +27,7 @@ def dot (x y : Plane) : ℝ := x.1*y.1+x.2*y.2
 noncomputable def euclideanLength (x : Plane) : ℝ := Real.sqrt (dot x x)
 
 def IsJordan (c : Curve) : Prop :=
-  ContDiff ℝ ⊤ c ∧ Function.Periodic c 1 ∧
+  ContDiff ℝ ∞ c ∧ Function.Periodic c 1 ∧
   InjOn c (Ico 0 1) ∧ ∀ s, deriv c s ≠ 0
 
 /-- The classical Euclidean curvature vector. -/
@@ -42,7 +42,7 @@ allowing different smooth parametrizations of the same geometric flow. -/
 def IsShortening (F : Evolution) (τ : ℝ) : Prop :=
   0 < τ ∧
   ContinuousOn (fun p : Plane => F p.1 p.2) (Ico 0 τ ×ˢ univ) ∧
-  ContDiffOn ℝ ⊤ (fun p : Plane => F p.1 p.2) (Ioo 0 τ ×ˢ univ) ∧
+  ContDiffOn ℝ ∞ (fun p : Plane => F p.1 p.2) (Ioo 0 τ ×ˢ univ) ∧
   (∀ t ∈ Ico 0 τ, IsJordan (F t)) ∧
   ∀ t ∈ Ioo 0 τ, ∀ s, ∃ tangentialSpeed : ℝ,
     deriv (fun u => F u s) t =
@@ -55,7 +55,7 @@ def ExtinguishesAt (F : Evolution) (τ : ℝ) (p : Plane) : Prop :=
 /-- A smooth compactly supported one-form A dx + B dy with comass
 at most 1, whose exterior derivative has comass at most 1. -/
 def FlatTest (A B : Plane → ℝ) : Prop :=
-  ContDiff ℝ ⊤ A ∧ ContDiff ℝ ⊤ B ∧
+  ContDiff ℝ ∞ A ∧ ContDiff ℝ ∞ B ∧
   HasCompactSupport A ∧ HasCompactSupport B ∧
   ∀ p : Plane,
     euclideanLength (A p, B p) ≤ 1 ∧
@@ -85,7 +85,7 @@ def ExtinctionStability : Prop :=
 
 /-- A smooth strictly increasing lift of a circle reparametrization. -/
 def CircleReparametrization (ψ : ℝ → ℝ) : Prop :=
-  ContDiff ℝ ⊤ ψ ∧ (∀ s, ψ (s+1) = ψ s + 1) ∧ ∀ s, 0 < deriv ψ s
+  ContDiff ℝ ∞ ψ ∧ (∀ s, ψ (s+1) = ψ s + 1) ∧ ∀ s, 0 < deriv ψ s
 
 /-- The k-th neighborhood tests in the smooth topology, up to an
 orientation-preserving circle reparametrization. -/

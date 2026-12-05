@@ -6,7 +6,7 @@ import Mathlib.GroupTheory.GroupAction.ConjAct
 Source: Hamkins, https://arxiv.org/abs/math/9808014, fourth closing question;
 https://mathoverflow.net/questions/311696/open-questions-about-automorphism-tower-theorem.
 -/
-namespace OMA.S_mo_311696_Q4
+namespace OMA.S_mo_311696
 
 /-- The finite stages of the tower; each successor is the automorphism group. -/
 def stage (G : GrpCat.{0}) : ℕ → GrpCat.{0}
@@ -28,4 +28,4 @@ have an infinite group at the first limit stage? -/
 theorem main : ∃ G : GrpCat.{0}, Finite G ∧ Infinite (omegaStage G) := by
   sorry
 
-end OMA.S_mo_311696_Q4
+end OMA.S_mo_311696

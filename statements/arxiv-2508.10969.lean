@@ -4,7 +4,7 @@ import Mathlib.Logic.Function.Iterate
 
 /-! Conjecture 1.1 of *Promotion digraphs*, https://arxiv.org/abs/2508.10969.
 This is not Conjecture 3.28 on reconstructing tableaux from promotion digraphs. -/
-namespace OMA.S_arxiv_2508_10969_three_row_period
+namespace OMA.S_arxiv_2508_10969
 
 abbrev Box (c : ℕ) := Fin 3 × Fin c
 abbrev Tableau (c : ℕ) := Box c → ℕ
@@ -31,8 +31,9 @@ def promote {c : ℕ} (q : ℕ) (T : Tableau c) : Tableau c :=
   let moved := (List.range (q - 1)).foldl (fun t i => step t (i + 2)) start
   fun x => if moved x = 0 then q else moved x - 1
 
-theorem main {c q : ℕ} (hc : 0 < c) (T : Tableau c) (hT : Increasing q T) :
-    (promote q)^[q] T = T := by
+theorem main :
+    ∀ {c q : ℕ} (hc : 0 < c) (T : Tableau c) (hT : Increasing q T),
+      (promote q)^[q] T = T := by
   sorry
 
-end OMA.S_arxiv_2508_10969_three_row_period
+end OMA.S_arxiv_2508_10969

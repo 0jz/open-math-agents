@@ -7,12 +7,13 @@ The motivating irrationality claim in the nontrivial range k>1,
 not the question about convergence of the asymptotic series. -/
 open scoped BigOperators
 
-namespace OMA.S_mo_25661_Irrationality
+namespace OMA.S_mo_25661
 
-theorem main (t m : ℕ) (ht : 0 < t) (hm : 1 < m) (k : ℝ) (hk : 1 < k)
-    (heq : (∑ a ∈ Finset.range (m - 1), Real.rpow ((a : ℝ) + 1) k) =
-      (t : ℝ) * Real.rpow (m : ℝ) k) :
-    ∀ r : ℚ, k / (m : ℝ) ≠ (r : ℝ) := by
+theorem main :
+    ∀ (t m : ℕ) (ht : 0 < t) (hm : 1 < m) (k : ℝ) (hk : 1 < k)
+      (heq : (∑ a ∈ Finset.range (m - 1), Real.rpow ((a : ℝ) + 1) k) =
+        (t : ℝ) * Real.rpow (m : ℝ) k),
+      ∀ r : ℚ, k / (m : ℝ) ≠ (r : ℝ) := by
   sorry
 
-end OMA.S_mo_25661_Irrationality
+end OMA.S_mo_25661

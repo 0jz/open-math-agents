@@ -56,18 +56,19 @@ def rootsCompatible {F E : Type*} [Field F] [Field E] (lift : F → E)
     (lift α) ^ m = 1 ∧ lift (α * β) = lift α * lift β ∧
     (lift α = lift β → α = β)
 
-theorem main (A K G H : Type*) [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
-    [Field K] [CharZero K] [Algebra A K] [IsFractionRing A K]
-    [Group G] [Group H] [Finite G] [Finite H]
-    (p m : ℕ) [CharP (IsLocalRing.ResidueField A) p] [PerfectRing (IsLocalRing.ResidueField A) p]
-    (_hp : p.Prime) (_hm : 0 < m) (_hcop : Nat.Coprime m p)
-    (lift : AlgebraicClosure (IsLocalRing.ResidueField A) → AlgebraicClosure K)
-    (_hlift : rootsCompatible lift m)
-    (_hg : ∀ c : RegularClass p G, orderOf (representative c.val) ∣ m)
-    (_hh : ∀ c : RegularClass p H, orderOf (representative c.val) ∣ m)
-    (_hKG : ordinaryBasis K G) (_hKH : ordinaryBasis K H)
-    (h : sameTable (ordinaryRows K G) (ordinaryRows K H)) :
-    sameTable (brauerRows lift p G) (brauerRows lift p H) := by
+theorem main :
+    ∀ (A K G H : Type*) [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
+      [Field K] [CharZero K] [Algebra A K] [IsFractionRing A K]
+      [Group G] [Group H] [Finite G] [Finite H]
+      (p m : ℕ) [CharP (IsLocalRing.ResidueField A) p] [PerfectRing (IsLocalRing.ResidueField A) p]
+      (_hp : p.Prime) (_hm : 0 < m) (_hcop : Nat.Coprime m p)
+      (lift : AlgebraicClosure (IsLocalRing.ResidueField A) → AlgebraicClosure K)
+      (_hlift : rootsCompatible lift m)
+      (_hg : ∀ c : RegularClass p G, orderOf (representative c.val) ∣ m)
+      (_hh : ∀ c : RegularClass p H, orderOf (representative c.val) ∣ m)
+      (_hKG : ordinaryBasis K G) (_hKH : ordinaryBasis K H)
+      (h : sameTable (ordinaryRows K G) (ordinaryRows K H)),
+      sameTable (brauerRows lift p G) (brauerRows lift p H) := by
   sorry
 
 end OMA.S_mo_372758

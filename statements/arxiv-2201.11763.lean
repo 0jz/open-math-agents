@@ -9,7 +9,7 @@ and order-(n-1) principal specializations, respectively.
 
 open scoped BigOperators
 
-namespace OMA.S_arxiv_2201_11763_principal_specialization
+namespace OMA.S_arxiv_2201_11763
 
 def covers {n : ℕ} (P : PartialOrder (Fin n)) (a b : Fin n) : Prop :=
   P.lt a b ∧ ¬ ∃ c, P.lt a c ∧ P.lt c b
@@ -40,4 +40,4 @@ theorem main :
       (∀ d, coeff P (n - 1) d = coeff Q (n - 1) d) → Isom P Q) := by
   sorry
 
-end OMA.S_arxiv_2201_11763_principal_specialization
+end OMA.S_arxiv_2201_11763

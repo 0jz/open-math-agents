@@ -8,7 +8,7 @@ https://arxiv.org/abs/2107.06974. This is not their separate fixed-number
 multiple-twins conjecture (Conjecture 4.1).
 -/
 
-namespace OMA.S_arxiv_2107_06974_permutation_squares
+namespace OMA.S_arxiv_2107_06974
 
 /-- A square of size r is r pairwise disjoint length-r subsequences of
  the input permutation, all with the same relative order pattern.
@@ -24,4 +24,4 @@ theorem main : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ,
       ∃ r : ℕ, HasSquare p r ∧ (n : ℝ) - (r : ℝ)^2 ≤ ε * n := by
   sorry
 
-end OMA.S_arxiv_2107_06974_permutation_squares
+end OMA.S_arxiv_2107_06974

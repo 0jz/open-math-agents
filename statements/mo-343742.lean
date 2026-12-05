@@ -31,8 +31,9 @@ def DistinguishingClass {n d : ℕ} (ρ : MatRep n d) (g : Sym n) : Prop :=
     character σ ≠ character ρ →
     character σ g / (e : ℂ) ≠ character ρ g / (d : ℂ)
 
-theorem main (n d : ℕ) (ρ : MatRep n d) (hρ : IrreducibleRep ρ) :
-    ∃ g : Sym n, DistinguishingClass ρ g := by
+theorem main :
+    ∀ (n d : ℕ) (ρ : MatRep n d) (hρ : IrreducibleRep ρ),
+      ∃ g : Sym n, DistinguishingClass ρ g := by
   sorry
 
 end OMA.S_mo_343742

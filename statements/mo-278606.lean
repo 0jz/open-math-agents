@@ -11,6 +11,8 @@ square-conformal torus of revolution with a two-sheeted branched conformal
 map to the sphere respecting all planes through the x-axis.
 No numerical meaning is assigned to "slightly different".
 -/
+open scoped ContDiff
+
 namespace OMA.S_mo_278606
 
 abbrev V := Fin 3 → ℝ
@@ -31,7 +33,7 @@ noncomputable def rev (r z : ℝ → ℝ) (p : P) : V :=
            else if i = 1 then r p.1 * Real.sin p.2 else z p.1
 
 def GeneratingCurve (r z : ℝ → ℝ) : Prop :=
-  ContDiff ℝ ⊤ r ∧ ContDiff ℝ ⊤ z ∧
+  ContDiff ℝ ∞ r ∧ ContDiff ℝ ∞ z ∧
   Function.Periodic r period ∧ Function.Periodic z period ∧
   Set.InjOn (fun u => (r u, z u)) (Set.Ico 0 period) ∧
   (∀ u, 0 < r u) ∧
@@ -47,7 +49,7 @@ noncomputable def dV (f : P → V) (p : P) : V :=
 def branch (f : P → V) : Set P := {p ∈ Cell | sqNorm (dU f p) = 0}
 
 def Cover (f : P → V) : Prop :=
-  (∀ i, ContDiff ℝ ⊤ (fun p => f p i)) ∧
+  (∀ i, ContDiff ℝ ∞ (fun p => f p i)) ∧
   (∀ u v, f (u + period, v) = f (u, v) ∧ f (u, v + period) = f (u, v)) ∧
   (∀ p, f p ∈ sphere ∧ sqNorm (dU f p) = sqNorm (dV f p) ∧ dot (dU f p) (dV f p) = 0) ∧
   (branch f).ncard = 4 ∧
