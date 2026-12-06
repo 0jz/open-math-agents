@@ -4,7 +4,6 @@ import FormalConjectures.ErdosProblems.«910»
 Example 5.1, provide an earlier witness. Below we formalize a related closed-set transversal
 following Morayne and Wójcik (arXiv:0811.2808), and prove the needed dimension facts. -/
 
-
 namespace Erdos910Jones
 open Set Cardinal TopologicalSpace Topology
 open scoped Cardinal
@@ -179,7 +178,6 @@ theorem graph_connected {f : ℝ → Plane} (hf : Hits f) : IsConnected (graphOf
 
 end Erdos910Jones
 
-
 namespace Erdos910Jones
 open Set Topology
 
@@ -213,7 +211,6 @@ theorem plane_in_G {f : ℝ → Plane} (hf : Hits f) {G : Set Space}
   exact (mem_iInter.mp hx n) ⟨(x,y),hn,rfl⟩
 
 end Erdos910Jones
-
 
 open Set Topology TopologicalSpace
 
@@ -258,7 +255,6 @@ private theorem liftOpen {f : X → M} (hf : IsEmbedding f)
   · intro hxu
     have hxP : f x ∈ P := show x ∈ f ⁻¹' P from hp.symm ▸ hxu
     exact hx.2 (hP.interior_eq.symm ▸ hxP)
-
 
 /-- The inherited dimension bound includes every embedded subspace of the enlargement. -/
 def Low (M : Type) [TopologicalSpace M] (n : ℕ) (G : Set M) : Prop :=
@@ -347,7 +343,6 @@ theorem enlargement (n : ℕ) : ∀ {Y : Type} [TopologicalSpace Y] (f : Y → M
 
 end Erdos910JonesHull
 
-
 open Set Complex Topology TopologicalSpace Metric Function
 
 namespace Erdos910SquareDimension
@@ -412,7 +407,6 @@ theorem compact_log {K : Type} [TopologicalSpace K] [T2Space K] [CompactSpace K]
   · simp [exp_add, exp_log (neg_ne_zero.mpr (hn k)), Complex.exp_pi_mul_I]
   · exact exp_log (hn k)
 
-
 /-- The complex plane has small inductive dimension greater than one. -/
 theorem plane_dimension : ¬ HasSmallInductiveDimensionLE ℂ 1 := by
   classical
@@ -449,44 +443,7 @@ theorem plane_dimension : ¬ HasSmallInductiveDimensionLE ℂ 1 := by
       norm_num at h
     simp [F, hn]
 
-/-- A complete plane embeds in the interior of the unit square. -/
-theorem embeds_plane_in_square :
-    ∃ e : ℂ → unitInterval × unitInterval, IsEmbedding e := by
-  let s := (orderIsoIooNegOneOne ℝ).toHomeomorph
-  let a := (Homeomorph.addRight (1 : ℝ)).trans (Homeomorph.mulRight₀ (1/2:ℝ) (by norm_num))
-  let f (x : ℝ) : unitInterval := ⟨a (s x : ℝ), by
-    change (0 : ℝ) ≤ ((s x : ℝ) + 1) * (1/2) ∧ ((s x : ℝ) + 1) * (1/2) ≤ 1
-    have h := (s x).property
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩⟩
-  have h : IsEmbedding f :=
-    (a.isEmbedding.comp (IsEmbedding.subtypeVal.comp s.isEmbedding)).codRestrict _ (fun x => (f x).property)
-  exact ⟨_, (h.prodMap h).comp Complex.equivRealProdCLM.toHomeomorph.isEmbedding⟩
-
-theorem ind_hereditary {n : ℕ} {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
-    {f : X → Y} (hf : IsEmbedding f) (hd : HasSmallInductiveDimensionLT Y n) :
-    HasSmallInductiveDimensionLT X n := by
-  induction n generalizing X Y with
-  | zero =>
-    let : IsEmpty Y := hasSmallInductiveDimensionLT_zero_iff.mp hd
-    exact hasSmallInductiveDimensionLT_zero_iff.mpr (Function.isEmpty f)
-  | succ n ih =>
-    obtain ⟨S, hS, hdim⟩ : ∃ S : Set (Set Y), IsTopologicalBasis S ∧
-        ∀ U ∈ S, HasSmallInductiveDimensionLT (frontier U) n := by
-      cases hd with | succ _ S hS hdim => exact ⟨S, hS, hdim⟩
-    apply HasSmallInductiveDimensionLT.succ n _ (hS.isInducing hf.isInducing)
-    rintro _ ⟨U, hU, rfl⟩
-    let e : frontier (f ⁻¹' U) → frontier U := fun x =>
-      ⟨f x, hf.continuous.frontier_preimage_subset U x.property⟩
-    have he : IsEmbedding e :=
-      (hf.comp IsEmbedding.subtypeVal).codRestrict _ (fun x => (e x).property)
-    exact ih he (hdim U hU)
-
-theorem square_dimension : ¬ HasSmallInductiveDimensionLE (unitInterval × unitInterval) 1 := by
-  obtain ⟨e, he⟩ := embeds_plane_in_square
-  exact fun hd => plane_dimension (ind_hereditary he hd)
-
 end Erdos910SquareDimension
-
 
 /-! Transport the Jones graph into Euclidean three-space and bound its connected subsets. -/
 
