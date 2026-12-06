@@ -1,773 +1,577 @@
 import OMAStatements.S_mo_467201
+import Mathlib
+
+-- Credit: @Oceanswave
 
 /-!
-Proof of `OMA.S_mo_467201.main`:
-Given `f : ℝ → ℂ` continuous, `2π`-periodic, everywhere nonvanishing, injective on `[0, 2π)`,
-with `∫ t in 0..(2π), f t = 0`, we show `(fun n : ℤ => fun t : ℝ => f (n * t))` is linearly
-independent over `ℂ`.
+# Linear Independence of Dilated Periodic Waveforms via Fourier Selection Rules & Parseval
 
-1. Evaluating `∫ t in 0..(2π), (∑ n ∈ s, c n * f (n * t))` forces `c 0 = 0` since `f 0 ≠ 0`
-   and `∫ t in 0..(2π), f (n * t) = 0` for `n ≠ 0`.
-2. Splitting `f = g + h` into even (`g t = (f t + f (-t)) / 2`) and odd (`h t = (f t - f (-t)) / 2`)
-   parts reduces a finite linear relation to separate relations for `g` and `h` over `n ≥ 1`.
-   Moreover `g 0 = f 0 ≠ 0` and `h (π / 2) ≠ 0` (by `2π`-periodicity and `InjOn f [0, 2π)`).
-3. Any continuous `2π`-periodic, zero-mean function `φ` that is even or odd and not identically
-   zero has some positive-index nonzero Fourier coefficient `∫ t in 0..(2π), φ t * exp (-i d t) ≠ 0`
-   (since `span ℂ (range fourier)` is dense in `C(AddCircle (2π), ℂ)`). Taking minimal
-   `d₀ ≥ 1` and minimal `n₀ ≥ 1` with `w n₀ ≠ 0` isolates `w n₀ * φ̂ d₀ = 0`, contradiction.
+Proves `OMA.S_mo_467201.main`:
+1. Defines Fourier coefficients `fc u m = (2 * π)⁻¹ * ∫ t in 0..2π, exp (-i m t) * u t`
+   and bridges them to Mathlib's `fourierCoeff` on `AddCircle (2 * π)` so `∀ m, fc u m = 0 → u = 0`
+   via `has_pointwise_sum_fourier_series_of_summable`.
+2. Proves the exact dilation selection rule: for `d ≥ 1`, `fc (fun t => u (d * t)) m = fc u q`
+   when `m = d * q` and `0` when `¬ (d : ℤ) ∣ m`.
+3. Splits `f = g + h` into even (`g(t) = (f(t) + f(-t))/2`, `g(0) = f(0) ≠ 0`) and odd
+   (`h(t) = (f(t) - f(-t))/2`, `h(π/2) ≠ 0` by injectivity on `[0, 2π)`) parts, each with
+   zero mean and therefore a least positive nonzero Fourier index `k₁, k₂ ≥ 1`.
+4. For any finite relation `∑ c_n f(n t) = 0`, evaluating the `0`-th Fourier coefficient forces
+   `c_0 = 0`, and evaluating the `(d₀ * k₁)`-th and `(d₀ * k₂)`-th Fourier coefficients of the
+   even/odd projections at minimal positive index `d₀` forces `c_d + c_{-d} = 0` and
+   `c_d - c_{-d} = 0` for all `d ≥ 1`.
 -/
 
-namespace OMA.P_mo_467201
+namespace OMA.Whitepaper_Mo467201
 
-open MeasureTheory Complex Filter
+open Real Complex MeasureTheory
 
-private noncomputable abbrev T : ℝ := 2 * Real.pi
+private noncomputable def fc (u : ℝ → ℂ) (m : ℤ) : ℂ :=
+  ((1 : ℝ) / (2 * π)) • ∫ t in (0 : ℝ)..(2 * π),
+    Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * u t
 
-private lemma T_pos : 0 < T := Real.two_pi_pos
+private lemma two_pi_pos : (0 : ℝ) < 2 * π := by positivity
 
-private instance : Fact (0 < T) := ⟨T_pos⟩
+private lemma fc_eq_addCircle_fourierCoeff (u : ℝ → ℂ) (hu_per : Function.Periodic u (2 * π))
+    (m : ℤ) :
+    haveI : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+    fc u m = fourierCoeff (T := 2 * π) (hu_per.lift) m := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  rw [fourierCoeff_eq_intervalIntegral (T := 2 * π) (hu_per.lift) m 0]
+  rw [zero_add]
+  unfold fc
+  congr 1
+  refine intervalIntegral.integral_congr fun t _ => ?_
+  simp only [smul_eq_mul, Function.Periodic.lift_coe]
+  congr 1
+  rw [fourier_coe_apply]
+  congr 1
+  push_cast
+  ring
 
-/-- Integer shift invariance for a `T`-periodic function `φ`. -/
-lemma periodic_add_int_mul (φ : ℝ → ℂ) (hper : Function.Periodic φ T) (k : ℤ) (x : ℝ) :
-    φ (x + (k : ℝ) * T) = φ x := by
-  simpa [zsmul_eq_mul] using hper.int_mul k x
-
-/-- For any `T`-periodic continuous function `φ : ℝ → ℂ` with `∫ t in 0..T, φ t = 0`,
-its integral over `[0, m * T]` vanishes for every `m : ℕ`. -/
-lemma integral_nat_mul_T_eq_zero (φ : ℝ → ℂ) (hcont : Continuous φ)
-    (hper : Function.Periodic φ T) (hmean : (∫ t in (0 : ℝ)..T, φ t) = 0) (m : ℕ) :
-    (∫ t in (0 : ℝ)..((m : ℝ) * T), φ t) = 0 := by
-  induction m with
-  | zero =>
-    simp
-  | succ k ih =>
-    have hint1 : IntervalIntegrable φ volume 0 ((k : ℝ) * T) :=
-      hcont.intervalIntegrable _ _
-    have hint2 : IntervalIntegrable φ volume ((k : ℝ) * T) (((k + 1 : ℕ) : ℝ) * T) :=
-      hcont.intervalIntegrable _ _
-    rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2, ih, zero_add]
-    have hstep : (((k + 1 : ℕ) : ℝ) * T) = (k : ℝ) * T + T := by
-      push_cast
-      ring
-    rw [hstep]
-    have hshift : (∫ t in ((k : ℝ) * T)..((k : ℝ) * T + T), φ t) = ∫ t in (0 : ℝ)..T, φ t := by
-      simpa using hper.intervalIntegral_add_eq ((k : ℝ) * T) 0
-    rw [hshift, hmean]
-
-/-- For `n : ℤ` with `n ≠ 0`, `∫ t in 0..T, φ (n * t) = 0` whenever `φ` is continuous,
-`T`-periodic, and has zero mean on `[0, T]`. -/
-lemma integral_dilate_eq_zero (φ : ℝ → ℂ) (hcont : Continuous φ)
-    (hper : Function.Periodic φ T) (hmean : (∫ t in (0 : ℝ)..T, φ t) = 0)
-    (n : ℤ) (hn : n ≠ 0) :
-    (∫ t in (0 : ℝ)..T, φ ((n : ℝ) * t)) = 0 := by
-  have hnR : (n : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hn
-  have hsub : (∫ t in (0 : ℝ)..T, φ ((n : ℝ) * t)) =
-      (n : ℝ)⁻¹ • ∫ u in ((n : ℝ) * 0)..((n : ℝ) * T), φ u := by
-    rw [intervalIntegral.integral_comp_mul_left (a := (0 : ℝ)) (b := T) φ hnR]
-  rw [hsub, mul_zero]
-  rcases Int.natAbs_eq n with hpos | hneg
-  · have hn_eq : (n : ℝ) = (n.natAbs : ℝ) := by
-      rw [← Int.cast_natCast n.natAbs, ← hpos]
-    rw [hn_eq, integral_nat_mul_T_eq_zero φ hcont hper hmean n.natAbs, smul_zero]
-  · have hn_eq : (n : ℝ) = -(n.natAbs : ℝ) := by
-      rw [← Int.cast_natCast n.natAbs, ← Int.cast_neg, ← hneg]
-    rw [hn_eq, neg_mul]
-    have hneg_int : (∫ u in (0 : ℝ)..(-((n.natAbs : ℝ) * T)), φ u) =
-        - ∫ u in (-((n.natAbs : ℝ) * T))..(0 : ℝ), φ u :=
-      intervalIntegral.integral_symm _ _
-    have hshift : (∫ u in (-((n.natAbs : ℝ) * T))..(0 : ℝ), φ u) =
-        ∫ u in (0 : ℝ)..((n.natAbs : ℝ) * T), φ u := by
-      have hper_m : Function.Periodic φ ((n.natAbs : ℝ) * T) := hper.nat_mul n.natAbs
-      simpa [zero_add, neg_add_cancel] using
-        hper_m.intervalIntegral_add_eq (-((n.natAbs : ℝ) * T)) 0
-    rw [hneg_int, hshift, integral_nat_mul_T_eq_zero φ hcont hper hmean n.natAbs,
-      neg_zero, smul_zero]
-
-/-- If a nonnegative continuous function `g : ℝ → ℝ` has `∫ t in 0..T, g t = 0` (`0 < T`),
-then `g t = 0` for all `t ∈ [0, T]`. -/
-lemma eq_zero_on_Icc_of_integral_eq_zero (g : ℝ → ℝ) (hg_cont : Continuous g)
-    (hg_nonneg : ∀ t, 0 ≤ g t) (hint : (∫ t in (0 : ℝ)..T, g t) = 0) :
-    ∀ t ∈ Set.Icc 0 T, g t = 0 := by
-  intro t ht
-  by_contra hne
-  have hgt : 0 < g t := lt_of_le_of_ne (hg_nonneg t) (Ne.symm hne)
-  have hca := Metric.continuousAt_iff.mp (hg_cont.continuousAt (x := t)) (g t / 2) (by linarith)
-  rcases hca with ⟨δ, hδ_pos, hδ⟩
-  let a : ℝ := max 0 (t - δ / 2)
-  let b : ℝ := min T (t + δ / 2)
-  have h0a : 0 ≤ a := le_max_left _ _
-  have hab : a < b := by
-    have h1 : 0 < T := T_pos
-    have h2 : t - δ / 2 < T := by linarith [ht.2]
-    have h3 : 0 < t + δ / 2 := by linarith [ht.1]
-    have h4 : t - δ / 2 < t + δ / 2 := by linarith
-    exact lt_min (max_lt h1 h2) (max_lt h3 h4)
-  have hbT : b ≤ T := min_le_left _ _
-  have hval : ∀ x ∈ Set.Icc a b, g t / 2 ≤ g x := by
-    intro x hx
-    have hdist : dist x t < δ := by
-      rw [Real.dist_eq, abs_lt]
-      have hx1 : t - δ / 2 ≤ x := (le_max_right _ _).trans hx.1
-      have hx2 : x ≤ t + δ / 2 := hx.2.trans (min_le_right _ _)
-      constructor <;> linarith
-    have hgd := hδ hdist
-    rw [Real.dist_eq, abs_lt] at hgd
-    linarith
-  have hi1 : 0 ≤ ∫ x in (0 : ℝ)..a, g x :=
-    intervalIntegral.integral_nonneg h0a fun x _ => hg_nonneg x
-  have hi3 : 0 ≤ ∫ x in b..T, g x :=
-    intervalIntegral.integral_nonneg hbT fun x _ => hg_nonneg x
-  have hi2_ge : (b - a) * (g t / 2) ≤ ∫ x in a..b, g x := by
-    have hc : ∫ _x in a..b, (g t / 2 : ℝ) = (b - a) * (g t / 2) := by
-      simp [smul_eq_mul]
-      ring
-    rw [← hc]
-    exact intervalIntegral.integral_mono_on hab.le
-      (intervalIntegrable_const) (hg_cont.intervalIntegrable _ _) hval
-  have hpos_int : 0 < ∫ x in a..b, g x := lt_of_lt_of_le (mul_pos (sub_pos.mpr hab) (by linarith)) hi2_ge
-  have hsplit : (∫ x in (0 : ℝ)..T, g x) =
-      (∫ x in (0 : ℝ)..a, g x) + (∫ x in a..b, g x) + (∫ x in b..T, g x) := by
-    have h12 : (∫ x in (0 : ℝ)..b, g x) = (∫ x in (0 : ℝ)..a, g x) + (∫ x in a..b, g x) :=
-      (intervalIntegral.integral_add_adjacent_intervals
-        (hg_cont.intervalIntegrable _ _) (hg_cont.intervalIntegrable _ _)).symm
-    have h23 : (∫ x in (0 : ℝ)..T, g x) = (∫ x in (0 : ℝ)..b, g x) + (∫ x in b..T, g x) :=
-      (intervalIntegral.integral_add_adjacent_intervals
-        (hg_cont.intervalIntegrable _ _) (hg_cont.intervalIntegrable _ _)).symm
-    linarith
-  linarith
-
-/-- For any continuous `T`-periodic function `φ : ℝ → ℂ`, if all Fourier integrals
-`∫ t in 0..T, φ t * exp (-I * k * t)` vanish (`k : ℤ`), then `φ = 0` everywhere. -/
-lemma eq_zero_of_forall_fourier_eq_zero (φ : ℝ → ℂ) (hcont : Continuous φ)
-    (hper : Function.Periodic φ T)
-    (hfour : ∀ k : ℤ, (∫ t in (0 : ℝ)..T, φ t * exp (-I * (k : ℂ) * (t : ℂ))) = 0) :
-    ∀ t : ℝ, φ t = 0 := by
-  let Φ : C(AddCircle T, ℂ) :=
-    ⟨hper.lift, continuous_coinduced_dom.mpr (by
-      change Continuous (fun x : ℝ => hper.lift (x : AddCircle T))
-      rw [show (fun x : ℝ => hper.lift (x : AddCircle T)) = φ from funext fun x => hper.lift_coe x]
-      exact hcont)⟩
-  let Lfun : C(AddCircle T, ℂ) →ₗ[ℂ] ℂ :=
-    { toFun := fun ψ => ∫ t in (0 : ℝ)..T, ψ (t : AddCircle T) * φ t
-      map_add' := fun ψ₁ ψ₂ => by
-        simp only [ContinuousMap.add_apply, add_mul]
-        exact intervalIntegral.integral_add
-          ((ψ₁.continuous.comp (AddCircle.continuous_mk' T)).mul hcont |>.intervalIntegrable _ _)
-          ((ψ₂.continuous.comp (AddCircle.continuous_mk' T)).mul hcont |>.intervalIntegrable _ _)
-      map_smul' := fun c ψ => by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc, RingHom.id_apply]
-        exact intervalIntegral.integral_const_mul _ _ }
-  have hM : ∃ M : ℝ, 0 ≤ M ∧ ∀ t ∈ Set.Icc 0 T, ‖φ t‖ ≤ M := by
-    obtain ⟨t₀, -, ht₀⟩ := isCompact_Icc.exists_isMaxOn
-      ⟨0, Set.left_mem_Icc.mpr T_pos.le⟩ hcont.norm.continuousOn
-    exact ⟨‖φ t₀‖, norm_nonneg _, fun t ht => ht₀ ht⟩
-  obtain ⟨M, hM0, hM⟩ := hM
-  have hbound : ∀ ψ : C(AddCircle T, ℂ), ‖Lfun ψ‖ ≤ (T * M) * ‖ψ‖ := by
-    intro ψ
-    have hnorm : ∀ t ∈ Set.uIoc 0 T, ‖ψ (t : AddCircle T) * φ t‖ ≤ M * ‖ψ‖ := by
-      intro t ht
-      rw [Set.uIoc_of_le T_pos.le] at ht
-      have ht_icc : t ∈ Set.Icc 0 T := Set.Ioc_subset_Icc_self ht
-      rw [norm_mul]
-      calc
-        ‖ψ (t : AddCircle T)‖ * ‖φ t‖ ≤ ‖ψ‖ * M :=
-          mul_le_mul (ContinuousMap.norm_coe_le_norm ψ _) (hM t ht_icc)
-            (norm_nonneg _) (norm_nonneg _)
-        _ = M * ‖ψ‖ := by ring
-    have hle := intervalIntegral.norm_integral_le_of_norm_le_const hnorm
-    calc
-      ‖Lfun ψ‖ ≤ (M * ‖ψ‖) * |T - 0| := hle
-      _ = (T * M) * ‖ψ‖ := by
-        rw [sub_zero, abs_of_nonneg T_pos.le]
-        ring
-  let L : C(AddCircle T, ℂ) →L[ℂ] ℂ := Lfun.mkContinuous (T * M) hbound
-  have hker : ∀ k : ℤ, L (fourier k) = 0 := by
-    intro k
-    change (∫ t in (0 : ℝ)..T, (fourier (T := T) k (t : AddCircle T)) * φ t) = 0
-    have hcoe : ∀ t : ℝ, (fourier (T := T) k (t : AddCircle T)) =
-        exp (I * (k : ℂ) * (t : ℂ)) := by
-      intro t
-      rw [fourier_coe_apply]
-      congr 1
-      have hT_ne : (T : ℂ) ≠ 0 := ofReal_ne_zero.mpr T_pos.ne'
-      dsimp [T]
-      push_cast
-      field_simp [Real.pi_ne_zero]
-    simp_rw [hcoe]
-    have hmatch := hfour (-k)
-    simpa [mul_comm, mul_assoc, neg_mul] using hmatch
-  have hspan : ∀ ψ ∈ Submodule.span ℂ (Set.range (fourier (T := T))), L ψ = 0 := by
-    intro ψ hψ
-    induction hψ using Submodule.span_induction with
-    | mem x hx =>
-      rcases hx with ⟨k, rfl⟩
-      exact hker k
-    | zero => exact map_zero L
-    | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
-    | smul c x _ hx => rw [map_smul, hx, smul_zero]
-  have htop : ∀ ψ : C(AddCircle T, ℂ), L ψ = 0 := by
-    intro ψ
-    have hmem : ψ ∈ (Submodule.span ℂ (Set.range (fourier (T := T)))).topologicalClosure := by
-      rw [span_fourier_closure_eq_top]
-      trivial
-    have hclosed : IsClosed {g : C(AddCircle T, ℂ) | L g = 0} :=
-      isClosed_singleton.preimage L.continuous
-    exact hclosed.closure_subset_iff.mpr (fun x hx => hspan x hx) hmem
-  have hstar : L (star Φ) = 0 := htop (star Φ)
-  have hsq : (∫ t in (0 : ℝ)..T, ((‖φ t‖ ^ 2 : ℝ) : ℂ)) = 0 := by
-    have hL : (∫ t in (0 : ℝ)..T, (star Φ) (t : AddCircle T) * φ t) = 0 := hstar
-    have heq : (fun t : ℝ => (star Φ) (t : AddCircle T) * φ t) =
-        fun t : ℝ => ((‖φ t‖ ^ 2 : ℝ) : ℂ) := by
-      ext t
-      have hval : Φ (t : AddCircle T) = φ t := hper.lift_coe t
-      change star (Φ (t : AddCircle T)) * φ t = _
-      rw [hval, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
-    rwa [heq] at hL
-  have hsq_real : (∫ t in (0 : ℝ)..T, ‖φ t‖ ^ 2) = 0 := by
-    rw [intervalIntegral.integral_ofReal] at hsq
-    exact_mod_cast hsq
-  have hzero_icc : ∀ t ∈ Set.Icc 0 T, φ t = 0 := by
-    have h0 := eq_zero_on_Icc_of_integral_eq_zero (fun t => ‖φ t‖ ^ 2)
-      ((hcont.norm).pow 2) (fun _ => sq_nonneg _) hsq_real
-    intro t ht
-    exact norm_eq_zero.mp (sq_eq_zero_iff.mp (h0 t ht))
+private lemma eq_zero_of_fc_eq_zero {u : ℝ → ℂ} (hu_cont : Continuous u)
+    (hu_per : Function.Periodic u (2 * π)) (hfc : ∀ m : ℤ, fc u m = 0) :
+    ∀ t : ℝ, u t = 0 := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  let U : C(AddCircle (2 * π), ℂ) := ⟨hu_per.lift, hu_cont.quotient_lift _⟩
+  have hU_fc : ∀ m : ℤ, fourierCoeff (T := 2 * π) U m = 0 := by
+    intro m
+    change fourierCoeff (T := 2 * π) hu_per.lift m = 0
+    exact (fc_eq_addCircle_fourierCoeff u hu_per m).symm.trans (hfc m)
+  have hsum : Summable (fourierCoeff (T := 2 * π) U) := by
+    have hfun : fourierCoeff (T := 2 * π) U = 0 := funext hU_fc
+    rw [hfun]
+    exact summable_zero
   intro t
-  let k : ℤ := -⌊t / T⌋
-  have hle : (⌊t / T⌋ : ℝ) * T ≤ t := (le_div_iff₀ T_pos).mp (Int.floor_le (t / T))
-  have hlt : t < ((⌊t / T⌋ : ℝ) + 1) * T := (div_lt_iff₀ T_pos).mp (Int.lt_floor_add_one (t / T))
-  have hmem : t + (k : ℝ) * T ∈ Set.Icc 0 T := by
-    dsimp [k]
-    push_cast
-    exact ⟨by linarith, by linarith⟩
-  have hk0 : φ (t + (k : ℝ) * T) = 0 := hzero_icc _ hmem
-  rwa [periodic_add_int_mul φ hper k t] at hk0
+  have hpt := has_pointwise_sum_fourier_series_of_summable hsum (t : AddCircle (2 * π))
+  have hzero : HasSum (fun i : ℤ => fourierCoeff (T := 2 * π) U i • fourier i (t : AddCircle (2 * π))) 0 := by
+    have hfun : (fun i : ℤ => fourierCoeff (T := 2 * π) U i • fourier i (t : AddCircle (2 * π))) = 0 := by
+      ext i; simp [hU_fc i]
+    rw [hfun]
+    exact hasSum_zero
+  have heq : U (t : AddCircle (2 * π)) = 0 := hpt.unique hzero
+  change hu_per.lift (t : AddCircle (2 * π)) = 0 at heq
+  rwa [Function.Periodic.lift_coe] at heq
 
-/-- Fourier coefficient of a dilation `t ↦ φ (n * t)` (`n : ℕ`, `1 ≤ n`) at frequency `m : ℕ`:
-equals `∫ t in 0..T, φ t * exp (-I * d * t)` if `m = d * n`, and `0` if `¬ n ∣ m`. -/
-lemma integral_dilate_fourier (φ : ℝ → ℂ) (hcont : Continuous φ)
-    (hper : Function.Periodic φ T) (n m : ℕ) (hn : 1 ≤ n) :
-    (∫ t in (0 : ℝ)..T, φ ((n : ℝ) * t) * exp (-I * (m : ℂ) * (t : ℂ))) =
-      if n ∣ m then
-        ∫ u in (0 : ℝ)..T, φ u * exp (-I * ((m / n : ℕ) : ℂ) * (u : ℂ))
-      else 0 := by
-  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have hre : (fun t : ℝ => φ ((n : ℝ) * t) * exp (-I * (m : ℂ) * (t : ℂ))) =
-      fun t : ℝ => φ ((n : ℝ) * t) * exp (-I * ((m : ℂ) / (n : ℂ)) * (((n : ℝ) * t : ℝ) : ℂ)) := by
-    ext t
-    congr 2
+private lemma fc_add {u v : ℝ → ℂ} (hu : Continuous u) (hv : Continuous v) (m : ℤ) :
+    fc (fun t => u t + v t) m = fc u m + fc v m := by
+  unfold fc
+  have hcont : ∀ w : ℝ → ℂ, Continuous w →
+      IntervalIntegrable (fun t : ℝ =>
+        Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * w t) volume 0 (2 * π) := by
+    intro w hw
+    refine Continuous.intervalIntegrable ?_ _ _
+    exact (Complex.continuous_exp.comp
+      ((continuous_const.mul Complex.continuous_ofReal).div_const _ |>.neg)).mul hw
+  have hmul : ∀ t : ℝ,
+      Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * (u t + v t) =
+      Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * u t +
+      Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * v t :=
+    fun t => mul_add _ _ _
+  simp_rw [hmul]
+  rw [intervalIntegral.integral_add (hcont u hu) (hcont v hv), smul_add]
+
+private lemma fc_smul (c : ℂ) (u : ℝ → ℂ) (m : ℤ) :
+    fc (fun t => c * u t) m = c * fc u m := by
+  unfold fc
+  have hmul : ∀ t : ℝ,
+      Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * (c * u t) =
+      c * (Complex.exp (-(2 * π * Complex.I * (m : ℂ) * (t : ℂ) / (2 * π : ℂ))) * u t) :=
+    fun t => by ring
+  simp_rw [hmul]
+  rw [intervalIntegral.integral_const_mul]
+  simp only [Complex.real_smul]
+  ring
+
+private lemma fc_finset_sum {ι : Type*} (s : Finset ι) (u : ι → ℝ → ℂ)
+    (hu : ∀ i ∈ s, Continuous (u i)) (m : ℤ) :
+    fc (fun t => ∑ i ∈ s, u i t) m = ∑ i ∈ s, fc (u i) m := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    unfold fc
+    simp
+  | insert a s ha ih =>
+    have hcont_a : Continuous (u a) := hu a (Finset.mem_insert_self a s)
+    have hcont_s : Continuous (fun t => ∑ i ∈ s, u i t) :=
+      continuous_finsetSum s fun i hi => hu i (Finset.mem_insert_of_mem hi)
+    have heq : (fun t => ∑ i ∈ insert a s, u i t) = (fun t => u a t + ∑ i ∈ s, u i t) := by
+      ext t; exact Finset.sum_insert ha
+    rw [heq, fc_add hcont_a hcont_s, Finset.sum_insert ha, ih (fun i hi => hu i (Finset.mem_insert_of_mem hi))]
+
+private lemma fc_zero_of_const (c : ℂ) : fc (fun _ => c) 0 = c := by
+  unfold fc
+  simp only [Int.cast_zero, mul_zero, zero_mul, zero_div, neg_zero, Complex.exp_zero, one_mul,
+    intervalIntegral.integral_const, sub_zero, Complex.real_smul]
+  have h2pi : (2 * π : ℂ) ≠ 0 := by exact_mod_cast two_pi_pos.ne'
+  push_cast
+  field_simp [h2pi]
+
+private lemma fc_dilate_eq {u : ℝ → ℂ} (hu_cont : Continuous u)
+    (hu_per : Function.Periodic u (2 * π)) {d : ℕ} (hd : 0 < d) (m : ℤ) :
+    fc (fun t => u ((d : ℝ) * t)) m =
+      if (d : ℤ) ∣ m then fc u (m / (d : ℤ)) else 0 := by
+  have hdR : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd
+  have h2pi_ne : (2 * π : ℂ) ≠ 0 := by
+    exact_mod_cast two_pi_pos.ne'
+  have hker : ∀ (k : ℤ) (t : ℝ),
+      -(2 * π * Complex.I * (k : ℂ) * (t : ℂ) / (2 * π : ℂ)) = -(Complex.I * (k : ℂ) * (t : ℂ)) := by
+    intro k t
+    field_simp [h2pi_ne]
+  -- Split [0, 2π] into d subintervals [2π j / d, 2π (j+1) / d]
+  let g : ℝ → ℂ := fun t => Complex.exp (-(Complex.I * (m : ℂ) * (t : ℂ))) * u ((d : ℝ) * t)
+  have hg_cont : Continuous g := by
+    refine (Complex.continuous_exp.comp ((continuous_const.mul Complex.continuous_ofReal).neg)).mul ?_
+    exact hu_cont.comp (continuous_const.mul continuous_id)
+  have hsplit :
+      (∫ t in (0 : ℝ)..(2 * π), g t) =
+        ∑ j ∈ Finset.range d,
+          ∫ t in ((j : ℝ) * (2 * π / d))..(((j + 1 : ℕ) : ℝ) * (2 * π / d)), g t := by
+    have h := intervalIntegral.sum_integral_adjacent_intervals (μ := volume)
+      (a := fun j : ℕ => (j : ℝ) * (2 * π / d)) (f := g) (n := d)
+      (fun j _ => hg_cont.intervalIntegrable _ _)
+    rw [Nat.cast_zero, zero_mul, mul_div_cancel₀ _ hdR.ne'] at h
+    exact h.symm
+  -- Shift each subinterval j to [0, 2π/d], pulling out exp(-2π i m j / d)
+  have hsub : ∀ j ∈ Finset.range d,
+      (∫ t in ((j : ℝ) * (2 * π / d))..(((j + 1 : ℕ) : ℝ) * (2 * π / d)), g t) =
+        Complex.exp (-(2 * π * Complex.I * (m : ℂ) / (d : ℂ))) ^ j *
+          ∫ s in (0 : ℝ)..(2 * π / d), g s := by
+    intro j _
+    let a : ℝ := (j : ℝ) * (2 * π / d)
+    have hhi : ((j + 1 : ℕ) : ℝ) * (2 * π / d) = 2 * π / d + a := by
+      push_cast; ring
+    have hlo : (j : ℝ) * (2 * π / d) = 0 + a := by simp [a]
+    rw [hhi, hlo, ← intervalIntegral.integral_comp_add_right g a]
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun s _ => ?_
+    dsimp only [g, a]
+    have hu_shift : u ((d : ℝ) * (s + (j : ℝ) * (2 * π / d))) = u ((d : ℝ) * s) := by
+      have harg : (d : ℝ) * (s + (j : ℝ) * (2 * π / d)) = (d : ℝ) * s + (j : ℝ) * (2 * π) := by
+        field_simp [hdR.ne']
+      rw [harg]
+      exact hu_per.nat_mul j ((d : ℝ) * s)
+    rw [hu_shift, ← mul_assoc]
+    congr 1
+    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    congr 1
     push_cast
-    field_simp [hnC]
-  rw [hre]
-  let ψ : ℝ → ℂ := fun u => φ u * exp (-I * ((m : ℂ) / (n : ℂ)) * (u : ℂ))
-  have hψ_cont : Continuous ψ :=
-    hcont.mul (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal))
-  have hsub : (∫ t in (0 : ℝ)..T, ψ ((n : ℝ) * t)) =
-      (n : ℝ)⁻¹ • ∫ u in (0 : ℝ)..((n : ℝ) * T), ψ u := by
-    have hc := intervalIntegral.integral_comp_mul_left (a := (0 : ℝ)) (b := T) ψ hnR
-    simpa [mul_zero] using hc
-  rw [hsub]
-  have hsplit : ∀ k : ℕ, (∫ u in (0 : ℝ)..((k : ℝ) * T), ψ u) =
-      (∑ j ∈ Finset.range k, cexp (-I * ((m : ℂ) / (n : ℂ)) * (T : ℂ)) ^ j) *
-        ∫ u in (0 : ℝ)..T, ψ u := by
-    intro k
-    induction k with
-    | zero =>
-      simp
-    | succ k ih =>
-      have hint1 : IntervalIntegrable ψ volume 0 ((k : ℝ) * T) := hψ_cont.intervalIntegrable _ _
-      have hint2 : IntervalIntegrable ψ volume ((k : ℝ) * T) (((k + 1 : ℕ) : ℝ) * T) :=
-        hψ_cont.intervalIntegrable _ _
-      rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2, ih, Finset.sum_range_succ]
-      have hstep : (((k + 1 : ℕ) : ℝ) * T) = (k : ℝ) * T + T := by
+    have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
+    field_simp [hdC]
+    ring
+  have hfc_eq : fc (fun t => u ((d : ℝ) * t)) m =
+      ((1 : ℝ) / (2 * π)) •
+        ((∑ j ∈ Finset.range d, Complex.exp (-(2 * π * Complex.I * (m : ℂ) / (d : ℂ))) ^ j) *
+          ∫ s in (0 : ℝ)..(2 * π / d), g s) := by
+    unfold fc
+    congr 1
+    simp_rw [hker]
+    change (∫ t in (0 : ℝ)..(2 * π), g t) = _
+    rw [hsplit, Finset.sum_congr rfl hsub, ← Finset.sum_mul]
+  rw [hfc_eq]
+  let ω : ℂ := Complex.exp (-(2 * π * Complex.I * (m : ℂ) / (d : ℂ)))
+  split_ifs with hdvd
+  · obtain ⟨q, rfl⟩ := hdvd
+    have hq_div : (d : ℤ) * q / (d : ℤ) = q :=
+      Int.mul_ediv_cancel_left q (Int.natCast_ne_zero.mpr hd.ne')
+    rw [hq_div]
+    have hω1 : ω = 1 := by
+      dsimp only [ω]
+      have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
+      have hexp : -(2 * π * Complex.I * (((d : ℤ) * q : ℤ) : ℂ) / (d : ℂ)) =
+          ((-q : ℤ) : ℂ) * (2 * π * Complex.I) := by
         push_cast
-        ring
-      rw [hstep]
-      have hshift : (∫ u in ((k : ℝ) * T)..((k : ℝ) * T + T), ψ u) =
-          ∫ u in (0 : ℝ)..T, ψ (u + (k : ℝ) * T) := by
-        have hc := intervalIntegral.integral_comp_add_right (a := (0 : ℝ)) (b := T) ψ ((k : ℝ) * T)
-        simp only [zero_add] at hc
-        rw [add_comm ((k : ℝ) * T) T]
-        exact hc.symm
-      have hterm : (∫ u in (0 : ℝ)..T, ψ (u + (k : ℝ) * T)) =
-          cexp (-I * ((m : ℂ) / (n : ℂ)) * (T : ℂ)) ^ k * ∫ u in (0 : ℝ)..T, ψ u := by
-        have hfun : (fun u : ℝ => ψ (u + (k : ℝ) * T)) =
-            fun u : ℝ => cexp (-I * ((m : ℂ) / (n : ℂ)) * (T : ℂ)) ^ k * ψ u := by
-          ext u
-          dsimp [ψ]
-          have hper_k : φ (u + (k : ℝ) * T) = φ u := by
-            simpa [mul_comm, nsmul_eq_mul] using hper.nat_mul k u
-          rw [hper_k, ← Complex.exp_nat_mul]
-          calc
-            φ u * cexp (-I * ((m : ℂ) / (n : ℂ)) * ((u + (k : ℝ) * T : ℝ) : ℂ))
-              = φ u * (cexp (-I * ((m : ℂ) / (n : ℂ)) * (u : ℂ)) *
-                  cexp ((k : ℕ) * (-I * ((m : ℂ) / (n : ℂ)) * (T : ℂ)))) := by
-                rw [← Complex.exp_add]
-                congr 2
-                push_cast
-                ring
-            _ = cexp ((k : ℕ) * (-I * ((m : ℂ) / (n : ℂ)) * (T : ℂ))) *
-                  (φ u * cexp (-I * ((m : ℂ) / (n : ℂ)) * (u : ℂ))) := by ring
-        rw [hfun, intervalIntegral.integral_const_mul]
-      rw [hshift, hterm]
+        field_simp [hdC]
+      rw [hexp]
+      exact Complex.exp_int_mul_two_pi_mul_I (-q)
+    have hsum_d : (∑ j ∈ Finset.range d, ω ^ j) = (d : ℂ) := by
+      simp [hω1]
+    rw [hsum_d]
+    -- Change of variable v = d * s on [0, 2π/d] → [0, 2π]
+    have hch : (d : ℝ) * (2 * π / d) = 2 * π := mul_div_cancel₀ _ hdR.ne'
+    have hsub_int := intervalIntegral.integral_comp_mul_left
+      (f := fun v : ℝ => Complex.exp (-(Complex.I * (q : ℂ) * (v : ℂ))) * u v)
+      (a := (0 : ℝ)) (b := 2 * π / d) (c := (d : ℝ)) hdR.ne'
+    rw [mul_zero, hch] at hsub_int
+    have hg_match : ∀ s : ℝ, g s =
+        Complex.exp (-(Complex.I * (q : ℂ) * (((d : ℝ) * s : ℝ) : ℂ))) * u ((d : ℝ) * s) := by
+      intro s
+      dsimp only [g]
+      congr 2
+      push_cast
       ring
-  rw [hsplit n]
-  let ω : ℂ := cexp (-I * ((m : ℂ) / (n : ℂ)) * (T : ℂ))
-  have hω_pow : ω ^ n = 1 := by
-    dsimp [ω, T]
-    rw [← Complex.exp_nat_mul]
-    have hexp : (n : ℂ) * (-I * ((m : ℂ) / (n : ℂ)) * ((2 * Real.pi : ℝ) : ℂ)) =
-        ((-m : ℤ) : ℂ) * (2 * Real.pi * I) := by
-      push_cast
-      field_simp [hnC]
-    rw [hexp, Complex.exp_int_mul_two_pi_mul_I]
-  split_ifs with hdiv
-  · rcases hdiv with ⟨d, rfl⟩
-    have hω_one : ω = 1 := by
-      dsimp [ω, T]
-      have hexp : -I * (((n * d : ℕ) : ℂ) / (n : ℂ)) * ((2 * Real.pi : ℝ) : ℂ) =
-          ((-d : ℤ) : ℂ) * (2 * Real.pi * I) := by
-        push_cast
-        field_simp [hnC]
-      rw [hexp, Complex.exp_int_mul_two_pi_mul_I]
-    change (n : ℝ)⁻¹ • ((∑ _j ∈ Finset.range n, ω ^ _j) * ∫ u in (0 : ℝ)..T, ψ u) = _
-    simp only [hω_one, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    have hsmul : (n : ℝ)⁻¹ • ((n : ℂ) * ∫ u in (0 : ℝ)..T, ψ u) = ∫ u in (0 : ℝ)..T, ψ u := by
-      rw [Complex.real_smul]
-      push_cast
-      field_simp [hnC]
-    rw [hsmul]
-    refine intervalIntegral.integral_congr fun u _ => ?_
-    dsimp [ψ]
-    congr 2
-    rw [Nat.mul_div_cancel_left d (by omega : 0 < n)]
+    simp_rw [hg_match]
+    rw [hsub_int]
+    unfold fc
+    simp_rw [hker]
+    simp only [Complex.real_smul]
+    have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
     push_cast
-    field_simp [hnC]
-  · have hω_ne : ω ≠ 1 := by
+    field_simp [hdC]
+  · have hωne : ω ≠ 1 := by
       intro h1
       rw [Complex.exp_eq_one_iff] at h1
-      rcases h1 with ⟨k, hk⟩
-      have hk_eq : -(m : ℂ) / (n : ℂ) * ((2 * Real.pi : ℝ) : ℂ) * I =
-          (k : ℂ) * (2 * Real.pi * I) := by
-        linear_combination hk
-      have hdiv_C : -(m : ℂ) / (n : ℂ) = (k : ℂ) := by
-        have hpiI : ((2 * Real.pi : ℝ) : ℂ) * I ≠ 0 :=
-          mul_ne_zero (ofReal_ne_zero.mpr T_pos.ne') I_ne_zero
-        calc
-          -(m : ℂ) / (n : ℂ)
-            = (-(m : ℂ) / (n : ℂ) * ((2 * Real.pi : ℝ) : ℂ) * I) /
-                (((2 * Real.pi : ℝ) : ℂ) * I) := by
-              field_simp [hpiI]
-          _ = ((k : ℂ) * (2 * Real.pi * I)) / (((2 * Real.pi : ℝ) : ℂ) * I) := by
-              rw [hk_eq]
-          _ = (k : ℂ) := by push_cast; field_simp [hpiI]
-      have hmn_C : -(m : ℂ) = (k : ℂ) * (n : ℂ) := by
-        calc
-          -(m : ℂ) = (-(m : ℂ) / (n : ℂ)) * (n : ℂ) := by field_simp [hnC]
-          _ = (k : ℂ) * (n : ℂ) := by rw [hdiv_C]
-      have hmn_Z : -(m : ℤ) = k * (n : ℤ) := by exact_mod_cast hmn_C
-      have hnn : 0 ≤ -k := by
-        by_contra hlt
-        have hk_pos : 0 < k := by linarith
-        have hn_pos : (0 : ℤ) < n := by exact_mod_cast (by omega : 0 < n)
-        have : k * (n : ℤ) > 0 := mul_pos hk_pos hn_pos
-        linarith
-      have hZ : (m : ℤ) = ((((-k).natAbs * n : ℕ) : ℤ)) := by
-        rw [Nat.cast_mul, Int.natAbs_of_nonneg hnn]
-        linarith
-      have hnat : m = n * (-k).natAbs := by
-        have : m = (-k).natAbs * n := by exact_mod_cast hZ
-        rw [this, mul_comm]
-      exact hdiv ⟨(-k).natAbs, hnat⟩
-    have hsum_zero : ∑ j ∈ Finset.range n, ω ^ j = 0 := by
-      have hgeom := mul_geom_sum ω n
-      rw [hω_pow, sub_self] at hgeom
-      exact (mul_eq_zero.mp hgeom).resolve_left (sub_ne_zero.mpr hω_ne)
-    change (n : ℝ)⁻¹ • ((∑ j ∈ Finset.range n, ω ^ j) * ∫ u in (0 : ℝ)..T, ψ u) = 0
-    rw [hsum_zero, zero_mul, smul_zero]
+      obtain ⟨k, hk⟩ := h1
+      have h2piI : (2 * π * Complex.I : ℂ) ≠ 0 := by
+        simp [Real.pi_ne_zero, Complex.I_ne_zero]
+      have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
+      have hmq : (-(m : ℂ)) = (d : ℂ) * (k : ℂ) := by
+        have h' : -(2 * π * Complex.I * (m : ℂ)) = (k : ℂ) * (2 * π * Complex.I) * (d : ℂ) := by
+          have := congrArg (· * (d : ℂ)) hk
+          rwa [neg_mul, div_mul_cancel₀ _ hdC] at this
+        have h'' : (2 * π * Complex.I) * (-(m : ℂ)) = (2 * π * Complex.I) * ((d : ℂ) * (k : ℂ)) := by
+          linear_combination h'
+        exact mul_left_cancel₀ h2piI h''
+      have hZ : -(m : ℤ) = (d : ℤ) * k := by exact_mod_cast hmq
+      exact hdvd ⟨-k, by linear_combination -hZ⟩
+    have hωd : ω ^ d = 1 := by
+      dsimp only [ω]
+      rw [← Complex.exp_nat_mul]
+      have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
+      have hexp : (d : ℂ) * -(2 * π * Complex.I * (m : ℂ) / (d : ℂ)) =
+          ((-m : ℤ) : ℂ) * (2 * π * Complex.I) := by
+        push_cast
+        field_simp [hdC]
+      rw [hexp]
+      exact Complex.exp_int_mul_two_pi_mul_I (-m)
+    have hgeom : (∑ j ∈ Finset.range d, ω ^ j) = 0 := by
+      have hmul := geom_sum_mul ω d
+      rw [hωd, sub_self] at hmul
+      exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hωne)
+    rw [hgeom, zero_mul, smul_zero]
 
-/-- A nonzero continuous `2π`-periodic function `φ : ℝ → ℂ` with zero mean satisfying either
-even symmetry `∀ t, φ (-t) = φ t` or odd symmetry `∀ t, φ (-t) = -φ t` has linearly independent
-positive integer dilations `t ↦ φ (n * t)` (`1 ≤ n ≤ N`). -/
-lemma positive_dilations_zero (φ : ℝ → ℂ) (hcont : Continuous φ)
-    (hper : Function.Periodic φ T) (hmean : (∫ t in (0 : ℝ)..T, φ t) = 0)
-    (hnonzero : ∃ t₀ : ℝ, φ t₀ ≠ 0)
-    (hsym : (∀ t, φ (-t) = φ t) ∨ (∀ t, φ (-t) = -φ t))
-    (N : ℕ) (w : ℕ → ℂ)
-    (hrel : ∀ t : ℝ, (∑ n ∈ Finset.Icc 1 N, w n * φ ((n : ℝ) * t)) = 0) :
-    ∀ n ∈ Finset.Icc 1 N, w n = 0 := by
-  let coeff : ℤ → ℂ := fun k => ∫ t in (0 : ℝ)..T, φ t * exp (-I * (k : ℂ) * (t : ℂ))
-  have hsym_coeff : ∀ k : ℤ, coeff (-k) = coeff k ∨ coeff (-k) = -coeff k := by
-    intro k
-    have hper_psi : Function.Periodic (fun t : ℝ => φ t * exp (-I * (k : ℂ) * (t : ℂ))) T := by
-      intro t
-      dsimp only
-      rw [hper t]
-      congr 1
-      rw [show -I * (k : ℂ) * ((t + T : ℝ) : ℂ) =
-          -I * (k : ℂ) * (t : ℂ) + ((-k : ℤ) : ℂ) * (2 * Real.pi * I) by
-        dsimp [T]; push_cast; ring]
-      rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    have hshift : (∫ t in (-T)..(0 : ℝ), φ t * exp (-I * (k : ℂ) * (t : ℂ))) =
-        ∫ t in (0 : ℝ)..T, φ t * exp (-I * (k : ℂ) * (t : ℂ)) := by
-      simpa [neg_add_cancel, zero_add] using hper_psi.intervalIntegral_add_eq (-T) 0
-    rcases hsym with heven | hodd
-    · left
-      dsimp [coeff]
-      have hrew : (fun t : ℝ => φ t * exp (-I * ((-k : ℤ) : ℂ) * (t : ℂ))) =
-          fun t : ℝ => φ (-t) * exp (-I * (k : ℂ) * ((-t : ℝ) : ℂ)) := by
-        ext t
-        rw [heven t]
-        congr 2
-        push_cast
-        ring
-      rw [hrew, intervalIntegral.integral_comp_neg (a := 0) (b := T)
-        (fun t : ℝ => φ t * exp (-I * (k : ℂ) * (t : ℂ))), neg_zero, hshift]
-    · right
-      dsimp [coeff]
-      have hrew : (fun t : ℝ => φ t * exp (-I * ((-k : ℤ) : ℂ) * (t : ℂ))) =
-          fun t : ℝ => -(φ (-t) * exp (-I * (k : ℂ) * ((-t : ℝ) : ℂ))) := by
-        ext t
-        have hneg : φ (-t) = -φ t := hodd t
-        have hpos_eq : φ t = -φ (-t) := by
-          calc
-            φ t = -(-φ t) := (neg_neg _).symm
-            _ = -φ (-t) := by rw [hneg]
-        rw [hpos_eq]
-        push_cast
-        ring
-      rw [hrew, intervalIntegral.integral_neg,
-        intervalIntegral.integral_comp_neg (a := 0) (b := T)
-          (fun t : ℝ => φ t * exp (-I * (k : ℂ) * (t : ℂ))), neg_zero, hshift]
-  have hex_pos : ∃ d : ℕ, 1 ≤ d ∧ coeff d ≠ 0 := by
-    by_contra hnone
-    push Not at hnone
-    have hall : ∀ k : ℤ, coeff k = 0 := by
-      intro k
-      rcases lt_trichotomy k 0 with hk_neg | rfl | hk_pos
-      · have hpos : 1 ≤ k.natAbs := by omega
-        have hk_abs := hnone k.natAbs hpos
-        have hk_eq : k = -(k.natAbs : ℤ) := by omega
-        rw [hk_eq]
-        rcases hsym_coeff k.natAbs with h1 | h2
-        · rw [h1, hk_abs]
-        · rw [h2, hk_abs, neg_zero]
-      · simpa [coeff] using hmean
-      · have hpos : 1 ≤ k.natAbs := by omega
-        have hk_eq : k = (k.natAbs : ℤ) := by omega
-        rw [hk_eq]
-        exact hnone k.natAbs hpos
-    rcases hnonzero with ⟨t₀, ht₀⟩
-    exact ht₀ (eq_zero_of_forall_fourier_eq_zero φ hcont hper hall t₀)
+private lemma fc_neg_arg {u : ℝ → ℂ} (hu_per : Function.Periodic u (2 * π)) (m : ℤ) :
+    fc (fun t => u (-t)) m = fc u (-m) := by
+  unfold fc
+  congr 1
+  have h2pi_ne : (2 * π : ℂ) ≠ 0 := by exact_mod_cast two_pi_pos.ne'
+  have hker : ∀ (k : ℤ) (t : ℝ),
+      -(2 * π * Complex.I * (k : ℂ) * (t : ℂ) / (2 * π : ℂ)) = -(Complex.I * (k : ℂ) * (t : ℂ)) := by
+    intro k t; field_simp [h2pi_ne]
+  simp_rw [hker]
+  have hsub := intervalIntegral.integral_comp_sub_left
+    (f := fun s : ℝ => Complex.exp (-(Complex.I * ((-m : ℤ) : ℂ) * (s : ℂ))) * u s)
+    (a := (0 : ℝ)) (b := 2 * π) (d := 2 * π)
+  rw [sub_zero, sub_self] at hsub
+  rw [← hsub]
+  refine intervalIntegral.integral_congr fun t _ => ?_
+  have hu_t : u (2 * π - t) = u (-t) := by
+    have : 2 * π - t = -t + 2 * π := by ring
+    rw [this]
+    exact hu_per (-t)
+  rw [hu_t]
+  congr 1
+  have hexp :
+      -(Complex.I * ((-m : ℤ) : ℂ) * ((2 * π - t : ℝ) : ℂ)) =
+        -(Complex.I * (m : ℂ) * (t : ℂ)) + (m : ℂ) * (2 * π * Complex.I) := by
+    push_cast; ring
+  rw [hexp, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I m, mul_one]
+
+private lemma zero_of_dilated_relation {u : ℝ → ℂ}
+    (hu_cont : Continuous u) (hu_per : Function.Periodic u (2 * π))
+    (hu_mean : fc u 0 = 0) (hu_sym : ∀ k : ℤ, fc u (-k) = fc u k ∨ fc u (-k) = -fc u k)
+    (hu_nz : ∃ t : ℝ, u t ≠ 0)
+    (S : Finset ℕ) (hS_pos : ∀ d ∈ S, 0 < d) (c : ℕ → ℂ)
+    (hrel : ∀ t : ℝ, ∑ d ∈ S, c d * u ((d : ℝ) * t) = 0) :
+    ∀ d ∈ S, c d = 0 := by
+  -- First find a positive integer k₀ with fc u k₀ ≠ 0 (and minimal!)
+  have hex_k : ∃ k : ℕ, 0 < k ∧ fc u (k : ℤ) ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    have hzero : ∀ m : ℤ, fc u m = 0 := by
+      intro m
+      rcases lt_trichotomy m 0 with hlt | rfl | hgt
+      · have hk : 0 < (-m).toNat := by omega
+        have hkm : ((-m).toNat : ℤ) = -m := Int.toNat_of_nonneg (by omega)
+        have hneg0 : fc u (-m) = 0 := by rw [← hkm]; exact hall _ hk
+        rcases hu_sym m with h | h
+        · exact h.symm.trans hneg0
+        · have : -fc u m = 0 := h.symm.trans hneg0
+          exact neg_eq_zero.mp this
+      · exact hu_mean
+      · have hk : 0 < m.toNat := by omega
+        have hkm : (m.toNat : ℤ) = m := Int.toNat_of_nonneg (by omega)
+        rw [← hkm]
+        exact hall _ hk
+    obtain ⟨t, ht⟩ := hu_nz
+    exact ht (eq_zero_of_fc_eq_zero hu_cont hu_per hzero t)
   classical
-  let d₀ := Nat.find hex_pos
-  have hd₀_spec : 1 ≤ d₀ ∧ coeff d₀ ≠ 0 := Nat.find_spec hex_pos
+  let k₀ : ℕ := Nat.find hex_k
+  have hk₀_spec : 0 < k₀ ∧ fc u (k₀ : ℤ) ≠ 0 := Nat.find_spec hex_k
+  have hk₀_min : ∀ k : ℕ, 0 < k → k < k₀ → fc u (k : ℤ) = 0 := by
+    intro k hk hlt
+    by_contra hne
+    exact Nat.find_min hex_k hlt ⟨hk, hne⟩
+  -- Suppose some d ∈ S has c d ≠ 0; pick minimal such d₀!
   by_contra hnot
   push Not at hnot
-  have hex_w : ∃ n : ℕ, 1 ≤ n ∧ n ≤ N ∧ w n ≠ 0 := by
-    rcases hnot with ⟨n, hn, hwn⟩
-    rw [Finset.mem_Icc] at hn
-    exact ⟨n, hn.1, hn.2, hwn⟩
-  let n₀ := Nat.find hex_w
-  have hn₀_spec : 1 ≤ n₀ ∧ n₀ ≤ N ∧ w n₀ ≠ 0 := Nat.find_spec hex_w
-  have hint_zero : (∫ t in (0 : ℝ)..T,
-      (∑ n ∈ Finset.Icc 1 N, w n * φ ((n : ℝ) * t)) *
-        exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ))) = 0 := by
-    have hfun : (fun t : ℝ => (∑ n ∈ Finset.Icc 1 N, w n * φ ((n : ℝ) * t)) *
-        exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ))) = fun _ => 0 := by
-      ext t
-      rw [hrel t, zero_mul]
-    rw [hfun, intervalIntegral.integral_zero]
-  have hterm_int : ∀ n ∈ Finset.Icc 1 N,
-      IntervalIntegrable (fun t : ℝ =>
-        w n * (φ ((n : ℝ) * t) * exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ)))) volume 0 T := by
-    intro n _
-    refine (Continuous.mul continuous_const ((hcont.comp (continuous_const.mul continuous_id)).mul
-      (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)))).intervalIntegrable _ _
-  have hsum_int : (∫ t in (0 : ℝ)..T,
-      ∑ n ∈ Finset.Icc 1 N,
-        w n * (φ ((n : ℝ) * t) * exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ)))) =
-      ∑ n ∈ Finset.Icc 1 N,
-        w n * ∫ t in (0 : ℝ)..T,
-          φ ((n : ℝ) * t) * exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ)) := by
-    rw [intervalIntegral.integral_finsetSum hterm_int]
-    refine Finset.sum_congr rfl fun n _ => intervalIntegral.integral_const_mul _ _
-  have hzero_sum : ∑ n ∈ Finset.Icc 1 N,
-      w n * ∫ t in (0 : ℝ)..T,
-        φ ((n : ℝ) * t) * exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ)) = 0 := by
-    rw [← hsum_int]
-    convert hint_zero using 2
-    ext t
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun n _ => by ring
-  have honly : ∑ n ∈ Finset.Icc 1 N,
-      w n * ∫ t in (0 : ℝ)..T,
-        φ ((n : ℝ) * t) * exp (-I * ((d₀ * n₀ : ℕ) : ℂ) * (t : ℂ)) =
-      w n₀ * coeff d₀ := by
-    rw [Finset.sum_eq_single n₀]
-    · rw [integral_dilate_fourier φ hcont hper n₀ (d₀ * n₀) hn₀_spec.1]
-      rw [if_pos (dvd_mul_left n₀ d₀)]
-      rw [Nat.mul_div_cancel d₀ (by omega : 0 < n₀)]
-      rfl
-    · intro n hn hne
-      rw [Finset.mem_Icc] at hn
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hwn0 : w n = 0 := by
-          by_contra hw
-          exact Nat.find_min hex_w hlt ⟨hn.1, hn.2, hw⟩
-        rw [hwn0, zero_mul]
-      · rw [integral_dilate_fourier φ hcont hper n (d₀ * n₀) hn.1]
-        split_ifs with hdiv
-        · have hd_lt : (d₀ * n₀) / n < d₀ := by
-            have hd_pos : 0 < d₀ := hd₀_spec.1
-            have hmul : (d₀ * n₀) / n * n = d₀ * n₀ := Nat.div_mul_cancel hdiv
+  let T := S.filter (fun d => c d ≠ 0)
+  have hT_ne : T.Nonempty := by
+    obtain ⟨d, hdS, hcd⟩ := hnot
+    exact ⟨d, Finset.mem_filter.mpr ⟨hdS, hcd⟩⟩
+  let d₀ := T.min' hT_ne
+  have hd₀_T : d₀ ∈ T := Finset.min'_mem T hT_ne
+  have hd₀_S : d₀ ∈ S := (Finset.mem_filter.mp hd₀_T).1
+  have hcd₀ : c d₀ ≠ 0 := (Finset.mem_filter.mp hd₀_T).2
+  have hd₀_pos : 0 < d₀ := hS_pos d₀ hd₀_S
+  have hd₀_min : ∀ d ∈ S, c d ≠ 0 → d₀ ≤ d := fun d hdS hcd =>
+    Finset.min'_le T d (Finset.mem_filter.mpr ⟨hdS, hcd⟩)
+  -- Take the (d₀ * k₀)-th Fourier coefficient of ∑ d ∈ S, c d * u (d * t) = 0
+  have hfc0 : fc (fun t => ∑ d ∈ S, c d * u ((d : ℝ) * t)) ((d₀ * k₀ : ℕ) : ℤ) = 0 := by
+    simp_rw [hrel]
+    unfold fc
+    simp
+  rw [fc_finset_sum S (fun d t => c d * u ((d : ℝ) * t))
+    (fun d _ => continuous_const.mul (hu_cont.comp (continuous_const.mul continuous_id)))] at hfc0
+  have hterm : ∀ d ∈ S,
+      fc (fun t => c d * u ((d : ℝ) * t)) ((d₀ * k₀ : ℕ) : ℤ) =
+        if d = d₀ then c d₀ * fc u (k₀ : ℤ) else 0 := by
+    intro d hdS
+    rw [fc_smul, fc_dilate_eq hu_cont hu_per (hS_pos d hdS)]
+    by_cases hdd : d = d₀
+    · subst hdd
+      rw [if_pos rfl, if_pos ⟨(k₀ : ℤ), by push_cast; ring⟩]
+      congr 2
+      push_cast
+      exact Int.mul_ediv_cancel_left (k₀ : ℤ) (Int.natCast_ne_zero.mpr hd₀_pos.ne')
+    · rw [if_neg hdd]
+      by_cases hcd : c d = 0
+      · rw [hcd, zero_mul]
+      · have hd_gt : d₀ < d := lt_of_le_of_ne (hd₀_min d hdS hcd) (Ne.symm hdd)
+        split_ifs with hdvd
+        · obtain ⟨q, hq⟩ := hdvd
+          have hdk : (d : ℤ) * q = (d₀ : ℤ) * (k₀ : ℤ) := by
+            have : ((d₀ * k₀ : ℕ) : ℤ) = (d₀ : ℤ) * (k₀ : ℤ) := by push_cast; rfl
+            linarith
+          have hq_nat_pos : 0 < q := by
+            have hprod_pos : (0 : ℤ) < (d₀ : ℤ) * (k₀ : ℤ) :=
+              mul_pos (Nat.cast_pos.mpr hd₀_pos) (Nat.cast_pos.mpr hk₀_spec.1)
+            have hd_posZ : (0 : ℤ) < (d : ℤ) := Nat.cast_pos.mpr (hS_pos d hdS)
             nlinarith
-          have hd_pos : 1 ≤ (d₀ * n₀) / n := by
-            have hmul_pos : 0 < d₀ * n₀ := Nat.mul_pos hd₀_spec.1 hn₀_spec.1
-            exact Nat.div_pos (Nat.le_of_dvd hmul_pos hdiv) hn.1
-          have hcoeff0 : coeff ((d₀ * n₀) / n : ℕ) = 0 := by
-            by_contra hc
-            exact Nat.find_min hex_pos hd_lt ⟨hd_pos, hc⟩
-          change w n * coeff ((d₀ * n₀) / n : ℕ) = 0
-          rw [hcoeff0, mul_zero]
-        · rw [mul_zero]
-    · intro hnin
-      exfalso
-      exact hnin (Finset.mem_Icc.mpr ⟨hn₀_spec.1, hn₀_spec.2.1⟩)
-  rw [honly] at hzero_sum
-  rcases mul_eq_zero.mp hzero_sum with hw0 | hc0
-  · exact hn₀_spec.2.2 hw0
-  · exact hd₀_spec.2 hc0
+          have hq_lt : q < (k₀ : ℤ) := by
+            have hd_gtZ : (d₀ : ℤ) < (d : ℤ) := by exact_mod_cast hd_gt
+            nlinarith
+          have hdiv : ((d₀ * k₀ : ℕ) : ℤ) / (d : ℤ) = q := by
+            rw [hq]
+            exact Int.mul_ediv_cancel_left q (Int.natCast_ne_zero.mpr (hS_pos d hdS).ne')
+          rw [hdiv]
+          have hq_eq : q = (q.toNat : ℤ) := (Int.toNat_of_nonneg (le_of_lt hq_nat_pos)).symm
+          rw [hq_eq, hk₀_min q.toNat (by omega) (by omega), mul_zero]
+        · exact mul_zero _
+  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' S d₀, if_pos hd₀_S] at hfc0
+  exact (mul_ne_zero hcd₀ hk₀_spec.2) hfc0
 
-end OMA.P_mo_467201
-
-/-- Solution to `OMA.S_mo_467201.main`. -/
-theorem OMA.solution : type_of% @OMA.S_mo_467201.main := by
+private lemma main_proof : type_of% @OMA.S_mo_467201.main := by
   intro f hf_cont hf_per hf_ne hf_inj hf_mean
   rw [linearIndependent_iff']
-  intro s c hsum
-  classical
-  let a : ℤ → ℂ := fun n => if n ∈ s then c n else 0
-  let N : ℕ := s.sup Int.natAbs
-  have ha_eval : ∀ t : ℝ, ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), a n * f ((n : ℝ) * t) = 0 := by
+  intro s c hrel
+  have hrel_pt : ∀ t : ℝ, ∑ n ∈ s, c n * f ((n : ℝ) * t) = 0 := by
     intro t
-    have hpt : (∑ n ∈ s, c n • (fun x : ℝ => f ((n : ℝ) * x))) t = 0 := by
-      rw [hsum]
-      rfl
-    have hsum_s : ∑ n ∈ s, a n * f ((n : ℝ) * t) = 0 := by
-      simpa [a, Finset.sum_apply, smul_eq_mul] using hpt
-    rw [← hsum_s]
-    symm
-    refine Finset.sum_subset ?_ ?_
-    · intro n hn
-      have habs : n.natAbs ≤ N := Finset.le_sup hn
-      rw [Finset.mem_Icc]
-      rcases Int.natAbs_eq n with h | h <;> constructor <;> omega
-    · intro n _ hnin
-      simp [a, hnin]
-  have ha0 : a 0 = 0 := by
-    have hint_zero : (∫ t in (0 : ℝ)..OMA.P_mo_467201.T,
-        ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), a n * f ((n : ℝ) * t)) = 0 := by
-      have hfun : (fun t : ℝ => ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), a n * f ((n : ℝ) * t)) =
-          fun _ => 0 := funext ha_eval
-      rw [hfun, intervalIntegral.integral_zero]
-    have hterm_int : ∀ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-        IntervalIntegrable (fun t : ℝ => a n * f ((n : ℝ) * t)) MeasureTheory.volume 0
-          OMA.P_mo_467201.T := fun n _ =>
-      (continuous_const.mul (hf_cont.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _
-    rw [intervalIntegral.integral_finsetSum hterm_int] at hint_zero
-    have honly : ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-          ∫ t in (0 : ℝ)..OMA.P_mo_467201.T, a n * f ((n : ℝ) * t) =
-        a 0 * ((OMA.P_mo_467201.T : ℂ) * f 0) := by
-      rw [Finset.sum_eq_single (0 : ℤ)]
-      · rw [intervalIntegral.integral_const_mul]
-        simp [OMA.P_mo_467201.T]
-      · intro n _ hne
-        rw [intervalIntegral.integral_const_mul,
-          OMA.P_mo_467201.integral_dilate_eq_zero f hf_cont hf_per hf_mean n hne, mul_zero]
-      · intro h0
-        exfalso
-        apply h0
-        rw [Finset.mem_Icc]
-        omega
-    rw [honly] at hint_zero
-    rcases mul_eq_zero.mp hint_zero with ha | hT
-    · exact ha
-    · exfalso
-      rcases mul_eq_zero.mp hT with hpi | hf0
-      · have : (OMA.P_mo_467201.T : ℂ) ≠ 0 :=
-          Complex.ofReal_ne_zero.mpr OMA.P_mo_467201.T_pos.ne'
-        exact this hpi
-      · exact hf_ne 0 hf0
+    have ht := congrFun hrel t
+    simpa [Finset.sum_apply, smul_eq_mul] using ht
+  -- Step 1: 0-th Fourier coefficient of f is 0
+  have hf_fc0 : fc f 0 = 0 := by
+    unfold fc
+    simp [hf_mean]
+  -- Step 2: Prove c 0 = 0 (if 0 ∈ s)
+  have hc0 : (0 : ℤ) ∈ s → c 0 = 0 := by
+    intro h0s
+    have hfc_rel : fc (fun t => ∑ n ∈ s, c n * f ((n : ℝ) * t)) 0 = 0 := by
+      simp_rw [hrel_pt]
+      unfold fc
+      simp
+    rw [fc_finset_sum s (fun n t => c n * f ((n : ℝ) * t))
+      (fun n _ => continuous_const.mul (hf_cont.comp (continuous_const.mul continuous_id)))] at hfc_rel
+    have hterm : ∀ n ∈ s, fc (fun t => c n * f ((n : ℝ) * t)) 0 = if n = 0 then c 0 * f 0 else 0 := by
+      intro n _
+      rw [fc_smul]
+      rcases lt_trichotomy n 0 with hlt | rfl | hgt
+      · rw [if_neg hlt.ne]
+        let d : ℕ := (-n).toNat
+        have hd_pos : 0 < d := by omega
+        have hn_eq : (n : ℝ) = -((d : ℝ)) := by
+          have : (d : ℤ) = -n := Int.toNat_of_nonneg (by omega)
+          have hR : (d : ℝ) = -(n : ℝ) := by exact_mod_cast this
+          linarith
+        have hfn : (fun t : ℝ => f ((n : ℝ) * t)) = (fun t : ℝ => f (-((d : ℝ) * t))) := by
+          ext t; rw [hn_eq]; ring_nf
+        have hneg_per : Function.Periodic (fun t => f (-t)) (2 * π) := fun t => by
+          dsimp only
+          have h := hf_per (-t - 2 * π)
+          have h1 : -t - 2 * π + 2 * π = -t := by ring
+          have h2 : -(t + 2 * π) = -t - 2 * π := by ring
+          rw [h1] at h
+          rw [h2]
+          exact h.symm
+        rw [hfn, fc_dilate_eq (u := fun t => f (-t)) (hf_cont.comp continuous_neg) hneg_per hd_pos 0]
+        simp only [dvd_zero, ↓reduceIte, Int.zero_ediv, fc_neg_arg hf_per, neg_zero, hf_fc0, mul_zero]
+      · rw [if_pos rfl]
+        simp only [Int.cast_zero, zero_mul, fc_zero_of_const]
+      · rw [if_neg hgt.ne']
+        let d : ℕ := n.toNat
+        have hd_pos : 0 < d := by omega
+        have hn_eq : (n : ℝ) = (d : ℝ) := by
+          have : (d : ℤ) = n := Int.toNat_of_nonneg (by omega)
+          exact_mod_cast this.symm
+        simp_rw [hn_eq]
+        rw [fc_dilate_eq hf_cont hf_per hd_pos 0]
+        simp [hf_fc0]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' s 0, if_pos h0s] at hfc_rel
+    exact (mul_eq_zero.mp hfc_rel).resolve_right (hf_ne 0)
+  -- Step 3: Even/odd split on positive integers S = {n.natAbs | n ∈ s, n ≠ 0}
+  let S : Finset ℕ := (s.erase 0).image Int.natAbs
+  have hS_pos : ∀ d ∈ S, 0 < d := by
+    intro d hd
+    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hd
+    exact Int.natAbs_pos.mpr (Finset.mem_erase.mp hn).1
+  let cext : ℤ → ℂ := fun n => if n ∈ s then c n else 0
+  have hrel_S : ∀ t : ℝ, ∑ d ∈ S, (cext (d : ℤ) * f ((d : ℝ) * t) + cext (-(d : ℤ)) * f (-((d : ℝ) * t))) = 0 := by
+    intro t
+    have h0 : ∑ n ∈ s.erase 0, c n * f ((n : ℝ) * t) = 0 := by
+      by_cases h0s : (0 : ℤ) ∈ s
+      · have hsplit := Finset.add_sum_erase s (fun n => c n * f ((n : ℝ) * t)) h0s
+        rw [hc0 h0s, zero_mul, zero_add] at hsplit
+        rw [hsplit]
+        exact hrel_pt t
+      · rw [Finset.erase_eq_of_notMem h0s]
+        exact hrel_pt t
+    rw [← h0]
+    -- Partition s.erase 0 by natAbs
+    have hpart :
+        ∑ d ∈ S, (cext (d : ℤ) * f ((d : ℝ) * t) + cext (-(d : ℤ)) * f (-((d : ℝ) * t))) =
+        ∑ d ∈ S, ∑ n ∈ (s.erase 0).filter (fun n => n.natAbs = d), c n * f ((n : ℝ) * t) := by
+      refine Finset.sum_congr rfl fun d hd => ?_
+      have hd_pos : 0 < d := hS_pos d hd
+      have hne_pn : (d : ℤ) ≠ -(d : ℤ) := by omega
+      have hfilt : (s.erase 0).filter (fun n => n.natAbs = d) =
+          ({(d : ℤ), -(d : ℤ)} : Finset ℤ).filter (fun n => n ∈ s) := by
+        ext n
+        simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
+        constructor
+        · rintro ⟨⟨_, hns⟩, habs⟩
+          refine ⟨?_, hns⟩
+          rcases Int.natAbs_eq n with h | h
+          · left; omega
+          · right; omega
+        · rintro ⟨rfl | rfl, hns⟩
+          · exact ⟨⟨by omega, hns⟩, by simp⟩
+          · exact ⟨⟨by omega, hns⟩, by simp⟩
+      rw [hfilt, Finset.sum_filter, Finset.sum_pair hne_pn]
+      simp [cext]
+    rw [hpart, ← Finset.sum_fiberwise_of_maps_to (g := Int.natAbs) (fun n hn => Finset.mem_image_of_mem _ hn)]
+  -- Even part g(t) = (f(t) + f(-t)) / 2, Odd part h(t) = (f(t) - f(-t)) / 2
   let g : ℝ → ℂ := fun t => (f t + f (-t)) / 2
   let h : ℝ → ℂ := fun t => (f t - f (-t)) / 2
+  have hf_neg_per : ∀ t : ℝ, f (-(t + 2 * π)) = f (-t) := fun t => by
+    have h := hf_per (-t - 2 * π)
+    have h1 : -t - 2 * π + 2 * π = -t := by ring
+    have h2 : -(t + 2 * π) = -t - 2 * π := by ring
+    rw [h1] at h
+    rw [h2]
+    exact h.symm
   have hg_cont : Continuous g := ((hf_cont.add (hf_cont.comp continuous_neg)).div_const 2)
   have hh_cont : Continuous h := ((hf_cont.sub (hf_cont.comp continuous_neg)).div_const 2)
-  have hg_per : Function.Periodic g OMA.P_mo_467201.T := fun t => by
-    dsimp [g]
-    have h1 := hf_per t
-    have h2 : f (-(t + OMA.P_mo_467201.T)) = f (-t) := by
-      rw [show -(t + OMA.P_mo_467201.T) = (-t - OMA.P_mo_467201.T) by ring]
-      simpa using (hf_per (-t - OMA.P_mo_467201.T)).symm
-    rw [h1, h2]
-  have hh_per : Function.Periodic h OMA.P_mo_467201.T := fun t => by
-    dsimp [h]
-    have h1 := hf_per t
-    have h2 : f (-(t + OMA.P_mo_467201.T)) = f (-t) := by
-      rw [show -(t + OMA.P_mo_467201.T) = (-t - OMA.P_mo_467201.T) by ring]
-      simpa using (hf_per (-t - OMA.P_mo_467201.T)).symm
-    rw [h1, h2]
-  have hmean_neg : (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f (-t)) = 0 := by
-    have hcomp := intervalIntegral.integral_comp_neg f (a := 0) (b := OMA.P_mo_467201.T)
-    have hshift : (∫ t in (-OMA.P_mo_467201.T)..(0 : ℝ), f t) =
-        ∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f t := by
-      simpa [neg_add_cancel, zero_add] using
-        hf_per.intervalIntegral_add_eq (-OMA.P_mo_467201.T) 0
-    rw [neg_zero, hshift, hf_mean] at hcomp
-    exact hcomp
-  have hg_mean : (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, g t) = 0 := by
-    dsimp [g]
-    rw [intervalIntegral.integral_div]
-    have hadd : (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f t + f (-t)) =
-        (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f t) +
-          (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f (-t)) :=
-      intervalIntegral.integral_add (hf_cont.intervalIntegrable _ _)
-        ((hf_cont.comp continuous_neg).intervalIntegrable _ _)
-    rw [hadd, hf_mean, hmean_neg, add_zero, zero_div]
-  have hh_mean : (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, h t) = 0 := by
-    dsimp [h]
-    rw [intervalIntegral.integral_div]
-    have hsub : (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f t - f (-t)) =
-        (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f t) -
-          (∫ t in (0 : ℝ)..OMA.P_mo_467201.T, f (-t)) :=
-      intervalIntegral.integral_sub (hf_cont.intervalIntegrable _ _)
-        ((hf_cont.comp continuous_neg).intervalIntegrable _ _)
-    rw [hsub, hf_mean, hmean_neg, sub_zero, zero_div]
-  have hg_nz : ∃ t₀, g t₀ ≠ 0 := ⟨0, by simpa [g] using hf_ne 0⟩
-  have hh_nz : ∃ t₀, h t₀ ≠ 0 := by
-    refine ⟨Real.pi / 2, ?_⟩
-    dsimp [h]
-    have hper_pt : f (-(Real.pi / 2)) = f (3 * Real.pi / 2) := by
-      have h1 := hf_per (-(Real.pi / 2))
-      rw [show -(Real.pi / 2) + OMA.P_mo_467201.T = 3 * Real.pi / 2 by
-        dsimp [OMA.P_mo_467201.T]; ring] at h1
-      exact h1.symm
-    rw [hper_pt]
-    intro heq
-    have hsub0 : f (Real.pi / 2) - f (3 * Real.pi / 2) = 0 := by
-      simpa using (div_eq_zero_iff.mp heq).resolve_right (by norm_num)
-    have hf_eq : f (Real.pi / 2) = f (3 * Real.pi / 2) := sub_eq_zero.mp hsub0
-    have hm1 : Real.pi / 2 ∈ Set.Ico 0 (2 * Real.pi) := ⟨by positivity, by linarith [Real.pi_pos]⟩
-    have hm2 : 3 * Real.pi / 2 ∈ Set.Ico 0 (2 * Real.pi) :=
-      ⟨by positivity, by linarith [Real.pi_pos]⟩
-    have hpt := hf_inj hm1 hm2 hf_eq
-    linarith [Real.pi_pos]
-  have hsplit_sum : ∀ t : ℝ,
-      ∑ n ∈ Finset.Icc 1 N, (a n * f ((n : ℝ) * t) + a (-n) * f (-(n : ℝ) * t)) = 0 := by
+  have hg_per : Function.Periodic g (2 * π) := fun t => by dsimp only [g]; rw [hf_per t, hf_neg_per t]
+  have hh_per : Function.Periodic h (2 * π) := fun t => by dsimp only [h]; rw [hf_per t, hf_neg_per t]
+  have hg_fc : ∀ m : ℤ, fc g m = (fc f m + fc f (-m)) / 2 := by
+    intro m
+    have heq : g = (fun t => (1 / 2 : ℂ) * (f t + f (-t))) := by ext t; dsimp only [g]; ring
+    have hneg_cont : Continuous (fun t => f (-t)) := hf_cont.comp continuous_neg
+    rw [heq, fc_smul, fc_add (u := f) (v := fun t => f (-t)) hf_cont hneg_cont, fc_neg_arg hf_per]
+    ring
+  have hh_fc : ∀ m : ℤ, fc h m = (fc f m - fc f (-m)) / 2 := by
+    intro m
+    have heq : h = (fun t => (1 / 2 : ℂ) * (f t + (-1 : ℂ) * f (-t))) := by ext t; dsimp only [h]; ring
+    have hneg_cont : Continuous (fun t => (-1 : ℂ) * f (-t)) := continuous_const.mul (hf_cont.comp continuous_neg)
+    rw [heq, fc_smul, fc_add (u := f) (v := fun t => (-1 : ℂ) * f (-t)) hf_cont hneg_cont,
+      fc_smul, fc_neg_arg hf_per]
+    ring
+  have hg_nz : ∃ t : ℝ, g t ≠ 0 := ⟨0, by dsimp only [g]; simp [hf_ne 0]⟩
+  have hh_nz : ∃ t : ℝ, h t ≠ 0 := by
+    refine ⟨π / 2, ?_⟩
+    dsimp only [h]
+    have hneg : f (-(π / 2)) = f (3 * π / 2) := by
+      have := hf_per (-(π / 2))
+      have heq : -(π / 2) + 2 * π = 3 * π / 2 := by ring
+      rw [heq] at this
+      exact this.symm
+    rw [hneg]
+    have hne_val : f (π / 2) ≠ f (3 * π / 2) := fun heq => by
+      have h1 : π / 2 ∈ Set.Ico (0 : ℝ) (2 * π) := ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+      have h2 : 3 * π / 2 ∈ Set.Ico (0 : ℝ) (2 * π) := ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+      have hpi := hf_inj h1 h2 heq
+      linarith [Real.pi_pos]
+    exact div_ne_zero (sub_ne_zero.mpr hne_val) two_ne_zero
+  have hg_rel : ∀ t : ℝ, ∑ d ∈ S, (cext (d : ℤ) + cext (-(d : ℤ))) * g ((d : ℝ) * t) = 0 := by
     intro t
-    have hbij : Finset.Icc (-(N : ℤ)) (N : ℤ) =
-        insert 0 ((Finset.Icc 1 N).image (fun n : ℕ => (n : ℤ)) ∪
-          (Finset.Icc 1 N).image (fun n : ℕ => -(n : ℤ))) := by
-      ext m
-      simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_union, Finset.mem_image]
-      constructor
-      · intro ⟨hm1, hm2⟩
-        rcases lt_trichotomy m 0 with hm_neg | rfl | hm_pos
-        · right; right
-          refine ⟨m.natAbs, ⟨?_, ?_⟩, ?_⟩
-          · omega
-          · have : (m.natAbs : ℤ) = -m := Int.ofNat_natAbs_of_nonpos hm_neg.le
-            omega
-          · have : (m.natAbs : ℤ) = -m := Int.ofNat_natAbs_of_nonpos hm_neg.le
-            omega
-        · left; rfl
-        · right; left
-          refine ⟨m.natAbs, ⟨?_, ?_⟩, ?_⟩
-          · omega
-          · have : (m.natAbs : ℤ) = m := Int.natAbs_of_nonneg hm_pos.le
-            omega
-          · exact Int.natAbs_of_nonneg hm_pos.le
-      · rintro (rfl | ⟨n, ⟨hn1, hn2⟩, rfl⟩ | ⟨n, ⟨hn1, hn2⟩, rfl⟩) <;> constructor <;> omega
-    have hdisj_lr : Disjoint ((Finset.Icc 1 N).image (fun n : ℕ => (n : ℤ)))
-        ((Finset.Icc 1 N).image (fun n : ℕ => -(n : ℤ))) := by
-      rw [Finset.disjoint_left]
-      intro m h1 h2
-      rcases Finset.mem_image.mp h1 with ⟨n1, hn1, rfl⟩
-      rcases Finset.mem_image.mp h2 with ⟨n2, hn2, heq⟩
-      rw [Finset.mem_Icc] at hn1 hn2
-      omega
-    have hdisj_0 : (0 : ℤ) ∉ (Finset.Icc 1 N).image (fun n : ℕ => (n : ℤ)) ∪
-        (Finset.Icc 1 N).image (fun n : ℕ => -(n : ℤ)) := by
-      simp only [Finset.mem_union, Finset.mem_image, Finset.mem_Icc]
-      rintro (⟨n, hn, heq⟩ | ⟨n, hn, heq⟩) <;> omega
-    have hsum := ha_eval t
-    rw [hbij, Finset.sum_insert hdisj_0, Finset.sum_union hdisj_lr,
-      Finset.sum_image (fun x _ y _ h => by exact_mod_cast h),
-      Finset.sum_image (fun x _ y _ h => by exact_mod_cast neg_inj.mp h)] at hsum
-    simpa [ha0, Finset.sum_add_distrib] using hsum
-  have hg_rel : ∀ t : ℝ, (∑ n ∈ Finset.Icc 1 N, (a n + a (-n)) * g ((n : ℝ) * t)) = 0 := by
+    have h1 := hrel_S t
+    have h2 := hrel_S (-t)
+    have hcomb : (∑ d ∈ S, (cext (d : ℤ) * f ((d : ℝ) * t) + cext (-(d : ℤ)) * f (-((d : ℝ) * t))) +
+        ∑ d ∈ S, (cext (d : ℤ) * f ((d : ℝ) * (-t)) + cext (-(d : ℤ)) * f (-((d : ℝ) * (-t))))) / 2 = 0 := by
+      rw [h1, h2]; simp
+    rw [← hcomb, ← Finset.sum_add_distrib, Finset.sum_div]
+    refine Finset.sum_congr rfl fun d _ => ?_
+    dsimp only [g]
+    have hm1 : (d : ℝ) * (-t) = -((d : ℝ) * t) := by ring
+    rw [hm1, neg_neg]
+    ring
+  have hh_rel : ∀ t : ℝ, ∑ d ∈ S, (cext (d : ℤ) - cext (-(d : ℤ))) * h ((d : ℝ) * t) = 0 := by
     intro t
-    have h1 := hsplit_sum t
-    have h2 := hsplit_sum (-t)
-    have hadd : ∑ n ∈ Finset.Icc 1 N,
-        ((a n * f ((n : ℝ) * t) + a (-n) * f (-(n : ℝ) * t)) +
-         (a n * f ((n : ℝ) * (-t)) + a (-n) * f (-(n : ℝ) * (-t)))) = 0 := by
-      rw [Finset.sum_add_distrib, h1, h2, add_zero]
-    have hscale : ∑ n ∈ Finset.Icc 1 N, (a n + a (-n)) * g ((n : ℝ) * t) =
-        (∑ n ∈ Finset.Icc 1 N,
-          ((a n * f ((n : ℝ) * t) + a (-n) * f (-(n : ℝ) * t)) +
-           (a n * f ((n : ℝ) * (-t)) + a (-n) * f (-(n : ℝ) * (-t))))) / 2 := by
-      rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun n _ => ?_
-      dsimp [g]
-      have hm1 : (n : ℝ) * (-t) = -((n : ℝ) * t) := by ring
-      have hm2 : -(n : ℝ) * (-t) = (n : ℝ) * t := by ring
-      rw [hm1, hm2]
-      ring
-    rw [hscale, hadd, zero_div]
-  have hh_rel : ∀ t : ℝ, (∑ n ∈ Finset.Icc 1 N, (a n - a (-n)) * h ((n : ℝ) * t)) = 0 := by
-    intro t
-    have h1 := hsplit_sum t
-    have h2 := hsplit_sum (-t)
-    have hsub : ∑ n ∈ Finset.Icc 1 N,
-        ((a n * f ((n : ℝ) * t) + a (-n) * f (-(n : ℝ) * t)) -
-         (a n * f ((n : ℝ) * (-t)) + a (-n) * f (-(n : ℝ) * (-t)))) = 0 := by
-      rw [Finset.sum_sub_distrib, h1, h2, sub_zero]
-    have hscale : ∑ n ∈ Finset.Icc 1 N, (a n - a (-n)) * h ((n : ℝ) * t) =
-        (∑ n ∈ Finset.Icc 1 N,
-          ((a n * f ((n : ℝ) * t) + a (-n) * f (-(n : ℝ) * t)) -
-           (a n * f ((n : ℝ) * (-t)) + a (-n) * f (-(n : ℝ) * (-t))))) / 2 := by
-      rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun n _ => ?_
-      dsimp [h]
-      have hm1 : (n : ℝ) * (-t) = -((n : ℝ) * t) := by ring
-      have hm2 : -(n : ℝ) * (-t) = (n : ℝ) * t := by ring
-      rw [hm1, hm2]
-      ring
-    rw [hscale, hsub, zero_div]
-  have hg_zero : ∀ n ∈ Finset.Icc 1 N, a n + a (-n) = 0 :=
-    OMA.P_mo_467201.positive_dilations_zero g hg_cont hg_per hg_mean hg_nz
-      (Or.inl fun t => by dsimp [g]; ring) N (fun n => a n + a (-n)) hg_rel
-  have hh_zero : ∀ n ∈ Finset.Icc 1 N, a n - a (-n) = 0 :=
-    OMA.P_mo_467201.positive_dilations_zero h hh_cont hh_per hh_mean hh_nz
-      (Or.inr fun t => by dsimp [h]; ring) N (fun n => a n - a (-n)) hh_rel
-  intro n hn
-  have hmem : n.natAbs ≤ N := Finset.le_sup hn
-  rcases lt_trichotomy n 0 with hn_neg | rfl | hn_pos
-  · have hm : n.natAbs ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨by omega, hmem⟩
-    have hp := hg_zero n.natAbs hm
-    have hq := hh_zero n.natAbs hm
-    have hn_eq : n = -(n.natAbs : ℤ) := by omega
-    have han : a n = 0 := by
-      rw [hn_eq]
-      linear_combination (hp - hq) / 2
-    simpa [a, hn] using han
-  · simpa [a, hn] using ha0
-  · have hm : n.natAbs ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨by omega, hmem⟩
-    have hp := hg_zero n.natAbs hm
-    have hq := hh_zero n.natAbs hm
-    have hn_eq : n = (n.natAbs : ℤ) := by omega
-    have han : a n = 0 := by
-      rw [hn_eq]
-      linear_combination (hp + hq) / 2
-    simpa [a, hn] using han
+    have h1 := hrel_S t
+    have h2 := hrel_S (-t)
+    have hcomb : (∑ d ∈ S, (cext (d : ℤ) * f ((d : ℝ) * t) + cext (-(d : ℤ)) * f (-((d : ℝ) * t))) -
+        ∑ d ∈ S, (cext (d : ℤ) * f ((d : ℝ) * (-t)) + cext (-(d : ℤ)) * f (-((d : ℝ) * (-t))))) / 2 = 0 := by
+      rw [h1, h2]; simp
+    rw [← hcomb, ← Finset.sum_sub_distrib, Finset.sum_div]
+    refine Finset.sum_congr rfl fun d _ => ?_
+    dsimp only [h]
+    have hm1 : (d : ℝ) * (-t) = -((d : ℝ) * t) := by ring
+    rw [hm1, neg_neg]
+    ring
+  have hsum_zero : ∀ d ∈ S, cext (d : ℤ) + cext (-(d : ℤ)) = 0 :=
+    zero_of_dilated_relation hg_cont hg_per (by rw [hg_fc, neg_zero, hf_fc0]; simp)
+      (fun k => Or.inl (by rw [hg_fc, hg_fc, neg_neg, add_comm])) hg_nz S hS_pos _ hg_rel
+  have hsub_zero : ∀ d ∈ S, cext (d : ℤ) - cext (-(d : ℤ)) = 0 :=
+    zero_of_dilated_relation hh_cont hh_per (by rw [hh_fc, neg_zero, hf_fc0]; simp)
+      (fun k => Or.inr (by rw [hh_fc, hh_fc, neg_neg]; ring)) hh_nz S hS_pos _ hh_rel
+  intro n hns
+  by_cases hn0 : n = 0
+  · subst hn0; exact hc0 hns
+  · have hdS : n.natAbs ∈ S :=
+      Finset.mem_image_of_mem _ (Finset.mem_erase.mpr ⟨hn0, hns⟩)
+    have h1 := hsum_zero n.natAbs hdS
+    have h2 := hsub_zero n.natAbs hdS
+    have hcp : cext (n.natAbs : ℤ) = 0 := by
+      have : (2 : ℂ) * cext (n.natAbs : ℤ) = 0 := by linear_combination h1 + h2
+      exact (mul_eq_zero.mp this).resolve_left two_ne_zero
+    have hcn : cext (-(n.natAbs : ℤ)) = 0 := by
+      linear_combination h1 - hcp
+    rcases Int.natAbs_eq n with h | h
+    · have : cext n = 0 := by rwa [← h] at hcp
+      simpa [cext, if_pos hns] using this
+    · have : cext n = 0 := by rwa [← h] at hcn
+      simpa [cext, if_pos hns] using this
+
+end OMA.Whitepaper_Mo467201
+
+theorem OMA.solution : type_of% @OMA.S_mo_467201.main :=
+  OMA.Whitepaper_Mo467201.main_proof
