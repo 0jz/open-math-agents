@@ -2,13 +2,15 @@ import OMAReductions.R_Erdos64_erdos_64_R4_H2_R1_H1_R1_H2_R1
 import Mathlib
 
 /-!
-# One-, two-, and at-least-three-support cases of the girth-twelve branch
+# Support-count and shared-two-path cases of the girth-twelve branch
 
 H1 is the direct unique-dodecagon-factor theorem, and H2 is the direct C32
-closure for exactly two dodecagon supports through every vertex. H3 retains
-every original parent premise and assumes three distinct supports through one
-vertex. Vertex transitivity supplies two supports everywhere when uniqueness
-fails; in the absence of a triple, those two exhaust all supports.
+closure for exactly two dodecagon supports through every vertex. H4 closes the
+triple-support case when a two-edge path determines its dodecagon support.
+H3 retains every original parent premise and assumes three distinct supports
+through one vertex together with failure of that two-path uniqueness property.
+Vertex transitivity supplies two supports everywhere when uniqueness fails;
+in the absence of a triple, those two exhaust all supports.
 The original parent geometry and attribution are retained from merged PR #174580.
 The q1 arithmetic mechanism is attributed to Jonas Jakob Gebendorfer's
 first-return theorem and numerical ledger in the separate H1 proof.
@@ -49,7 +51,7 @@ def H2 : Prop :=
     cycleGraph 32 ⊑ G
 
 
-/-- The original girth-twelve branch with three supports through one vertex. -/
+/-- The original girth-twelve branch with a triple and repeated two-path overlap. -/
 def H3 : Prop :=
   ∀ (V : Type) (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj],
     G.Connected →
@@ -83,7 +85,26 @@ def H3 : Prop :=
     (∃ v : V, ∃ c d e : (cycleGraph 12).Copy G,
       v ∈ Set.range c ∧ v ∈ Set.range d ∧ v ∈ Set.range e ∧
       Set.range c ≠ Set.range d ∧ Set.range c ≠ Set.range e ∧ Set.range d ≠ Set.range e) →
+    (¬ ∀ c d : (cycleGraph 12).Copy G,
+      c 0 = d 0 → c 1 = d 1 → c 2 = d 2 → Set.range c = Set.range d) →
     ∃ k : ℕ, 2 ≤ k ∧ cycleGraph (2 ^ k) ⊑ G
+
+/-- Three supports force C32 when every two-edge path determines its support. -/
+def H4 : Prop :=
+  ∀ (V : Type) (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj],
+    (∀ v, G.degree v = 3) →
+    G.IsBipartite →
+    (¬ cycleGraph 4 ⊑ G) →
+    (¬ cycleGraph 6 ⊑ G) →
+    (¬ cycleGraph 8 ⊑ G) →
+    (¬ cycleGraph 10 ⊑ G) →
+    (∀ c d : (cycleGraph 12).Copy G,
+      c 0 = d 0 → c 1 = d 1 → c 2 = d 2 → Set.range c = Set.range d) →
+    (∀ x y, ∃ g : G ≃g G, g x = y) →
+    (∃ v : V, ∃ c d e : (cycleGraph 12).Copy G,
+      v ∈ Set.range c ∧ v ∈ Set.range d ∧ v ∈ Set.range e ∧
+      Set.range c ≠ Set.range d ∧ Set.range c ≠ Set.range e ∧ Set.range d ≠ Set.range e) →
+    cycleGraph 32 ⊑ G
 
 /-- Automorphism transport preserves membership in a displayed cycle support. -/
 lemma mem_transport_iff {V : Type*} {G : SimpleGraph V} (g : G ≃g G)
@@ -114,8 +135,8 @@ lemma two_supports_everywhere {V : Type*} {G : SimpleGraph V}
     ext z
     rw [← mem_transport_iff g c z, ← mem_transport_iff g d z, he]
 
-theorem main : H1 → H2 → H3 → OMA.R_Erdos64_erdos_64_R4_H2_R1_H1_R1_H2_R1.H2 := by
-  intro hq1 hq2 hthree V G _ _ hconn hbridge hdeg htrans hbip hodd h4 h6 h8 h10 h12 h16
+theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos64_erdos_64_R4_H2_R1_H1_R1_H2_R1.H2 := by
+  intro hq1 hq2 hthree hq4 V G _ _ hconn hbridge hdeg htrans hbip hodd h4 h6 h8 h10 h12 h16
     hcover hcollar hoverlap heven hsize hpow hprime hinvol
   classical
   obtain ⟨x⟩ := hconn.nonempty
@@ -132,8 +153,12 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos64_erdos_64_R4_H2_R1_H1_R1_H2_R1.
     by_cases htriple : ∃ v : V, ∃ c d e : (cycleGraph 12).Copy G,
         v ∈ Set.range c ∧ v ∈ Set.range d ∧ v ∈ Set.range e ∧
         Set.range c ≠ Set.range d ∧ Set.range c ≠ Set.range e ∧ Set.range d ≠ Set.range e
-    · exact hthree V G hconn hbridge hdeg htrans hbip hodd h4 h6 h8 h10 h12 h16 hcover
-        hcollar hoverlap heven hsize hpow hprime hinvol htriple
+    · by_cases hpath : ∀ c d : (cycleGraph 12).Copy G,
+          c 0 = d 0 → c 1 = d 1 → c 2 = d 2 → Set.range c = Set.range d
+      · have hc32 := hq4 V G hdeg hbip h4 h6 h8 h10 hpath htrans htriple
+        exact ⟨5, by decide, by simpa using hc32⟩
+      · exact hthree V G hconn hbridge hdeg htrans hbip hodd h4 h6 h8 h10 h12 h16 hcover
+          hcollar hoverlap heven hsize hpow hprime hinvol htriple hpath
     · have htwo : ∀ y : V, ∃ a b : (cycleGraph 12).Copy G,
           y ∈ Set.range a ∧ y ∈ Set.range b ∧ Set.range a ≠ Set.range b ∧
           ∀ e : (cycleGraph 12).Copy G, y ∈ Set.range e →
