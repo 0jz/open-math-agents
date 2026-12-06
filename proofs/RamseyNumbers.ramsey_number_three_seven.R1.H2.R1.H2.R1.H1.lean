@@ -175,7 +175,6 @@ private theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
         exact List.mem_toFinset.mpr (h.resolve_left (fun e => ha (e ▸ hx)))
       exact Or.inl ⟨_,ih hn'.2 S hT hI,by simp [ind0,mark,bits,ha]⟩
 
-
 private def countBits : Nat → Nat → Nat
   | 0,_ => 0
   | n+1,x => (x%2) + countBits n (x/2)
@@ -227,7 +226,6 @@ private theorem sizeAt_finset {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
   simp only [decide_eq_true_eq] at h
   rw [← h, List.toFinset_card_of_nodup (hn.filter _)]
   rfl
-
 
 private def Small {V : Type*} (G : SimpleGraph V) (A : Finset V) (k : Nat) :=
   ∀ I ⊆ A, Gᶜ.IsClique (I : Set V) → I.card < k
@@ -296,7 +294,6 @@ private theorem ok_contacts {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Dec
   simp only [decide_eq_true_eq,List.filter_map,List.length_map]
   change S.card + F.length < k
   simpa only [F, Nat.add_comm S.card] using w
-
 
 private theorem bit_and {α : Type*} (l : List α) (f g : α → Bool) :
     bits (l.map f) &&& bits (l.map g) = bits (l.map fun x => f x && g x) := by
@@ -389,7 +386,6 @@ private theorem traverse_complete (opts : List (Nat × Nat)) (I : List (Nat × N
       (fun x hx => vals x (by simp [hx])) (List.pairwise_cons.mp hs).1 (List.pairwise_cons.mp hs).2
       (by intro u w h; simpa [List.append_assoc] using hg (a::u) w (by simp [h]))
       (by simpa [List.append_assoc] using hf)
-
 
 private def contactsOf {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (base front : List V) :=
   front.map fun x => bits (base.map fun y => decide (G.Adj x y))
@@ -601,7 +597,6 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
       refine ⟨d,List.mem_range.mpr (by omega),List.mem_flatMap.mpr ⟨encode G base,?_,List.mem_map.mpr ⟨_,grown,rfl⟩⟩⟩
       simpa only [show A.card-1-d=B.card by omega] using cls
 
-
 private def swapAt {α : Type*} : Nat → List α → List α
   | 0,x::y::xs => y::x::xs
   | i+1,x::xs => x::swapAt i xs
@@ -668,7 +663,6 @@ private theorem relabel_real {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj
       exact ⟨t,ht.trans (swap_perm ..),by simpa [relabel,encode_length,hi,swap_encode G i l hi] using he⟩
     · simpa [relabel,encode_length,hi] using ih l
 
-
 private theorem degrees_length (g : List Nat) : (degrees g).length=g.length := by
   have step (xs : List Nat) (m : Nat) : (bump m xs).length=xs.length := by
     induction xs generalizing m with | nil => rfl | cons a xs ih => simp [bump,ih]
@@ -715,7 +709,6 @@ private theorem edges_attached (xs b : List Nat) : edges_ (attach xs b) =
     | nil => simp [shifted]
     | cons a ls ih => simp [shifted,edges_,shifted_length,count_shift,ih,Nat.add_assoc]
   simp [attach,edges_,shifted_length,count_full,h,Nat.add_assoc]
-
 
 private def weighted (cost : Nat × Nat → Nat) (xs : List (Nat × Nat)) := (xs.map cost).sum
 
@@ -796,7 +789,6 @@ private theorem cut_contains {k d edgeBound : Nat} {base : List Nat} {opts : Lis
   change weighted (costAt base) xs ≤ edgeBound-edges_ base-d+0
   omega
 
-
 private theorem point_weight (b : List Nat) {a : Nat × Nat} (ha : a∈inds b) :
     countBits b.length a.1=a.2 := by
   induction b generalizing a with
@@ -827,64 +819,6 @@ private theorem parent_low {k d : Nat} {b g : List Nat} (hg : g∈grow k d b) (h
   simp only [List.length_map,List.length_reverse,e,sum'] at he
   change 0+d*(d-1)≤weighted (costAt b) xs at wt
   omega
-
-private def fives (b : List Nat) := ((inds b).filter (fun p=>p.2==5)).map Prod.fst
-private def score (W : List (Nat × Nat)) (x : Nat) := ((W.filter (fun w => x &&& w.1 == 0)).map Prod.snd).sum
-private def weightCheck (b : List Nat) (W : List (Nat × Nat)) (lo : Nat) :=
-  W.all (fun w=>decide (w.1∈fives b)) && (fives b).all (fun x=>decide (lo≤ score W x)) &&
-    decide ((W.map Prod.snd).sum<6*lo)
-
-private theorem score_row (w : Nat × Nat) (W : List (Nat × Nat)) (cs : List Nat) :
-    (cs.map (score (w::W))).sum =
-    (cs.filter (fun x => x &&& w.1 == 0)).length*w.2 + (cs.map (score W)).sum := by
-  induction cs with
-  | nil => simp
-  | cons x cs ih =>
-    by_cases e : x &&& w.1 = 0
-    · simp [score,e,Nat.succ_mul] at ih ⊢
-      omega
-    · simp [score,e] at ih ⊢
-      omega
-
-private theorem pack_bound (b cs : List Nat) (W : List (Nat × Nat))
-    (valid : ∀ w∈W,w.1∈fives b) (good : okContacts 7 (inds b) cs=true) :
-    (cs.map (score W)).sum ≤ (W.map Prod.snd).sum := by
-  induction W with
-  | nil =>
-    have e : score [] = fun _ => 0 := rfl
-    simp [e]
-  | cons w W ih =>
-    have sub := ih (fun q hq => valid q (.tail _ hq))
-    obtain ⟨t,ht,eq⟩ := List.mem_map.mp (valid w (.head _))
-    obtain ⟨ht,sz⟩ := List.mem_filter.mp ht
-    have sz' : t.2=5 := beq_iff_eq.mp sz
-    have n := of_decide_eq_true (List.all_eq_true.mp good t ht)
-    rw [eq,sz'] at n
-    have le1 : (cs.filter (fun x => x &&& w.1 == 0)).length≤1 := by omega
-    have lh := Nat.mul_le_mul_right w.2 le1
-    rw [score_row]
-    simp only [Nat.one_mul,List.map_cons,List.sum_cons] at lh ⊢
-    omega
-
-private theorem pack_lower (cs : List Nat) (W : List (Nat × Nat)) (lo : Nat)
-    (h : ∀ x∈cs,lo≤ score W x) : cs.length*lo≤(cs.map (score W)).sum := by
-  induction cs with
-  | nil => simp
-  | cons x cs ih =>
-    have hh := ih (fun y hy => h y (.tail _ hy))
-    have hx := h x (.head _)
-    simp only [List.length_cons,Nat.succ_mul,List.map_cons,List.sum_cons]
-    omega
-
-private theorem no_packing (b cs : List Nat) (W : List (Nat × Nat)) (lo : Nat)
-    (cert : weightCheck b W lo=true) (len : cs.length=6) (mem : ∀ x∈cs,x∈fives b)
-    (good : okContacts 7 (inds b) cs=true) : False := by
-  obtain ⟨both,total⟩ := Bool.and_eq_true_iff.mp cert
-  obtain ⟨valid,each⟩ := Bool.and_eq_true_iff.mp both
-  have up := pack_bound b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
-  have low := pack_lower cs W lo (fun x hx => of_decide_eq_true (List.all_eq_true.mp each x (mem x hx)))
-  rw [len] at low
-  exact (Nat.not_lt_of_ge (low.trans up)) (of_decide_eq_true total)
 
 def Extension (k d : Nat) (b cs : List Nat) : Prop :=
   cs.length = d ∧ (∀ x ∈ cs, x ∈ usable k d b) ∧ okContacts k (inds b) cs = true ∧ cs.Pairwise (·≤·) ∧ (degrees (attach cs b)).all (d≤·)=true
@@ -1020,203 +954,6 @@ theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
     rw [enc] at gg
     exact ⟨r::front++base, d, encode G base, cs, nodup, cover, hu', by simpa only [show A.card-1-d=B.card by omega] using cls, hcs, gg, enc⟩
 
-theorem classify_by_extension (norm : List Nat → List Nat) (atlas : List (List Nat))
-    (G : SimpleGraph (Fin 23)) [DecidableRel G.Adj]
-    (hnorm : ∀ l : List (Fin 23),
-      ∃ v,v.Perm l ∧ encode G v=norm (encode G l))
-    (classify : ∀ d≤3,∀ b∈levels norm 5 (15-d) 4,∀ cs,Extension 6 d b cs → attach cs b∈grow 6 d b →
-      edges_ (attach cs b)≤33 → norm (attach cs b)∈atlas)
-    (B : Finset (Fin 23))
-    (bc : B.card=16) (internal : (∑ x∈B,(B.filter (G.Adj x)).card)≤66)
-    (ht : G.CliqueFree 3) (small : Small G B 6)
-    (low : B.Nonempty → ∃ x∈B,(B.filter (G.Adj x)).card≤3) :
-    ∃ base : List (Fin 23), base.Nodup ∧ base.toFinset=B ∧ encode G base∈atlas := by
-  classical
-  obtain ⟨vs,d,b,cs,hv,cover,hd,hb,ex,gg,enc⟩ := rootSplitting G ht norm hnorm 5 B
-    (Finset.card_pos.mp (by omega)) 3 small low
-  have re : (degrees (encode G vs)).sum=∑ x∈B,(B.filter (G.Adj x)).card := by
-    have eq : degrees (encode G vs)=vs.map (fun x => (B.filter (G.Adj x)).card) := by
-      rw [degrees_encode]
-      apply List.map_congr_left
-      intro x _
-      rw [sizeAt_finset G hv,cover]
-    rw [eq,← List.sum_toFinset _ hv,cover]
-  have htri : edges_ (attach cs b)≤33 := by rw [enc,energy] at re; omega
-  obtain ⟨ordered,hperm,he⟩ := hnorm vs
-  refine ⟨ordered,hperm.nodup_iff.mpr hv,?_,?_⟩
-  · rw [← cover]
-    ext x
-    exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
-  · rw [he,enc]
-    apply classify d hd b _ cs ex gg htri
-    simpa only [bc] using hb
-
-private theorem regular_absurd (norm : List Nat → List Nat) (atlas : List (List Nat))
-    (class16 : ∀ d≤3,∀ b∈levels norm 5 (15-d) 4,∀ cs,Extension 6 d b cs →
-      attach cs b∈grow 6 d b → edges_ (attach cs b)≤33 → norm (attach cs b)∈atlas)
-    (noext : ∀ b∈atlas, ∃ W lo,weightCheck b W lo=true)
-    (G : SimpleGraph (Fin 23)) [DecidableRel G.Adj] (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 7)
-    (reg : ∀ x,G.degree x=6) (r : Fin 23)
-    (w : Fin 23) (hw : w∈Gᶜ.neighborFinset r)
-    (many : 3≤(G.neighborFinset r ∩ G.neighborFinset w).card)
-    (hnorm : ∀ l : List (Fin 23), ∃ l',l'.Perm l ∧ encode G l'=norm (encode G l))
-    (count : let B := Gᶜ.neighborFinset r; B.card=16 ∧ (∑ x∈B,(B.filter (G.Adj x)).card)≤66) : False := by
-  classical
-  let A : Finset (Fin 23) := Finset.univ
-  let N := G.neighborFinset r
-  let B := Gᶜ.neighborFinset r
-  have bc : B.card=16 := count.1
-  have internal : (∑ x∈B,(B.filter (G.Adj x)).card)≤66 := count.2
-  have hreg (x : Fin 23) : (A.filter (G.Adj x)).card=6 := by
-    simpa only [A,← SimpleGraph.neighborFinset_eq_filter,SimpleGraph.card_neighborFinset_eq_degree] using reg x
-  have bound : Small G A 7 := by
-    intro I _ hI
-    by_contra! h
-    exact (hi.mono h) I ⟨hI,rfl⟩
-  have rN : r∉N := by simp [N]
-  have rB : r∉B := by simp [B]
-  have low : B.Nonempty → ∃ x∈B,(B.filter (G.Adj x)).card≤3 := by
-    intro _
-    let C := G.neighborFinset r ∩ G.neighborFinset w
-    let D := B.filter (G.Adj w)
-    have dis : Disjoint C D := by
-      apply Finset.disjoint_left.mpr
-      intro x hC hD
-      have hx := (Finset.mem_inter.mp hC).1
-      have hy := (Finset.mem_filter.mp hD).1
-      exact ((Gᶜ.mem_neighborFinset ..).mp hy).2 ((G.mem_neighborFinset ..).mp hx)
-    have sub : C∪D⊆G.neighborFinset w := by
-      intro x hx
-      rcases Finset.mem_union.mp hx with c|d
-      · exact (Finset.mem_inter.mp c).2
-      · exact (G.mem_neighborFinset ..).mpr (Finset.mem_filter.mp d).2
-    have le := Finset.card_le_card sub
-    rw [Finset.card_union_of_disjoint dis,SimpleGraph.card_neighborFinset_eq_degree,reg w] at le
-    change 3≤C.card at many
-    exact ⟨w,hw,show D.card≤3 by omega⟩
-  have small : Small G B 6 := by
-    intro S hS hI
-    have rn : r∉S := fun h => rB (hS h)
-    have ii : Gᶜ.IsClique (insert r S : Finset (Fin 23)) := by
-      rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
-      exact ⟨hI,fun x hx => (Gᶜ.mem_neighborFinset ..).mp (hS hx)⟩
-    have h := bound (insert r S) (Finset.subset_univ _) ii
-    rw [Finset.card_insert_of_notMem rn] at h
-    omega
-  obtain ⟨base,hbn,hb,ab⟩ := classify_by_extension norm atlas G hnorm class16 B bc internal ht small low
-  obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-  have ha (x) (hx : x∈front) : G.Adj r x := (G.mem_neighborFinset ..).mp (show x∈N from hf ▸ List.mem_toFinset.mpr hx)
-  have hnot (x) (hx : x∈base) : ¬G.Adj r x := ((Gᶜ.mem_neighborFinset ..).mp (show x∈B from hb ▸ List.mem_toFinset.mpr hx)).2
-  have dl : front.length=6 := by rw [← List.toFinset_card_of_nodup hfn,hf]; exact reg r
-  have nodup : (r::front++base).Nodup := by
-    apply List.nodup_cons.mpr
-    constructor
-    · change r ∉ front++base
-      rw [List.mem_append,not_or]
-      exact ⟨fun h => rN (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-    · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
-  have cover : (r::front++base).toFinset=A := by
-    ext x
-    simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,N,Finset.mem_insert,Finset.mem_union,
-      SimpleGraph.mem_neighborFinset,SimpleGraph.compl_adj,A,Finset.mem_univ,iff_true]
-    by_cases e : x=r <;> by_cases a : G.Adj r x <;> grind
-  have hcount (x) (hx : x∈front) : 6≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < 7 := by
-    have adj := ha x hx
-    have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
-      ext y
-      simp only [A,B,Finset.mem_filter,Finset.mem_insert,Finset.mem_univ,true_and,SimpleGraph.mem_neighborFinset,SimpleGraph.compl_adj]
-      constructor
-      · intro xy
-        by_cases e : y=r
-        · exact Or.inl e
-        · refine Or.inr ⟨⟨Ne.symm e,fun ra => ?_⟩,xy⟩
-          exact G.isIndepSet_neighborSet_of_triangleFree ht r adj ra xy.ne xy
-      · rintro (rfl|⟨_,xy⟩)
-        · exact adj.symm
-        · exact xy
-    have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-    have mm := hreg x
-    rw [eq,Finset.card_insert_of_notMem rn] at mm
-    rw [sizeAt_finset G hbn,hb]; omega
-  let cs := contactsOf G base front
-  have inc (a) (hh : a∈cs) : a∈fives (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hh
-    let S := base.toFinset.filter (G.Adj x)
-    have ind := inds_complete G base hbn S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    have sz := hcount x hx
-    rw [sizeAt_finset G hbn] at sz
-    have five : S.card=5 := by change (base.toFinset.filter (G.Adj x)).card=5; omega
-    apply List.mem_map.mpr
-    refine ⟨_,List.mem_filter.mpr ⟨ind,by simp [five]⟩,?_⟩
-    exact (row_mark G base x).symm
-  have indep : Gᶜ.IsClique (front.toFinset : Set (Fin 23)) := by
-    rw [G.isClique_compl]
-    intro x hx y hy e
-    exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha x (List.mem_toFinset.mp hx)) (ha y (List.mem_toFinset.mp hy)) e
-  have on : (front++base).toFinset⊆A := Finset.subset_univ _
-  have ok := ok_contacts G A 7 bound front base (List.nodup_cons.mp nodup).2 on indep
-  have len : cs.length=6 := by simp [cs,contactsOf,dl]
-  obtain ⟨W,lo,cert⟩ := noext _ ab
-  exact no_packing _ _ W lo cert len inc ok
-
-theorem regular_non_neighbors (G : SimpleGraph (Fin 23)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (regular : ∀ i, G.degree i = 6) (v : Fin 23) :
-    let B := Gᶜ.neighborFinset v
-    B.card = 16 ∧ (∑ i ∈ B, (B.filter (G.Adj i)).card) ≤ 66 := by
-  classical
-  let U : Finset (Fin 23) := Finset.univ
-  let N := G.neighborFinset v
-  let B := Gᶜ.neighborFinset v
-  change B.card = 16 ∧ _
-  constructor
-  · change Gᶜ.degree v = 16
-    rw [G.degree_compl, Fintype.card_fin, regular]
-  let W (S T : Finset (Fin 23)) := ∑ i ∈ S, ∑ j ∈ T, (if G.Adj i j then 1 else 0 : ℕ)
-  have sym (S T) : W S T = W T S := by
-    unfold W
-    rw [Finset.sum_comm]
-    simp only [G.adj_comm]
-  have split (S T) : W S T + W Sᶜ T = W U T := Finset.sum_add_sum_compl S _
-  have total (S) : W S U = 6 * S.card := by
-    have h : W S U = ∑ i ∈ S, G.degree i := by
-      unfold W U
-      simp [SimpleGraph.degree, SimpleGraph.neighborFinset_eq_filter]
-    simpa [regular, Nat.mul_comm] using h
-  have bsub : B ⊆ Nᶜ := by
-    intro i h
-    exact Finset.mem_compl.mpr fun hn => ((Gᶜ.mem_neighborFinset _ _).mp h).2
-      ((G.mem_neighborFinset _ _).mp hn)
-  have inc (S T V : Finset (Fin 23)) (h : S ⊆ T) : W S V ≤ W T V :=
-    Finset.sum_le_sum_of_subset_of_nonneg h (by intros; omega)
-  have hsub : W B B ≤ W Nᶜ Nᶜ :=
-    (inc B Nᶜ B bsub).trans ((sym Nᶜ B) ▸ inc B Nᶜ Nᶜ bsub)
-  have zero : W N N = 0 := by
-    apply Finset.sum_eq_zero
-    intro i hi
-    apply Finset.sum_eq_zero
-    intro j hj
-    have hh : ¬ G.Adj i j := by
-      intro edge
-      exact G.isIndepSet_neighborSet_of_triangleFree ht v
-        ((G.mem_neighborFinset _ _).mp hi) ((G.mem_neighborFinset _ _).mp hj) edge.ne edge
-    simp [hh]
-  have a := split N U
-  have b := split N N
-  have c := split N Nᶜ
-  have s1 := sym Nᶜ U
-  have s2 := sym N U
-  have s3 := sym Nᶜ N
-  have nc : N.card = 6 := regular v
-  have uc : U.card = 23 := by simp [U]
-  have t1 := total U
-  have t2 := total N
-  have count : W B B ≤ 66 := by omega
-  have eqn : W B B = ∑ i ∈ B, (B.filter (G.Adj i)).card := by
-    unfold W
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_boole (R := ℕ) (G.Adj i) B
-  exact eqn ▸ count
-
-
 private structure Move where
   source : List Nat
   target : List Nat
@@ -1232,7 +969,6 @@ private def mkMove (n s t l p : Nat) (h : relabel (nibbles l p) (decodeRows n s)
   ⟨decodeRows n s,decodeRows n t,nibbles l p,h⟩
 private def trivialMove : Move := ⟨[],[],[],rfl⟩
 private def keyRows (xs : List Nat) := xs.foldl (fun n x => (65599*n+x)%4294967291) 0
-
 
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 50000000 in
@@ -1440,7 +1176,6 @@ private def pickMove (g : List Nat) := match g.length with
   | 16 => pickMove16 g
   | _ => trivialMove
 
-
 private def norm2 (g : List Nat) := if 33<edges_ g then g else
   let move := pickMove g
   if g=move.source then move.target else g
@@ -1459,9 +1194,6 @@ private theorem norm2_real {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] 
     have root : encode G l = m.source := e
     exact (congrArg (relabel m.swaps) root).trans m.verify
   next => exact ⟨l,List.Perm.refl _,rfl⟩
-
-
-
 
 private def atlas : List (List Nat) := [[3,2,30,15,560,388,274,146,3,2,6,3,2,2,1,0],
   [3,12,2113,15,560,388,274,146,3,2,6,3,2,2,1,0],
@@ -1507,131 +1239,6 @@ private def atlas : List (List Nat) := [[3,2,30,15,560,388,274,146,3,2,6,3,2,2,1
   [15,2192,3108,2180,1153,3,2,70,3,2,6,3,2,2,1,0],
   [15,2192,2084,2082,1092,3,34,68,3,2,6,3,2,2,1,0],
   [15,2192,2084,2082,1094,3,34,68,3,2,6,3,2,2,1,0]]
-
-private def bases0 : List (List Nat) := []
-
-private def bases1 : List (List Nat) := []
-
-private def bases2 : List (List Nat) := [[15,560,388,274,146,3,2,6,3,2,2,1,0]]
-
-private def bases3 : List (List Nat) := [[7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,24,194,145,3,2,6,3,2,2,1,0],
-  [7,280,146,145,3,2,6,3,2,2,1,0],
-  [7,280,194,137,3,2,6,3,2,2,1,0],
-  [7,24,98,137,3,12,9,3,2,2,1,0],
-  [7,132,268,137,3,12,9,3,2,2,1,0],
-  [7,196,268,137,3,12,9,3,2,2,1,0],
-  [7,388,258,134,3,12,9,3,2,2,1,0],
-  [7,388,268,137,3,12,9,3,2,2,1,0],
-  [15,296,196,140,73,1,6,3,2,2,1,0],
-  [15,352,196,146,82,3,10,10,1,0,1,0]]
-
-private def bases4 : List (List Nat) := [[3,2,6,3,2,6,3,2,2,1,0],
-  [3,2,70,3,2,6,3,2,2,1,0],
-  [3,8,49,3,2,6,3,2,2,1,0],
-  [3,12,9,3,2,6,3,2,2,1,0],
-  [3,12,49,3,2,6,3,2,2,1,0],
-  [3,12,65,3,2,6,3,2,2,1,0],
-  [3,12,73,3,2,6,3,2,2,1,0],
-  [3,12,97,3,2,6,3,2,2,1,0],
-  [3,24,49,3,2,6,3,2,2,1,0],
-  [3,34,68,3,2,6,3,2,2,1,0],
-  [3,34,70,3,2,6,3,2,2,1,0],
-  [3,34,76,3,2,6,3,2,2,1,0],
-  [3,34,134,3,2,6,3,2,2,1,0],
-  [3,98,70,3,2,6,3,2,2,1,0],
-  [3,98,76,3,2,6,3,2,2,1,0],
-  [3,130,130,3,2,6,3,2,2,1,0],
-  [3,130,134,3,2,6,3,2,2,1,0],
-  [3,140,73,3,2,6,3,2,2,1,0],
-  [3,140,97,3,2,6,3,2,2,1,0],
-  [3,140,137,3,2,6,3,2,2,1,0],
-  [3,140,145,3,2,6,3,2,2,1,0],
-  [3,2,134,3,12,9,3,2,2,1,0],
-  [3,4,145,3,12,9,3,2,2,1,0],
-  [3,12,9,3,12,9,3,2,2,1,0],
-  [3,12,49,3,12,9,3,2,2,1,0],
-  [3,12,129,3,12,9,3,2,2,1,0],
-  [3,12,137,3,12,9,3,2,2,1,0],
-  [3,16,145,3,12,9,3,2,2,1,0],
-  [3,18,20,3,12,9,3,2,2,1,0],
-  [3,18,52,3,12,9,3,2,2,1,0],
-  [3,18,132,3,12,9,3,2,2,1,0],
-  [3,18,134,3,12,9,3,2,2,1,0],
-  [3,18,144,3,12,9,3,2,2,1,0],
-  [3,18,145,3,12,9,3,2,2,1,0],
-  [3,18,148,3,12,9,3,2,2,1,0],
-  [3,20,145,3,12,9,3,2,2,1,0],
-  [3,66,130,3,12,9,3,2,2,1,0],
-  [3,66,134,3,12,9,3,2,2,1,0],
-  [3,66,137,3,12,9,3,2,2,1,0],
-  [3,66,138,3,12,9,3,2,2,1,0],
-  [3,72,137,3,12,9,3,2,2,1,0],
-  [3,98,74,3,12,9,3,2,2,1,0],
-  [3,98,134,3,12,9,3,2,2,1,0],
-  [3,98,137,3,12,9,3,2,2,1,0],
-  [3,98,138,3,12,9,3,2,2,1,0],
-  [3,104,74,3,12,9,3,2,2,1,0],
-  [3,104,137,3,12,9,3,2,2,1,0],
-  [3,194,129,3,12,9,3,2,2,1,0],
-  [3,194,134,3,12,9,3,2,2,1,0],
-  [3,194,137,3,12,9,3,2,2,1,0],
-  [3,274,145,3,12,9,3,2,2,1,0],
-  [3,2,14,7,20,18,10,1,1,1,0],
-  [3,12,17,7,20,18,10,1,1,1,0],
-  [3,12,65,7,20,18,10,1,1,1,0],
-  [3,12,81,7,20,18,10,1,1,1,0],
-  [3,20,33,7,20,18,10,1,1,1,0],
-  [3,20,81,7,20,18,10,1,1,1,0],
-  [3,20,144,7,20,18,10,1,1,1,0],
-  [3,20,145,7,20,18,10,1,1,1,0],
-  [3,28,81,7,20,18,10,1,1,1,0],
-  [3,28,145,7,20,18,10,1,1,1,0],
-  [7,36,98,66,1,1,3,2,2,1,0],
-  [7,36,98,74,1,1,3,2,2,1,0],
-  [7,40,98,65,1,1,3,2,2,1,0],
-  [7,40,98,69,1,1,3,2,2,1,0],
-  [7,100,66,74,1,1,3,2,2,1,0],
-  [7,100,68,69,1,1,3,2,2,1,0],
-  [7,100,68,73,1,1,3,2,2,1,0],
-  [7,100,74,74,1,1,3,2,2,1,0],
-  [7,100,98,74,1,1,3,2,2,1,0],
-  [7,104,66,73,1,1,3,2,2,1,0],
-  [7,104,74,73,1,1,3,2,2,1,0],
-  [7,104,98,73,1,1,3,2,2,1,0],
-  [7,148,100,73,1,1,3,2,2,1,0],
-  [7,196,100,73,1,1,3,2,2,1,0],
-  [7,20,72,73,1,6,3,2,2,1,0],
-  [7,20,74,73,1,6,3,2,2,1,0],
-  [7,20,76,73,1,6,3,2,2,1,0],
-  [7,36,74,68,1,6,3,2,2,1,0],
-  [7,36,74,69,1,6,3,2,2,1,0],
-  [7,36,74,70,1,6,3,2,2,1,0],
-  [7,96,74,69,1,6,3,2,2,1,0],
-  [7,100,74,69,1,6,3,2,2,1,0],
-  [7,100,74,70,1,6,3,2,2,1,0],
-  [7,132,74,73,1,6,3,2,2,1,0],
-  [7,144,98,69,1,6,3,2,2,1,0],
-  [7,144,138,73,1,6,3,2,2,1,0],
-  [7,148,74,72,1,6,3,2,2,1,0],
-  [7,148,74,73,1,6,3,2,2,1,0],
-  [7,148,98,69,1,6,3,2,2,1,0],
-  [7,148,98,70,1,6,3,2,2,1,0],
-  [7,148,98,73,1,6,3,2,2,1,0],
-  [7,24,98,73,3,10,10,1,0,1,0],
-  [7,36,98,82,3,10,10,1,0,1,0],
-  [7,48,98,81,3,10,10,1,0,1,0],
-  [7,164,98,82,3,10,10,1,0,1,0],
-  [7,176,98,73,3,10,10,1,0,1,0],
-  [7,24,146,81,3,10,9,1,1,1,0],
-  [7,36,44,81,3,10,9,1,1,1,0],
-  [7,88,82,81,3,10,9,1,1,1,0],
-  [7,88,146,81,3,10,9,1,1,1,0],
-  [7,144,162,81,3,10,9,1,1,1,0],
-  [7,88,82,81,3,18,9,1,1,1,0],
-  [7,24,98,73,3,12,9,3,2,1,0],
-  [15,168,148,82,42,1,5,1,1,1,0]]
 
 structure TrioAtom where
   mask : Nat
@@ -4299,30 +3906,25 @@ set_option maxRecDepth 30000 in
 set_option maxHeartbeats 50000000 in
 private theorem allsmall0 : (levels norm2 5 15 4).all (fun b=> decide (33 < edges_ b+0*(0-1)+0 ∨ b∈viable0)) = true := by decide +kernel
 
-
 private theorem bybase0 {b g : List Nat} (hb : b∈levels norm2 5 15 4) (hg : g∈grow 6 0 b) (he : edges_ g≤33) : norm2 g∈atlas := by
   have h := of_decide_eq_true (List.all_eq_true.mp allsmall0 b hb)
   have allowed := h.resolve_left (Nat.not_lt.mpr (parent_low hg he))
   simp [viable0] at allowed
-
 
 private def viable1 : List (List Nat) := []
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 50000000 in
 private theorem allsmall1 : (levels norm2 5 14 4).all (fun b=> decide (33 < edges_ b+1*(1-1)+1 ∨ b∈viable1)) = true := by decide +kernel
 
-
 private theorem bybase1 {b g : List Nat} (hb : b∈levels norm2 5 14 4) (hg : g∈grow 6 1 b) (he : edges_ g≤33) : norm2 g∈atlas := by
   have h := of_decide_eq_true (List.all_eq_true.mp allsmall1 b hb)
   have allowed := h.resolve_left (Nat.not_lt.mpr (parent_low hg he))
   simp [viable1] at allowed
 
-
 private def viable2 : List (List Nat) := [[15,560,388,274,146,3,2,6,3,2,2,1,0]]
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 50000000 in
 private theorem allsmall2 : (levels norm2 5 13 4).all (fun b=> decide (33 < edges_ b+2*(2-1)+2 ∨ b∈viable2)) = true := by decide +kernel
-
 
 private theorem bybase2 {b g : List Nat} (hb : b∈levels norm2 5 13 4) (hg : g∈grow 6 2 b) (he : edges_ g≤33) : norm2 g∈atlas := by
   have h := of_decide_eq_true (List.all_eq_true.mp allsmall2 b hb)
@@ -4331,12 +3933,10 @@ private theorem bybase2 {b g : List Nat} (hb : b∈levels norm2 5 13 4) (hg : g�
   rcases allowed with rfl
   · exact B2_0ok hg he
 
-
 private def viable3 : List (List Nat) := [[7,24,130,145,3,2,6,3,2,2,1,0],[7,24,146,145,3,2,6,3,2,2,1,0],[7,24,194,145,3,2,6,3,2,2,1,0],[7,280,146,145,3,2,6,3,2,2,1,0],[7,280,194,137,3,2,6,3,2,2,1,0],[7,24,98,137,3,12,9,3,2,2,1,0],[7,132,268,137,3,12,9,3,2,2,1,0],[7,196,268,137,3,12,9,3,2,2,1,0],[7,388,258,134,3,12,9,3,2,2,1,0],[7,388,268,137,3,12,9,3,2,2,1,0],[15,296,196,140,73,1,6,3,2,2,1,0],[15,352,196,146,82,3,10,10,1,0,1,0]]
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 50000000 in
 private theorem allsmall3 : (levels norm2 5 12 4).all (fun b=> decide (33 < edges_ b+3*(3-1)+3 ∨ b∈viable3)) = true := by decide +kernel
-
 
 private theorem bybase3 {b cs : List Nat} (hb : b∈levels norm2 5 12 4) (ex : Extension 6 3 b cs) (hg : attach cs b∈grow 6 3 b) (he : edges_ (attach cs b)≤33) : norm2 (attach cs b)∈atlas := by
   have h := of_decide_eq_true (List.all_eq_true.mp allsmall3 b hb)
@@ -4356,21 +3956,6 @@ private theorem bybase3 {b cs : List Nat} (hb : b∈levels norm2 5 12 4) (ex : E
   · exact B3_10ok ex he
   · exact B3_11ok ex he
 
-
-private theorem classify16 (d : Nat) (hd : d≤3) (b : List Nat) (hb : b∈levels norm2 5 (15-d) 4)
-    (cs : List Nat) (ex : Extension 6 d b cs) (hg : attach cs b∈grow 6 d b) (he : edges_ (attach cs b)≤33) :
-    norm2 (attach cs b)∈atlas := by
-  interval_cases d
-  · exact bybase0 hb hg he
-  · exact bybase1 hb hg he
-  · exact bybase2 hb hg he
-  · exact bybase3 hb ex hg he
-
-
-/-- Split kernel certificates for the missing minimum-degree-four case.
-The level enumeration only proves that every feasible base is one of the 26
-canonical representatives; the extension enumeration for each representative is
-a separate small kernel decision, avoiding one monolithic memory-hungry check. -/
 private def viable4 : List (List Nat) := [[3,128,144,3,2,6,3,2,2,1,0],[3,128,146,3,2,6,3,2,2,1,0],[3,64,140,3,2,6,3,2,2,1,0],[3,192,144,3,2,6,3,2,2,1,0],[3,192,140,3,2,6,3,2,2,1,0],[3,192,130,3,2,6,3,2,2,1,0],[3,192,146,3,2,6,3,2,2,1,0],[3,192,134,3,2,6,3,2,2,1,0],[3,96,140,3,2,6,3,2,2,1,0],[3,144,146,3,2,6,3,2,2,1,0],[3,144,145,3,2,6,3,2,2,1,0],[3,132,129,3,2,6,3,2,2,1,0],[3,132,145,3,2,6,3,2,2,1,0],[3,68,136,3,2,6,3,2,2,1,0],[3,68,140,3,2,6,3,2,2,1,0],[3,128,145,3,12,9,3,2,2,1,0],[3,192,144,3,12,9,3,2,2,1,0],[3,192,129,3,12,9,3,2,2,1,0],[3,32,137,3,12,9,3,2,2,1,0],[3,96,136,3,12,9,3,2,2,1,0],[3,2,134,3,12,9,3,2,2,1,0],[3,130,144,3,12,9,3,2,2,1,0],[3,130,132,3,12,9,3,2,2,1,0],[3,34,136,3,12,9,3,2,2,1,0],[7,72,66,73,1,1,3,2,2,1,0],[7,68,68,73,1,1,3,2,2,1,0]]
 
 private def level4_6memo : List (List Nat) := [[0,3,2,2,1,0],[1,0,1,0,1,0],[1,8,1,0,1,0],[1,4,1,0,1,0],[1,2,1,0,1,0],[1,10,1,0,1,0],[1,6,1,0,1,0],[1,1,1,0,1,0],[1,9,1,0,1,0],[1,5,1,0,1,0],[1,0,1,1,1,0],[1,8,1,1,1,0],[1,4,1,1,1,0],[1,2,1,1,1,0],[1,10,1,1,1,0],[1,1,1,1,1,0],[1,9,1,1,1,0],[1,5,1,1,1,0],[1,0,3,2,1,0],[1,8,3,2,1,0],[1,4,3,2,1,0],[1,2,3,2,1,0],[1,6,3,2,1,0],[1,1,3,2,1,0],[1,9,3,2,1,0],[3,6,5,0,1,0],[3,8,5,1,1,0],[3,4,5,1,1,0],[3,2,4,1,1,0],[3,2,5,1,1,0],[3,10,5,1,1,0],[7,12,6,3,0,0]]
@@ -4598,11 +4183,6 @@ private theorem b0cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b0base) := by
   rfl
 
-private theorem b0branches_decomp :
-    branchTraces b0opts b0base b0opts b0u b0lims b0budget =
-    branchTraces b0opts_c0 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c1 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c2 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c3 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c4 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c5 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c6 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c7 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c8 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c9 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c10 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c11 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c12 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c13 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c14 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c15 b0base b0opts b0u b0lims b0budget ++ branchTraces b0opts_c16 b0base b0opts b0u b0lims b0budget := by
-  simp [b0opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b0cert_0 : branchCheck b0opts_c0 b0base b0opts b0u b0lims b0budget = true := by
@@ -4740,11 +4320,6 @@ private theorem b1cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b1base) := by
   rfl
 
-private theorem b1branches_decomp :
-    branchTraces b1opts b1base b1opts b1u b1lims b1budget =
-    branchTraces b1opts_c0 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c1 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c2 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c3 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c4 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c5 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c6 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c7 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c8 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c9 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c10 b1base b1opts b1u b1lims b1budget ++ branchTraces b1opts_c11 b1base b1opts b1u b1lims b1budget := by
-  simp [b1opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b1cert_0 : branchCheck b1opts_c0 b1base b1opts b1u b1lims b1budget = true := by
@@ -4858,11 +4433,6 @@ private theorem b2cut_branches :
     cutGrow 4 33 b2base b2opts b2u b2lims = (branchTraces b2opts b2base b2opts b2u b2lims b2budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b2base) := by
   rfl
-
-private theorem b2branches_decomp :
-    branchTraces b2opts b2base b2opts b2u b2lims b2budget =
-    branchTraces b2opts_c0 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c1 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c2 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c3 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c4 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c5 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c6 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c7 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c8 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c9 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c10 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c11 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c12 b2base b2opts b2u b2lims b2budget ++ branchTraces b2opts_c13 b2base b2opts b2u b2lims b2budget := by
-  simp [b2opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -4986,11 +4556,6 @@ private theorem b3cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b3base) := by
   rfl
 
-private theorem b3branches_decomp :
-    branchTraces b3opts b3base b3opts b3u b3lims b3budget =
-    branchTraces b3opts_c0 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c1 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c2 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c3 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c4 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c5 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c6 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c7 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c8 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c9 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c10 b3base b3opts b3u b3lims b3budget ++ branchTraces b3opts_c11 b3base b3opts b3u b3lims b3budget := by
-  simp [b3opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b3cert_0 : branchCheck b3opts_c0 b3base b3opts b3u b3lims b3budget = true := by
@@ -5096,11 +4661,6 @@ private theorem b4cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b4base) := by
   rfl
 
-private theorem b4branches_decomp :
-    branchTraces b4opts b4base b4opts b4u b4lims b4budget =
-    branchTraces b4opts_c0 b4base b4opts b4u b4lims b4budget ++ branchTraces b4opts_c1 b4base b4opts b4u b4lims b4budget ++ branchTraces b4opts_c2 b4base b4opts b4u b4lims b4budget ++ branchTraces b4opts_c3 b4base b4opts b4u b4lims b4budget ++ branchTraces b4opts_c4 b4base b4opts b4u b4lims b4budget := by
-  simp [b4opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b4cert_0 : branchCheck b4opts_c0 b4base b4opts b4u b4lims b4budget = true := by
@@ -5175,11 +4735,6 @@ private theorem b5cut_branches :
     cutGrow 4 33 b5base b5opts b5u b5lims = (branchTraces b5opts b5base b5opts b5u b5lims b5budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b5base) := by
   rfl
-
-private theorem b5branches_decomp :
-    branchTraces b5opts b5base b5opts b5u b5lims b5budget =
-    branchTraces b5opts_c0 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c1 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c2 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c3 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c4 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c5 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c6 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c7 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c8 b5base b5opts b5u b5lims b5budget ++ branchTraces b5opts_c9 b5base b5opts b5u b5lims b5budget := by
-  simp [b5opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -5277,11 +4832,6 @@ private theorem b6cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b6base) := by
   rfl
 
-private theorem b6branches_decomp :
-    branchTraces b6opts b6base b6opts b6u b6lims b6budget =
-    branchTraces b6opts_c0 b6base b6opts b6u b6lims b6budget ++ branchTraces b6opts_c1 b6base b6opts b6u b6lims b6budget ++ branchTraces b6opts_c2 b6base b6opts b6u b6lims b6budget ++ branchTraces b6opts_c3 b6base b6opts b6u b6lims b6budget ++ branchTraces b6opts_c4 b6base b6opts b6u b6lims b6budget ++ branchTraces b6opts_c5 b6base b6opts b6u b6lims b6budget := by
-  simp [b6opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b6cert_0 : branchCheck b6opts_c0 b6base b6opts b6u b6lims b6budget = true := by
@@ -5358,11 +4908,6 @@ private theorem b7cut_branches :
     cutGrow 4 33 b7base b7opts b7u b7lims = (branchTraces b7opts b7base b7opts b7u b7lims b7budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b7base) := by
   rfl
-
-private theorem b7branches_decomp :
-    branchTraces b7opts b7base b7opts b7u b7lims b7budget =
-    branchTraces b7opts_c0 b7base b7opts b7u b7lims b7budget ++ branchTraces b7opts_c1 b7base b7opts b7u b7lims b7budget ++ branchTraces b7opts_c2 b7base b7opts b7u b7lims b7budget ++ branchTraces b7opts_c3 b7base b7opts b7u b7lims b7budget ++ branchTraces b7opts_c4 b7base b7opts b7u b7lims b7budget ++ branchTraces b7opts_c5 b7base b7opts b7u b7lims b7budget ++ branchTraces b7opts_c6 b7base b7opts b7u b7lims b7budget := by
-  simp [b7opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -5444,11 +4989,6 @@ private theorem b8cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b8base) := by
   rfl
 
-private theorem b8branches_decomp :
-    branchTraces b8opts b8base b8opts b8u b8lims b8budget =
-    branchTraces b8opts_c0 b8base b8opts b8u b8lims b8budget ++ branchTraces b8opts_c1 b8base b8opts b8u b8lims b8budget ++ branchTraces b8opts_c2 b8base b8opts b8u b8lims b8budget ++ branchTraces b8opts_c3 b8base b8opts b8u b8lims b8budget ++ branchTraces b8opts_c4 b8base b8opts b8u b8lims b8budget := by
-  simp [b8opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b8cert_0 : branchCheck b8opts_c0 b8base b8opts b8u b8lims b8budget = true := by
@@ -5519,11 +5059,6 @@ private theorem b9cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b9base) := by
   rfl
 
-private theorem b9branches_decomp :
-    branchTraces b9opts b9base b9opts b9u b9lims b9budget =
-    branchTraces b9opts_c0 b9base b9opts b9u b9lims b9budget ++ branchTraces b9opts_c1 b9base b9opts b9u b9lims b9budget ++ branchTraces b9opts_c2 b9base b9opts b9u b9lims b9budget ++ branchTraces b9opts_c3 b9base b9opts b9u b9lims b9budget ++ branchTraces b9opts_c4 b9base b9opts b9u b9lims b9budget := by
-  simp [b9opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b9cert_0 : branchCheck b9opts_c0 b9base b9opts b9u b9lims b9budget = true := by
@@ -5593,11 +5128,6 @@ private theorem b10cut_branches :
     cutGrow 4 33 b10base b10opts b10u b10lims = (branchTraces b10opts b10base b10opts b10u b10lims b10budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b10base) := by
   rfl
-
-private theorem b10branches_decomp :
-    branchTraces b10opts b10base b10opts b10u b10lims b10budget =
-    branchTraces b10opts_c0 b10base b10opts b10u b10lims b10budget ++ branchTraces b10opts_c1 b10base b10opts b10u b10lims b10budget ++ branchTraces b10opts_c2 b10base b10opts b10u b10lims b10budget ++ branchTraces b10opts_c3 b10base b10opts b10u b10lims b10budget ++ branchTraces b10opts_c4 b10base b10opts b10u b10lims b10budget := by
-  simp [b10opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -5671,11 +5201,6 @@ private theorem b11cut_branches :
     cutGrow 4 33 b11base b11opts b11u b11lims = (branchTraces b11opts b11base b11opts b11u b11lims b11budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b11base) := by
   rfl
-
-private theorem b11branches_decomp :
-    branchTraces b11opts b11base b11opts b11u b11lims b11budget =
-    branchTraces b11opts_c0 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c1 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c2 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c3 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c4 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c5 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c6 b11base b11opts b11u b11lims b11budget ++ branchTraces b11opts_c7 b11base b11opts b11u b11lims b11budget := by
-  simp [b11opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -5762,11 +5287,6 @@ private theorem b12cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b12base) := by
   rfl
 
-private theorem b12branches_decomp :
-    branchTraces b12opts b12base b12opts b12u b12lims b12budget =
-    branchTraces b12opts_c0 b12base b12opts b12u b12lims b12budget ++ branchTraces b12opts_c1 b12base b12opts b12u b12lims b12budget ++ branchTraces b12opts_c2 b12base b12opts b12u b12lims b12budget ++ branchTraces b12opts_c3 b12base b12opts b12u b12lims b12budget ++ branchTraces b12opts_c4 b12base b12opts b12u b12lims b12budget := by
-  simp [b12opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b12cert_0 : branchCheck b12opts_c0 b12base b12opts b12u b12lims b12budget = true := by
@@ -5842,11 +5362,6 @@ private theorem b13cut_branches :
     cutGrow 4 33 b13base b13opts b13u b13lims = (branchTraces b13opts b13base b13opts b13u b13lims b13budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b13base) := by
   rfl
-
-private theorem b13branches_decomp :
-    branchTraces b13opts b13base b13opts b13u b13lims b13budget =
-    branchTraces b13opts_c0 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c1 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c2 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c3 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c4 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c5 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c6 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c7 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c8 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c9 b13base b13opts b13u b13lims b13budget ++ branchTraces b13opts_c10 b13base b13opts b13u b13lims b13budget := by
-  simp [b13opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -5948,11 +5463,6 @@ private theorem b14cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b14base) := by
   rfl
 
-private theorem b14branches_decomp :
-    branchTraces b14opts b14base b14opts b14u b14lims b14budget =
-    branchTraces b14opts_c0 b14base b14opts b14u b14lims b14budget ++ branchTraces b14opts_c1 b14base b14opts b14u b14lims b14budget ++ branchTraces b14opts_c2 b14base b14opts b14u b14lims b14budget ++ branchTraces b14opts_c3 b14base b14opts b14u b14lims b14budget ++ branchTraces b14opts_c4 b14base b14opts b14u b14lims b14budget := by
-  simp [b14opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b14cert_0 : branchCheck b14opts_c0 b14base b14opts b14u b14lims b14budget = true := by
@@ -6023,11 +5533,6 @@ private theorem b15cut_branches :
     cutGrow 4 33 b15base b15opts b15u b15lims = (branchTraces b15opts b15base b15opts b15u b15lims b15budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b15base) := by
   rfl
-
-private theorem b15branches_decomp :
-    branchTraces b15opts b15base b15opts b15u b15lims b15budget =
-    branchTraces b15opts_c0 b15base b15opts b15u b15lims b15budget ++ branchTraces b15opts_c1 b15base b15opts b15u b15lims b15budget ++ branchTraces b15opts_c2 b15base b15opts b15u b15lims b15budget ++ branchTraces b15opts_c3 b15base b15opts b15u b15lims b15budget ++ branchTraces b15opts_c4 b15base b15opts b15u b15lims b15budget ++ branchTraces b15opts_c5 b15base b15opts b15u b15lims b15budget := by
-  simp [b15opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -6105,11 +5610,6 @@ private theorem b16cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b16base) := by
   rfl
 
-private theorem b16branches_decomp :
-    branchTraces b16opts b16base b16opts b16u b16lims b16budget =
-    branchTraces b16opts_c0 b16base b16opts b16u b16lims b16budget ++ branchTraces b16opts_c1 b16base b16opts b16u b16lims b16budget ++ branchTraces b16opts_c2 b16base b16opts b16u b16lims b16budget ++ branchTraces b16opts_c3 b16base b16opts b16u b16lims b16budget ++ branchTraces b16opts_c4 b16base b16opts b16u b16lims b16budget ++ branchTraces b16opts_c5 b16base b16opts b16u b16lims b16budget := by
-  simp [b16opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b16cert_0 : branchCheck b16opts_c0 b16base b16opts b16u b16lims b16budget = true := by
@@ -6185,11 +5685,6 @@ private theorem b17cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b17base) := by
   rfl
 
-private theorem b17branches_decomp :
-    branchTraces b17opts b17base b17opts b17u b17lims b17budget =
-    branchTraces b17opts_c0 b17base b17opts b17u b17lims b17budget ++ branchTraces b17opts_c1 b17base b17opts b17u b17lims b17budget ++ branchTraces b17opts_c2 b17base b17opts b17u b17lims b17budget ++ branchTraces b17opts_c3 b17base b17opts b17u b17lims b17budget ++ branchTraces b17opts_c4 b17base b17opts b17u b17lims b17budget := by
-  simp [b17opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b17cert_0 : branchCheck b17opts_c0 b17base b17opts b17u b17lims b17budget = true := by
@@ -6260,11 +5755,6 @@ private theorem b18cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b18base) := by
   rfl
 
-private theorem b18branches_decomp :
-    branchTraces b18opts b18base b18opts b18u b18lims b18budget =
-    branchTraces b18opts_c0 b18base b18opts b18u b18lims b18budget ++ branchTraces b18opts_c1 b18base b18opts b18u b18lims b18budget ++ branchTraces b18opts_c2 b18base b18opts b18u b18lims b18budget ++ branchTraces b18opts_c3 b18base b18opts b18u b18lims b18budget ++ branchTraces b18opts_c4 b18base b18opts b18u b18lims b18budget := by
-  simp [b18opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b18cert_0 : branchCheck b18opts_c0 b18base b18opts b18u b18lims b18budget = true := by
@@ -6334,11 +5824,6 @@ private theorem b19cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b19base) := by
   rfl
 
-private theorem b19branches_decomp :
-    branchTraces b19opts b19base b19opts b19u b19lims b19budget =
-    branchTraces b19opts_c0 b19base b19opts b19u b19lims b19budget ++ branchTraces b19opts_c1 b19base b19opts b19u b19lims b19budget ++ branchTraces b19opts_c2 b19base b19opts b19u b19lims b19budget ++ branchTraces b19opts_c3 b19base b19opts b19u b19lims b19budget := by
-  simp [b19opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b19cert_0 : branchCheck b19opts_c0 b19base b19opts b19u b19lims b19budget = true := by
@@ -6402,11 +5887,6 @@ private theorem b20cut_branches :
     cutGrow 4 33 b20base b20opts b20u b20lims = (branchTraces b20opts b20base b20opts b20u b20lims b20budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b20base) := by
   rfl
-
-private theorem b20branches_decomp :
-    branchTraces b20opts b20base b20opts b20u b20lims b20budget =
-    branchTraces b20opts_c0 b20base b20opts b20u b20lims b20budget ++ branchTraces b20opts_c1 b20base b20opts b20u b20lims b20budget ++ branchTraces b20opts_c2 b20base b20opts b20u b20lims b20budget ++ branchTraces b20opts_c3 b20base b20opts b20u b20lims b20budget := by
-  simp [b20opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -6472,11 +5952,6 @@ private theorem b21cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b21base) := by
   rfl
 
-private theorem b21branches_decomp :
-    branchTraces b21opts b21base b21opts b21u b21lims b21budget =
-    branchTraces b21opts_c0 b21base b21opts b21u b21lims b21budget ++ branchTraces b21opts_c1 b21base b21opts b21u b21lims b21budget ++ branchTraces b21opts_c2 b21base b21opts b21u b21lims b21budget ++ branchTraces b21opts_c3 b21base b21opts b21u b21lims b21budget := by
-  simp [b21opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b21cert_0 : branchCheck b21opts_c0 b21base b21opts b21u b21lims b21budget = true := by
@@ -6541,11 +6016,6 @@ private theorem b22cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b22base) := by
   rfl
 
-private theorem b22branches_decomp :
-    branchTraces b22opts b22base b22opts b22u b22lims b22budget =
-    branchTraces b22opts_c0 b22base b22opts b22u b22lims b22budget ++ branchTraces b22opts_c1 b22base b22opts b22u b22lims b22budget ++ branchTraces b22opts_c2 b22base b22opts b22u b22lims b22budget ++ branchTraces b22opts_c3 b22base b22opts b22u b22lims b22budget := by
-  simp [b22opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b22cert_0 : branchCheck b22opts_c0 b22base b22opts b22u b22lims b22budget = true := by
@@ -6609,11 +6079,6 @@ private theorem b23cut_branches :
       (fun cs => attach (cs.reverse.map Prod.fst) b23base) := by
   rfl
 
-private theorem b23branches_decomp :
-    branchTraces b23opts b23base b23opts b23u b23lims b23budget =
-    branchTraces b23opts_c0 b23base b23opts b23u b23lims b23budget ++ branchTraces b23opts_c1 b23base b23opts b23u b23lims b23budget ++ branchTraces b23opts_c2 b23base b23opts b23u b23lims b23budget := by
-  simp [b23opts,branchTraces,List.flatMap_append,List.append_assoc]
-
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem b23cert_0 : branchCheck b23opts_c0 b23base b23opts b23u b23lims b23budget = true := by
@@ -6671,11 +6136,6 @@ private theorem b24cut_branches :
     cutGrow 4 33 b24base b24opts b24u b24lims = (branchTraces b24opts b24base b24opts b24u b24lims b24budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b24base) := by
   rfl
-
-private theorem b24branches_decomp :
-    branchTraces b24opts b24base b24opts b24u b24lims b24budget =
-    branchTraces b24opts_c0 b24base b24opts b24u b24lims b24budget ++ branchTraces b24opts_c1 b24base b24opts b24u b24lims b24budget ++ branchTraces b24opts_c2 b24base b24opts b24u b24lims b24budget := by
-  simp [b24opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -6735,11 +6195,6 @@ private theorem b25cut_branches :
     cutGrow 4 33 b25base b25opts b25u b25lims = (branchTraces b25opts b25base b25opts b25u b25lims b25budget).map
       (fun cs => attach (cs.reverse.map Prod.fst) b25base) := by
   rfl
-
-private theorem b25branches_decomp :
-    branchTraces b25opts b25base b25opts b25u b25lims b25budget =
-    branchTraces b25opts_c0 b25base b25opts b25u b25lims b25budget ++ branchTraces b25opts_c1 b25base b25opts b25u b25lims b25budget ++ branchTraces b25opts_c2 b25base b25opts b25u b25lims b25budget ++ branchTraces b25opts_c3 b25base b25opts b25u b25lims b25budget := by
-  simp [b25opts,branchTraces,List.flatMap_append,List.append_assoc]
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
@@ -6816,7 +6271,6 @@ private theorem bybase4 {b cs : List Nat} (hb : b∈levels norm2 5 11 4)
   · exact B4_23ok hg he
   · exact B4_24ok hg he
   · exact B4_25ok hg he
-
 
 private theorem classify16cap4 (d : Nat) (hd : d≤4) (b : List Nat) (hb : b∈levels norm2 5 (15-d) 4)
     (cs : List Nat) (ex : Extension 6 d b cs) (hg : attach cs b∈grow 6 d b) (he : edges_ (attach cs b)≤33) :
