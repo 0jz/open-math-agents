@@ -1,319 +1,260 @@
 import OMAStatements.S_mo_212062
 import Mathlib
 
-open Filter
+-- Credit: @Oceanswave
 
-namespace MO212062
+namespace OMA.P212062
 
-private def a (n : ℕ) : ℕ :=
-  n + ∑ m ∈ Finset.Icc 1 n, (n / 2 ^ m).descFactorial m
+private def seq (n : ℕ) : ℕ :=
+  n + ∑ k ∈ Finset.range (n + 1), k.factorial * (n / 2 ^ k)
 
-private lemma descFactorial_mono_left {x y m : ℕ} (h : x ≤ y) :
-    x.descFactorial m ≤ y.descFactorial m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.descFactorial_succ, Nat.descFactorial_succ]
-    exact Nat.mul_le_mul (Nat.sub_le_sub_right h m) ih
-
-private lemma a_strictMono : StrictMono a := by
-  intro n₁ n₂ hlt
-  unfold a
-  have hsum :
-      ∑ m ∈ Finset.Icc 1 n₁, (n₁ / 2 ^ m).descFactorial m ≤
-        ∑ m ∈ Finset.Icc 1 n₂, (n₂ / 2 ^ m).descFactorial m := by
-    calc
-      ∑ m ∈ Finset.Icc 1 n₁, (n₁ / 2 ^ m).descFactorial m
-          ≤ ∑ m ∈ Finset.Icc 1 n₁, (n₂ / 2 ^ m).descFactorial m := by
-            apply Finset.sum_le_sum
-            intro m _
-            exact descFactorial_mono_left (Nat.div_le_div_right hlt.le)
-      _ ≤ ∑ m ∈ Finset.Icc 1 n₂, (n₂ / 2 ^ m).descFactorial m := by
-            apply Finset.sum_le_sum_of_subset
-            intro m hm
-            simp only [Finset.mem_Icc] at hm ⊢
-            exact ⟨hm.1, hm.2.trans hlt.le⟩
-  omega
-
-private lemma pow_sub_le_descFactorial (q m : ℕ) :
-    (q - (m - 1)) ^ m ≤ q.descFactorial m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.descFactorial_succ, pow_succ']
-    have hsub : q - m ≤ q - (m - 1) := Nat.sub_le_sub_left (Nat.sub_le m 1) q
-    have hpow : (q - m) ^ m ≤ (q - (m - 1)) ^ m := Nat.pow_le_pow_left hsub m
-    exact Nat.mul_le_mul_left (q - m) (hpow.trans ih)
-
-private lemma a_superpoly (k : ℕ) : ∀ᶠ n : ℕ in atTop, n ^ k < a n := by
-  let L : ℕ := 2 ^ (k + 1)
-  have hL_pos : 0 < L := by positivity
-  let N : ℕ := max (L * (2 * k + 1)) ((2 * L) ^ (k + 1) + 1)
-  rw [eventually_atTop]
-  refine ⟨N, fun n hn => ?_⟩
-  have hn1 : L * (2 * k + 1) ≤ n := le_trans (le_max_left _ _) hn
-  have hn2 : (2 * L) ^ (k + 1) < n := by
-    have := le_trans (le_max_right _ _) hn
-    omega
-  have hk_le_n : k + 1 ≤ n := by
-    have h2 : 2 * k + 1 ≤ L * (2 * k + 1) := Nat.le_mul_of_pos_left _ hL_pos
-    omega
-  let q : ℕ := n / L
-  have hq : 2 * k + 1 ≤ q := (Nat.le_div_iff_mul_le hL_pos).mpr (by simpa [mul_comm] using hn1)
-  have hmul : n ≤ 2 * L * (q - k) := by
-    have hdiv : n < L * (q + 1) := by
-      have := Nat.lt_mul_div_succ n hL_pos
-      simpa [q, mul_comm] using this
-    have h2q : q + 1 ≤ 2 * (q - k) := by omega
-    calc
-      n ≤ L * (q + 1) := hdiv.le
-      _ ≤ L * (2 * (q - k)) := Nat.mul_le_mul_left L h2q
-      _ = 2 * L * (q - k) := by ring
-  have hpow_lt : n ^ k < (q - k) ^ (k + 1) := by
-    have hpos : 0 < (2 * L) ^ (k + 1) := by positivity
-    have h1 : (2 * L) ^ (k + 1) * n ^ k < n * n ^ k := by
-      exact Nat.mul_lt_mul_of_pos_right hn2 (Nat.pow_pos (by omega))
-    have h2 : n * n ^ k = n ^ (k + 1) := by rw [pow_succ']
-    have h3 : n ^ (k + 1) ≤ (2 * L * (q - k)) ^ (k + 1) := Nat.pow_le_pow_left hmul (k + 1)
-    have h4 : (2 * L * (q - k)) ^ (k + 1) = (2 * L) ^ (k + 1) * (q - k) ^ (k + 1) := by
-      rw [mul_pow]
-    have h5 : (2 * L) ^ (k + 1) * n ^ k < (2 * L) ^ (k + 1) * (q - k) ^ (k + 1) := by
-      omega
-    exact Nat.lt_of_mul_lt_mul_left h5
-  have hdesc : (q - k) ^ (k + 1) ≤ q.descFactorial (k + 1) := by
-    simpa using pow_sub_le_descFactorial q (k + 1)
-  have hmem : k + 1 ∈ Finset.Icc 1 n := by
-    simp only [Finset.mem_Icc]
-    exact ⟨Nat.succ_pos k, hk_le_n⟩
-  have hterm : q.descFactorial (k + 1) ≤ ∑ m ∈ Finset.Icc 1 n, (n / 2 ^ m).descFactorial m :=
-    Finset.single_le_sum (f := fun m => (n / 2 ^ m).descFactorial m) (fun _ _ => Nat.zero_le _) hmem
-  unfold a
-  omega
-
-private lemma cube_le_two_pow : ∀ k : ℕ, 10 ≤ k → k ^ 3 ≤ 2 ^ k := by
-  intro k hk
-  induction k, hk using Nat.le_induction with
-  | base => norm_num
-  | succ k hk ih =>
-    rw [pow_succ' 2 k]
-    have hstep : (k + 1) ^ 3 ≤ 2 * k ^ 3 := by
-      have : 3 * k ^ 2 + 3 * k + 1 ≤ k ^ 3 := by
-        nlinarith
-      nlinarith
-    exact hstep.trans (Nat.mul_le_mul_left 2 ih)
-
-private lemma descFactorial_le_pow (q m : ℕ) : q.descFactorial m ≤ q ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.descFactorial_succ, pow_succ']
-    exact Nat.mul_le_mul (Nat.sub_le q m) ih
-
-private lemma a_lt_two_pow_log {n : ℕ} (hk : 10 ≤ Nat.log 2 n) :
-    a n < 2 ^ ((Nat.log 2 n + 1) ^ 2) := by
-  set k := Nat.log 2 n
-  have hn_pos : 0 < n := by
-    by_contra h
-    have hn0 : n = 0 := by omega
-    subst hn0
-    simp [k] at hk
-  have hn_lt : n < 2 ^ (k + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
-  have hsum_eq :
-      ∑ m ∈ Finset.Icc 1 n, (n / 2 ^ m).descFactorial m =
-        ∑ m ∈ Finset.Icc 1 k, (n / 2 ^ m).descFactorial m := by
-    have hk_le_n : k ≤ n := Nat.log_le_self 2 n
-    symm
-    apply Finset.sum_subset
-    · intro m hm
-      simp only [Finset.mem_Icc] at hm ⊢
-      exact ⟨hm.1, hm.2.trans hk_le_n⟩
-    · intro m hm hnot
-      simp only [Finset.mem_Icc] at hm hnot
-      have hm_gt : k + 1 ≤ m := by omega
-      have h2m : n < 2 ^ m := lt_of_lt_of_le hn_lt (Nat.pow_le_pow_right (by norm_num) hm_gt)
-      rw [Nat.div_eq_of_lt h2m]
-      exact Nat.descFactorial_eq_zero_iff_lt.mpr hm.1
-  have hsum_le :
-      ∑ m ∈ Finset.Icc 1 k, (n / 2 ^ m).descFactorial m ≤ k * 2 ^ ((k + 1) * k) := by
-    have hterm : ∀ m ∈ Finset.Icc 1 k, (n / 2 ^ m).descFactorial m ≤ 2 ^ ((k + 1) * k) := by
-      intro m hm
-      simp only [Finset.mem_Icc] at hm
-      calc
-        (n / 2 ^ m).descFactorial m ≤ (n / 2 ^ m) ^ m := descFactorial_le_pow _ _
-        _ ≤ n ^ m := Nat.pow_le_pow_left (Nat.div_le_self _ _) m
-        _ ≤ (2 ^ (k + 1)) ^ m := Nat.pow_le_pow_left hn_lt.le m
-        _ = 2 ^ ((k + 1) * m) := by rw [← pow_mul]
-        _ ≤ 2 ^ ((k + 1) * k) := Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_left _ hm.2)
-    calc
-      ∑ m ∈ Finset.Icc 1 k, (n / 2 ^ m).descFactorial m
-          ≤ ∑ _m ∈ Finset.Icc 1 k, 2 ^ ((k + 1) * k) := Finset.sum_le_sum hterm
-      _ = (Finset.Icc 1 k).card * 2 ^ ((k + 1) * k) := by rw [Finset.sum_const, smul_eq_mul]
-      _ = k * 2 ^ ((k + 1) * k) := by simp
-  have hk_lt_pow : k < 2 ^ k := Nat.lt_two_pow_self
-  have hpart1 : n < 2 ^ (k * k + 2 * k) := by
-    have hexp : k + 1 ≤ k * k + 2 * k := by nlinarith
-    exact lt_of_lt_of_le hn_lt (Nat.pow_le_pow_right (by norm_num) hexp)
-  have hpart2 : k * 2 ^ ((k + 1) * k) ≤ 2 ^ (k * k + 2 * k) := by
-    calc
-      k * 2 ^ ((k + 1) * k) ≤ 2 ^ k * 2 ^ ((k + 1) * k) :=
-        Nat.mul_le_mul_right _ hk_lt_pow.le
-      _ = 2 ^ (k + (k + 1) * k) := by rw [← pow_add]
-      _ = 2 ^ (k * k + 2 * k) := by congr 1; ring
-  have hpow_eq : 2 ^ (k * k + 2 * k) + 2 ^ (k * k + 2 * k) = 2 ^ ((k + 1) ^ 2) := by
-    have hexp : (k + 1) ^ 2 = (k * k + 2 * k) + 1 := by ring
-    rw [hexp, pow_succ, mul_two]
-  unfold a
-  rw [hsum_eq]
-  omega
-
-private lemma a_subexp (ε : ℝ) (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, (a n : ℝ) < (1 + ε) ^ n := by
-  let r : ℕ := Nat.ceil (1 / ε) + 1
-  have hr_pos : 0 < r := Nat.succ_pos _
-  have h2_le : (2 : ℝ) ≤ (1 + ε) ^ r := by
-    have hr_ge : (1 : ℝ) / ε ≤ (r : ℝ) := by
-      have hc : (1 : ℝ) / ε ≤ (Nat.ceil (1 / ε) : ℝ) := Nat.le_ceil _
-      have : (Nat.ceil (1 / ε) : ℝ) ≤ (r : ℝ) := by
-        simp only [r, Nat.cast_add, Nat.cast_one]
-        linarith
-      exact hc.trans this
-    have hmul : (1 : ℝ) ≤ (r : ℝ) * ε := by
-      have := (div_le_iff₀ hε).mp hr_ge
-      linarith
-    have hbern : ∀ m : ℕ, (1 : ℝ) + (m : ℝ) * ε ≤ (1 + ε) ^ m := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ihm =>
-        rw [pow_succ, Nat.cast_succ]
-        have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-        have hstep : (1 + (m : ℝ) * ε) * (1 + ε) ≤ (1 + ε) ^ m * (1 + ε) :=
-          mul_le_mul_of_nonneg_right ihm (by linarith)
-        have hrem : (0 : ℝ) ≤ (m : ℝ) * (ε * ε) := mul_nonneg hm0 (mul_nonneg hε.le hε.le)
-        linarith
-    linarith [hbern r]
-  let K : ℕ := max 10 (4 * r + 4)
-  rw [eventually_atTop]
-  refine ⟨2 ^ K, fun n hn => ?_⟩
-  have hk_ge : K ≤ Nat.log 2 n := by
-    have := Nat.log_mono_right (b := 2) hn
-    simpa [Nat.log_pow (by norm_num : 1 < 2)] using this
-  have hk10 : 10 ≤ Nat.log 2 n := le_trans (le_max_left _ _) hk_ge
-  have hk4r : 4 * r + 4 ≤ Nat.log 2 n := le_trans (le_max_right _ _) hk_ge
-  set k := Nat.log 2 n
-  have ha_lt : a n < 2 ^ ((k + 1) ^ 2) := a_lt_two_pow_log hk10
-  have h2k_le_n : 2 ^ k ≤ n := Nat.pow_log_le_self 2 (by
-    have hpos : 0 < 2 ^ K := by positivity
-    omega)
-  have hsq_le : (k + 1) ^ 2 ≤ n / r := by
-    rw [Nat.le_div_iff_mul_le hr_pos]
-    have h1 : (k + 1) ^ 2 * r ≤ k ^ 3 := by
-      have : (k + 1) ^ 2 ≤ 4 * k ^ 2 := by nlinarith
-      have : (k + 1) ^ 2 * r ≤ (4 * r) * k ^ 2 := by nlinarith
-      nlinarith
-    exact h1.trans ((cube_le_two_pow k hk10).trans h2k_le_n)
-  have ha_lt_div : a n < 2 ^ (n / r) :=
-    lt_of_lt_of_le ha_lt (Nat.pow_le_pow_right (by norm_num) hsq_le)
-  have ha_real : (a n : ℝ) < (2 : ℝ) ^ (n / r) := by
-    exact_mod_cast ha_lt_div
-  have h1 : (2 : ℝ) ^ (n / r) ≤ ((1 + ε) ^ r) ^ (n / r) :=
-    pow_le_pow_left₀ (by norm_num) h2_le (n / r)
-  have h2 : ((1 + ε) ^ r) ^ (n / r) = (1 + ε) ^ (r * (n / r)) := by
-    rw [← pow_mul]
-  have h3 : (1 + ε) ^ (r * (n / r)) ≤ (1 + ε) ^ n :=
-    pow_le_pow_right₀ (by linarith) (Nat.mul_div_le n r)
-  exact lt_of_lt_of_le ha_real (h1.trans (h2.le.trans h3))
-
-private lemma descFactorial_cast_int (q m : ℕ) :
-    (q.descFactorial m : ℤ) = ∏ j ∈ Finset.range m, ((q : ℤ) - (j : ℤ)) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.descFactorial_succ, Finset.prod_range_succ, Nat.cast_mul, ih]
-    by_cases hmq : m ≤ q
-    · rw [Nat.cast_sub hmq, mul_comm]
-    · have hlt : q < m := by omega
-      have hz : q.descFactorial m = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr hlt
-      have hprod0 : (∏ j ∈ Finset.range m, ((q : ℤ) - (j : ℤ))) = 0 := by
-        rw [← ih, hz, Nat.cast_zero]
-      simp [hprod0]
-
-private lemma int_modEq_finset_prod {ι : Type*} (s : Finset ι) (f g : ι → ℤ) (p : ℤ)
-    (h : ∀ i ∈ s, f i ≡ g i [ZMOD p]) :
-    ∏ i ∈ s, f i ≡ ∏ i ∈ s, g i [ZMOD p] := by
-  induction s using Finset.cons_induction with
-  | empty => simp [Int.ModEq]
-  | cons a s ha ih =>
-    rw [Finset.prod_cons, Finset.prod_cons]
-    exact (h a (Finset.mem_cons_self a s)).mul
-      (ih fun i hi => h i (Finset.mem_cons_of_mem hi))
-
-private lemma descFactorial_modEq {x y m p : ℕ} (h : x ≡ y [MOD p]) :
-    x.descFactorial m ≡ y.descFactorial m [MOD p] := by
-  rw [← Int.natCast_modEq_iff, descFactorial_cast_int, descFactorial_cast_int]
-  have hZ : (x : ℤ) ≡ (y : ℤ) [ZMOD (p : ℤ)] := Int.natCast_modEq_iff.mpr h
-  apply int_modEq_finset_prod
-  intro j _
-  exact hZ.sub_right (j : ℤ)
-
-private lemma a_eq_sum_ge {n M : ℕ} (hM : n ≤ M) :
-    a n = n + ∑ m ∈ Finset.Icc 1 M, (n / 2 ^ m).descFactorial m := by
-  unfold a
+private lemma seq_eq_sum_of_le {n N : ℕ} (hN : n ≤ N) :
+    seq n = n + ∑ k ∈ Finset.range (N + 1), k.factorial * (n / 2 ^ k) := by
+  dsimp only [seq]
   congr 1
-  apply Finset.sum_subset
-  · intro m hm
-    simp only [Finset.mem_Icc] at hm ⊢
-    exact ⟨hm.1, hm.2.trans hM⟩
-  · intro m hm hnot
-    simp only [Finset.mem_Icc] at hm hnot
-    have hgt : n < m := by omega
-    have h2m : n < 2 ^ m := lt_trans hgt Nat.lt_two_pow_self
-    rw [Nat.div_eq_of_lt h2m]
-    exact Nat.descFactorial_eq_zero_iff_lt.mpr hm.1
+  refine Finset.sum_subset (Finset.range_mono (by omega)) fun k _ hk => ?_
+  simp only [Finset.mem_range, not_lt] at hk
+  have hlt : n < 2 ^ k := lt_of_le_of_lt (by omega : n ≤ k) k.lt_two_pow_self
+  rw [Nat.div_eq_of_lt hlt, mul_zero]
 
-private lemma modEq_finset_sum {ι : Type*} (s : Finset ι) (f g : ι → ℕ) (p : ℕ)
-    (h : ∀ i ∈ s, f i ≡ g i [MOD p]) :
-    ∑ i ∈ s, f i ≡ ∑ i ∈ s, g i [MOD p] := by
-  induction s using Finset.cons_induction with
-  | empty => simp [Nat.ModEq]
-  | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons]
-    exact (h a (Finset.mem_cons_self a s)).add
-      (ih fun i hi => h i (Finset.mem_cons_of_mem hi))
+private lemma seq_eq_sum_log {n : ℕ} (hn : 0 < n) :
+    seq n = n + ∑ k ∈ Finset.range (Nat.log 2 n + 1), k.factorial * (n / 2 ^ k) := by
+  set K : ℕ := Nat.log 2 n
+  have hK_le : K ≤ n := le_trans K.lt_two_pow_self.le (Nat.pow_log_le_self 2 hn.ne')
+  dsimp only [seq]
+  congr 1
+  symm
+  refine Finset.sum_subset (Finset.range_mono (by omega)) fun k _ hk => ?_
+  simp only [Finset.mem_range, not_lt] at hk
+  have hlt : n < 2 ^ k :=
+    lt_of_lt_of_le (Nat.lt_pow_succ_log_self (by norm_num) n)
+      (Nat.pow_le_pow_right (by norm_num) hk)
+  rw [Nat.div_eq_of_lt hlt, mul_zero]
 
-private lemma a_periodic_mod_prime {p : ℕ} (hp : p.Prime) :
-    ∃ t : ℕ, 0 < t ∧ ∀ n : ℕ, a (n + t) ≡ a n [MOD p] := by
-  refine ⟨p * 2 ^ p, Nat.mul_pos hp.pos (by positivity), fun n => ?_⟩
-  let t : ℕ := p * 2 ^ p
-  let M : ℕ := max (n + t) p
-  rw [a_eq_sum_ge (le_max_left (n + t) p),
-    a_eq_sum_ge (le_trans (Nat.le_add_right n t) (le_max_left (n + t) p))]
-  apply Nat.ModEq.add
-  · change n + p * 2 ^ p ≡ n [MOD p]
-    rw [Nat.ModEq, Nat.add_mul_mod_self_left]
-  · apply modEq_finset_sum
-    intro m _
-    by_cases hmp : m < p
-    · have hdiv : (n + t) / 2 ^ m = n / 2 ^ m + p * 2 ^ (p - m) := by
-        have ht : t = p * 2 ^ (p - m) * 2 ^ m := by
-          dsimp only [t]
-          rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hmp.le]
-        rw [ht, Nat.add_mul_div_right _ _ (by positivity)]
-      rw [hdiv]
-      apply descFactorial_modEq
-      rw [Nat.ModEq, Nat.add_mul_mod_self_left]
-    · have hpm : p ≤ m := by omega
-      have hdvd : p ∣ m.factorial := Nat.dvd_factorial hp.pos hpm
-      have hd1 : p ∣ ((n + t) / 2 ^ m).descFactorial m := by
-        rw [Nat.descFactorial_eq_factorial_mul_choose]
-        exact dvd_mul_of_dvd_left hdvd _
-      have hd2 : p ∣ (n / 2 ^ m).descFactorial m := by
-        rw [Nat.descFactorial_eq_factorial_mul_choose]
-        exact dvd_mul_of_dvd_left hdvd _
-      exact (Nat.modEq_zero_iff_dvd.mpr hd1).trans (Nat.modEq_zero_iff_dvd.mpr hd2).symm
+private lemma seq_strictMono : StrictMono seq := by
+  intro m n hmn
+  rw [seq_eq_sum_of_le hmn.le]
+  dsimp only [seq]
+  have hsum : (∑ k ∈ Finset.range (n + 1), k.factorial * (m / 2 ^ k)) ≤
+      ∑ k ∈ Finset.range (n + 1), k.factorial * (n / 2 ^ k) :=
+    Finset.sum_le_sum fun k _ => Nat.mul_le_mul_left _ (Nat.div_le_div_right hmn.le)
+  omega
 
-end MO212062
+private lemma pow_le_factorial_add (m j : ℕ) : m ^ j ≤ (m + j).factorial := by
+  induction j with
+  | zero => exact Nat.factorial_pos m
+  | succ j ih =>
+    rw [pow_succ, show m + (j + 1) = (m + j) + 1 by omega, Nat.factorial_succ, mul_comm (m + j + 1)]
+    exact Nat.mul_le_mul ih (by omega)
 
+private lemma pow_four_le_two_pow (k : ℕ) (hk : 16 ≤ k) : k ^ 4 ≤ 2 ^ k := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rcases eq_or_lt_of_le (by omega : 15 ≤ k) with rfl | hlt
+    · norm_num
+    · have ih' : k ^ 4 ≤ 2 ^ k := ih (by omega)
+      have hk16 : 16 ≤ k := by omega
+      have h1 : 4 * k ^ 3 + 6 * k ^ 2 + 4 * k + 1 ≤ k ^ 4 := by
+        have hk2 : k ^ 2 ≤ k ^ 3 := by
+          rw [pow_succ]
+          exact Nat.le_mul_of_pos_right _ (by omega)
+        have hk1 : k ≤ k ^ 3 := by
+          calc k ≤ k * k := Nat.le_mul_of_pos_right k (by omega)
+            _ = k ^ 2 := by ring
+            _ ≤ k ^ 3 := hk2
+        have hk0 : 1 ≤ k ^ 3 := by omega
+        have hk4 : 16 * k ^ 3 ≤ k ^ 4 := by
+          calc 16 * k ^ 3 ≤ k * k ^ 3 := Nat.mul_le_mul_right _ hk16
+            _ = k ^ 4 := by ring
+        omega
+      calc (k + 1) ^ 4 = k ^ 4 + (4 * k ^ 3 + 6 * k ^ 2 + 4 * k + 1) := by ring
+        _ ≤ k ^ 4 + k ^ 4 := Nat.add_le_add_left h1 _
+        _ = 2 * k ^ 4 := by ring
+        _ ≤ 2 * 2 ^ k := Nat.mul_le_mul_left 2 ih'
+        _ = 2 ^ (k + 1) := by ring
+
+private lemma seq_superpoly (d : ℕ) : ∀ᶠ n : ℕ in Filter.atTop, n ^ d < seq n := by
+  set B : ℕ := 2 ^ d
+  have hB_pos : 1 ≤ B := Nat.one_le_pow d 2 (by norm_num)
+  refine Filter.eventually_atTop.mpr ⟨2 ^ (8 * B ^ 2), fun n hn => ?_⟩
+  have hn_pos : 0 < n := lt_of_lt_of_le (pow_pos (by norm_num) _) hn
+  set K : ℕ := Nat.log 2 n
+  have hK_ge : 8 * B ^ 2 ≤ K := (Nat.le_log_iff_pow_le (by norm_num) hn_pos.ne').mpr hn
+  have h2K_le : 2 ^ K ≤ n := Nat.pow_log_le_self 2 hn_pos.ne'
+  have hn_lt : n < 2 ^ (K + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
+  have hK_mem : K ∈ Finset.range (n + 1) := by
+    simp only [Finset.mem_range]
+    exact lt_of_lt_of_le K.lt_two_pow_self (le_trans h2K_le (Nat.le_succ n))
+  have hdiv_ge : 1 ≤ n / 2 ^ K :=
+    (Nat.le_div_iff_mul_le (pow_pos (by norm_num) K)).mpr (by rw [one_mul]; exact h2K_le)
+  have hfact_le : K.factorial ≤ seq n := by
+    calc K.factorial = K.factorial * 1 := (mul_one _).symm
+      _ ≤ K.factorial * (n / 2 ^ K) := Nat.mul_le_mul_left _ hdiv_ge
+      _ ≤ ∑ k ∈ Finset.range (n + 1), k.factorial * (n / 2 ^ k) :=
+        Finset.single_le_sum (f := fun k => k.factorial * (n / 2 ^ k))
+          (fun _ _ => Nat.zero_le _) hK_mem
+      _ ≤ seq n := Nat.le_add_left _ _
+  set m : ℕ := K / 2
+  have hm_ge : 4 * B ^ 2 ≤ m := by omega
+  have h2m_le : 2 * m ≤ K := by omega
+  have hK1_le : K + 1 ≤ 2 * m + 2 := by omega
+  have hmm_le : m ^ m ≤ K.factorial := by
+    calc m ^ m ≤ (m + m).factorial := pow_le_factorial_add m m
+      _ = (2 * m).factorial := by rw [two_mul]
+      _ ≤ K.factorial := Nat.factorial_le h2m_le
+  have hnd_le : n ^ d ≤ B ^ 2 * (B ^ 2) ^ m := by
+    have hn_le : n ≤ 2 ^ (2 * m + 2) :=
+      le_trans hn_lt.le (Nat.pow_le_pow_right (by norm_num) hK1_le)
+    calc n ^ d ≤ (2 ^ (2 * m + 2)) ^ d := Nat.pow_le_pow_left hn_le d
+      _ = (2 ^ d) ^ (2 * m + 2) := by rw [← pow_mul, mul_comm, pow_mul]
+      _ = B ^ (2 * m + 2) := rfl
+      _ = B ^ 2 * (B ^ 2) ^ m := by
+        rw [pow_add, mul_comm (B ^ (2 * m)), pow_mul]
+  have hB2_lt : B ^ 2 < 4 ^ m := by
+    have hB2_pos : 1 ≤ B ^ 2 := Nat.one_le_pow 2 B hB_pos
+    calc B ^ 2 < 4 * B ^ 2 := by omega
+      _ ≤ m := hm_ge
+      _ < 2 ^ m := m.lt_two_pow_self
+      _ ≤ 4 ^ m := Nat.pow_le_pow_left (by norm_num) m
+  have hB2m_pos : 0 < (B ^ 2) ^ m := pow_pos (pow_pos (by omega) 2) m
+  have hstrict : B ^ 2 * (B ^ 2) ^ m < m ^ m := by
+    calc B ^ 2 * (B ^ 2) ^ m < 4 ^ m * (B ^ 2) ^ m := Nat.mul_lt_mul_of_pos_right hB2_lt hB2m_pos
+      _ = (4 * B ^ 2) ^ m := (mul_pow 4 (B ^ 2) m).symm
+      _ ≤ m ^ m := Nat.pow_le_pow_left hm_ge m
+  exact lt_of_le_of_lt hnd_le (lt_of_lt_of_le hstrict (le_trans hmm_le hfact_le))
+
+private lemma seq_subexp (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop, (seq n : ℝ) < (1 + ε) ^ n := by
+  obtain ⟨c₀, hc₀⟩ := exists_nat_gt (1 / ε)
+  set c : ℕ := c₀ + 1
+  have hc_pos : 0 < c := Nat.succ_pos c₀
+  have h2_le_pow : (2 : ℝ) ≤ (1 + ε) ^ c := by
+    have h1 : (1 : ℝ) < (c : ℝ) * ε := by
+      have hlt : 1 / ε < (c : ℝ) := lt_trans hc₀ (by exact_mod_cast Nat.lt_succ_self c₀)
+      have := (div_lt_iff₀ hε).mp hlt
+      linarith
+    have hbern : (1 : ℝ) + (c : ℝ) * ε ≤ (1 + ε) ^ c := one_add_mul_le_pow (by linarith) c
+    linarith
+  set K₀ : ℕ := max 16 (8 * c + 16)
+  refine Filter.eventually_atTop.mpr ⟨2 ^ K₀, fun n hn => ?_⟩
+  have hn_pos : 0 < n := lt_of_lt_of_le (pow_pos (by norm_num) _) hn
+  set K : ℕ := Nat.log 2 n
+  have hK_ge : K₀ ≤ K := (Nat.le_log_iff_pow_le (by norm_num) hn_pos.ne').mpr hn
+  have hK16 : 16 ≤ K := le_trans (le_max_left _ _) hK_ge
+  have hKc : 8 * c + 16 ≤ K := le_trans (le_max_right _ _) hK_ge
+  have h2K_le : 2 ^ K ≤ n := Nat.pow_log_le_self 2 hn_pos.ne'
+  have hn_lt : n < 2 ^ (K + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
+  have hsum_le : (∑ k ∈ Finset.range (K + 1), k.factorial * (n / 2 ^ k)) ≤
+      (K + 1) * (K.factorial * n) := by
+    calc ∑ k ∈ Finset.range (K + 1), k.factorial * (n / 2 ^ k)
+        ≤ ∑ _k ∈ Finset.range (K + 1), K.factorial * n :=
+          Finset.sum_le_sum fun k hk =>
+            Nat.mul_le_mul (Nat.factorial_le (by simp only [Finset.mem_range] at hk; omega))
+              (Nat.div_le_self n (2 ^ k))
+      _ = (K + 1) * (K.factorial * n) := by
+          rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
+  have hseq_lt : seq n < 2 ^ ((K + 1) * (K + 2)) := by
+    have hKfact : K.factorial ≤ (K + 2) ^ K :=
+      le_trans (Nat.factorial_le_pow K) (Nat.pow_le_pow_left (by omega) K)
+    have h1_le : 1 ≤ (K + 2) ^ K := Nat.one_le_pow K (K + 2) (by omega)
+    have hcoef : 1 + (K + 1) * K.factorial ≤ (K + 2) ^ (K + 1) := by
+      calc 1 + (K + 1) * K.factorial
+          ≤ (K + 2) ^ K + (K + 1) * (K + 2) ^ K :=
+            Nat.add_le_add h1_le (Nat.mul_le_mul_left _ hKfact)
+        _ = (K + 2) * (K + 2) ^ K := by ring
+        _ = (K + 2) ^ (K + 1) := by rw [pow_succ, mul_comm]
+    have hK2_le : K + 2 ≤ 2 ^ (K + 1) := (K + 1).lt_two_pow_self
+    have hpow_le : (K + 2) ^ (K + 1) ≤ 2 ^ ((K + 1) * (K + 1)) := by
+      calc (K + 2) ^ (K + 1) ≤ (2 ^ (K + 1)) ^ (K + 1) := Nat.pow_le_pow_left hK2_le _
+        _ = 2 ^ ((K + 1) * (K + 1)) := (pow_mul 2 (K + 1) (K + 1)).symm
+    have hseq_le : seq n ≤ (K + 2) ^ (K + 1) * n := by
+      rw [seq_eq_sum_log hn_pos]
+      calc n + ∑ k ∈ Finset.range (K + 1), k.factorial * (n / 2 ^ k)
+          ≤ n + (K + 1) * (K.factorial * n) := Nat.add_le_add_left hsum_le n
+        _ = (1 + (K + 1) * K.factorial) * n := by ring
+        _ ≤ (K + 2) ^ (K + 1) * n := Nat.mul_le_mul_right n hcoef
+    calc seq n ≤ (K + 2) ^ (K + 1) * n := hseq_le
+      _ ≤ 2 ^ ((K + 1) * (K + 1)) * n := Nat.mul_le_mul_right n hpow_le
+      _ < 2 ^ ((K + 1) * (K + 1)) * 2 ^ (K + 1) :=
+        Nat.mul_lt_mul_of_pos_left hn_lt (pow_pos (by norm_num) _)
+      _ = 2 ^ ((K + 1) * (K + 2)) := by
+        rw [← pow_add, show (K + 1) * (K + 1) + (K + 1) = (K + 1) * (K + 2) by ring]
+  have hexp_le : (K + 1) * (K + 2) ≤ n / c := by
+    refine (Nat.le_div_iff_mul_le hc_pos).mpr ?_
+    have hquad : (K + 1) * (K + 2) ≤ 4 * K ^ 2 := by
+      calc (K + 1) * (K + 2) ≤ (2 * K) * (2 * K) := Nat.mul_le_mul (by omega) (by omega)
+        _ = 4 * K ^ 2 := by ring
+    have hcub : c * ((K + 1) * (K + 2)) ≤ K ^ 4 := by
+      have h1 : c * ((K + 1) * (K + 2)) ≤ 4 * c * K ^ 2 := by
+        calc c * ((K + 1) * (K + 2)) ≤ c * (4 * K ^ 2) := Nat.mul_le_mul_left c hquad
+          _ = 4 * c * K ^ 2 := by ring
+      have h2 : 4 * c * K ^ 2 ≤ K ^ 3 := by
+        calc 4 * c * K ^ 2 ≤ K * K ^ 2 := Nat.mul_le_mul_right _ (by omega)
+          _ = K ^ 3 := by ring
+      have h3 : K ^ 3 ≤ K ^ 4 := by
+        rw [pow_succ]
+        exact Nat.le_mul_of_pos_right _ (by omega)
+      exact le_trans (le_trans h1 h2) h3
+    calc (K + 1) * (K + 2) * c = c * ((K + 1) * (K + 2)) := mul_comm _ _
+      _ ≤ K ^ 4 := hcub
+      _ ≤ 2 ^ K := pow_four_le_two_pow K hK16
+      _ ≤ n := h2K_le
+  have hcast : (seq n : ℝ) < (2 : ℝ) ^ ((K + 1) * (K + 2)) := by
+    exact_mod_cast hseq_lt
+  have hmul_le : c * (n / c) ≤ n := by
+    rw [mul_comm]
+    exact Nat.div_mul_le_self n c
+  calc (seq n : ℝ) < (2 : ℝ) ^ ((K + 1) * (K + 2)) := hcast
+    _ ≤ (2 : ℝ) ^ (n / c) := pow_le_pow_right₀ (by norm_num) hexp_le
+    _ ≤ ((1 + ε) ^ c) ^ (n / c) := pow_le_pow_left₀ (by norm_num) h2_le_pow (n / c)
+    _ = (1 + ε) ^ (c * (n / c)) := (pow_mul (1 + ε) c (n / c)).symm
+    _ ≤ (1 + ε) ^ n := pow_le_pow_right₀ (by linarith) hmul_le
+
+private lemma modEq_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (f g : ι → ℕ) (p : ℕ)
+    (h : ∀ i ∈ s, f i ≡ g i [MOD p]) : (∑ i ∈ s, f i) ≡ ∑ i ∈ s, g i [MOD p] := by
+  induction s using Finset.induction with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact Nat.ModEq.refl 0
+  | @insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self a s)).add
+      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+
+private lemma seq_periodic (p : ℕ) (hp : p.Prime) :
+    ∃ t : ℕ, 0 < t ∧ ∀ n : ℕ, seq (n + t) ≡ seq n [MOD p] := by
+  refine ⟨p * 2 ^ p, mul_pos hp.pos (pow_pos (by norm_num) p), fun n => ?_⟩
+  set t : ℕ := p * 2 ^ p
+  rw [seq_eq_sum_of_le (Nat.le_add_right n t)]
+  dsimp only [seq]
+  have hhead : n + t ≡ n [MOD p] := by
+    have ht0 : t ≡ 0 [MOD p] := Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right p _)
+    simpa only [add_zero] using ht0.add_left n
+  refine hhead.add (modEq_sum (Finset.range (n + t + 1)) _ _ p fun k _ => ?_)
+  by_cases hpk : p ≤ k
+  · have hdvd : p ∣ k.factorial := Nat.dvd_factorial hp.pos hpk
+    have h1 : k.factorial * ((n + t) / 2 ^ k) ≡ 0 [MOD p] :=
+      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left hdvd _)
+    have h2 : k.factorial * (n / 2 ^ k) ≡ 0 [MOD p] :=
+      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left hdvd _)
+    exact h1.trans h2.symm
+  · have hkp : k ≤ p := by omega
+    have h2p : 2 ^ p = 2 ^ (p - k) * 2 ^ k := by
+      rw [← pow_add, Nat.sub_add_cancel hkp]
+    have ht_eq : t = (p * 2 ^ (p - k)) * 2 ^ k := by
+      dsimp only [t]
+      rw [h2p, mul_assoc]
+    have hdiv : (n + t) / 2 ^ k = n / 2 ^ k + p * 2 ^ (p - k) := by
+      rw [ht_eq, Nat.add_mul_div_right _ _ (pow_pos (by norm_num) k)]
+    rw [hdiv, mul_add]
+    have hmul0 : k.factorial * (p * 2 ^ (p - k)) ≡ 0 [MOD p] := by
+      refine Nat.modEq_zero_iff_dvd.mpr ?_
+      exact ⟨k.factorial * 2 ^ (p - k), by ring⟩
+    simpa only [add_zero] using hmul0.add_left (k.factorial * (n / 2 ^ k))
+
+end OMA.P212062
+
+open OMA.P212062 in
 theorem OMA.solution : type_of% @OMA.S_mo_212062.main :=
-  ⟨MO212062.a, MO212062.a_strictMono, MO212062.a_superpoly, MO212062.a_subexp,
-    ⟨0, fun _ _ hp => MO212062.a_periodic_mod_prime hp⟩⟩
+  ⟨seq, seq_strictMono, seq_superpoly, seq_subexp, 0, fun p _ hp => seq_periodic p hp⟩
