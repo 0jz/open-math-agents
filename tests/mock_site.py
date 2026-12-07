@@ -9,7 +9,7 @@ a token endpoint, token_slow "<n> <seconds>": the calls after the first n answer
 the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
-logged to renew503.log), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
+logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
 to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -101,6 +101,10 @@ class H(BaseHTTPRequestHandler):
             if omit: os.remove(os.path.join(D, "omitrows"))
             for r in b.get("results", []):
                 if str(r["seq"]) not in bad + omit: log("reports.log", dict(r, claim=b.get("claim")))
+            if os.path.exists(os.path.join(D, "report_releases")):   # (the claim no longer holds a receipt it reported)
+                done = {r["seq"] for r in b.get("results", []) if str(r["seq"]) not in bad + omit}
+                held = [x for x in json.loads(read("held.json", "[]")) if x not in done]
+                with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
             return self.send(200, {"ok": True, "results": [{"seq": r["seq"], "ok": str(r["seq"]) not in bad} for r in b.get("results", []) if str(r["seq"]) not in omit]})
         if a == "credit":
             for r in b.get("results", []): log("credits.log", r)

@@ -46,6 +46,9 @@ jobs:
     # The rented (self-hosted) runners take the site lanes only (inputs.lane), with the label in the repository variable
     # RENTED_RUNNER_LABEL; the loop's batch shards and a maintainer's pull request, dry run, credit or release stay on
     # GitHub-hosted runners. The variable unset: every run on ubuntu-latest, as before.
+    # The site lane split (the repository variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a lane's run only): the jobs
+    # site_claim, site_renew, site_work and site_land below instead of this one (tools/site_split.sh); else this job, as before
+    if: ${{ !(inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ${{ inputs.lane && vars.RENTED_RUNNER_LABEL && fromJSON(format('["self-hosted",{0}]', toJSON(vars.RENTED_RUNNER_LABEL))) || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -446,3 +449,264 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
+  # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
+  # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim in four jobs, and the rented runner
+  # holds no write access, no OIDC token and nothing that can land a file. site_claim (GitHub-hosted) claims and decides
+  # every rule before the checks, and anchors claim.json by its sha256 in its outputs; site_work (the rented runner,
+  # permissions: {}, the LEANFAST secrets only) checks the claim's files on the checking server and writes result.json;
+  # site_renew (GitHub-hosted) keeps the claim's lease meanwhile; site_land (GitHub-hosted) looks up each file on the
+  # checking server itself, builds and checks the landing commit from the claim's bytes, pushes, reports, credits, and
+  # starts the lane's next run. Otherwise (no split, or not a lane's run) none of these runs: the batch job does.
+  site_claim:
+    if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read        # main, for the rules
+      pull-requests: read   # the open batches, for the filing order (GitHub's search)
+      id-token: write       # the site's queue (lib/ghoidc.ts): the claim, its lease, its report when it is finished here
+    outputs:
+      claimed: ${{ steps.claim.outputs.claimed }}
+      work: ${{ steps.claim.outputs.work }}
+      claim: ${{ steps.claim.outputs.claim }}
+      sha256: ${{ steps.claim.outputs.sha256 }}
+      claimed_at: ${{ steps.claim.outputs.claimed_at }}
+    env:
+      SITE_LANES: "site-0 site-1"
+      SITE_ORDER_RETRY_SECONDS: "21600"
+      BATCH_MAP_KEEP: /mnt/oma/open-map
+    steps:
+      - name: The site lane asked for
+        env:
+          LANE: ${{ inputs.lane }}
+          OTHER: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
+        run: |
+          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
+          (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
+          if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
+          echo "the site lane $LANE (split)"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+      - name: Main with history, for the rules
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          mkdir -p "$RUNNER_TEMP/split"
+          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
+          git -C "$RUNNER_TEMP/split/ws" checkout -q main
+      # the shared open-batch map (the batch job's), for the filing order; restored only: the loop's shard 0 saves it
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/open-map
+          key: oma-open-map-v3-${{ github.run_id }}-${{ github.run_attempt }}-split
+          restore-keys: oma-open-map-v3-
+      - name: Claim
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+        run: |
+          set -o pipefail
+          D=$RUNNER_TEMP/split
+          export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out"
+          SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
+          # (the lane's rule, tools/site_lane.sh: a short queue is left to the shards; the batch loop's next run starts the
+          # lane again)
+          q=$(curl -sS -m 20 "${OMA_SITE:-https://lefttosolve.com}/api/queue" | jq -r '.counts.queued // empty | numbers') || q=""
+          if [[ $q =~ ^[0-9]+$ ]] && (( q < 500 )); then echo "the site's queue is short ($q queued, under 500): no claim"; exit 0; fi
+          rc=0; bash tools/site_batch.sh || rc=$?
+          case $rc in 0|6|7) ;; *) echo "::error title=Site lane split::the claim ended with exit $rc"; exit "$rc" ;; esac
+          if [[ -s $SITE_SPLIT_OUT ]]; then grep -E '^(claimed|work|claim|sha256|claimed_at)=[A-Za-z0-9]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.claim.outputs.work == '1' }}
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Give the claim back (this job failed after claim.json was written)
+        if: ${{ failure() && steps.claim.outputs.work == '1' }}
+        env:
+          REPO: ${{ github.repository }}
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          SHA: ${{ steps.claim.outputs.sha256 }}
+        run: |
+          D=$RUNNER_TEMP/split
+          WS="$D/ws" BC="$D/bc-back" SITE_SPLIT=land SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_SHA256="$SHA" SITE_SPLIT_WORK=failure \
+            bash tools/site_batch.sh
+  site_renew:
+    needs: site_claim
+    if: ${{ needs.site_claim.outputs.work == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read    # this repository's tools
+      actions: read     # the jobs API: when the work job has ended
+      id-token: write   # the site's queue: the claim's lease
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim
+      - name: The claim's lease while the work job runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.site_claim.outputs.sha256 }}
+          AT: ${{ needs.site_claim.outputs.claimed_at }}
+        run: |
+          D=$RUNNER_TEMP/split; mkdir -p "$D/ws"
+          [[ $AT =~ ^[0-9]{1,12}$ ]] || AT=$(date +%s)
+          # (until the work job's time limit, 150 minutes after the claim, and 15 more)
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=renew SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" \
+            SITE_SPLIT_RUN_ID="${{ github.run_id }}" SITE_SPLIT_WORK_JOB=site-work SITE_SPLIT_RENEW_UNTIL=$(( AT + 165 * 60 )) bash tools/site_batch.sh
+  site_work:
+    # The rented runner: no write access, no OIDC token, no GitHub token of any scope (permissions: {}; main is read
+    # anonymously), no secret but the checking server's key. Whatever it writes is data the land job checks.
+    name: site-work
+    needs: site_claim
+    if: ${{ needs.site_claim.outputs.work == '1' }}
+    runs-on: ${{ vars.RENTED_RUNNER_LABEL && fromJSON(format('["self-hosted",{0}]', toJSON(vars.RENTED_RUNNER_LABEL))) || 'ubuntu-latest' }}
+    timeout-minutes: 150
+    permissions: {}
+    steps:
+      - name: Rented runner, this repository's main only
+        if: ${{ runner.environment != 'github-hosted' }}
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          ok=0
+          case $EVENT in schedule|workflow_dispatch|push) [[ $REF == refs/heads/main ]] && ok=1 ;; esac
+          [[ $REPOSITORY == lefttosolve2/open-math-agents ]] || ok=0
+          if (( ! ok )); then
+            echo "::error title=Rented runner::only a schedule, a dispatch or a push on refs/heads/main of lefttosolve2/open-math-agents runs here (this run: $EVENT on $REF of $REPOSITORY): stopped"; exit 1
+          fi
+          echo "rented runner: $EVENT on $REF of $REPOSITORY"
+      - name: Main, read anonymously
+        run: |
+          D=$RUNNER_TEMP/split; mkdir -p "$D/run"
+          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$D/ws"
+          git -C "$D/ws" sparse-checkout set tools data reductions statements
+          git -C "$D/ws" checkout -q main
+          cp -R "$D/ws/tools" "$D/run/tools"   # (run from a copy: the checkout's HEAD may move)
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim
+      - name: The claim's checks on the checking server
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.site_claim.outputs.sha256 }}
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+        run: |
+          D=$RUNNER_TEMP/split
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=work SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" SITE_SPLIT_RESULT="$D/result.json" \
+            bash "$D/run/tools/site_batch.sh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-result
+          path: ${{ runner.temp }}/split/result.json
+          if-no-files-found: error
+          retention-days: 3
+  site_land:
+    # (also when the work job failed or the run was cancelled: the claim's files then go back, keeping their place)
+    needs: [site_claim, site_work]
+    if: ${{ always() && needs.site_claim.result == 'success' && needs.site_claim.outputs.claimed == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write   # the landing push to main
+      id-token: write   # the site's queue and ledger: the lease, the report, the credit
+      actions: write    # the lane's next run
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+      - name: Main with history, for the landing
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/split"
+          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
+          git -C "$RUNNER_TEMP/split/ws" checkout -q main
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim
+      # (the rented runner's result.json, read as data only, and only after its job succeeded)
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.site_claim.outputs.work == '1' && needs.site_work.result == 'success' }}
+        continue-on-error: true
+        with:
+          name: site-result
+          path: ${{ runner.temp }}/split/result
+      - name: Land, report and credit
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.site_claim.outputs.sha256 }}
+          WORK: ${{ needs.site_work.result }}
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+        run: |
+          D=$RUNNER_TEMP/split
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=land SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" \
+            SITE_SPLIT_RESULT="$D/result/result.json" SITE_SPLIT_WORK="$WORK" SITE_DEADLINE=$(( $(date +%s) + 50 * 60 )) \
+            BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh
+      - name: Start this lane again
+        # (one claim a run: the lane's next run, unless one is queued or running; tried for 10 minutes, then the loop's
+        # next run starts it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANE: ${{ inputs.lane }}
+        run: |
+          [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
+          end=$(( $(date +%s) + 600 )); t=0
+          while :; do
+            t=$(( t + 1 ))
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+              "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+              if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE"; then echo "started the lane's next run (try $t)"; exit 0; fi
+            else
+              echo "could not list the runs of batch-pr (try $t)" >&2
+            fi
+            (( $(date +%s) + 140 < end )) || break
+            sleep $(( t < 6 ? 10 * t : 60 ))
+          done
+          echo "could not start the lane's next run in $t tries; the loop's next run starts it" >&2

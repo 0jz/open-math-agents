@@ -913,7 +913,8 @@ remote_checks() {
     n=$(r_inflight); unl=$(r_unlanded); now=$(date +%s)
     # (resv: no wave within 30 s of the wait's end, and none lands past it (land_until): the time kept for the checks
     # here is never spent on pushes; what was accepted lands after those checks)
-    if [[ $r_acc == land ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) || (( now - r_last_wave >= r_wave_s )); } &&
+    # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) || (( now - r_last_wave >= r_wave_s )); } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; continue

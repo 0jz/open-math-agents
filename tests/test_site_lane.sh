@@ -277,6 +277,10 @@ assert ev(bp, {"lane": "site-0"}, {"RENTED_RUNNER_LABEL": 'a"b'}) == ["self-host
 assert ev(bp, {"lane": "site-0"}, {"MERGER_RUNNER_LABEL": "lts-rented"}) == "ubuntu-latest", bp   # (no other variable moves a lane)
 assert ev(bp, {}, {"RENTED_RUNNER_LABEL": "lts-rented", "MERGER_RUNNER_LABEL": "lts-rented"}) == "ubuntu-latest", bp   # (a batch run)
 assert "MERGER_RUNNER_LABEL" not in bp
+# (the site lane split's work job, tools/site_split.sh: the rented label, only in a run the split's jobs run in; its own
+# checks: tests/test_site_lane_split.sh)
+sw = yaml.safe_load(open(sys.argv[1]))["jobs"]["site_work"]["runs-on"]
+assert ev(sw, {"lane": "site-0"}, lbl) == ["self-hosted", "lts-rented"] and ev(sw, {}, {}) == "ubuntu-latest", sw
 import glob, os
 wd = os.path.dirname(sys.argv[1])
 ws = sorted(glob.glob(os.path.join(wd, "*.yml")) + glob.glob(os.path.join(wd, "*.yaml")))
@@ -286,9 +290,9 @@ for w in ws:
     if os.path.basename(w) != "batch-pr.yml":
         assert "vars.RENTED_RUNNER_LABEL" not in t and not re.search(r"runs-on:.*(self-hosted|vars\.)", t), ("only batch-pr.yml may leave GitHub-hosted runners", w)
     # (every job of every workflow GitHub-hosted, as parsed: a runs-on in any YAML form, a list or a block, included;
-    # the one exception batch-pr.yml's batch job, checked above)
+    # the exceptions batch-pr.yml's batch job and the split's work job, checked above)
     for job, spec in (yaml.safe_load(t).get("jobs") or {}).items():
-        if (os.path.basename(w), job) != ("batch-pr.yml", "batch"):
+        if (os.path.basename(w), job) not in (("batch-pr.yml", "batch"), ("batch-pr.yml", "site_work")):
             assert spec.get("runs-on") == "ubuntu-latest", ("every job but batch-pr.yml's batch runs on ubuntu-latest", w, job, spec.get("runs-on"))
 PY
 # OMA_NO_LOCAL_CHECKS comes from the runner's own environment: no workflow sets, clears or overrides it (no env: key of

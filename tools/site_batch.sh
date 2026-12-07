@@ -49,18 +49,30 @@ log() { echo "$(date -u +%H:%M:%S) $*" >&2; }
 # a filed-early proof let through, a prerequisite taken as missing); an unreadable tree is "unknown", never "absent".
 on_tree() { local o; o=$("${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2; [[ -n $o ]]; }
 die() { log "$1"; exit "${2:-1}"; }
+# SITE_SPLIT (the site lane split, batch-pr.yml's site_claim, site_renew, site_work and site_land jobs: tools/site_split.sh
+# says what each does): empty, one claim run whole, as before (nothing below changes then, and tools/site_split.sh is
+# not read); claim, renew, work or land, that job's part of one claim
+SPLIT=${SITE_SPLIT:-}
+case $SPLIT in
+  "") ;;
+  claim|renew|work|land) source "$ROOT/tools/site_split.sh" || die "cannot load tools/site_split.sh" ;;
+  *) die "SITE_SPLIT=$SPLIT: not claim, renew, work or land" ;;
+esac
 
 # --- the site --------------------------------------------------------------------------------------------------------
+# (SITE_SPLIT=work, on the rented runner: the site is never called, not even read)
+if [[ $SPLIT != work ]]; then
 qstate=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null) || qstate=""
 live=$(jq -r '.live // false' <<< "$qstate" 2>/dev/null) || live=false
 [[ $live == true ]] || { log "the site is not live: nothing to take"; exit 0; }
+fi
 token() {  # [$1: seconds at most, 30]
-  if [[ -n ${SITE_OIDC:-} ]]; then printf '%s' "$SITE_OIDC"; return; fi
+  if [[ -n ${SITE_OIDC:-} ]]; then printf '%s' "$SITE_OIDC"; return 0; fi   # (return 0: a bare return in an EXIT trap returns the exit status)
   [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]] || return 1
   local m=${1:-30}; [[ $m =~ ^[0-9]+$ ]] && (( m >= 1 )) || m=1
   curl -sS -m "$m" -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -er '.value'
 }
-token > /dev/null || die "no OIDC token: the site would refuse the job"
+[[ $SPLIT == work ]] || token > /dev/null || die "no OIDC token: the site would refuse the job"
 # A fresh token for every call: GitHub's tokens last minutes, and a claim's checks can take an hour.
 queue_api() {  # $1: a JSON object (the action and its fields); prints the answer; fails unless HTTP 200
   # (the body reaches curl on its stdin and the token reaches jq in its environment: never in a command's arguments,
@@ -95,6 +107,13 @@ if [[ ${1:-} == --release ]]; then
   log "receipt $2: released from quarantine: $(jq -c '.released' <<< "$ans") $(jq -r '.note // ""' <<< "$ans")"
   exit 0
 fi
+# (SITE_SPLIT=work: no token, no call to the site, no credit, ever: each stops the run; SITE_SPLIT=renew: the claim's
+# lease only, then the run ends: tools/site_split.sh)
+if [[ $SPLIT == work ]]; then
+  token() { split_forbidden "an OIDC token was asked for"; }
+  queue_api() { split_forbidden "the site's queue was about to be called"; }
+fi
+if [[ $SPLIT == renew ]]; then split_renew; exit $?; fi
 auth=()
 [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
 # --main-sync (tools/batch_pr.sh runs it in the background, never waited for by a claim): one at a time on a checkout
@@ -831,6 +850,7 @@ if [[ ${1:-} == --sweep ]]; then
   log "credit sweep: $(awk '{ print $2 }' "$BC/credits" | sort | uniq -c | tr '\n' ' ')"
   exit 0
 fi
+[[ $SPLIT != work ]] || credit_one() { split_forbidden "a credit was about to be sent"; }
 
 # --- one claim -------------------------------------------------------------------------------------------------------
 CLAIM="c$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
@@ -841,6 +861,9 @@ CLAIM="c$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
 # (every whole number from the environment read as decimal, 10#: a leading zero (0800) would be octal, or an error, in
 # bash's arithmetic)
 deadline=${SITE_DEADLINE:-0}; [[ $deadline =~ ^[0-9]+$ ]] || deadline=0; deadline=$(( 10#$deadline ))
+# (SITE_SPLIT=work and land: the claim is the claim job's, read from claim.json and checked against its digest; work's
+# deadline is the claim job's)
+if [[ $SPLIT == work || $SPLIT == land ]]; then split_load; [[ $SPLIT == work ]] && deadline=$SPLIT_DEADLINE; fi
 check_max=${SITE_CHECK_MAX:-3600}; [[ $check_max =~ ^[0-9]+$ ]] || check_max=3600; check_max=$(( 10#$check_max ))
 time_left() { (( deadline == 0 || $(date +%s) + ${1:-0} <= deadline )); }   # $1 seconds still to be had before it
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
@@ -874,7 +897,7 @@ renewal_stop() {
   rm -f "$BC/renewal.pid"
 }
 time_left "$check_max" || { log "the run's deadline is too near for a claim's checks: nothing claimed"; exit 0; }
-if [[ ${SITE_MAIN_SYNC:-1} != 0 ]]; then   # the site's index of main (above): a delta, before the claim, in its budget
+if [[ ${SITE_MAIN_SYNC:-1} != 0 && $SPLIT != work && $SPLIT != land ]]; then   # the site's index of main (above): a delta, before the claim, in its budget
   b=${SITE_MAIN_SYNC_SECONDS:-60}; [[ $b =~ ^[0-9]+$ ]] || b=60; b=$(( 10#$b ))
   if (( b > 0 )) && time_left $(( check_max + b )); then ms_bounded delta "$b" || true
   else log "main index: no time for a sync before this claim's checks"; fi
@@ -930,6 +953,10 @@ fi
 # to start under it.
 OMA_NOLOCAL=0; [[ ${OMA_NO_LOCAL_CHECKS:-0} == 0 ]] || OMA_NOLOCAL=1   # (anything but 0 or unset: on, fail closed)
 nl_src="no Lean on this runner"
+if [[ -n $SPLIT ]]; then   # (the split: the checks are the rented runner's, on the checking server only; tools/site_split.sh)
+  SITE_NO_LOCAL_LEAN=1; SITE_REMOTE_ACCEPT=land; SITE_REMOTE_FAULT=defer
+  nl_src="SITE_SPLIT=$SPLIT, the site lane split: no Lean on its runners"
+fi
 if (( OMA_NOLOCAL )); then
   SITE_NO_LOCAL_LEAN=1; SITE_REMOTE_ACCEPT=land; SITE_REMOTE_FAULT=defer
   nl_src="OMA_NO_LOCAL_CHECKS=1, this runner's own switch: no Lean on this runner"
@@ -953,8 +980,11 @@ if (( REMOTE )); then
   source "$ROOT/tools/site_batch_remote.sh" || die "cannot load tools/site_batch_remote.sh"
   # (the server batches' leases are renewed at least every lease_s / 3, the site's claim still every renew_every)
   r_lease=$(r_num "${SITE_REMOTE_LEASE:-}" 900 60 7200)
+  room=""
+  [[ $SPLIT == work || $SPLIT == land ]] ||
   room=$(r_lf 35 capacity 2>/dev/null | jq -r 'if .status == 200 and (.body.room | type) == "number" and .body.room >= 0 then .body.room | floor else "" end' 2>/dev/null) || room=""
-  if [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
+  if [[ $SPLIT == work || $SPLIT == land ]]; then :   # (the claim, sized by the claim job, is read from claim.json)
+  elif [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
     log "the checking server did not answer (capacity): this claim is checked here"; REMOTE=0
   elif [[ ! $room =~ ^[0-9]+$ ]] || (( room == 0 )); then
     cw="did not answer (capacity)"; [[ $room =~ ^[0-9]+$ ]] && cw="has a full queue (room 0)"
@@ -970,7 +1000,8 @@ fi
 rm -f "$BC/renewal.stop" "$BC/remote.batches" "$BC/remote.done" "$BC/remote.pending"
 # (remote: the claim's batches on the checking server still open are cancelled on any exit, die and signals included)
 # (the renewal loops stopped first, so none races the cancels; r_exit then cancels with a budget of its own)
-if (( REMOTE )); then trap 'renewal_stop; r_exit' EXIT; else trap renewal_stop EXIT; fi
+if [[ $SPLIT == claim ]]; then trap split_claim_trap EXIT
+elif (( REMOTE )); then trap 'renewal_stop; r_exit' EXIT; else trap renewal_stop EXIT; fi
 if (( ! REMOTE )); then
 ( main_pid=$$; ( trap 'kill "$s" 2>/dev/null; exit 0' TERM
     while kill -0 "$main_pid" 2>/dev/null; do
@@ -983,6 +1014,8 @@ else
 # or failing site renewal holds up only itself); the leases of this claim's batches on the checking server still open
 # (in $BC/remote.batches, not in remote.done) every lease_s / 3 from the start of the last round of renewals, all
 # renewed at once, each call cut at 15 s, so a round never takes more than 15 s of the lease_s / 3 (20 s at least))
+# (SITE_SPLIT=work: not the site's: the site_renew job keeps the claim's lease, the rented runner has no token)
+[[ $SPLIT == work ]] ||
 ( main_pid=$$; ( trap 'kill "$s" 2>/dev/null; exit 0' TERM
     while kill -0 "$main_pid" 2>/dev/null; do
       command sleep "$renew_every" & s=$!; wait "$s"
@@ -1007,12 +1040,16 @@ else
 fi
 # (main: the commit of main this run fetched; the site rejects a proof as filed early at the claim only from an index of
 # exactly that commit: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS)
+# (SITE_SPLIT=work and land: the claim job's claim, as the site answered it, from claim.json)
+if [[ $SPLIT == work || $SPLIT == land ]]; then ans=$SPLIT_ANS; else
 MAIN_AT=$("${G[@]}" rev-parse refs/batch/main 2>/dev/null) || MAIN_AT=""
 # (SITE_NO_LOCAL_LEAN=1: noLocal, so the site leaves out the submissions with a file reported needsLocal)
 # (the checking server down or full, on a runner with Lean: needsLocalOnly, only the submissions with such a file)
 ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" \
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
+SPLIT_AT=$(date +%s)
+fi
 jq -e '.files | length > 0' <<< "$ans" > /dev/null || { log "the site's queue is empty"; exit 0; }
 # (noLocal echoed: the site routes the files given back for a hosted runner to claims without it, so they come back
 # soon (SITE_NO_LOCAL_ROUTED_RETRY, 300 s); not echoed (an older site): not before SITE_NO_LOCAL_RETRY, 3600 s, so a
@@ -1117,7 +1154,9 @@ while IFS= read -r row; do
   N=$(( N + 1 ))
 done < <(jq -c '.files[]' <<< "$ans")
 log "claim $CLAIM: $N files (receipts ${SEQ[0]}..${SEQ[N-1]})"
+SPLIT_TAKEN=1   # (SITE_SPLIT=claim: claimed, so a failure from here gives the files back, split_claim_exit)
 START=$("${G[@]}" rev-parse refs/batch/main)
+[[ $SPLIT != work && $SPLIT != land ]] || START=$SPLIT_START   # (the main the claim job claimed on, as every decision of it)
 results() {  # the report: landed / defer / rejected / fault for every file (not reported in a wave already); $1 "wave":
   # only the files landed or rejected so far
   local i out=""
@@ -1144,6 +1183,7 @@ report() {
   r=$(results); [[ $r != "[]" ]] || return 0   # (remote: every file reported in a wave already)
   ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
     die "could not report the outcomes (the claim returns to the queue in an hour; landed files are recognised on main by their Receipt line)"
+  REPORT_SENT=1
   jq -e '[.results[] | select(.ok != true)] | length == 0' <<< "$ans" > /dev/null || log "some outcomes were not recorded: $(jq -c '[.results[] | select(.ok != true) | .seq]' <<< "$ans")"
 }
 report_wave() {  # (remote waves) the files landed or rejected so far, reported now: only a row the site acknowledged
@@ -1162,6 +1202,9 @@ report_wave() {  # (remote waves) the files landed or rejected so far, reported 
 }
 declare -a LANDED_AT=()
 
+# (SITE_SPLIT=work and land: everything from here to the checks is the claim job's, made on a GitHub-hosted runner, and
+# read back from claim.json below: split_restore)
+if [[ $SPLIT != work && $SPLIT != land ]]; then
 # --- landed earlier (a report lost, or a lapsed claim's push): its commit on main names the receipt -------------------
 # One scan of main's history (all of it: see "receipt numbers" below); the commit must name this very receipt and hold
 # its bytes at its path (same_receipt, below). Its status (a new file, or a shorter proof replacing one) comes from that commit, whatever main holds there now. Only
@@ -1401,6 +1444,8 @@ for kind in missing nohead; do
   done
 done
 
+fi   # (SITE_SPLIT=work and land: the rules above are the claim job's)
+
 # a file whose statement or reduction in this claim waits (deferred, waiting, or faulted), waits with it; whole chains,
 # until nothing changes (also before each check phase, below)
 defer_dependents() {
@@ -1420,6 +1465,7 @@ defer_dependents() {
   done
 }
 defer_dependents
+[[ $SPLIT != work && $SPLIT != land ]] || split_restore
 
 # --- checks, one phase per kind (as tools/batch_pr.sh) ---------------------------------------------------------------
 with_files() {  # a tree of commit $1 plus the files whose indexes follow
@@ -1881,6 +1927,7 @@ lu_flags() {  # under land_until: the review flags at $1 read (and cached: flags
 }
 lu_stop() { log "wave: $1: the time left is kept for the checks here: the rest lands after them"; }
 land_accepted() {
+[[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 if (( has_accepted )); then
   ttries=0; races=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=()
@@ -1933,6 +1980,8 @@ if (( has_accepted )); then
     tree=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     C=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
          "${G[@]}" commit-tree "$tree" -p "$LIVE" -m "$(message)") || die "cannot commit"
+    # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added, nothing else)
+    [[ $SPLIT != land ]] || split_diff_ok "$LIVE" "$C" "${LANDED[@]}" || die "the landing commit is not exactly the gated files: nothing pushed"
     w=$(lu_cap 150); (( w >= 1 )) || { lu_stop "no time for a push"; return 0; }
     pushes=$(( pushes + 1 ))
     out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); rc=$?
@@ -2034,9 +2083,17 @@ if (( has_accepted )); then
   done
 fi
 }
+# SITE_SPLIT (tools/site_split.sh): claim, claim.json handed to the rented runner (or, with nothing in it for the checking
+# server, the claim finished here as below); work, the checking server's checks, written to result.json, and the end;
+# land, result.json's files gated (split_gate), then landed, reported and credited as below
+if [[ $SPLIT == claim ]]; then split_claim; fi
+if [[ $SPLIT == work ]]; then remote_checks; run_phases; split_result; exit 0; fi
+if [[ $SPLIT == land ]]; then split_gate
+elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
+fi
 land_accepted
 for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter of an hour
   [[ -n ${WAIT[$i]:-} && -z ${VERDICT[$i]} ]] && { VERDICT[$i]=defer; RETRY[$i]=$(( $(date +%s) + 900 )); }
@@ -2065,6 +2122,8 @@ log "claim $CLAIM: $N files, $landed landed"
 # the run's deadline too near to send anything), the files back with no try used: exit 7, so the loop
 # backs off instead of claiming again at once: tools/site_lane.sh waits SITE_LANE_ERROR_SECONDS, tools/batch_pr.sh
 # ends its site pass)
+# (SITE_SPLIT=land: the checks ran in the work job; the lane's restart is the workflow's)
+[[ $SPLIT != land ]] || exit 0
 (( REMOTE && ! checked && r_backoff )) && exit 7
 (( checked )) || exit 6
 exit 0

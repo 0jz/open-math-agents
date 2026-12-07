@@ -10,7 +10,8 @@ requests get 401), gone (every events request answers 404), eventsdown (every ev
 retryafter (the Retry-After of a 429, default 1), deletefail (every DELETE answers 500; "n" in it: only the
 next n), delete404 (every DELETE answers 404), renewslow (seconds every renew takes), postdelay (seconds every POST
 takes), postlate ("n": the next n POSTs make their batch, then answer only after postlatesecs, default 10), eventshang (seconds every
-events request takes before it answers), deleteslow (seconds every DELETE takes), unpinned
+events request takes before it answers), deleteslow (seconds every DELETE takes), nosha (results without
+content_sha256; by default every result has the sha256 of the content received, as lts-api), badsha (a wrong one), unpinned
 (results without env_pinned; default env_pinned: true, as lts-check on a per-commit snapshot), env (the env_commit to
 answer with, default the oma_commit sent), delay (seconds before a "straggler" file's
 result, default 6), onpost (a bash command run once, at the next POST), noid ("n": the next n POSTs make their batch,
@@ -106,6 +107,12 @@ def result(content, commit, path):
         r.setdefault("elapsed_ms", 4321)
     if read("unpinned", None) is None and "unpinned" not in content:
         r["env_pinned"] = True
+    # lts-api (lts-api-queue-r main.rs, run_check: result["content_sha256"] = sha256_hex(content)): the sha256 of the
+    # content received, on every result it records; nosha: none (an older gateway); badsha: a wrong one
+    if read("nosha", None) is None:
+        r["content_sha256"] = hashlib.sha256(content.encode("utf-8", "surrogatepass")).hexdigest()
+        if read("badsha", None) is not None:
+            r["content_sha256"] = ("0" if r["content_sha256"][0] != "0" else "1") + r["content_sha256"][1:]
     return r
 
 
