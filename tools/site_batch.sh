@@ -2084,10 +2084,11 @@ if (( has_accepted )); then
 fi
 }
 # SITE_SPLIT (tools/site_split.sh): claim, claim.json handed to the rented runner (or, with nothing in it for the checking
-# server, the claim finished here as below); work, the checking server's checks, written to result.json, and the end;
-# land, result.json's files gated (split_gate), then landed, reported and credited as below
+# server, the claim finished here as below); work, the checking server's checks, only their batch ids written to
+# result.json, and the end; land, every outcome decided from the server's results (split_gate), then landed, reported
+# and credited as below
 if [[ $SPLIT == claim ]]; then split_claim; fi
-if [[ $SPLIT == work ]]; then remote_checks; run_phases; split_result; exit 0; fi
+if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; remote_checks; run_phases; split_result; exit 0; fi
 if [[ $SPLIT == land ]]; then split_gate
 elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi

@@ -281,6 +281,24 @@ assert "MERGER_RUNNER_LABEL" not in bp
 # checks: tests/test_site_lane_split.sh)
 sw = yaml.safe_load(open(sys.argv[1]))["jobs"]["site_work"]["runs-on"]
 assert ev(sw, {"lane": "site-0"}, lbl) == ["self-hosted", "lts-rented"] and ev(sw, {}, {}) == "ubuntu-latest", sw
+# (and it holds no permission and no secret but the rented runner's own key on the checking server, lts-sitelane-1)
+wj = yaml.safe_load(open(sys.argv[1]))["jobs"]["site_work"]
+assert "permissions" in wj and wj["permissions"] == {}, wj.get("permissions")
+assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", json.dumps(wj))) == {"LEANFAST_SITELANE_KEY_ID", "LEANFAST_SITELANE_SECRET"}, re.findall(r"secrets\.\w+", json.dumps(wj))
+assert not re.search(r"secrets\[|toJSON\(\s*secrets|github\.token", json.dumps(wj)), "the work job reads secrets another way"
+# (its key's secrets are the environment rented-check's: the work job, and no other job of any workflow, names that
+# environment or those secrets, nor holds them another way: a workflow-wide env, a reusable workflow's secrets)
+assert wj.get("environment") == "rented-check", wj.get("environment")
+import glob as _g, os as _o
+SL = re.compile(r"LEANFAST_SITELANE_|rented-check")
+for w in sorted(_g.glob(_o.path.join(_o.path.dirname(sys.argv[1]), "*.y*ml"))):
+    y = yaml.safe_load(open(w))
+    top = {k: v for k, v in y.items() if k != "jobs"}
+    assert not SL.search(json.dumps(top, default=str)), ("the rented runner's key or environment outside its job", w)
+    for job, spec in (y.get("jobs") or {}).items():
+        if (_o.path.basename(w), job) == ("batch-pr.yml", "site_work"):
+            continue
+        assert not SL.search(json.dumps(spec, default=str)), ("the rented runner's key or environment in another job", w, job)
 import glob, os
 wd = os.path.dirname(sys.argv[1])
 ws = sorted(glob.glob(os.path.join(wd, "*.yml")) + glob.glob(os.path.join(wd, "*.yaml")))
