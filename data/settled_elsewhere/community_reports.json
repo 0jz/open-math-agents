@@ -6730,6 +6730,28 @@
     "CydeWeys",
     "hermitokatt"
    ]
+  },
+  "mo-358485": {
+   "reason": "Community review (issue 161791): Source: https://mathoverflow.net/questions/358485 The question asks whether a compact Hausdorff X, all of whose continuous images f(X) ⊂ ℂ are path connected, must be path connected. `statements/mo-358485.lean` main is the positive answer, and the accepted result is a disproof. The statement's own docstring says: \"(The answer is no: the comments point to the extended long line, on which every continuous real or complex function is eventually constant.)\" The comments on the question (2020-04-25, via the StackExchange API) already give counterexamples: \"The one-point compactification of ω₁×[0,1) with the order topology is indeed a counterexample\" (score 3) and \"I think the extended long line L̄ (add one point at each end) is a counterexample. Every map L̄ → ℝ (or to ℂ = ℝ²) is eventually constant so the image is path connected …\" (score 2). So the negative answer was on the page six years before the PR.",
+   "source": "https://mathoverflow.net/questions/358485",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/161791",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt"
+   ]
+  },
+  "oeis-a354538": {
+   "reason": "Community review (issue 181360): `statements/oeis-a354538.lean` states the box-content conjecture \"For n = 0, the contents of the n-th box are (conjecture): ...\" (https://oeis.org/A354538) as a description of the level sets {k : A322523(k) = n} by residue classes mod 3^(n+1) plus {2·3^n}. The entry itself points to the proof: \"[For the correctness and the formula and the conjecture see A322523. - Jianing Song, Oct 17 2022]\". In A322523 (https://oeis.org/A322523), \"From Jianing Song, Aug 23 2022: (Start)\" gives the closed form with an inductive proof and concludes: \"Let A_1 = {3}, B_1 = {5}, A_{t+1} = {3*n: n in A_t, B_t}, B_{t+1} = {3*n-7, 3*n-4: n in B_t}, then for t = 1, {n: a(n) = t} = (Union_{k=0} {n+k*3^(t+1): n in A_t, B_t}) U {2*3^t}.\" The accepted proof's own header says it is a \"Proof of the box conjecture of A354538 (contents of the level sets of A322523), following the sketch of Jianing Song in the entry of A322523\". Settled in the OEIS since 2022; known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A354538",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181360",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
