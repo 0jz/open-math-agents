@@ -6487,6 +6487,106 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a291982": {
+   "reason": "Community review (issue 191208): An earlier public Lean 4 formalization already proves the conjecture that `main` states: [Proofs/NumberComplexity/A291982EulerPolynomialSum.lean](https://github.com/thatnealpatel/proofs/blob/73c60084c16432ff145c7730e8e31504320257b9/Proofs/NumberComplexity/A291982EulerPolynomialSum.lean) in thatnealpatel/proofs (one of the public libraries that the problem briefs list for the \"already solved?\" check). The file was first added on 2026-10-21, and the solve here was recorded on 2026-11-28. The file contains no `sorry` and no `axiom`. Its final theorem is `a291982_conjecture`. The file's docstring: A291982 — Luschny: `n(n+1)` divides `Euler(n, n+1)` for even `n ≥ 2` OEIS A291982, Peter Luschny: for even `n ≥ 2`, `n(n+1)` divides `E_n(n+1)·2^{v₂(n+1)}`. Divisibility is expressed by an integer quotient. The Euler polynomials are defined by the coefficient recurrence of `2e^{xt}/(e^t+1)`; `eulerEGF_spec` proves that generating-function identity. 1. Power-series layer: `(e^t + 1) G_x = 2 e^{xt}` (`eulerEGF_spec`), hence `G_{x+1} = e^t G_x` and `E_n(x+1) + E_n(x) = 2 x^n`; the reflection `t ↦ -t` gives `E_n(0) = 0` for even `n ≥ 2`. 2. Telescoping: for even `n ≥ 2`, `E_n(n+1) = 2 ∑_{j ≤ n} (…",
+   "source": "https://github.com/thatnealpatel/proofs/blob/73c60084c16432ff145c7730e8e31504320257b9/Proofs/NumberComplexity/A291982EulerPolynomialSum.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191208",
+   "date": "2026-12-07",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "scott-cmd11"
+   ]
+  },
+  "mo-496432": {
+   "reason": "Community review (issue 182899): `statements/mo-496432.lean` states the claim from Birkenhake–Lange §6.5 that a decomposition Λ = Λ_1 ⊕ Λ_2 into isotropic sublattices induces a compatible decomposition of every finite-index sublattice Γ ≤ Λ; the accepted result is a disproof. The question (https://mathoverflow.net/questions/496432, asked 2025-06-19) already gives that counterexample and asks only what the correct statement is: \"Why? Isn't the following a counterexample? Let V = ℂ with H(z,w) = z w̄, Λ = ℤ + iℤ, and Γ = (1+i)ℤ + 2iℤ. We have a decomposition Λ = Λ_1 ⊕ Λ_2 where Λ_1 = ℤ and Λ_2 = iℤ. The conditions Γ = Γ_1 ⊕ Γ_2 ... What is the correct statement that they are trying to make?\" The Lean disproof formalizes the asker's own example; the asked question (the corrected statement) is not addressed. PR #133436. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/496432,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182899",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a362070": {
+   "reason": "Community review (issue 184944): **Finding, in detail.** The statement is faithful (two conjectures as a conjunction) and the disproof of the first conjecture is correct. The same counterexample was public six days before the PR: on GitHub with a Lean kernel check, and as a pending OEIS edit by Paul Nickerson. The irrationality conjecture is untouched. **Pull request.** #84416 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 11:08 UTC, merged 16:36 UTC). The statement came from #70219 (max-otc, merged 2026-11-29 11:01 UTC). **Source.** OEIS A362070 (Lechoslaw Ratajczak, May 17 2023), \"Let m_min(n, k) be the smallest m such that n divides Product_{t=1..m} RisingFactorial(t, k). a(n) = Sum_{r=1..K(n)} m_min(n, r), where K(n) is the Kempner number A002034(n)\", offset 1. Comments: Conjecture: the equation a(n) = a(n+1) has no solutions. This holds up to at least n = 10^4. Conjecture: the constant Sum_{n = 2} 1/a(n)! = 0.16945... is irrational. **Statement.** `statements/oeis-a362070.lean`: [code] This matches the definition and both conjectures. The disproof uses only the first conjunct. **Proof.** 65 lines. Certificates by `decide`: K(1715) = 21 with m_min(1715, r) = 21, 13, 7, 6, 5, 4, 3, 3, 3, 3,…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184944",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184944",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-54830": {
+   "reason": "Community review (issue 186591): Source (https://mathoverflow.net/questions/54830, 2011): \"I have a number of known beta distributions for different unknown probability values … I want to determine the probability that each specific unknown probability value is greater than all others. How can I do this? (Please be gentle, I'm a software engineer.)\" A how-to question; the one answer (Shai Covo, 2011) suggests Monte Carlo. Lean (statements/mo-54830.lean): for independent X ~ Beta(a, b) and Y_j ~ Beta(α_j, β_j), (Beta(a,b) ⊗ ⨂_j Beta(α_j,β_j)) {p | ∀ j, p.2 j p.1} = ∫⁻ x, ∏_j Beta(α_j,β_j)(Iio x) ∂Beta(a,b). This is the standard conditioning/Fubini identity P(X max_j Y_j) = E[∏_j F_{Y_j}(X)] for independent random variables (nothing specific to beta laws is used beyond being probability measures). It is textbook probability, the usual answer to the question, not an open problem; the accepted proof is a direct Fubini/product-measure computation. Suggested outcome: known (elementary/textbook), not an open problem solved. _AI-assisted review (Claude Code): statement, source and proof read by the agent; literature and prior-claim searches as described above._",
+   "source": "https://mathoverflow.net/questions/54830,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186591",
+   "date": "2026-12-07",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-83595": {
+   "reason": "Community review (issue 190756): **Summary.** The Lean statement is a faithful negative answer to both questions in the source. But that negative answer, with the same argument the merged proof formalises, was given in the comments under the MathOverflow question itself in December 2011. So this is a correct formalisation of a known result, not a new one. Nothing here is a criticism of the proof. **Lean statement** (`statements/mo-83595.lean`): [code] **Source** (https://mathoverflow.net/questions/83595, second property): There exists a constant C such that for any big positive integer N and any disjoint (but not simultaneously empty!) subsets M, M' of {1,...,N} there exists a positive integer p(M) C logN such that some residue class modulo p(M) contains different numbers of elements from M and M'. **Prior art 1: comment by fedja, 16 Dec 2011** (https://mathoverflow.net/questions/83595/picking-out-an-odd-subset#comment215085_83595, with the typo fix in the next comment): The second question is hardly any better than the first. Consider all subsets. For each of them consider the cardinalities of its intersections with $C\\log^2 N$ residue classes involved. We have $2^N$ subsets and just $N^{C\\log^2N}=e^{O(\\log^3 N)}…",
+   "source": "https://mathoverflow.net/questions/83595,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190756",
+   "date": "2026-12-07",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a342309": {
+   "reason": "Community review (issue 190880): The theorem formalized in oeis-a342309 asserts only 22 concrete finite values (`n = 1..22`) of the OEIS sequence https://oeis.org/A342309 rather than any general or open conjecture. Each finite case `1 ≤ n ≤ 21` and `n = 22` follows by elementary modular arithmetic (`p ≤ 5`) and finite prime verification. Verified details: - `theorem main` states only `(∀ n : ℕ, 1 ≤ n → n ≤ 21 → A342309 n = A053669 n) ∧ A342309 22 = 7 ∧ A053669 22 = 3`. - The Lean proof resolves all 22 values explicitly one by one (`a342309_q1`..`q22`) via `ZMod p` injectivity for `p ≤ 5` and `norm_num`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a342309.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a342309.lean",
+   "source": "https://oeis.org/A342309",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190880",
+   "date": "2026-12-07",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "scott-cmd11"
+   ]
+  },
+  "oeis-a218616": {
+   "reason": "Community review (issue 191495): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/64940 (@sobrien032, gpt-6.2-sol, opened 2026-11-29T05:30Z, merged 2026-11-29) - Statement: statements/oeis-a218616.lean (credit @sobrien032) - Source: https://oeis.org/A218616 (Antti Karttunen, Nov 10 2012). The conjecture is in parentheses in the comment: each row descends from 2^n − 1 \"usually down to 2^(n-1) (conjectured to indeed be a power of 2 in each case, apart from 2 itself missing from the beginning of the sequence)\". ## Verdict: ALREADY KNOWN. The same conjecture, in the equivalent form \"every power of 2 other than 2 lies on the infinite trunk A179016\", was settled in a dated OEIS comment in 2013. The PR body cites that entry: \"Prior work cited by the lane's STEP 0 check: https://oeis.org/A213710\". ## The prior settlement (I read the entry) A213710 (\"Number of steps to reach 0 when starting from 2^n ... a(n) = A071542(2^n)\"): - \"Conjecture: A179016(a(n)) = 2^n for all n apart from n=2. This is true if all powers of 2 except 2 itself occur in A179016 as in that case they must occur at positions given by this sequence.\" - \"This is easy to prove: It suffices to note that after 3 no integer of form (2^k)+1 can oc…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/64940",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191495",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-479255": {
+   "reason": "Community review (issue 191782): `statements/mo-479255.lean` states that the set of Feynman graphs for a given vertex arity and set of external legs can be empty, even though there are internal half-edges: [code] The only answer on the page (https://mathoverflow.net/questions/479255, posted 2024-12-11) answers exactly this: \"The answer to that question is a resounding \"yes\", since e.g. there are no Feynman graphs with an odd number of external legs in $\\phi^4$ theory, or more generally no Feynman graphs contributing to an odd-$n$ $n$-point function in a theory with only even-order vertices due to symmetry considerations\". The parity obstruction (an odd number of internal half-edges cannot be paired) is the whole content of the formal claim. Statement and proof were sent together in PR #146856, opened 2026-11-30. Known since 2024, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/479255,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191782",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-270095": {
+   "reason": "Community review (issue 192076): `statements/mo-270095.lean` states the kernel correspondence for presheaves on action groupoids of finite groups. Every colimit-preserving functor L : Presheaves(X//G) ⥤ Presheaves(Y//H) is realized by a kernel K : (X//G)ᵒᵖ ⥤ Presheaves(Y//H), and every kernel realizes such a functor uniquely up to isomorphism (in both directions). The answer on the page (https://mathoverflow.net/questions/270095, answer 270106, posted 2017-05-18) states exactly this: \"Theorem: any colimit preserving functor $Sh_G(X) \\to Sh_H(Y)$ is represented by $G\\times H$-equivariant sheaf on $X \\times Y$.\" It sketches the standard argument: Sh_G(X) is the presheaf category on the action groupoid X//G, which is its free cocompletion, so colimit-preserving functors out of it correspond to functors on X//G, that is, to G × H-equivariant kernels. Statement and proof were sent together in PR #151585, opened 2026-11-30. Known since 2017, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/270095,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192076",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
