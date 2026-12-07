@@ -267,10 +267,12 @@ class H(BaseHTTPRequestHandler):
                                                       "result": dict(j["result"], attempt=1) if j["started"] is not None else dict(j["result"])}}
                            for j in sorted(b["jobs"], key=lambda j: j["seq"] or 0) if j["seq"] is not None and j["seq"] > after and not j["silent"]]
                     done = all(j["seq"] is not None for j in b["jobs"])
+                    # (the next moment something can change: the next job's result, or the wait's end)
+                    wake = min([end] + [j["ready"] for j in b["jobs"] if j["seq"] is None])
                 if evs or done or time.time() >= end:
                     nxt = max([after] + [j["seq"] for j in b["jobs"] if j["seq"] is not None])
                     return self.send(200, {"events": evs, "next_after": nxt, "batch_done": done})
-                time.sleep(0.1)
+                time.sleep(min(max(wake - time.time(), 0.001), 0.5))   # (no fixed tick: woken when a result is due)
         return self.send(404, {"error": "mock: unknown path"})
 
     def do_POST(self):
