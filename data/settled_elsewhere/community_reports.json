@@ -6719,6 +6719,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-394776": {
+   "reason": "Community review (issue 158875): Source: https://mathoverflow.net/questions/394776 A comment by Will Sawin (7 Jun 2021, score 3) says 'As stated, no. You could have A a discrete valuation ring (dimension 1) and B its field of fractions (dimension 0)', and R. van Dobben de Bruyn (same day, score 3) gives B = A[t]/(tπ−1). The Lean `main` claims that for Noetherian domains with an injective finite-type map A → B, `ringKrullDim A ≤ ringKrullDim B`. The fraction field of a DVR is of finite type over it, so the accepted OMA.disproof matches. The comments predate the PR (created 2026-11-29).",
+   "source": "https://mathoverflow.net/questions/394776",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/158875",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt"
+   ]
   }
  }
 }
