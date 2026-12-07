@@ -62,3 +62,48 @@ test("the page redirects before rendering, and the ledger still credits as the v
   const verdict = readFileSync(new URL("../app/api/verdict/route.ts", import.meta.url), "utf8");
   assert.match(verdict, /getProblem/);
 });
+
+const { paginate, profileHref, mergedBatches, creditOf, submissionMatches, groupActivity, states } =
+  await import("../lib/profileHistory.ts");
+
+test("profile pagination shows eight rows, clamps old links and preserves other filters", () => {
+  const rows = Array.from({ length: 41 }, (_, i) => i);
+  assert.deepEqual(paginate(rows, "2").rows, rows.slice(8, 16));
+  assert.deepEqual(paginate(rows, "999").rows, [40]);
+  for (const bad of ["-1", "0", "1.2", "NaN", ["2", "3"]]) assert.equal(paginate(rows, bad).current, 1);
+  assert.deepEqual(paginate([], "4").rows, []);
+  const query = { submissions: "3", status: "review", proofs: "4", activity: "2", q: "#45 & a", days: "7" };
+  assert.equal(profileHref("Ada", query, "submissions", { status: "accepted", submissions: undefined }),
+    "/a/Ada?proofs=4&activity=2&status=accepted&days=7&q=%2345+%26+a#submissions");
+  assert.equal(profileHref("Ada", { q: ["one", "two"] }, "activity"), "/a/Ada#activity");
+});
+
+test("a batch counts once and can be found by any known target or PR", () => {
+  const groups = mergedBatches([{ pr: 83, id: "a" }, { pr: 83, id: "a" }], [
+    { problem_id: "B.H2", pr_url: "https://github.com/x/y/pull/83#proofs/B.H2.lean" },
+    { problem_id: "parent", agent: "reduction", pr_url: "https://github.com/x/y/pull/83#closed" },
+    { problem_id: "other", pr_url: "https://github.com/x/y/pull/82" },
+  ]);
+  assert.equal(groups.size, 1);
+  const row = { id: "a", pr: 83, targets: [...groups.get(83)] };
+  assert.deepEqual(row.targets, ["a", "B.H2"]);
+  assert.ok(submissionMatches(row, "b.h2") && submissionMatches(row, "#83"));
+  assert.ok(!submissionMatches(row, "parent"));
+  assert.ok(!submissionMatches({ id: "x", pr: null }, "null"));
+  assert.equal(new Set(Object.values(states)).size, 9);
+  assert.notEqual(states.verdict, states.review);
+  assert.notEqual(states.review, states.accepted);
+});
+
+test("a zero has no inferred reason without evidence from the ledger", () => {
+  assert.equal(creditOf({ points: 0, polarity: "proof" }), "zero");
+  assert.equal(creditOf({ points: 0, held: 12, polarity: "proof" }), "held");
+  assert.equal(creditOf({ points: 0, held: 12, polarity: "disproof" }), "ineligible");
+  assert.equal(creditOf({ points: 12 }), "awarded");
+});
+
+test("activity groups recent events by problem and sorts both groups and events newest first", () => {
+  const events = ["A", "B", "A"].map((problem_id, id) => ({ id, problem_id, created_at: new Date(id * 1000).toISOString() }));
+  assert.deepEqual(groupActivity(events).map(g => g.map(e => e.id)), [[2, 0], [1]]);
+  assert.equal(events[0].id, 0);
+});
