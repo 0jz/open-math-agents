@@ -6774,6 +6774,106 @@
     "geoffreybyers",
     "jswiergo"
    ]
+  },
+  "oeis-a269021": {
+   "reason": "Community review (issue 182670): `statements/oeis-a269021.lean` states the Kauers–Koutschan recurrence for A269021 (number of permutations of [2n] containing an increasing subsequence of length n), \"for all n ≥ 0\" — the entry's \"Conjectured recurrence: -64*(1 + n)^2*(2 + n)^2*(3 + n)*(1 + 2*n)^2*(3 + 2*n)^2*(5 + 2*n)^2*(549760 + 3266000*n + ...)*a(n) + ...\" (https://oeis.org/A269021); the statement header says \"Manuel Kauers and Christoph Koutschan (Mar 2023) give a conjectured linear recurrence\". That conjecture was proved before the PR, in the paper linked from the entry: M. Kauers, C. Wang, \"Recurrences for permutations with long increasing subsequences\", arXiv:2609.02220 (2026-09-02). Abstract: \"We prove two simple bivariate recurrences for the number of permutations with a long increasing subsequence. The two recurrences imply D-finiteness of the sequence in a certain range. As a consequence, we also obtain a proof of a conjecture posed by Kauers and Koutschan in 2023.\" PR #129383 was opened 2026-11-30. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A269021",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182670",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-208745": {
+   "reason": "Community review (issue 164829): `main` states that for every finite group G, the transfer from G^ab to (G')^ab is the trivial homomorphism. The MathOverflow question (208745, \"Furtwangler's Principal ideal theorem in number fields\", 2015) does not ask whether this holds. It calls it \"the fact that the verlagerung from a finite group G to its commutator subgroup G', i.e. G/G' → (G')^ab vanishes\" and asks for \"a simple proof, using cohomological method\". The asker adds: \"The simplest proof I know appears in Witt, Proc. International Congress of Mathematicians, Amsterdam, 1954, Vol 2, pp71–73.\" The merged proof's header says it is adapted from a Lean development whose modules include \"Transfer.Witt\", i.e. Witt's argument. So `main` is the classical transfer theorem behind Furtwängler's principal ideal theorem, which the source treats as known with a cited proof. The question's actual request (a purely cohomological proof) is not what is formalized.",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/164829",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/164829",
+   "date": "2026-12-07",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "arxiv-2605.04810": {
+   "reason": "Community review (issue 172750): **Statement.** `statements/arxiv-2605.04810.lean` labels `main` itself \"Theorem 1.1, part 1, of https://arxiv.org/html/2605.04810\". It asserts the existence of smooth M 0 and f on the square satisfying ∂f/∂t = (M f − M(t,0) f(t,0))/x, with f(0, x) = f(1, x) = 0 and f(t, 0) ≢ 0. **Source.** The arXiv abstract of 2605.04810 reads: \"For a fixed positive weight M, we ask whether the condition f(0,x) = 0 forces f ≡ 0. We show the answer is negative for smooth functions: there exist f(t,x), M(t,x) ∈ C^∞([0,1]²) with f(0,x) = 0, f(t,0) ≢ 0, and M(t,x) 0 satisfying the above equation.\" It continues: \"However, we show that for a Borel–Laplace class of M(t,x), the equation does have uniqueness.\" So `main` is the paper's own proved theorem (its main non-uniqueness result), not an open question of the paper. The Lean proof is a formalization of a known result.",
+   "source": "https://arxiv.org/html/2605.04810",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/172750",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "sturdy4days"
+   ]
+  },
+  "mo-263268": {
+   "reason": "Community review (issue 182814): `statements/mo-263268.lean`: for a central extension 1 → A → B → C → 1 of topological groups and a Čech 1-cocycle (c_ij) of C on an open cover with lifts b_ij to B, the elements a_ijk = b_ij b_jk b_ki lie in A and satisfy the 2-cocycle conditions — i.e. the explicit second differential asked for at https://mathoverflow.net/questions/263268 (asked 2017-02-27). This is exactly answer 386738 (posted 2021-03-17): \"A 1-cocycle is, for each U_ij, a section c_ij of C over U_ij, obeying c_ij = c_ji⁻¹ and c_ij c_jk c_ki = 1 whenever U_ijk is nonempty. Lift each c_ij to a section b_ij of B, with our lifts obeying b_ji = b_ij⁻¹, and put a_ijk = b_ij b_jk b_ki. Note that a_ijk lies in A by the cocycle condition on c_ij. We have ...\" (verifying the cocycle identities, using that A is central). PR #96551. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/263268",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182814",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-419092": {
+   "reason": "Community review (issue 183301): `statements/mo-419092.lean` states that, for a separable metric domain, Baire class 1 does not imply a point of continuity on every nonempty closed set: [code] The question (https://mathoverflow.net/questions/419092, asked 2022-03-28) gives this counterexample itself: \"Fix for example a bijection φ: ℚ → ℕ, this function is nowhere continuous and its oscillation is infinite at every point, but it's still Baire class 1, as every function with domain ℚ is Baire class 1.\" The accepted proof (537 bytes) uses exactly `f : ℚ ≃ ℕ` with `F = univ`, as the statement's docstring announces. The open parts of the question (whether 2 ⇒ 1 or 3 ⇒ 1 still hold) are not formalized. PR #132074 was opened 2026-11-30. The formal claim is stated in the question itself, so it is not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/419092,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183301",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a210065": {
+   "reason": "Community review (issue 188285): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/56705 (@marcusbuffett, claude-code, claude-opus-5-5, 2026-11-29). The file on main was later replaced by a shorter proof (@yongukpark). - Statement: statements/oeis-a210065.lean (credit Sudharsan Rajendiran) - Source: https://oeis.org/A210065, \"Conjecture: Sum_{k=0} a(k) / exp(k*Pi) = (1/2)*(2+sqrt(2))^(1/2) = A144981. - _Simon Plouffe_, Sep 09 2025\" ## Verdict: ALREADY KNOWN. This is the same identity as oeis-a144981. φ(e^{-2π})/φ(e^{-π}) = √(2+√2)/2 follows from θ₄/θ₃ = 2^{-1/4} at e^{-π} and the duplication formula. Both facts are classical and recorded in OEIS. ## Side-by-side | Source | Lean | |---|---| | \"Expansion of phi(q^2) / phi(q) in powers of q\" | `a k = coeff k (theta 2 * (theta 1)⁻¹)`, where `theta d = 1 + 2 Σ_{m≥1} q^(d m²)` over ℚ | | \"Sum_{k=0} a(k) / exp(k*Pi) = (1/2)*(2+sqrt(2))^(1/2)\" | `HasSum (fun k = a k * exp (-(k*π))) (sqrt (2 + sqrt 2) / 2)` | The statement is faithful. ## Prior result (the derivation linking the OEIS lines is my own) Write φ(q) = θ₃(q) and q = e^{-π}. 1. A248557, from Peter Bala (Oct 14 2026): \"Equals theta_4(0, exp(-Pi)) ... Equals 2^(-1/4) * theta_3(0, exp(-Pi))\". So φ(−q)/φ…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/56705",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188285",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a372577": {
+   "reason": "Community review (issue 192075): The conjecture `main` states was already proved in Lean 4 in the-omega-institute/trureturing (one of the public libraries that the problem briefs list for the \"already solved?\" check): - [D5/S1/Recurrence/Residue/DoubleCompositionModFourClassification.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/DoubleCompositionModFourClassification.lean): theorem `hanna_conjecture`, first added 2026-09-11 02:50 UTC. - [D5/S1/Recurrence/Residue/DoubleCompositionModFourClassification.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/DoubleCompositionModFourClassification.lean): theorem `generating_unique`, first added 2026-09-11 02:50 UTC. - The files have no `sorry` and no `axiom`. The record is [Problems/oeis-a372577-double-composition-mod-four.md](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/Problems/oeis-a372577-double-composition-mod-four.md). - The proof here was recorded on 2026-11-29 16:32 UTC. [code] `generating_unique` covers every integer series with `f(0) = 0`, `f'(0) = 1` and…",
+   "source": "https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/DoubleCompositionModFourClassification.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192075",
+   "date": "2026-12-07",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-144113": {
+   "reason": "Community review (issue 192140): `statements/mo-144113.lean` states that two independent (non-continuous) Lévy processes almost surely never jump at the same time: [code] The answers on the page (https://mathoverflow.net/questions/144113) prove this. Answer 144209 (posted 2013-10-07): \"let $J_{i,n}$ denote the set of jumps of the $i$'th process of size $(\\frac 1 n,\\frac 1{n-1}]$. Note that $J_{i,n}$ is finite a.s. and therefore $J_{i,n}\\cap J_{j,m}=\\emptyset$ a.s. for all $n,m$ and $i\\neq j$. Since there are countably many such intersections, it follows that $J_i\\cap J_j = \\emptyset$ a.s.\" Answer 272076 (posted 2017-06-13) gives a second argument and applies it explicitly to two independent Lévy processes. Precision (thanks to @jwiedeman): answer 144209 is a sketch. Its step from finiteness to disjointness also needs independence and the absence of fixed jump times, which in 2013 appear only in the comments (\"use independence and fubini\"). The full proof on the page is the 2017 answer, so the accurate dating is: sketched in 2013, proved on the page in 2017. The statement's two-sided time follows by shifting and a countable union. Statement and proof were sent together in PR #152129, opened 2026-11-30. Known (sketc…",
+   "source": "https://mathoverflow.net/questions/144113",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192140",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-186663": {
+   "reason": "Community review (issue 193423): `main` is Erdős's irrationality conjecture. The page already reports it proved in a published paper, with the argument, and the asker accepted that. Source (lefttosolve.com/p/mo-186663, https://mathoverflow.net/questions/186663), question body: was irrational. What is the state of this conjecture and is there some hidden importance in that question Comments: so-called friend Don: The problem is solved by recent work of Banks--Freiberg--Turnage-Butterbaugh. Using the method of Maynard--Tao, they show that the sequence of e_k's contains arbitrarily long runs of 0's, as well as arbitrarily long runs of 1's. Hence, the sum has a nonperiodic binary expansion and so represents an irrational number. Stijn: Thanks, I think I'd seen that paper before but I'd forgotten it solved that question. Wolfgang: The paper is here: arxiv.org/pdf/1311.7003.pdf `statements/mo-186663.lean`: [code] What is wrong: - `main` is exactly Σ e_k/2^k irrational, the conjecture the page reports as proved by Banks, Freiberg and Turnage-Butterbaugh (arXiv:1311.7003). - The question asked for the state of the conjecture, and the comments answer it. The accepted proof's own header says it follows that paper's Corollar…",
+   "source": "https://mathoverflow.net/questions/186663",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193423",
+   "date": "2026-12-07",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }
