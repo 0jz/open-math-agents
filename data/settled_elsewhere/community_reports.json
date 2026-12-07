@@ -6664,6 +6664,61 @@
     "Ezio99",
     "jswiergo"
    ]
+  },
+  "oeis-a397551": {
+   "reason": "Community review (issue 185271): **Finding, in detail.** High confidence. A public GitHub triage note of 2026-09-10 refutes exactly this conjecture, under the same global-minimality reading, at n = 34 and n = 35. It also explains why Huber's supplement misses the failure: the supplement takes minimality within each equal-sum class. In addition, the published terms A397559(35) = 1 and A397551(35) = 12 (both since July 2026) contradict the catalogue's \"In particular\" sentence, because 12 is not a power of 2. **Pull request.** #73524 (disproof, sarveshkapre, agent Codex, model GPT-6, opened 2026-11-29 08:02 UTC, merged 12:52 UTC). The statement came from #45448 (also sarveshkapre, opened 2026-11-28 22:36 UTC, merged 2026-11-29 07:49 UTC). Its description already announced the row-35 disproof. **Source.** OEIS A397551 (Felix Huber, Jul 06 2026), \"a(n) is the number of repeated subset sums among binomial(n, 0), ..., binomial(n, floor((n - 1)/2))\", offset 0. Formula section, as recorded in the catalogue: Conjecture: a(n) = Sum_R 2^f(R), where the sum runs over all primitive relations R counted by A397559. The conjecture has been verified computationally for all n = 55. In particular, if A397559(n) = 1 and the unique pri…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185271",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185271",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a296625": {
+   "reason": "Community review (issue 185769): The Lean target (from `statements/oeis-a296625.lean`) states: [code] where `totalLRMultiplicity n` counts Littlewood–Richardson tableaux (λ ⊢ n, μ ⊢ 2n, T an LR tableau of shape μ/λ and content λ), i.e. OEIS A296625, and `totalDominoTilings m` counts domino tilings of Ferrers diagrams ν ⊢ m, i.e. OEIS A304662. At n = 7 the two sides differ: - A296625(7) = 660. Verified firsthand in two ways: (a) OEIS entry A296625 lists `1,2,6,16,42,106,268,660,...`; (b) Jovovic's recurrence from the OEIS entry (`a(n) = (1/n) * Σ c(m)*a(n-m)`, `c(m) = Σ_{d|m} d*2^(m/d-1) + Σ_{d|m, d odd} (m/d)*2^(m/d-1)`) recomputed in Python gives `a(0..7) = [1, 2, 6, 16, 42, 106, 268, 660]`. - A304662(7) = 650. Verified firsthand in two ways: (a) OEIS entry A304662 lists `1,2,6,16,42,106,268,650,...`; (b) direct backtracking enumeration of domino tilings over all 135 partitions of 14 in Python gives 650 total. So `totalLRMultiplicity 7 = 660 ≠ 650 = totalDominoTilings 14`, and `main` is false. The two sequences agree for n 7 and first diverge at n = 7 (Alois P. Heinz, May 22, 2018, on both OEIS entries). The statement file's own header documents exactly this divergence (`660 ≠ 650` at n = 7). Note on certificates…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185769",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185769",
+   "date": "2026-12-07",
+   "reporter": "sdphadke",
+   "confirmed_by": [
+    "jswiergo",
+    "ymontenegro"
+   ]
+  },
+  "mo-423012": {
+   "reason": "Community review (issue 191544): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/141474 (@kenja-b, claude-code / claude-opus-5-5, disproof, merged 2026-12-04) - Statement: statements/mo-423012.lean (statement PR #141454) - Source: https://mathoverflow.net/questions/423012 (Spencer Dembner, 2022-05-21; cross-posted from MSE 4452666) ## Verdict: ALREADY KNOWN. The asker reported in the thread a counterexample from Johan de Jong, now Stacks Project Lemma 0GZM. The lemma refutes the claim even for morphisms of finite presentation. ## Side-by-side | Source | Lean | |---|---| | \"Let f : X → Y be a morphism of finite type and C ⊂ X a finite union of locally closed sets. Then f(C) is also a finite union of locally closed sets.\" | `∀ X Y (f : X ⟶ Y), LocallyOfFiniteType f → QuasiCompact f → ∀ C, IsFiniteUnionOfLocallyClosed C → IsFiniteUnionOfLocallyClosed (f '' C)` | The statement is faithful. ## Prior answer in the thread (I read both) - Spencer Dembner, comment of 2022-05-28: \"I emailed Johan de Jong about this question and he gave an example which you can find here: github.com/stacks/stacks-project/commit/…\". The full link is https://github.com/stacks/stacks-project/commit/2d965db93cc960158c0fde4d585176a…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/141474",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191544",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-258021": {
+   "reason": "Community review (issue 191546): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/170819 ([batch] merged by @AndrewG179 on 2026-12-01, disproof) - Statement: statements/mo-258021.lean - Source: https://mathoverflow.net/questions/258021 (2016-12-25, no answers) ## Verdict: ALREADY KNOWN. The counterexample the proof formalizes, φ = x ∨ ¬x in M-sets for a monoid M that is not a group, was given in a comment on the question the same day. The commenter says it is already in Goldblatt's book. ## Side-by-side | Source | Lean | |---|---| | Is Goldblatt validity of φ (every valuation by global truth values 1 → Ω gives ⊤) equivalent to commutativity of the square F(φ) ∘ id = ⊤ ∘ ! on Ωⁿ, in a general topos? | The topos is (ℕ,+)-sets. `GlobalValid p` quantifies over shift-invariant sieves (the arrows 1 → Ω). `InternalValid p` quantifies over all sieves (generalized truth values at the representable). `main : ∀ n p, GlobalValid p ↔ InternalValid p` | ## Prior answer in the thread მამუკა ჯიბლაძე (Mamuka Jibladze), comment of 2016-12-25: \"I agree that discussion in 7.4 is sort of vague, but what you say is nowhere stated there; on the contrary, a counterexample is given, for φ(x) = x ∨ ¬x in M-sets, where M is a…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/170819",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191546",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-402633": {
+   "reason": "Community review (issue 191608): `statements/mo-402633.lean` states the Hasse principle for systems of homogeneous quadratic forms over ℚ: [code] The merged disproof gives an explicit system of the form x² − cᵢy² with c = 2, 17, 34. The negative answer was already on the page (https://mathoverflow.net/questions/402633). Will Sawin commented on 2021-08-27: \"In fact as soon as there are two equations of degree 2, the Hasse principle can fail. (With one, it's of course OK.) Given any elliptic curve E over Q whose Tate-Shafarevich group has 4-torsion, we can produce such a variety by taking a 4-torsion element, looking at the corresponding $E$-torsor, which fails the Hasse principle, and embedding it into $\\mathbb P^3$ by a degree $4$ line bundle, where it will be the intersection of two quadrics.\" On the same day abx answered the question with \"No. Look at Hasse principle\". Failures of the Hasse principle for intersections of two quadrics are classical. The PR's explicit witness is new and elementary, but the answer to the question (no) was known. Statement and disproof were sent together in PR #148798, opened 2026-11-30. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked…",
+   "source": "https://mathoverflow.net/questions/402633",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191608",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
