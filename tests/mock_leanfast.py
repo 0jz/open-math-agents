@@ -88,8 +88,9 @@ def blob(content):
 
 
 def queued_now():
+    """The jobs still queued, of this case's batches only (an earlier case's straggler takes no room from this one)."""
     now = time.time()
-    return sum(1 for b in BATCHES.values() for j in b["jobs"] if j["ready"] > now)
+    return sum(1 for b in BATCHES.values() if b.get("epoch") == EPOCH[0] for j in b["jobs"] if j["ready"] > now)
 
 
 def result(content, commit, path):
@@ -345,7 +346,7 @@ class H(BaseHTTPRequestHandler):
                 # (never started: a job cancelled while queued; started: any other, a running job cancelled included)
                 j["started"] = None if any(m in c for m in ("noverdict", "leaseexp")) else int(time.time())
                 j["silent"] = j["silent"] or "cancelrun" in c   # (lts-api records no event for a running job a batch DELETE cancels)
-            BATCHES[bid] = {"id": bid, "jobs": jobs}
+            BATCHES[bid] = {"id": bid, "jobs": jobs, "epoch": self.epoch}
             if cb:
                 BY_CLIENT[cb] = bid
         if take("postlate"):   # the batch is made, its answer comes late (the client may have given up)

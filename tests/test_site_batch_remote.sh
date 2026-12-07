@@ -1010,12 +1010,16 @@ fi
 if want 58; then
 setup; echo 60 > "$MOCK_LF/delay"; echo "581 statements/w581.lean alice straggler-w581" | claim
 SITE_REMOTE_ACCEPT=land SITE_REMOTE_WAIT_MAX=14 run
-# (to the tenth of a second, from the mock's own clock: the POST starts the wait (a little after its start, so the end
-# measured from it is late by that much, never early); whole seconds from the log made a 1 s margin of rounding)
-dz=$(jq -s '([.[] | select(.method == "POST" and (.path | test("^/v1/batches([?]|$)"))) | .t] | min // 0) as $t0
-  | if $t0 == 0 then -999 else ([.[] | select(.method == "GET" and (.path | test("/events\\?"))) | .t] | max // 0) - ($t0 + 14) | . * 10 | floor end' "$MOCK_LF/calls.log")   # (no POST: -999)
-(( dz >= -30 )) && [[ $(reported 581) == "defer no verdict from the checking server within 14s: tried again" ]] ||
-  fail "dead zone: the last events request $dz tenths of a second from the wait's end (want >= -30), $(reported 581)"
+# (to the tenth of a second, from the mock's own clock: the wait's end is the cancel of the batch the wait leaves (its
+# DELETE: the end of the wait, measured 14.0 +- 0.1 s after the POST), the last events request's end its time plus its
+# wait (at most 2 s; the last one waits 0). Whole seconds from the log made a 1 s margin of rounding. No POST, no DELETE
+# or no events request: -999, a FAIL)
+dz=$(jq -s '([.[] | select(.method == "POST" and (.path | test("^/v1/batches([?]|$)")))] | length) as $np
+  | ([.[] | select(.method == "DELETE") | .t] | min) as $end
+  | ([.[] | select(.method == "GET" and (.path | test("/events\\?"))) | .t + ([(.path | capture("[?&]wait=(?<w>[0-9]+)").w | tonumber), 2] | min)] | max) as $last
+  | if $np == 0 or $end == null or $last == null then -999 else ($last - $end) * 10 | floor end' "$MOCK_LF/calls.log")
+[[ $dz =~ ^-?[0-9]+$ ]] && (( dz >= -30 )) && [[ $(reported 581) == "defer no verdict from the checking server within 14s: tried again" ]] ||
+  fail "dead zone: the last events request ended ${dz:-?} tenths of a second from the wait's end (want >= -30), $(reported 581)"
 
 fi
 # 59. (nit) After an events error near the wait's end the poll pauses for what is left of the wait, never spins (round
