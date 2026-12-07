@@ -1036,7 +1036,9 @@ if want 60; then
 setup; printf '9\n0\n' > "$MOCK_LF/rooms"; echo "601 statements/w601.lean alice w601" | claim
 rm -f "$fx/sleeps"; PATH="$fx/sb:$PATH" SITE_REMOTE_ACCEPT=land SITE_REMOTE_WAIT_MAX=6 SITE_REMOTE_ROOM_SECONDS=600 run
 ts=$(grep -m1 "checking server: accepted files" "$fx/err" | cut -d' ' -f1); t0=$(date -u -d "$(date -u +%F) $ts" +%s)
-late=$(awk -v u=$(( t0 + 6 + 1 )) '$2 ~ /^[0-9]+$/ && $2 >= 1 && $2 <= 100 && $1 + $2 >= u' "$fx/sleeps" 2>/dev/null)
+# (the wait ends at t0 + 6 in whole seconds, and the tool sizes each pause from a whole-second now; the stub logs the
+# pause's start to the nanosecond, so a second that turns over between the two adds up to 1 s: 2 s allowed, not 1)
+late=$(awk -v u=$(( t0 + 6 + 2 )) '$2 ~ /^[0-9]+$/ && $2 >= 1 && $2 <= 100 && $1 + $2 >= u' "$fx/sleeps" 2>/dev/null)
 [[ -s $fx/sleeps && -z $late ]] && [[ $(reported 601) == "defer the checking server had no room for it within 6s: tried again" ]] ||
   fail "nap: sleeps past the wait's end: $late (start $t0), $(reported 601)"
 
@@ -1107,7 +1109,9 @@ long=$(awk '$2 ~ /^[0-9]+$/ && $2 >= 10 && $2 <= 12' "$fx/sleeps" 2>/dev/null | 
 setup; echo 1 > "$MOCK_LF/full"; echo 60 > "$MOCK_LF/retryafter"; echo "652 statements/w652.lean alice w652" | claim
 rm -f "$fx/sleeps"; PATH="$fx/sb:$PATH" SITE_REMOTE_ACCEPT=land SITE_REMOTE_WAIT_MAX=6 SITE_REMOTE_ROOM_SECONDS=2 run
 ts=$(grep -m1 "checking server: accepted files" "$fx/err" | cut -d' ' -f1); t0=$(date -u -d "$(date -u +%F) $ts" +%s)
-late=$(awk -v u=$(( t0 + 6 + 1 )) '$2 ~ /^[0-9]+$/ && $2 >= 1 && $2 <= 100 && $1 + $2 >= u' "$fx/sleeps" 2>/dev/null)
+# (the wait ends at t0 + 6 in whole seconds, and the tool sizes each pause from a whole-second now; the stub logs the
+# pause's start to the nanosecond, so a second that turns over between the two adds up to 1 s: 2 s allowed, not 1)
+late=$(awk -v u=$(( t0 + 6 + 2 )) '$2 ~ /^[0-9]+$/ && $2 >= 1 && $2 <= 100 && $1 + $2 >= u' "$fx/sleeps" 2>/dev/null)
 [[ -s $fx/sleeps && -z $late ]] && [[ $(reported 652) == defer* ]] || fail "Retry-After past the wait: $late (start $t0), $(reported 652)"
 
 fi
