@@ -379,4 +379,10 @@ class H(BaseHTTPRequestHandler):
         return self.send(202, {"cancelled": True})
 
 
-ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+# (port 0: a free port of the system's choosing, written to the file MOCK_PORT_FILE names once it is bound)
+srv = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H)
+if os.environ.get("MOCK_PORT_FILE"):
+    with open(os.environ["MOCK_PORT_FILE"] + ".tmp", "w") as f:
+        f.write(str(srv.server_address[1]))
+    os.replace(os.environ["MOCK_PORT_FILE"] + ".tmp", os.environ["MOCK_PORT_FILE"])
+srv.serve_forever()

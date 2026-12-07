@@ -127,15 +127,16 @@ fi
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 [[ -z ${TEST_FX_FILE:-} ]] || echo "$fx" > "$TEST_FX_FILE"   # (TEST_PARALLEL: the parent stops what runs from it)
-# (ports: a range of its own for each shard i (1..9): 20000 + 1300 (i - 1) and up, so shards at once never collide, all
-# below Linux's ephemeral ports (32768 up); no shard: anywhere in 20000-31999)
-if [[ -n ${SHARD_I:-} ]]; then PORT=$((20000 + 1300 * (SHARD_I - 1) + 2 * (RANDOM % 650))); else PORT=$((20000 + 2 * (RANDOM % 6000))); fi
-LPORT=$((PORT + 1))
 export MOCK_SITE="$fx/site" MOCK_LF="$fx/lf" MOCK_LF_SECRET=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
 mkdir -p "$MOCK_SITE" "$MOCK_LF"
-python3 -I "$here/tests/mock_site.py" "$PORT" & MOCK=$!
-python3 -I "$here/tests/mock_leanfast.py" "$LPORT" & MOCKLF=$!
+# (ports: each mock binds a free port the system picks (port 0) and writes it to a file once bound, so runs at once,
+# shards or not, never collide, and nothing answers in a mock's place)
+MOCK_PORT_FILE="$fx/site.port" python3 -I "$here/tests/mock_site.py" 0 & MOCK=$!
+MOCK_PORT_FILE="$fx/lf.port" python3 -I "$here/tests/mock_leanfast.py" 0 & MOCKLF=$!
 trap 'kill $MOCK $MOCKLF 2>/dev/null; rm -rf "$fx"' EXIT
+for _ in $(seq 1 100); do [[ -s $fx/site.port && -s $fx/lf.port ]] && break; kill -0 "$MOCK" 2>/dev/null && kill -0 "$MOCKLF" 2>/dev/null || break; sleep 0.05; done
+PORT=$(cat "$fx/site.port" 2>/dev/null); LPORT=$(cat "$fx/lf.port" 2>/dev/null)
+[[ $PORT =~ ^[0-9]+$ && $LPORT =~ ^[0-9]+$ ]] || { echo "FAIL: the mock servers did not start" >&2; exit 1; }
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -1009,10 +1010,12 @@ fi
 if want 58; then
 setup; echo 60 > "$MOCK_LF/delay"; echo "581 statements/w581.lean alice straggler-w581" | claim
 SITE_REMOTE_ACCEPT=land SITE_REMOTE_WAIT_MAX=14 run
-ts=$(grep -m1 "checking server: accepted files" "$fx/err" | cut -d' ' -f1); t0=$(date -u -d "$(date -u +%F) $ts" +%s)
-tl=$(jq -s '[.[] | select(.method == "GET" and (.path | test("/events\\?"))) | .t] | max // 0 | floor' "$MOCK_LF/calls.log")
-(( tl >= t0 + 14 - 3 )) && [[ $(reported 581) == "defer no verdict from the checking server within 14s: tried again" ]] ||
-  fail "dead zone: the last events request $(( tl - t0 - 14 ))s from the wait's end (want >= -3), $(reported 581)"
+# (to the tenth of a second, from the mock's own clock: the POST starts the wait (a little after its start, so the end
+# measured from it is late by that much, never early); whole seconds from the log made a 1 s margin of rounding)
+dz=$(jq -s '([.[] | select(.method == "POST" and (.path | test("^/v1/batches([?]|$)"))) | .t] | min // 0) as $t0
+  | if $t0 == 0 then -999 else ([.[] | select(.method == "GET" and (.path | test("/events\\?"))) | .t] | max // 0) - ($t0 + 14) | . * 10 | floor end' "$MOCK_LF/calls.log")   # (no POST: -999)
+(( dz >= -30 )) && [[ $(reported 581) == "defer no verdict from the checking server within 14s: tried again" ]] ||
+  fail "dead zone: the last events request $dz tenths of a second from the wait's end (want >= -30), $(reported 581)"
 
 fi
 # 59. (nit) After an events error near the wait's end the poll pauses for what is left of the wait, never spins (round
