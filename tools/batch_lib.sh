@@ -448,6 +448,7 @@ _sob_other_lock() {  # $1 the slot of this job's lock, $2 slot length, $3 lease,
   now=$(date +%s)
   for L in $(_sob_locks "$refs" "$2" "$now"); do
     (( L == $1 )) && continue
+    (( now - (L + 1) * $2 >= $3 )) && continue   # (taken by its slot's end: older than the lease, no fetch)
     sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/list/([1-9][0-9]{8,10})$#\1#p' <<< "$refs" |
       awk -v b=$(( L * $2 )) '$1 >= b { f = 1 } END { exit !f }' && continue
     (( now - $(_sob_lock_time "$L" "$2") < $3 )) && return 0
@@ -455,11 +456,15 @@ _sob_other_lock() {  # $1 the slot of this job's lock, $2 slot length, $3 lease,
   return 1
 }
 _sob_take_list() {  # $1 out, $2 a list's time, $3 log note: fetched (1: not), checked (2: fails its checks) and brought up
-  # to date (3: the search failed)
+  # to date (3: the search failed, the list older than BATCH_LIST_SHARE_SECONDS; younger, it is used as it is)
   local r
   _sob_fetch "$2" "$1"; r=$?; (( r == 0 )) || return "$r"
-  if ! _sob_reconcile "$1" "$2"; then
-    echo "open batches: the batches updated since the shared list list/$2 could not be read: not used" >&2; : > "$1"; : > "$1.paths"; return 3
+  if ! _sob_reconcile "$1" "$2"; then   # (it changes the list only once all is read)
+    if (( $(date +%s) - $2 < $(_sob_n "${BATCH_LIST_SHARE_SECONDS:-}" 600 60 86400) )); then
+      echo "open batches: the batches updated since the shared list list/$2 could not be read: used as it is (under BATCH_LIST_SHARE_SECONDS old)" >&2
+    else
+      echo "open batches: the batches updated since the shared list list/$2 could not be read: not used" >&2; : > "$1"; : > "$1.paths"; return 3
+    fi
   fi
   OPEN_LIST_AT=$2
   echo "open batches: the shared list from $(date -u -d "@$2" +%H:%M:%S) ($(wc -l < "$1") batches)${3:-}" >&2
@@ -472,12 +477,33 @@ _sob_lock_time() {  # $1 slot, $2 slot length: when its lock was taken (its comm
   [[ $t =~ ^[0-9]+$ ]] && (( t >= $1 * $2 && t < ($1 + 1) * $2 )) || t=$(( ($1 + 1) * $2 - 1 ))
   echo "$t"
 }
-_sob_lead() {  # $1 out, $2 the lock this job holds: list, publish, prune; a listing that failed or was not published
-  # frees the lock (the next job takes over at once, not after the lease)
+_sob_lead() {  # $1 out, $2 the lock this job holds: list, publish, prune; a listing that failed, shrank (_sob_shrunk: not
+  # used, a failed listing) or was not published frees the lock (the next job takes over at once, not after the lease)
   local r=1
-  if _sob_list "$1"; then r=0; _sob_publish "$1" && { _sob_prune; return 0; }; fi
+  if _sob_list "$1"; then
+    if _sob_shrunk "$1"; then : > "$1"; : > "$1.paths"; OPEN_LIST_AT=""
+    else r=0; _sob_publish "$1" && { _sob_prune; return 0; }; fi
+  fi
   _sob_push ":$2" || echo "open batches: the lock $2 could not be freed: $SOB_ERR" >&2
   return "$r"
+}
+_sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after the newest shared list had over 100
+  # batches, or under half of it: a search that answered too little, never shared nor used (batches close slowly)
+  local refs at r="refs/oma/open-prev-$$" prev n
+  refs=$(timeout -k 5 60 git -C "$WS" ls-remote --refs origin 'refs/tags/oma-open-batches/list/*' 2>/dev/null) || return 1
+  at=$(sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/list/([1-9][0-9]{8,10})$#\1#p' <<< "$refs" |
+    awk -v lim=$(( $(date +%s) + 60 )) '$1 <= lim' | sort -n | tail -1)
+  [[ -n $at ]] || return 1
+  timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
+  prev=$(git -C "$WS" log -1 --format=%s "$r" 2>/dev/null | sed -nE 's/^open batches listed at [0-9]+: ([0-9]+)$/\1/p')
+  git -C "$WS" update-ref -d "$r" 2>/dev/null
+  [[ $prev =~ ^[0-9]+$ ]] || return 1
+  n=$(wc -l < "$1") || return 1
+  if (( (n == 0 && prev > 100) || n * 2 < prev )); then
+    echo "::warning title=Open batches::list_open_batches gave $n batches, the shared list from $(date -u -d "@$at" +%H:%M) had $prev: not used nor shared"
+    echo "open batches: $n listed, under half of the $prev of list/$at: not used nor shared (a failed listing)" >&2; return 0
+  fi
+  return 1
 }
 _sob_push() {  # git push of the refspecs given, with the token, as batch_pr.sh's landings; SOB_ERR: the error's last lines
   local a=() o
@@ -526,9 +552,10 @@ _sob_fetch() {  # $1 a list's time, $2 out: the list fetched and checked into $2
     { git -C "$WS" update-ref -d "$r" 2>/dev/null; rm -f "$out.sob" "$out.sob.paths"; return 1; }
   git -C "$WS" update-ref -d "$r" 2>/dev/null
   n=$(wc -l < "$out.sob")
-  if [[ $meta != "at $at count $n" ]] || grep -qvE '^[1-9][0-9]* [^ ]+ [^ ]+' "$out.sob" ||
+  if [[ $meta != "at $at count $n" ]] || (( n < $(_sob_n "${BATCH_LIST_SHARE_MIN:-}" 1 0 1000000) )) ||
+     grep -qvE '^[1-9][0-9]* [^ ]+ [^ ]+' "$out.sob" ||
      grep -qvE $'^[1-9][0-9]*\t[^\t]+$' "$out.sob.paths"; then
-    echo "open batches: the shared list list/$at fails its checks: not taken" >&2; rm -f "$out.sob" "$out.sob.paths"; return 2
+    echo "open batches: the shared list list/$at fails its checks (or is empty): not taken" >&2; rm -f "$out.sob" "$out.sob.paths"; return 2
   fi
   mv -f "$out.sob" "$out" && mv -f "$out.sob.paths" "$out.paths" || return 1
 }
@@ -595,7 +622,7 @@ _sob_prune() {  # the tags over BATCH_LIST_SHARE_KEEP old, but the newest list: 
     (( now - t > keep )) && old+=(":$ref")   # (one dated ahead of this clock stays: never the newest above)
   done <<< "$refs"
   (( ${#old[@]} )) || return 0
-  _sob_push "${old[@]:0:200}" || echo "open batches: ${#old[@]} old shared-list tags could not be deleted: $SOB_ERR" >&2
+  _sob_push "${old[@]:0:200}" || echo "::warning title=Open batches::${#old[@]} old shared-list tags (refs/tags/oma-open-batches/) could not be deleted: $SOB_ERR"
   return 0
 }
 

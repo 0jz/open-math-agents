@@ -1306,9 +1306,10 @@ open_listed() {
     # none handed over: the list every job shares (tools/batch_lib.sh shared_open_batches: listed by one job for all;
     # each claim listing ~8,000 batches itself was refused by GitHub's search limits, 7 Dec), once more after
     # SITE_LIST_RETRY_SECONDS (60) if it could not be had
-    if ! shared_open_batches "$BC/open-queue"; then
+    # (a claim waits for a list at most SITE_LIST_SHARE_WAIT, 120 s: it has receipts leased and a deadline)
+    if ! BATCH_LIST_SHARE_WAIT=${SITE_LIST_SHARE_WAIT:-120} shared_open_batches "$BC/open-queue"; then
       log "the open batches could not be listed: again in ${SITE_LIST_RETRY_SECONDS:-60} s"; sleep "${SITE_LIST_RETRY_SECONDS:-60}"
-      shared_open_batches "$BC/open-queue" || return 1
+      BATCH_LIST_SHARE_WAIT=${SITE_LIST_SHARE_WAIT:-120} shared_open_batches "$BC/open-queue" || return 1
     fi
     at=$OPEN_LIST_AT; from="the shared list"
     (( OPEN_LIST_LOCAL )) && from="listed here"

@@ -48,7 +48,8 @@ put_list() {  # $1 at, $2 meta (optional, else right), $3 queue file (optional):
   q=$(git -C "$ws" hash-object -w "$qf"); p=$(git -C "$ws" hash-object -w "$T/fixture.paths")
   m=$(printf '%s\n' "${2:-at $1 count $(wc -l < "$qf")}" | git -C "$ws" hash-object -w --stdin)
   tr=$(printf '100644 blob %s\tmeta\n100644 blob %s\tpaths\n100644 blob %s\tqueue\n' "$m" "$p" "$q" | git -C "$ws" mktree)
-  c=$(git -C "$ws" -c user.name=t -c user.email=t@t commit-tree "$tr" -m x); git -C "$ws" push -q origin "$c:refs/tags/oma-open-batches/list/$1"
+  c=$(git -C "$ws" -c user.name=t -c user.email=t@t commit-tree "$tr" -m "open batches listed at $1: $(wc -l < "$qf")")
+  git -C "$ws" push -q origin "$c:refs/tags/oma-open-batches/list/$1"
 }
 put_lock() {  # $1 slot, $2 when taken (default: now)
   local ws=$T/ws3 e c d=${2:-$(date +%s)}
@@ -92,9 +93,13 @@ echo '{"total_count": 0, "incomplete_results": false, "items": []}' > "$T/update
 # 2a. that search failing once: tried again
 touch "$T/ghfailonce"; g0=$(ghcalls); shared_open_batches "$T/o2a" 2> "$T/log2a" || fail "2a: returned 1: $(cat "$T/log2a")"
 [[ $(( $(ghcalls) - g0 )) == 2 ]] || fail "2a: $(( $(ghcalls) - g0 )) searches, want 2"
-# 2b. that search failing: the list not used (1, empty)
-touch "$T/ghfail"; shared_open_batches "$T/o2b" 2> "$T/log2b" && fail "2b: returned 0"
-[[ -s $T/o2b ]] && fail "2b: list left"; [[ $(calls) == 1 ]] || fail "2b: listed"; rm -f "$T/ghfail"
+# 2b. that search failing, the list under BATCH_LIST_SHARE_SECONDS old: used as it is
+touch "$T/ghfail"; shared_open_batches "$T/o2b" 2> "$T/log2b" || fail "2b: returned 1: $(cat "$T/log2b")"
+cmp -s "$T/o2b" "$T/fixture" || fail "2b: list differs"; grep -q "used as it is" "$T/log2b" || fail "2b: log: $(cat "$T/log2b")"
+# 2c. that search failing, the list older (taken meanwhile, a listing under way): not used (1, empty)
+clear_tags; put_list "$(( $(now) - 1800 ))"; busy
+shared_open_batches "$T/o2c" 2> "$T/log2c" && fail "2c: returned 0"
+[[ -s $T/o2c ]] && fail "2c: list left"; [[ $(calls) == 1 ]] || fail "2c: listed"; rm -f "$T/ghfail"; clear_tags
 
 # 3. the list stale, a listing under way: the stale list taken (no listing, no wait)
 clear_tags; old=$(( $(now) - 1800 )); put_list "$old"; busy
@@ -155,6 +160,18 @@ grep -q "fails its checks" "$T/log6" || fail "6: log: $(cat "$T/log6")"
 clear_tags; printf '101 alice 2026-12-01T00:00:00Z\nnot-a-line\n' > "$T/bad"; put_list "$(now)" "" "$T/bad"
 WS=$T/ws1; shared_open_batches "$T/o6b" 2> "$T/log6b" || fail "6b: returned 1"
 [[ $(calls) == 5 ]] || fail "6b: a bad line taken"; cmp -s "$T/o6b" "$T/fixture" || fail "6b: list differs"
+
+# 6c. a fresh list with no batch: not taken (listed here)
+clear_tags; : > "$T/empty"; put_list "$(now)" "" "$T/empty"; c0=$(calls)
+shared_open_batches "$T/o6c" 2> "$T/log6c" || fail "6c: returned 1"
+[[ $(calls) == $(( c0 + 1 )) ]] || fail "6c: an empty list taken"; grep -q "or is empty" "$T/log6c" || fail "6c: log: $(cat "$T/log6c")"
+# 6d. a listing that shrank under half of the newest shared list: not used nor shared, the lock freed
+clear_tags; seq 101 110 | sed 's/$/ u 2026-12-01T00:00:00Z/' > "$T/ten"; put_list "$(( $(now) - 1800 ))" "" "$T/ten"; c0=$(calls)
+shared_open_batches "$T/o6d" > "$T/out6d" 2> "$T/log6d" && fail "6d: returned 0"
+[[ $(calls) == $(( c0 + 1 )) ]] || fail "6d: not listed"; [[ -s $T/o6d ]] && fail "6d: the shrunk list used"
+[[ $(tags | grep -c /list/) == 1 ]] || fail "6d: the shrunk list shared"; tags | grep -q /lock/ && fail "6d: lock kept"
+grep -q "^::warning title=Open batches::" "$T/out6d" || fail "6d: no warning: $(cat "$T/out6d")"
+echo 5 > "$T/calls"
 
 # 7. a list dated an hour ahead: ignored (and kept by pruning: never the newest)
 clear_tags; put_list "$(( $(now) + 3600 ))"
@@ -221,6 +238,16 @@ left=$(tags | sort | tr '\n' ' ')
 tags | grep -qx "refs/tags/oma-open-batches/list/$OPEN_LIST_AT" || fail "12: the new list deleted: $left"
 clear_tags; put_list "$(( $(now) - 20000 ))"; _sob_prune 2>/dev/null
 [[ $(tags | grep -c /list/) == 1 ]] || fail "12b: the newest list deleted"
+
+# 12c. the old tags cannot be deleted (a hook refuses deletes): a warning, the listing still used and shared
+clear_tags; rm -rf "$T/nd.git"; cp -r "$T/origin.git" "$T/nd.git"
+printf '#!/bin/sh\nwhile read o n r; do [ "$n" = 0000000000000000000000000000000000000000 ] && exit 1; done\nexit 0\n' > "$T/nd.git/hooks/pre-receive"
+chmod +x "$T/nd.git/hooks/pre-receive"; mkws "$T/ws7"; git -C "$T/ws7" remote set-url origin "file://$T/nd.git"
+WS=$T/ws7; git -C "$T/ws3" push -q "file://$T/nd.git" "$(git -C "$T/ws3" hash-object -t tree -w /dev/null | xargs -I{} git -C "$T/ws3" -c user.name=t -c user.email=t@t commit-tree {} -m old):refs/tags/oma-open-batches/lock/$(( ($(now) - 20000) / S ))"
+c0=$(calls); shared_open_batches "$T/o12c" > "$T/out12c" 2> "$T/log12c" || fail "12c: returned 1"
+[[ $(calls) == $(( c0 + 1 )) ]] || fail "12c: not listed"
+grep -q "^::warning title=Open batches::1 old shared-list tags" "$T/out12c" || fail "12c: no warning: $(cat "$T/out12c")"
+WS=$T/ws1
 
 # 13. the listing fails: 1, and nothing shared
 clear_tags; touch "$T/listfail"
