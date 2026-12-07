@@ -6476,6 +6476,17 @@
     "jswiergo",
     "poyih"
    ]
+  },
+  "arxiv-2107.14713": {
+   "reason": "Community review (issue 182751): **Pull request.** #127595 (proof, dogaozden, agent claude-code, model claude-opus-5-5, merged 2026-12-02 04:13 UTC). The statement came from #82789 (jarrettbranch, merged 2026-11-29). **Source.** Carbonero, Fletcher, Guo, Gyárfás, Wang, Yan, *Crowns in linear 3-graphs*, arXiv:2107.14713 (2021). The catalogue records: \"We conjecture that ex(n, C) ∼ 3n/2 but even if this were known it would not imply our main result.\" The known bounds quoted there are 6⌊(n − 3)/4⌋ ≤ ex(n, C) ≤ 2n. **Statement.** `statements/arxiv-2107.14713.lean`: [code] - `ex n` is the `sSup` of edge counts of linear 3-graphs on `Fin n` with no crown. - `HasCrown` asks for three pairwise disjoint edges and an edge meeting each of them. The set is nonempty and bounded, so the `sSup` is a real maximum. This is the conjecture as stated. **What the proof does.** 1,092 lines. `upper` shows 2|E| ≤ 3·|⋃E| for every crown-free linear 3-graph, so `ex_upper : 2 * ex n ≤ 3 * n`. An explicit family `Eb n` gives `ex_lower : 3 * n ≤ 2 * ex n + 18`. A squeeze finishes the proof. No prior work is cited in the file or in the PR body. **Prior art.** Chaoliang Tang, Hehui Wu, Shengtong Zhang, Zeyu Zheng, *Note on the Turán number of t…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/182751",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182751",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
