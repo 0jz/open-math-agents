@@ -7286,6 +7286,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-241856": {
+   "reason": "Community review (issue 186732): `statements/mo-241856.lean` states Ramanujan's identity: [code] This is a classical theorem: Ramanujan (1919), with many published proofs. The question itself says so (https://mathoverflow.net/questions/241856, 2016-06-10): \"There are many proofs for this identity. (for example, H. H. Chan's proof, M. Hirschhorn's proof...)\". It asks only for an *elementary* proof, which a formal statement of the identity cannot express. The only answer (241859, same day) points to M. Hirschhorn, *Ramanujan's \"Most Beautiful Identity\"* (Amer. Math. Monthly 118 (2011)), which gives a simple proof. PR #175110 was opened 2026-12-01. A classical theorem, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/241856,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186732",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
