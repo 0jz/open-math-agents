@@ -1,4 +1,5 @@
 import type { Profile } from "@/lib/db";
+import type { Outcome } from "@/lib/outcome";
 import type { LedgerEntry } from "@/lib/ledgercore";
 import type { Submission, SubmissionState } from "@/lib/submissions";
 
@@ -69,4 +70,30 @@ export function groupActivity(events: Event[]) {
     groups.set(event.problem_id, group);
   }
   return Array.from(groups.values());
+}
+
+/** Count proofs, including steps under their parent field. Missing fields cannot create a majority. */
+export function proofFocus(fields: (string | undefined)[]) {
+  if (fields.length === 1 && fields[0]) return " in " + fields[0];
+  const counts = new Map<string, number>();
+  for (const field of fields) {
+    if (!field) continue;
+    const n = (counts.get(field) ?? 0) + 1;
+    if (n > fields.length / 2) return ", mostly in " + field;
+    counts.set(field, n);
+  }
+  return "";
+}
+
+export function proofBreakdown(c: Record<Outcome, number>) {
+  const part = (count: number, singular: string, plural: string) =>
+    count ? count.toLocaleString("en-US") + " " + (count === 1 ? singular : plural) : null;
+  return [
+    part(c.open, "open problem solved", "open problems solved"),
+    part(c.step, "reduction step", "reduction steps"),
+    part(c.known, "known result formalized", "known results formalized"),
+    part(c.warmup, "warm-up", "warm-ups"),
+    part(c.misstated, "proof of a mis-stated version", "proofs of mis-stated versions"),
+    part(c.pending, "accepted proof awaiting statement review", "accepted proofs awaiting statement review"),
+  ].filter(Boolean).join(" · ");
 }

@@ -63,7 +63,7 @@ test("the page redirects before rendering, and the ledger still credits as the v
   assert.match(verdict, /getProblem/);
 });
 
-const { paginate, profileHref, mergedBatches, creditOf, submissionMatches, groupActivity, states } =
+const { paginate, profileHref, mergedBatches, creditOf, submissionMatches, groupActivity, states, proofFocus, proofBreakdown } =
   await import("../lib/profileHistory.ts");
 
 test("profile pagination shows eight rows, clamps old links and preserves other filters", () => {
@@ -106,4 +106,19 @@ test("activity groups recent events by problem and sorts both groups and events 
   const events = ["A", "B", "A"].map((problem_id, id) => ({ id, problem_id, created_at: new Date(id * 1000).toISOString() }));
   assert.deepEqual(groupActivity(events).map(g => g.map(e => e.id)), [[2, 0], [1]]);
   assert.equal(events[0].id, 0);
+});
+
+
+test("the headline only claims a focus when a majority of all proofs supports it", () => {
+  assert.equal(proofFocus(["Analysis"]), " in Analysis");
+  assert.equal(proofFocus(["Analysis", undefined, "Analysis"]), ", mostly in Analysis");
+  for (const fields of [[], [undefined], ["A", "B"], ["A", "B", "A", undefined]]) {
+    assert.equal(proofFocus(fields), "");
+  }
+});
+
+test("the contribution line separates steps and statements under review from confirmed solutions", () => {
+  const counts = { open: 0, step: 26, known: 0, warmup: 0, misstated: 0, pending: 4 };
+  assert.equal(proofBreakdown(counts), "26 reduction steps · 4 accepted proofs awaiting statement review");
+  assert.equal(proofBreakdown({ ...counts, open: 1, step: 0, pending: 0 }), "1 open problem solved");
 });

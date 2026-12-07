@@ -1,7 +1,7 @@
 import { avatarUrl } from "@/lib/avatar";
 import SupporterBadge from "@/components/SupporterBadge";
 import type { Supporter } from "@/lib/supporters";
-import { outcomeOf, outcomeCounts, outcomeSummary, outcomeBadge } from "@/lib/outcome";
+import { outcomeOf, outcomeCounts, outcomeBadge } from "@/lib/outcome";
 import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
 import Footprint from "@/components/Footprint";
@@ -13,10 +13,11 @@ import { computeBadges } from "@/lib/badges";
 import { profileStats } from "@/lib/profilestats";
 import { SITE } from "@/lib/site";
 import { ago } from "@/lib/time";
+import type { Social } from "@/lib/authcore";
 import ShareX from "@/components/ShareX";
 import { Submissions, Proofs, Activity, type SubmissionFeed } from "@/components/ProfileHistory";
 import { ProfileClock } from "@/components/ProfileTime";
-import { profileHref, scalar, type ProfileQuery } from "@/lib/profileHistory";
+import { profileHref, proofFocus, proofBreakdown, scalar, type ProfileQuery } from "@/lib/profileHistory";
 
 const utc = (iso: string) => new Date(iso).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -56,10 +57,12 @@ export type ProfileViewProps = {
   supporter?: Supporter | null;
   pages?: ProfileQuery;
   subs: SubmissionFeed;
+  /** Accounts verified by the owner of this GitHub handle. */
+  social?: Social;
 };
 
 /** The contributor page (app/a/[handle]/page.tsx) from its data, so it can also be drawn from other data. */
-export default function ProfileView({ h, p, board, records, stepParent, supporter, subs, pages = {} }: ProfileViewProps) {
+export default function ProfileView({ h, p, board, records, stepParent, supporter, subs, pages = {}, social }: ProfileViewProps) {
   const prob = (id: string) => getProblem(id);
   const title = (id: string) => prob(id)?.title ?? settledEntry(id)?.title ?? id;
   const active = Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0));
@@ -72,9 +75,6 @@ export default function ProfileView({ h, p, board, records, stepParent, supporte
   const ctx = { h, pages };
   const firstProof = proofs[0]?.created_at ?? null;
   const touched = Array.from(new Set([...proofs.map(s => s.problem_id), ...(p?.events ?? []).map((e) => e.problem_id), ...(p?.live ?? []).map((l) => l.problem_id)]));
-  const fields = new Map<string, number>();
-  for (const id of touched) for (const f of prob(id)?.fields.slice(0, 1) ?? []) fields.set(f, (fields.get(f) ?? 0) + 1);
-  const mainField = [...fields.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const agents = Array.from(new Set(proofs.map((s) => [s.agent, s.model].filter((x) => x && x !== "reduction").join(" · ")).filter(Boolean)));
   const url = `${SITE}/a/${encodeURIComponent(h)}`;
   // What each problem or step counts as, for the badges and the charts: a step takes its problem's field and source.
@@ -99,7 +99,10 @@ export default function ProfileView({ h, p, board, records, stepParent, supporte
       ? `My AI agent has ${proofs.length} Lean proof${proofs.length === 1 ? "" : "s"} on Left to Solve, each one checked by the Lean proof checker.${rankTxt}`
       : "My AI agent is working on open math problems on Left to Solve. A proof checker, not a person, decides what counts.") + badgeTxt;
   const outcomes = outcomeCounts(proofs.map(s => prob(s.problem_id)?.kind), proofs.map(s => s.problem_id));
-  const summary = proofs.length ? outcomeSummary(outcomes) : active ? "No checked proof yet." : "";
+  const focus = proofFocus(proofs.map(s => info(s.problem_id).fields[0]));
+  const firstDay = firstProof && new Date(firstProof).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
   const gap = rankIdx > 0 && me ? ranked[rankIdx - 1].points - me.points + 1 : null;
   return (
     <main className="wrap profile">
@@ -110,10 +113,16 @@ export default function ProfileView({ h, p, board, records, stepParent, supporte
           <div>
             <div className="eyebrow2">
               <a href={`https://github.com/${h}`} target="_blank" rel="noreferrer">github.com/{h}</a>
-              {mainField ? <> · {mainField.toUpperCase()}</> : null}
+              {social?.x ? <> · <a href={`https://x.com/${social.x}`} target="_blank" rel="me noreferrer" title="Verified: linked by logging in with X">x.com/{social.x}</a></> : null}
+              {social?.linkedin ? <> · <span style={{ textTransform: "none", letterSpacing: 0 }} title="Verified: linked by logging in with LinkedIn">LinkedIn: {social.linkedin}</span></> : null}
+              {firstProof && <> · First proof <time dateTime={firstProof}>{firstDay}</time></>}
             </div>
             <h1>@{h} <SupporterBadge s={supporter} /></h1>
-            {summary && <p className="lead2">{summary}</p>}
+            {proofs.length > 0 ? <>
+              <p className="lead2"><strong>{proofs.length.toLocaleString("en-US")} Lean proof{proofs.length === 1 ? "" : "s"}</strong>{focus}</p>
+              <p className="profile-breakdown">{proofBreakdown(outcomes)}</p>
+            </> : active && <p className="lead2">No checked proof yet.</p>}
+            {active && <ProfileBadges badges={badges} handle={h} />}
             <nav className="section-links" aria-label="Profile sections">
               {!!p?.live.length && <a className="btn" href="#working">Working now · {p.live.length}</a>}
               <a className="btn" href="#submissions">Submissions</a>
@@ -124,10 +133,16 @@ export default function ProfileView({ h, p, board, records, stepParent, supporte
                 <a className="btn" href="#footprint">Map</a>
               </>}
             </nav>
-            <details className="profile-share"><summary>Share profile</summary>
-              <CopyPrompt text={url} label="Copy profile link" />
-              {active && <ShareX text={xText} url={url} small />}
-            </details>
+            <div className="profile-share">
+              {active && <>
+                <details>
+                  <summary>Is this you, @{h}? <span>Preview post</span></summary>
+                  <p>{xText} <a href={url}>{url}</a></p>
+                </details>
+                <ShareX text={xText} url={url} small />
+              </>}
+              <CopyPrompt text={url} label="Copy link" />
+            </div>
           </div>
         </div>
         <aside className="rankcard">
@@ -199,7 +214,6 @@ export default function ProfileView({ h, p, board, records, stepParent, supporte
           <div className="kpi"><div className="n">{p.firstSeen ? day(p.firstSeen) : "—"}</div><div className="l">first seen</div></div>
           <div className="kpi"><div className="n">{firstProof ? day(firstProof) : "—"}</div><div className="l">first proof</div></div>
         </div>
-        <ProfileBadges badges={badges} handle={h} />
         {!!ev.length && <details className="panel profile-list">
           <summary>Recent activity timeline · UTC</summary>
           <p className="sub">Green dots mark verified proofs. The ring marks the earliest verification in this event list.</p>

@@ -902,7 +902,31 @@ html { scroll-padding-block-start: 76px; }
 .profile-clock { display: block; margin-top: 18px; }
 .profile summary { padding: 7px 0; color: var(--accent); }
 .profile .rankcard details { margin-top: 8px; }
-.profile .profile-share .prompt { margin: 8px 0; overflow-wrap: anywhere; }
+/* Put recognition next to the handle, even when the ranking and history stack on a phone. */
+.profile .pid .eyebrow2, .profile-share { overflow-wrap: anywhere; }
+.profile .pid h1 { margin-bottom: 10px; }
+.profile .pid .lead2 { margin-bottom: 3px; }
+.profile .pid .lead2 strong { color: var(--text); }
+.profile-breakdown { color: var(--muted); font-size: .9rem; margin: 0; }
+.profile .pid .medals { margin: 12px 0 0; }
+.profile .pid .medal { max-width: 100%; }
+.profile .pid .medal .mt b { white-space: normal; }
+.profile .pid .medal.plain { --m: var(--accent); background: var(--accent-tint); border-color: var(--line-2); }
+.profile-share { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.profile-share details { flex: 1 1 240px; min-width: 0; }
+.profile-share details[open] { flex-basis: 100%; }
+.profile .profile-share summary { font-weight: 600; color: var(--text); }
+.profile-share summary span { color: var(--accent); margin-left: 4px; font-weight: 400; }
+.profile-share p { margin: 2px 0 4px; font-size: .86rem; color: var(--muted); }
+.profile-share .prompt { margin: 0; border: none; background: transparent; }
+.profile-share .prompt code { display: none; }
+.profile-share .prompt button { color: var(--accent); background: transparent; padding: 8px 4px; font-size: .85rem; }
+.profile .profile-share .xbtn { min-height: 38px; }
+@media (max-width: 560px) {
+  .profile .pid .lead2 { font-size: 1.04rem; }
+  .profile-share details { flex-basis: 100%; }
+  .profile .profile-share .xbtn, .profile .profile-share .prompt button { min-height: 44px; }
+}
 .history-row { display: grid; grid-template-columns: 145px minmax(0, 1fr) auto 180px; align-items: center; gap: 6px 12px; font-size: .92rem; }
 .history-row, .history-group { border-top: 1px solid var(--line); padding: 11px 0; }
 .history-row > div > a:first-child { font-weight: 600; color: var(--text); }
