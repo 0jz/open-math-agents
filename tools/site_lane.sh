@@ -14,7 +14,8 @@
 # Each turn: the queue's length (GET /api/queue, counts.queued); below SITE_LANE_MIN_QUEUED (500) the lane waits
 # SITE_LANE_IDLE_SECONDS (300) and looks again, and once it has stayed below for SITE_LANE_IDLE_EXIT_MINUTES (30) it
 # stops (the shards' claims are enough then, and the runner is freed). Otherwise one claim, with:
-# - the open batches listed here (tools/batch_lib.sh list_open_batches) at most every SITE_LANE_LIST_MINUTES (45) and
+# - the open batches, the list every job shares (tools/batch_lib.sh shared_open_batches), taken again once older than
+#   SITE_LANE_LIST_MINUTES (10), and
 #   handed to the claim as the loop hands its pass's list (SITE_OPEN_QUEUE, SITE_OPEN_QUEUE_AT): receipts received after
 #   that list wait for the next one (tools/site_batch.sh open_listed), exactly as in the loop. A list that cannot be
 #   completed is not handed over: the claim lists by itself (its own fallback);
@@ -35,7 +36,7 @@ G=(git -C "$WS")
 num() { [[ ${1:-} =~ ^[0-9]+$ ]] && printf '%s\n' "$((10#$1))" || printf '%s\n' "$2"; }   # $1 if a whole number, else $2
 minutes=$(num "${SITE_LANE_MINUTES:-}" 200); min_queued=$(num "${SITE_LANE_MIN_QUEUED:-}" 500)
 idle=$(num "${SITE_LANE_IDLE_SECONDS:-}" 300); idle_exit=$(num "${SITE_LANE_IDLE_EXIT_MINUTES:-}" 30)
-list_every=$(num "${SITE_LANE_LIST_MINUTES:-}" 45); err_wait=$(num "${SITE_LANE_ERROR_SECONDS:-}" 60)
+list_every=$(num "${SITE_LANE_LIST_MINUTES:-}" 10); err_wait=$(num "${SITE_LANE_ERROR_SECONDS:-}" 60)
 after=$(num "${SITE_DEADLINE_AFTER_LOOP:-}" 4200)
 end=$(( $(date +%s) + $(num "${SITE_LANE_SECONDS:-}" $(( minutes * 60 ))) ))
 empty_max=$(num "${SITE_LANE_EMPTY_CLAIMS:-}" 20)
@@ -54,11 +55,13 @@ while (( $(date +%s) < end )); do
     log "$queued receipts queued (under $min_queued): looking again in ${idle}s"; sleep "$idle"; continue
   fi
   low_since=0
-  # the open batches, listed again when the list is older than SITE_LANE_LIST_MINUTES (not for every claim: GitHub's
-  # search allows 30 requests a minute, and the six shards list too)
+  # the open batches, taken again when the list is older than SITE_LANE_LIST_MINUTES (10): the list every job shares
+  # (tools/batch_lib.sh shared_open_batches: one job lists for all, at most every 10 minutes; GitHub's search allows
+  # 30 requests a minute, and one list of ~8,000 batches takes ~80). Its age counts from when it was listed, by
+  # whichever job listed it
   if (( $(date +%s) - list_at >= list_every * 60 )); then
-    q_at=$(date +%s); unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT; list_at=0
-    if list_open_batches "$BC.queue"; then export SITE_OPEN_QUEUE="$BC.queue" SITE_OPEN_QUEUE_AT=$q_at; list_at=$q_at
+    unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT; list_at=0
+    if shared_open_batches "$BC.queue"; then export SITE_OPEN_QUEUE="$BC.queue" SITE_OPEN_QUEUE_AT=$OPEN_LIST_AT; list_at=$OPEN_LIST_AT
       log "the open batches: $(wc -l < "$BC.queue") listed"
     else log "the open batches could not all be listed: the claim lists them itself"; fi
   fi
