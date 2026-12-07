@@ -7264,6 +7264,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a322286": {
+   "reason": "Community review (issue 170249): **Source.** https://oeis.org/A322286. The comment, read in the oeisdata copy: \"Assuming Erdős's conjecture on arithmetic progressions, for a fixed positive integer r, the sum of the reciprocals of the numbers n for which the n-th term is r converges.\" **Statement.** `statements/oeis-a322286.lean`: `ErdosAPConjecture → ∀ r ≥ 1, Summable (fun n = if a n = r then 1/n else 0)`. **Why it was not open.** Positions m, m+s, m+2s, m+3s with m ≥ 1 and equal value r form a weakly increasing 4-term AP (d = 0), which the greedy definition forbids. If the positions with value r had divergent reciprocal sum, the conjecture would give a 5-term AP of positions. Dropping its first term leaves a 4-term AP starting at m ≥ 1, a contradiction. The merged proof is 46 lines. So `main` records a direct consequence of a named conjecture that the entry itself states. The named conjecture is a hypothesis, not something proved, and the derivation is routine. It is not an open problem settled. Similar entries are reported in #151810, #160245 and #170221.",
+   "source": "https://oeis.org/A322286.",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/170249",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "matthewalbert-tech"
+   ]
+  },
+  "mo-453612": {
+   "reason": "Community review (issue 182932): `statements/mo-453612.lean`: for an abelian category 𝒜, a full additive subcategory ℬ of projectives, and an additive category 𝒟 with cokernels, the restriction functor Fun(ℬ(𝒜), 𝒟) → Fun(ℬ, 𝒟) has a left adjoint (`(restriction ℬ 𝒟).IsRightAdjoint`). The question (https://mathoverflow.net/questions/453612, asked 2023-08-29) cites this as a published result and only asks about a step in its proof: \"In Proposition (2.1) of Coherent Functors, M. Auslander constructs a left adjoint for the functor J: Fun(ℬ(𝒜),𝒟) → Fun(ℬ,𝒟) induced by the inclusion functor ℬ ↪ ℬ(𝒜), where 𝒟 is an additive category with cokernels. ... His proof is as following: the candidate for being the left adjoint is the functor L ... LF(X) := Coker(FX_1 → FX_0) ...\" The formal claim is Auslander's Prop. 2.1 (M. Auslander, \"Coherent functors\", Proc. Conf. Categorical Algebra, La Jolla 1965). PR #130870. Known since 1966, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/453612,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182932",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
