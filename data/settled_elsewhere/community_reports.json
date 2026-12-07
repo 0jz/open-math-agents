@@ -7009,6 +7009,62 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-23369": {
+   "reason": "Community review (issue 192015): `statements/mo-23369.lean` states that for a continuous surjective open map q : X → Y, every power q^I : X^I → Y^I, x ↦ q ∘ x, is a quotient map, for arbitrary (also infinite) index types I: `∀ I : Type, Topology.IsQuotientMap (fun x : I → X = q ∘ x)`. The answer on the page (https://mathoverflow.net/questions/23369, answer 23438, posted 2010-05-04) states and proves exactly this: \"Theorem. If $q:X\\to Y$ is a continuous surjective open map, then all powers $q^I:X^I\\to Y^I$ are quotient maps.\" (A product of open surjections is an open surjection, hence a quotient map.) Statement and proof were sent together in PR #150980, opened 2026-11-30. Known since 2010, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/23369,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192015",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-247117": {
+   "reason": "Community review (issue 193854): `statements/mo-247117.lean` states that every nonempty bounded open convex set D has a boundary point near which ∂D has a smooth defining function. The merged result disproves it. The negative answer was given in the comments on the question (https://mathoverflow.net/questions/247117). Christian Remling commented on 2016-08-09: \"To return to the original question, there need not be a *smooth* (as in $C^{\\infty}$) boundary point, of course. You can just start with a negative nowhere differentiable (and, let's say, continuous) function and integrate it twice to produce a convex function that isn't smooth anywhere.\" The epigraph of such a function, cut off to be bounded, gives a convex domain with no smooth boundary point. Statement and disproof were sent together in PR #165410, opened 2026-12-01. Known since 2016, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/247117",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193854",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a348889": {
+   "reason": "Community review (issue 174262): `statements/oeis-a348889.lean` states that k is not unique: [code] The entry already states this and gives the witnesses (https://oeis.org/A348889): \"If we consider the pairs (m, k), k is not unique ... The cases where k is not unique are given by the pairs (22, 2), (22, 4), (140, 8), (140, 14), ...\". The accepted proof uses exactly m = 22, k = 2, 4 (22² + 2 = 486 = 2·3⁵, 2² + 2 = 6, 4² + 2 = 18). The claim and its witness are in the source; the result is known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A348889",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/174262",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-251442": {
+   "reason": "Community review (issue 174266): The question (https://mathoverflow.net/questions/251442) asks \"Is there any criteria for k,m,n in N such that C(n,k) divides C(m,k)\". `statements/mo-251442.lean` answers with the prime-by-prime carry criterion: [code] This is Kummer's theorem (the p-adic valuation of a binomial coefficient equals the number of carries) combined with divisibility via valuations, a textbook result. The accepted proof is a direct rewrite with Mathlib's `Nat.factorization_choose` and `Nat.factorization_le_iff_dvd`. The criterion is known; this is not a new result. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/251442",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/174266",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-314156": {
+   "reason": "Community review (issue 175825): The question (https://mathoverflow.net/questions/314156) asks whether the trace of the integral operator with kernel x ∧ y on L²(π) equals m = ∫ x dπ. `main` states the affirmative answer. The header says: \"The affirmative answer invokes the diagonal trace formula for continuous kernels. The proof here specializes to this kernel using indicators of upper level sets, Fubini, and Parseval.\" The answer on the page (Fedor Petrov, 2018-10-30) gives exactly that: \"for continuous Kernels K(x,y) on a standard metric measure space … we have ∫ K(x,x) dμ(x) = tr 𝒦 provided that the integral operator … is positive\", and with K(x,x) = x this gives tr = m. Answered on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/314156",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/175825",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
   }
  }
 }
