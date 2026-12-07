@@ -24,34 +24,44 @@ open OMA.S_wpc_yang_mills_existence_and_mass_gap
 open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills
 open Filter Set
 
-/-- Structural + one-loop UV asymptotic-freedom properties of a Wilson lattice family `C`. -/
-def OneLoopWilsonUV {g : GaugeGroup} (C : WilsonFamily g) : Prop :=
-  (∃ (β₀ M_rem : ℝ) (R_rem : ℕ → ℕ → ℝ),
-    0 < β₀ ∧ 0 ≤ M_rem ∧
-    (∀ N p, C.beta N p = 2 * β₀ * Real.log ((C.denominator N).val : ℝ) + R_rem N p) ∧
-    (∀ N p, |R_rem N p| ≤ M_rem)) ∧
-  (∀ N p v x, Continuous (C.insertion N p v x)) ∧
-  (∀ N p v x (t : Site (C.period p * C.denominator N) → g.image) (U),
-    C.insertion N p v x (fun e => t e.1 * U e * (t (e.1 + Pi.single e.2 1))⁻¹) =
-      C.insertion N p v x U) ∧
-  (∀ v : C.Token, ∃ stencil : Finset (Axis → ℤ), ∀ N p (x : Site (C.period p * C.denominator N)),
-    let sites := stencil.image fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x
-    ∀ U V, (∀ e, e.1 ∈ sites → e.1 + Pi.single e.2 1 ∈ sites → U e = V e) →
-      C.insertion N p v x U = C.insertion N p v x V)
-
-/-- Step 1: Existence of a Wilson lattice family satisfying `OneLoopWilsonUV C` and its
-reconstructed continuum hierarchy `T : Hierarchy C`. -/
+/-- Step 1: Existence of a Wilson lattice family satisfying one-loop UV scaling, continuity,
+gauge invariance, and finite stencil support, together with its continuum hierarchy `T`. -/
 def H1 : Prop :=
   ∀ g : GaugeGroup, g.IsSimple →
-    ∃ C : WilsonFamily g, OneLoopWilsonUV C ∧
+    ∃ C : WilsonFamily g,
+      ((∃ (β₀ M_rem : ℝ) (R_rem : ℕ → ℕ → ℝ),
+        0 < β₀ ∧ 0 ≤ M_rem ∧
+        (∀ N p, C.beta N p = 2 * β₀ * Real.log ((C.denominator N).val : ℝ) + R_rem N p) ∧
+        (∀ N p, |R_rem N p| ≤ M_rem)) ∧
+      (∀ N p v x, Continuous (C.insertion N p v x)) ∧
+      (∀ N p v x (t : Site (C.period p * C.denominator N) → g.image) (U),
+        C.insertion N p v x (fun e => t e.1 * U e * (t (e.1 + Pi.single e.2 1))⁻¹) =
+          C.insertion N p v x U) ∧
+      (∀ v : C.Token, ∃ stencil : Finset (Axis → ℤ), ∀ N p (x : Site (C.period p * C.denominator N)),
+        let sites := stencil.image fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x
+        ∀ U V, (∀ e, e.1 ∈ sites → e.1 + Pi.single e.2 1 ∈ sites → U e = V e) →
+          C.insertion N p v x U = C.insertion N p v x V)) ∧
     ∃ order : ℕ → ℕ, StrictMono order ∧
     ∃ T : Hierarchy C, T.Properties order ∧ HasCurvatureFieldContent T ∧
       HasTranslationStressTensor T
 
-/-- Step 2: Any Wilson family satisfying `OneLoopWilsonUV C` satisfies `WilsonRegularity C`. -/
+/-- Step 2: Any Wilson family satisfying one-loop UV scaling, continuity, gauge invariance,
+and finite stencil support satisfies `WilsonRegularity C`. -/
 def H2 : Prop :=
   ∀ (g : GaugeGroup) (C : WilsonFamily g),
-    OneLoopWilsonUV C → WilsonRegularity C
+    ((∃ (β₀ M_rem : ℝ) (R_rem : ℕ → ℕ → ℝ),
+      0 < β₀ ∧ 0 ≤ M_rem ∧
+      (∀ N p, C.beta N p = 2 * β₀ * Real.log ((C.denominator N).val : ℝ) + R_rem N p) ∧
+      (∀ N p, |R_rem N p| ≤ M_rem)) ∧
+    (∀ N p v x, Continuous (C.insertion N p v x)) ∧
+    (∀ N p v x (t : Site (C.period p * C.denominator N) → g.image) (U),
+      C.insertion N p v x (fun e => t e.1 * U e * (t (e.1 + Pi.single e.2 1))⁻¹) =
+        C.insertion N p v x U) ∧
+    (∀ v : C.Token, ∃ stencil : Finset (Axis → ℤ), ∀ N p (x : Site (C.period p * C.denominator N)),
+      let sites := stencil.image fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x
+      ∀ U V, (∀ e, e.1 ∈ sites → e.1 + Pi.single e.2 1 ∈ sites → U e = V e) →
+        C.insertion N p v x U = C.insertion N p v x V)) →
+    WilsonRegularity C
 
 theorem main : H1 → H2 → OMA.R_wpc_yang_mills_existence_and_mass_gap_R2.H1 := by
   intro h1 h2 g hg
