@@ -30,6 +30,9 @@
 # Antigravity (88): a renewal cut at the time kept is not a lapse; a real lapse still is.
 # Without SITE_REMOTE_WAVES nothing changes: tests/test_site_batch.sh. Run: bash tests/test_site_batch_remote.sh
 set -uo pipefail
+# (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
+# tested in tests/test_open_share.sh)
+export BATCH_LIST_SHARE=0
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 PORT=$((20000 + RANDOM % 20000)); LPORT=$((PORT + 1))

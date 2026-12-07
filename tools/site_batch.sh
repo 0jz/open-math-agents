@@ -1296,9 +1296,10 @@ rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial"
 # holds more); the others wait for the next list.
 latest=0; for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || (( AT[i] <= latest )) || latest=${AT[i]}; done
 open_listed() {
-  local i late=0 at from
+  local i late=0 at from skew
   if [[ -n ${SITE_OPEN_QUEUE:-} && -r ${SITE_OPEN_QUEUE:-} && ${SITE_OPEN_QUEUE_AT:-x} =~ ^[0-9]+$ ]] &&
-     (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 )) && cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
+     (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 && SITE_OPEN_QUEUE_AT <= $(date +%s) + 60 )) &&
+     cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
     [[ -f $SITE_OPEN_QUEUE.paths ]] && cp -f "$SITE_OPEN_QUEUE.paths" "$BC/open-queue.paths"
     at=$SITE_OPEN_QUEUE_AT; from="the loop's list"
   else
@@ -1313,10 +1314,12 @@ open_listed() {
   fi
   # a receipt received after the list began waits for the next list (a batch opened between the two may not be on
   # it), and is not listed again here: six shards listing ~3,400 batches at once exhaust GitHub's search limit, and a
-  # claim with one new receipt then waited whole (3 Dec)
-  if (( at < latest )); then
+  # claim with one new receipt then waited whole (3 Dec). With SITE_LIST_SKEW_SECONDS (60) to spare: the list's time
+  # is the lister's clock, the receipt's the site's
+  skew=${SITE_LIST_SKEW_SECONDS:-60}; [[ $skew =~ ^[0-9]{1,4}$ ]] || skew=60; skew=$(( 10#$skew ))
+  if (( at - skew < latest )); then
     for (( i = 0; i < N; i++ )); do
-      [[ -z ${VERDICT[$i]} ]] && (( AT[i] > at )) || continue
+      [[ -z ${VERDICT[$i]} ]] && (( AT[i] > at - skew )) || continue
       keep_place "$i" "received after the open batches were last listed (filing order): tried again after the next list"; late=$(( late + 1 ))
     done
   fi
