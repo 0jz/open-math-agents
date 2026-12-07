@@ -6265,6 +6265,116 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-97844": {
+   "reason": "Community review (issue 136305): Source: https://mathoverflow.net/questions/97844 The docstring says: \"The answer on complemented elements explains that partitions of unity in a bounded distributive lattice correspond to finite product decompositions.\" The first conjunct of `main` is exactly this criterion: `HasDecomposition D n ↔ (∃ s, IsUnitPartition s ∧ s.card = n) ∧ ∀ s, IsUnitPartition s → s.card ≤ n`. The other two conjuncts are \"the two precise propositions given in the original question\", a Boolean-algebra counting fact (`Nat.card B = 2 ^ n`) and a finite case. So the statement collects facts that the question and its answer already state.",
+   "source": "https://mathoverflow.net/questions/97844",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/136305",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "guiwi",
+    "hermitokatt"
+   ]
+  },
+  "mo-321121": {
+   "reason": "Community review (issue 137090): Source: https://mathoverflow.net/questions/321121 The merged main line asserts that whenever relaxed Jacobi (JOR) converges from every start, relaxed Gauss-Seidel (SOR) with the same ω converges too: `(∀ x, IsJOR A b ω x → ∃ y, Tendsto x atTop (nhds y)) → ∀ x, IsSOR A b ω x → ∃ y, ...`. PR #93840 (opened 2026-11-29) disproves it with ω = 1. Its proof file says: \"/-- The classical matrix for which Jacobi converges and Gauss-Seidel diverges. -/ def A : Matrix (Fin 3) (Fin 3) ℝ := !![1, 2, -2; 1, 1, 1; 2, 2, 1]\". This 3×3 example (Jacobi iteration matrix nilpotent, Gauss-Seidel with spectral radius 2) is a standard textbook exercise, e.g. in Varga's Matrix Iterative Analysis and many numerical-analysis texts. The disproof is correct but uses a long-known fact, so it is not a new result.",
+   "source": "https://mathoverflow.net/questions/321121",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/137090",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt"
+   ]
+  },
+  "mo-229225": {
+   "reason": "Community review (issue 138403): Source: https://mathoverflow.net/questions/229225 `main : ∃ n : ℕ, 0 n ∧ Lose (lshape n n n n)`. The proof header says: \"Credit: @marcusbuffett (the asker reported n = 5 in a self-answer on MathOverflow, found by computer search)\". The proof then verifies n = 5 by a finite kernel computation over \"the 1176 monotone boards with heights at most 5\". The witness was already published by the asker.",
+   "source": "https://mathoverflow.net/questions/229225",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/138403",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "guiwi",
+    "hermitokatt"
+   ]
+  },
+  "mo-57052": {
+   "reason": "Community review (issue 158795): Source: https://mathoverflow.net/questions/57052 An answer by Joël Cohen (2 Mar 2011, score 1) says 'the bound in that case is indeed n(n+1)/2', gives the construction (an orthonormal basis plus the n(n-1)/2 pairwise sums) and a dimension-count argument ('O(X) = f^{-1}({0}) ... Thus |W| ≥ n(n+1)/2'). The Lean `main` states that for every n some W of size `n + n.choose 2` detects orthogonality (via preserved norms) and every such W has at least that size. The accepted result is OMA.solution, matching the answer. Caveat: a second answer (score 0) addresses the inner-product reading and gets n, but the norm-only reading formalized here is the one Cohen answered; both predate the PR (created 2026-11-29).",
+   "source": "https://mathoverflow.net/questions/57052",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/158795",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "guiwi",
+    "hermitokatt"
+   ]
+  },
+  "mo-255399": {
+   "reason": "Community review (issue 126848): Source: https://mathoverflow.net/questions/255399 The question was answered in its comments years before the PR. Key comment by David Loeffler (2016-11-23, score 5): \"They will not be commensurable in general. Take e.g. $G$ to be the diagonal matrices in $\\mathbf{SL}_2$ and $H$ to be the conjugate of $G$ by $\\begin{pmatrix} 1 & p \\\\ 0 & 1 \\end{pmatrix}$. Then $G$ and $H$ have the same image mod $p$ but $G \\cap H$ is trivial.\" `main` (closed infinite subgroups of GLₙ(ℤ_p) with equal reductions mod p are commensurable) is the claim refuted by this explicit counterexample (diagonal torus and a conjugate). The PR is a disproof. So the result is not new: it reproduces a public answer on the same page.",
+   "source": "https://mathoverflow.net/questions/255399",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/126848",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt"
+   ]
+  },
+  "arxiv-2405.12013": {
+   "reason": "Community review (issue 169081): The statement file's own header names its source: \"Péter L. Erdős, István Miklós, and Lajos Soukup, *Fully Graphic Degree Sequences and P-stable Degree Sequences*, Theorem 3.1 (v2)\". It states the sufficient range condition under which every sequence in D(n, c₁, c₂) satisfies all Erdős–Gallai inequalities. I read the arXiv PDF (v2). The theorem is proved there, and the paper also says it was already known: - \"Theorem 3.1. If n c₁ ≥ c₂ are natural numbers such that (c₁ − c₂ + 1)² ≤ 4c₂(n − c₁ − 1), then every sequence from D(n, c₁, c₂) has the Erdős-Gallai property.\" - Immediately after: \"Before proving this result we have to point out that this result was already proved by Zverovich and Zverovich ([21]) in 1992. It was somewhat strengthened in [2] by Cairns, Mendan and Nikolayevsky.\" - \"Proof of Theorem 3.1. …\" follows. So `main` is a published 1992 theorem, re-proved in the source. It is not an open problem of the paper.",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/169081",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/169081",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "matthewalbert-tech"
+   ]
+  },
+  "mo-425925": {
+   "reason": "Community review (issue 182571): `statements/mo-425925.lean`: `theorem main : ∀ x y z : ℤ, y * (x ^ 3 - y) ≠ z ^ 3 + 3` — Grechuk's \"smallest open\" Diophantine equation y(x³ − y) = z³ + 3, discussed at https://mathoverflow.net/questions/425925 (asked 2022-07-03). It was solved in 2024 on the linked original question https://mathoverflow.net/questions/400714 (answer 463354 by Shatrov, posted 2024-02-02, score 11): \"The equation y² − x³y + z³ + 3 = 0 has no solutions. Let t = x³ − 2y. Then x⁶ − 4z³ = t² + 12. Modulo 9 analysis shows that t is not divisible by 3. Modulo 32 analysis shows that t is odd or is divisible by 4. Consider this equation as an equation in the ring ℤ[ω] ...\", a complete proof via Eisenstein integers. y² − x³y + z³ + 3 = 0 is exactly y(x³ − y) = z³ + 3. PR #118899 was opened 2026-11-29. Known since 2024, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/425925",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182571",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a066351": {
+   "reason": "Community review (issue 183279): **Finding, in detail.** The statement is faithful and the proof is a genuine formal argument, but the fact it proves was in the literature before the 2014 conjecture. **Pull request.** #60823 (disproof, Air-crypto, agent claude-code, model claude-opus-5-5, merged 2026-11-29 06:26 UTC). The statement came from #52332 (jsnider3, merged 2026-11-29 03:03 UTC). **Source.** OEIS A066351, \"Bisection of A007059\" (N. J. A. Sloane, Dec 19 2001; offset 0; data 1, 2, 5, 14, 43, 140, …). FORMULA: Conjecture: a(n) ~ 0.721... * 4^n / n. - _Vaclav Kotesovec_, Aug 25 2014 The entry's reference list includes \"R. Kemp, Balanced ordered trees, Random Structures and Algorithms, 5, 1994, 99-121.\" **Statement.** `statements/oeis-a066351.lean`: [code] `a n` is A007059(2n+1) via Joerg Arndt's characterization in A007059: compositions whose later parts are all smaller than the first. \"~\" is read as ratio → 1, and \"0.721...\" as c ∈ [0.721, 0.722). This is a faithful reading. The disproof does not depend on the window, since it rules out every c 0. **Proof.** 786 lines. - `a_eq` writes a(n) as Σ_h f(h, 2n+1−h), where f(h, M) counts compositions of M with parts h. - `u_bound` and `u_lower` give two-sided estim…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183279",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183279",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a087371": {
+   "reason": "Community review (issue 184903): **Finding, in detail.** The statement is faithful and the disproof is valid. A public Lean refutation with the same prime-gap argument was merged on 2026-11-15. High confidence. **Pull request.** #53088 (disproof, my-other-github-account, agent hermes, model gpt-6.2-astra, opened 2026-11-29 01:47 UTC, merged 03:24 UTC). **Source.** OEIS A087371 (Amarnath Murthy, Sep 09 2003), \"Smallest k such that 10^k + 2n-1 is a prime 10, or 0 if no such k exists\", offset 1. The comment is: Conjecture: There exists a finite M such that a(n) M for all n. **Statement.** `statements/oeis-a087371.lean`: [code] - `sInf ∅ = 0` gives the \"0 if no such k exists\" clause. k = 0 is allowed but never qualifies for n ≥ 2, since 1 + 2n − 1 = 2n is even, and for n = 1 the value 2 is not 10. - My Python implementation of the name reproduces all 105 DATA terms. **Proof.** 18 lines. Given M, let p be the least prime ≥ (10^(M+1)+2)! + 2. The numbers F+2, …, F+10^(M+1)+2 are composite, so p F + 10^(M+1) + 2. With 2n − 1 = p − 10^(M+1), every 10^k + 2n − 1 with k ≤ M lies strictly between F + 1 and p and is composite, so a(n) = M + 1 ≥ M. **Independent check.** The argument is correct. Numerically (sympy, BPSW probab…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184903",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184903",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-487937": {
+   "reason": "Community review (issue 185346): The question (https://mathoverflow.net/questions/487937) asks: \"Does anyone recognize this recursive polynomial? $$ \\rho_{i+1}(z)=\\rho_0(z)+\\sum_{j=0}^i(j+1) z \\rho_{i-j}(z),\\qquad \\rho_0(z)=1 $$\" `statements/mo-487937.lean`'s `main` states the closed form the question is looking for: for the polynomials ρ₀ = 1, ρ_{i+1}(z) = ρ₀(z) + Σ_{j=0}^{i} (j+1)·z·ρ_{i−j}(z) defined by that recurrence, the coefficient of z^k in ρ_n equals the binomial coefficient C(n+k, 2k) (for k n both sides are 0). A commenter on the page identifies the polynomials by name, and the named family's published closed form is exactly the claim `main` states: COMMENT4 (Daniel Weber, 2025-02-16): \"From OEIS these are the Morgan-Voyce polynomials\" OEIS A085478 is the \"Coefficient array for Morgan-Voyce polynomial b(n,x)\", and it is defined verbatim as \"T(n, k) = binomial(n + k, 2*k)\" (Paul Barry, Jan 19 2004) — `main`'s (rho n).coeff k = (n+k).choose (2k) is precisely that entry. I recomputed the question's recurrence directly: the rows for n = 0 through 11 equal binom(n+k, 2k) exactly, well beyond the ρ₀…ρ₆ printed in the question, so the on-page identification is correct and settles the headline \"recognize this p…",
+   "source": "https://mathoverflow.net/questions/487937",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185346",
+   "date": "2026-12-07",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
