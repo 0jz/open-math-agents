@@ -166,11 +166,18 @@ clear_tags; : > "$T/empty"; put_list "$(now)" "" "$T/empty"; c0=$(calls)
 shared_open_batches "$T/o6c" 2> "$T/log6c" || fail "6c: returned 1"
 [[ $(calls) == $(( c0 + 1 )) ]] || fail "6c: an empty list taken"; grep -q "or is empty" "$T/log6c" || fail "6c: log: $(cat "$T/log6c")"
 # 6d. a listing that shrank under half of the newest shared list: not used nor shared, the lock freed
-clear_tags; seq 101 110 | sed 's/$/ u 2026-12-01T00:00:00Z/' > "$T/ten"; put_list "$(( $(now) - 1800 ))" "" "$T/ten"; c0=$(calls)
+clear_tags; seq 101 110 | sed 's/$/ u 2026-12-01T00:00:00Z/' > "$T/ten"; put_list "$(( $(now) - 1500 ))" "" "$T/ten"; c0=$(calls)
 shared_open_batches "$T/o6d" > "$T/out6d" 2> "$T/log6d" && fail "6d: returned 0"
 [[ $(calls) == $(( c0 + 1 )) ]] || fail "6d: not listed"; [[ -s $T/o6d ]] && fail "6d: the shrunk list used"
 [[ $(tags | grep -c /list/) == 1 ]] || fail "6d: the shrunk list shared"; tags | grep -q /lock/ && fail "6d: lock kept"
 grep -q "^::warning title=Open batches::" "$T/out6d" || fail "6d: no warning: $(cat "$T/out6d")"
+# 6e. a real drop (that list over BATCH_LIST_SHARE_SHRINK_SECONDS old): the smaller listing used and shared
+clear_tags; put_list "$(( $(now) - 1900 ))" "" "$T/ten"; c0=$(calls)
+shared_open_batches "$T/o6e" 2> "$T/log6e" || fail "6e: returned 1: $(cat "$T/log6e")"
+cmp -s "$T/o6e" "$T/fixture" || fail "6e: list differs"; [[ $(tags | grep -c /list/) == 2 ]] || fail "6e: not shared"
+# 6f. a listing here (no lock: this clock off) that shrank: not used either
+clear_tags; put_list "$(( $(now) - 1500 ))" "" "$T/ten"; touch "$T/clockbad"; BATCH_LIST_SHARE_MAX=600 shared_open_batches "$T/o6f" > /dev/null 2> "$T/log6f" && fail "6f: returned 0"
+[[ -s $T/o6f ]] && fail "6f: the shrunk list used"; rm -f "$T/clockbad"
 echo 5 > "$T/calls"
 
 # 7. a list dated an hour ahead: ignored (and kept by pruning: never the newest)

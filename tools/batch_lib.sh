@@ -435,7 +435,9 @@ shared_open_batches() {
     fi
     sleep $(( poll + RANDOM % 5 ))   # (jitter: two jobs that freed their locks together do not meet again)
   done
-  _sob_list "$out" || return 1; _sob_publish "$out"; return 0   # (not published: this job still has its list)
+  _sob_list "$out" || return 1
+  if _sob_shrunk "$out"; then : > "$out"; : > "$out.paths"; OPEN_LIST_AT=""; OPEN_LIST_LOCAL=0; return 1; fi
+  _sob_publish "$out"; return 0   # (not published: this job still has its list)
 }
 _sob_locks() {  # $1 refs, $2 slot length, $3 now: the locks' slots, oldest first, none dated ahead of this clock
   sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/lock/([1-9][0-9]{0,8})$#\1#p' <<< "$1" |
@@ -488,12 +490,15 @@ _sob_lead() {  # $1 out, $2 the lock this job holds: list, publish, prune; a lis
   return "$r"
 }
 _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after the newest shared list had over 100
-  # batches, or under half of it: a search that answered too little, never shared nor used (batches close slowly)
+  # batches, or under half of it: a search that answered too little, never shared nor used. Only against a list under
+  # BATCH_LIST_SHARE_SHRINK_SECONDS (1800) old: a real drop (a sweep closing many) is taken once that list is older,
+  # so the newest list is always replaced in time (meanwhile the jobs use it: it only holds more)
   local refs at r="refs/oma/open-prev-$$" prev n
   refs=$(timeout -k 5 60 git -C "$WS" ls-remote --refs origin 'refs/tags/oma-open-batches/list/*' 2>/dev/null) || return 1
   at=$(sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/list/([1-9][0-9]{8,10})$#\1#p' <<< "$refs" |
     awk -v lim=$(( $(date +%s) + 60 )) '$1 <= lim' | sort -n | tail -1)
   [[ -n $at ]] || return 1
+  (( $(date +%s) - at < $(_sob_n "${BATCH_LIST_SHARE_SHRINK_SECONDS:-}" 1800 0 6000) )) || return 1
   timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
   prev=$(git -C "$WS" log -1 --format=%s "$r" 2>/dev/null | sed -nE 's/^open batches listed at [0-9]+: ([0-9]+)$/\1/p')
   git -C "$WS" update-ref -d "$r" 2>/dev/null
