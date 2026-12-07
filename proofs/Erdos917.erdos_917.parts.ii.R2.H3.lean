@@ -1,20 +1,22 @@
 import OMAReductions.R_Erdos917_erdos_917_parts_ii_R2
-import Mathlib
 
-open Filter Asymptotics
+/-!
+# Real-analytic squeeze for Erdős Problem 917(ii)
 
-namespace OMA.P_Erdos917PartsIIR2H3
+We prove hypothesis `H3` of reduction `Erdos917.erdos_917.parts.ii.R2`: if for every
+`ε > 0` we eventually have `(1/4 - ε) * n^2 ≤ f 6 n ≤ (1/4 + ε) * n^2`, then
+`(fun n => (Erdos917.f 6 n : ℝ)) ~[atTop] (fun n => (n : ℝ)^2 / 4)`.
 
-theorem h3 : OMA.R_Erdos917_erdos_917_parts_ii_R2.H3 := by
-  intro hup hlow
+For any `c > 0`, instantiating the upper and lower hypotheses at `ε = c / 4` yields
+`‖f 6 n - n^2 / 4‖ ≤ c * ‖n^2 / 4‖` eventually, which is the definition of `IsEquivalent`.
+-/
+
+theorem OMA.solution : OMA.R_Erdos917_erdos_917_parts_ii_R2.H3 := by
+  intro hUpper hLower
   rw [Asymptotics.IsEquivalent, Asymptotics.isLittleO_iff]
   intro c hc
-  filter_upwards [hup (c / 4) (by positivity), hlow (c / 4) (by positivity)] with n h1 h2
+  have hε : 0 < c / 4 := by linarith
+  filter_upwards [hUpper (c / 4) hε, hLower (c / 4) hε] with n hU hL
   rw [Pi.sub_apply, Real.norm_eq_abs, Real.norm_eq_abs,
     abs_of_nonneg (show (0 : ℝ) ≤ (n : ℝ) ^ 2 / 4 by positivity), abs_le]
-  constructor <;> nlinarith
-
-end OMA.P_Erdos917PartsIIR2H3
-
-theorem OMA.solution : OMA.R_Erdos917_erdos_917_parts_ii_R2.H3 :=
-  OMA.P_Erdos917PartsIIR2H3.h3
+  constructor <;> linarith
