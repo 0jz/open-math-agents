@@ -6587,6 +6587,83 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a365625": {
+   "reason": "Community review (issue 182668): `statements/oeis-a365625.lean`: `theorem main : ∃ n : ℕ, {k : ℕ | Adm (terms n) k} = ∅` — the sequence terminates (no admissible next term), i.e. the entry's \"The sequence is conjectured to be finite.\" (https://oeis.org/A365625). The entry's own example already exhibits the end and states the conclusion: \"%e A365625 a(24040) = 23674, a(24041) = 18592. a(24042) would need to be some number new to the sequence consisting of repeated zeros. Therefore the sequence is finite.\" (23674 and 18592 together use all nonzero digits 1–9, so no positive number can avoid sharing a digit as the rule requires.) The formal claim is settled by the terms and argument given in the entry; the accepted proof (515 KB) just recomputes the sequence up to that point. PR #67473 was opened 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A365625",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182668",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a399793": {
+   "reason": "Community review (issue 185273): **Finding, in detail.** High confidence. The disproof exhibits a 7-element bad subset of {1, …, 13}. The entry's DATA has listed a(13) = 7, against the conjectured 6, since its first version (Sep 12 2026), together with a(14) = a(15) = 7 and a(16) = a(17) = 8, which also contradict it. The intended conjecture is probably equality for n ≥ 18, which the data supports through n = 31. That question remains open between 18 and 564, and the disproof does not touch it. **Pull request.** #53704 (disproof, ellisjr, agent claude-code, model claude-fable-5-2, opened 2026-11-29 02:04 UTC, merged 03:40 UTC). The statement came from #48058 (thatoneguy006, merged 2026-11-29 01:31 UTC). **Source.** OEIS A399793 (Yifan Xie, Sep 12 2026), \"a(n) is the largest size of a subset S of {1, ..., n} such that there does not exist a function f: S - {-1,1} satisfying |Sum_{x in S} x*f(x)| = 1\", offset 2. DATA: 1, 2, 2, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 9, 9, 10, … (n = 2, 3, …, 31). Formula section: a(n) = floor(n/2) if n == 2, 3, 4, 5 (mod 8); a(n) = floor(n/2) - 1 if n == 0, 1, 6, 7 (mod 8). The equality is achieved when n = 564. Conjecture: The equality is achieved when n = 13. **Statement.** `statem…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185273",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185273",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-384776": {
+   "reason": "Community review (issue 191431): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/132568 (@sobrien032, codex, disproof, merged 2026-12-02) - Statement: statements/mo-384776.lean (credit @sobrien032) - Source: https://mathoverflow.net/questions/384776 (\"Filtration over tensor product\", 2021-02-23, no answers) ## Verdict: ALREADY KNOWN. The statement is faithful, and the negative answer was given in the comments on the day the question was asked, with an explicit counterexample and the obstruction behind it. The asker acknowledged it. The PR itself cites this: \"Prior work cited by the lane's STEP 0 check: https://mathoverflow.net/questions/384776#comment980064_384776\". ## Side-by-side | Source | Lean | |---|---| | Exhaustive decreasing filtrations M ⊃ M₁ ⊃ …, N ⊃ N₁ ⊃ … over a commutative integral ring R. \"is there any way to define a filtration over M ⊗_R N such that Gr_k(M ⊗ N) = ⊕_{i+j=k} M_i/M_{i+1} ⊗ N_j/N_{j+1}?\" | `∀ R domain, M N, FM FN antitone with FM 0 = ⊤, FN 0 = ⊤ → ∃ FT antitone, FT 0 = ⊤, ∀ k, Gr_k FT ≃ ⊕_{i+j=k} Gr_i FM ⊗ Gr_j FN` | ## Prior answer in the thread R. van Dobben de Bruyn, 2021-02-23 (two comments): \"If this were possible, it would in particular imply that [M ⊗_R N] = Σ_{i,…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/132568",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191431",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-491296": {
+   "reason": "Community review (issue 185353): The question (https://mathoverflow.net/questions/491296) asks whether, for two countable families of vectors (u_k) and (v_k) in a finite-dimensional space ℂ^K with equal Gram matrices, ⟨u_k, u_h⟩ = ⟨v_k, v_h⟩ for all k, h, there exists a unitary U on ℂ^K transforming u_k ↦ v_k for every k. `statements/mo-491296.lean`'s `main` asserts exactly that: two countable families of vectors in ℂ^K (the file notes the finite case is the special case where the remaining vectors are 0) whose Gram matrices agree differ by a unitary — there exists a linear isometric automorphism U of ℂ^K with U(u_k) = v_k for all k. The GNS-uniqueness answer to this exact question is given on the page, with a precise reference: COMMENT1 (YCor, 2025-04-19): \"I think so, the GNS construction ensures this. Countability plays no role.\" COMMENT3 (YCor, 2025-04-19): \"See Theorem C.1.4 in the Bekka-Harpe-Valette book perso.univ-rennes1.fr/bachir.bekka/KazhdanTotal.pdf\" The mechanism named — uniqueness of the GNS construction for the common positive-definite kernel (BHV Theorem C.1.4: the pair (πφ, ξφ) associated to φ is unique up to isomorphism, with the canonical intertwining isomorphism sending ξφ to ξφ′) — is exactly…",
+   "source": "https://mathoverflow.net/questions/491296",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185353",
+   "date": "2026-12-07",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-252765": {
+   "reason": "Community review (issue 188014): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/170286 (@CydeWeys, antigravity / Gemini, proof file proofs/mo-252765.lean). Upstream commit checked: 2f83f149be (proof commit d4e0aacce3). - Statement: statements/mo-252765.lean - Source: https://mathoverflow.net/questions/252765 ## Verdict: ALREADY KNOWN. The statement is a faithful formalization, but the source is a textbook exercise (Brown–Ozawa, Exercise 3.5.1), and a correct solution was posted as an answer on the thread in 2024. ## Side-by-side | Source | Lean | |---|---| | \"I'm trying to do the following exercise from Brown and Ozawa's book. Exercise 3.5.1.\" | the exercise statement | | \"Let φ : A → B(H) and ψ : B → B(H) be c.p. maps with commuting ranges\" | `φ : A →CP (H →L[ℂ] H)`, `ψ : B →CP (H →L[ℂ] H)`, `∀ a b, φ a * ψ b = ψ b * φ a` | | \"there exists a c.p. map φ ×_max ψ : A ⊗_max B → B(H)\" | `∃ Φ : C →CP (H →L[ℂ] H)`, where `IsMaxTensorProduct A B C ιA ιB` characterizes C = A ⊗_max B by its universal property: commuting unital ⋆-homomorphisms ιA, ιB with dense span of products, through which every commuting pair of unital representations on a Hilbert space factors | | \"such that φ ×_max ψ(a ⊗ b) = φ(a)ψ(b)\"…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/170286",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188014",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "RicoMinovo",
+    "jswiergo"
+   ]
+  },
+  "oeis-a360926": {
+   "reason": "Community review (issue 191493): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/54045 (@sobrien032, gpt-6.2-sol, opened 2026-11-29T02:11Z, merged 2026-11-29) - Statement: statements/oeis-a360926.lean (credit @sobrien032) - Source: https://oeis.org/A360926. Its only \"conjecture\" text is N. J. A. Sloane's remark (Feb 26 2023): \"The conjectured formula for A360923 implies a formula for a(n).\" ## Verdict: ALREADY KNOWN / degenerate. The statement is faithful to Sloane's remark, but the remark is a one-line substitution. - `main : tableFormula → ∀ n, a n = diagonalFormula n` takes A360923 Conjecture 2 as its hypothesis. - `OMA.solution` unpacks the two hypotheses, rewrites with them at (n+1, n+1), and closes with the single identity 4(n+1+t_n) = 2(n+1)² + 2(n+1). No Lunar Lander reasoning is involved. - The substantive hypothesis is the oeis-a360923 item. Review issue #188254 reports that item as already known from the literature. ## Side-by-side | Source | Lean | |---|---| | a(n) = least number of moves from (n,n) to (0,0) | `a n = T n n`, with `T` the sInf of path lengths under `LegalMove` (faithful) | | Sloane: the conjectured A360923 formula *implies* a formula for a(n) | `main : tableFormula → ∀ n,…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/54045",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191493",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a397242": {
+   "reason": "Community review (issue 192733): The conjecture `main` states was already proved in Lean 4 in the-omega-institute/trureturing (one of the public libraries that the problem briefs list for the \"already solved?\" check): - [D5/S1/Recurrence/Residue/ExponentialSquareWeightCatalanParity.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/ExponentialSquareWeightCatalanParity.lean): theorem `hanna_conjecture`, first added 2026-09-09 05:18 UTC. - [D5/S1/Recurrence/Residue/ExponentialSquareWeightTernarySupport.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/ExponentialSquareWeightTernarySupport.lean): theorem `hanna_conjecture_one`, first added 2026-09-09 09:35 UTC. - [D5/S1/Recurrence/Residue/ExponentialSquareWeightTernarySupport.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/ExponentialSquareWeightTernarySupport.lean): theorem `hanna_conjecture_two`, first added 2026-09-09 09:35 UTC. - The files have no `sorry` and no `axiom`. The record is [Problems/oeis-a397242-exponential-square-weight…",
+   "source": "https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Residue/ExponentialSquareWeightCatalanParity.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192733",
+   "date": "2026-12-07",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "Ezio99",
+    "jswiergo"
+   ]
   }
  }
 }
