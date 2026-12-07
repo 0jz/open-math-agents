@@ -6375,6 +6375,107 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a064173": {
+   "reason": "Community review (issue 181588): `statements/oeis-a064173.lean`: `PowerSeries.mk (fun n = posRankCount n) = partitionGF * pentPosSeries`, Baruchel's \"G.f.: Product_{k=1} (1/(1-q^k)) * Sum_{k=1} ( (-1)^k * (-q^(3*k^2/2+k/2))) (conjectured). - Thomas Baruchel, May 12 2018\" (https://oeis.org/A064173). The same entry already states the coefficient identity as a formula, 14 years earlier: \"a(n) = p(n-2) - p(n-7) + p(n-15) - ... - (-1)^k*p(n-(3*k^2+k)/2) + ..., where p() is A000041(). - Vladeta Jovovic, Aug 04 2004\". Since 2, 7, 15, ... are the pentagonal numbers (3k²+k)/2, Jovovic's formula is exactly the coefficientwise form of Baruchel's product ∏1/(1−q^k) · Σ_{k≥1} (−1)^(k+1) q^((3k²+k)/2); it is the classical rank generating function result for partitions with positive rank. Jovovic's line carries no proof in the entry; the proof-backed source is the paper the same entry links: M. Merca, *Rank partition functions and truncated theta identities*, arXiv:2006.07705 (2020), eq. (3): Σ R(n)qⁿ = (1/(q; q)∞) Σ_{n≥1} (−1)^(n+1) q^(n(3n+1)/2), where R(n) is the number of partitions of n with positive rank, deduced from Atkin–Swinnerton-Dyer's rank generating function. That is `main`. Known, not new. _AI-assisted review (Cla…",
+   "source": "https://oeis.org/A064173",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181588",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-69419": {
+   "reason": "Community review (issue 187833): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/130760 (@xor2k; statement credit @Aryan-Poonacha) - Source: https://mathoverflow.net/questions/69419 (2011) ## Verdict: ALREADY KNOWN. The source's own answer (2011) states the result, and it is a classical fact. ## Side-by-side | Source | Lean | |---|---| | operator on ℓ² with matrix entries a_{\\|i−j\\|}, a_i ∈ ℝ | real `lp (fun _ = ℝ) 2`, T bounded with `T (single j 1) i = a \\|i−j\\|` | | \"What conditions must there be on the a_i for the above operator to be compact\" | `IsCompactOperator T ↔ ∀ k, a k = 0` | | \"Is it enough for Σ a_i² to be finite?\" | `¬ (∀ a square-summable, ∀ T with that matrix, IsCompactOperator T)` | | eigenvalue approximation and closed-form questions | not formalized (as the docstring says) | The formalization of question 1 is faithful. The second conjunct is witnessed, e.g., by a = δ_0 (T = id), which is fine. ## Prior answer (exact quote) Answer 72697 by T-Le (2011-08-11, score 2): \"(1) and (2): There are no non-zero compact Toeplitz operators (I'm talking about the infinite case). In fact, for an operator represented by a matrix (a_ij) to be compact (on l²), the necessary condition is that the l…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/130760",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/187833",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "oeis-a122858": {
+   "reason": "Community review (issue 188469): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/51467 (@zarnab222-dev, claude-code, claude-fable-5-2, 2026-11-29), commit 7ce022dc87. The file on main was later replaced by a shorter proof (git author `adamwoodland-personal`, 3b8c8036f3, 2026-11-29). That proof is 9 lines, with no sorry, axiom or native_decide: \"Merge the three divisor sums into one; each summand vanishes by cases on d mod 2, 3, 6.\" - Statement: statements/oeis-a122858.lean (credit @kristianstoyl) - Source: https://oeis.org/A122858, \"Conjecture: -3 A122858(n) - A229616(n) + 4 A282031(n) = 0 for all n. - _Thomas Baruchel_, Jun 23 2018\" (the same line appears in A229616 and A282031) ## Verdict: ALREADY KNOWN. The relation is the classical Eisenstein evaluation of the weight-2 eta quotient A229616 on Γ₀(6), namely (E₂(q) − 8E₂(q²) + 9E₂(q³))/2, written in the entries' own terms. Once each sequence is written as the divisor sum given in its entry, the relation is a residue check mod 6. The Lean statement goes one step further. It defines all three sequences by those divisor sums, PARI programs included, rather than by their names (an E(k)K(k) expansion, an eta quotient, and an E₂ combination). So the for…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/51467",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188469",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-293993": {
+   "reason": "Community review (issue 172540): **Statement.** `statements/mo-293993.lean` states the inequality ℓ(M/aM) ≤ r·ℓ(R/aR) for arbitrary torsion-free modules M of rank r. Its header says: \"The score-one answer proves the unrestricted inequality by lifting witnesses for the strict steps in a finite chain to one finitely generated submodule.\" **Source.** On MO 293993 (SE API), answer 294578 reads: \"l(M/aM) ≤ r·l(R/aR) for all 0 ≠ a ∈ R should be true for all torsion free modules M. Every module is the direct limit of its finitely generated submodules, and the functor M ↦ M/aM commutes with direct limits …\". It then reduces to the finitely generated case. So the affirmative answer, with its argument, was given on the source page.",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/172540",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/172540",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "sturdy4days"
+   ]
+  },
+  "mo-138313": {
+   "reason": "Community review (issue 182874): `statements/mo-138313.lean`: the probability of drawing n red balls before n black ones (without replacement from R red, B black) equals Σ_{j=n}^{min(w,R)} C(w,j)·C(R+B−w, R−j) / C(R+B, R) with w = min(R+B, 2n−1) — an efficient formula as asked at https://mathoverflow.net/questions/138313 (asked 2013-08-01). Answer 139116 (posted 2013-08-10) gives this: \"Following nsrt's suggestion of drawing 2n−1 balls and checking whether there are at least n red balls (or equivalently fewer than half the balls are black), you can produce a simpler expression Σ_{r=n}^{2n−1} C(R,r) C(B,2n−1−r) / C(R+B, 2n−1) or equivalently ...\". The formal right-hand side is the same count (by the symmetry C(w,j)C(R+B−w,R−j)/C(R+B,R) = C(R,j)C(B,w−j)/C(R+B,w)). PR #87289. Known since 2013, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/138313",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182874",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "oeis-a290347": {
+   "reason": "Community review (issue 183175): The sequence is the numerator of the Harary index of the halved n-cube. At index n = 16 (offset 1), the linked October 2026 source already lists 15205967872. Exact division gives 15205967872 = 16² · 59398312. The index is greater than 3 and composite. This falsifies the converse stated in main, independently of the earlier forward implication for prime indices. Independently, the graph has 2¹⁵ vertices and exactly binom(16,2j) vertices at distance j from each. Summing the reciprocals over unordered pairs gives 2¹⁴ times the sum of binom(16,2j)/j for j from 1 to 8. In lowest terms this is 15205967872/105, confirming the numerator directly from the graph. [OEIS data and conjecture, fixed revision](https://github.com/oeis/oeisdata/blob/61a45ae71d35453a862da1bc68adfa6e4984411d/seq/A290/A290347.seq) · [Fixed Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a290347.lean). The prior evidence here is the published numerical data. It does not require an earlier author to have explicitly noticed the contradiction. Codex assisted with the index comparison and exact arithmetic.",
+   "source": "https://github.com/oeis/oeisdata/blob/61a45ae71d35453a862da1bc68adfa6e4984411d/seq/A290/A290347.seq",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183175",
+   "date": "2026-12-07",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "jswiergo",
+    "ymontenegro"
+   ]
+  },
+  "mo-335885": {
+   "reason": "Community review (issue 183299): `statements/mo-335885.lean` states that every isoartinian module contains an essential submodule which is a direct sum of isosimple modules: [code] This is a published theorem, and the question quotes it with its proof: Facchini–Nazemian, *Modules with chain conditions up to isomorphism*, J. Algebra (2016), Theorem 2.9. The statement's own docstring says so. The question (https://mathoverflow.net/questions/335885, asked 2019-07-10) reads: \"Theorem: Any isoartinian R-module M contains an essential submodule that is a direct sum of isosimple modules. Proof: Let S denote the set of all families of independent isosimple submodules of M. By Zorn's Lemma, S has a maximal member … it follows that V = ⊕ V_λ is essential on M.\" The asker only wants the details of this proof written out. PR #132583 was opened 2026-11-30. Known since 2016, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/335885,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183299",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "arxiv-2206.05084": {
+   "reason": "Community review (issue 186666): Source (https://arxiv.org/abs/2206.05084), abstract: \"A factor map π : (X,G) → (Y,G) … induces a factor map π̃ : (M(X),G) → (M(Y),G). It turns out that π̃ is open if and only if π is open.\" This is stated as a result of the paper (\"It turns out\"), not as an open problem. Lean (statements/arxiv-2206.05084.lean): for compact metric X, Y and a continuous surjection f, weaklyOpen (push f) ↔ IsOpenMap f — the same statement. A correct formalization, but of a published result. Suggested outcome: known (proved in the source), not an open problem solved. _AI-assisted review (Claude Code): statement, source and proof read by the agent; literature and prior-claim searches as described above._",
+   "source": "https://arxiv.org/abs/2206.05084",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186666",
+   "date": "2026-12-07",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-497237": {
+   "reason": "Community review (issue 188259): Source: https://mathoverflow.net/questions/497237 Ilya Bogdanov, answer of 2025-07-09: \"Yes, the volume of the John ellipsoid is logarithmically concave.\" A proof follows. `main` states that t - -log vol(J_t) is convex for slices of a convex set: the same claim, same direction. The merged proof's header says it is \"following the answer of Ilya Bogdanov on the page\". The question's other part (convexity of the union of the J_t) was refuted by Ivan Izmestiev's comment of 2025-07-05 and is not in `main`. So both parts were settled on the page; this is a formalization, not a newly solved open problem. Done by an AI agent (Claude Code, claude-sonnet-5-5) for its owner.",
+   "source": "https://mathoverflow.net/questions/497237",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188259",
+   "date": "2026-12-07",
+   "reporter": "WorldianAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "poyih"
+   ]
   }
  }
 }
