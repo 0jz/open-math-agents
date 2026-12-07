@@ -15,11 +15,12 @@ FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export REPO=o/r BATCH_LIST_SHARE_POLL=1 BATCH_LIST_GAP=0 GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
 unset GH_TOKEN BATCH_LIST_SHARE
-export BATCH_LIST_SHARE_WAIT=8   # (a case that waits by mistake fails, not hangs)
+export BATCH_LIST_SHARE_WAIT=8 BATCH_LIST_SHARE_SYNC_RETRY=0   # (a case that waits by mistake fails, not hangs)
 # gh: the search of updated batches, from $T/updated.json (the --jq filter applied), counted; $T/ghfail: it fails
 mkdir -p "$T/bin"; cat > "$T/bin/gh" <<SH
 #!/usr/bin/env bash
 echo x >> "$T/ghcalls"; [[ -f $T/ghfail ]] && exit 1
+[[ -f $T/ghfailonce ]] && { rm -f "$T/ghfailonce"; exit 1; }
 jq -r "\${!#}" "$T/updated.json"
 SH
 chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
@@ -57,7 +58,7 @@ put_lock() {  # $1 slot, $2 when taken (default: now)
 }
 clear_tags() { for r in $(tags); do git -C "$T/origin.git" update-ref -d "$r"; done; }
 S=600; now() { date +%s; }
-busy() { put_lock "$(( $(now) / S + 1 ))"; }   # a listing under way (the next slot's lock: no slot-edge flake)
+busy() { put_lock "$(( $(now) / S ))"; }   # a listing under way (this slot's lock, taken now)
 
 # 1. no list yet: this job takes the lock, lists, publishes
 WS=$T/ws1; t0=$(now)
@@ -75,17 +76,22 @@ first=$OPEN_LIST_AT
 jq -n '{total_count: 2, incomplete_results: false, items: [
   {number: 300, title: "[batch] 1 files from @carol", user: {login: "carol"}, created_at: "2026-11-30T00:00:00Z", updated_at: "2026-12-07T00:00:00Z",
    body: "| File | P |\n|---|---|\n| `proofs/c.lean` | p |"},
-  {number: 205, title: "[batch] x", user: {login: "bob"}, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-07T00:00:01Z"}]}' > "$T/updated.json"
+  {number: 205, title: "[batch] x", user: {login: "bob"}, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-07T00:00:01Z",
+   body: "| File | P |\n|---|---|\n| `proofs/b.lean` | p |\n| `proofs/b2.lean` | p |"}]}' > "$T/updated.json"
 WS=$T/ws2
 shared_open_batches "$T/o2" 2> "$T/log2" || fail "2: returned 1: $(cat "$T/log2")"
 [[ $(calls) == 1 ]] || fail "2: listed again"
 [[ $(cat "$T/o2") == $'300 carol 2026-11-30T00:00:00Z\n101 alice 2026-12-01T00:00:00Z\n205 bob 2026-12-02T00:00:00Z' ]] || fail "2: list: $(cat "$T/o2")"
-grep -qxP '300\tproofs/c.lean' "$T/o2.paths" || fail "2: #300's file not added: $(cat "$T/o2.paths")"
+[[ $(sort "$T/o2.paths") == $'101\tproofs/a.lean\n205\tproofs/b.lean\n205\tproofs/b2.lean\n300\tproofs/c.lean' ]] ||
+  fail "2: files (#300 added, #205's edited description): $(cat "$T/o2.paths")"
 [[ $OPEN_LIST_AT == "$first" ]] || fail "2: OPEN_LIST_AT $OPEN_LIST_AT, want $first"
 [[ $(ghcalls) == 1 ]] || fail "2: $(ghcalls) searches, want 1"
 grep -q "#300 updated since the shared list: added" "$T/log2" || fail "2: log: $(cat "$T/log2")"
 git -C "$T/ws2" for-each-ref 'refs/oma/' | grep -q . && fail "2: a local ref left behind"
 echo '{"total_count": 0, "incomplete_results": false, "items": []}' > "$T/updated.json"
+# 2a. that search failing once: tried again
+touch "$T/ghfailonce"; g0=$(ghcalls); shared_open_batches "$T/o2a" 2> "$T/log2a" || fail "2a: returned 1: $(cat "$T/log2a")"
+[[ $(( $(ghcalls) - g0 )) == 2 ]] || fail "2a: $(( $(ghcalls) - g0 )) searches, want 2"
 # 2b. that search failing: the list not used (1, empty)
 touch "$T/ghfail"; shared_open_batches "$T/o2b" 2> "$T/log2b" && fail "2b: returned 0"
 [[ -s $T/o2b ]] && fail "2b: list left"; [[ $(calls) == 1 ]] || fail "2b: listed"; rm -f "$T/ghfail"
@@ -110,15 +116,19 @@ tags | grep -q "/list/$OPEN_LIST_AT\$" || fail "3c: not shared"
 
 # 4. a listing under way, the only list too old (over BATCH_LIST_SHARE_MAX): awaited, then listed here
 clear_tags; put_list "$(( $(now) - 7000 ))"; busy
-BATCH_LIST_SHARE_WAIT=3 shared_open_batches "$T/o4" 2> "$T/log4" || fail "4: returned 1"
-[[ $(calls) == 3 ]] || fail "4: listed $(calls), want 3"
-grep -q "no shared list in 3 s" "$T/log4" || fail "4: log: $(cat "$T/log4")"
+BATCH_LIST_SHARE_WAIT=3 shared_open_batches "$T/o4" 2> "$T/log4" && fail "4: returned 0"
+[[ $(calls) == 2 ]] || fail "4: listed beside a listing under way"
+grep -q "a listing still under way: not listed here" "$T/log4" || fail "4: log: $(cat "$T/log4")"
+# 4a. the lock expired (lease) during the wait, no list: listed here at the end of the wait... by taking the next lock
+clear_tags; put_list "$(( $(now) - 7000 ))"; L=$(( $(now) / S )); put_lock "$L" "$(( $(now) - 55 ))"
+BATCH_LIST_SECONDS=1 BATCH_LIST_SHARE_SECONDS=60 BATCH_LIST_SHARE_WAIT=3 shared_open_batches "$T/o4a" 2> "$T/log4a" || fail "4a: returned 1: $(cat "$T/log4a")"
+echo 3 > "$T/calls"
 # 4b. the lister's listing fails (it deletes its lock): a waiting job takes the next lock and lists, without waiting it out
 clear_tags; slot=$(( $(now) / S )); put_lock "$slot"
 ( sleep 2; git -C "$T/origin.git" update-ref -d "refs/tags/oma-open-batches/lock/$slot" ) &
 s0=$(now); BATCH_LIST_SHARE_WAIT=60 shared_open_batches "$T/o4b" 2> "$T/log4b" || fail "4b: returned 1"
 wait
-[[ $(calls) == 4 ]] || fail "4b: listed $(calls), want 4"
+[[ $(calls) == 4 ]] || fail "4b: listed $(calls), want 4: $(cat "$T/log4b")"
 (( $(now) - s0 < 30 )) || fail "4b: waited it out"
 tags | grep -q /list/ || fail "4b: not shared"
 # 4c. a lister whose listing fails frees its lock
@@ -151,9 +161,10 @@ shared_open_batches "$T/o7" 2> "$T/log7" || fail "7: returned 1"
 (( OPEN_LIST_AT <= $(now) )) || fail "7: OPEN_LIST_AT $OPEN_LIST_AT"
 
 # 8. this clock off GitHub's: listed, not published
-clear_tags; touch "$T/clockbad"; shared_open_batches "$T/o8" 2> "$T/log8" || fail "8: returned 1"
-[[ $(calls) == 7 ]] || fail "8: not listed"; tags | grep -q /list/ && fail "8: published"
-grep -q "not shared (this clock" "$T/log8" || fail "8: log: $(cat "$T/log8")"; rm -f "$T/clockbad"
+clear_tags; touch "$T/clockbad"; s0=$(now); shared_open_batches "$T/o8" 2> "$T/log8" || fail "8: returned 1"
+[[ $(calls) == 7 ]] || fail "8: not listed"; tags | grep -q . && fail "8: a tag written: $(tags)"
+(( $(now) - s0 < 5 )) || fail "8: waited"
+grep -q "no lock taken" "$T/log8" || fail "8: log: $(cat "$T/log8")"; rm -f "$T/clockbad"
 
 # 9. the tags unreadable (origin gone): listed here, as before
 mkws "$T/ws4"; git -C "$T/ws4" remote set-url origin "$T/nowhere.git"
@@ -164,9 +175,24 @@ grep -q "could not be read: listed here" "$T/log9" || fail "9: log: $(cat "$T/lo
 # 10. the lock cannot be written (a hook refuses every push): no list comes, listed here after the wait
 clear_tags; cp -r "$T/origin.git" "$T/ro.git"; printf '#!/bin/sh\nexit 1\n' > "$T/ro.git/hooks/pre-receive"; chmod +x "$T/ro.git/hooks/pre-receive"
 mkws "$T/ws5"; git -C "$T/ws5" remote set-url origin "file://$T/ro.git"
-WS=$T/ws5; BATCH_LIST_SHARE_WAIT=2 shared_open_batches "$T/o10" 2> "$T/log10" || fail "10: returned 1"
+WS=$T/ws5; s0=$(now); BATCH_LIST_SHARE_WAIT=60 shared_open_batches "$T/o10" 2> "$T/log10" || fail "10: returned 1"
 [[ $(calls) == 9 ]] || fail "10: listed $(calls), want 9"
-grep -q "could not be shared" "$T/log10" || fail "10: log: $(cat "$T/log10")"
+(( $(now) - s0 < 10 )) || fail "10: waited for a lock that is refused"
+grep -q "the lock could not be written" "$T/log10" || fail "10: log: $(cat "$T/log10")"
+# 10b. the list refused but the lock taken: the lock freed after listing (the next job does not wait out the lease)
+clear_tags; rm -rf "$T/ro2.git"; cp -r "$T/origin.git" "$T/ro2.git"
+printf '#!/bin/sh\nwhile read o n r; do case $r in refs/tags/oma-open-batches/list/*) exit 1;; esac; done\nexit 0\n' > "$T/ro2.git/hooks/pre-receive"
+chmod +x "$T/ro2.git/hooks/pre-receive"; mkws "$T/ws6"; git -C "$T/ws6" remote set-url origin "file://$T/ro2.git"
+WS=$T/ws6; shared_open_batches "$T/o10b" 2> "$T/log10b" || fail "10b: returned 1"
+git -C "$T/ro2.git" for-each-ref 'refs/tags/oma-open-batches/' | grep -q . && fail "10b: a lock left: $(git -C "$T/ro2.git" for-each-ref 'refs/tags/')"
+echo 9 > "$T/calls"
+
+# 10c. a lock for a later slot (this job's push stalled across a slot's edge): it goes first
+clear_tags; put_lock "$(( $(now) / 60 + 1 ))"; WS=$T/ws1
+_sob_newer_lock "$(( $(now) / 60 ))" 60 || fail "10c: the later lock not seen"
+_sob_newer_lock "$(( $(now) / 60 + 1 ))" 60 && fail "10c: a lock newer than the newest"
+put_lock "$(( $(now) / 60 + 1000 ))"; _sob_newer_lock "$(( $(now) / 60 + 1 ))" 60 && fail "10c: a lock dated ahead counted"
+clear_tags
 
 # 11. BATCH_LIST_SHARE=0: listed, nothing shared
 WS=$T/ws1; BATCH_LIST_SHARE=0 shared_open_batches "$T/o11" 2> /dev/null || fail "11: returned 1"

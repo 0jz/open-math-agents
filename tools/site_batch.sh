@@ -1311,12 +1311,14 @@ open_listed() {
       shared_open_batches "$BC/open-queue" || return 1
     fi
     at=$OPEN_LIST_AT; from="the shared list"
+    (( OPEN_LIST_LOCAL )) && from="listed here"
   fi
   # a receipt received after the list began waits for the next list (a batch opened between the two may not be on
   # it), and is not listed again here: six shards listing ~3,400 batches at once exhaust GitHub's search limit, and a
   # claim with one new receipt then waited whole (3 Dec). With SITE_LIST_SKEW_SECONDS (60) to spare: the list's time
   # is the lister's clock, the receipt's the site's
   skew=${SITE_LIST_SKEW_SECONDS:-60}; [[ $skew =~ ^[0-9]{1,4}$ ]] || skew=60; skew=$(( 10#$skew ))
+  [[ $from == "listed here" ]] && skew=0   # (begun just now, after every receipt of this claim)
   if (( at - skew < latest )); then
     for (( i = 0; i < N; i++ )); do
       [[ -z ${VERDICT[$i]} ]] && (( AT[i] > at - skew )) || continue
