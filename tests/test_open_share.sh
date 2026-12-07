@@ -115,13 +115,15 @@ BATCH_LIST_SECONDS=60 shared_open_batches "$T/o3c" 2> "$T/log3c" || fail "3c: re
 tags | grep -q "/list/$OPEN_LIST_AT\$" || fail "3c: not shared"
 
 # 4. a listing under way, the only list too old (over BATCH_LIST_SHARE_MAX): awaited, then listed here
-clear_tags; put_list "$(( $(now) - 7000 ))"; busy
+clear_tags; put_list "$(( $(now) - 7000 ))"; busy; cp "$T/fixture" "$T/o4"; cp "$T/fixture.paths" "$T/o4.paths"
 BATCH_LIST_SHARE_WAIT=3 shared_open_batches "$T/o4" 2> "$T/log4" && fail "4: returned 0"
+[[ -s $T/o4 || -s $T/o4.paths ]] && fail "4: an earlier list left in place after a failure"
 [[ $(calls) == 2 ]] || fail "4: listed beside a listing under way"
 grep -q "a listing still under way: not listed here" "$T/log4" || fail "4: log: $(cat "$T/log4")"
 # 4a. the lock expired (lease) during the wait, no list: listed here at the end of the wait... by taking the next lock
-clear_tags; put_list "$(( $(now) - 7000 ))"; L=$(( $(now) / S )); put_lock "$L" "$(( $(now) - 55 ))"
+clear_tags; put_list "$(( $(now) - 7000 ))"; L=$(( ($(now) - 300) / 60 )); put_lock "$L" "$(( L * 60 + 1 ))"
 BATCH_LIST_SECONDS=1 BATCH_LIST_SHARE_SECONDS=60 BATCH_LIST_SHARE_WAIT=3 shared_open_batches "$T/o4a" 2> "$T/log4a" || fail "4a: returned 1: $(cat "$T/log4a")"
+[[ $(calls) == 3 ]] || fail "4a: the expired lock not taken over: $(cat "$T/log4a")"
 echo 3 > "$T/calls"
 # 4b. the lister's listing fails (it deletes its lock): a waiting job takes the next lock and lists, without waiting it out
 clear_tags; slot=$(( $(now) / S )); put_lock "$slot"
@@ -187,12 +189,24 @@ WS=$T/ws6; shared_open_batches "$T/o10b" 2> "$T/log10b" || fail "10b: returned 1
 git -C "$T/ro2.git" for-each-ref 'refs/tags/oma-open-batches/' | grep -q . && fail "10b: a lock left: $(git -C "$T/ro2.git" for-each-ref 'refs/tags/')"
 echo 9 > "$T/calls"
 
-# 10c. a lock for a later slot (this job's push stalled across a slot's edge): it goes first
-clear_tags; put_lock "$(( $(now) / 60 + 1 ))"; WS=$T/ws1
-_sob_newer_lock "$(( $(now) / 60 ))" 60 || fail "10c: the later lock not seen"
-_sob_newer_lock "$(( $(now) / 60 + 1 ))" 60 && fail "10c: a lock newer than the newest"
-put_lock "$(( $(now) / 60 + 1000 ))"; _sob_newer_lock "$(( $(now) / 60 + 1 ))" 60 && fail "10c: a lock dated ahead counted"
+# 10c. another lock active once this job's is taken (two jobs either side of a slot's edge): _sob_other_lock
+clear_tags; WS=$T/ws1; N=$(( $(now) / S )); put_lock "$(( N - 1 ))" "$(( N * S - 5 ))"; put_lock "$N"
+_sob_other_lock "$N" "$S" 1080 2>/dev/null || fail "10c: the other (earlier) lock not seen"
+_sob_other_lock "$(( N - 1 ))" "$S" 1080 2>/dev/null || fail "10c: the other (later) lock not seen"
+put_list "$(( N * S ))"; _sob_other_lock "$(( N - 1 ))" "$S" 1080 2>/dev/null && fail "10c: a lock with its list counted"
+clear_tags; put_lock "$(( N - 5 ))" "$(( (N - 5) * S + 1 ))"; put_lock "$N"
+_sob_other_lock "$N" "$S" 1080 2>/dev/null && fail "10c: an expired lock counted"
+put_lock "$(( N + 1000 ))"; _sob_other_lock "$N" "$S" 1080 2>/dev/null && fail "10c: a lock dated ahead counted"
 clear_tags
+# 10d. a batch updated twice in the search, its table removed the second time: it holds every receipt (no files)
+clear_tags; put_list "$(now)"; echo 9 > "$T/calls"
+jq -n '{total_count: 2, incomplete_results: false, items: [
+  {number: 205, title: "[batch] x", user: {login: "bob"}, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-07T00:00:01Z",
+   body: "| File | P |\n|---|---|\n| `proofs/b9.lean` | p |"},
+  {number: 205, title: "[batch] x", user: {login: "bob"}, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-07T00:00:05Z", body: "none"}]}' > "$T/updated.json"
+WS=$T/ws2; shared_open_batches "$T/o10d" 2> "$T/log10d" || fail "10d: returned 1"
+[[ $(cat "$T/o10d.paths") == $'101\tproofs/a.lean' ]] || fail "10d: files: $(cat "$T/o10d.paths")"
+echo '{"total_count": 0, "incomplete_results": false, "items": []}' > "$T/updated.json"; clear_tags
 
 # 11. BATCH_LIST_SHARE=0: listed, nothing shared
 WS=$T/ws1; BATCH_LIST_SHARE=0 shared_open_batches "$T/o11" 2> /dev/null || fail "11: returned 1"
