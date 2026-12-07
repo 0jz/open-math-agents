@@ -604,7 +604,7 @@ def H3 : Prop := by
     let D := C.filter fun p =>
       ∃ q ∈ Finset.range n, q.Prime ∧ 1009<q ∧ n<q^6 ∧ q^2∣(n-p^3)/2
     let K := if n≤2000000 then 0 else 1+B.card/(Nat.log 2 n)
-    D.card≤K
+    D.card ≤ max K (C.card / 2)
 
 theorem main : H1 → H2 → H3 → OMA.R_oeis_a287299_R1.H2 := by
   classical
@@ -622,14 +622,17 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a287299_R1.H2 := by
         ∃ q ∈ Finset.range n, q.Prime ∧ 1009<q ∧ n<q^6 ∧ q^2∣(n-p^3)/2
       let K := if n≤2000000 then 0 else 1+B.card/(Nat.log 2 n)
       change K<C.card at hsmall'
-      change D.card≤K at hbig'
+      change D.card ≤ max K (C.card / 2) at hbig'
+      have hcap : max K (C.card / 2) < C.card := by
+        apply max_lt_iff.mpr
+        exact ⟨hsmall', Nat.div_lt_self (by omega) (by decide)⟩
       have hex : ∃ p, p∈C ∧ p∉D := by
         by_contra hn'
         have hsub : C ⊆ D := by
           intro p hp
           by_contra hnp
           exact hn' ⟨p,hp,hnp⟩
-        exact (Nat.not_lt.mpr ((Finset.card_le_card hsub).trans hbig')) hsmall'
+        exact (Nat.not_lt.mpr ((Finset.card_le_card hsub).trans hbig')) hcap
       obtain ⟨p,hp,hbad⟩ := hex
       have hsub := (Finset.mem_filter.mp (show p∈B.filter _ from hp))
       have hbase := (Finset.mem_filter.mp (show p∈(Finset.range n).filter _ from hsub.1)).2
