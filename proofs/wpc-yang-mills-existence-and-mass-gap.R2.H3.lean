@@ -14,6 +14,8 @@ witnesses `C2_min = 3 / 4`, `K_IR = 256 * (256 / 250) * (256 / 250 - 1)`, and `�
 and proving `Real.log 12 < 4` to establish positivity of `(C2_min * K_IR - Real.log 12) * Λ_QCD`.
 -/
 
+noncomputable section
+
 open OMA.S_wpc_yang_mills_existence_and_mass_gap
 open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills
 
@@ -49,3 +51,5 @@ theorem OMA.solution : OMA.R_wpc_yang_mills_existence_and_mass_gap_R2.H3 := by
   · have hΔ : Δ_V256 = 6.291456 := Δ_V256_exact
     have hlog : Real.log 12 < 4 := log_12_lt_4
     linarith
+
+end
