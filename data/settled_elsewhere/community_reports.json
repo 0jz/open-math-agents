@@ -7931,6 +7931,72 @@
     "CydeWeys",
     "tomo3141592653"
    ]
+  },
+  "oeis-a363411": {
+   "reason": "Community review (issue 183085): The [A363411 conjecture](https://oeis.org/A363411) formalized here asks for the exact set of primes through 101 that divide no term. The [earlier trureturing theorem](https://github.com/the-omega-institute/trureturing/blob/687878cf845802aba2692eeb304cb960d1306431/D5/S3/Arith/Congruence/BalaA363411TypeOne.lean) states this classification pointwise. Its `result` proves `claim` for every p≤101 with the exact list 3, 11, 17, 23, 29, 41, 47, 53, 59, 83, 89, 101. The linked [snapshot](https://github.com/the-omega-institute/trureturing/commit/687878cf845802aba2692eeb304cb960d1306431) was public by 26 November 2026. To match the integer and complex definitions, write the product of the factors through n as xₙ+i√3 yₙ. Starting at (1,0), multiplication by 1+j i√3 sends (x,y) to (x−3j y,y+j x). Thus xₙ is both the real part used by the [merged statement](https://github.com/lefttosolve2/open-math-agents/blob/a79818491f844a46448941ea437e208b4a52b828/statements/oeis-a363411.lean) and the first integer coordinate of the [earlier recurrence](https://github.com/the-omega-institute/trureturing/blob/687878cf845802aba2692eeb304cb960d1306431/D5/S3/Arith/Congruence/BalaA363411.lean). Hence its integer d…",
+   "source": "https://oeis.org/A363411",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183085",
+   "date": "2026-12-08",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-359116": {
+   "reason": "Community review (issue 185193): **The question state the unboundedness as known, and a comment on the same page gives the witness.** MathOverflow 359116, \"Proof that Littlewood-Paley vertical square function is NOT bounded on L^infinity\" (posted 2020-05-01T22:07Z). The body, verbatim: It is known that g is bounded on L^p(R) for p in (1,infinity) and of weak type (1,1), **but it is not bounded on L^infinity(R)**. My question is: what is the simplest argument showing that g is not bounded on L^infinity(R). That is the content of `main`. A comment by Paata Ivanisvili (2020-05-01T23:50Z) then gives the explicit example: Take f(x) = int_{-infinity}^x e^{-t^2} dt in L^infinity. Now its square function is +infinity. and the asker (Tony419) replies the same day: \"Paata, thanks so much! :]\". **The formal statement is exactly the negated boundedness.** `statements/mo-359116.lean`: [code] and the accepted proof on main is `OMA.solution`. **Timeline.** Question and comment 2020-05-01; PR #108132 merged 2026-11-30T13:36Z - six and a half years later. Note the shape of this row: a question with **zero answers**, where the prior art sits in the question body and one comment. I checked the comment timestamps through the StackExc…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185193",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185193",
+   "date": "2026-12-08",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "geoffreybyers",
+    "jswiergo"
+   ]
+  },
+  "mo-332206": {
+   "reason": "Community review (issue 185764): The question (https://mathoverflow.net/questions/332206) asks, for f, g ∈ L¹_loc(ℝ) with g ≥ 0 and the property that for almost every (x, y) ∈ ℝ² at least one of the four equations f(x) + f(y) ± g(x) ± g(y) = 0 holds, to prove that almost everywhere in ℝ one of f − g = 0, f = 0, f + g = 0 holds. `statements/mo-332206.lean`'s `main` asserts exactly that implication in the Lebesgue sense: the four-equation hypothesis on ℝ² implies f(x) ∈ {−g(x), 0, g(x)} for almost every x (the file header records this as the reading of both page answers). The page settles the claim with two complete proofs, both on the page, each concluding f(z) ∈ {−g(z), 0, g(z)} for almost every z. The first answer (in three parts) handles the a.e. case directly; the second reduces it to the continuous case with a Luzin theorem and the question's own product argument: ANSWER2: \"Therefore the equality f(x)(f(x)+g(x))(f(x)-g(x))=0 holds for all points in [-N,N] but a set of measure at most 1/N. Tending N to infinity we conclude that it holds a.e.\" Attributions on the page: the first (three-part) answer is by Mateusz Kwaśnicki, and the Luzin-theorem answer is by Fedor Petrov — the latter is named by Kwaśnicki's own c…",
+   "source": "https://mathoverflow.net/questions/332206",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185764",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-293498": {
+   "reason": "Community review (issue 185879): The post (https://mathoverflow.net/questions/293498) ends with a related question of its own: \"As a related question: Is SL(2,Z) a divisible group?\" `statements/mo-293498.lean`'s `main` asserts exactly that related question, in the affirmative: `SL(2,Z)` is a divisible group, i.e. for every element `g` of `SL(2,Z)` (2×2 integer matrices of determinant 1) and every integer `n ≥ 1` there is an element `h` of `SL(2,Z)` with `h^n = g`. The file header confirms that only this related question is stated: the post's main question (a smooth orientation-preserving diffeomorphism with smooth n-th roots for all n that is no time-1 map, and the square root of the [[2,1],[1,1]] Anosov map of the 2-torus) is not in the file, and the header notes that the expected answer to the divisibility question is negative. Quas's comment on the page settles that exact claim, in the negative. It exhibits a specific element of `SL(2,Z)` — the rotation by π/2 — and shows it has no square root: \"Rotation by pi/2 has no square root in SL(2,Z). To see this, notice that if it did have a square root, its eigenvalues would be e^{± pi/4} or e^{± 5pi/4}. But the sums of these potential eigenvalues are not integers.\" (…",
+   "source": "https://mathoverflow.net/questions/293498",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185879",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-334580": {
+   "reason": "Community review (issue 185905): This disproof formalizes the exact same counterexample already posted in 2019 on the original MathOverflow thread. Because the source question was directly refuted there using the Hirzebruch surface F_1 (the blow-up of CP^2 at a torus-fixed point), this is already settled elsewhere rather than a new result. Source: https://mathoverflow.net/questions/334580 Answer by Nick L: https://mathoverflow.net/a/334658 Directly below the question, Answer #334658 by Nick L settled the problem verbatim: \"Let $X$ be the blow up of $\\mathbb{P}^{2}$ in a torus invariant point. The blow up is toric, in fact its moment polytope can be calculated by \\\"cutting away\\\" a triangular region around the vertex corresponding to the fixed point... Hence the minimal Chern number is $1$... The minimal Chern number of $\\mathbb{F}_{1}$ is $1$.\" `proofs/mo-334580.lean` formalizes that exact counterexample (`f1Delzant`, with `f1Normal := ![![0, 1], ![1, 0], ![-1, -1], ![1, 1]]` and `f1Rhs := ![0, 0, -2, 1]`, cutting off `x 0 + x 1 ≥ 1` from the triangle `x 0 + x 1 ≤ 2`) and verifies `1 ∈ positiveChernValues f1Delzant`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334580.lean Pr…",
+   "source": "https://mathoverflow.net/questions/334580",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185905",
+   "date": "2026-12-08",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-300250": {
+   "reason": "Community review (issue 186110): This MathOverflow question was already answered negatively on the original MathOverflow thread using the exact same p-adic completion obstruction for endomorphisms of the structure sheaf. The Lean formalization merely instantiates that already-known counterexample mechanism with sequences of 2-adic integers. Source: https://mathoverflow.net/questions/300250 In the original question (\"Absolute approximation of formal schemes\"), the author asks whether $2\\text{-}\\varinjlim_j \\mathrm{Coh}(\\mathfrak{X}_j) = \\mathrm{Coh}(\\mathfrak{X})$ for an inverse system of qcqs flat $p$-adic formal schemes over $\\mathbf{Z}_p$ (\"does a topologically finitely presented $\\mathcal{O}_{\\mathfrak{X}}$-module descend to some finite layer, and do morphisms too?\"). On the same MathOverflow thread, user `nfdc23` already answered \"No\" with the exact same structure-sheaf endomorphism obstruction: since endomorphisms of the structure sheaf are global sections, taking $\\mathfrak{X}_j = \\operatorname{Spf}(\\mathcal{O}_{K_j})$ with limit $\\mathfrak{X} = \\operatorname{Spf}(\\mathcal{O}_{\\mathbb{C}_p})$ gives endomorphisms (global sections in the completion) that do not descend to any finite layer (and similarly for ob…",
+   "source": "https://mathoverflow.net/questions/300250",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186110",
+   "date": "2026-12-08",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }
