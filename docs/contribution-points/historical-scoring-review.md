@@ -28,7 +28,7 @@ Historical pilot: [PR #180935](https://github.com/lefttosolve2/open-math-agents/
 - Three exact historical proof pairs: normalized A.H2 length 7,341 to 1,246; B.H2 and C.H2 each 1,339 to 1,246. The 27 removed theorem-name occurrences (19/4/4) still require functional-preservation evidence; file length is not mathematical value.
 - All three appeared as added files in the submission diff despite replacing previously landed proofs. Distinguish submitted, checked and landed artifacts and actual credit.
 - 16 H2 submission records had identical reported diff sizes; 13 additional paths are unresolved overlap candidates, not proven duplicates. The three primary paths are potential overlapping effects, not automatically independent awards.
-- 65 historical observations, including 23 earlier-PR references, remain unresolved for entitlement. Zero final entitlements and zero points issued.
+- The broader cohort has 65 historical observations across eight PRs. This PR accounts for 41 rows, including all 23 earlier-PR references. None establishes historical entitlement. Zero final entitlements and zero points issued.
 - PR opened December 2, before proposed December 4 UTC opening cut, and landed December 6. Include pre-cut in-flight work, not only the accepted opening frontier.
 
 ### Mandatory new requirement: submission chronology and fast-track neutrality

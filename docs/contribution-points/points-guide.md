@@ -16,4 +16,8 @@ The local E02 matched-efficiency experiment can calculate hypothetical amounts. 
 
 A supported recognition finding, an automated hypothetical value, and an earned accounting entry answer different questions. An award requires applicable published rules, verified beneficiary entitlement, and effective checks for overlap at the accounting boundary. Historical records retain their original decisions and any earned credit. An explicitly authorized historical review may recover recognition without repricing earned work or settling an award. Corrections must preserve the prior decision and follow the applicable policy and accounting rules.
 
+Under the proposal, no original Solution Points value caps total recognition per problem. Earned legacy credit stays protected. Independently valuable work can earn additional points when it meets a qualified, automatic valuation rule; the proposed bands are not adopted.
+
+Fast track changes which submission is checked first, not which earns priority. For the same verified benefit, final attribution follows trusted original receipt order among eligible submissions. If a later submission received provisional credit before an earlier equivalent submission was verified, an automatic correction would preserve the record and any distinct benefits. Unresolved order or overlap stays pending. [Submission chronology and fast-track neutrality](historical-scoring-review.md#mandatory-new-requirement-submission-chronology-and-fast-track-neutrality) is a future qualification gate, not current behavior.
+
 [Implementation and local tests](README.md) · [Acceptance register](acceptance.md)
