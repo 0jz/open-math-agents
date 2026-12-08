@@ -5,7 +5,7 @@
 [Native V3 candidate snapshot and newer implementation reviews](research/native-integration-v3/README.md): 401 retained local checks, including candidate chronology and shortening. This is separate from the V0.9 research and is not end-to-end production qualification.
 
 
-### Agreed scoring principles
+### Scoring direction proposed for team review
 
 - Every independently valuable, verified contribution may earn additional points; remove original Solution Points values as problem-level budgets. Total value per problem is uncapped. Protect already-earned legacy credit and independent obligations.
 - Individual awards and allocations must be automatic, evidence-bound and versioned, never discretionarily assigned. Ordinary candidate reference bands: 0.50, 3, 10, 20. Exceptional has no artificial points ceiling. Rates remain experimental and not adopted.
@@ -41,7 +41,7 @@ Fast track changes verification scheduling, not mathematical ownership or award 
 - Earlier invalid, withdrawn, materially different or non-overlapping work does not automatically displace a later valid contribution. An earlier submission rejected solely for duplicate/already-solved or queue-priority reasons must not be equated with mathematical invalidity. Missing evidence remains pending.
 - Identical retries retain original priority. Materially revised work obtains priority at actual new receipt; do not erase independently valuable earlier work. Unresolved order/ties remain pending.
 - Include pre-cut in-flight work, overlap/dependencies, prior recognized frontier, all affected contributor shares and successor entitlements. Avoid relying on GitHub PR creation time alone for authoritative priority.
-- Corrections are atomic, idempotent and append-only. Example: provisional 10 to B, later verify earlier eligible equivalent A, then post a -10 correction to B and +10 to A; total recognized benefit remains 10. Preserve unrelated awards and independent legacy obligations. Actual settlement/reversal semantics require qualification; no live postings authorized.
+- Corrections are atomic, idempotent and append-only. In the illustrative booked, same-policy case, B has received 10. Verification of earlier eligible equivalent A leads to an append-only debit of 10 to B and credit of 10 to A. This example assumes a movement already exists in the ledger. Preserve unrelated awards and independent legacy obligations. Actual settlement/reversal semantics require qualification; no live postings authorized.
 - Future acceptance criteria (not run): processing-order permutations, independent submission-order oracle, ties, retries, delayed verification, invalid earlier work, revisions, later-discovered competitors, overlap, ownership, multi-store reconciliation, exact-once corrections and preservation of unaffected obligations.
 
 ### Current gates
