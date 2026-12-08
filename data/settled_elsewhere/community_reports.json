@@ -7497,6 +7497,74 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-476424": {
+   "reason": "Community review (issue 158841): Source: https://mathoverflow.net/questions/476424 An answer by user534482 (7 Aug 2024, score 1) gives bisymmetric Hadamard matrices of orders 1, 4 and an explicit Latin-square construction of order 36, and a second answer by user369335 the same day (score 0) notes that Kronecker products of bisymmetric Hadamard matrices are bisymmetric Hadamard. The Lean `main` states that no 2x2 bisymmetric Hadamard matrix exists and that one exists of every order 4^a * 36^b. The accepted result is OMA.solution; the existence part is exactly the two answers combined, and the 2x2 case is a direct check. Both predate the PR (created 2026-11-29).",
+   "source": "https://mathoverflow.net/questions/476424",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/158841",
+   "date": "2026-12-08",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "guiwi",
+    "hermitokatt"
+   ]
+  },
+  "mo-149732": {
+   "reason": "Community review (issue 185630): The question (https://mathoverflow.net/questions/149732) sets up a sequence (A_n) of finite sigma-algebras on a probability space, with B_{q,p} = σ(A_p, …, A_q), the hypotheses A_k ⊆ B_{∞,p} for k p, X ∈ L² B_{∞,p}-measurable for every p, the shift condition u_{q+1,p} = u_{q,p−1} (u_{q,p} = E|E[X|B_{q,p}] − E[X|A_q]|²), and u_{n+1,0} − u_{n,0} → 0, and asks: \"Is it true that almost surely, E[X|A_n] → X? If not, can you give a counterexample?\" `statements/mo-149732.lean`'s `main` is the negation of that universal claim: there exist a probability space (Ω, μ), a sequence (A_n) of finite sigma-algebras and a square-integrable X satisfying every hypothesis above for which E[X|A_n] does not converge to X almost surely. The answer on the page is an explicit counterexample instantiating exactly that negation: \"Let Ω={-1,1} × {-1,1} with the discrete σ-algebra and uniform measure, let X(ω₁,ω₂)=ω₂, and let A_n = σ({ω₁=ω₂}) n odd; σ({ω₁=1}) n even. So B_{q,p} is the discrete σ-algebra for all pq, but E[X|A_n]=0 for all n.\" (ANSWER1) Every hypothesis is satisfied by this example — since B_{q,p} is the discrete sigma-algebra for p q, E[X|B_{q,p}] = X = E[X|A_q], so every u_{q,p} is 0 and the s…",
+   "source": "https://mathoverflow.net/questions/149732",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185630",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-378906": {
+   "reason": "Community review (issue 191909): `statements/mo-378906.lean` asks for non-decreasing f, g on [0, 1] with f(0) = 0, g(0) = 1, f ≥ 0, g 0, satisfying the question's two integral equations. The merged result disproves this. The answer on the page (https://mathoverflow.net/questions/378906, answer 379074, posted 2020-12-16) proves non-existence under exactly these conditions: \"Unless you have made a mistake when typing the equations or are willing to abandon the non-decreasing property of $f$ and $g$ ..., there is no solution.\" The argument multiplies the first equation by f(x) and the second by g(y), integrates, and compares ∫Φ·x and ∫Φ·y with Φ(x,y) = (f(x)/g(y)) e^{f(x)/g(y)}. Since Φ is non-decreasing in x and non-increasing in y, \"the only way to have the above equality is to have $f$ and $g$ constant or $f\\equiv 0$, which is clearly impossible for the original system.\" Statement and disproof were sent together in PR #176116, opened 2026-12-02. Known since 2020, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/378906,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191909",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-226067": {
+   "reason": "Community review (issue 192686): The asker's first identity is a typo for the Leibniz series. Comments on the MathOverflow page already point out the correct value π/4 and how to compute it. `main` states that correction, which is a classical fact. Source (lefttosolve.com/p/mo-226067, https://mathoverflow.net/questions/226067), question body: $L(\\chi, 1) = \\pi/2\\sqrt{2}$. Comments: Fan Zheng: Are you sure your first identity is right? Isn't it the famous $1-1/3+1/5-\\cdots=\\pi/4$? Or do you mean some Dirichlet character mod 8? Lucia: The first one you can write as $\\int_0^1 (1-t^2+t^4-t^6+\\ldots) dt = \\int_0^1 dt/(1+t^2)$, and compute the integral. `statements/mo-226067.lean`, docstring: `main` states the correction made in the comments: the series `L(χ, 1) = 1 - 1/3 + 1/5 - 1/7 + ⋯` converges to `π / 4` (Leibniz), so the claimed value `π / (2√2)` is wrong. [code] What is wrong: - `main` is the Leibniz series, which the comments by Fan Zheng and Lucia already give, with the integral that proves it. The docstring itself says it states \"the correction made in the comments\". - The asker's own question was how to see these values via the class number formula. That is not formalized, and the second value (the character…",
+   "source": "https://mathoverflow.net/questions/226067",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192686",
+   "date": "2026-12-08",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mickeyc17"
+   ]
+  },
+  "mo-161692": {
+   "reason": "Community review (issue 194055): The formal statement is the first question exactly. A 2014 answer on the page gives a complete constructive proof of it. Problem statement (lefttosolve.com/p/mo-161692, from https://mathoverflow.net/questions/161692): Does $M$ preserve weak pullbacks? Answer 161879 (2014): Here's a tentative answer to the first question. [...] Thus by universal property of weak pullback, we obtain a morphism $h \\colon G' \\to A$ such that $p h = \\pi k$ and $q h = \\pi' k$. `statements/mo-161692.lean`, conclusion of `main`: [code] What is wrong: - `main` says the free-category functor M preserves weak pullbacks of reflexive graphs, which is the first question. - Answer 161879 proves this with an explicit construction: the pullback P, inductively built paths p_e, a subdivided graph G', the weak-pullback property, then M applied. It calls itself tentative, but no gap was found in it. - The question was answered on the page in 2014, so the accepted proof does not solve an open problem. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "source": "https://mathoverflow.net/questions/161692",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/194055",
+   "date": "2026-12-08",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-376403": {
+   "reason": "Community review (issue 194169): The formal statement is the asker's question with the positive answer. A comment gives an explicit construction, which the asker accepts. Problem statement (lefttosolve.com/p/mo-376403, from https://mathoverflow.net/questions/376403): Let $\\alpha$ be a countable limit ordinal. Does there exist a weakly increasing, regressive function $f: \\alpha \\to \\alpha$ such that the image of $f$ is cofinal in $\\alpha$? Wojowu, comment on the question: How about $f(\\alpha)=\\alpha_n$ for $\\alpha_n\\alpha\\leq\\alpha_{n+1}$? The asker, reply: @Wojowu Of course. Thanks, I really should have seen this! `statements/mo-376403.lean`, from `main`: [code] What is wrong: - Over a cofinal sequence α_n, the step function f(β) = α_n on (α_n, α_{n+1}] is visibly regressive, weakly increasing and cofinal. - This covers every countable limit ordinal, the same generality as `main`. The comment replies to the asker's own weakly-increasing edit, and the asker accepts it. - The exchange is from the 2020 thread, long before the 2026-12-03 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "source": "https://mathoverflow.net/questions/376403",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/194169",
+   "date": "2026-12-08",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
