@@ -31,6 +31,9 @@
 # Without SITE_REMOTE_WAVES nothing changes: tests/test_site_batch.sh. Run: bash tests/test_site_batch_remote.sh
 # (CI: TEST_PARALLEL=6, six shards at once, below; one case alone: TEST_CASES=41; unknown ids refused)
 set -uo pipefail
+# (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
+# tested in tests/test_open_share.sh)
+export BATCH_LIST_SHARE=0
 # Parallel shards (CI): TEST_SHARD=i/n runs only the cases dealt to shard i of n. The cases are dealt by their measured
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.

@@ -1290,29 +1290,43 @@ done
 # first. Batches: the map of every open batch's files; single pull requests: the site's list, which must be ORDER_MARGIN
 # newer than the receipt (the claim only gives such receipts; checked again here). Unreadable: everything waits.
 rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial"
-# The list of open batches: the loop's list of this pass (SITE_OPEN_QUEUE, from tools/batch_pr.sh) when it began after
-# every receipt here was received and is under 2 hours old (every batch opened before a receipt is on it; one closed
-# since only holds more), else listed again here, once more after SITE_LIST_RETRY_SECONDS (60) if GitHub refused it.
+# The list of open batches: the loop's list of this pass (SITE_OPEN_QUEUE, from tools/batch_pr.sh or tools/site_lane.sh)
+# when under 2 hours old, else the list every job shares (tools/batch_lib.sh shared_open_batches). Only the receipts
+# received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
+# holds more); the others wait for the next list.
 latest=0; for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || (( AT[i] <= latest )) || latest=${AT[i]}; done
 open_listed() {
-  local i late=0
+  local i late=0 at from skew
   if [[ -n ${SITE_OPEN_QUEUE:-} && -r ${SITE_OPEN_QUEUE:-} && ${SITE_OPEN_QUEUE_AT:-x} =~ ^[0-9]+$ ]] &&
-     (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 )) && cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
+     (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 && SITE_OPEN_QUEUE_AT <= $(date +%s) + 60 )) &&
+     cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
     [[ -f $SITE_OPEN_QUEUE.paths ]] && cp -f "$SITE_OPEN_QUEUE.paths" "$BC/open-queue.paths"
-    # a receipt received after the loop's list began waits for the next list (a batch opened between the two may not
-    # be on it), and is not listed again here: six shards listing ~3,400 batches at once exhaust GitHub's search limit,
-    # and a claim with one new receipt then waited whole (3 Dec)
-    if (( SITE_OPEN_QUEUE_AT < latest )); then
-      for (( i = 0; i < N; i++ )); do
-        [[ -z ${VERDICT[$i]} ]] && (( AT[i] > SITE_OPEN_QUEUE_AT )) || continue
-        keep_place "$i" "received after the open batches were last listed (filing order): tried again after the next list"; late=$(( late + 1 ))
-      done
+    at=$SITE_OPEN_QUEUE_AT; from="the loop's list"
+  else
+    # none handed over: the list every job shares (tools/batch_lib.sh shared_open_batches: listed by one job for all;
+    # each claim listing ~8,000 batches itself was refused by GitHub's search limits, 7 Dec), once more after
+    # SITE_LIST_RETRY_SECONDS (60) if it could not be had
+    # (a claim waits for a list at most SITE_LIST_SHARE_WAIT, 120 s: it has receipts leased and a deadline)
+    if ! BATCH_LIST_SHARE_WAIT=${SITE_LIST_SHARE_WAIT:-120} shared_open_batches "$BC/open-queue"; then
+      log "the open batches could not be listed: again in ${SITE_LIST_RETRY_SECONDS:-60} s"; sleep "${SITE_LIST_RETRY_SECONDS:-60}"
+      BATCH_LIST_SHARE_WAIT=${SITE_LIST_SHARE_WAIT:-120} shared_open_batches "$BC/open-queue" || return 1
     fi
-    log "the open batches: the loop's list from $(date -u -d "@$SITE_OPEN_QUEUE_AT" +%H:%M:%S) ($(wc -l < "$BC/open-queue") batches; $late receipts received since wait for the next)"; return 0
+    at=$OPEN_LIST_AT; from="the shared list"
+    (( OPEN_LIST_LOCAL )) && from="listed here"
   fi
-  list_open_batches "$BC/open-queue" && return 0
-  log "the open batches could not be listed: again in ${SITE_LIST_RETRY_SECONDS:-60} s"; sleep "${SITE_LIST_RETRY_SECONDS:-60}"
-  list_open_batches "$BC/open-queue"
+  # a receipt received after the list began waits for the next list (a batch opened between the two may not be on
+  # it), and is not listed again here: six shards listing ~3,400 batches at once exhaust GitHub's search limit, and a
+  # claim with one new receipt then waited whole (3 Dec). With SITE_LIST_SKEW_SECONDS (60) to spare: the list's time
+  # is the lister's clock, the receipt's the site's
+  skew=${SITE_LIST_SKEW_SECONDS:-60}; [[ $skew =~ ^[0-9]{1,4}$ ]] || skew=60; skew=$(( 10#$skew ))
+  [[ $from == "listed here" ]] && skew=0   # (begun just now, after every receipt of this claim)
+  if (( at - skew < latest )); then
+    for (( i = 0; i < N; i++ )); do
+      [[ -z ${VERDICT[$i]} ]] && (( AT[i] > at - skew )) || continue
+      keep_place "$i" "received after the open batches were last listed (filing order): tried again after the next list"; late=$(( late + 1 ))
+    done
+  fi
+  log "the open batches: $from from $(date -u -d "@$at" +%H:%M:%S) ($(wc -l < "$BC/open-queue") batches; $late receipts received since wait for the next)"; return 0
 }
 # (the batches that may hold this claim's files are read first: tools/batch_lib.sh build_open_paths, $3)
 for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || printf '%s\n' "${PATHS[$i]}"; done | sort -u > "$BC/needed-paths"
