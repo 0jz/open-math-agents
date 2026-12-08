@@ -7997,6 +7997,149 @@
     "jswiergo",
     "jwiedeman"
    ]
+  },
+  "oeis-a067319": {
+   "reason": "Community review (issue 176176): `statements/oeis-a067319.lean`: `theorem main : (∀ k : ℕ, (2 ^ (2 ^ k) + 1).Prime → k ≤ 4) → S = {1, 2, 3, 4, 5, 6, 8, 10, 12}`. The hypothesis is the open conjecture that the known Fermat primes are all, and the conclusion with its full argument is the entry's own comment (https://oeis.org/A067319): \"Suppose that x is a positive integer for which x^x+1 is prime. If x has an odd prime factor p, then x^x + 1 ... is not prime. So x must be a power of 2 ... If there are no Fermat primes beyond the known ones (as is widely believed), then x must be 1, 2, or 4. Letting x=phi(n), it is easy to see that n must be one of the numbers listed. - Dean Hickerson, Feb 11 2002\". Already in the source; nothing open is proved. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A067319",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/176176",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a101992": {
+   "reason": "Community review (issue 179747): `statements/oeis-a101992.lean`: `∃ L, Tendsto (fun n = (s n : ℝ)) atTop (𝓝 L) ∧ |L - 0.558| ≤ 0.002`, for the entry's \"I conjecture that there exists a limit for Sum_{i=2} (-1)^i/(i*phi(i)) which is ca. 0.558.\" (https://oeis.org/A101992). The entry already gives the limit in closed form: \"Sum_{i=2} (-1)^i/(i*phi(i)) = 1 - (1/5) * A065484 = 0.5592286807... . - Amiram Eldar, Nov 21 2022\". Existence is immediate anyway, since Σ 1/(i·φ(i)) converges absolutely (φ(i) ≫ i/log log i), and the formal tolerance 0.002 around 0.558 is the formalizer's choice that the known value 0.55922... satisfies. Settled in the source; known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A101992",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/179747",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a208895": {
+   "reason": "Community review (issue 181141): `statements/oeis-a208895.lean`: `∀ n, 1 ≤ n → (sols n).card = formula n`, Neri's \"Conjecture: a(n) = n*Sum_{d|2*n} d^2*mu(2*n/d)/3.\" (https://oeis.org/A208895). The entry already gives the value as a fact: \"Multiplicative with a(p^e) = p^(3*e)*(1-1/p^2) if p 2, and a(2^e) = 8^e.\" (with Tóth 2014 cited for the asymptotics in the same block). Neri's formula is n·J₂(2n)/3 with Jordan's totient J₂(m) = Σ_{d|m} d²μ(m/d) = m²∏_{p|m}(1 − p⁻²). For n = 2^e·m with m odd, J₂(2n) = J₂(2^{e+1})·J₂(m) = 3·4^e·m²∏_{p|m}(1 − p⁻²), so n·J₂(2n)/3 = 8^e·∏_{p^f ∥ m} p^{3f}(1 − p⁻²), which is exactly the stated multiplicative formula. So the conjecture is an algebraic rewriting of a formula already in the entry. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A208895",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181141",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-249194": {
+   "reason": "Community review (issue 181239): **Pull request.** #52564 **Source.** MathOverflow 249194 (2016-09-06, 0 answers): \"Does there exist real number θ ∈ ℝ∖ℚ such that Irrationality Measure of θ is itself?\" **Statement.** `AdmissibleExponents θ = {m | ∃ C 0, ∀ p q 0, C/q^m ≤ |θ − p/q|}` and `main : ∃ θ, Irrational θ ∧ IsGLB (AdmissibleExponents θ) θ`. The infimum of the admissible exponents is the irrationality measure. The statement asks for equality, which matches the title. (The displayed formula in the post only says μ ≤ θ, as Fedor Petrov's comment notes.) Faithful. **Prior art.** - Math.SE 91210, \"Is there any real number except 1 which is equal to its own irrationality measure?\" (2011-12-13). Answer by Thomas Andrews (2012-03-16, score 19). Using μ(x) = 2 + lim sup log a_{n+1} / log q_n, choose each a_{n+1} minimal with 2 + log a_{n+1}/log q_n p_n/q_n. Then μ(x) = lim p_n/q_n = x. It also gives uncountably many such x, dense in [2, ∞). - On the MO question itself, the same day (2016-09-06): fedja (score 4) sketches 3 + Σ q_n⁻¹ with q_{n+1} ≈ q_n^{3+Σ_{k≤n} q_k⁻¹}, and Wojowu (score 5) links the Math.SE question. **Assessment.** The statement is faithful and the formal proof (582 lines) is a real formalization ef…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/181239",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181239",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-446513": {
+   "reason": "Community review (issue 185254): **The Lean docstring asserts the answer is this submission's own, but the question's comments from 2023 already give the construction.** `statements/mo-446513.lean` says, verbatim: The question had no accepted answer when read (2026-11-29 UTC). **The answer and the proof here are this submission's own, not taken from the source.** The question page itself (asked 2023-05-10T11:33Z) contains three comments posted the same day, verbatim: **Neil Strickland** (2023-05-10T12:48Z): Can you not just take the group of **strictly increasing piecewise-linear maps with rational breakpoints and rational slopes**? Or the subgroup of that consisting of maps that are equal to the identity outside some finite interval? **Gro-Tsen** (2023-05-10T12:10Z): If you know there exists a countable highly order-transitive (h.o.t.) subgroup F of A, and clearly there exists u in A with the property in your final point, **why can't you just take the subgroup of A generated by F u {u}?** **YCor** (2023-05-10T12:57Z): About the bare existence: it is immediate that every highly transitive subgroup contains a countable highly transitive subgroup (just pick one element for each pair of finite subsets of Q of the sam…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185254",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185254",
+   "date": "2026-12-08",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "geoffreybyers"
+   ]
+  },
+  "mo-504672": {
+   "reason": "Community review (issue 185255): **The question states the theorem and gives its proof in the same paragraph.** MathOverflow 504672, \"Linear-algebraic proof of p-group fixed-point theorem\" (asked 2025-12-05T08:59Z). The body, verbatim: Let P be a p-group that acts on a finite set X. Let X^P denote the P-fixed points of X. Then: |X| = |X^P| (mod p). **There is an easy combinatorial proof of this: X is a disjoint union of orbits and the orbit of a non-fixed point has length divisible by p.** Modulo p, we can only \"see\" the fixed points. and the rest of the body gives a linear-algebraic proof for cyclic `P` (the p-th power map in characteristic p, trace of a nilpotent map). The comments add the class-equation route (Shyam R., semisimpleton) and YCor's remark that this is \"a fancy proof of a straightforward result\". **The formal statement is that congruence.** `statements/mo-504672.lean`: [code] **Timeline.** Question and its proof 2025-12-05; PR #83332 merged 2026-11-29T19:51:13Z - about a year later. **Shape of the row.** The desk carries this as an open problem, but the statement is a standard orbit-counting congruence and the question it is drawn from proves it in one sentence. If the platform wants the *linear-al…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185255",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185255",
+   "date": "2026-12-08",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-200601": {
+   "reason": "Community review (issue 185817): The question (https://mathoverflow.net/questions/200601) asks, for a normal affine domain inclusion A ⊆ B over an algebraically closed field of characteristic 0 with the morphism Spec B → Spec A quasi-finite and [ℚ(B) : ℚ(A)] = d: \"how can one show that over each maximal ideal of A, there exist at most d many maximal ideals of B?\" `statements/mo-200601.lean`'s `main` asserts exactly that bound under the question's hypotheses: for every maximal ideal p of A, the number of maximal ideals q of B with q ∩ A = p is at most d (the field extension degree [ℚ(B) : ℚ(A)]), with the quasi-finiteness expressed as finite-dimensional residue-field fibers. On the page a comment gives a full argument concluding exactly this bound: \"Other method: by Zariski's Main Theorem we may assume B$ finite over $A$. … Clearly $r$ is the number of points in the closed fiber, and for dimension reasons each Spec(B_i) must dominate Spec(A), hence r≤ d.\" (Laurent Moret-Bailly, 2015-03-21) Here r is the number of points in the closed fiber over p — i.e. the number of maximal ideals of B over p — and d is the question's extension degree [ℚ(B) : ℚ(A)]; so the comment concludes r ≤ d, which is `main`'s claim. The late…",
+   "source": "https://mathoverflow.net/questions/200601",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185817",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "tomo3141592653"
+   ]
+  },
+  "mo-268443": {
+   "reason": "Community review (issue 185850): The question (https://mathoverflow.net/questions/268443) reports that, as far as the asker knows, it was previously unknown whether the rhombic dodecahedron graph is determined by its spectrum, and announces a cospectral (with respect to adjacency matrices) mate, and asks whether the pair was previously known. `statements/mo-268443.lean`'s `main` is precisely that announcement, formalized: A is the 14-vertex rhombic dodecahedron graph (vertices 0,…,7 the cube vertices with their binary digits as coordinates, and 8+2a+s the face centre on axis a with sign s; a cube vertex adjacent to the face centre (a, s) iff its a-th digit is s). `main` asserts the existence of a simple graph B on 14 vertices — adjacency matrix B with entries 0/1, symmetric, zero diagonal — whose adjacency characteristic polynomial equals that of A, but for which no relabelling of the 14 vertices turns B into A. In other words, `main` asserts exactly that the rhombic dodecahedron graph is not determined by its adjacency spectrum. Both components of that existence claim are stated on the page, not merely implied by the posting: the mate is exhibited by its graph6 string, and non-isomorphism is verified by invariant…",
+   "source": "https://mathoverflow.net/questions/268443",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185850",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-77157": {
+   "reason": "Community review (issue 185904): This question was already refuted in the 2011 comments directly on the source MathOverflow thread. Once the author clarified that A is not assumed proper, a commenter immediately pointed out that taking A = B to be the affine line A^1 is a counterexample; formalizing the analogous non-proper affine scheme Spec Z[1/2] does not settle an open problem. Source: https://mathoverflow.net/questions/77157 Counterexample comment by S. Carnahan: https://mathoverflow.net/questions/77157#comment197388_77157 On the source thread, Keerthi Madapusi asked in comment #197290: \"Is $A$ assumed to be proper?\" The author replied in comment #197387: \"I only have these hypoteses and $A$ is not proper\". Immediately afterward, S. Carnahan refuted the claim in comment #197388 verbatim: \"I think $A = B = \\mathbb{A}^1$ is a counterexample.\" `statements/mo-77157.lean` specializes to a scheme with trivial inertia (`A = B`, `d = 1`), and `proofs/mo-77157.lean` exhibits the basic open subscheme `U := PrimeSpectrum.basicOpen (2 : ℤ)` (`Spec Z[1/2]`), reproducing the same elementary affine non-properness refutation already posted on the thread. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/s…",
+   "source": "https://mathoverflow.net/questions/77157",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185904",
+   "date": "2026-12-08",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-327503": {
+   "reason": "Community review (issue 185922): The question (https://mathoverflow.net/questions/327503) asks: \"If VJV^{-1} is the Jordan canonical decomposition of A and V_eJ_eV_e^{-1} ... is the Jordan canonical decomposition of A^e, can we find a relation between the Jordan blocks J and J_e (and V and V_e)?\" Here A^e is the extended block matrix [A 0; 0 ā] built from A and its conjugate. `statements/mo-327503.lean`'s `main` states exactly this relation: for a complex matrix A with Jordan decomposition A = V J W (J a block diagonal of Jordan blocks with eigenvalues ev), the extended matrix Ae obtained by pairing the blocks with their conjugates and regrouping them is Ae = Ve · Je · We with Ve and We invertible, where Je is the direct sum of J and its conjugate J̄ (J_e = J ⊕ J̄) and V_e is the paired (V, V̄) composed with the regrouping permutation. The answer on the page gives precisely this relation: ANSWER1 (Ben Grossmann, 2019-04-17): \"we can find a permutation matrix P such that M = PAP^{-1} = [A 0; 0 ā] ... Thus, if A = VJV^{-1}, then we can take M = V_mJ_e V_m^{-1} with V_m = [V 0; 0 V̄], J_e = [J 0; 0 J̄]. To find the V_e corresponding to this same Jordan form, take V_e = V_m P.\" That is the pairing/regrouping the Lean…",
+   "source": "https://mathoverflow.net/questions/327503",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185922",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-352017": {
+   "reason": "Community review (issue 185934): The question (https://mathoverflow.net/questions/352017) defines a fusion ring with the three properties — neutrality of b_1, associativity, and the invertibility structure with inverses i ↦ i* — and asks: \"For a fusion algebra with the above structure (neutrality, invertibility and associativity of product), what's the proof (or a reference for one) for this identity [N_ij^k = N_{j*i*}^{k*}]?\" `main` asserts that very identity in the affirmative, for every such structure: for every rank n, structure constants N, and star map, if N is neutral, the product is associative, and star is the question's invertibility structure, then N(i,j,k) = N(star j, star i, star k) for all i, j, k. The counterexample to that claim is given in the paper the question is about, arXiv:2302.01613 (Alekseyev–Bruns–Palcoux–Petrov, \"Classification of integral modular data up to rank 13\"), whose Definition 2.1 lists exactly the question's four axioms — the fourth being the anti-involution axiom \"(Anti-involution) N_{i,j}^k = N_{j*,i*}^{k*}\" — and whose Remark 2.3 records that the fourth is not a consequence of the first three: \"We can construct data that satisfy the first three axioms of Definition 2.1 but no…",
+   "source": "https://mathoverflow.net/questions/352017",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185934",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-372476": {
+   "reason": "Community review (issue 185937): The question (https://mathoverflow.net/questions/372476) displays, from Van der Pol's identity in Touchard's form, the quartic f(x) = x⁴ − x³ + 12 a₀ x² − 60 a₁ x + 60 a₂ with aᵢ = Σ_{k≤(n−1)/2} kⁱ σ(k)σ(n−k), whose roots include an odd perfect number, and observes that computations suggest, \"f(m) 0, for m 1 odd\" — that is, f(m,m) 0 for every odd m 1, with aᵢ the coefficients for n = m. `main` asserts exactly that observation: for every odd m 1, f(m,m) 0. The counterexample is on the page itself. Jeroen Noels' comment gives the concrete value: \"I did some numerical experiments and found f(n,n) to be negative for n = 945. There could be some patterns here. For example the arithmetic sequence n = 945 + 630 * k provides many more counterexamples (but not all).\" (Jeroen Noels, comment 2) and the asker then records the concession in an edit: \"By comment of @JeroenNoels f(945,945) 0 so the last claim is wrong.\" So the claim `main` states — f(m,m) 0 for every odd m 1 — is refuted on the same page by the concrete value m = 945, which the asker himself records as making \"the last claim\" wrong. This settles exactly the claim `main` makes, in the opposite direction.",
+   "source": "https://mathoverflow.net/questions/372476",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185937",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "jwiedeman",
+    "ymontenegro"
+   ]
+  },
+  "mo-404759": {
+   "reason": "Community review (issue 186074): The question (https://mathoverflow.net/questions/404759) asks: \"If we establish that $\\mathbb E[f(X_n,Y_n) \\mid X_n] = \\alpha+o_{n,\\mathbb P}(1)$ (for some $\\alpha \\in \\mathbb R$), and $var(f(X_n,Y_n) \\mid X_n) = o_{n,\\mathbb P}(1)$, can one conclude that $f(X_n,Y_n) = \\alpha + o_{n,\\mathbb P}(1)$?\" `statements/mo-404759.lean`'s `main` asserts the affirmative answer to that question: for mutually independent sequences X_n, Y_n and measurable f, the conditional mean μ[f(X_n,Y_n) | X_n] → α in probability together with conditional variance → 0 in probability imply f(X_n,Y_n) → α in probability. On the page the same question is answered in the affirmative, with a complete proof of exactly that implication. The answer states its conclusion in the same words `main` formalizes: \"The answer to your first question is positive.\" ... \"Altogether, we conclude that $\\mathbb{P}(U_n\\notin\\alpha\\pm\\varepsilon)\\to 0$ as $n\\to\\infty$, as claimed.\" (Answer, Algernon, 2021-09-25) The quoted passage proves exactly the convergence in probability `main` asserts: the tail probability of f(X_n,Y_n) outside every neighbourhood of α tends to 0. This is the conditional convergence question `main` states, set…",
+   "source": "https://mathoverflow.net/questions/404759",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186074",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
