@@ -1299,6 +1299,12 @@ for (( i = 0; i < N; i++ )); do
   LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]="landed earlier"; KIND[$i]=${PATHS[$i]%%/*}
   on_tree "$c^1" "${PATHS[$i]}"; case $? in 0) STATUS[$i]=M ;; 1) STATUS[$i]=A ;; *) STATUS[$i]=U ;; esac   # U: credited later (owed)
 done
+# (SITE_SPLIT=claim: the receipts landed earlier, added to the record for the give-back: a claim job stopped before its
+# outputs never defers one, split_release)
+if [[ $SPLIT == claim && -n ${SITE_SPLIT_ACQUIRED:-} && -s $SITE_SPLIT_ACQUIRED ]]; then
+  acq_ld=""; for (( i = 0; i < N; i++ )); do [[ -z ${LANDED_AT[$i]:-} ]] || acq_ld+="${acq_ld:+ }${SEQ[$i]}"; done
+  [[ -z $acq_ld ]] || printf 'landed=%s\n' "$acq_ld" >> "$SITE_SPLIT_ACQUIRED" || log "the claim's record for its give-back: the landed receipts could not be added"
+fi
 
 # --- before the checks: on main already, the same path twice, filed early, filing order ------------------------------
 # reached_main <path>: when <path> first reached main (as of START), from main's own history: the time of the

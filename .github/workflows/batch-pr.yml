@@ -591,6 +591,7 @@ jobs:
             [[ -n $CLAIM_ID ]] || CLAIM_ID=$(sed -n 's/^claim=//p' "$D/acquired" | head -1)
             [[ -n $RECEIPTS ]] || RECEIPTS=$(sed -n 's/^receipts=//p' "$D/acquired" | head -1)
             [[ -n $NEEDLOC ]] || NEEDLOC=$(sed -n 's/^needloc=//p' "$D/acquired" | head -1)
+            [[ -n $LANDED ]] || LANDED=$(sed -n 's/^landed=//p' "$D/acquired" | tail -1)
           fi
           [[ -n $CLAIM_ID ]] || { echo "no claim taken: nothing to give back"; exit 0; }
           WS="$D/ws" BC="$D/bc-back" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" \

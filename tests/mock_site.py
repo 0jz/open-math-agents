@@ -76,12 +76,19 @@ class H(BaseHTTPRequestHandler):
         if a == "claim":
             # (needsLocalOnly: only claim_local.json, the files marked needsLocal, served once; echoed unless
             # "nolocalonly" exists: an older site, which serves claim.json as any claim)
+            # (the same claim id again, as the site's sub_claim_ids: only what it still holds, as first served)
+            if b.get("claim") and read("claimid", "").strip() == b.get("claim"):
+                held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
+                files = [x for x in json.loads(read("claimfiles.json", "[]")) if x["seq"] in held]
+                return self.send(200, {"live": True, "claim": b.get("claim"), "files": files})
             lo = b.get("needsLocalOnly") is True and not os.path.exists(os.path.join(D, "nolocalonly"))
             src = "claim_local.json" if lo else "claim.json"
             files = json.loads(read(src, "[]"))
             if os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))
             if files:
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump([x["seq"] for x in files], f)
+                with open(os.path.join(D, "claimfiles.json"), "w") as f: json.dump(files, f)
+                with open(os.path.join(D, "claimid"), "w") as f: f.write(str(b.get("claim") or ""))
             # (noLocal: echoed, as the site does, unless "nonolocal" exists: an older site that ignores it)
             nl = {"noLocal": True} if b.get("noLocal") is True and not os.path.exists(os.path.join(D, "nonolocal")) else {}
             if lo: nl["needsLocalOnly"] = True

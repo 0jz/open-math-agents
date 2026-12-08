@@ -1149,8 +1149,47 @@ case_refused() {
   jq -e 'select(.seq == 95 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null &&
     ! jq -e 'select(.seq == 96)' "$MOCK_SITE/reports.log" > /dev/null || fail "refused: reports $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
 }
+# (the early report of a file back for a hosted runner lost, twice: nothing goes to the rented runner, every file back
+# with the claim job's own report, the marked one still marked)
+case_heldback() {
+  setup
+  claim <<< $'95 statements/k5.lean alice k5\n96 statements/k6.lean bob k6'
+  jq 'map(if .seq == 95 then . + {refused: 2} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+  echo 6 > "$MOCK_SITE/report503"
+  SITE_SPLIT_REPORT_PAUSE=0 run_claim
+  [[ $(sed -n 's/^work=//p' "$fx/out") == 0 && ! -e $fx/claim.json ]] || fail "heldback: handed over: $(cat "$fx/out" 2>/dev/null)"
+  jq -e 'select(.seq == 95 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null &&
+    [[ $(reported 96) == "defer not sent to the rented runner this time (the site's report failed): tried again" ]] ||
+    fail "heldback: reports $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -3 "$fx/err.claim")"
+}
+# (a file back for a hosted runner takes its submission's other file with it, reported before the handoff; another
+# submission's file goes to the work run)
+case_sibling() {
+  setup
+  claim <<< $'97/sx statements/k7.lean alice k7\n98/sx statements/k8.lean alice k8\n99 statements/k9.lean bob k9'
+  jq 'map(if .seq == 97 then . + {refused: 1} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+  run_claim
+  [[ $(sed -n 's/^work=//p' "$fx/out") == 1 ]] || fail "sibling: not handed over: $(cat "$fx/out" 2>/dev/null) $(tail -3 "$fx/err.claim")"
+  jq -e 'select(.seq == 98 and .outcome == "defer" and .needsLocal == true and (.reason | contains("its submission'"'"'s statements/k7.lean")))' \
+    "$MOCK_SITE/reports.log" > /dev/null && ! jq -e 'select(.seq == 99)' "$MOCK_SITE/reports.log" > /dev/null &&
+    jq -e '.state[2].verdict == ""' "$fx/claim.json" > /dev/null || fail "sibling: reports $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
+}
+# (the claim's answer lost: the give-back has the claim id alone, reads what the claim holds again (the same claim id),
+# and gives it back, its stored needsLocal kept)
+case_lostanswer() {
+  setup
+  claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2'
+  jq 'map(if .seq == 72 then . + {needsLocal: true} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+  run_claim; rm -f "$fx/claim.json"
+  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="" SITE_SPLIT_NEEDLOC="" \
+    LEANFAST_URL="" LEANFAST_KEY_ID="" LEANFAST_SECRET="" sb > /dev/null 2> "$fx/err.rel" || RC=$?
+  (( RC == 0 )) && jq -e 'select(.seq == 72 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null &&
+    jq -e 'select(.seq == 71 and .outcome == "defer" and (.needsLocal | not))' "$MOCK_SITE/reports.log" > /dev/null &&
+    grep -q 'its answer was lost: read again' "$fx/err.rel" || fail "lostanswer: rc $RC $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -2 "$fx/err.rel")"
+}
 CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien case_shorttry case_week case_boxn case_runs case_art
-  case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused)
+  case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused case_heldback
+  case_sibling case_lostanswer)
 for c in "${CASES[@]}"; do "$c"; done
 
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
@@ -1198,8 +1237,14 @@ mutant "release: unreadable history gives nothing back" case_release site_split.
 mutant "release: landed earlier never deferred" case_release site_split.sh '<<< "${SITE_SPLIT_LANDED:-}"' '<<< ""'
 mutant "partial rerun: landed receipts stay batch-mates" case_partial site_split.sh '    [[ -n ${SPLIT_HERE[$i]:-} ]] || continue' '    continue'
 mutant "the work job's own minimum" case_worknotime site_batch.sh 'time_left "$(( 10#$work_min ))" ||' 'true ||'
-mutant "decided files reported before the handoff" case_refused site_split.sh '  [[ -n $f ]] || die "SITE_SPLIT=claim: no SITE_SPLIT_CLAIM"
-  split_report_decided' '  [[ -n $f ]] || die "SITE_SPLIT=claim: no SITE_SPLIT_CLAIM"'
+mutant "decided files reported before the handoff" case_refused site_split.sh '    if split_report_decided; then split_handoff;' '    if true; then split_handoff;'
+mutant "no handoff while a file back for a hosted runner is held" case_heldback site_split.sh '  ! split_held_back
+}' '  true
+}'
+mutant "a sibling goes to a hosted runner too" case_sibling site_split.sh '  split_siblings; defer_dependents' '  defer_dependents'
+mutant "a lost claim answer read again" case_lostanswer site_split.sh '  if [[ -z $rs ]]; then
+    ans=$(queue_api' '  if false; then
+    ans=$(queue_api'
 mutant "the work run on rented-lane only" case_runs site_split.sh 'select(.head_branch == $r and' 'select(true and'
 mutant "after 3 earlier claims, a hosted runner" case_boxn site_split.sh 'if (( SPLIT_BOX_MAX > 0 && n >= SPLIT_BOX_MAX )); then' 'if false; then'
 mutant "land's own budget, not SITE_CHECK_MAX" case_basic site_batch.sh \

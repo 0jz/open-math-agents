@@ -122,11 +122,21 @@ split_forbidden() {
 split_release() {
   local why=$1 c=${SITE_SPLIT_CLAIM_ID:-} rs=${SITE_SPLIT_RECEIPTS:-} nl=" ${SITE_SPLIT_NEEDLOC:-} " ans held s out="" t
   [[ $c =~ $SPLIT_CLAIM_RE ]] || { log "release: no claim id from the claim job's outputs ('$c'): nothing given back"; return 1; }
-  [[ $rs =~ ^[0-9]{1,12}( [0-9]{1,12}){0,999}$ ]] || { log "release: claim $c: no receipts from the claim job's outputs: nothing given back"; return 1; }
+  [[ -z $rs || $rs =~ ^[0-9]{1,12}( [0-9]{1,12}){0,999}$ ]] || { log "release: claim $c: the claim job's receipts are not readable ('$rs'): nothing given back"; return 1; }
   [[ $nl =~ ^[0-9\ ]*$ ]] || nl=" "
   ans=$(queue_api "$(jq -nc --arg c "$c" '{action: "renew", claim: $c}')") || { log "release: claim $c: the site's renewal failed: nothing given back (the claim lapses)"; return 1; }
   held=$(jq -r '.held[]? | numbers' <<< "$ans" 2> /dev/null) || held=""
-  if [[ -z $held ]]; then log "release: claim $c holds nothing any more (reported already, or lapsed): nothing to give back"; return 0; fi
+  if [[ -z $held ]]; then log "release: claim $c holds nothing any more (reported already, lapsed, or never acquired): nothing to give back"; return 0; fi
+  # (no receipts: the claim's answer was lost (the request reached the site, its answer never the job). The claim holds
+  # files, so its id is registered, and the same claim again only reads what it holds (lib/submitstore.ts claim): its
+  # receipts and their stored needsLocal, as the lost answer had them)
+  if [[ -z $rs ]]; then
+    ans=$(queue_api "$(jq -nc --arg c "$c" '{action: "claim", claim: $c, n: 1}')") || { log "release: claim $c: its answer was lost, and reading it again failed: nothing given back (the claim lapses)"; return 1; }
+    rs=$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2> /dev/null) || rs=""
+    nl=" $(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2> /dev/null) "
+    [[ $rs =~ ^[0-9]{1,12}( [0-9]{1,12}){0,999}$ && $nl =~ ^[0-9\ ]*$ ]] || { log "release: claim $c: its answer, read again, names no receipts: nothing given back (the claim lapses)"; return 1; }
+    log "release: claim $c: its answer was lost: read again from the site ($rs)"
+  fi
   # (a receipt this claim landed already, a land job that pushed and could not report: left held, never deferred, so the
   # land job's rerun, or the next claim that holds it ("landed earlier"), reports it landed and credits it)
   local landed
@@ -159,15 +169,20 @@ split_claim_landings() {
   local c=$1 g="$BC/rel.git" since
   [[ $c =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) && -n ${BC:-} && $BC == /* ]] || return 1
   since=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z - 1 hour" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null) || return 1
-  rm -rf -- "$g"; git init -q --bare -- "$g" 2> /dev/null || return 1
-  local url=${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO} tip
-  if ! timeout -k 5 180 git -C "$g" fetch -q --no-tags --filter=blob:none --shallow-since="$since" "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null; then
+  local url=${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO} tip try ok=""
+  # (three tries, 5 and 10 s apart: an unreadable history gives nothing back, and the claim lapses)
+  for try in 1 2 3; do
+    rm -rf -- "$g"; git init -q --bare -- "$g" 2> /dev/null || return 1
+    if timeout -k 5 180 git -C "$g" fetch -q --no-tags --filter=tree:0 --shallow-since="$since" "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null; then ok=1; break; fi
     # (git refuses a shallow-since that selects no commit: then main's tip alone, and nothing landed when it is older)
-    timeout -k 5 120 git -C "$g" fetch -q --no-tags --filter=blob:none --depth=1 "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null || return 1
-    tip=$(git -C "$g" log -1 --format=%ct refs/heads/main 2> /dev/null) && [[ $tip =~ ^[0-9]+$ ]] || return 1
-    (( tip < $(date -u -d "$since" +%s) )) || return 1
-    return 0
-  fi
+    if timeout -k 5 120 git -C "$g" fetch -q --no-tags --filter=tree:0 --depth=1 "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null; then
+      tip=$(git -C "$g" log -1 --format=%ct refs/heads/main 2> /dev/null) && [[ $tip =~ ^[0-9]+$ ]] || return 1
+      (( tip < $(date -u -d "$since" +%s) )) || return 1
+      return 0
+    fi
+    (( try == 3 )) || sleep "$(( 5 * try ))"
+  done
+  [[ -n $ok ]] || return 1
   git -C "$g" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v t=" files (claim $c)" \
       'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && index($7, "[site] ") == 1 && substr($7, length($7) - length(t) + 1) == t { print $1 }' |
@@ -251,35 +266,82 @@ split_left() {
   done
   defer_dependents
   if (( REMOTE )); then r_params; r_presend || true; r_hosted; fi
+  split_siblings; defer_dependents
   for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && left=0; done
   return $left
+}
+# split_siblings (claim): a file back for a hosted runner takes its submission's other files with it (also one waiting
+# on the filing order). The site claims a submission whole, and a claim without Lean (noLocal) leaves out a submission
+# with a marked file: a sibling left to the rented work would keep the marked file held under this claim, and its
+# submission from the hosted claim, until the land job (an hour or more). Not a file landed earlier (the land job
+# reports and credits it)
+split_siblings() {
+  local i j pass moved
+  for (( pass = 0; pass < N; pass++ )); do
+    moved=0
+    for (( i = 0; i < N; i++ )); do
+      [[ ${VERDICT[$i]} == defer && -n ${NEEDLOC[$i]:-} && -n ${SUBM[$i]:-} ]] || continue
+      for (( j = 0; j < N; j++ )); do
+        [[ $j != "$i" && ${SUBM[$j]:-} == "${SUBM[$i]}" && -z ${VERDICT[$j]} && -z ${LANDED_AT[$j]:-} ]] || continue
+        unset 'WAIT[j]'
+        needs_hosted "$j" "its submission's ${PATHS[$i]} goes to a hosted runner"; moved=1
+      done
+    done
+    (( moved )) || break
+  done
 }
 # split_claim (claim): claim.json handed over (and the run ends), or, with nothing for the checking server, the claim
 # finished in this job (the outputs say so: no work run, no land but the lane's restart)
 split_claim() {
-  if split_left; then split_handoff; exit 0; fi
-  local i ld=""; for (( i = 0; i < N; i++ )); do [[ -z ${LANDED_AT[$i]:-} ]] || ld+="${ld:+ }${SEQ[$i]}"; done
+  local i ld=""
+  if split_left; then
+    if split_report_decided; then split_handoff; exit 0; fi
+    # (a file back for a hosted runner the site did not take back: never held behind the rented work. Nothing goes to
+    # the rented runner; every file not decided back too, keeping its place, all reported below (the claim job's report;
+    # if that fails too, its give-back, split_release))
+    log "claim $CLAIM: the site did not take the files back for a hosted runner: nothing sent to the rented runner"
+    for (( i = 0; i < N; i++ )); do
+      [[ -n ${VERDICT[$i]} || -n ${LANDED_AT[$i]:-} ]] || { unset 'WAIT[i]'; keep_place "$i" "not sent to the rented runner this time (the site's report failed): tried again"; }
+    done
+  fi; for (( i = 0; i < N; i++ )); do [[ -z ${LANDED_AT[$i]:-} ]] || ld+="${ld:+ }${SEQ[$i]}"; done
   split_out claimed=1 work=0 "claim=$CLAIM" "landed=$ld"
   log "claim $CLAIM: nothing for the checking server: finished here"
 }
 # split_report_decided (claim, before the handoff): what the claim job decided already, rejected or deferred (a file
-# back for a hosted runner among them: a receipt kept before must not wait behind the rented work), reported now; only
-# rows the site acknowledged are marked reported (claim.json says so, the land job leaves them); a failed report changes
-# nothing (the land job reports them, as before)
+# back for a hosted runner among them: a receipt kept before must not wait behind the rented work), reported now (a
+# second try after 10 s); only rows the site acknowledged are marked reported (claim.json says so, the land job leaves
+# them). 1: a file back for a hosted runner is still held (not acknowledged): then nothing is handed over (split_claim)
 split_report_decided() {
-  local r ans s k
-  r=$(results decided); [[ $r != "[]" ]] || return 0
-  if ! ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')"); then
-    log "claim: the report of what was decided here failed (the land job reports it)"; return 0
-  fi
-  while read -r s; do for (( k = 0; k < N; k++ )); do [[ ${SEQ[$k]} == "$s" ]] && REPORTED[$k]=1; done; done < <(
-    jq -r --argjson sent "$r" '[$sent[].seq] as $q | .results[]? | select(.ok == true) | .seq | select(. as $s | $q | index($s))' <<< "$ans" 2>/dev/null)
-  log "claim: reported $(jq length <<< "$r") files decided here, before the handoff"
+  local r ans s k try
+  for try in 1 2; do
+    r=$(results decided); [[ $r != "[]" ]] || break
+    if ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')"); then
+      while read -r s; do for (( k = 0; k < N; k++ )); do [[ ${SEQ[$k]} == "$s" ]] && REPORTED[$k]=1; done; done < <(
+        jq -r --argjson sent "$r" '[$sent[].seq] as $q | .results[]? | select(.ok == true) | .seq | select(. as $s | $q | index($s))' <<< "$ans" 2>/dev/null)
+      log "claim: reported $(jq length <<< "$r") files decided here, before the handoff"
+    else log "claim: the report of what was decided here failed (try $try)"; fi
+    split_held_back || return 0
+    (( try == 2 )) || sleep "${SITE_SPLIT_REPORT_PAUSE:-10}"
+  done
+  ! split_held_back
+}
+# split_held_back: 0 when a file back for a hosted runner, or a file of its submission (the site claims it whole), is not
+# reported yet (a file landed earlier aside: the land job reports and credits it)
+split_held_back() {
+  local i subs=" "
+  for (( i = 0; i < N; i++ )); do
+    [[ ${VERDICT[$i]} == defer && -n ${NEEDLOC[$i]:-} ]] || continue
+    [[ -z ${REPORTED[$i]:-} ]] && return 0
+    subs+="${SUBM[$i]:-} "
+  done
+  for (( i = 0; i < N; i++ )); do
+    [[ -n ${SUBM[$i]:-} && $subs == *" ${SUBM[$i]} "* && -z ${REPORTED[$i]:-} && -z ${LANDED_AT[$i]:-} ]] && return 0
+  done
+  return 1
 }
 split_handoff() {
   local f=${SITE_SPLIT_CLAIM:-} i sha rs="" nl=""
   [[ -n $f ]] || die "SITE_SPLIT=claim: no SITE_SPLIT_CLAIM"
-  split_report_decided
   : > "$BC/split.state.l" || die "cannot write $BC/split.state.l"
   for (( i = 0; i < N; i++ )); do
     jq -nc --arg v "${VERDICT[$i]}" --arg r "${REASON[$i]}" --arg t "${RETRY[$i]:-}" --arg w "${WAIT[$i]:-}" --arg s "${STATUS[$i]}" \
