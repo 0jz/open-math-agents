@@ -8140,6 +8140,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a243485": {
+   "reason": "Community review (issue 170170): **Source.** https://oeis.org/A243485. The comment, read in the oeisdata copy: \"If Goldbach's conjecture is true, a(n) 0 for all even n 2.\" **Statement.** `statements/oeis-a243485.lean` formalizes exactly this remark: `main` takes the Goldbach conjecture as a hypothesis and concludes the remark's consequence. **Why it was not open.** a(n) is a sum of nonnegative terms i·(n−i) over Goldbach partitions with i ≤ n/2. Goldbach gives n = p + q, and choosing p ≤ q gives i = p ∈ [1, n/2] with both parts prime. That term is at least 2·2 0. The merged proof is 24 lines. The entry's open content would be the unconditional claim, which is Goldbach-strength and is not what `main` states. So `main` is an immediate remark recorded in the source, not an open problem settled. Similar entries are reported in #151810, #160245 and #164840.",
+   "source": "https://oeis.org/A243485.",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/170170",
+   "date": "2026-12-08",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "cdev9"
+   ]
+  },
+  "oeis-a350455": {
+   "reason": "Community review (issue 170172): **Source.** https://oeis.org/A350455. The comment, read in the oeisdata copy: \"Assuming Goldbach's conjecture, no row is empty.\" **Statement.** `statements/oeis-a350455.lean` formalizes exactly this remark: `main` takes the Goldbach conjecture as a hypothesis and concludes the remark's consequence. **Why it was not open.** Row n lists p·(2n−p) for primes p ∈ [2, n] with 2n−p prime. Goldbach for 2n ≥ 4 gives 2n = p + q, and taking p ≤ q gives such a p ≤ n. So the row is nonempty. The merged proof is 21 lines. The entry's open content would be the unconditional claim, which is Goldbach-strength and is not what `main` states. So `main` is an immediate remark recorded in the source, not an open problem settled. Similar entries are reported in #151810, #160245 and #164840.",
+   "source": "https://oeis.org/A350455.",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/170172",
+   "date": "2026-12-08",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "cdev9"
+   ]
   }
  }
 }
