@@ -1,24 +1,20 @@
 import OMAStatements.S_mo_257399
 import Mathlib
 
-open Complex in
+-- Credit: @Oceanswave
+
+/-!
+Disproof of `mo-257399`: for all `a, b : ℂ`, `|Complex.arg (b / a)| ≤ Real.pi`, so
+`e a b = |Complex.arg (b / a)| / (2 * Real.pi) ≤ 1 / 2`. Since `Real.pi > 3`, we have
+`3 * Real.pi / 4 > 1 / 2`, refuting the claimed equality `e (exp (π / 4 * I)) (-I) = 3 * π / 4`.
+-/
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_257399.main) := by
   intro h
-  have hI : -I = exp (((-(Real.pi / 2) : ℝ) : ℂ) * I) := by
-    rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_neg, Real.sin_neg,
-      Real.cos_pi_div_two, Real.sin_pi_div_two]
-    simp
-  have hq : -I / exp (Real.pi / 4 * I) = exp (((-(3 * Real.pi / 4)) : ℝ) * I) := by
-    rw [hI, ← exp_sub]
-    congr 1
-    push_cast
-    ring
-  have harg : arg (-I / exp (Real.pi / 4 * I)) = -(3 * Real.pi / 4) := by
-    rw [hq, exp_mul_I, arg_cos_add_sin_mul_I]
-    have := Real.pi_pos
-    constructor <;> linarith
-  unfold OMA.S_mo_257399.e at h
-  rw [harg] at h
-  have hp := Real.pi_gt_three
-  rw [abs_of_neg (by linarith), div_eq_iff (by positivity)] at h
-  nlinarith
+  have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
+  have h2pi : (0 : ℝ) < 2 * Real.pi := by linarith
+  have hle : ∀ a b : ℂ, OMA.S_mo_257399.e a b ≤ 1 / 2 := fun a b => by
+    rw [OMA.S_mo_257399.e, div_le_iff₀ h2pi]
+    linarith [Complex.abs_arg_le_pi (b / a)]
+  have h1 : 3 * Real.pi / 4 ≤ 1 / 2 := le_trans h.symm.le (hle _ _)
+  linarith
