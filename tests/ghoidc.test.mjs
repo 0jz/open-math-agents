@@ -29,37 +29,84 @@ async function token(kid = "k1", claims = {}) {
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(`${h}.${c}`));
   return `${h}.${c}.${b64u(new Uint8Array(sig))}`;
 }
-let calls = 0, fail = 0;
-globalThis.fetch = async () => {
+let calls = 0, mode = [];   // mode: what the next fetches do ("fail", "throw", "dead", "hang", "empty", or ok)
+let served = [jwk];
+const realNow = Date.now; let clock = 0;
+Date.now = () => realNow() + clock;   // (the module's clock; advanced by the tests)
+globalThis.fetch = (url, init) => {
   calls++;
-  await new Promise((r) => setTimeout(r, 50));   // (slow enough that the other requests arrive meanwhile)
-  if (fail > 0) { fail--; return new Response("no", { status: 500 }); }
-  return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+  const m = mode.shift();
+  if (m === "throw") throw new Error("Too many subrequests.");
+  return (async () => {
+    await new Promise((r) => setTimeout(r, 50));   // (slow enough that the other requests arrive meanwhile)
+    if (m === "fail") return new Response("no", { status: 500 });
+    if (m === "dead") throw new Error("Cannot perform I/O on behalf of a different request: This promise was created by a request that has since ended, so it can never settle.");
+    if (m === "hang") {   // (until the fetch's own timeout; a timer of our own keeps the process up: AbortSignal.timeout's is unref'd)
+      const keep = setTimeout(() => {}, 20_000);
+      await new Promise((_, rej) => init.signal.addEventListener("abort", () => { clearTimeout(keep); rej(init.signal.reason); }));
+    }
+    if (m === "empty") return new Response(JSON.stringify({ keys: [] }), { status: 200 });
+    return new Response(JSON.stringify({ keys: served }), { status: 200 });
+  })();
 };
 let n = 0;
-const fresh = async () => import(`../lib/ghoidc.ts?i=${n++}`);   // a fresh isolate: the module's state anew
+const fresh = async () => { calls = 0; mode = []; served = [jwk]; clock = 0; return import(`../lib/ghoidc.ts?i=${n++}`); };   // a fresh isolate
 
 test("concurrent requests in a fresh isolate all verify, with one fetch", async () => {
-  const { verifyWorkflowToken } = await fresh(); calls = 0;
+  const { verifyWorkflowToken } = await fresh();
   const t = await token();
   const r = await Promise.all(Array.from({ length: 8 }, () => verifyWorkflowToken(t)));
   assert.ok(r.every((c) => c && c.repository === "o/r"), "every valid token verified");
   assert.equal(calls, 1);
 });
 
-test("a failed fetch is not remembered: the next request fetches again", async () => {
-  const { verifyWorkflowToken } = await fresh(); calls = 0; fail = 1;
+test("a failed fetch: one fetch for every request waiting on it, none for 3 s, then fetched again", async () => {
+  const { verifyWorkflowToken } = await fresh(); mode = ["fail"];
   const t = await token();
-  assert.equal(await verifyWorkflowToken(t), null, "the fetch failed: refused");
-  assert.ok(await verifyWorkflowToken(t), "the next request fetches again and verifies");
+  const r = await Promise.all(Array.from({ length: 5 }, () => verifyWorkflowToken(t)));
+  assert.ok(r.every((c) => c === null), "the fetch failed: refused");
+  assert.equal(calls, 1, "one fetch for the concurrent requests that joined it");
+  for (let i = 0; i < 12; i++) assert.equal(await verifyWorkflowToken(await token(`bogus${i}`)), null);
+  assert.equal(await verifyWorkflowToken(t), null);
+  assert.equal(calls, 1, "no fetch within the cooldown, whatever the kid");
+  clock += 3_100;
+  assert.ok(await verifyWorkflowToken(t), "after the cooldown, fetched again and verified");
   assert.equal(calls, 2);
 });
 
-test("a forged kid is not fetched for again within 10 s; the wrong workflow is refused", async () => {
-  const { verifyWorkflowToken } = await fresh(); calls = 0;
+test("fetch throwing at once, an empty key set, a hung fetch: never stuck, fetched again after the cooldown", async () => {
+  for (const m of ["throw", "empty", "hang"]) {
+    const { verifyWorkflowToken } = await fresh(); mode = [m];
+    const t = await token();
+    assert.equal(await verifyWorkflowToken(t), null, m);
+    clock += 3_100;
+    assert.ok(await verifyWorkflowToken(t), `${m}: then verified`);
+    assert.equal(calls, 2, m);
+  }
+});
+
+test("a fetch that died with the request that started it (Workers): the joiner fetches itself, the isolate recovers", async () => {
+  const { verifyWorkflowToken } = await fresh(); mode = ["dead"];
+  const t = await token();
+  assert.ok(await verifyWorkflowToken(t), "the dead flight is not awaited forever: a fetch of its own");
+  assert.equal(calls, 2);
+  assert.ok(await verifyWorkflowToken(t));
+  assert.equal(calls, 2, "then the keys are held");
+});
+
+test("forged kids: no fetch within 10 s of a good one; a rotated key after; a dropped key gone after the hour", async () => {
+  const { verifyWorkflowToken } = await fresh();
   assert.ok(await verifyWorkflowToken(await token()));
   assert.equal(await verifyWorkflowToken(await token("forged")), null);
   assert.equal(await verifyWorkflowToken(await token("forged2")), null);
   assert.equal(calls, 1, "no fetch for a forged kid right after one that succeeded");
-  assert.equal(await verifyWorkflowToken(await token("k1", { workflow_ref: "o/r/.github/workflows/check-proof.yml@refs/heads/main" })), null);
+  served = [{ ...jwk, kid: "k2" }];   // GitHub rotates: k2 in, k1 out
+  clock += 10_100;
+  assert.ok(await verifyWorkflowToken(await token("k2")), "a new kid after 10 s: fetched, verified");
+  assert.equal(calls, 2);
+  assert.equal(await verifyWorkflowToken(await token("k1")), null, "the key GitHub dropped is dropped here");
+  assert.equal(await verifyWorkflowToken(await token("k2", { workflow_ref: "o/r/.github/workflows/check-proof.yml@refs/heads/main" })), null, "the wrong workflow");
+  clock += 3_600_000; served = [{ ...jwk, kid: "k3" }];
+  assert.equal(await verifyWorkflowToken(await token("k2")), null, "after the hour the keys are fetched again: k2 gone");
+  assert.equal(calls, 3);
 });

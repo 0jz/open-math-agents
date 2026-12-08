@@ -19,38 +19,75 @@ void REPO;
 const WORKFLOW_FILES = ["verdict.yml", "backlog.yml", "batch-pr.yml"];
 
 const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-const keys = new Map<string, CryptoKey>();
-let fetchedAt = 0;   // the last fetch of GitHub's keys that succeeded
-let inflight: Promise<void> | null = null;   // the fetch under way: one per isolate, every caller waits for it
-// One shared fetch: before, the first request set fetchedAt and then awaited the fetch, so every request that came in
-// meanwhile (a fresh isolate, several jobs at once) found no key and was refused for 60 s, a valid token included (HTTP
-// 401); and a failed fetch refused every token for 60 s. A failure is never remembered: the next request fetches again.
-function refresh(): Promise<void> {
-  inflight ??= (async () => {
-    try {
-      const res = await fetch(`${ISS}/.well-known/jwks`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`jwks: HTTP ${res.status}`);
-      const { keys: list } = (await res.json()) as { keys: (JsonWebKey & { kid: string })[] };
-      for (const k of list) {
-        if (k.kty !== "RSA" || typeof k.kid !== "string") continue;
-        keys.set(k.kid, await crypto.subtle.importKey("jwk", { kty: "RSA", n: k.n, e: k.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
-      }
-      fetchedAt = Date.now();
-    } finally {
-      inflight = null;
-    }
-  })();
-  return inflight;
+// GitHub's signing keys, by kid, as last fetched (a fetch replaces them all: a key GitHub dropped is dropped here too)
+let keys = new Map<string, CryptoKey>();
+let fetchedAt = 0;   // the last fetch that succeeded
+let failedAt = 0;    // the last fetch that failed
+const KEYS_TTL_MS = 3_600_000;   // fetched again after an hour (while GitHub answers; else the keys held stay in use)
+const UNKNOWN_KID_MS = 10_000;   // an unknown kid fetches again at most this often after a fetch that succeeded
+const FAIL_COOLDOWN_MS = 3_000;  // no fetch within this of a failed one (GitHub down: no fetch per request)
+const FETCH_TIMEOUT_MS = 5_000;
+const FLIGHT_MAX_MS = 10_000;    // a fetch under way older than this is not joined
+// One fetch under way per isolate, shared. Before, the first request set fetchedAt and then awaited the fetch, so every
+// request that came in meanwhile (a fresh isolate, several jobs at once) found no key and was refused (HTTP 401, a
+// valid token included) for 60 s, and a failed fetch refused every token for 60 s. On Workers a promise belongs to the
+// request that created it: once that request has ended, a joiner is rejected ("... request that has since ended") and
+// the creator's handlers never run (lib/edgecache.ts joinFlight). So the flight is dropped by age too, every awaiter
+// applies what it got, and a joiner whose flight died that way fetches itself.
+type Flight = { p: Promise<Map<string, CryptoKey>>; at: number };
+let flight: Flight | null = null;
+const crossRequest = (e: unknown) => e instanceof Error && /request that has since ended|different request context/i.test(e.message);
+
+async function load(): Promise<Map<string, CryptoKey>> {
+  const res = await fetch(`${ISS}/.well-known/jwks`, { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`jwks: HTTP ${res.status}`);
+  const { keys: list } = (await res.json()) as { keys: (JsonWebKey & { kid: string })[] };
+  const next = new Map<string, CryptoKey>();
+  for (const k of Array.isArray(list) ? list : []) {
+    if (k?.kty !== "RSA" || typeof k.kid !== "string") continue;
+    next.set(k.kid, await crypto.subtle.importKey("jwk", { kty: "RSA", n: k.n, e: k.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
+  }
+  if (!next.size) throw new Error("jwks: no RSA key");
+  return next;
+}
+function start(): Flight {
+  const f: Flight = { p: load(), at: Date.now() };   // (load is async: a throw of fetch itself is its rejection)
+  flight = f;
+  f.p.then(() => {}, () => {}).finally(() => { if (flight === f) flight = null; });
+  return f;
+}
+// awaits f; true when it brought keys (applied), false when it failed (recorded); a cross-request death rethrown
+async function settle(f: Flight): Promise<boolean> {
+  try {
+    const m = await f.p;
+    if (f.at >= fetchedAt) { keys = m; fetchedAt = f.at; }
+    return true;
+  } catch (e) {
+    if (flight === f) flight = null;
+    if (crossRequest(e)) throw e;
+    failedAt = Math.max(failedAt, Date.now());
+    return false;
+  }
 }
 
 async function key(kid: string): Promise<CryptoKey | null> {
-  if (keys.has(kid)) return keys.get(kid)!;
-  // a fetch under way (another request's): its keys first
-  if (inflight) { try { await inflight; } catch { /* fetched again below */ } if (keys.has(kid)) return keys.get(kid)!; }
-  // an unknown kid (GitHub rotated its keys, or a forged one): fetched again, at most once every 10 s after a fetch that
-  // succeeded, so forged kids cannot make every request fetch
-  if (keys.size > 0 && Date.now() - fetchedAt < 10_000) return null;
-  try { await refresh(); } catch { return null; }
+  const now = Date.now();
+  const fresh = fetchedAt > 0 && now - fetchedAt < KEYS_TTL_MS;
+  if (fresh && keys.has(kid)) return keys.get(kid)!;
+  // an unknown kid (GitHub rotated its keys, or a forged one) right after a fetch that succeeded: refused, no fetch
+  if (fresh && now - fetchedAt < UNKNOWN_KID_MS) return null;
+  let f = flight && now - flight.at <= FLIGHT_MAX_MS ? flight : null;
+  if (!f) {
+    // (a fetch just failed: none now; the keys held, past their hour, stay in use while GitHub does not answer)
+    if (now - failedAt < FAIL_COOLDOWN_MS) return keys.get(kid) ?? null;
+    f = start();
+  }
+  try {
+    await settle(f);
+  } catch {
+    // (the flight died with the request that started it: one fetch of this request's own)
+    try { await settle(start()); } catch { /* refused below */ }
+  }
   return keys.get(kid) ?? null;
 }
 
