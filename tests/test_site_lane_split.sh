@@ -961,6 +961,8 @@ case_week() {
   [[ $(reported 52) == "defer a prerequisite of it reached main after this claim began (the checking server saw it): checked again" ]] || fail "week (13c): 52 $(reported 52)"
   [[ $(reported 53) == defer* ]] || fail "week (13c): 53 $(reported 53)"
   ! jq -e 'select(.outcome != "defer" or .keep or .slow or .runnerFault or .needsLocal)' "$MOCK_SITE/reports.log" > /dev/null || fail "week (13c): $(cat "$MOCK_SITE/reports.log")"
+  # (an accept the landing's own rules hand back (plan): no progress either)
+  ! grep -qxF progress=1 "$fx/land.out" 2>/dev/null || fail "week (13c): progress said for an accept handed back"
 }
 # 13b. ... and once 3 earlier claims have held the receipt, back for a hosted runner (needsLocal), not left to the
 # rented runner again: a job cancelled before it started, a file with no batch named for it
@@ -1187,7 +1189,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '( ${VERDICT[$i]:-} == accepted || ${VERDICT[$i]:-} == rejected )' '-n ${VERDICT[$i]:-}'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '    return 1
   fi
   # (and those the claim job found landed earlier' '    landed=""
@@ -1204,7 +1206,7 @@ mutant "land's own budget, not SITE_CHECK_MAX" case_basic site_batch.sh \
   'if [[ $SPLIT == land ]]; then time_left "$land_min" ||' 'if [[ $SPLIT == land ]]; then time_left "$check_max" ||'
 mutant "a receipt the claim no longer holds is not credited" case_gone_credit site_batch.sh \
   '  [[ -z ${SPLIT_GONE[$i]:-} ]] || continue' '  true || continue'
-mutant "no progress for an unusable result" case_art site_split.sh '[[ -n ${RBAT[$i]:-} && -n ${VERDICT[$i]:-}${WAIT[$i]:-} ]] &&' '[[ -n 1 ]] &&'
+mutant "no progress for an unusable result" case_art site_split.sh 'if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected ]]; then split_out' 'if true; then split_out'
 mutant "site_final leaves this claim's landings held" case_rerun site_split.sh '    if grep -qxF -- "$s" <<< "$landed"; then' '    if false; then'
 mutant "a rerun finds its own landing" case_rerun site_split.sh '    split_landed_here "$i" || true' '    false || true'
 mutant "no exit 9 in land" case_noremote site_batch.sh \

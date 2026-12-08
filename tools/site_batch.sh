@@ -2127,7 +2127,7 @@ fi
 # and credited as below (the work run's conclusion, as the API gave it, an output: the lane's restart reads it)
 if [[ $SPLIT == claim ]]; then split_claim; fi
 if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; [[ -n $SPLIT_NOTIME ]] || { remote_checks; run_phases; }; split_result; exit 0; fi
-if [[ $SPLIT == land ]]; then land_until=$deadline; split_out "work=${SPLIT_WORK:-none}"; split_gate
+if [[ $SPLIT == land ]]; then split_out "work=${SPLIT_WORK:-none}"; split_gate
 elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
@@ -2138,6 +2138,7 @@ for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter
   [[ -n ${WAIT[$i]:-} && -z ${VERDICT[$i]} ]] && { VERDICT[$i]=defer; RETRY[$i]=$(( $(date +%s) + 900 )); }
 done
 report
+[[ $SPLIT != land ]] || split_progress
 
 # --- credit ----------------------------------------------------------------------------------------------------------
 : > "$BC/credits"

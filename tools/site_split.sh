@@ -258,7 +258,8 @@ split_left() {
 # finished in this job (the outputs say so: no work run, no land but the lane's restart)
 split_claim() {
   if split_left; then split_handoff; exit 0; fi
-  split_out claimed=1 work=0 "claim=$CLAIM"
+  local i ld=""; for (( i = 0; i < N; i++ )); do [[ -z ${LANDED_AT[$i]:-} ]] || ld+="${ld:+ }${SEQ[$i]}"; done
+  split_out claimed=1 work=0 "claim=$CLAIM" "landed=$ld"
   log "claim $CLAIM: nothing for the checking server: finished here"
 }
 # split_report_decided (claim, before the handoff): what the claim job decided already, rejected or deferred (a file
@@ -498,17 +499,22 @@ split_gate() {
   elif rf=$(split_fetch_result) && split_batches "$rf"; then usable=1; fi
   if (( usable )); then split_decide
   else log "every file of the claim not decided goes back, keeping its place"; fi
-  # (progress=1, the job's output: a file accepted or rejected from a batch this job looked up itself; the lane starts its next run
-  # only then (or after a claim with nothing for the checking server), never after a work run that "succeeded" with
-  # nothing usable)
-  # (a check's own outcome only, landed or rejected by the server: a cancelled job, a missing verdict, anything sent back
-  # keeping its place is the box's possible doing and no progress)
-  for (( i = 0; i < N; i++ )); do [[ -n ${RBAT[$i]:-} && ( ${VERDICT[$i]:-} == accepted || ${VERDICT[$i]:-} == rejected ) ]] && { split_out progress=1; break; }; done
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} && -z ${SPLIT_GONE[$i]:-} ]] || continue
     split_box_back "$i" "not decided by the checks on the rented runner: tried again"
   done
   log "land: $(for (( i = 0; i < N; i++ )); do [[ -n ${SPLIT_GONE[$i]:-} ]] && echo gone || echo "${VERDICT[$i]:-waits}"; done | sort | uniq -c | tr '\n' ' ')"
+}
+# split_progress (land, after the landing and the report): progress=1, the job's output, when a file of a batch this job
+# looked up itself was landed by this job or rejected by the server: the lane starts its next run only then (or after a
+# claim with nothing for the checking server). A cancel, an old commit, a missing verdict (the box's possible doing), an
+# accept handed back by the landing's own rules (plan), and junk from a "successful" work run: no progress
+split_progress() {
+  local i
+  for (( i = 0; i < N; i++ )); do
+    [[ -n ${RBAT[$i]:-} && -z ${SPLIT_HERE[$i]:-} ]] || continue
+    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected ]]; then split_out progress=1; return 0; fi
+  done
 }
 # split_decide (land): every outcome, as tools/site_batch_remote.sh decides it for a claim checked whole, from its own
 # rules: what is never sent (r_presend), what could be sent (r_settle: so a batch named for any other file is not
