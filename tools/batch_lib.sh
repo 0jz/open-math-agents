@@ -373,8 +373,10 @@ shared_open_batches() {
   fi
   until=$(( $(date +%s) + wmax )); cap=$(( $(date +%s) + 3 * wmax ))
   while :; do
-    if ! refs=$(timeout -k 5 60 git -C "$WS" ls-remote --refs origin 'refs/tags/oma-open-batches/*' 2>/dev/null); then
-      echo "open batches: the shared lists could not be read: listed here" >&2; break
+    if ! refs=$(_sob_ls 'refs/tags/oma-open-batches/*' 2>/dev/null); then
+      # (not listed here: a job listing alone runs into GitHub's search limit while the others list or reconcile, and
+      # slows the one listing for all, Dec 8: shard 4 listed for 15 minutes and got nothing; the caller's failure path)
+      echo "open batches: the shared lists could not be read: not listed here" >&2; return 1
     fi
     now=$(date +%s)
     # the lists, newest first: none dated ahead of this clock (over 60 s), none that failed its checks this call
@@ -411,7 +413,7 @@ shared_open_batches() {
         echo "open batches: another job's lock is active: lock/$slot freed, that job lists" >&2
         _sob_push ":refs/tags/oma-open-batches/lock/$slot" || echo "open batches: lock/$slot could not be freed: $SOB_ERR" >&2
         busy=1
-      elif timeout -k 5 60 git -C "$WS" ls-remote --refs origin "refs/tags/oma-open-batches/lock/$slot" 2>/dev/null | grep -q .; then
+      elif _sob_ls "refs/tags/oma-open-batches/lock/$slot" 2>/dev/null | grep -q .; then
         busy=1   # (another job took it)
       else
         # not there after a push that failed: refused (a rule, a permission), not taken by another job
@@ -439,6 +441,17 @@ shared_open_batches() {
   if _sob_shrunk "$out"; then : > "$out"; : > "$out.paths"; OPEN_LIST_AT=""; OPEN_LIST_LOCAL=0; return 1; fi
   _sob_publish "$out"; return 0   # (not published: this job still has its list)
 }
+_sob_ls() {  # $1 a pattern: git ls-remote of the shared tags (only tags asked for: GitHub sends no other ref), tried
+  # BATCH_LIST_SHARE_LS_TRIES times (3), each up to BATCH_LIST_SHARE_LS_SECONDS (120): one read refused or slow while
+  # GitHub is loaded (Dec 8: over 60 s at once) is not a reason to list
+  local i tries secs
+  tries=$(_sob_n "${BATCH_LIST_SHARE_LS_TRIES:-}" 3 1 10); secs=$(_sob_n "${BATCH_LIST_SHARE_LS_SECONDS:-}" 120 5 600)
+  for (( i = 1; i <= tries; i++ )); do
+    timeout -k 5 "$secs" git -C "$WS" ls-remote --refs --tags origin "$1" && return 0
+    (( i < tries )) && sleep $(( ${BATCH_LIST_SHARE_LS_BACKOFF:-10} * i ))
+  done
+  return 1
+}
 _sob_locks() {  # $1 refs, $2 slot length, $3 now: the locks' slots, oldest first, none dated ahead of this clock
   sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/lock/([1-9][0-9]{0,8})$#\1#p' <<< "$1" |
     awk -v lim=$(( ($3 + 60) / $2 )) '$1 <= lim' | sort -n
@@ -446,7 +459,7 @@ _sob_locks() {  # $1 refs, $2 slot length, $3 now: the locks' slots, oldest firs
 _sob_other_lock() {  # $1 the slot of this job's lock, $2 slot length, $3 lease, $4 the lists' times: 0 when another
   # lock is active (no list begun at or after its slot's start, younger than the lease; none dated ahead)
   local refs L now
-  refs=$(timeout -k 5 60 git -C "$WS" ls-remote --refs origin 'refs/tags/oma-open-batches/*' 2>/dev/null) || return 0   # (unknown: wait)
+  refs=$(_sob_ls 'refs/tags/oma-open-batches/*' 2>/dev/null) || return 0   # (unknown: wait)
   now=$(date +%s)
   for L in $(_sob_locks "$refs" "$2" "$now"); do
     (( L == $1 )) && continue
@@ -494,7 +507,7 @@ _sob_shrunk() {  # $1 a list just made: 0 (and a warning) when it is empty after
   # BATCH_LIST_SHARE_SHRINK_SECONDS (1800) old: a real drop (a sweep closing many) is taken once that list is older,
   # so the newest list is always replaced in time (meanwhile the jobs use it: it only holds more)
   local refs at r="refs/oma/open-prev-$$" prev n
-  refs=$(timeout -k 5 60 git -C "$WS" ls-remote --refs origin 'refs/tags/oma-open-batches/list/*' 2>/dev/null) || return 1
+  refs=$(_sob_ls 'refs/tags/oma-open-batches/list/*' 2>/dev/null) || return 1
   at=$(sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/list/([1-9][0-9]{8,10})$#\1#p' <<< "$refs" |
     awk -v lim=$(( $(date +%s) + 60 )) '$1 <= lim' | sort -n | tail -1)
   [[ -n $at ]] || return 1
@@ -616,7 +629,7 @@ _sob_reconcile() {
 _sob_prune() {  # the tags over BATCH_LIST_SHARE_KEEP old, but the newest list: deleted (best effort, one push)
   local keep s now refs newest old=() ref t
   keep=$(_sob_n "${BATCH_LIST_SHARE_KEEP:-}" 3600 600 604800); s=$(_sob_n "${BATCH_LIST_SHARE_SECONDS:-}" 600 60 86400)
-  refs=$(timeout -k 5 60 git -C "$WS" ls-remote --refs origin 'refs/tags/oma-open-batches/*' 2>/dev/null) || return 0
+  refs=$(_sob_ls 'refs/tags/oma-open-batches/*' 2>/dev/null) || return 0
   now=$(date +%s)
   newest=$(sed -nE 's#^[0-9a-f]{40}[[:space:]]+refs/tags/oma-open-batches/list/([1-9][0-9]{8,10})$#\1#p' <<< "$refs" |
     awk -v lim=$(( now + 60 )) '$1 <= lim' | sort -n | tail -1)

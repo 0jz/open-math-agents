@@ -15,7 +15,7 @@ FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export REPO=o/r BATCH_LIST_SHARE_POLL=1 BATCH_LIST_GAP=0 GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
 unset GH_TOKEN BATCH_LIST_SHARE
-export BATCH_LIST_SHARE_WAIT=8 BATCH_LIST_SHARE_SYNC_RETRY=0   # (a case that waits by mistake fails, not hangs)
+export BATCH_LIST_SHARE_WAIT=8 BATCH_LIST_SHARE_SYNC_RETRY=0 BATCH_LIST_SHARE_LS_BACKOFF=0   # (a case that waits by mistake fails, not hangs)
 # gh: the search of updated batches, from $T/updated.json (the --jq filter applied), counted; $T/ghfail: it fails
 mkdir -p "$T/bin"; cat > "$T/bin/gh" <<SH
 #!/usr/bin/env bash
@@ -192,17 +192,18 @@ clear_tags; touch "$T/clockbad"; s0=$(now); shared_open_batches "$T/o8" 2> "$T/l
 (( $(now) - s0 < 5 )) || fail "8: waited"
 grep -q "no lock taken" "$T/log8" || fail "8: log: $(cat "$T/log8")"; rm -f "$T/clockbad"
 
-# 9. the tags unreadable (origin gone): listed here, as before
-mkws "$T/ws4"; git -C "$T/ws4" remote set-url origin "$T/nowhere.git"
-WS=$T/ws4; shared_open_batches "$T/o9" 2> "$T/log9" || fail "9: returned 1"
-[[ $(calls) == 8 ]] || fail "9: listed $(calls), want 8"
-grep -q "could not be read: listed here" "$T/log9" || fail "9: log: $(cat "$T/log9")"
+# 9. the tags unreadable (origin gone), after its tries: not listed here (GitHub's search limit), 1, outputs empty
+mkws "$T/ws4"; git -C "$T/ws4" remote set-url origin "$T/nowhere.git"; echo stale > "$T/o9"
+WS=$T/ws4; shared_open_batches "$T/o9" 2> "$T/log9" && fail "9: returned 0"
+[[ $(calls) == 7 ]] || fail "9: listed $(calls), want 7"
+[[ ! -s $T/o9 && ! -s $T/o9.paths && -z $OPEN_LIST_AT ]] || fail "9: outputs not empty"
+grep -q "could not be read: not listed here" "$T/log9" || fail "9: log: $(cat "$T/log9")"
 
 # 10. the lock cannot be written (a hook refuses every push): no list comes, listed here after the wait
 clear_tags; cp -r "$T/origin.git" "$T/ro.git"; printf '#!/bin/sh\nexit 1\n' > "$T/ro.git/hooks/pre-receive"; chmod +x "$T/ro.git/hooks/pre-receive"
 mkws "$T/ws5"; git -C "$T/ws5" remote set-url origin "file://$T/ro.git"
 WS=$T/ws5; s0=$(now); BATCH_LIST_SHARE_WAIT=60 shared_open_batches "$T/o10" 2> "$T/log10" || fail "10: returned 1"
-[[ $(calls) == 9 ]] || fail "10: listed $(calls), want 9"
+[[ $(calls) == 8 ]] || fail "10: listed $(calls), want 8"
 (( $(now) - s0 < 10 )) || fail "10: waited for a lock that is refused"
 grep -q "the lock could not be written" "$T/log10" || fail "10: log: $(cat "$T/log10")"
 # 10b. the list refused but the lock taken: the lock freed after listing (the next job does not wait out the lease)
