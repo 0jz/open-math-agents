@@ -1251,7 +1251,9 @@ mutant "land's own budget, not SITE_CHECK_MAX" case_basic site_batch.sh \
   'if [[ $SPLIT == land ]]; then time_left "$land_min" ||' 'if [[ $SPLIT == land ]]; then time_left "$check_max" ||'
 mutant "a receipt the claim no longer holds is not credited" case_gone_credit site_batch.sh \
   '  [[ -z ${SPLIT_GONE[$i]:-} ]] || continue' '  true || continue'
-mutant "no progress for an unusable result" case_art site_split.sh 'if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected ]]; then split_out' 'if true; then split_out'
+mutant "no progress for an unusable result" case_art site_split.sh 'split_progress() {
+  local i' 'split_progress() {
+  local i; split_out progress=1; return 0'
 mutant "site_final leaves this claim's landings held" case_rerun site_split.sh '    if grep -qxF -- "$s" <<< "$landed"; then' '    if false; then'
 mutant "a rerun finds its own landing" case_rerun site_split.sh '    split_landed_here "$i" || true' '    false || true'
 mutant "no exit 9 in land" case_noremote site_batch.sh \
