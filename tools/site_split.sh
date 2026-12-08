@@ -143,9 +143,9 @@ split_release() {
   # (hasdet) is never treated as an older one; a held receipt without a readable entry is left held, never deferred)
   jq -e '.detail | type == "array"' <<< "$ans" > /dev/null 2>&1 && hasdet=1
   if [[ -n $hasdet ]]; then
-    det=$(jq -c --arg re "$SUB_RE" '[.detail[] | select((.seq | type == "number") and (.path | type == "string" and test($re))
+    det=$(jq -c --arg re "$SUB_RE" '[.detail[] | objects | select((.seq | type == "number" and . >= 1 and . == floor and . < 1e12) and (.path | type == "string" and test($re))
       and (.gitBlob | type == "string" and test("^[0-9a-f]{40}$")) and (.claims | type == "array" and all(.[]; type == "string" and test("^c[0-9]{15,24}$")))
-      and (.needsLocal | type == "boolean"))]' <<< "$ans" 2> /dev/null) || det="[]"
+      and (.needsLocal | type == "boolean"))] | group_by(.seq) | map(select(length == 1) | .[0])' <<< "$ans" 2> /dev/null) || det="[]"
   fi
   if [[ -z $rs && -n $hasdet ]]; then
     rs=$(tr '\n' ' ' <<< "$held" | sed 's/ *$//'); nl=" $(jq -r '[.[] | select(.needsLocal) | .seq | floor | tostring] | join(" ")' <<< "$det") "
@@ -175,10 +175,10 @@ split_release() {
   t=$(date -u -d "@$(( $(date +%s) + 900 ))" +%Y-%m-%dT%H:%M:%SZ)
   for s in $rs; do
     grep -qxF -- "$s" <<< "$held" || continue
-    if [[ -n $hasdet ]] && { ! jq -e --argjson s "$s" 'any(.[]; .seq == $s)' <<< "$det" > /dev/null || grep -qxF -- "U $s" <<< "$ver"; }; then
+    sha=$(awk -v s="$s" '$1 == s { print $2; exit }' <<< "$ver")
+    if [[ ! $sha =~ ^[0-9a-f]{40}$ && -n $hasdet ]] && { ! jq -e --argjson s "$s" 'any(.[]; .seq == $s)' <<< "$det" > /dev/null || grep -qxF -- "U $s" <<< "$ver"; }; then
       log "release: claim $c: receipt $s: whether it landed cannot be told (its record unreadable, or a claim that held it older than main's history read): left held"; continue
     fi
-    sha=$(awk -v s="$s" '$1 == s { print $2; exit }' <<< "$ver")
     if [[ $sha =~ ^[0-9a-f]{40}$ ]]; then
       out+=$(jq -nc --argjson s "$s" --arg c "$sha" '{seq: $s, outcome: "landed", sha: $c}')$'\n'
       log "release: claim $c: receipt $s is on main ($sha): reported landed"; continue
@@ -267,6 +267,7 @@ split_verified_landings() {
   while IFS=$'\t' read -r s p b cls; do
     [[ $s =~ ^[0-9]{1,12}$ ]] || continue
     DP[$s]=$p; DB[$s]=$b; DC[$s]=" $cls "
+    [[ -n ${cls// /} ]] || printf 'U %s\n' "$s"   # (no claim listed: when it could have landed is not known)
     for cl in $cls; do
       if ! t=$(split_claim_time "$cl") || (( t < cutoff )); then printf 'U %s\n' "$s"; continue; fi
       WANT[$cl]=1; (( t < oldest )) && oldest=$t
@@ -278,8 +279,9 @@ split_verified_landings() {
   split_site_commits > "$BC/rel.commits" || return 1
   while read -r h cl; do
     [[ -n ${WANT[$cl]:-} ]] || continue
-    x=$(git -C "$BC/rel.git" cat-file commit "$h" 2> /dev/null | sed '/^$/q' | grep -c '^parent ') || x=0
-    (( x == 1 )) || continue
+    # (the whole object read: a pipe cut short (SIGPIPE, with pipefail) would hide the count; a failed read is unknown)
+    x=$(git -C "$BC/rel.git" cat-file commit "$h" 2> /dev/null | awk 'NF == 0 { b = 1 } !b && $1 == "parent" { n++ } END { print n + 0 }') || x=""
+    [[ $x == 1 ]] || continue
     while read -r s p; do
       [[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" && ${DC[$s]} == *" $cl "* ]] || continue
       [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" ]] && printf '%s %s\n' "$s" "$h"

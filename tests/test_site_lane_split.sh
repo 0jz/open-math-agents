@@ -1216,20 +1216,20 @@ case_lostanswers() {
   LA_SAID='those the site says it holds' LA_PRE='paused' case_lostanswer
   LA_SAID='its answer was lost: read again' LA_PRE='nodetail' case_lostanswer
 }
-# vland <claim> <receipt> <path> <content> [<handle>]: a landing on origin's main by the job's identity, as the land job
+# vland <claim> <receipt> <path> <content> [<handle>] [<file with more message>]: a landing on origin's main by the job's identity, as the land job
 # makes one ("[site] 1 files (claim <claim>)", its Receipt: line), holding <content> at <path>
 vland() {
   local d="$fx/vl"
   rm -rf "$d"; git clone -q "file://$fx/origin.git" "$d" 2>/dev/null; mkdir -p "$d/$(dirname "$3")"; printf '%s' "$4" > "$d/$3"; git -C "$d" add -A
   GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
     GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
-    git -C "$d" commit -qm "[site] 1 files (claim $1)" -m "Receipt: $2 $3 ${5:-alice}"
+    git -C "$d" commit -q -F <(printf '[site] 1 files (claim %s)\n\nReceipt: %s %s %s\n' "$1" "$2" "$3" "${5:-alice}"; [[ -z ${6:-} ]] || cat "$6")
   git -C "$d" push -q origin HEAD:main 2>/dev/null; git -C "$d" rev-parse HEAD
 }
 # (the give-back's check of main: a landing is believed only with the receipt's bytes at its path, from a claim that held
 # it; any path the site accepts (an apostrophe); a receipt a claim held more than ten days ago is left held, unknown)
 case_verify() {
-  local cl0 c73 c74 o71
+  local cl0 c73 c74 o71 k
   setup
   claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2\n73 statements/h3.lean carol h3\n74 statements/o\'k.lean dave h4\n75 statements/h5.lean erin h5'
   CL=$(cid 600 7); cl0=$(jq -r '.[0].claims[0]' "$MOCK_SITE/claim.json")
@@ -1238,7 +1238,9 @@ case_verify() {
   jq -c 'map(.seq)' "$MOCK_SITE/claim.json" > "$MOCK_SITE/held.json"; printf '%s' "$CL" > "$MOCK_SITE/claimid"
   vland "$cl0" 71 statements/h1.lean other-bytes > /dev/null
   vland "$o71" 72 statements/h2.lean h2 bob > /dev/null
-  c73=$(vland "$(jq -r '.[2].claims[0]' "$MOCK_SITE/claim.json")" 73 statements/h3.lean h3 carol); c74=$(vland "$CL" 74 "statements/o'k.lean" h4 dave)
+  # (73's landing message over a pipe's buffer, as a 200-file landing's is: its parents still counted)
+  { echo; for (( k = 0; k < 3000; k++ )); do printf 'Submitted-by: someone-with-a-long-handle-%05d via an agent and a model name\n' "$k"; done; } > "$fx/bigmsg"
+  c73=$(vland "$(jq -r '.[2].claims[0]' "$MOCK_SITE/claim.json")" 73 statements/h3.lean h3 carol "$fx/bigmsg"); c74=$(vland "$CL" 74 "statements/o'k.lean" h4 dave)
   RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="71 72 73 74 75" SITE_SPLIT_NEEDLOC="" \
     LEANFAST_URL="" LEANFAST_KEY_ID="" LEANFAST_SECRET="" sb > /dev/null 2> "$fx/err.rel" || RC=$?
   (( RC == 0 )) && [[ $(reported 71) == defer* && $(reported 72) == defer* && $(reported 73) == "landed $c73" && $(reported 74) == "landed $c74" ]] &&
@@ -1323,6 +1325,8 @@ mutant "a landing believed only with the receipt's bytes at its path" case_verif
   '      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" ]] && printf' '      true && printf'
 mutant "a landing believed only from a claim that held the receipt" case_verify site_split.sh \
   '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" && ${DC[$s]} == *" $cl "* ]] || continue' '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" ]] || continue'
+mutant "parents counted from the whole commit object" case_verify site_split.sh \
+  "awk 'NF == 0 { b = 1 } !b && \$1 == \"parent\" { n++ } END { print n + 0 }') || x=\"\"" "sed '/^\$/q' | grep -c '^parent ') || x=0"
 mutant "a claim older than the history read: unknown, left held" case_verify site_split.sh '|| (( t < cutoff )); then printf' '|| false; then printf'
 mutant "a landed sibling reported before the handoff" case_earlylanded site_split.sh '  local r ans s k try
   split_early_landed' '  local r ans s k try'
