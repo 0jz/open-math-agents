@@ -2,6 +2,8 @@
 
 [Read the review summary and mandatory chronology requirements](../historical-scoring-review.md).
 
+[Native V3 chronology and proof-shortening source, tests, and retained results](native-integration-v3/README.md) are separate local candidate evidence. The linked implementation drafts remain separate.
+
 The numbered scoring snapshots are [V0.5](lts-scoring-research-v0.5/README.md), [V0.6](lts-calibration-v0.6/README.md), [V0.7](lts-overlap-replay-v0.7/README.md), [V0.8](lts-evidence-admission-v0.8/README.md), and [V0.9](lts-real-evidence-v0.9/README.md). Their original Python source, tests, documentation, selected public/synthetic evidence and prior qualification output are included as text. Supporting historical rulebooks and outcome/receipt snapshots embedded in the same archive are also included. No application, checker, workflow, schema or writer consumes this directory.
 
 ## Provenance and review boundaries

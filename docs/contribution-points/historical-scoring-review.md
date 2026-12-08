@@ -2,6 +2,8 @@
 
 [Versioned research, prior results and evidence provenance](research/README.md)
 
+[Native V3 candidate snapshot and newer implementation reviews](research/native-integration-v3/README.md): 401 retained local checks, including candidate chronology and shortening. This is separate from the V0.9 research and is not end-to-end production qualification.
+
 
 ### Agreed scoring principles
 
