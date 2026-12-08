@@ -470,7 +470,7 @@ jobs:
   site_claim:
     if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75   # (the claim's tries for an empty answer, 300 s apart: below)
     permissions:
       contents: read        # main, for the rules
       pull-requests: read   # the open batches, for the filing order (GitHub's search)
@@ -491,7 +491,7 @@ jobs:
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
-      # (the job's start: the claim's tries stop while enough of its 45 minutes is left for a claim's work and give-back)
+      # (the job's start: the claim's tries stop while enough of its 75 minutes is left for a claim's work and give-back)
       - name: The job's start
         run: echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"
       - name: The site lane asked for
@@ -546,18 +546,18 @@ jobs:
           # (a claim that got nothing is tried again, 300 s apart, up to 4 tries, as a hosted lane claims again
           # (tools/site_lane.sh): a plain empty answer holds no file, so each try is a fresh claim. Not after an empty answer
           # with the site's reason (emptynote: no list of open pull requests, receipts refused), which a lost first answer's
-          # repeat can give while that claim holds files; and a try starts only with 25 minutes of the job's 45 left (a
-          # claim's map build and give-back))
+          # repeat can give while that claim holds files; and a try starts only with 40 minutes of the job's 75 left (a
+          # claim's map build, its open batches' listing and the give-back's 780 s))
           [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] || CLAIM_T0=$(date +%s)
           for try in 1 2 3 4; do
             SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
             rc=0; : > "$SITE_SPLIT_OUT"; bash tools/site_batch.sh || rc=$?
             if (( rc != 0 )) || grep -qE '^(work|emptynote)=' "$SITE_SPLIT_OUT"; then break; fi
-            (( try < 4 && $(date +%s) + 300 + 25 * 60 <= CLAIM_T0 + 45 * 60 )) || break
+            (( try < 4 && $(date +%s) + 300 + 40 * 60 <= CLAIM_T0 + 75 * 60 )) || break
             echo "the claim got nothing (try $try of 4): again in 300 s"; sleep 300
           done
           if [[ -s $SITE_SPLIT_OUT ]]; then
-            grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT"
+            grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT" || true
             # (the work run's correlation id, in its run-name: this run, this attempt, this claim)
             c=$(sed -n 's/^claim=//p' "$SITE_SPLIT_OUT" | tail -1)
             if [[ $c =~ ^c[0-9]{15,24}$ ]]; then echo "correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c" >> "$GITHUB_OUTPUT"; fi
