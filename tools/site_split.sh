@@ -801,11 +801,11 @@ split_lookup() {
   return 0
 }
 # split_diff_ok <main> <commit> <index>...: the landing commit, before its push: one parent, main as fetched; its diff
-# against it exactly the given files, each gated (SPLIT_OK), at a LAND_RE path, added as a regular file with the claim's
-# blob; nothing else (every line of the diff exactly "<modes, ids, status>\t<path>": a path git quotes or splits is not
+# against it exactly the given files, each gated (SPLIT_OK), at a LAND_RE path, added (a proof replacing one on main:
+# modified) as a regular file with the claim's blob; nothing else (every line of the diff exactly "<modes, ids, status>\t<path>": a path git quotes or splits is not
 # one of them)
 split_diff_ok() {
-  local live=$1 c=$2 i want got par; shift 2
+  local live=$1 c=$2 i want got par st; shift 2
   (( $# )) || { log "the landing commit: no file"; return 1; }
   par=$("${G[@]}" rev-list --parents -n 1 "$c" 2> /dev/null) && [[ $par == "$c $live" ]] ||
     { log "the landing commit: its parents are not main as fetched ($par)"; return 1; }
@@ -813,7 +813,11 @@ split_diff_ok() {
     [[ ${SPLIT_OK[$i]:-} == 1 && ${VERDICT[$i]} == accepted && ${PATHS[$i]} =~ $LAND_RE && ${BLOB[$i]} =~ ^[0-9a-f]{40}$ ]] ||
       { log "the landing commit: ${PATHS[$i]} (receipt ${SEQ[$i]}) was not gated"; return 1; }
   done
-  want=$(for i; do printf 'A 100644 %s %s\n' "${BLOB[$i]}" "${PATHS[$i]}"; done | sort)
+  # (a proof replacing one on main, STATUS M, accepted as such (r_replace_ok): modified, as a regular file with the claim's
+  # blob; every other file added)
+  want=$(for i; do
+    st=A; [[ ${STATUS[$i]} == M && ${PATHS[$i]} == proofs/* ]] && st=M
+    printf '%s 100644 %s %s\n' "$st" "${BLOB[$i]}" "${PATHS[$i]}"; done | sort)
   got=$("${G[@]}" diff-tree -r --no-renames --no-abbrev --no-commit-id "$live" "$c" 2> /dev/null |
     awk -F'\t' 'NF != 2 { print "unreadable line"; next } { split($1, a, " "); print a[5], a[2], a[4], $2 }' | sort) || got=""
   [[ -n $got && $got == "$want" ]] || { log "the landing commit's diff is not the gated files: $(head -c 300 <<< "$got")"; return 1; }

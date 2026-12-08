@@ -423,6 +423,14 @@ run_land
 only_landed 5k proofs/s2.lean p-s2 statements/f1.lean f1
 jq -e 'select(.seq == 54 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "5k: 54 $(reported 54)"
 keeps 5k 55; ! grep -q "proofs/f1.lean (receipt 55): batch" "$fx/err.land" || fail "5k: 55's batch read"
+# 5k2. a proof that replaces one on main, which the server accepted with the shortest-proof rule applied against main's
+# very file (replaces_main, "shortest" among its checks): lands from the land job, credited as a modification
+setup
+echo "54 proofs/s3.lean carol p-s3 replacesmain" | claim
+run_claim; run_work; run_land
+(( RC == 0 )) || fail "5k2: rc $RC $(tail -3 "$fx/err.land")"
+[[ $(reported 54) == landed* && $(git --git-dir="$fx/origin.git" show main:proofs/s3.lean) == "p-s3 replacesmain" ]] ||
+  fail "5k2: $(reported 54), main: $(git --git-dir="$fx/origin.git" show main:proofs/s3.lean)"
 # 5l. a rejection the server made against a statement other than the one this claim meant (main moved after the claim:
 # the runner names a batch checked at the new main): the server's doing (r_verdict: r_infra), never a rejection
 setup

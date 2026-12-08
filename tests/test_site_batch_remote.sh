@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:11 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73"
+85:64 86:83 87:3 88:73 89:30"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1692,6 +1692,32 @@ SITE_DEADLINE=$(( $(date +%s) + 150 )) SITE_CHECK_MAX=20 SITE_REMOTE_TRY_TIMEOUT
   SITE_REMOTE_ACCEPT=land run || fail "real lapse: $(tail -5 "$fx/err")"
 grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ $(local_checks) == 0 && $(site_commits) == 0 ]] ||
   fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
+
+fi
+# 89. (Guillaume, 8 Dec, the rented runner's first run: its three accepts were shorter proofs, all sent back for a hosted
+# runner) A proof replacing one on main that the server accepted with the shortest-proof rule applied (replaces_main,
+# "shortest" among its checks) against main's very file lands from the server, never checked here, credited as a
+# modification. (b) Without replaces_main: checked here, as before. (c) The server weighed it against another version
+# of main's proof (changed after the claim began: env_commit): not landed from the server (checked here, then back: the
+# path changed on main), main's newer proof kept
+if want 89; then
+seed_proof() {
+  echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"
+  git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm p2; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+setup; seed_proof; echo "891 proofs/s2.lean alice p-s2 replacesmain" | claim
+SITE_REMOTE_ACCEPT=land run || fail "89: $(tail -5 "$fx/err")"
+[[ $(reported 891) == landed* && $(local_checks) == 0 && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "p-s2 replacesmain" ]] ||
+  fail "89: $(reported 891), local $(local_checks), main: $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean)"
+setup; seed_proof; echo "892 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "89b: $(tail -5 "$fx/err")"
+[[ $(local_checks) == 1 && $(cat "$fx/calls") == proofs/s2.lean ]] || fail "89b: $(reported 892), local $(local_checks)"
+setup; seed_proof; echo "893 proofs/s2.lean alice p-s2 replacesmain" | claim
+echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam p2b; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+SITE_REMOTE_ACCEPT=land run || fail "89c: $(tail -5 "$fx/err")"
+[[ $(reported 893) != landed* && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "theorem s2 : True := trivial" ]] ||
+  fail "89c: $(reported 893), main: $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean)"
 
 fi
 case_done
