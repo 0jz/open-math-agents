@@ -1197,7 +1197,7 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
     if [[ ${1:-} == wave ]]; then
       [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]} == rejected ]] || continue
     elif [[ ${1:-} == decided ]]; then   # (SITE_SPLIT=claim, before the handoff: rejected or deferred here, nothing waiting)
-      [[ -z ${LANDED_AT[$i]:-} && -z ${WAIT[$i]:-} && ( ${VERDICT[$i]} == rejected || ${VERDICT[$i]} == defer ) ]] || continue
+      [[ ( -z ${LANDED_AT[$i]:-} && -z ${WAIT[$i]:-} && ( ${VERDICT[$i]} == rejected || ${VERDICT[$i]} == defer ) ) || -n ${EARLY_LANDED[$i]:-} ]] || continue
     fi
     if [[ -n ${LANDED_AT[$i]:-} ]]; then out+=$(jq -nc --argjson s "${SEQ[$i]}" --arg c "${LANDED_AT[$i]}" '{seq: $s, outcome: "landed", sha: $c}')
     elif [[ ${VERDICT[$i]} == defer ]]; then
@@ -1969,7 +1969,10 @@ lu_flags() {  # under land_until: the review flags at $1 read (and cached: flags
   wait "$p" 2>/dev/null
   [[ -f $BC/flags.$c ]]
 }
-lu_stop() { log "wave: $1: the time left is kept for the checks here: the rest lands after them"; }
+lu_stop() {
+  if [[ $SPLIT == land ]]; then log "landing: $1: the time left is kept for the report and the credit: the rest goes back, keeping its place"
+  else log "wave: $1: the time left is kept for the checks here: the rest lands after them"; fi
+}
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
@@ -2093,6 +2096,14 @@ if (( has_accepted )); then
     while IFS= read -r h; do enqueue q "$h"; done <<< "$halves"
     requeue_postponed
   done
+  land_finish
+fi
+}
+# land_finish (land_accepted's end; SITE_SPLIT=land also after a landing cut at its own push deadline, land_until, whose
+# early return skipped it): pushes whose answers were lost looked for on main, the keeps of files refused alone, and
+# every accepted file not pushed back to the queue, keeping its place. Run again, it changes nothing
+land_finish() {
+  (( has_accepted )) || return 0
   # the last pushes may have landed with their answers lost, and no fetch since: main once more
   if (( ${#TRIED_C[@]} )) && lu_fetch 2>/dev/null; then
     took_late "$("${G[@]}" rev-parse refs/batch/main)" || true
@@ -2125,7 +2136,6 @@ if (( has_accepted )); then
       else keep_place "$i" "not pushed in this run: tried again"; fi
     fi
   done
-fi
 }
 # SITE_SPLIT (tools/site_split.sh): claim, claim.json handed to the rented runner (or, with nothing in it for the checking
 # server, the claim finished here as below); work, the checking server's checks, only their batch ids written to
@@ -2139,7 +2149,11 @@ if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
 fi
+# (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
+# is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)
+if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( deadline - SPLIT_SETTLE )); fi
 land_accepted
+if [[ $SPLIT == land ]]; then land_until=$(( $(date +%s) + 150 )); land_finish; land_until=0; fi
 for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter of an hour
   [[ -n ${WAIT[$i]:-} && -z ${VERDICT[$i]} ]] && { VERDICT[$i]=defer; RETRY[$i]=$(( $(date +%s) + 900 )); }
 done

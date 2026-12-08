@@ -98,9 +98,11 @@ declare -ga SPLIT_OK=() SPLIT_GONE=() SPLIT_HERE=()   # (indexed: [i] is the fil
 # no batch with more
 SPLIT_PART_MAX=40
 SPLIT_BOX_MAX=${SITE_SPLIT_BOX_RETURNS:-3}; [[ $SPLIT_BOX_MAX =~ ^[0-9]{1,3}$ ]] || SPLIT_BOX_MAX=3; SPLIT_BOX_MAX=$(( 10#$SPLIT_BOX_MAX ))
+declare -gA EARLY_LANDED=()
 SPLIT_WORK=""; SPLIT_WORK_RUN=""; SPLIT_NOTIME=""; SPLIT_NOREMOTE=""
 # the land job's own budget: at least this many seconds before SITE_DEADLINE once the work run has ended, for the
 # lookups, the landing, the report and the credit (else every file back, keeping its place)
+SPLIT_SETTLE=${SITE_SPLIT_SETTLE:-600}; [[ $SPLIT_SETTLE =~ ^[0-9]{1,5}$ ]] || SPLIT_SETTLE=600; SPLIT_SETTLE=$(( 10#$SPLIT_SETTLE ))
 land_min=${SITE_SPLIT_LAND_MIN:-900}; [[ $land_min =~ ^[0-9]{1,6}$ ]] || land_min=900; land_min=$(( 10#$land_min ))
 
 split_sha() { sha256sum < "$1" | cut -c1-64; }
@@ -116,31 +118,47 @@ split_forbidden() {
 }
 
 # split_release <reason>: the claim given back from the claim job's outputs alone (SITE_SPLIT_CLAIM_ID,
-# SITE_SPLIT_RECEIPTS, SITE_SPLIT_NEEDLOC, SITE_SPLIT_LANDED), never from claim.json: every receipt the claim still holds (its renewal's
-# answer), deferred keeping its place (no try, no week, no flag), its stored needsLocal kept. Idempotent: a claim that
-# holds nothing (reported, released or lapsed) is left alone. 1: not given back (the claim then lapses)
+# SITE_SPLIT_RECEIPTS, SITE_SPLIT_NEEDLOC, SITE_SPLIT_LANDED), never from claim.json. The site's renewal, with detail
+# (each held receipt's path, git blob, stored needsLocal and the claims that held it), says what the claim still holds:
+# a receipt a landing on main names (split_verified_landings: as "landed earlier" believes one) is reported landed (its
+# credit owed: the site's sweep credits it); one the claim job found landed earlier (SITE_SPLIT_LANDED) and not found so
+# is left held, never deferred; every other is deferred keeping its place (no try, no week, no flag), its stored
+# needsLocal kept. Without receipts (the claim's answer lost) they come from the renewal. An older site (no detail):
+# this claim's own landings only (split_claim_landings), left held, and the receipts read again with the same claim id.
+# Idempotent: a claim that holds nothing (reported, released or lapsed) is left alone. 1: not given back (the claim
+# then lapses): main's history unreadable, or the site's answers
 split_release() {
-  local why=$1 c=${SITE_SPLIT_CLAIM_ID:-} rs=${SITE_SPLIT_RECEIPTS:-} nl=" ${SITE_SPLIT_NEEDLOC:-} " ans held s out="" t
+  local why=$1 c=${SITE_SPLIT_CLAIM_ID:-} rs=${SITE_SPLIT_RECEIPTS:-} nl=" ${SITE_SPLIT_NEEDLOC:-} " ans held s out="" t det="" ver="" sha
   [[ $c =~ $SPLIT_CLAIM_RE ]] || { log "release: no claim id from the claim job's outputs ('$c'): nothing given back"; return 1; }
   [[ -z $rs || $rs =~ ^[0-9]{1,12}( [0-9]{1,12}){0,999}$ ]] || { log "release: claim $c: the claim job's receipts are not readable ('$rs'): nothing given back"; return 1; }
   [[ $nl =~ ^[0-9\ ]*$ ]] || nl=" "
-  ans=$(queue_api "$(jq -nc --arg c "$c" '{action: "renew", claim: $c}')") || { log "release: claim $c: the site's renewal failed: nothing given back (the claim lapses)"; return 1; }
+  ans=$(queue_api "$(jq -nc --arg c "$c" '{action: "renew", claim: $c, detail: true}')") || { log "release: claim $c: the site's renewal failed: nothing given back (the claim lapses)"; return 1; }
   held=$(jq -r '.held[]? | numbers' <<< "$ans" 2> /dev/null) || held=""
   if [[ -z $held ]]; then log "release: claim $c holds nothing any more (reported already, lapsed, or never acquired): nothing to give back"; return 0; fi
-  # (no receipts: the claim's answer was lost (the request reached the site, its answer never the job). The claim holds
-  # files, so its id is registered, and the same claim again only reads what it holds (lib/submitstore.ts claim): its
-  # receipts and their stored needsLocal, as the lost answer had them)
-  if [[ -z $rs ]]; then
+  # (the detail, only when every entry is readable: else as an older site)
+  det=$(jq -c --arg re "$LAND_RE" '.detail | select(type == "array" and length > 0 and all(.[];
+      (.seq | type == "number") and (.path | type == "string" and test($re)) and (.gitBlob | type == "string" and test("^[0-9a-f]{40}$"))
+      and (.claims | type == "array" and all(.[]; type == "string" and test("^c[0-9]{15,24}$"))) and (.needsLocal | type == "boolean")))' <<< "$ans" 2> /dev/null) || det=""
+  if [[ -z $rs && -n $det ]]; then
+    rs=$(jq -r '[.[].seq | floor | tostring] | join(" ")' <<< "$det"); nl=" $(jq -r '[.[] | select(.needsLocal) | .seq | floor | tostring] | join(" ")' <<< "$det") "
+    log "release: claim $c: no receipts from the claim job (its answer lost): those the site says it holds ($rs)"
+  elif [[ -z $rs ]]; then
+    # (an older site: the claim holds files, so its id is registered, and the same claim again only reads what it holds
+    # (lib/submitstore.ts claim): its receipts and their stored needsLocal)
     ans=$(queue_api "$(jq -nc --arg c "$c" '{action: "claim", claim: $c, n: 1}')") || { log "release: claim $c: its answer was lost, and reading it again failed: nothing given back (the claim lapses)"; return 1; }
     rs=$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2> /dev/null) || rs=""
     nl=" $(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2> /dev/null) "
-    [[ $rs =~ ^[0-9]{1,12}( [0-9]{1,12}){0,999}$ && $nl =~ ^[0-9\ ]*$ ]] || { log "release: claim $c: its answer, read again, names no receipts: nothing given back (the claim lapses)"; return 1; }
-    log "release: claim $c: its answer was lost: read again from the site ($rs)"
+    log "release: claim $c: its answer was lost: read again from the site (${rs:-none})"
   fi
-  # (a receipt this claim landed already, a land job that pushed and could not report: left held, never deferred, so the
-  # land job's rerun, or the next claim that holds it ("landed earlier"), reports it landed and credits it)
+  [[ $rs =~ ^[0-9]{1,12}( [0-9]{1,12}){0,999}$ && $nl =~ ^[0-9\ ]*$ ]] || { log "release: claim $c: no readable receipts: nothing given back (the claim lapses)"; return 1; }
   local landed
-  if ! landed=$(split_claim_landings "$c"); then
+  if [[ -n $det ]]; then
+    if ! ver=$(split_verified_landings "$c" "$det"); then
+      log "release: claim $c: main's history could not be read: nothing given back (a receipt already on main is never deferred; the claim lapses, and its next claim finds any landing)"
+      return 1
+    fi
+    landed=""
+  elif ! landed=$(split_claim_landings "$c"); then
     log "release: claim $c: main's history since the claim could not be read: nothing given back (a receipt this claim may have pushed is never deferred; the claim lapses, and its next claim finds any landing)"
     return 1
   fi
@@ -149,44 +167,90 @@ split_release() {
   t=$(date -u -d "@$(( $(date +%s) + 900 ))" +%Y-%m-%dT%H:%M:%SZ)
   for s in $rs; do
     grep -qxF -- "$s" <<< "$held" || continue
-    if grep -qxF -- "$s" <<< "$landed"; then log "release: claim $c: receipt $s landed by this claim already: left held (reported landed by a rerun or the next claim)"; continue; fi
+    sha=$(awk -v s="$s" '$1 == s { print $2; exit }' <<< "$ver")
+    if [[ $sha =~ ^[0-9a-f]{40}$ ]]; then
+      out+=$(jq -nc --argjson s "$s" --arg c "$sha" '{seq: $s, outcome: "landed", sha: $c}')$'\n'
+      log "release: claim $c: receipt $s is on main ($sha): reported landed"; continue
+    fi
+    if grep -qxF -- "$s" <<< "$landed"; then log "release: claim $c: receipt $s landed already: left held (reported landed by a rerun or the next claim)"; continue; fi
     out+=$(jq -nc --argjson s "$s" --arg r "$why" --arg t "$t" --arg n "$([[ $nl == *" $s "* ]] && echo 1)" \
       '{seq: $s, outcome: "defer", reason: $r, retryAt: $t} + (if $n == "" then {} else {needsLocal: true} end)')$'\n'
   done
-  [[ -n $out ]] || { log "release: claim $c holds none of its receipts any more"; return 0; }
+  [[ -n $out ]] || { log "release: claim $c holds none of its receipts to give back"; return 0; }
   queue_api "$(jq -nc --arg c "$c" --argjson r "$(jq -sc '.' <<< "$out")" '{action: "report", claim: $c, results: $r}')" > /dev/null ||
     { log "release: claim $c: the report failed: nothing given back (the claim lapses)"; return 1; }
   REPORT_SENT=1
-  log "release: claim $c: $(grep -c . <<< "$out") receipts given back, keeping their place ($why)"
+  log "release: claim $c: $(grep -c . <<< "$out") receipts reported ($why)"
 }
-# split_claim_landings <claim> (release): the receipt numbers this claim's own landings on main name, one a line: main's
-# first-parent commits since the claim (its id is its UTC time, cYYYYMMDDHHMMSS...; an hour's margin), fetched into a
-# repository of this job's own without blobs, each "[site] N files (claim <claim>)" not a merge (the oldest fetched shows
-# no parent: the fetch's shallow edge), authored and
-# committed by the job's identity (as split_landed_here and "landed earlier" believe them); their Receipt: lines. 1: main
-# could not be read (then nothing is left held for it: the release defers every receipt still held, as before)
-split_claim_landings() {
-  local c=$1 g="$BC/rel.git" since
-  [[ $c =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) && -n ${BC:-} && $BC == /* ]] || return 1
-  since=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z - 1 hour" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null) || return 1
-  local url=${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO} tip try ok=""
-  # (three tries, 5 and 10 s apart: an unreadable history gives nothing back, and the claim lapses)
+# split_main_since <epoch> (release): main's first-parent history since then, fetched without blobs into a repository of
+# this job's own ($BC/rel.git), three tries 5 and 10 s apart (each fetch cut at 120 s, its fallback at 60 s: under
+# 10 minutes in all). 0: fetched; 2: nothing on main since then (git refuses a shallow-since that selects no commit:
+# main's tip alone, older); 1: main could not be read
+split_main_since() {
+  local g="$BC/rel.git" since url=${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO} tip try
+  [[ -n ${BC:-} && $BC == /* ]] || return 1
+  since=$(date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null) || return 1
   for try in 1 2 3; do
     rm -rf -- "$g"; git init -q --bare -- "$g" 2> /dev/null || return 1
-    if timeout -k 5 180 git -C "$g" fetch -q --no-tags --filter=tree:0 --shallow-since="$since" "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null; then ok=1; break; fi
-    # (git refuses a shallow-since that selects no commit: then main's tip alone, and nothing landed when it is older)
-    if timeout -k 5 120 git -C "$g" fetch -q --no-tags --filter=tree:0 --depth=1 "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null; then
-      tip=$(git -C "$g" log -1 --format=%ct refs/heads/main 2> /dev/null) && [[ $tip =~ ^[0-9]+$ ]] || return 1
-      (( tip < $(date -u -d "$since" +%s) )) || return 1
-      return 0
+    timeout -k 5 120 git -C "$g" fetch -q --no-tags --filter=blob:none --shallow-since="$since" "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null && return 0
+    if timeout -k 5 60 git -C "$g" fetch -q --no-tags --filter=blob:none --depth=1 "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null &&
+       tip=$(git -C "$g" log -1 --format=%ct refs/heads/main 2> /dev/null) && [[ $tip =~ ^[0-9]+$ ]] && (( tip < $1 )); then
+      return 2
     fi
     (( try == 3 )) || sleep "$(( 5 * try ))"
   done
-  [[ -n $ok ]] || return 1
-  git -C "$g" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
-    awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v t=" files (claim $c)" \
-      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && index($7, "[site] ") == 1 && substr($7, length($7) - length(t) + 1) == t { print $1 }' |
-    while read -r h; do git -C "$g" log -1 --format=%B "$h" 2> /dev/null | awk '$1 == "Receipt:" && $2 ~ /^[0-9]+$/ && length($2) <= 12 { print $2 }'; done | sort -u
+  return 1
+}
+# split_site_commits: the fetched main's landings by the job's identity, "<commit> <claim it names>" a line: first-parent,
+# not a merge (the oldest fetched shows no parent: the fetch's shallow edge), authored and committed by the job's identity,
+# its subject "[site] N files (claim c...)" (as split_landed_here and "landed earlier" believe them)
+split_site_commits() {
+  git -C "$BC/rel.git" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
+    awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" \
+      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && $7 ~ /^\[site\] [0-9]+ files \(claim c[0-9]+\)$/ {
+         cl = $7; sub(/^.*\(claim /, "", cl); sub(/\)$/, "", cl); print $1, cl }'
+}
+# split_claim_landings <claim> (release, an older site): the receipt numbers this claim's own landings on main name, one
+# a line, from main's history since the claim (its id is its UTC time, cYYYYMMDDHHMMSS...; an hour's margin). 1: main
+# could not be read
+split_claim_landings() {
+  local c=$1 t rc=0 h cl
+  [[ $c =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) ]] || return 1
+  t=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z" +%s 2> /dev/null) || return 1
+  split_main_since "$(( t - 3600 ))" || rc=$?
+  (( rc != 2 )) || return 0
+  (( rc == 0 )) || return 1
+  split_site_commits | while read -r h cl; do
+    [[ $cl == "$c" ]] || continue
+    git -C "$BC/rel.git" log -1 --format=%B "$h" 2> /dev/null | awk '$1 == "Receipt:" && $2 ~ /^[0-9]+$/ && length($2) <= 12 { print $2 }'
+  done | sort -u
+}
+# split_verified_landings <claim> <detail> (release): "<receipt> <commit>" for each held receipt a landing on main names,
+# believed as "landed earlier" believes one: a landing commit (split_site_commits) naming a claim that held the receipt
+# (the detail's claims, this one included), its Receipt: line this receipt at its path, and the receipt's bytes (its git
+# blob) at that path in that commit. Main's history since the oldest of those claims (an hour's margin; ten days at
+# most). 1: main could not be read
+split_verified_landings() {
+  local c=$1 det=$2 oldest now t rc=0 h cl s p want
+  now=$(date +%s); oldest=$now
+  while read -r cl; do
+    [[ $cl =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) ]] || continue
+    t=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z" +%s 2> /dev/null) || continue
+    (( t < oldest )) && oldest=$t
+  done < <(jq -r '.[].claims[]' <<< "$det"; printf '%s\n' "$c")
+  (( oldest >= now - 864000 )) || oldest=$(( now - 864000 ))
+  split_main_since "$(( oldest - 3600 ))" || rc=$?
+  (( rc != 2 )) || return 0
+  (( rc == 0 )) || return 1
+  split_site_commits > "$BC/rel.commits" || return 1
+  while read -r h cl; do
+    git -C "$BC/rel.git" log -1 --format=%B "$h" 2> /dev/null | awk '$1 == "Receipt:" && $2 ~ /^[0-9]+$/ && length($2) <= 12 && NF >= 3 { print $2, $3 }' |
+      while read -r s p; do
+        want=$(jq -r --argjson s "$s" --arg p "$p" --arg cl "$cl" '.[] | select(.seq == $s and .path == $p and (([$cl] - .claims) | length) == 0) | .gitBlob' <<< "$det" 2> /dev/null | head -1)
+        [[ $want =~ ^[0-9a-f]{40}$ ]] || continue
+        [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "$want" ]] && printf '%s %s\n' "$s" "$h"
+      done
+  done < "$BC/rel.commits"
 }
 # split_load_fail <why> (work, land): claim.json not usable. The work job stops; the land job gives the claim back from
 # the claim job's outputs (split_release), and fails, so the run says so
@@ -257,18 +321,26 @@ split_box_back() {
 split_left() {
   local i left=1
   for (( i = 0; i < N; i++ )); do
-    [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] || continue
-    if [[ ! ${PATHS[$i]} =~ $LAND_RE ]]; then needs_hosted "$i" "its name has a character the site lane split does not land"; continue; fi
+    [[ -z ${VERDICT[$i]} && -z ${LANDED_AT[$i]:-} ]] || continue
     # (a receipt already kept (the site's "refused": its push refused before) runs on the site's backstop clock
     # (KEEP_MAX_HOURS from its first keep, lib/submitstore.ts overKept), which any deferral can reach: never left where
-    # a rented runner could delay it; a hosted runner checks it)
-    if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then needs_hosted "$i" "kept before (its backstop clock runs): checked on a hosted runner"; continue; fi
+    # a rented runner could delay it; a hosted runner checks it. Also one waiting on the filing order (WAIT))
+    if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then unset 'WAIT[i]'; needs_hosted "$i" "kept before (its backstop clock runs): checked on a hosted runner"; continue; fi
+    [[ -z ${WAIT[$i]:-} ]] || continue
+    if [[ ! ${PATHS[$i]} =~ $LAND_RE ]]; then needs_hosted "$i" "its name has a character the site lane split does not land"; continue; fi
   done
   defer_dependents
   if (( REMOTE )); then r_params; r_presend || true; r_hosted; fi
   split_siblings; defer_dependents
   for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && left=0; done
   return $left
+}
+# split_must <index> (claim): a file that must not stay held behind the rented work: deferred here and back for a runner
+# with Lean (needs_lean: needs_hosted, or a stored mark kept), or kept before (its backstop clock runs), whatever the
+# reason it was deferred for
+split_must() {
+  [[ ${VERDICT[$1]} == defer && -z ${LANDED_AT[$1]:-} ]] || return 1
+  needs_lean "$1" || [[ ${REFUSED[$1]:-0} =~ ^[1-9][0-9]*$ ]]
 }
 # split_siblings (claim): a file back for a hosted runner takes its submission's other files with it (also one waiting
 # on the filing order). The site claims a submission whole, and a claim without Lean (noLocal) leaves out a submission
@@ -280,7 +352,7 @@ split_siblings() {
   for (( pass = 0; pass < N; pass++ )); do
     moved=0
     for (( i = 0; i < N; i++ )); do
-      [[ ${VERDICT[$i]} == defer && -n ${NEEDLOC[$i]:-} && -n ${SUBM[$i]:-} ]] || continue
+      [[ -n ${SUBM[$i]:-} ]] && split_must "$i" || continue
       for (( j = 0; j < N; j++ )); do
         [[ $j != "$i" && ${SUBM[$j]:-} == "${SUBM[$i]}" && -z ${VERDICT[$j]} && -z ${LANDED_AT[$j]:-} ]] || continue
         unset 'WAIT[j]'
@@ -313,6 +385,7 @@ split_claim() {
 # them). 1: a file back for a hosted runner is still held (not acknowledged): then nothing is handed over (split_claim)
 split_report_decided() {
   local r ans s k try
+  split_early_landed
   for try in 1 2; do
     r=$(results decided); [[ $r != "[]" ]] || break
     if ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')"); then
@@ -325,19 +398,32 @@ split_report_decided() {
   done
   ! split_held_back
 }
-# split_held_back: 0 when a file back for a hosted runner, or a file of its submission (the site claims it whole), is not
-# reported yet (a file landed earlier aside: the land job reports and credits it)
+# split_held_back: 0 when a file that must not stay held (split_must), or any file of its submission (the site claims it
+# whole: one landed earlier too), is not reported yet
 split_held_back() {
   local i subs=" "
   for (( i = 0; i < N; i++ )); do
-    [[ ${VERDICT[$i]} == defer && -n ${NEEDLOC[$i]:-} ]] || continue
+    split_must "$i" || continue
     [[ -z ${REPORTED[$i]:-} ]] && return 0
     subs+="${SUBM[$i]:-} "
   done
   for (( i = 0; i < N; i++ )); do
-    [[ -n ${SUBM[$i]:-} && $subs == *" ${SUBM[$i]} "* && -z ${REPORTED[$i]:-} && -z ${LANDED_AT[$i]:-} ]] && return 0
+    [[ -n ${SUBM[$i]:-} && $subs == *" ${SUBM[$i]} "* && -z ${REPORTED[$i]:-} ]] && return 0
   done
   return 1
+}
+# split_early_landed (claim, before the early report): a file landed earlier (its landing on main checked: path, bytes,
+# a claim that held it) in the submission of a file that must not stay held is reported landed with it, so the site
+# releases the whole submission (its credit owed: the site's sweep credits it; the land job no longer holds it)
+split_early_landed() {
+  local i j
+  for (( i = 0; i < N; i++ )); do
+    [[ -n ${SUBM[$i]:-} ]] && split_must "$i" || continue
+    for (( j = 0; j < N; j++ )); do
+      [[ ${SUBM[$j]:-} == "${SUBM[$i]}" && -n ${LANDED_AT[$j]:-} ]] && EARLY_LANDED[$j]=1
+    done
+  done
+  return 0
 }
 split_handoff() {
   local f=${SITE_SPLIT_CLAIM:-} i sha rs="" nl=""

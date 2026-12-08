@@ -620,8 +620,9 @@ jobs:
         run: |
           D=$RUNNER_TEMP/split; mkdir -p "$D/ws"
           # (by the claim id alone; until site-land and site-final are listed and have ended, or the claim holds nothing;
-          # at most this job's time limit less 10 minutes from its start: site-land (240 minutes) and site-final (15)
-          # start with it, so it outlives both)
+          # at most this job's time limit less 10 minutes from its start: site-land (240 minutes) starts about when it
+          # does and site-final (15) after site-land, so with the lease's 60 minutes past the last renewal the claim
+          # outlives both unless site-land waited long for a runner)
           WS="$D/ws" BC="$D/bc" SITE_SPLIT=renew SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RUN_ID="${{ github.run_id }}" \
             SITE_SPLIT_WATCH="site-land site-final" SITE_SPLIT_RENEW_UNTIL=$(( $(date +%s) + 290 * 60 )) bash tools/site_batch.sh
   site_land:

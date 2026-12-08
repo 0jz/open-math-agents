@@ -74,6 +74,7 @@ class H(BaseHTTPRequestHandler):
         if u.path != "/api/queue": return self.send(404, {"error": "mock: unknown path"})
         a = b.get("action")
         if a == "claim":
+            if os.path.exists(os.path.join(D, "paused")): return self.send(200, {"live": False, "files": []})   # (the site's submitLive off)
             # (needsLocalOnly: only claim_local.json, the files marked needsLocal, served once; echoed unless
             # "nolocalonly" exists: an older site, which serves claim.json as any claim)
             # (the same claim id again, as the site's sub_claim_ids: only what it still holds, as first served)
@@ -101,6 +102,13 @@ class H(BaseHTTPRequestHandler):
             if len(w) == 2 and float(w[0]) <= time.time() < float(w[1]):
                 log("renew503.log", {"t": time.time()}); return self.send(503, {"error": "unavailable"})
             held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
+            # (detail: as the site's heldDetail; "nodetail": an older site without it)
+            if b.get("detail") is True and not os.path.exists(os.path.join(D, "nodetail")):
+                cid = read("claimid", "").strip()
+                det = [{"seq": x["seq"], "path": x["path"], "gitBlob": x["gitBlob"], "needsLocal": x.get("needsLocal") is True,
+                        "claims": sorted(set(x.get("claims", []) + ([cid] if cid else [])))}
+                       for x in json.loads(read("claimfiles.json", "[]")) if x["seq"] in held]
+                return self.send(200, {"ok": True, "held": held, "detail": det})
             return self.send(200, {"ok": True, "held": held})
         if a == "report":   # notrecorded (optional): receipt numbers answered ok: false, once (the file is then removed)
             if os.path.exists(os.path.join(D, "report503")):   # (report503: the next <n> reports lost (empty: 1), answered 503, nothing recorded)
