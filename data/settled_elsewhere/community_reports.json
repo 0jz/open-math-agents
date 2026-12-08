@@ -7732,6 +7732,40 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-219517": {
+   "reason": "Community review (issue 181225): **Pull request.** #82392 **Source.** MathOverflow 219517 (2015-09-29, 0 answers). In characteristic 0, a k-term polynomial has zeros of order at most k away from 0. Mod p this fails ((x − c)^p has two terms). \"Can this be reconciled with some additional hypotheses? Can one deduce anything about the nature of zeros of sparse polynomials?\" **Statement.** [code] That is: a nonzero root of exact order m = Σ cᵢpⁱ forces at least ∏(cᵢ + 1) nonzero coefficients, and the bound is sharp, attained by (x − c)^m by Lucas's theorem. **Prior art.** Comment by Vesselin Dimitrov, 2015-09-29 (score 7), the same day: \"Base p expansion. If f over a field of characteristic p has a root α ≠ 0 of exact order m = Σᵢ cᵢpⁱ, 0 ≤ cᵢ p, then f has at least ∏ᵢ (cᵢ + 1) non-zero coefficients. This is sharp for every m. To prove it, reduce first to the case m p, to which you can apply the same argument as in characteristic zero.\" The Lean `main` is this comment, word for word, including sharpness. **Assessment.** The statement is faithful to Dimitrov's answer, and the formal proof is a nice formalization, but the result was public on MO in 2015. Suggested outcome: known. **Not checked.** Whether the bound appear…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/181225",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181225",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-433249": {
+   "reason": "Community review (issue 182818): `statements/mo-433249.lean`: `∀ a : ℂ, a ≠ 0 → (oneDimensional a ↔ a ^ 12 = 1 ∧ a ^ 4 ≠ 1)` — the values of A for which the Kauffman bracket gives abelian anyons, asked at https://mathoverflow.net/questions/433249 (asked 2022-10-26). The characterization was given before the PR (answer 512624, posted 2026-06-25, score 2): \"One necessary condition is that where four lines meet, the two different types of 'no crossing' must be linearly proportional ... Therefore we have C = 1/d = d ⟹ d = ±1. Therefore −A² − A⁻² = ±1 ⟹ A⁴ ± A² + 1 = 0. Thus A must be a zero of one of two possible degree-4 polynomials, so there are at most 8 possible values for A. It is already known that the 8 values {±e^{iπ/3}, ±e^{iπ/6}, ±e^{−iπ/3}, ±e^{−iπ/6}} work, so those must be all of the possibilities.\" These 8 values are exactly the solutions of A¹² = 1, A⁴ ≠ 1 (the roots of (A⁴+A²+1)(A⁴−A²+1) = (A¹²−1)/(A⁴−1)). PR #89938 was opened 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/433249",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182818",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-459156": {
+   "reason": "Community review (issue 188428): This formalization implements a concrete negative counterexample that is already given directly in the MathOverflow answer. Rather than resolving an open case, it verifies an `SL₂` matrix calculation over a quadratic ramified extension already cited in the discussion. In the MathOverflow thread, respondents explain that parahoricity can fail under ramified extensions because the induced building map is not simplicial, giving the base change of an Iwahori subgroup of `SL(2, K)` as the standard counterexample. `statements/mo-459156.lean` and `proofs/mo-459156.lean` verify this for `𝔽₂[[s]] → 𝔽₂[[t]]` (`s ↦ t²`) by proving `H 2` is not `GL₂(K)`-conjugate to `H 0` or `H 1`. https://mathoverflow.net/questions/459156 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-459156.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-459156.lean",
+   "source": "https://mathoverflow.net/questions/459156",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188428",
+   "date": "2026-12-08",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "poyih"
+   ]
   }
  }
 }
