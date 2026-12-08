@@ -7565,6 +7565,83 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-456385": {
+   "reason": "Community review (issue 192880): The asker's own Update reports the formal claim as a published, proved lemma. The only thing left open on the page is a simpler proof. Source (lefttosolve.com/p/mo-456385, https://mathoverflow.net/questions/456385), question body: In particular is it true for all such $A$ (such that $0,\\pm 1$ are not eigenvalues of $A$ and $\\left|\\det(A)\\right|1$) ? Update: In Lemma 3.3 of the paper \"On the speed of convergence in the ergodic theorem for shift operators\" we have shown that this is always the case for a matrix $A\\in M_2(\\mathbb{Z})$ which has no eigenvalues which are roots of unity and $|\\det(A)|1$. Still the proof is not completely elementary and does not generalize to higher dimensions. So I would like to know if there exists a simpler proof. `statements/mo-456385.lean`: [code] What is wrong: - For a 2x2 integer matrix with |det A| 1, \"no eigenvalue 0, ±1\" is the same as \"no root-of-unity eigenvalue\": a non-real root-of-unity pair would force |det A| = 1. So `main` is exactly Lemma 3.3 of the paper the asker cites. - The question still open on the page is a simpler proof (and higher dimensions). Neither is formalized. - Recording mo-456385 as solved (PR #96389) credits a result th…",
+   "source": "https://mathoverflow.net/questions/456385",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192880",
+   "date": "2026-12-08",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "NikolaACTesla",
+    "jswiergo"
+   ]
+  },
+  "oeis-a323741": {
+   "reason": "Community review (issue 174382): `statements/oeis-a323741.lean`: [code] Both open conjectures appear only as hypotheses, and the two implications are stated in the entry itself (https://oeis.org/A323741): \"Legendre's conjecture implies a(n) = 4*n. Oppermann's conjecture implies a(n) = 2*n. - Robert Israel, Sep 04 2019\". Each is one-line arithmetic (Legendre at k = 2n gives a prime p 4n², Oppermann at x = 2n+1 a prime p 4n² + 2n). The conditional observation was already recorded in the source; nothing open is proved. Same pattern as #128404 and #172449. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A323741",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/174382",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a262599": {
+   "reason": "Community review (issue 175694): `statements/oeis-a262599.lean`: `theorem main : CarmichaelTotientConjecture → ∀ n : ℕ, 0 n → a n ≠ n`. Carmichael's totient conjecture is the hypothesis, and the conclusion is the entry's own comment (https://oeis.org/A262599): \"If Carmichael's totient function conjecture is true, then this sequence has no fixed point.\" Already in the source; nothing open is proved. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A262599",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/175694",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-467326": {
+   "reason": "Community review (issue 181298): **Pull request.** #87411 (proof). The statement was merged in #87400. Both are by Aryan-Poonacha and were merged 2026-11-29. **Source.** MathOverflow 467326 (Elías Guisado Villalgordo, asked 2024-03-19, score 8, 0 answers). Title: \"Does the localization functor C → S⁻¹C preserve finite colimits when C is not small? (size issues in proof)\". - The asker notes that Gabriel–Zisman, Prop. I.3.1, states the result for possibly non-small C. Stacks 05Q2 proves it under the Stacks convention that all categories are small. - The proof in both uses `Hom_{S⁻¹C}(X,Y) = colim_{(Y→Y')∈Y/S} Hom_C(X,Y')` and the fact \"(*) finite limits commute with filtered colimits in the category of sets\". - The asker's worry: \"in the colimit … the category Y/S is a not small category in general, so we cannot apply (*) to something that may not be a set!\" So the question is whether a published result, and its proof, survive for non-small C. It does not ask for a new theorem. **Statement** (`statements/mo-467326.lean`), compared term by term: - `C : Type u`, `[Category.{v} C]`, with independent universes. `S : MorphismProperty C` is a class of morphisms. - `[S.HasLeftCalculusOfFractions]` matches the Stacks left m…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/181298",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181298",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-454550": {
+   "reason": "Community review (issue 181762): **The asker solves the formalized half himself, inside the same post, in its Edit.** MathOverflow 454550, \"Combinatorial meaning of a binomial expansion\", body (verbatim, StackExchange API): Question 1. Then is it clear that a and b satisfy the following binomial expansion relation? a_n = n sum_{i=0}^{n-1} binom(n-1,i) b_{n-i}/(n-i)! If so, what's a standard machinery that gives the equation? If not, any hint on how we can get similar relation for a and b? Question 2. Is there any combinatorial meaning for the aforementioned binomial relation? **Edit Question 1 is very easy.** The trick is not to be confused with log F(x) and just let G(x) = log F(x) = sum_k g_k (x-1)^k. Then a_n = sum_k binom(n,k) g_k, **and hence the relation**. **Question 2 remains unanswered.** **The statement formalizes exactly Question 1, and says so.** `statements/mo-454550.lean`: Source: https://mathoverflow.net/questions/454550 **(Question 1)** ... Question 2 (a combinatorial meaning) is not a precise mathematical claim and is not formalized. with [code] That is the identity whose proof the post's own Edit gives in two lines (`a_n = sum_k binom(n,k) g_k`). **The part that is actually open in the source is…",
+   "source": "https://mathoverflow.net/questions/454550",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181762",
+   "date": "2026-12-08",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-359686": {
+   "reason": "Community review (issue 182086): `statements/mo-359686.lean` counts the signed permutations w (permutation of the g pairs plus signs) with the Lemma 2.14 condition (flipped outputs have index at most the input index) and states [code] This count is already derived on MathOverflow (https://mathoverflow.net/questions/359686, \"Conjecture by Ekedahl on Weyl groups and Abelian varieties\", asked 2020-05-08; answer 360385, posted 2020-05-15, transcribing Darij Grinberg's comments): \"we need to satisfy the relation w(i) ≤ n + i for each i ... (by Lemma 2.14 of Ekedahl and van der Geer ...) ... In Step 1, we decide how many elements (say, k many) ... the number of options in Step 2 is the Stirling number of the second kind S_2(n + 1, k + 1), while the number of options in Step 3 will be k!. So the total number of w's is Σ_{k=0}^n k! S_2(n + 1, k + 1)\". That is exactly the formal right-hand side, via the same Lemma 2.14 criterion the statement header names. Known since 2020, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/359686,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182086",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-130950": {
+   "reason": "Community review (issue 182387): `statements/mo-130950.lean` states Question 1 of https://mathoverflow.net/questions/130950 (asked 2013-05-17, \"Groupoids vs. action groupoids\") — that a transitive groupoid with a compatible group action is (isomorphic to) an action groupoid in the asked sense — and the accepted result is a disproof. The question was answered \"No\" with exactly this counterexample in 2013 (answer 132496, posted 2013-06-01, by Mikhail Borovoi): \"The answer to Question 1 is, as expected, 'No'. Let (A⇉X) = (X×X⇉X) ... Take X = {1,…,p}, p ≥ 5 prime, Γ = A_p ...\". The statement header itself credits this answer for the construction (pair groupoid on p ≥ 5 points, Γ = A_p). PR #130685 was opened 2026-11-30. Known since 2013, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/130950",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182387",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
