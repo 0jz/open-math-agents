@@ -116,7 +116,7 @@ split_forbidden() {
 }
 
 # split_release <reason>: the claim given back from the claim job's outputs alone (SITE_SPLIT_CLAIM_ID,
-# SITE_SPLIT_RECEIPTS, SITE_SPLIT_NEEDLOC), never from claim.json: every receipt the claim still holds (its renewal's
+# SITE_SPLIT_RECEIPTS, SITE_SPLIT_NEEDLOC, SITE_SPLIT_LANDED), never from claim.json: every receipt the claim still holds (its renewal's
 # answer), deferred keeping its place (no try, no week, no flag), its stored needsLocal kept. Idempotent: a claim that
 # holds nothing (reported, released or lapsed) is left alone. 1: not given back (the claim then lapses)
 split_release() {
@@ -129,7 +129,13 @@ split_release() {
   if [[ -z $held ]]; then log "release: claim $c holds nothing any more (reported already, or lapsed): nothing to give back"; return 0; fi
   # (a receipt this claim landed already, a land job that pushed and could not report: left held, never deferred, so the
   # land job's rerun, or the next claim that holds it ("landed earlier"), reports it landed and credits it)
-  local landed; landed=$(split_claim_landings "$c") || landed=""
+  local landed
+  if ! landed=$(split_claim_landings "$c"); then
+    log "release: claim $c: main's history since the claim could not be read: nothing given back (a receipt this claim may have pushed is never deferred; the claim lapses, and its next claim finds any landing)"
+    return 1
+  fi
+  # (and those the claim job found landed earlier, by another claim (the claim job's output landed=): never deferred)
+  landed+=$'\n'"$(tr ' ' '\n' <<< "${SITE_SPLIT_LANDED:-}" | grep -E '^[0-9]{1,12}$')"
   t=$(date -u -d "@$(( $(date +%s) + 900 ))" +%Y-%m-%dT%H:%M:%SZ)
   for s in $rs; do
     grep -qxF -- "$s" <<< "$held" || continue
@@ -154,8 +160,14 @@ split_claim_landings() {
   [[ $c =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) && -n ${BC:-} && $BC == /* ]] || return 1
   since=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z - 1 hour" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null) || return 1
   rm -rf -- "$g"; git init -q --bare -- "$g" 2> /dev/null || return 1
-  timeout -k 5 180 git -C "$g" fetch -q --no-tags --filter=blob:none --shallow-since="$since" "${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO}" \
-    "+refs/heads/main:refs/heads/main" 2> /dev/null || return 1
+  local url=${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO} tip
+  if ! timeout -k 5 180 git -C "$g" fetch -q --no-tags --filter=blob:none --shallow-since="$since" "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null; then
+    # (git refuses a shallow-since that selects no commit: then main's tip alone, and nothing landed when it is older)
+    timeout -k 5 120 git -C "$g" fetch -q --no-tags --filter=blob:none --depth=1 "$url" "+refs/heads/main:refs/heads/main" 2> /dev/null || return 1
+    tip=$(git -C "$g" log -1 --format=%ct refs/heads/main 2> /dev/null) && [[ $tip =~ ^[0-9]+$ ]] || return 1
+    (( tip < $(date -u -d "$since" +%s) )) || return 1
+    return 0
+  fi
   git -C "$g" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v t=" files (claim $c)" \
       'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && index($7, "[site] ") == 1 && substr($7, length($7) - length(t) + 1) == t { print $1 }' |
@@ -191,20 +203,21 @@ split_load() {
 
 # split_restore (work, land): the claim job's decisions, back from claim.json (index for index with the claim's files)
 split_restore() {
-  local i=0 v r t w s k l n
-  jq -r '.state[] | [.verdict, .reason, .retry, .wait, .status, .kind, .landedAt, .needLoc] | map(tostring | gsub("[\u001f\n\r]"; " ")) | join("\u001f")' \
+  local i=0 v r t w s k l n p
+  jq -r '.state[] | [.verdict, .reason, .retry, .wait, .status, .kind, .landedAt, .needLoc, (.reported // "")] | map(tostring | gsub("[\u001f\n\r]"; " ")) | join("\u001f")' \
     "$SITE_SPLIT_CLAIM" > "$BC/split.state" 2> /dev/null || die "claim.json: the claim job's decisions cannot be read"
-  while IFS=$'\x1f' read -r v r t w s k l n; do
+  while IFS=$'\x1f' read -r v r t w s k l n p; do
     case $v in "" | rejected | defer) ;; accepted) [[ $l =~ ^[0-9a-f]{40}$ ]] || die "claim.json: file $i accepted without its landing" ;;
       *) die "claim.json: file $i: verdict '$v'" ;; esac
     [[ ( -z $t || $t =~ ^[0-9]{1,12}$ ) && ( -z $w || $w == 1 ) && $s =~ ^[AMU]$ && ( -z $k || $k =~ ^(statements|reductions|proofs)$ ) &&
-       ( -z $l || $l =~ ^[0-9a-f]{40}$ ) && ( -z $n || $n == 1 ) ]] || die "claim.json: the claim job's decision for file $i is not readable"
+       ( -z $l || $l =~ ^[0-9a-f]{40}$ ) && ( -z $n || $n == 1 ) && ( -z $p || $p == 1 ) ]] || die "claim.json: the claim job's decision for file $i is not readable"
     (( i < N )) || die "claim.json: more decisions than files"
     VERDICT[$i]=$v; REASON[$i]=$r; STATUS[$i]=$s; KIND[$i]=$k
     [[ -z $t ]] || RETRY[$i]=$t
     [[ -z $w ]] || WAIT[$i]=1
     [[ -z $l ]] || LANDED_AT[$i]=$l
     [[ -z $n ]] || NEEDLOC[$i]=1
+    [[ -z $p ]] || REPORTED[$i]=1
     i=$(( i + 1 ))
   done < "$BC/split.state"
   (( i == N )) || die "claim.json: $i decisions for $N files"
@@ -248,14 +261,29 @@ split_claim() {
   split_out claimed=1 work=0 "claim=$CLAIM"
   log "claim $CLAIM: nothing for the checking server: finished here"
 }
+# split_report_decided (claim, before the handoff): what the claim job decided already, rejected or deferred (a file
+# back for a hosted runner among them: a receipt kept before must not wait behind the rented work), reported now; only
+# rows the site acknowledged are marked reported (claim.json says so, the land job leaves them); a failed report changes
+# nothing (the land job reports them, as before)
+split_report_decided() {
+  local r ans s k
+  r=$(results decided); [[ $r != "[]" ]] || return 0
+  if ! ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')"); then
+    log "claim: the report of what was decided here failed (the land job reports it)"; return 0
+  fi
+  while read -r s; do for (( k = 0; k < N; k++ )); do [[ ${SEQ[$k]} == "$s" ]] && REPORTED[$k]=1; done; done < <(
+    jq -r --argjson sent "$r" '[$sent[].seq] as $q | .results[]? | select(.ok == true) | .seq | select(. as $s | $q | index($s))' <<< "$ans" 2>/dev/null)
+  log "claim: reported $(jq length <<< "$r") files decided here, before the handoff"
+}
 split_handoff() {
   local f=${SITE_SPLIT_CLAIM:-} i sha rs="" nl=""
   [[ -n $f ]] || die "SITE_SPLIT=claim: no SITE_SPLIT_CLAIM"
+  split_report_decided
   : > "$BC/split.state.l" || die "cannot write $BC/split.state.l"
   for (( i = 0; i < N; i++ )); do
     jq -nc --arg v "${VERDICT[$i]}" --arg r "${REASON[$i]}" --arg t "${RETRY[$i]:-}" --arg w "${WAIT[$i]:-}" --arg s "${STATUS[$i]}" \
-      --arg k "${KIND[$i]}" --arg l "${LANDED_AT[$i]:-}" --arg n "${NEEDLOC[$i]:-}" \
-      '{verdict: $v, reason: $r, retry: $t, wait: $w, status: $s, kind: $k, landedAt: $l, needLoc: $n}' >> "$BC/split.state.l" || die "cannot write the claim's state"
+      --arg k "${KIND[$i]}" --arg l "${LANDED_AT[$i]:-}" --arg n "${NEEDLOC[$i]:-}" --arg p "${REPORTED[$i]:-}" \
+      '{verdict: $v, reason: $r, retry: $t, wait: $w, status: $s, kind: $k, landedAt: $l, needLoc: $n, reported: $p}' >> "$BC/split.state.l" || die "cannot write the claim's state"
     rs+="${rs:+ }${SEQ[$i]}"
     if needs_lean "$i"; then nl+="${nl:+ }${SEQ[$i]}"; fi
   done
@@ -266,7 +294,8 @@ split_handoff() {
     mv -f "$f.tmp" "$f" || die "cannot write $f"
   sha=$(split_sha "$f") && [[ $sha =~ ^[0-9a-f]{64}$ ]] || die "cannot read $f back"
   # (the claim id and its receipts too: a hosted job can give the claim back with these alone, split_release)
-  split_out claimed=1 work=1 "claim=$CLAIM" "sha256=$sha" "claimed_at=$SPLIT_AT" "receipts=$rs" "needloc=$nl" || die "cannot write the job's outputs"
+  local ld=""; for (( i = 0; i < N; i++ )); do [[ -z ${LANDED_AT[$i]:-} ]] || ld+="${ld:+ }${SEQ[$i]}"; done
+  split_out claimed=1 work=1 "claim=$CLAIM" "sha256=$sha" "claimed_at=$SPLIT_AT" "receipts=$rs" "needloc=$nl" "landed=$ld" || die "cannot write the job's outputs"
   SPLIT_HANDED=1
   log "claim $CLAIM: $N files handed to the checks on the rented runner (claim.json, sha256 $sha)"
 }
@@ -469,10 +498,12 @@ split_gate() {
   elif rf=$(split_fetch_result) && split_batches "$rf"; then usable=1; fi
   if (( usable )); then split_decide
   else log "every file of the claim not decided goes back, keeping its place"; fi
-  # (progress=1, the job's output: a file decided from a batch this job looked up itself; the lane starts its next run
+  # (progress=1, the job's output: a file accepted or rejected from a batch this job looked up itself; the lane starts its next run
   # only then (or after a claim with nothing for the checking server), never after a work run that "succeeded" with
   # nothing usable)
-  for (( i = 0; i < N; i++ )); do [[ -n ${RBAT[$i]:-} && -n ${VERDICT[$i]:-}${WAIT[$i]:-} ]] && { split_out progress=1; break; }; done
+  # (a check's own outcome only, landed or rejected by the server: a cancelled job, a missing verdict, anything sent back
+  # keeping its place is the box's possible doing and no progress)
+  for (( i = 0; i < N; i++ )); do [[ -n ${RBAT[$i]:-} && ( ${VERDICT[$i]:-} == accepted || ${VERDICT[$i]:-} == rejected ) ]] && { split_out progress=1; break; }; done
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} && -z ${SPLIT_GONE[$i]:-} ]] || continue
     split_box_back "$i" "not decided by the checks on the rented runner: tried again"

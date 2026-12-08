@@ -484,6 +484,7 @@ jobs:
       claimed_at: ${{ steps.claim.outputs.claimed_at }}
       receipts: ${{ steps.claim.outputs.receipts }}
       needloc: ${{ steps.claim.outputs.needloc }}
+      landed: ${{ steps.claim.outputs.landed }}
       correlation: ${{ steps.claim.outputs.correlation }}
     env:
       SITE_LANES: "site-0 site-1"
@@ -542,7 +543,7 @@ jobs:
           if [[ $q =~ ^[0-9]+$ ]] && (( q < 500 )); then echo "the site's queue is short ($q queued, under 500): no claim"; exit 0; fi
           rc=0; bash tools/site_batch.sh || rc=$?
           if [[ -s $SITE_SPLIT_OUT ]]; then
-            grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT"
+            grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT"
             # (the work run's correlation id, in its run-name: this run, this attempt, this claim)
             c=$(sed -n 's/^claim=//p' "$SITE_SPLIT_OUT" | tail -1)
             if [[ $c =~ ^c[0-9]{15,24}$ ]]; then echo "correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c" >> "$GITHUB_OUTPUT"; fi
@@ -582,13 +583,17 @@ jobs:
           CLAIM_ID: ${{ steps.claim.outputs.claim }}
           RECEIPTS: ${{ steps.claim.outputs.receipts }}
           NEEDLOC: ${{ steps.claim.outputs.needloc }}
+          LANDED: ${{ steps.claim.outputs.landed }}
         run: |
           D=$RUNNER_TEMP/split
-          if [[ -z $CLAIM_ID && -s $D/acquired ]]; then
-            CLAIM_ID=$(sed -n 's/^claim=//p' "$D/acquired" | head -1); RECEIPTS=$(sed -n 's/^receipts=//p' "$D/acquired" | head -1)
+          # (each field from the outputs, else from the record the claim step wrote as it claimed)
+          if [[ -s $D/acquired ]]; then
+            [[ -n $CLAIM_ID ]] || CLAIM_ID=$(sed -n 's/^claim=//p' "$D/acquired" | head -1)
+            [[ -n $RECEIPTS ]] || RECEIPTS=$(sed -n 's/^receipts=//p' "$D/acquired" | head -1)
+            [[ -n $NEEDLOC ]] || NEEDLOC=$(sed -n 's/^needloc=//p' "$D/acquired" | head -1)
           fi
           [[ -n $CLAIM_ID ]] || { echo "no claim taken: nothing to give back"; exit 0; }
-          WS="$D/ws" BC="$D/bc-back" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" \
+          WS="$D/ws" BC="$D/bc-back" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" \
             bash tools/site_batch.sh
   site_renew:
     needs: site_claim
@@ -611,13 +616,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           CLAIM_ID: ${{ needs.site_claim.outputs.claim }}
-          AT: ${{ needs.site_claim.outputs.claimed_at }}
         run: |
           D=$RUNNER_TEMP/split; mkdir -p "$D/ws"
-          [[ $AT =~ ^[0-9]{1,12}$ ]] || AT=$(date +%s)
-          # (by the claim id alone; until site-land and site-final have ended, at most this job's time limit after the claim)
+          # (by the claim id alone; until site-land and site-final are listed and have ended, or the claim holds nothing;
+          # at most this job's time limit less 10 minutes from its start: site-land (240 minutes) and site-final (15)
+          # start with it, so it outlives both)
           WS="$D/ws" BC="$D/bc" SITE_SPLIT=renew SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RUN_ID="${{ github.run_id }}" \
-            SITE_SPLIT_WATCH="site-land site-final" SITE_SPLIT_RENEW_UNTIL=$(( AT + 290 * 60 )) bash tools/site_batch.sh
+            SITE_SPLIT_WATCH="site-land site-final" SITE_SPLIT_RENEW_UNTIL=$(( $(date +%s) + 290 * 60 )) bash tools/site_batch.sh
   site_land:
     name: site-land
     needs: site_claim
@@ -737,7 +742,8 @@ jobs:
           CLAIM_ID: ${{ needs.site_claim.outputs.claim }}
           RECEIPTS: ${{ needs.site_claim.outputs.receipts }}
           NEEDLOC: ${{ needs.site_claim.outputs.needloc }}
+          LANDED: ${{ needs.site_claim.outputs.landed }}
         run: |
           D=$RUNNER_TEMP/split; mkdir -p "$D/ws"
-          WS="$D/ws" BC="$D/bc" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" \
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" \
             bash tools/site_batch.sh

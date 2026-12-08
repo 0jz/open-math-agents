@@ -1058,10 +1058,21 @@ if [[ $SPLIT == work || $SPLIT == land ]]; then ans=$SPLIT_ANS; else
 MAIN_AT=$("${G[@]}" rev-parse refs/batch/main 2>/dev/null) || MAIN_AT=""
 # (SITE_NO_LOCAL_LEAN=1: noLocal, so the site leaves out the submissions with a file reported needsLocal)
 # (the checking server down or full, on a runner with Lean: needsLocalOnly, only the submissions with such a file)
+# (SITE_SPLIT=claim: the claim id written before the request, its receipts as soon as the answer comes (SITE_SPLIT_ACQUIRED):
+# the claim job's give-back finds them even when this step is killed before its outputs are written)
+split_acquired() {
+  [[ $SPLIT == claim && -n ${SITE_SPLIT_ACQUIRED:-} ]] || return 0
+  printf 'claim=%s\nreceipts=%s\nneedloc=%s\n' "$CLAIM" "${1:-}" "${2:-}" > "$SITE_SPLIT_ACQUIRED.tmp" && mv -f "$SITE_SPLIT_ACQUIRED.tmp" "$SITE_SPLIT_ACQUIRED" ||
+    log "the claim's record for its give-back could not be written ($SITE_SPLIT_ACQUIRED)"
+}
+split_acquired
 ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" \
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
+# (its receipts, and those the site stores needsLocal for: a give-back keeps that mark)
+split_acquired "$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)" \
+  "$(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)"
 fi
 jq -e '.files | length > 0' <<< "$ans" > /dev/null || { log "the site's queue is empty"; exit 0; }
 # (noLocal echoed: the site routes the files given back for a hosted runner to claims without it, so they come back
@@ -1176,12 +1187,6 @@ while IFS= read -r row; do
 done < <(jq -c '.files[]' <<< "$ans")
 log "claim $CLAIM: $N files (receipts ${SEQ[0]}..${SEQ[N-1]})"
 SPLIT_TAKEN=1   # (SITE_SPLIT=claim: claimed, so a failure from here gives the files back, split_claim_exit)
-# (SITE_SPLIT=claim: the claim id and its receipts, written the moment the claim is taken (SITE_SPLIT_ACQUIRED), so the
-# claim job's give-back step finds them even when this step was killed before its outputs were written)
-if [[ $SPLIT == claim && -n ${SITE_SPLIT_ACQUIRED:-} ]]; then
-  printf 'claim=%s\nreceipts=%s\n' "$CLAIM" "${SEQ[*]}" > "$SITE_SPLIT_ACQUIRED.tmp" && mv -f "$SITE_SPLIT_ACQUIRED.tmp" "$SITE_SPLIT_ACQUIRED" ||
-    log "the claim's record for its give-back could not be written ($SITE_SPLIT_ACQUIRED)"
-fi
 START=$("${G[@]}" rev-parse refs/batch/main)
 [[ $SPLIT != work && $SPLIT != land ]] || START=$SPLIT_START   # (the main the claim job claimed on, as every decision of it)
 results() {  # the report: landed / defer / rejected / fault for every file (not reported in a wave already); $1 "wave":
@@ -1191,6 +1196,8 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
     [[ -z ${REPORTED[$i]:-} ]] || continue
     if [[ ${1:-} == wave ]]; then
       [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]} == rejected ]] || continue
+    elif [[ ${1:-} == decided ]]; then   # (SITE_SPLIT=claim, before the handoff: rejected or deferred here, nothing waiting)
+      [[ -z ${LANDED_AT[$i]:-} && -z ${WAIT[$i]:-} && ( ${VERDICT[$i]} == rejected || ${VERDICT[$i]} == defer ) ]] || continue
     fi
     if [[ -n ${LANDED_AT[$i]:-} ]]; then out+=$(jq -nc --argjson s "${SEQ[$i]}" --arg c "${LANDED_AT[$i]}" '{seq: $s, outcome: "landed", sha: $c}')
     elif [[ ${VERDICT[$i]} == defer ]]; then
@@ -1271,7 +1278,11 @@ for (( i = 0; i < N; i++ )); do
     same_receipt "$i" "$lp" "$lh" "$lx" "$lc" || reused+="receipt ${SEQ[$i]} (${PATHS[$i]}, ${HANDLE[$i]}) landed on main as $lp by $lh in $lc; "
   done < <(awk -v s="${SEQ[$i]}" '$1 == s' "$BC/landed-receipts")
 done
-[[ -z $reused ]] || die "the site's receipt numbers are reused (its database restored?): ${reused}nothing lands until it is put right" 5
+if [[ -n $reused ]]; then
+  # (nothing is reported then, not even a give-back: the record for the claim job's give-back goes first)
+  [[ $SPLIT != claim || -z ${SITE_SPLIT_ACQUIRED:-} ]] || rm -f -- "$SITE_SPLIT_ACQUIRED"
+  die "the site's receipt numbers are reused (its database restored?): ${reused}nothing lands until it is put right" 5
+fi
 for (( i = 0; i < N; i++ )); do
   [[ -z ${VERDICT[$i]} ]] || continue
   # (the first landing that is this very receipt, from a claim that held it)
@@ -2116,7 +2127,7 @@ fi
 # and credited as below (the work run's conclusion, as the API gave it, an output: the lane's restart reads it)
 if [[ $SPLIT == claim ]]; then split_claim; fi
 if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; [[ -n $SPLIT_NOTIME ]] || { remote_checks; run_phases; }; split_result; exit 0; fi
-if [[ $SPLIT == land ]]; then split_out "work=${SPLIT_WORK:-none}"; split_gate
+if [[ $SPLIT == land ]]; then land_until=$deadline; split_out "work=${SPLIT_WORK:-none}"; split_gate
 elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)

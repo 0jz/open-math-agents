@@ -67,6 +67,7 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export BATCH_LIST_GAP=0 BATCH_LIST_RETRY_SLEEP=0 SITE_LIST_RETRY_SECONDS=0 SITE_MAIN_SYNC=0
 export LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=lts-1 LEANFAST_SECRET=$LTS1 SITE_REMOTE_WAVES=1
+export SITE_SPLIT_MAIN_URL="file://$fx/origin.git"   # (site_final's look at main since the claim: the local origin, never the network)
 unset OMA_NO_LOCAL_CHECKS SITE_NO_LOCAL_LEAN SITE_SPLIT
 for _ in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && curl -s -o /dev/null "$LEANFAST_URL/v1/health" && break; sleep 0.2; done
 
@@ -237,8 +238,10 @@ run_claim
 # (the claim id and every receipt in its outputs: enough to give the claim back without claim.json)
 [[ $RCPTS == "11 12 13 14 15" && -z $NLOC && $CORR =~ ^77-1-c[0-9]+$ ]] || fail "claim: its outputs: receipts '$RCPTS', needloc '$NLOC'"
 # (and written the moment it claimed, for the give-back step of a claim step killed before its outputs)
-[[ $(cat "$fx/acquired" 2>/dev/null) == $'claim='"$CL"$'\nreceipts=11 12 13 14 15' ]] || fail "claim: the acquired record: $(cat "$fx/acquired" 2>/dev/null)"
-[[ ! -s $MOCK_LF/posts.log && ! -s $MOCK_SITE/reports.log ]] || fail "claim: sent or reported before the work job"
+[[ $(cat "$fx/acquired" 2>/dev/null) == $'claim='"$CL"$'\nreceipts=11 12 13 14 15\nneedloc=' ]] || fail "claim: the acquired record: $(cat "$fx/acquired" 2>/dev/null)"
+# (nothing sent before the work job; only what the claim job decided itself reported already: 15, on main already)
+[[ ! -s $MOCK_LF/posts.log && $(jq -r .seq "$MOCK_SITE/reports.log" 2>/dev/null | tr '\n' ' ') == "15 " ]] &&
+  jq -e '.state[4].reported == "1" and ([.state[:4][] | .reported] | all(. == ""))' "$fx/claim.json" > /dev/null || fail "claim: sent or reported before the work job: $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
 jq -e '.state[4].verdict == "rejected" and (.state[4].reason | startswith("already on main"))' "$fx/claim.json" > /dev/null || fail "claim: the rule on main already not the claim job's"
 before=$(site_reqs); nb=$(grep -c . "$MOCK_LF/calls.log" 2>/dev/null)
 run_work
@@ -669,7 +672,7 @@ for j in ("site_claim", "site_renew", "site_land", "site_final"):
 # dispatched on rented-lane with exactly those inputs; the claim given back from its outputs on a failure or a cancel
 cl = J["site_claim"]; ct = json.dumps(cl)
 assert cl["permissions"] == {"contents": "read", "pull-requests": "read", "id-token": "write", "actions": "write"}, cl["permissions"]
-for k in ("claimed", "work", "claim", "sha256", "claimed_at", "receipts", "needloc", "correlation"):
+for k in ("claimed", "work", "claim", "sha256", "claimed_at", "receipts", "needloc", "landed", "correlation"):
     assert cl["outputs"][k] == "${{ steps.claim.outputs.%s }}" % k, k
 assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", ct)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET"}
 st = {s.get("name"): s for s in cl["steps"]}
@@ -941,6 +944,8 @@ case_week() {
   [[ $(reported 52) == "defer the checking server did not run its check (cancelled): tried again" ]] || fail "week: 52 $(reported 52)"
   [[ $(reported 53) == defer* ]] || fail "week: 53 $(reported 53)"
   ! jq -e 'select(.outcome != "defer" or .keep or .slow or .runnerFault or .needsLocal)' "$MOCK_SITE/reports.log" > /dev/null || fail "week: $(cat "$MOCK_SITE/reports.log")"
+  # (each of those the box's possible doing: no progress, so the lane does not start again on them)
+  ! grep -qxF progress=1 "$fx/land.out" 2>/dev/null || fail "week: progress said for cancels and old commits"
   # (13c: the server's real accept, at a newer main of the rented runner's choosing, where the proof's statement
   # changed after the claim began (plan(): r_ctx_same) and, in the same claim, a proof whose statement in this claim
   # went back (its prerequisite waits): never the week rule either, back keeping its place)
@@ -1095,6 +1100,14 @@ case_release() {
     ! jq -e 'select(.seq == 71 and (.needsLocal or .keep or .slow or .runnerFault))' "$MOCK_SITE/reports.log" > /dev/null || fail "release: rc $RC $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -2 "$fx/err.rel")"
   n=$(grep -c . "$MOCK_SITE/reports.log"); rel
   (( RC == 0 && $(grep -c . "$MOCK_SITE/reports.log") == n )) && grep -q 'holds nothing any more' "$fx/err.rel" || fail "release again: rc $RC $(tail -2 "$fx/err.rel")"
+  # (main's history unreadable: nothing given back, the claim left to lapse (a receipt it pushed is never deferred))
+  setup; claim <<< $'73 statements/h3.lean alice h3'; run_claim; rm -f "$fx/claim.json"
+  SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+  (( RC != 0 )) && ! jq -e 'select(.seq == 73)' "$MOCK_SITE/reports.log" > /dev/null 2>&1 && grep -q "history since the claim could not be read" "$fx/err.rel" ||
+    fail "release: unreadable history: rc $RC $(tail -2 "$fx/err.rel")"
+  # (a receipt the claim job found landed earlier (output landed=): left held, never deferred)
+  SITE_SPLIT_LANDED=73 rel
+  (( RC == 0 )) && ! jq -e 'select(.seq == 73)' "$MOCK_SITE/reports.log" > /dev/null 2>&1 || fail "release: landed earlier deferred: $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
   n=$(grep -c . "$MOCK_SITE/requests.log")
   rel "c1; x"; (( RC != 0 )) || fail "release: an unusable claim id"
   rel "$CL" "71 x"; (( RC != 0 )) || fail "release: unusable receipts"
@@ -1130,6 +1143,9 @@ case_refused() {
   [[ $(sed -n 's/^work=//p' "$fx/out") == 1 ]] || fail "refused: not handed over: $(cat "$fx/out" 2>/dev/null)"
   jq -e '.state[0].needLoc != "" and .state[1].needLoc == "" and .state[1].verdict == ""' "$fx/claim.json" > /dev/null || fail "refused: claim.json state $(jq -c .state "$fx/claim.json")"
   grep -q 'kept before (its backstop clock runs)' "$fx/err.claim" || fail "refused: not said"
+  # (reported at once, before the work run: never held behind it)
+  jq -e 'select(.seq == 95 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null &&
+    ! jq -e 'select(.seq == 96)' "$MOCK_SITE/reports.log" > /dev/null || fail "refused: reports $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
 }
 CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien case_shorttry case_week case_boxn case_runs case_art
   case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused)
@@ -1171,6 +1187,17 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
+mutant "progress only for a check's own outcome" case_week site_split.sh '( ${VERDICT[$i]:-} == accepted || ${VERDICT[$i]:-} == rejected )' '-n ${VERDICT[$i]:-}'
+mutant "release: unreadable history gives nothing back" case_release site_split.sh '    return 1
+  fi
+  # (and those the claim job found landed earlier' '    landed=""
+  fi
+  # (and those the claim job found landed earlier'
+mutant "release: landed earlier never deferred" case_release site_split.sh '<<< "${SITE_SPLIT_LANDED:-}"' '<<< ""'
+mutant "partial rerun: landed receipts stay batch-mates" case_partial site_split.sh '    [[ -n ${SPLIT_HERE[$i]:-} ]] || continue' '    continue'
+mutant "the work job's own minimum" case_worknotime site_batch.sh 'time_left "$(( 10#$work_min ))" ||' 'true ||'
+mutant "decided files reported before the handoff" case_refused site_split.sh '  [[ -n $f ]] || die "SITE_SPLIT=claim: no SITE_SPLIT_CLAIM"
+  split_report_decided' '  [[ -n $f ]] || die "SITE_SPLIT=claim: no SITE_SPLIT_CLAIM"'
 mutant "the work run on rented-lane only" case_runs site_split.sh 'select(.head_branch == $r and' 'select(true and'
 mutant "after 3 earlier claims, a hosted runner" case_boxn site_split.sh 'if (( SPLIT_BOX_MAX > 0 && n >= SPLIT_BOX_MAX )); then' 'if false; then'
 mutant "land's own budget, not SITE_CHECK_MAX" case_basic site_batch.sh \
