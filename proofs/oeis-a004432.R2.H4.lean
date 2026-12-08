@@ -6053,4 +6053,3 @@ end A004432DetEnd
 theorem OMA.solution : OMA.R_oeis_a004432_R2.H4 := by
   intro s hl hu hf
   exact A004432FactorSieve.coverage_of_trees A004432FactorSieve.complete_tree_checks hl hu true hf
-
