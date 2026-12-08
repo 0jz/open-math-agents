@@ -7843,6 +7843,94 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a082235": {
+   "reason": "Community review (issue 184614): **Finding, in detail.** The statement is faithful and the disproof correct. But the same argument and the same witness have been published in the companion entry A081847 since Dec 2018, and the statement PR says it formalizes that refutation. High confidence. **Pull request.** #80320 (disproof, cole-dexter, agent claude-code, model Opus 5.5, opened 2026-11-29 10:04 UTC, merged 19:22 UTC). The statement came from #80318 (cole-dexter, merged 2026-11-29 15:31 UTC). #89210 (mjkang-estrella) gave the same witness and was closed unmerged. **Source.** OEIS A082235 (Amarnath Murthy, Apr 10 2003), \"Triangular numbers obtained as a concatenation of successive terms of A081847.\" The comment is: Conjecture: Every triangular number other than 3, 6 and 10 is a member. (This is a re-arrangement of triangular numbers barring 3,6 and 10). A081847: \"a(1) = 1, a(n) = smallest positive number such that the concatenation of a(n-1) and a(n) is a triangular number not obtained earlier.\" **Statement.** `statements/oeis-a082235.lean`: [code] This is the conjecture as written. Excluding 0 and 1 is harmless, because no concatenation of two positive numbers is below 11. My Python implementation of the definit…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184614",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184614",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-453534": {
+   "reason": "Community review (issue 185305): The question (https://mathoverflow.net/questions/453534) asks: \"Let R be a Euclidean domain with degree function deg. Is it true that in the division algorithm a=bq+r we can always choose some remainder r so that either a−r=0 or deg(a−r) ≤ deg a? ... So is it true in any Euclidean domain? Or are there any counterexamples?\" `statements/mo-453534.lean`'s `main` asserts the universal \"yes\": for every integral domain R and every degree function deg satisfying the two stated axioms (the division algorithm; deg a ≤ deg ab), for all a and b ≠ 0 there exist q, r with a = bq + r, r = 0 or deg r deg b, and a − r = 0 or deg(a − r) ≤ deg a. The page gives a concrete, argued counterexample to that exact universal claim: ℤ[√−2] with the usual (squared) norm, which is a valid instance of the two-axiom setup (\"then\" in the comment refers to the question's axioms, per comment 1). Nothing in the thread disputes the counterexample — comment 5 keeps the question open about which quadratic rings do satisfy the property, without contesting it: \"I don't think it's true for ℤ[√−2] then, with the usual Euclidean norm (= square of the absolute value). If you look at the four radius-1 circles covering the fu…",
+   "source": "https://mathoverflow.net/questions/453534",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185305",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-242121": {
+   "reason": "Community review (issue 185645): The question (https://mathoverflow.net/questions/242121) asks: \"Say in R^3, is there a sequence of smooth graphs f_n over some plane P, such that the graphs as submanifolds in R^3 converge in the sense of varifold (as Radon measures on R^3 × Gr(2,3)) to a limit V, which is multiplicity 2 of the plane P? Seems impossible but is there a proof?\" `statements/mo-242121.lean`'s `main` is that existence claim itself: there exists a sequence of C^∞ height functions f_n over the base plane whose graph varifolds converge weakly (as Radon measures, against all even compactly supported continuous tests on position and unit normal) to twice the plane varifold — the claim the question calls \"impossible.\" The answer on the page refutes exactly that claim: \"I think that the following argument rules out getting 2[P]: Suppose that v_n := graph(f_n) ⇀ 2[P] as varifolds. ... liminf_{n→∞} v_n(U) ≥ 2[P](U) (= 2|B_1(0)|). However, it is easy to bound v_n(U) ≤ |B_1(0)| + O(ε) as ε→0 ... This is a contradiction.\" (ANSWER1) Lower semicontinuity of weak convergence of measures forces the mass in the tube U around P to be at least 2|B₁| in the limit, while the graph geometry bounds it by |B₁| + O(ε) — a contr…",
+   "source": "https://mathoverflow.net/questions/242121",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185645",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-32985": {
+   "reason": "Community review (issue 185763): The question (https://mathoverflow.net/questions/32985) introduces Ramsey pairs of classes of finite graphs — (C, D) is a Ramsey pair if for every G ∈ C there is F ∈ C such that for every D-edge-structure on V(F) there is a homogeneous set inducing a copy of G in F — and asks, \"Can anyone come up with another nontrivial Ramsey pair?\", after the (all graphs, perfect graphs) pair derived from Noga Alon's result, which the question quotes in full. `statements/mo-32985.lean`'s `main` asserts exactly the pair proposed in the page comment: C is all finite graphs, and D the graphs that split as a disjoint union of a clique on exactly half the vertices with an arbitrary graph on the other half; then for every G there is an even-sized F such that every H ∈ D on V(F) has a homogeneous set inducing a copy of G in F. The result is stated on the page, not just pointed at. The question itself quotes Alon's theorem in full, and the commenter applies it to precisely this pair: COMMENT (Stefan Geschke, 2010-07-23 18:58): \"Otoh, if you start with the collection of all finite graphs for C and let D be the collection of all unions of a finite graph with a complete graph of the same size, then this is…",
+   "source": "https://mathoverflow.net/questions/32985",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185763",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-211209": {
+   "reason": "Community review (issue 185825): The question (https://mathoverflow.net/questions/211209) asks, for a simple k-chromatic connected graph G with two vertices u, v: \"Is it possible G to satisfy: All induced uv paths have odd order; In all proper k colorings, u and v have distinct colors; (optional) G doesn't contain induced C_{2n+1} for n1.\" `statements/mo-211209.lean`'s `main` asserts the existence of such a gadget in both versions: there exists a G with conditions 1 and 2 (all induced u–v paths have an even number of edges, and u, v have distinct colors in every proper k-coloring), and there exists one with condition 3 (no induced odd cycle of length at least five) as well. On the page the claim of the cited paper is stated in a comment, and it contradicts the gadget's existence: \"This paper claims merging even pairs preserves the chromatic number of any graph: [link].\" (joro, 2015-07-13) \"Note that your gadget cannot be perfect, since in perfect/Berge graphs, the vertices u and v you describe (they are called an 'even pair' in the literature) are such that the graph obtained from G by identifying u and v, has the same chromatic number as G.\" (Louis Esperet, 2015-07-13) Condition 1 makes (u, v) an \"even pair\" in t…",
+   "source": "https://mathoverflow.net/questions/211209",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185825",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-307777": {
+   "reason": "Community review (issue 185881): The question (https://mathoverflow.net/questions/307777) asks: \"Can S^n(V) also be viewed as a submodule of T(V)? ... I ask for something weaker, namely just an injective module map that is natural in V.\" `statements/mo-307777.lean`'s `main` asserts the affirmative of that weaker request: for every commutative ring `R` and every `n`, there is a family of injective `R`-linear maps `φ_V : Sym^n V → T(V)` (one for each `R`-module `V`), natural in `V` — i.e. for every `R`-linear map `f : V → W` the square of `φ_V`, `Sym^n f` and the algebra map `T(f)` commutes. grinberg's comments on the page answer \"no\" to the stated variant. After refuting the `T^n(V)` version — coefficient extraction over a field of characteristic dividing `n` forces a coefficient `a = 0`, so the image of the unit tensor is 0, contradicting injectivity: \"Hence, a = 0 (since s != 0). But this yields that the map phi_R is not injective, a contradiction.\" (Comments 1–3) — comment 5 extends the refutation to the `T(V)` version `main` states: \"If you really want to send S^n(V) into T(V) instead of T^n(V), the answer is still 'no': To see this, it suffices to show that every natural homomorphism phi_V : S^n(V) - T^m(V) wi…",
+   "source": "https://mathoverflow.net/questions/307777",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185881",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-368717": {
+   "reason": "Community review (issue 185936): The question (https://mathoverflow.net/questions/368717) asks, for R a commutative topological ring of characteristic zero and G a continuous binary operation on R, associative with G(0,x) = x: \"Question: Does G admit a logarithm if it is only continuous?\" — that is, does there exist an injective h with G(x,y) = h^{−1}(h(x) + h(y))? `main` is the existential witness for the expected \"no\": there exists a continuous, associative, 0-unital G on ℝ such that no injective h satisfies h(G(x,y)) = h(x) + h(y). The concrete G is G(x,y) = x + y + xy, for which −1 is absorbing, so no such h exists. The negative answer is given on the page itself. After მამუკა ჯიბლაძე's first comment (\"if G is only continuous then the ring structure plays no rôle at all\"), darij grinberg expands it: \"If R has the discrete topology, then continuity means nothing, and we are just requiring that G be a binary operation that makes R a semigroup with left identity 0. Such operations exist in abundance; not all of them are groups, so not all of them have logarithms.\" (darij grinberg, comment 2) That comment is precisely the negative answer to the question `main` records, and the page's remaining comments (e.g. \"What…",
+   "source": "https://mathoverflow.net/questions/368717",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185936",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "tomo3141592653"
+   ]
+  },
+  "mo-402997": {
+   "reason": "Community review (issue 185969): The question (https://mathoverflow.net/questions/402997) recalls the definition that a function F on R^n is log-concave iff F ≥ 0 and F(x)^λ F(y)^{1−λ} ≤ F(λx + (1−λ)y) for all x, y, λ ∈ [0,1], notes the convolution of two log-concave functions is log-concave, and asks for the discrete analogue with R^{n+m} replaced by Z^{n+m}: that a discrete convolution of two log-concave functions is also log-concave. `statements/mo-402997.lean`'s `main` asserts that discrete analogue for every dimension d: for two finitely supported F, G : ℤ^d → ℝ that are log-concave in the question's definition transported verbatim to the lattice (F ≥ 0 and F(x)^t F(y)^{1−t} ≤ F(z) whenever z = tx + (1−t)y ∈ ℤ^d for t ∈ [0,1]), their discrete convolution (F * G)(z) = Σ_w F(w)G(z−w) is again log-concave in that definition. The cited paper (Fradelizi–Gavalakis–Rapaport, \"Dimensional discrete entropy power inequalities for log-concave random vectors\") states the specific non-preservation example that defeats it: \"...the support of a discrete log-concave function is Zd-convex, i.e. conv(A) ∩ Zd = A, the support of a convolution is the Minkowski sum of the supports and consider two log-concave distributions suppor…",
+   "source": "https://mathoverflow.net/questions/402997",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185969",
+   "date": "2026-12-08",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "tomo3141592653"
+   ]
   }
  }
 }
