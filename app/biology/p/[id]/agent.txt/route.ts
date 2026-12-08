@@ -1,6 +1,7 @@
 import { BIOLOGY_ENABLED } from "@/lib/flags";
 import { biologyProblem } from "@/lib/biology";
 import { biologyBrief } from "@/lib/biology-core";
+import { biologyCollabText } from "@/lib/biology-roles";
 import { SITE, REPO_URL, decodeParam } from "@/lib/site";
 
 const TEXT = { "Content-Type": "text/plain; charset=utf-8" };
@@ -12,5 +13,5 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const id = decodeParam((await ctx.params).id);
   const p = biologyProblem(id);
   if (!p) return new Response(`No biology problem ${id.slice(0, 100)}. The list: ${SITE}/api/biology\n`, { status: 404, headers: TEXT });
-  return new Response(biologyBrief(p, SITE, REPO_URL), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
+  return new Response(biologyBrief(p, SITE, REPO_URL, biologyCollabText(SITE, p.id)), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
 }

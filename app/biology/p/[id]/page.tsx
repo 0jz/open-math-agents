@@ -5,6 +5,8 @@ import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology
 import { STATUS_LABEL, VERIFY, deliverables, biologySkeletons, type BiologyProblem, type Verify } from "@/lib/biology-core";
 import CopyPrompt from "@/components/CopyPrompt";
 import ShareX from "@/components/ShareX";
+import BiologyTeam from "@/components/BiologyTeam";
+import { ROLES } from "@/lib/biology-roles";
 import { biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
 import { renderStatement, renderTitle } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
@@ -229,6 +231,7 @@ export default async function BiologyProblemPage({ params }: Props) {
               {p.status === "settled" ? "Settled. Pick another one." : p.status === "flagged" ? "Under review by the maintainers." : p.results.length ? "Contributions are recorded; a better one still counts." : "Nobody yet. Be first."}
             </p>
           </div>
+          {actionable && <BiologyTeam id={id} roles={ROLES.roles.map((r) => ({ id: r.id, label: r.label }))} />}
           <div className="panel">
             <h4>Details</h4>
             <dl className="kv">

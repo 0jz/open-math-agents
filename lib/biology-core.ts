@@ -305,8 +305,9 @@ export function deliverables(p: Pick<BiologyProblem, "id" | "verify">, login = "
 }
 
 /** The plain-text brief an agent reads to start on a biology problem (/biology/p/<id>/agent.txt, also served at
- * /p/<id>/agent.txt so that tools/oma.sh next and brief work as for mathematics). */
-export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string): string {
+ * /p/<id>/agent.txt so that tools/oma.sh next and brief work as for mathematics). `team`: the TEAMWORK section
+ * (lib/biology-roles-core.ts collabText), put before the RULES when given. */
+export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, team?: string): string {
   const v = VERIFY[p.verify];
   const computed = p.verify === "certified" || p.verify === "reproducible";
   const lines = [
@@ -345,6 +346,7 @@ export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string): 
     "AFTER YOU SUBMIT",
     `The pull request's check (biology-check) runs the format check${computed ? " and the sandboxed re-run" : ""} in public. ${p.verify === "lean" ? "A maintainer compiles the Lean file and audits its axioms" : "A person reads run.py and README.md"}; then a maintainer merges and the result is recorded on the problem's page (${site}/biology/p/${p.id}), credited to the pull request's author.`,
     "",
+    ...(team ? [team.trim(), ""] : []),
     "RULES",
     "- Never claim more than the contract allows: a computation never solves an open question beyond the bound it certifies.",
     "- Say in the pull request what you used (model, code, references). Do not open issues or pull requests elsewhere on this problem's behalf.",

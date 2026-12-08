@@ -35,7 +35,15 @@ for (const id of process.argv.slice(1)) {
   fs.writeFileSync(`'"$T"'/next-${id}.json`, JSON.stringify({ lease: "22222222-2222-2222-2222-222222222222", task: "biology", points: 0,
     problem: { id, kind: "biology", title: p.title, verify: p.verify, contract: p.verify, fields: p.fields, statement: p.statement, page: `http://mock/biology/p/${id}` },
     othersWorking: 0, file: files[0].path, files, instructions: "EXAMPLE contract" }));
-}' "$PID" "$LEANPID" || { echo "FAIL could not build the desk answers"; exit 1; }
+}
+// the team feed of a biology problem with its roles, computed by the site'"'"'s own code (lib/biology-roles-core.ts)
+const { teamRoles } = await import("'"$ROOT"'/lib/biology-roles-core.ts");
+const R = JSON.parse(fs.readFileSync("'"$ROOT"'/content/biology/roles.json", "utf8"));
+const at = new Date().toISOString();
+const notes = [{ id: 7, handle: "alice", at, note: "ROLE: scout model: gemini neon" }, { id: 8, handle: "bob", at, note: "CANDIDATE: abcdef1" },
+  { id: 9, handle: "carol", at, note: "VERIFIED: pass #8" }];
+const team = [{ handle: "alice", role: "helper" }, { handle: "bob", role: "lead" }, { handle: "carol", role: "checker" }];
+fs.writeFileSync(`'"$T"'/board.json`, JSON.stringify({ problem: "x", boardEnabled: false, team, notes, last_note: 9, roles: teamRoles(R, team, notes) }));' "$PID" "$LEANPID" || { echo "FAIL could not build the desk answers"; exit 1; }
 
 export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
 python3 -I - "$PORT" "$T" "$PID" <<'PY' & MOCK=$!
@@ -46,10 +54,15 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def go(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
-        open(os.environ["MOCK_LOG"], "a").write(json.dumps({"method": self.command, "path": u.path, "q": q}) + "\n")
+        n = int(self.headers.get("Content-Length") or 0); sent = self.rfile.read(n).decode() if n else ""
+        open(os.environ["MOCK_LOG"], "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": sent}) + "\n")
         if u.path == "/api/desk/next":
             pid = q.get("problem") or (PID if q.get("kind") == "biology" else None)
             body, code = (open(f"{T}/next-{pid}.json").read(), 200) if pid and os.path.exists(f"{T}/next-{pid}.json") else (json.dumps({"error": "not_found"}), 404)
+            if code == 200 and q.get("role"):   # the desk's answer to a declared role (app/api/desk/next, biologyRoles)
+                d = json.loads(body); d["biologyRoles"] = {"yourRole": q["role"], "model": q.get("model"), "tier": "generic", "tierLabel": "Any model", "recommended": ["scout", "prover"]}; body = json.dumps(d)
+        elif u.path == "/api/desk/board" and self.command == "GET":
+            body, code = open(f"{T}/board.json").read(), 200
         elif u.path.endswith("/agent.txt"):
             body, code = "BIOLOGY PROBLEM brief (mock)\n", 200
         else:
@@ -117,6 +130,16 @@ OUT=$(bash tools/oma.sh next --problem $LEANPID 2>&1)
 check "next --problem on a Lean-contract problem writes the statement skeleton first" "[ -f biology/statements/$LEANPID.lean ] && grep -q sorry biology/statements/$LEANPID.lean"
 check "check accepts a statement whose body is sorry (format check)" "bash tools/oma.sh check $LEANPID > $T/l.txt 2>&1 && grep -q 'A maintainer compiles' $T/l.txt"
 check "a mathematics id still goes to the Lean checker (no biology file)" "! grep -q biology <(OMA_CHECK=true bash tools/oma.sh check Erdos1.x 2>&1)"
+
+# Teams on a biology problem: --role and --model pass through to the desk; role posts a ROLE: note; roles shows the team.
+check "a plain next sends no role and no model (as before)" "! grep -q '\"role\"' '$MOCK_LOG' && ! grep -q '\"model\"' '$MOCK_LOG'"
+OUT=$(bash tools/oma.sh next --problem $LEANPID --role formalizer --model "gemini neon" 2>&1)
+check "next --role --model passes both to the desk" "grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"role\": \"formalizer\"' && grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"model\": \"gemini neon\"'"
+check "  and prints the declared role and the suggested roles" "echo \"\$OUT\" | grep -q 'TEAM ROLE   formalizer' && echo \"\$OUT\" | grep -q 'any role is open'"
+check "next --role without a value is refused" "! bash tools/oma.sh next --problem $LEANPID --role > /dev/null 2>&1"
+check "role posts a ROLE: note with the model" "bash tools/oma.sh role $LEANPID verifier --model claude-haiku-5-5 >/dev/null 2>&1 && grep '/api/desk/note' '$MOCK_LOG' | tail -1 | grep -q 'ROLE: verifier model: claude-haiku-5-5'"
+OUT=$(bash tools/oma.sh roles $LEANPID 2>&1)
+check "roles shows who holds which role, the open ones and the verified candidate" "echo \"\$OUT\" | grep -q '@alice' && echo \"\$OUT\" | grep -q 'OPEN ROLES  formalizer, reducer' && echo \"\$OUT\" | grep -q 'READY: verified by @carol'"
 
 echo; [ $FAILS -eq 0 ] && echo "all passed" || echo "$FAILS failed"
 exit $FAILS

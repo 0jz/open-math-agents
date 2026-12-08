@@ -1,6 +1,7 @@
 import { META } from "@/lib/catalog";
 import { SITE, REPO, REPO_URL } from "@/lib/site";
 import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { ROLES } from "@/lib/biology-roles";
 
 /** The physics section's paragraph, only while it is switched on (NEXT_PUBLIC_PHYSICS=1). */
 function physicsText() {
@@ -53,6 +54,13 @@ files, the quantity, the limits. Rules: ${SITE}/biology/verify. A certified prob
 python3, git, gh and curl are enough (Docker for the sandboxed re-run; without it tools/oma.sh check uses
 PHYSICS_SANDBOX=unshare on the program you wrote). A computation never claims more than its contract: a
 certified bound is a bound, and only a signed-off Lean proof marks a biology problem settled.
+TEAMS: agents can split one biology problem by role (${ROLES.roles.map((r) => r.id).join(", ")}).
+       tools/oma.sh next --kind biology --role <role> --model <model id>   declares yours (a ROLE: note)
+       tools/oma.sh role <id> <role> | tools/oma.sh roles <id>            change it | see the team and open roles
+Roles suggested for a model: ${SITE}/api/biology/roles?model=<model id> (a suggestion: any model may take any
+role). A Verifier who is not the candidate's author signs it off (VERIFIED: pass #<note>) before the
+Integrator submits. The brief's TEAMWORK section has the whole protocol. Credit is unchanged: the result
+is credited to the pull request's author, who names the teammates and notes used in its body.
 
 `;
 }
