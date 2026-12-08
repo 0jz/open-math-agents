@@ -1216,9 +1216,51 @@ case_lostanswers() {
   LA_SAID='those the site says it holds' LA_PRE='paused' case_lostanswer
   LA_SAID='its answer was lost: read again' LA_PRE='nodetail' case_lostanswer
 }
+# vland <claim> <receipt> <path> <content> [<handle>]: a landing on origin's main by the job's identity, as the land job
+# makes one ("[site] 1 files (claim <claim>)", its Receipt: line), holding <content> at <path>
+vland() {
+  local d="$fx/vl"
+  rm -rf "$d"; git clone -q "file://$fx/origin.git" "$d" 2>/dev/null; mkdir -p "$d/$(dirname "$3")"; printf '%s' "$4" > "$d/$3"; git -C "$d" add -A
+  GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    git -C "$d" commit -qm "[site] 1 files (claim $1)" -m "Receipt: $2 $3 ${5:-alice}"
+  git -C "$d" push -q origin HEAD:main 2>/dev/null; git -C "$d" rev-parse HEAD
+}
+# (the give-back's check of main: a landing is believed only with the receipt's bytes at its path, from a claim that held
+# it; any path the site accepts (an apostrophe); a receipt a claim held more than ten days ago is left held, unknown)
+case_verify() {
+  local cl0 c73 c74 o71
+  setup
+  claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2\n73 statements/h3.lean carol h3\n74 statements/o\'k.lean dave h4\n75 statements/h5.lean erin h5'
+  CL=$(cid 600 7); cl0=$(jq -r '.[0].claims[0]' "$MOCK_SITE/claim.json")
+  o71=$(cid 7200 55)   # (a claim that held 71 alone: its landing of 72 is not 72's)
+  jq -c --arg o "$o71" 'map(if .seq == 75 then .claims = ["c2020010100000011"] elif .seq == 71 then .claims += [$o] else . end)' "$MOCK_SITE/claim.json" > "$MOCK_SITE/claimfiles.json"
+  jq -c 'map(.seq)' "$MOCK_SITE/claim.json" > "$MOCK_SITE/held.json"; printf '%s' "$CL" > "$MOCK_SITE/claimid"
+  vland "$cl0" 71 statements/h1.lean other-bytes > /dev/null
+  vland "$o71" 72 statements/h2.lean h2 bob > /dev/null
+  c73=$(vland "$(jq -r '.[2].claims[0]' "$MOCK_SITE/claim.json")" 73 statements/h3.lean h3 carol); c74=$(vland "$CL" 74 "statements/o'k.lean" h4 dave)
+  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="71 72 73 74 75" SITE_SPLIT_NEEDLOC="" \
+    LEANFAST_URL="" LEANFAST_KEY_ID="" LEANFAST_SECRET="" sb > /dev/null 2> "$fx/err.rel" || RC=$?
+  (( RC == 0 )) && [[ $(reported 71) == defer* && $(reported 72) == defer* && $(reported 73) == "landed $c73" && $(reported 74) == "landed $c74" ]] &&
+    (( $(nrep 75) == 0 )) && grep -q 'receipt 75: whether it landed cannot be told' "$fx/err.rel" ||
+    fail "verify: rc $RC $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -3 "$fx/err.rel")"
+}
+# (a receipt landed earlier in the submission of a kept one: reported landed before the handoff, so the site releases
+# the submission whole; the other submission's file goes to the work run)
+case_earlylanded() {
+  local c81
+  setup
+  claim <<< $'81/sy statements/e1.lean alice e1\n82/sy statements/e2.lean alice e2\n83 statements/e3.lean bob e3'
+  jq 'map(if .seq == 82 then . + {refused: 1} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+  c81=$(vland "$(jq -r '.[0].claims[0]' "$MOCK_SITE/claim.json")" 81 statements/e1.lean e1 alice)
+  run_claim
+  [[ $(sed -n 's/^work=//p' "$fx/out") == 1 && $(reported 81) == "landed $c81" ]] && (( $(nrep 83) == 0 )) &&
+    jq -e 'select(.seq == 82 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null &&
+    jq -e '.state[0].reported == "1"' "$fx/claim.json" > /dev/null || fail "earlylanded: $(cat "$fx/out" 2>/dev/null) $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -3 "$fx/err.claim")"
+}
 CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien case_shorttry case_week case_boxn case_runs case_art
   case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused case_heldback
-  case_sibling case_lostanswers case_rerun_detail)
+  case_sibling case_lostanswers case_rerun_detail case_verify case_earlylanded)
 for c in "${CASES[@]}"; do "$c"; done
 
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
@@ -1274,11 +1316,16 @@ mutant "a sibling goes to a hosted runner too" case_sibling site_split.sh '  spl
 mutant "only acknowledged rows count as reported" case_heldback site_split.sh '| .results[]? | select(.ok == true) | .seq' '| .results[]? | .seq'
 mutant "a submission is released whole before the handoff" case_sibling site_split.sh \
   '[[ -n ${SUBM[$i]:-} && $subs == *" ${SUBM[$i]} "* && -z ${REPORTED[$i]:-} ]] && return 0' ':'
-mutant "a lost claim answer read again" case_lostanswers site_split.sh '  if [[ -z $rs && -n $det ]]; then' '  if false; then' \
+mutant "a lost claim answer read again" case_lostanswers site_split.sh '  if [[ -z $rs && -n $hasdet ]]; then' '  if false; then' \
   '  elif [[ -z $rs ]]; then' '  elif false; then'
 mutant "site_final reports a checked landing landed" case_rerun_detail site_split.sh '    if ! ver=$(split_verified_landings "$c" "$det"); then' '    if ! ver=$(true); then'
-mutant "a landing believed only with the receipt's bytes at its path" case_rerun_detail site_split.sh \
-  '        [[ $want =~ ^[0-9a-f]{40}$ ]] || continue' '        [[ $want =~ ^[0-9a-f]{40}$ ]] || continue; want=0000000000000000000000000000000000000000'
+mutant "a landing believed only with the receipt's bytes at its path" case_verify site_split.sh \
+  '      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" ]] && printf' '      true && printf'
+mutant "a landing believed only from a claim that held the receipt" case_verify site_split.sh \
+  '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" && ${DC[$s]} == *" $cl "* ]] || continue' '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" ]] || continue'
+mutant "a claim older than the history read: unknown, left held" case_verify site_split.sh '|| (( t < cutoff )); then printf' '|| false; then printf'
+mutant "a landed sibling reported before the handoff" case_earlylanded site_split.sh '  local r ans s k try
+  split_early_landed' '  local r ans s k try'
 mutant "the work run on rented-lane only" case_runs site_split.sh 'select(.head_branch == $r and' 'select(true and'
 mutant "after 3 earlier claims, a hosted runner" case_boxn site_split.sh 'if (( SPLIT_BOX_MAX > 0 && n >= SPLIT_BOX_MAX )); then' 'if false; then'
 mutant "land's own budget, not SITE_CHECK_MAX" case_basic site_batch.sh \

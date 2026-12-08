@@ -1299,6 +1299,7 @@ for (( i = 0; i < N; i++ )); do
   LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]="landed earlier"; KIND[$i]=${PATHS[$i]%%/*}
   on_tree "$c^1" "${PATHS[$i]}"; case $? in 0) STATUS[$i]=M ;; 1) STATUS[$i]=A ;; *) STATUS[$i]=U ;; esac   # U: credited later (owed)
 done
+SPLIT_SCANNED=1   # (SITE_SPLIT=claim: main's landings of these receipts known from here: split_claim_exit)
 # (SITE_SPLIT=claim: the receipts landed earlier, added to the record for the give-back: a claim job stopped before its
 # outputs never defers one, split_release)
 if [[ $SPLIT == claim && -n ${SITE_SPLIT_ACQUIRED:-} && -s $SITE_SPLIT_ACQUIRED ]]; then
