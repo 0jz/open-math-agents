@@ -21,12 +21,15 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | CramerConjecture.cramer_conjecture | Cramér’s conjecture | /p/CramerConjecture.cramer_conjecture | done | 1 | log² x | yes | 2026-12-08 | Granville’s statement of the gap conjecture. No named cryptographic system. He notes a model that suggests a slightly larger gap. |
 | CollatzConjecture.collatz_conjecture | Collatz conjecture | /p/CollatzConjecture.collatz_conjecture | done | 1 | 3x + 1 | yes | 2026-12-08 | Foundational only. Lagarias states no engineered application; Erdős is quoted. |
 
+| wpc-graph-isomorphism-in-p | Is graph isomorphism in P? | /p/wpc-graph-isomorphism-in-p | done | 1 | quasipolynomial | yes | 2026-12-08 | Babai: quasipolynomial, a proof of membership in P would improve that. No chemical-database quote in the paper. |
+| wp-sphere-packing | Densest sphere packings in other dimensions | /p/wp-sphere-packing | done | 1 | continuous channel | yes | 2026-12-08 | Cohn: codes for a continuous channel. Solved in 1, 2, 3, 8, 24. |
+| TwinPrimes.twin_primes | Twin prime conjecture | /p/TwinPrimes.twin_primes | done | 1 | gap of 2 | yes | 2026-12-08 | Polymath: H_1 ≤ 246; the conjecture is H_1 = 2. |
+| UnionClosed.union_closed | Union-closed sets conjecture | /p/UnionClosed.union_closed | done | 1 | one half | yes | 2026-12-08 | Gilmer proved 0.01. Frankl asks for 1/2. No industrial system named. |
+| OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | Mutually unbiased bases in dimension 6 | /p/OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | done | 1 | d + 1 | yes | 2026-12-08 | Wocjan–Beth: full set has d+1 bases and minimizes tomography. d=6 is the open non-prime-power they flag. |
+
 ## Next up
 
 | Problem id | Title | Page | Status |
 | --- | --- | --- | --- |
 | GoldbachConjecture.goldbach | Goldbach’s conjecture | /p/GoldbachConjecture.goldbach | to do |
 | ABC.abc | abc conjecture | /p/ABC.abc | to do |
-| wpc-graph-isomorphism-in-p | Is graph isomorphism in P? | /p/wpc-graph-isomorphism-in-p | to do |
-| wp-sphere-packing | Densest sphere packings in other dimensions | /p/wp-sphere-packing | to do |
-| OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | Mutually unbiased bases in dimension 6 | /p/OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | to do |

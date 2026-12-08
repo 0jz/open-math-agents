@@ -1216,5 +1216,260 @@
         ]
       }
     ]
+  },
+  "wpc-graph-isomorphism-in-p": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "quasipolynomial",
+      "caption": [
+        "Babai, 2015: graph isomorphism can be solved in quasipolynomial time, exp((log n) to a constant power). The previous bound was exp(O(sqrt(n log n))). A proof that it is in P would replace that with polynomial time. ",
+        {
+          "link": "arXiv:1512.03547",
+          "href": "https://arxiv.org/abs/1512.03547"
+        }
+      ],
+      "headline": "A proof would bring graph isomorphism from quasipolynomial time down to polynomial time.",
+      "sentence": "Babai does not name a chemical database. The stake he states is the decision problem itself."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "quasipolynomial",
+        "title": "Comparing networks",
+        "sentence": "A proof that graph isomorphism is in P would improve Babai’s quasipolynomial algorithm to a polynomial one.",
+        "sourceLabel": "Babai, 2015 ↗",
+        "sourceHref": "https://arxiv.org/abs/1512.03547"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Babai does not name a chemical database. The stake he states is the decision problem itself."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Babai, 2015 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1512.03547"
+            },
+            ". A proof that graph isomorphism is in P would improve Babai’s quasipolynomial algorithm to a polynomial one."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-sphere-packing": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "continuous channel",
+      "caption": [
+        "Cohn, Notices of the AMS, 2017: sphere packings are error-correcting codes for a continuous communication channel, and high-dimensional packings have practical importance. The problem is solved only in dimensions 1, 2, 3, 8, and 24. A proof in another dimension would name the best such code there. ",
+        {
+          "link": "Cohn, 2017",
+          "href": "https://www.ams.org/journals/notices/201702/rnoti-p102.pdf"
+        }
+      ],
+      "headline": "A proof in a new dimension would give the best code for that continuous channel.",
+      "sentence": "Cohn: nobody expects the eight-dimensional proof to cover every other dimension."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "8 and 24",
+        "title": "Communications",
+        "sentence": "Those are the only dimensions above 3 where the densest packing is known. A proof elsewhere would fix the best lattice code for a continuous channel of that dimension.",
+        "sourceLabel": "Cohn, 2017 ↗",
+        "sourceHref": "https://www.ams.org/journals/notices/201702/rnoti-p102.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Cohn: nobody expects the eight-dimensional proof to cover every other dimension."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Cohn, 2017 ↗ ",
+            {
+              "link": "source",
+              "href": "https://www.ams.org/journals/notices/201702/rnoti-p102.pdf"
+            },
+            ". Those are the only dimensions above 3 where the densest packing is known. A proof elsewhere would fix the best lattice code for a continuous channel of that dimension."
+          ]
+        ]
+      }
+    ]
+  },
+  "TwinPrimes.twin_primes": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "gap of 2",
+      "caption": [
+        "Polymath, 2014: the twin prime conjecture is the assertion that H_1, the liminf of gaps between consecutive primes, equals 2. Zhang proved H_1 is finite; the project reached H_1 ≤ 246. A proof of the conjecture would replace 246 with 2. ",
+        {
+          "link": "arXiv:1409.8361",
+          "href": "https://arxiv.org/abs/1409.8361"
+        }
+      ],
+      "headline": "A proof would show primes keep coming in pairs two apart, not merely within 246.",
+      "sentence": "No cryptographic system is named in that retrospective."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "246",
+        "title": "Prime gaps",
+        "sentence": "The best bound cited there is H_1 ≤ 246. The conjecture, and the gain of a proof, is H_1 = 2.",
+        "sourceLabel": "Polymath, 2014 ↗",
+        "sourceHref": "https://arxiv.org/abs/1409.8361"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "No cryptographic system is named in that retrospective."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Polymath, 2014 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1409.8361"
+            },
+            ". The best bound cited there is H_1 ≤ 246. The conjecture, and the gain of a proof, is H_1 = 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "UnionClosed.union_closed": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "one half",
+      "caption": [
+        "Gilmer, 2022: Frankl conjectured that every nonempty union-closed family has an element in at least half the sets. Gilmer proves a 0.01 fraction, the first constant bound. A proof of the conjecture would replace 0.01 with one half. ",
+        {
+          "link": "arXiv:2211.09055",
+          "href": "https://arxiv.org/abs/2211.09055"
+        }
+      ],
+      "headline": "A proof would raise the guaranteed share of an element from 1 percent to one half.",
+      "sentence": "Gilmer does not name an industrial system. The stake is the conjecture’s factor of one half."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "0.01",
+        "title": "The constant already proved",
+        "sentence": "Gilmer’s theorem gives 0.01. The conjecture asks for 1/2. A proof would close that gap.",
+        "sourceLabel": "Gilmer, 2022 ↗",
+        "sourceHref": "https://arxiv.org/abs/2211.09055"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Gilmer does not name an industrial system. The stake is the conjecture’s factor of one half."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Gilmer, 2022 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2211.09055"
+            },
+            ". Gilmer’s theorem gives 0.01. The conjecture asks for 1/2. A proof would close that gap."
+          ]
+        ]
+      }
+    ]
+  },
+  "OpenQuantumProblem13.mutuallyUnbiasedBases_dim6": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "d + 1",
+      "caption": [
+        "Wocjan and Beth, 2004: no set of mutually unbiased bases in dimension d can have more than d+1 members, and a full set allows quantum state tomography with the fewest projective measurements. Such bases are also used in quantum key distribution. A full set is known when d is a prime power. Dimension 6 is not. ",
+        {
+          "link": "arXiv:quant-ph/0407081",
+          "href": "https://arxiv.org/abs/quant-ph/0407081"
+        }
+      ],
+      "headline": "A proof that seven bases exist in dimension 6 would give a minimal tomography set there.",
+      "sentence": "The paper says the case d = 6 is studied elsewhere and does not itself decide it. Seven is d+1 for d = 6."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "d + 1",
+        "title": "Quantum tomography",
+        "sentence": "A complete set has d+1 bases and minimizes the number of projective measurements in tomography. Quantum key-distribution protocols in the paper also use the same unbiasedness.",
+        "sourceLabel": "Wocjan and Beth, 2004 ↗",
+        "sourceHref": "https://arxiv.org/abs/quant-ph/0407081"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The paper says the case d = 6 is studied elsewhere and does not itself decide it. Seven is d+1 for d = 6."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wocjan and Beth, 2004 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/quant-ph/0407081"
+            },
+            ". A complete set has d+1 bases and minimizes the number of projective measurements in tomography. Quantum key-distribution protocols in the paper also use the same unbiasedness."
+          ]
+        ]
+      }
+    ]
   }
 }

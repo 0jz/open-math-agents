@@ -116,3 +116,33 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | Shown | Source | Quoted support |
 | --- | --- | --- |
 | “3x + 1” and “reaches 1”. No device or budget. | Lagarias, Amer. Math. Monthly 92 (1985). https://web.williams.edu/Mathematics/sjmiller/public_html/355Sp24/addcomments/Lagarias_3x+1AndItsGeneralizations.pdf | “starting from any positive integer n, repeated iteration of this function eventually produces the value 1.” Erdős: “Mathematics is not yet ready for such problems.” Connections named are Diophantine approximation, ergodic theory, and computability, not an engineered system. |
+
+## Graph isomorphism
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| quasipolynomial. | Babai. https://arxiv.org/abs/1512.03547 | “The Graph Isomorphism problem and the Coset Intersection problem can be solved in quasipolynomial time.” Quasipolynomial means exp((log n) to a constant power). The previous bound was exp(O(sqrt(n log n))). |
+
+## Sphere packing
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| continuous channel. 8 and 24. | Cohn, Notices AMS, Feb 2017. https://www.ams.org/journals/notices/201702/rnoti-p102.pdf | “sphere packings are error-correcting codes for a continuous communication channel.” “high-dimensional sphere packings have practical importance.” “This is the only other case above three dimensions in which the sphere packing problem has been solved,” after the 8- and 24-dimensional proofs. |
+
+## Twin primes
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| gap of 2. Card 246. | Polymath. https://arxiv.org/abs/1409.8361 | “the twin prime conjecture is equivalent to the assertion that H_1 is equal to two.” “eventually obtaining the bound H_1 ≤ 246.” |
+
+## Union-closed sets
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| one half. Card 0.01. | Gilmer. https://arxiv.org/abs/2211.09055 | “Frankl in 1979 conjectured that any such family should contain an abundant element — that is an i which is contained in at least half of the sets.” “there exists an i which is contained in a 0.01 fraction of the sets.” |
+
+## Mutually unbiased bases in dimension 6
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| d + 1. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | “the cardinality of any collection of mutually unbiased bases of C^d cannot exceed d+1.” “Sets attaining this bound … allow quantum state tomography with projective measurements consisting of a minimal number of operators.” “some quantum cryptographic protocols rely on” unbiased bases. “N_MUB(d) = d+1 holds when d is a prime power.” “An open problem is to determine N_MUB(d) when the dimension is not a prime power. The case d = 6 is studied in [15].” | |
