@@ -116,3 +116,4 @@ theorem main : H1 → H2 → H3 →
   exact ⟨C, hC, order, ho, T, hP⟩
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R1_H2_R2_H2_R1_H4_R1
+-- CI retrigger 2026-12-08: no content change (prior run hit infra startup-failure window)
