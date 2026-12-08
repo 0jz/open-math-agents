@@ -6,7 +6,7 @@
       "figure": "≈650",
       "unit": "years",
       "caption": [
-        "Time to fully resolve one airliner wing. ",
+        "Time for a wall-resolved LES of one full 3D airliner wing. ",
         {
           "link": "DLR, 2020",
           "href": "https://link.springer.com/chapter/10.1007/978-3-030-48340-1_29"
@@ -34,9 +34,9 @@
       },
       {
         "icon": "rotor",
-        "figure": "100 billion",
+        "figure": "100 billion dof",
         "title": "Engines and turbines",
-        "sentence": "A GE fan-blade simulation used in practical design.",
+        "sentence": "GE’s fan-blade run, called a “hero” simulation and perhaps the first wall-resolved LES used in practical design.",
         "sourceLabel": "NASA, 2024 ↗",
         "sourceHref": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
       }
@@ -61,14 +61,18 @@
         "title": "What it would not change",
         "items": [
           [
-            "The cost of resolving turbulence. Wall-bounded DNS needs a grid that grows roughly as Re",
+            "The cost of resolving turbulence. For wall-bounded flow the paper gives a grid that grows roughly as Re",
+            {
+              "sup": "13/7"
+            },
+            " for wall-resolved LES, and as Re",
             {
               "sup": "37/14"
             },
-            ", which is why the 650-year figure exists."
+            " for DNS. The 650-year figure is the LES extrapolation, not the DNS one."
           ],
           [
-            "Weather range, which is also limited by errors in the initial conditions growing over time."
+            "Weather range. Forecast skill has gained about a day per decade, and Bauer, Thorpe and Brunet also note that small changes in the initial conditions of this nonlinear system limit how far a forecast can be pushed."
           ],
           [
             "Everyday practice: turbulence models will remain the working tool."
@@ -104,7 +108,7 @@
               "link": "doi:10.1007/978-3-030-48340-1_29",
               "href": "https://link.springer.com/chapter/10.1007/978-3-030-48340-1_29"
             },
-            ". The ≈650 years is their linear extrapolation for a full 3D wing (A350-class, take-off, Re ≈ 30 million) on a cluster of almost 5 million cores."
+            ". Section 4.3 extrapolates a wall-resolved LES of one wing at take-off (A350-class, Re ≈ 30 million) and writes that on a cluster of almost 5 million cores “such a TAU simulation would take around 650 years, when extrapolated linearly.” DNS grid size scales as Re^(37/14); wall-bounded LES scales as Re^(13/7)."
           ],
           [
             "NASA Langley, “10 Years Since CFD Vision 2030”, AIAA Aviation 2024. ",
@@ -112,7 +116,7 @@
               "link": "Slides",
               "href": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
             },
-            ". Three wall-modelled LES codes (charLES, LAVA, FUN3D) gave maximum lift within 2% of each other on the CRM-HL configuration. GE’s fan-blade simulation with 100 billion degrees of freedom, perhaps the first turbulence-resolving simulation used in practical design."
+            ". “Different WMLES codes (charLES, LAVA, FUN3D) yielded CLmax results within 2% of each other for CRM-HL configuration.” “GE’s simulation of fan blade, using 100 billion dof, is a “hero” simulation and perhaps the first application of WRLES to practical design.”"
           ],
           [
             "Bauer, Thorpe, Brunet, “The quiet revolution of numerical weather prediction”, ",
@@ -127,12 +131,16 @@
             ". Forecast skill improving by about one day per decade: today’s 6-day forecast is as accurate as the 5-day forecast of ten years ago."
           ],
           [
-            "WMO, review of the same article, 2015. ",
+            "Bauer, Thorpe and Brunet, “The quiet revolution of numerical weather prediction”, ",
             {
-              "link": "wmo.int",
-              "href": "https://wmo.int/media/magazine-article/review-quiet-revolution-of-numerical-weather-prediction"
+              "em": "Nature"
             },
-            ". Errors in initial conditions grow because of nonlinear complexity."
+            " 525, 47–55, 2015, same article. ",
+            {
+              "link": "doi:10.1038/nature14956",
+              "href": "https://doi.org/10.1038/nature14956"
+            },
+            ". “Poincaré recognized that forecasts of nonlinear systems can vastly differ if small perturbations are applied to the initial conditions.” Lorenz’s conclusion is “that unstable systems have finite, state dependent limits of predictability,” which led to “encapsulating the growth of initial condition uncertainties.”"
           ]
         ]
       }
@@ -145,21 +153,21 @@
       "figure": "100 million",
       "unit": "miles/year",
       "caption": [
-        "Miles UPS says ORION has saved per year, with heuristics, not an exact solution of an NP-complete routing problem. ",
+        "Miles UPS says ORION has saved per year. ORION uses advanced algorithms, artificial intelligence and machine learning, not an exact solution of an NP-complete routing problem. ",
         {
           "link": "UPS, 29 Jan 2020",
           "href": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
         }
       ],
       "headline": "A proof would separate checking from finding.",
-      "sentence": "It would not hand industry a faster algorithm, and it would not by itself make today’s heuristics optimal."
+      "sentence": "It would not hand industry a faster algorithm, and it would not by itself replace the algorithms, artificial intelligence and machine learning already in use."
     },
     "cards": [
       {
         "icon": "route",
         "figure": "66,000",
         "title": "Delivery routes",
-        "sentence": "Routes ORION schedules in the United States, Canada and Europe.",
+        "sentence": "Routes ORION covers in the United States, Canada and Europe. This is coverage, not a saving.",
         "sourceLabel": "UPS, 2020 ↗",
         "sourceHref": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
       },
@@ -197,7 +205,7 @@
         "title": "What it would not change",
         "items": [
           [
-            "ORION. The 100 million miles, 10 million gallons and 66,000 routes are savings UPS already reports from heuristics, machine learning and navigation, not from an exact traveling-salesman optimum."
+            "ORION’s reported savings are the 100 million miles and 10 million gallons per year. The “more than 66,000 routes” are the routes it covers, not miles saved. UPS describes ORION as using “advanced algorithms, artificial intelligence and machine learning,” not as an exact solution of the traveling-salesman problem."
           ],
           [
             "Integer factorization. Cook notes that factoring is in NP and is not known to be NP-complete, so a proof of P ≠ NP would not prove that 200-digit numbers are hard to factor."
@@ -212,7 +220,7 @@
         "wide": true,
         "items": [
           [
-            "Today, a proposed answer to an NP problem can be checked quickly, and finding one is often done by heuristics or by solvers that sometimes time out. Clay’s own example is housing: choose 100 students out of 400 so that no pair from the dean’s incompatibility list is included. Checking a proposed list is easy; the number of ways to choose the 100 students is, in Clay’s words, greater than the number of atoms in the known universe. A proof of P ≠ NP would show there is no polynomial-time method that works for every such problem. It would not replace the heuristics already used on particular routes."
+            "Today, a proposed answer to an NP problem can be checked quickly, and finding one is often done by solvers that sometimes stop early, or by the kind of advanced algorithms, artificial intelligence and machine learning UPS names for ORION. Clay’s own example is housing: choose 100 students out of 400 so that no pair from the dean’s incompatibility list is included. Checking a proposed list is easy; the number of ways to choose the 100 students is, in Clay’s words, greater than the number of atoms in the known universe. A proof of P ≠ NP would show there is no polynomial-time method that works for every such problem. It would not replace the routing software already running on those routes."
           ]
         ]
       },
@@ -376,7 +384,7 @@
       "figure": "938.27208816",
       "unit": "MeV",
       "caption": [
-        "Proton mass in the 2024 Particle Data Group summary, from the 2018 CODATA evaluation. A proof of the mass gap would not measure it. ",
+        "Proton mass in the 2024 Particle Data Group summary table. A proof of the mass gap would not measure it. ",
         {
           "link": "PDG, 2024",
           "href": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
@@ -494,7 +502,7 @@
         }
       ],
       "headline": "The rank is already computed for millions of curves.",
-      "sentence": "Strong BSD would identify that rank with the zero of the L-function, including the leading coefficient. It would not rebuild the tables."
+      "sentence": "Strong BSD would identify that rank with the order of vanishing of the L-function at s = 1, including the leading coefficient. It would not rebuild the tables."
     },
     "cards": [
       {
@@ -605,8 +613,8 @@
           "href": "https://arxiv.org/html/2006.06197"
         }
       ],
-      "headline": "The record is still an exponential-scale computation.",
-      "sentence": "A yes answer would be a polynomial-time Turing algorithm for factoring. A no answer would not, by itself, set the cost of the number-field sieve."
+      "headline": "The record is still a number-field sieve.",
+      "sentence": "A yes answer would be a polynomial-time Turing algorithm for factoring. The published record used the number-field sieve."
     },
     "cards": [
       {

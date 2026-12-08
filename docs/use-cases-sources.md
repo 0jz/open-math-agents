@@ -6,15 +6,19 @@ Every figure and factual claim in `content/use-cases.json`, with the page that w
 
 Copied from the V2 mockup and checked against the sources named there when that section was added. This file records the claims as shown.
 
+Opened in this run: the DLR PDF (https://elib.dlr.de/136427/1/ELIB-Eintrag-2020-ProbstS-136427-PaperPublished.pdf, the published chapter doi:10.1007/978-3-030-48340-1_29), the NASA slides, Bauer et al. via the Nature PDF, and Fefferman’s Clay statement (https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf).
+
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| ≈650 years. “Time to fully resolve one airliner wing.” | Probst, Knopp, Grabe, Jägersküpper, “HPC Requirements of High-Fidelity Flow Simulations for Aerodynamic Applications”, LNCS 11997, 2020. https://doi.org/10.1007/978-3-030-48340-1_29 | The mockup’s source note, kept verbatim in the JSON: the ≈650 years is their linear extrapolation for a full 3D wing (A350-class, take-off, Re ≈ 30 million) on a cluster of almost 5 million cores. |
-| 2%. “Three codes now agree on a wing’s maximum lift.” | NASA Langley, “10 Years Since CFD Vision 2030”, AIAA Aviation 2024. https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf | The mockup’s source note: three wall-modelled LES codes (charLES, LAVA, FUN3D) gave maximum lift within 2% of each other on the CRM-HL configuration. |
-| +1 day. “Forecast skill has gained about a day per decade.” | Bauer, Thorpe, Brunet, Nature 525, 47–55, 2015. https://doi.org/10.1038/nature14956 | The mockup’s source note: forecast skill improving by about one day per decade. |
-| 100 billion. “A GE fan-blade simulation used in practical design.” | Same NASA 2024 slides. | The mockup’s source note: GE’s fan-blade simulation with 100 billion degrees of freedom. |
-| Re to the power 37/14. | Same DLR chapter, as cited in the mockup note. | Wall-bounded DNS needs a grid that grows roughly as Re^(37/14). |
-| Weather range limited by initial-condition errors. | WMO review of the Nature article, 2015. https://wmo.int/media/magazine-article/review-quiet-revolution-of-numerical-weather-prediction | The mockup’s source note: errors in initial conditions grow because of nonlinear complexity. |
-| A claimed solution is shown above and is disputed. | This site’s `data/status_overrides.json` entry for this id. | The page already states the claim. The use-case block repeats that it is disputed and not verified. |
+| ≈650 years. “Time for a wall-resolved LES of one full 3D airliner wing.” | Probst, Knopp, Grabe, Jägersküpper, LNCS 11997, 2020. | Section 4.3, after “the enormous computational cost associated with wall-resolved LES”: “such a TAU simulation would take around 650 years, when extrapolated linearly.” The case is one wing at take-off, “close to the values for an A350”, Re = 30×10^6, on “Tianhe 2A” with “almost 5 million cores”. |
+| Headline “Used every day. Still unproved in 3D.” | Fefferman, “Existence and smoothness of the Navier–Stokes equation”, Clay. | “In two dimensions, the analogues of assertions (A) and (B) have been known for a long time (Ladyzhenskaya). This gives no hint about the three-dimensional case.” Assertion (A) is “Existence and smoothness of Navier–Stokes solutions on R^3”, which is this page. Clay’s public page (https://www.claymath.org/millennium/navier-stokes-equation/): “for many decades no proof was found answering the most basic questions one can ask: do solutions exist, and are they unique?” |
+| “A proof would settle whether 3D fluid flows stay smooth.” | Same Fefferman statement. | “A fundamental problem in analysis is to decide whether such smooth, physically reasonable solutions exist for the Navier–Stokes equations.” |
+| 2%. “Three codes now agree on a wing’s maximum lift.” | NASA Langley slides, AIAA Aviation 2024. https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf | “Different WMLES codes (charLES, LAVA, FUN3D) yielded CLmax results within 2% of each other for CRM-HL configuration.” |
+| +1 day. “Forecast skill has gained about a day per decade.” | Bauer, Thorpe, Brunet, Nature 525, 47–55 (2015). https://doi.org/10.1038/nature14956 | “Forecast skill in the range from 3 to 10 days ahead has been increasing by about one day per decade: today’s 6-day forecast is as accurate as the 5-day forecast ten years ago.” |
+| “100 billion dof”. “GE’s fan-blade run, called a “hero” simulation and perhaps the first wall-resolved LES used in practical design.” | Same NASA slides. | “GE’s simulation of fan blade, using 100 billion dof, is a “hero” simulation and perhaps the first application of WRLES to practical design.” |
+| LES grid ~ Re^(13/7); DNS grid ~ Re^(37/14). The 650-year figure is the LES extrapolation. | Same DLR chapter, section 2. | “the number of grid points N scales with ∼ Re^(37/14) in wall-bounded flow” for DNS. For LES: “For wall-bounded flow, this leads to the number of grid points scaling roughly as N ∼ Re^(13/7).” |
+| Weather range limited by initial conditions. | Same Nature 2015 article. The old WMO URL is not used. | “Poincaré recognized that forecasts of nonlinear systems can vastly differ if small perturbations are applied to the initial conditions.” “Unstable systems have finite, state dependent limits of predictability,” which led to “encapsulating the growth of initial condition uncertainties.” |
+| “A claimed solution … is disputed and not verified, so treat the problem as open.” | `data/status_overrides.json` for this id. | “OpenAI claimed a solution on 8 Sep 2026 … Disputed: … and the Clay Institute lists the problem as under review, not solved.” |
 
 ## ComplexityTheory.P_ne_NP
 
@@ -24,7 +28,8 @@ This statement is P ≠ NP. Figures describe systems that already exist. They ar
 | --- | --- | --- |
 | 100 million miles/year | UPS, 29 January 2020, GlobeNewswire. https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html | “Since ORION’s initial deployment, it has saved UPS about 100 million miles and 10 million gallons of fuel per year.” |
 | 10 million gallons/year | Same release. | Same sentence. |
-| 66,000 routes | Same release. | “ORION, first deployed in 2012, provides drivers with the most efficient route for deliveries and pickups on more than 66,000 routes in the United States, Canada and Europe.” |
+| 66,000 routes. The card says this is coverage, not a saving. | Same release. | “provides drivers with the most efficient route for deliveries and pickups on more than 66,000 routes in the United States, Canada and Europe.” The miles and gallons are a separate sentence. |
+| ORION “uses advanced algorithms, artificial intelligence and machine learning.” The page does not call them heuristics. | Same release. | “ORION is a proprietary technology that uses advanced algorithms, artificial intelligence and machine learning.” |
 | 135 stops | Same release. | “ORION is purpose-built for local UPS delivery drivers, many of whom complete an average of 135 stops each day.” |
 | A proof of P ≠ NP does not yield a polynomial algorithm for every problem in NP. | Stephen Cook, “The P versus NP Problem”, Clay. https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf | The problem statement is whether every language accepted in nondeterministic polynomial time is also accepted in deterministic polynomial time. |
 | Factoring is not known to be NP-complete, so P ≠ NP would not prove that factoring is hard. | Same PDF. | “Lfact is a good example of a problem in NP that seems unlikely to be either in P or NP-complete.” The search problem for that relation “is equivalent to the problem of integer factoring”. |
@@ -50,7 +55,7 @@ No MeV value of the mass gap appears in the official problem, so none is shown. 
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| 938.27208816 MeV, uncertainty ±0.00000029 MeV | PDG 2024 baryon summary. https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf | “Mass m = 938.27208816 ± 0.00000029 MeV” for the proton. |
+| 938.27208816 MeV. The caption does not say “CODATA”; that word is not in the summary table that was opened. | PDG 2024 baryon summary. https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf | “Mass m = 938.27208816 ± 0.00000029 MeV” for the proton. |
 | 939.5654205 MeV, uncertainty ±0.0000005 MeV | Same table, neutron. | “Mass m = 939.5654205 ± 0.0000005 MeV”. |
 | 878.4 ± 0.5 s | Same table, neutron mean life. | “Mean life τ = 878.4 ± 0.5 s”. |
 | The prize asks for some Δ > 0 with finite mass, not a numerical gap | Jaffe and Witten, Clay. https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf | “Prove that for any compact simple gauge group G, a non-trivial quantum Yang–Mills theory exists on R^4 and has a mass gap Δ > 0.” “A quantum field theory has a mass gap Δ if H has no spectrum in the interval (0, Δ) for some Δ > 0. The supremum of such Δ is the mass m, and we require m < ∞.” |
@@ -67,7 +72,7 @@ Counts are Cremona’s census of curves with conductor below 500,000. They are n
 | 2,164,260 isogeny classes | John Cremona, https://johncremona.github.io/ecdata/table.html row N = 1–499999, column “all”. | The table heading is “Number of isogeny classes of curves of conductor N < 500000, sorted by rank”. The cell is 2164260. |
 | Rank 0: 790,258. Rank 1: 1,086,046. Rank 2: 279,056. Rank 3: 8,899. Rank 4: 1 | Same row. | Cells 790258, 1086046, 279056, 8899, 1. The rank-4 class sits in the band 230000–239999, whose rank-4 cell is 1. |
 | 3,064,705 isomorphism classes | Same page, “Total number of curves of conductor N < 500000”, row 1–499999. | Cell under “# isomorphism classes”: 3064705. |
-| Strong BSD identifies the order of vanishing of L(C, s) at s = 1 with the rank, and the strong form includes the leading coefficient | Wiles, Clay. https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf | “The Taylor expansion of L(C, s) at s = 1” is c(s−1)^r plus higher terms, “with c ≠ 0 and r = rank(C(Q))”. The note also writes the formula involving the order of the Tate–Shafarevich group. |
+| “the order of vanishing of the L-function at s = 1” | Wiles, Clay. https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf | “The Taylor expansion of L(C, s) at s = 1” is c(s−1)^r plus higher terms, “with c ≠ 0 and r = rank(C(Q))”. The note also writes the formula involving the order of the Tate–Shafarevich group. |
 | Tunnell’s congruent-number criterion needs the conjecture in one direction | Same PDF. | “Tunnell has shown, again assuming the conjecture, that for n odd and square-free” the representation counts are equal, “with a similar criterion if n is even”. “Tunnell proved the implication left to right unconditionally”. |
 
 Other BSD pages, not this one: `WeierstrassCurve.Affine.Rat.weakBSD`, `WeierstrassCurve.Affine.NumberField.strongBSD`, `WeierstrassCurve.Affine.NumberField.weakBSD`.
@@ -76,6 +81,7 @@ Other BSD pages, not this one: `WeierstrassCurve.Affine.Rat.weakBSD`, `Weierstra
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
+| Headline “The record is still a number-field sieve.” The word “exponential” is not used. | Authors’ announcement, 28 February 2020. https://caramba.inria.fr/rsa250.txt | “This computation was performed with the Number Field Sieve algorithm, using the open-source CADO-NFS software.” |
 | ≈2,700 core-years for RSA-250 | Boudot, Gaudry, Guillevic, Heninger, Thomé, Zimmermann, arXiv:2006.06197. https://arxiv.org/html/2006.06197 | “The total computation time for RSA-250 was roughly 2700 core-years, including 2450 core-years for the sieving step and 250 core-years for the linear algebra step.” The announcement of 28 February 2020 repeats “roughly 2700 core-years” and the 2450 / 250 split: https://caramba.inria.fr/rsa250.txt |
 | 2,450 and 250 | Same sentences. | The split is sieving and linear algebra (called “matrix” in the announcement). |
 | RSA-240 is a 795-bit number | Same paper, abstract. | “We report on two new records: the factorization of RSA-240, a 795-bit number”. |
