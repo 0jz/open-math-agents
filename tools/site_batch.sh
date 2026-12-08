@@ -1074,7 +1074,13 @@ SPLIT_AT=$(date +%s)
 split_acquired "$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)" \
   "$(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)"
 fi
-jq -e '.files | length > 0' <<< "$ans" > /dev/null || { log "the site's queue is empty"; exit 0; }
+# (an empty answer's reason, when the site gives one (no list of open pull requests, receipts refused): its own line, so
+# the lane's whole-line match of "the site's queue is empty" (tools/site_lane.sh) still holds)
+jq -e '.files | length > 0' <<< "$ans" > /dev/null || {
+  why=$(jq -r '.note // empty | strings | gsub("[[:cntrl:]]"; " ") | .[0:300]' <<< "$ans" 2> /dev/null) || why=""
+  [[ -z $why ]] || log "the site's claim answer: $why"
+  log "the site's queue is empty"; exit 0
+}
 # (noLocal echoed: the site routes the files given back for a hosted runner to claims without it, so they come back
 # soon (SITE_NO_LOCAL_ROUTED_RETRY, 300 s); not echoed (an older site): not before SITE_NO_LOCAL_RETRY, 3600 s, so a
 # rented runner does not take them back again and again)
