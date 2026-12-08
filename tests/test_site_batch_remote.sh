@@ -1709,6 +1709,7 @@ setup; seed_proof; echo "891 proofs/s2.lean alice p-s2 replacesmain" | claim
 SITE_REMOTE_ACCEPT=land run || fail "89: $(tail -5 "$fx/err")"
 [[ $(reported 891) == landed* && $(local_checks) == 0 && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "p-s2 replacesmain" ]] ||
   fail "89: $(reported 891), local $(local_checks), main: $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean)"
+jq -e 'select(.receipt == 891 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "89: credit not a modification: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 setup; seed_proof; echo "892 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_ACCEPT=land run || fail "89b: $(tail -5 "$fx/err")"
 [[ $(local_checks) == 1 && $(cat "$fx/calls") == proofs/s2.lean ]] || fail "89b: $(reported 892), local $(local_checks)"
@@ -1718,6 +1719,14 @@ echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost
 SITE_REMOTE_ACCEPT=land run || fail "89c: $(tail -5 "$fx/err")"
 [[ $(reported 893) != landed* && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "theorem s2 : True := trivial" ]] ||
   fail "89c: $(reported 893), main: $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean)"
+# (d) the server weighed it against another proof on main (env_commit), main then back to START's proof: plan() sees no
+# change, r_replace_ok's own path check does: not landed from the server, checked here
+setup; seed_proof; echo "894 proofs/s2.lean alice p-s2 replacesmain" | claim
+echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam p2b; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam p2c
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+SITE_REMOTE_ACCEPT=land run || fail "89d: $(tail -5 "$fx/err")"
+[[ $(local_checks) == 1 && $(cat "$fx/calls") == proofs/s2.lean ]] || fail "89d: $(reported 894), local $(local_checks)"
 
 fi
 case_done

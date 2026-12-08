@@ -537,6 +537,9 @@ r_ctx_rej() {
 r_replace_ok() {
   [[ ${PATHS[$1]} == proofs/* && ${STATUS[$1]} == M && -n $2 ]] || return 1
   jq -e '.replaces_main == true and ((.checks | type) == "array") and (.checks | index("shortest")) != null' "$BC/v.$1.json" > /dev/null 2>&1 || return 1
+  # (env_commit fetched and checked first, as r_env_ok does below for every accept: a main that moved since this job
+  # fetched it is no reason to send the replacement back)
+  r_env_ok "$2" "${RBASE[$1]}" || return 1
   r_ctx_rej "$1" "$2"
 }
 # r_pre_on_base <index>: its prerequisite, when in the claim, landed (a wave): landing it never skips filing order (a

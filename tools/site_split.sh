@@ -64,7 +64,8 @@
 #     content_sha256 (lts-api: the sha256 of the bytes it was sent), else its result's, is the sha256 of the claim's
 #     bytes for that receipt (both, when both are there; none: not landable, back keeping its place);
 #   - verdict accepted, parity "reviewed" with its checks, env_pinned, no sorry in a proof's or reduction's log
-#     (r_parity, r_pinned), a new file (status A), its prerequisite not a file of this claim still off main, and its
+#     (r_parity, r_pinned), a new file (status A) or a proof replacing one on main that the server weighed against
+#     main's very file (status M: r_replace_ok, replaces_main and its shortest-proof check), its prerequisite not a file of this claim still off main, and its
 #     env_commit a commit of main that contains the claim's START (r_env_ok);
 #   - plan() at the live tip: unchanged since START, its prerequisites at env_commit, at the tip and at START the same
 #     (r_ctx_same), the review flags, the order of the claim's own files;
@@ -816,7 +817,7 @@ split_diff_ok() {
   # (a proof replacing one on main, STATUS M, accepted as such (r_replace_ok): modified, as a regular file with the claim's
   # blob; every other file added)
   want=$(for i; do
-    st=A; [[ ${STATUS[$i]} == M && ${PATHS[$i]} == proofs/* ]] && st=M
+    st=A; [[ ${STATUS[$i]:-A} == M && ${PATHS[$i]} == proofs/* ]] && st=M
     printf '%s 100644 %s %s\n' "$st" "${BLOB[$i]}" "${PATHS[$i]}"; done | sort)
   got=$("${G[@]}" diff-tree -r --no-renames --no-abbrev --no-commit-id "$live" "$c" 2> /dev/null |
     awk -F'\t' 'NF != 2 { print "unreadable line"; next } { split($1, a, " "); print a[5], a[2], a[4], $2 }' | sort) || got=""
