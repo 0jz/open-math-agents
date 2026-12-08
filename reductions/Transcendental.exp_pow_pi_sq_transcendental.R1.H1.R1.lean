@@ -58,3 +58,4 @@ theorem main : H1 → H2 → H3 → OMA.R_Transcendental_exp_pow_pi_sq_transcend
   · exact h3 k q hk3 hq heq
 
 end OMA.R_Transcendental_exp_pow_pi_sq_transcendental_R1_H1_R1
+-- retrigger check-proof resync 20261208T102316Z
