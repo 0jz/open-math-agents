@@ -1471,5 +1471,56 @@
         ]
       }
     ]
+  },
+  "wp-unknotting-problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "exponential",
+      "caption": [
+        "Hass, Lagarias and Pippenger, 1998: deciding whether a polygonal knot is unknotted is in NP, and their deterministic algorithm runs in time O(2^{cn}) in the crossing number. A proof that the problem is in P would replace that exponential procedure. ",
+        {
+          "link": "arXiv:math/9807016",
+          "href": "https://arxiv.org/abs/math/9807016"
+        }
+      ],
+      "headline": "A proof of polynomial time would replace an exponential unknotting test.",
+      "sentence": "The paper puts the decision problem in NP and gives the exponential deterministic bound. It does not name a DNA laboratory."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "2^{cn}",
+        "title": "Computational topology",
+        "sentence": "Their deterministic unknotting algorithm is O(2^{cn}) in the number of crossings. Membership in P would replace that.",
+        "sourceLabel": "Hass, Lagarias, Pippenger ↗",
+        "sourceHref": "https://arxiv.org/abs/math/9807016"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A polynomial-time decision procedure, in place of the exponential deterministic bound they prove, if the unknotting problem is in P. They already show it is in NP."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Hass, Lagarias and Pippenger. ",
+            {
+              "link": "arXiv:math/9807016",
+              "href": "https://arxiv.org/abs/math/9807016"
+            },
+            ". “We show that this problem, unknotting problem is in NP.” “these algorithms run in time O(2^{cn}).”"
+          ]
+        ]
+      }
+    ]
   }
 }

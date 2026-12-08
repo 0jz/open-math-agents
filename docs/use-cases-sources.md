@@ -145,4 +145,10 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| d + 1. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | “the cardinality of any collection of mutually unbiased bases of C^d cannot exceed d+1.” “Sets attaining this bound … allow quantum state tomography with projective measurements consisting of a minimal number of operators.” “some quantum cryptographic protocols rely on” unbiased bases. “N_MUB(d) = d+1 holds when d is a prime power.” “An open problem is to determine N_MUB(d) when the dimension is not a prime power. The case d = 6 is studied in [15].” | |
+| d + 1. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | “the cardinality of any collection of mutually unbiased bases of C^d cannot exceed d+1.” “Sets attaining this bound … allow quantum state tomography with projective measurements consisting of a minimal number of operators.” “some quantum cryptographic protocols rely on” unbiased bases. “N_MUB(d) = d+1 holds when d is a prime power.” “An open problem is to determine N_MUB(d) when the dimension is not a prime power. The case d = 6 is studied in [15].” |
+
+## Unknotting
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| exponential. Card 2^{cn}. | Hass, Lagarias, Pippenger. https://arxiv.org/abs/math/9807016 | “We show that this problem, unknotting problem is in NP.” “For the unknotting problem and the splitting problem these algorithms run in time O(2^{cn}).” | |

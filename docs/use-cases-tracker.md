@@ -27,6 +27,8 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | UnionClosed.union_closed | Union-closed sets conjecture | /p/UnionClosed.union_closed | done | 1 | one half | yes | 2026-12-08 | Gilmer proved 0.01. Frankl asks for 1/2. No industrial system named. |
 | OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | Mutually unbiased bases in dimension 6 | /p/OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | done | 1 | d + 1 | yes | 2026-12-08 | Wocjan–Beth: full set has d+1 bases and minimizes tomography. d=6 is the open non-prime-power they flag. |
 
+| wp-unknotting-problem | Unknotting problem | /p/wp-unknotting-problem | done | 1 | exponential | yes | 2026-12-08 | Hass–Lagarias–Pippenger: in NP, deterministic time O(2^{cn}). A proof it is in P would replace that. No DNA figure in the paper. |
+
 ## Next up
 
 | Problem id | Title | Page | Status |
