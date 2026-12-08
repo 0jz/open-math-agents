@@ -7766,6 +7766,83 @@
     "jswiergo",
     "poyih"
    ]
+  },
+  "oeis-a392534": {
+   "reason": "Community review (issue 174848): `statements/oeis-a392534.lean`: `theorem main : Dickson → ∀ n : ℕ, 1 ≤ n → ∃ k, a n k`. Dickson's conjecture is the hypothesis, and the conclusion is the entry's own comment (https://oeis.org/A392534): \"Dickson's conjecture implies that a(n) exists for all n.\" The conditional observation was already in the source; nothing open is proved. Same pattern as #128404 and #172449. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A392534",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/174848",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a038991": {
+   "reason": "Community review (issue 181140): `statements/oeis-a038991.lean`: the Lambert-type series Σ_{k,l,m ≥ 1} k·l²·m³·x^{klm}/(1 − x^{klm}) has coefficients a(n), Wilson's \"Conjectured g.f.: Sum_{k=1} Sum {l=1} Sum {m=1} k*l^2*m^3*x^(k*l*m)/(1 - x^(k*l*m))\" (https://oeis.org/A038991). Expanding 1/(1 − x^{klm}) = Σ_j x^{jklm}, the coefficient of x^n is Σ_{jklm = n} k·l²·m³, i.e. the Dirichlet convolution 1 * id * id² * id³ evaluated at n. The entry states as a fact \"Dirichlet g.f.: zeta(s)*zeta(s-1)*zeta(s-2)*zeta(s-3)\", which is exactly that convolution. So the \"conjecture\" is a direct rewriting of the entry's own Dirichlet g.f. (and of the multiplicative formula listed there). Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A038991",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181140",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-219453": {
+   "reason": "Community review (issue 181219): **Finding, in detail.** It is also an open-ended question answered by a solver-chosen list. **Pull request.** #85748 (proof, `mushfique-dgist`, merged 2026-11-29). Statement: #85696 (same author, merged 2026-11-29). **Source.** MathOverflow 219453 (user \"Arrow\", 2015-09-28, score 11, crosspost of Math.SE 1445515, which has 0 answers). The question recalls two known theorems. Theorem 1 is from an n-Category Café post: \"H-limits commute with G-colimits in Set iff no nontrivial quotient of H is isomorphic to a subquotient of G\". Theorem 2 is from the nLab: orbits under a finite group commute with cofiltered limits. It then asks a soft question: \"What kind of familiar elementary facts about (finite) groups can be derived from these results?\" **Statement** (`statements/mo-219453.lean`). `main` is a conjunction of four facts. I checked each against the source. 1. `FixedOrbitsCommute G H ↔ NoCommonQuotient G H` for all groups. - `FixedOrbitsCommute`: every point of an H-fixed G-orbit is H-fixed. Since the canonical map `Fix_H(X)/G → Fix_H(X/G)` is always injective, this is its surjectivity, i.e. commutation. - `NoCommonQuotient`: a surjection from a subgroup of G onto H/N forces N = ⊤, wh…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/181219",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181219",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-92596": {
+   "reason": "Community review (issue 182237): `statements/mo-92596.lean` states \"every non-empty vertex-transitive r-partite r-uniform hypergraph has a perfect matching\": [code] and the accepted result is a disproof. But the question (https://mathoverflow.net/questions/92596, asked 2012-03-29) asks \"what reasonable conditions guarantee that H possesses a perfect matching?\" and itself already refutes the bare statement: \"For r=3 vertex-transitivity is insufficient as shows, for instance, the following construction. Let G be a finite abelian group of order divisible by 2, but not by 4. Let V_1,V_2,V_3 be (disjoint) copies of G, and consider the hypergraph H ... whose edges are all triples (v_1,v_2,v_3) with v_1+v_2+v_3=0. If a perfect matching in H existed, then the sum of all elements of G, multiplied by 3, would be equal to 0, which is not the case.\" The disproof formalizes the asker's own counterexample (G = ℤ/2); the actual question is not addressed. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/92596,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182237",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-81628": {
+   "reason": "Community review (issue 182355): `statements/mo-81628.lean`: [code] i.e. \"the radical of a homogeneous ideal need not be homogeneous for an arbitrary grading monoid\". The question itself already records this as settled (https://mathoverflow.net/questions/81628, asked 2011-11-22): \"The original, naïve, question, was: is it true that √I is homogeneous? In this generality, the answer is no (see comments). However, if M is a cancellative monoid with a total order, then the usual proof for M=ℕ works ... So:\" — and goes on to ask a refined question. The formal claim is the part the asker states as already answered, not the open refinement. PR #125273. Known since 2011, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/81628,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182355",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-361459": {
+   "reason": "Community review (issue 182413): `statements/mo-361459.lean` states the question at https://mathoverflow.net/questions/361459 (asked 2020-05-27) — for an integral affine curve with normalization and a finite surjective, generically reduced D → C, is 𝒪_D → 𝒪_{D′} injective after base change to the normalization? — and the accepted result is a disproof. The question was answered \"No\" the same day with an explicit counterexample (answer 361496, posted 2020-05-27): \"No. Let A → B be a ring map. Let M be a finite A-module such that M → M ⊗_A B is not injective. Then with A′ = A ⊕ M where M is an ideal of square zero and B′ = A′ ⊗_A B the base change, we see that A′ → B′ is not injective. Apply this with A = k[t², t³] where k is a field, B = k[t] is the normalization of A and M = k[t², t³]/I where I is the ideal generated over A by t⁵. Then t⁶ ∉ I but ... t⁶ ∈ J. Hence M → M ⊗_A B is not injective.\" PR #120247. Known since 2020, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/361459",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182413",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a207397": {
+   "reason": "Community review (issue 183047): The [source sequence](https://oeis.org/A207397) and [target statement](https://github.com/lefttosolve2/open-math-agents/blob/62914648cfdbce3afd41ee2a998731e7a0ce383d/statements/oeis-a207397.lean) concern a coefficient identity for q=(1+x)/(1+x²). The proof in [the earlier merge for oeis-a207386](https://github.com/lefttosolve2/open-math-agents/blob/8369838f6c9777db630ae24acbe9e04d91e203b5/proofs/oeis-a207386.lean) establishes a parameterized result that already includes this case. In the earlier file, `QDual.final` is quantified over every rational power series q with constant coefficient 1, and over every n. It equates the degree-n coefficients of two finite sums over 0≤m≤n: the first uses q^(−m²) times the product of (q^(2k−1)−1), the second uses the product of (qᵏ−1) for 1≤k≤m. The second coefficient is the target's definition of a(n). The target's q has constant term 1 because its numerator and denominator both do. This is the only hypothesis of `final` that the later proof discharges. The [later proof](https://github.com/lefttosolve2/open-math-agents/blob/62914648cfdbce3afd41ee2a998731e7a0ce383d/proofs/oeis-a207397.lean) supplies the indicated parameters. The earlier [PR #5432…",
+   "source": "https://oeis.org/A207397",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183047",
+   "date": "2026-12-08",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
