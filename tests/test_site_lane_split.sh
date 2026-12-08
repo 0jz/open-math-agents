@@ -703,7 +703,7 @@ assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && 
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
 assert "(( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) || break" in clr and cl["timeout-minutes"] == 75, clr
-assert '"$GITHUB_OUTPUT" || true' in clr, clr
+assert '"$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"' in clr and '"$GITHUB_OUTPUT" || true' not in clr, clr
 assert cl["steps"][0]["run"] == 'echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"', cl["steps"][0]
 dl = [s for s in ld["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")]
 assert [s["with"] for s in dl] == [{"name": "site-claim", "path": "${{ runner.temp }}/split/claim"}], dl

@@ -557,7 +557,8 @@ jobs:
             echo "the claim got nothing (try $try of 4): again in 300 s"; sleep 300
           done
           if [[ -s $SITE_SPLIT_OUT ]]; then
-            grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT" || true
+            # (grep's "no match", exit 1, only: an emptynote-only file; a failed write still fails the step)
+            { grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"
             # (the work run's correlation id, in its run-name: this run, this attempt, this claim)
             c=$(sed -n 's/^claim=//p' "$SITE_SPLIT_OUT" | tail -1)
             if [[ $c =~ ^c[0-9]{15,24}$ ]]; then echo "correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c" >> "$GITHUB_OUTPUT"; fi
