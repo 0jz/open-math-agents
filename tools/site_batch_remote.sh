@@ -204,7 +204,9 @@ r_back() {  # $1 reason, then indexes: back to the queue, keeping their place, n
 # started, a fault before the compile step (r_noreach), a result against the wrong main):
 # SITE_REMOTE_FAULT=local, checked here; else back to the queue, no try used, for a week at most (block: then
 # rejected, saying so); logged. A claim the server failed before anything was sent exits 7 (r_backoff: back off).
-# R_INFRA_RETRY: seconds until it is tried again (900)
+# R_INFRA_RETRY: seconds until it is tried again (900). The site lane split's land job (SPLIT=land, tools/site_split.sh):
+# every such outcome may be the rented runner's doing (a cancel, an oma_commit of its choosing, a lease it let lapse),
+# never the week rule: back keeping its place, or for a hosted runner after a few (split_box_back)
 r_infra() {
   local why=$1 k n=0; shift
   r_backoff=1
@@ -213,7 +215,8 @@ r_infra() {
   log "checking server: $n files not checked there ($why)$([[ $r_fault == local ]] && echo ": checked here")"
   for k; do
     [[ -z ${VERDICT[$k]} ]] || continue
-    if [[ $r_fault == local ]]; then r_local "$k" "$why"; else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
+    if [[ ${SPLIT:-} == land ]]; then split_box_back "$k" "$why"
+    elif [[ $r_fault == local ]]; then r_local "$k" "$why"; else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
   done
 }
 # r_runner <reason> <index>: the server ran Lean on the file (or its lint or compile) and it ended with no verdict (a
@@ -228,11 +231,16 @@ r_infra() {
 # or unanswered, no room, the server silent, a lost batch, a job cancelled, r_noreach, a check against the wrong main):
 # those are r_infra, an outage counted against no file. (A file is sent only while it has had fewer than
 # SITE_RUNNER_FAULTS: remote_checks checks one with that many here before anything is sent)
+# The site lane split's land job (SPLIT=land): a result with no verdict, or a timeout (the try timeout is the rented
+# runner's to choose), may be the rented runner's doing: never a runnerFault, back keeping its place (split_box_back);
+# only a fault the checker itself reported (verdict "fault", no timeout) counts as one. R_RUNNER_V: r_verdict's verdict
 r_runner() {
   local why=$1 i=$2
   r_backoff=1
   [[ -z ${VERDICT[$i]} ]] || return 0
-  if [[ $r_fault == local ]]; then
+  if [[ ${SPLIT:-} == land ]] && { [[ ${R_RUNNER_V:-} != fault ]] || jq -e '.timed_out == true' "$BC/v.$i.json" > /dev/null 2>&1; }; then
+    split_box_back "$i" "$why"
+  elif [[ $r_fault == local ]]; then
     log "checking server: ${PATHS[$i]} not checked there ($why): checked here"; r_local "$i" "$why"
   elif (( RUNF[i] < runner_max )); then
     log "checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): $why: a runner failure ($(( RUNF[i] + 1 )) of $runner_max), tried again in a later batch"
@@ -585,6 +593,7 @@ r_noreach() {
 r_verdict() {
   local i=$1 f="$BC/v.$1.json" v reason to ph ec err rc tos lean
   v=$(jq -r '.verdict // "none"' "$f" 2>/dev/null) || v=none
+  R_RUNNER_V=$v
   reason=$(jq -r '.reason // ""' "$f" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//' | cut -c1-240)
   to=$(jq -r '.timed_out == true' "$f" 2>/dev/null)
   ph=$(jq -r '.timeout_phase // "job" | tostring' "$f" 2>/dev/null)

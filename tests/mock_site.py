@@ -9,7 +9,8 @@ a token endpoint, token_slow "<n> <seconds>": the calls after the first n answer
 the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
-logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
+logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
+file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
 to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -61,7 +62,7 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         b = json.loads(self.rfile.read(n) or b"{}")
-        log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "oidc": b.get("oidc"), "n": b.get("n"),
+        log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
                                  **({"main": b["main"]} if "main" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
@@ -95,6 +96,11 @@ class H(BaseHTTPRequestHandler):
             held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
             return self.send(200, {"ok": True, "held": held})
         if a == "report":   # notrecorded (optional): receipt numbers answered ok: false, once (the file is then removed)
+            if os.path.exists(os.path.join(D, "report503")):   # (report503: the next <n> reports lost (empty: 1), answered 503, nothing recorded)
+                k = read("report503", "").strip(); k = int(k) if k.isdigit() else 1
+                if k <= 1: os.remove(os.path.join(D, "report503"))
+                else: open(os.path.join(D, "report503"), "w").write(str(k - 1))
+                return self.send(503, {"error": "mock: report lost"})
             bad = read("notrecorded", "").split()
             if bad: os.remove(os.path.join(D, "notrecorded"))
             omit = read("omitrows", "").split()

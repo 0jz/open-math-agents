@@ -29,6 +29,8 @@ job in GET /v1/batches/{id} has content_sha256 and content_bytes, as lts-api (lt
 keycaps ({"<key id>": [max_open, files_per_min]}, as lts-api's per-key limits): such a key's POST over either
 is refused with 429 and no Retry-After, and its capacity answer has "key": {open, max_open, files_per_min,
 files_last_min, room}; ratewindow (seconds, default 60: the "minute" of files_per_min, shorter for a quick test).
+A batch keeps the try_timeout_s it was POSTed with (lts-api's per-batch try timeout) and GET /v1/batches/{id} names it
+(notry: not named, as an older gateway); a slowpoke's Lean timeout is that try less 20 s (1780 s at the default 1800).
 One mock serves every case of a test script: POST /mock/reset (unsigned, not logged) starts a new case, before its
 setup empties $MOCK_LF. A request of an earlier case still sleeping in the mock (postlate, postdelay, capdelays,
 deleteslow: its client long gone) is stale when it wakes: it answers 503 and touches no state file, so it never takes a
@@ -309,7 +311,10 @@ class H(BaseHTTPRequestHandler):
                          "attempts": (1 if j["started"] is not None and j["ready"] <= now else 0),
                          "result": (dict(j["result"], attempt=1) if j["started"] is not None else dict(j["result"])) if j["ready"] <= now else None,
                          "content_sha256": j["sha"], "content_bytes": j["bytes"]} for j in b["jobs"]]
-            return self.send(200, {"batch_id": b["id"], "state": "done" if all(j["state"] != "queued" for j in jobs) else "open", "jobs": jobs})
+            ans = {"batch_id": b["id"], "state": "done" if all(j["state"] != "queued" for j in jobs) else "open", "jobs": jobs}
+            if read("notry", None) is None:
+                ans["try_timeout_s"] = b.get("try", 1800)
+            return self.send(200, ans)
         if len(parts) == 5 and parts[1:3] == ["v1", "batches"] and parts[4] == "events":
             bid, after, wait = parts[3], int(q.get("after", 0)), min(int(q.get("wait", 0)), 2)
             if read("gone", None) is not None:
@@ -425,7 +430,12 @@ class H(BaseHTTPRequestHandler):
                 # (never started: a job cancelled while queued; started: any other, a running job cancelled included)
                 j["started"] = None if any(m in c for m in ("noverdict", "leaseexp")) else int(time.time())
                 j["silent"] = j["silent"] or "cancelrun" in c   # (lts-api records no event for a running job a batch DELETE cancels)
-            BATCHES[bid] = {"id": bid, "jobs": jobs, "epoch": self.epoch, "owner": self.key}
+            # (the batch's try timeout, as POSTed: Lean's limit in it is that less 20 s)
+            tt = b.get("try_timeout_s") if isinstance(b.get("try_timeout_s"), int) else 1800
+            for j in jobs:
+                if j["result"].get("timeout_phase") == "lean" and j["result"].get("timeout_s") == 1780:
+                    j["result"]["timeout_s"] = max(tt - 20, 1); j["result"]["reason"] = "timeout: Lean over %d s" % max(tt - 20, 1)
+            BATCHES[bid] = {"id": bid, "jobs": jobs, "epoch": self.epoch, "owner": self.key, "try": tt}
             if cb:
                 BY_CLIENT[cb] = bid
         if take("postlate"):   # the batch is made, its answer comes late (the client may have given up)

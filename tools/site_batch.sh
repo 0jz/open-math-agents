@@ -49,19 +49,21 @@ log() { echo "$(date -u +%H:%M:%S) $*" >&2; }
 # a filed-early proof let through, a prerequisite taken as missing); an unreadable tree is "unknown", never "absent".
 on_tree() { local o; o=$("${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2; [[ -n $o ]]; }
 die() { log "$1"; exit "${2:-1}"; }
-# SITE_SPLIT (the site lane split, batch-pr.yml's site_claim, site_renew, site_work and site_land jobs: tools/site_split.sh
-# says what each does): empty, one claim run whole, as before (nothing below changes then, and tools/site_split.sh is
-# not read); claim, renew, work or land, that job's part of one claim
+# SITE_SPLIT (the site lane split, batch-pr.yml's site_claim, site_renew, site_land and site_final jobs and
+# rented-lane.yml's work job: tools/site_split.sh says what each does): empty, one claim run whole, as before (nothing
+# below changes then, and tools/site_split.sh is not read); claim, renew, work, land or release, that job's part of one
+# claim
 SPLIT=${SITE_SPLIT:-}
 case $SPLIT in
   "") ;;
-  claim|renew|work|land) source "$ROOT/tools/site_split.sh" || die "cannot load tools/site_split.sh" ;;
-  *) die "SITE_SPLIT=$SPLIT: not claim, renew, work or land" ;;
+  claim|renew|work|land|release) source "$ROOT/tools/site_split.sh" || die "cannot load tools/site_split.sh" ;;
+  *) die "SITE_SPLIT=$SPLIT: not claim, renew, work, land or release" ;;
 esac
 
 # --- the site --------------------------------------------------------------------------------------------------------
-# (SITE_SPLIT=work, on the rented runner: the site is never called, not even read)
-if [[ $SPLIT != work ]]; then
+# (SITE_SPLIT=work, on the rented runner: the site is never called, not even read; renew, land and release: a claim made
+# already, whatever the site says of its queue now, is renewed, landed or given back)
+if [[ -z $SPLIT || $SPLIT == claim ]]; then
 qstate=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null) || qstate=""
 live=$(jq -r '.live // false' <<< "$qstate" 2>/dev/null) || live=false
 [[ $live == true ]] || { log "the site is not live: nothing to take"; exit 0; }
@@ -114,6 +116,7 @@ if [[ $SPLIT == work ]]; then
   queue_api() { split_forbidden "the site's queue was about to be called"; }
 fi
 if [[ $SPLIT == renew ]]; then split_renew; exit $?; fi
+if [[ $SPLIT == release ]]; then split_release "the claim's landing did not finish: tried again"; exit $?; fi
 auth=()
 [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
 # --main-sync (tools/batch_pr.sh runs it in the background, never waited for by a claim): one at a time on a checkout
@@ -862,8 +865,9 @@ CLAIM="c$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
 # bash's arithmetic)
 deadline=${SITE_DEADLINE:-0}; [[ $deadline =~ ^[0-9]+$ ]] || deadline=0; deadline=$(( 10#$deadline ))
 # (SITE_SPLIT=work and land: the claim is the claim job's, read from claim.json and checked against its digest; work's
-# deadline is the claim job's)
+# deadline is the claim job's; land first waits for the work run, found through GitHub's API: split_work_run)
 if [[ $SPLIT == work || $SPLIT == land ]]; then split_load; [[ $SPLIT == work ]] && deadline=$SPLIT_DEADLINE; fi
+[[ $SPLIT != land ]] || split_work_run
 check_max=${SITE_CHECK_MAX:-3600}; [[ $check_max =~ ^[0-9]+$ ]] || check_max=3600; check_max=$(( 10#$check_max ))
 time_left() { (( deadline == 0 || $(date +%s) + ${1:-0} <= deadline )); }   # $1 seconds still to be had before it
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
@@ -896,7 +900,9 @@ renewal_stop() {
   done
   rm -f "$BC/renewal.pid"
 }
-time_left "$check_max" || { log "the run's deadline is too near for a claim's checks: nothing claimed"; exit 0; }
+# (SITE_SPLIT=land: no check runs there; its own budget, SITE_SPLIT_LAND_MIN, else every file back keeping its place)
+if [[ $SPLIT == land ]]; then time_left "$land_min" || { SPLIT_NOTIME=1; log "land: the job's deadline is too near (SITE_SPLIT_LAND_MIN, ${land_min}s): every file back, keeping its place"; }
+else time_left "$check_max" || { log "the run's deadline is too near for a claim's checks: nothing claimed"; exit 0; }; fi
 if [[ ${SITE_MAIN_SYNC:-1} != 0 && $SPLIT != work && $SPLIT != land ]]; then   # the site's index of main (above): a delta, before the claim, in its budget
   b=${SITE_MAIN_SYNC_SECONDS:-60}; [[ $b =~ ^[0-9]+$ ]] || b=60; b=$(( 10#$b ))
   if (( b > 0 )) && time_left $(( check_max + b )); then ms_bounded delta "$b" || true
@@ -969,7 +975,9 @@ nolocal_retry=${SITE_NO_LOCAL_RETRY:-3600}; [[ $nolocal_retry =~ ^[0-9]{1,6}$ ]]
 if (( REMOTE )) && [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then   # (second_try_ok, below, can never hold: so the server is not asked)
   REMOTE=0; log "SITE_SECOND_TRY=0: the checking server is not used; this claim is checked here"
 fi
-if (( NOLOCAL )) && { (( ! REMOTE )) || [[ ${SITE_REMOTE_ACCEPT:-check} != land ]]; }; then
+# (SITE_SPLIT=land: a claim made already is never left to lapse for it: every file back, keeping its place, split_gate)
+if [[ $SPLIT == land ]] && (( ! REMOTE )); then SPLIT_NOREMOTE=1; log "land: the checking server is not set up (SITE_REMOTE_WAVES=1, LEANFAST_*): nothing is looked up"
+elif (( NOLOCAL )) && { (( ! REMOTE )) || [[ ${SITE_REMOTE_ACCEPT:-check} != land ]]; }; then
   log "error: SITE_NO_LOCAL_LEAN=1 ($nl_src) needs the checking server in land mode (SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL, LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing claimed, nothing checked"
   exit 9
 fi
@@ -1088,6 +1096,14 @@ first_try() {  # $1 index -> epoch seconds the week counts from
 block() {  # $1 index, $2 reason, $3 seconds until it is tried again
   if (( $(date +%s) - $(first_try "$1") > 7 * 86400 )); then VERDICT[$1]=rejected; REASON[$1]="$2 (waited a week)"
   else VERDICT[$1]=defer; REASON[$1]=$2; RETRY[$1]=$(( $(date +%s) + $3 )); fi
+}
+# plan_block <index> <reason> <seconds> (plan(): an accept that cannot land yet for its context): block, as always;
+# but in the site lane split's land job (SITE_SPLIT=land, tools/site_split.sh) the context may be the rented runner's
+# doing (an oma_commit of its choosing, newer than START or not; a prerequisite of this claim it sent back by a cancel
+# or a lapse), so never the week rule there: back keeping its place, or for a hosted runner after a few
+# (split_box_back), as every other outcome the rented runner could have caused
+plan_block() {
+  if [[ $SPLIT == land ]]; then VERDICT[$1]=""; REASON[$1]=""; split_box_back "$1" "$2"; else block "$@"; fi
 }
 # Not the author's doing (main moved under the check, a refused push, state that could not be read): the file keeps its
 # receipt, and so its place, and is tried again. Only the author's own failures (Lean, the lint, the statement, the
@@ -1712,9 +1728,9 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
       if grep -qxF -- "$p" <<< "$changed"; then keep_place "$i" "$p changed on main while this file was checked: checked again"; continue; fi
       if [[ -n ${ENVC[$i]:-} ]]; then   # (remote: its prerequisites on main as the server saw them, at its env_commit)
         r_ctx_same "$i" "$live"; case $? in
-          1) block "$i" "a prerequisite of it on main is not the one the checking server checked it against: checked again" 900; continue ;;
+          1) plan_block "$i" "a prerequisite of it on main is not the one the checking server checked it against: checked again" 900; continue ;;
           2) keep_place "$i" "whether its prerequisites on main changed could not be read: tried again"; continue ;;
-          3) block "$i" "a prerequisite of it reached main after this claim began (the checking server saw it): checked again" 900; continue ;;
+          3) plan_block "$i" "a prerequisite of it reached main after this claim began (the checking server saw it): checked again" 900; continue ;;
         esac
       fi
       if [[ $p == proofs/* && ${STATUS[$i]} == A ]]; then
@@ -1732,7 +1748,7 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
           if [[ ${VERDICT[$j]} == accepted && -z ${LANDED_AT[$j]:-} && -n ${PENDING[$j]:-} ]]; then
             POSTPONED+=("$i"); [[ ${PENDING[$j]} == s ]] && POSTPONE_S=1; continue
           fi
-          if [[ ${VERDICT[$j]} == defer ]]; then block "$i" "its $pre waits" 7200; else VERDICT[$i]=rejected; REASON[$i]="its prerequisite $pre in this claim was not merged"; fi
+          if [[ ${VERDICT[$j]} == defer ]]; then plan_block "$i" "its $pre waits" 7200; else VERDICT[$i]=rejected; REASON[$i]="its prerequisite $pre in this claim was not merged"; fi
           continue
         else
           on_tree "$START" "$pre"; ot=$?
@@ -2086,10 +2102,10 @@ fi
 # SITE_SPLIT (tools/site_split.sh): claim, claim.json handed to the rented runner (or, with nothing in it for the checking
 # server, the claim finished here as below); work, the checking server's checks, only their batch ids written to
 # result.json, and the end; land, every outcome decided from the server's results (split_gate), then landed, reported
-# and credited as below
+# and credited as below (the work run's conclusion, as the API gave it, an output: the lane's restart reads it)
 if [[ $SPLIT == claim ]]; then split_claim; fi
 if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; remote_checks; run_phases; split_result; exit 0; fi
-if [[ $SPLIT == land ]]; then split_gate
+if [[ $SPLIT == land ]]; then split_out "work=${SPLIT_WORK:-none}"; split_gate
 elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
@@ -2105,6 +2121,7 @@ report
 : > "$BC/credits"
 for (( i = 0; i < N; i++ )); do
   [[ -n ${LANDED_AT[$i]:-} ]] || continue
+  [[ -z ${SPLIT_GONE[$i]:-} ]] || continue   # (SITE_SPLIT=land: a receipt the claim no longer holds is not this run's to credit)
   if [[ ${STATUS[$i]} == U ]]; then printf '%s owed\n' "${SEQ[$i]}" >> "$BC/credits"; continue; fi   # the sweep tries again
   st=added; [[ ${STATUS[$i]} == M ]] && st=modified
   printf '%s %s\n' "${SEQ[$i]}" "$(credit_one "${SEQ[$i]}" "${PATHS[$i]}" "${LANDED_AT[$i]}" "$st")" >> "$BC/credits"
