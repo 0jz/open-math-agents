@@ -1918,3 +1918,4 @@ theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_oeis_a358339.main := 
         | succ k => exact h4 n (k + 4) hn (by omega) hpos
 
 end OMA.R_oeis_a358339_R1
+-- retrigger
