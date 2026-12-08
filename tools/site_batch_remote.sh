@@ -47,7 +47,8 @@
 #                                   a proof or reduction: guard and axioms and no sorry in its log or reason; a
 #                                   statement, which stops at compile and may hold sorry placeholders: compile), and
 #                                   only while its prerequisites' blobs on main are those at env_commit (plan:
-#                                   r_ctx_same); else (a shorter proof replacing one, no parity, a proof's sorry) it is
+#                                   r_ctx_same); a shorter proof replacing one on main too, when the server weighed it
+#                                   against main's very file (r_replace_ok); else (a replacement not so weighed, no parity, a proof's sorry) it is
 #                                   checked here; check: checked here
 #   fault, timed_out in phase lean  the second-try rule (tools/site_batch.sh "Second tries") when Lean had (nearly) the
 #   with timeout_s >= MIN_LEAN_S    whole try: the first goes back with "slow" (no try used). The second try is never
@@ -527,6 +528,17 @@ r_ctx_rej() {
   done
   return 0
 }
+# r_replace_ok <index> <env_commit>: 0 when the server's accept of a proof that replaces one on main (STATUS M) may land:
+# the server applied the shortest-proof rule (lts-check: "shortest" among its checks, replaces_main true: the new proof
+# is at least 5% and 20 characters shorter than main's, tools/prooflen.py) against exactly the file this claim meant (its
+# own path at env_commit as on START, and its prerequisites as meant: r_ctx_rej). plan() then lands it only while main
+# still holds START's version of the path (a path changed on main since START goes back, checked again), so it never
+# replaces a file the server did not weigh it against. Any other path, or a statement/reduction on main: never
+r_replace_ok() {
+  [[ ${PATHS[$1]} == proofs/* && ${STATUS[$1]} == M && -n $2 ]] || return 1
+  jq -e '.replaces_main == true and ((.checks | type) == "array") and (.checks | index("shortest")) != null' "$BC/v.$1.json" > /dev/null 2>&1 || return 1
+  r_ctx_rej "$1" "$2"
+}
 # r_pre_on_base <index>: its prerequisite, when in the claim, landed (a wave): landing it never skips filing order (a
 # prerequisite not in the claim is plan()'s to decide at landing, a catalogue problem's statement included)
 r_pre_on_base() {
@@ -610,13 +622,13 @@ r_verdict() {
   # checkout may have changed mid-check: a statement added and reverted, the proof checked on a context never on main).
   # Any other accept is checked here (as in check mode), so its env is not looked at: it cannot defer it)
   if [[ $v == accepted ]]; then
-    if [[ $r_acc == land && ${STATUS[$i]} == A ]] && r_pre_on_base "$i" && r_parity "$i" && r_pinned "$i"; then :
+    if [[ $r_acc == land ]] && { [[ ${STATUS[$i]} == A ]] || r_replace_ok "$i" "$ec"; } && r_pre_on_base "$i" && r_parity "$i" && r_pinned "$i"; then :
     else
       local nl="the checking server's accept is checked on the runner (SITE_REMOTE_ACCEPT=check)"
       if [[ $r_acc == land ]]; then
         if ! r_parity "$i"; then nl="the checking server's accept has no parity checks (or a proof's log mentions sorry)"; log "${PATHS[$i]}: $nl: checked here"
         elif ! r_pinned "$i"; then nl="the checking server's accept does not say its environment was pinned (env_pinned)"; log "${PATHS[$i]}: $nl: checked here"
-        elif [[ ${STATUS[$i]} != A ]]; then nl="it replaces a file on main (the checking server's accept lands only a new file)"
+        elif [[ ${STATUS[$i]} != A ]]; then nl="it replaces a file on main (the checking server's accept lands a replacing proof only when it weighed it against main's very file: replaces_main, the shortest-proof check, its own path and prerequisites at env_commit as this claim meant)"
         else nl="its prerequisite in this claim has not landed"; fi
       fi
       r_local "$i" "$nl"; return
