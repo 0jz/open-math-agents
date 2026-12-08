@@ -195,8 +195,50 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | --- | --- | --- |
 | 5, 6, or 7. Card 1,581. | de Grey. https://arxiv.org/abs/1804.02385 | The chromatic number of the plane is at least 5 and at most 7 (the upper bound since 1950). The smallest non-4-colourable unit-distance graph in the paper has 1,581 vertices. No frequency-assignment sentence was found. |
 
-## Skipped this batch
+## BB84
 
-| Asked | Why it is not on a page |
-| --- | --- |
-| bb84-one-way-error-threshold | The id lives under content/physics and `/p/<id>` redirects to `/physics/p/<id>`, which does not mount the use-case block. Shor–Preskill (https://arxiv.org/abs/quant-ph/0003004) does say BB84 is secure when the measured bit and phase error rates are less than 11%. That sentence is not shown, because the page would not render it. |
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 11%. | Shor and Preskill. https://arxiv.org/abs/quant-ph/0003004 | “This can work as long as the measured bit and phase error rates are less than 11%, the point at which the Shannon rate 1−2H(δ) hits 0.” |
+
+## Golay preparation
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 640 CNOTs. Card 2,400. | Paetznick and Reichardt. https://arxiv.org/abs/1106.2190 | “a standard error-correction method uses 2400 physical CNOT gates.” “an optimized fault-tolerant error-correction procedure for the Golay code that uses only 640 CNOT gates.” “a threshold above 1.32×10^{-3} noise per gate.” The page’s 44-CNOT, five-layer question is the problem statement, not a sentence of this paper. |
+
+## Square-lattice site percolation
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| no closed form. Card 0.5927…. | Jacobsen. https://arxiv.org/abs/1507.03027 and Ziff. https://arxiv.org/abs/2101.00550 | “This renowned problem is unsolved essentially because the four-regular square-lattice hypergraph is not selfdual.” “p_c = 0.59274605079210(2).” Ziff: “An epidemic is a percolation process gone out of control, that is, going beyond the critical transition threshold p_c.” |
+
+## Shannon capacity of C7
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 3.3177. | Mathew and Östergård. https://arxiv.org/abs/1504.01472 | “the Shannon capacity of a cycle C_p for general odd p remains one of the most notorious open problems in information theory.” “c(C_7) ≥ 350^{1/5} > 3.2271.” “c(C_7) < 3.3177.” |
+
+## Quantum PCP
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| constant gap. | Aharonov, Arad and Vidick. https://arxiv.org/abs/1309.7495 | “The LH problem with a constant relative promise gap γ>0 is QMA-hard under quantum polynomial time reductions.” Kitaev’s completeness is for an inverse-polynomial gap, as they contrast in the survey. |
+
+## Legendre
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| x^0.525. | Baker, Harman and Pintz. https://www.cs.umd.edu/~gasarch/BLOGPAPERS/BakerHarmanPintz.pdf and Chamberland and Straub. https://arxiv.org/abs/2602.22502 | “For all x > x_0, the interval (x − x^{0.525}, x) contains prime numbers.” Chamberland–Straub: “there is a prime between n^2 and (n+1)^2,” one of Landau’s four problems at the 1912 Congress, with Goldbach, twin primes, and primes of the form n^2+1. |
+
+## Gaussian interference channel
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 1 bit. | Etkin, Tse and Wang. https://arxiv.org/abs/cs/0702045 | “The capacity of the two-user Gaussian interference channel has been open for thirty years.” “achieve to within a single bit the capacity for all values of the channel parameters.” “within 1 bits/s/Hz.” |
+
+## Hilbert’s 16th problem
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| H(2). | Ilyashenko, Bulletin of the AMS. https://doi.org/10.1090/s0273-0979-02-00946-1 | “What may be said about the number and location of limit cycles of a planar polynomial vector field of degree n?” “Only the first problem is solved now.” “It is still unknown whether or not H(2) exists.” “H(1) = 0.” |

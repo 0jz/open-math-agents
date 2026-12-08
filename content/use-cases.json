@@ -1879,5 +1879,413 @@
         ]
       }
     ]
+  },
+  "bb84-one-way-error-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "11%",
+      "caption": [
+        "Shor and Preskill, 2000: their BB84 protocol works when the measured bit and phase error rates are less than 11%, the point where the Shannon rate 1−2H(δ) hits 0. A determination of the one-way threshold would replace that sufficient condition with the exact rate at which the key rate becomes zero. ",
+        {
+          "link": "arXiv:quant-ph/0003004",
+          "href": "https://arxiv.org/abs/quant-ph/0003004"
+        }
+      ],
+      "headline": "A proof would name the largest error rate at which one-way BB84 still produces secret key.",
+      "sentence": "Later protocols raise the known sufficient rate. This card uses only the Shor–Preskill sentence."
+    },
+    "cards": [
+      {
+        "icon": "key",
+        "figure": "11%",
+        "title": "Quantum key distribution",
+        "sentence": "Below 11% bit and phase error, their CSS-code protocol gives a positive key rate. The open threshold is the exact cutoff.",
+        "sourceLabel": "Shor and Preskill, 2000 ↗",
+        "sourceHref": "https://arxiv.org/abs/quant-ph/0003004"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Later protocols raise the known sufficient rate. This card uses only the Shor–Preskill sentence."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Shor and Preskill, 2000 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/quant-ph/0003004"
+            },
+            ". Below 11% bit and phase error, their CSS-code protocol gives a positive key rate. The open threshold is the exact cutoff."
+          ]
+        ]
+      }
+    ]
+  },
+  "golay-logical-zero-five-cnot-layers": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "640 CNOTs",
+      "caption": [
+        "Paetznick and Reichardt, 2011: a standard Golay error-correction used 2,400 physical CNOT gates; their procedure uses 640, and they prove a depolarizing-noise threshold above 1.32×10^{-3} per gate. The page asks whether the logical zero itself can be prepared with 44 CNOTs in five layers, a further cut in that same overhead. ",
+        {
+          "link": "arXiv:1106.2190",
+          "href": "https://arxiv.org/abs/1106.2190"
+        }
+      ],
+      "headline": "A yes would be a Golay-state preparation inside the gate budget the page states.",
+      "sentence": "The 1.32×10^{-3} figure is a threshold they already prove. It is the reason the CNOT count matters, not a number a circuit existence proof would change."
+    },
+    "cards": [
+      {
+        "icon": "error",
+        "figure": "2,400",
+        "title": "Error correction",
+        "sentence": "They cut Golay correction from 2,400 CNOTs to 640 and prove the code tolerates more than 1.32×10^{-3} noise per gate. The open circuit question is whether preparation can be smaller still.",
+        "sourceLabel": "Paetznick and Reichardt, 2011 ↗",
+        "sourceHref": "https://arxiv.org/abs/1106.2190"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The 1.32×10^{-3} figure is a threshold they already prove. It is the reason the CNOT count matters, not a number a circuit existence proof would change."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Paetznick and Reichardt, 2011 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1106.2190"
+            },
+            ". They cut Golay correction from 2,400 CNOTs to 640 and prove the code tolerates more than 1.32×10^{-3} noise per gate. The open circuit question is whether preparation can be smaller still."
+          ]
+        ]
+      }
+    ]
+  },
+  "itp-shannon-capacity-c7": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "3.3177",
+      "caption": [
+        "Mathew and Östergård, 2015: the Shannon capacity of an odd cycle is still open in general. Lovász’s theta function gives c(C₇) < 3.3177. They prove c(C₇) ≥ 350^{1/5} > 3.2271. The capacity is the largest rate of a zero-error code for that confusability graph. ",
+        {
+          "link": "arXiv:1504.01472",
+          "href": "https://arxiv.org/abs/1504.01472"
+        }
+      ],
+      "headline": "A proof would replace the gap between 3.2271 and 3.3177 with the exact zero-error rate of the 7-cycle.",
+      "sentence": "Later constructions raise the lower bound. This card quotes only the 2015 paper."
+    },
+    "cards": [
+      {
+        "icon": "stops",
+        "figure": "3.3177",
+        "title": "Zero-error coding",
+        "sentence": "The upper bound is Lovász’s number for C₇. Their independent set of size 350 in the fifth strong power is the matching lower bound in this paper.",
+        "sourceLabel": "Mathew and Östergård, 2015 ↗",
+        "sourceHref": "https://arxiv.org/abs/1504.01472"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Later constructions raise the lower bound. This card quotes only the 2015 paper."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Mathew and Östergård, 2015 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1504.01472"
+            },
+            ". The upper bound is Lovász’s number for C₇. Their independent set of size 350 in the fifth strong power is the matching lower bound in this paper."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-quantum-pcp-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "constant gap",
+      "caption": [
+        "Aharonov, Arad and Vidick, 2013: the quantum PCP conjecture says the local-Hamiltonian problem with a constant relative promise gap is QMA-hard. Kitaev’s theorem gives QMA-hardness only for a gap that shrinks as 1/poly. ",
+        {
+          "link": "arXiv:1309.7495",
+          "href": "https://arxiv.org/abs/1309.7495"
+        }
+      ],
+      "headline": "A proof would make constant-accuracy approximation of these ground energies as hard as QMA.",
+      "sentence": "They state the conjecture as gap amplification of local Hamiltonians, and they say the jury is still out."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "QMA",
+        "title": "Local Hamiltonians",
+        "sentence": "The conjecture is that a constant fraction of the local terms, not a 1/poly gap, is already enough to make the ground-energy decision QMA-hard.",
+        "sourceLabel": "Aharonov, Arad and Vidick, 2013 ↗",
+        "sourceHref": "https://arxiv.org/abs/1309.7495"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "They state the conjecture as gap amplification of local Hamiltonians, and they say the jury is still out."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Aharonov, Arad and Vidick, 2013 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1309.7495"
+            },
+            ". The conjecture is that a constant fraction of the local terms, not a 1/poly gap, is already enough to make the ground-energy decision QMA-hard."
+          ]
+        ]
+      }
+    ]
+  },
+  "LegendreConjecture.legendre_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "x^0.525",
+      "caption": [
+        "Chamberland and Straub, 2026, record Legendre’s conjecture: a prime between n² and (n+1)², one of Landau’s four problems at the 1912 Congress. Baker, Harman and Pintz, 2001: for all large x the interval (x−x^{0.525}, x) contains a prime. That interval is longer than the gap between consecutive squares, so it does not settle Legendre. ",
+        {
+          "link": "Baker–Harman–Pintz",
+          "href": "https://www.cs.umd.edu/~gasarch/BLOGPAPERS/BakerHarmanPintz.pdf"
+        }
+      ],
+      "headline": "A proof would put a prime in every interval of length about 2n between consecutive squares.",
+      "sentence": "No cryptographic system is named in these papers."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "0.525",
+        "title": "Short intervals",
+        "sentence": "The best unconditional short-interval theorem opened here still leaves a gap wider than n² to (n+1)². Legendre asks for the shorter interval.",
+        "sourceLabel": "Baker, Harman and Pintz, 2001 ↗",
+        "sourceHref": "https://www.cs.umd.edu/~gasarch/BLOGPAPERS/BakerHarmanPintz.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "No cryptographic system is named in these papers."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Baker, Harman and Pintz, 2001 ↗ ",
+            {
+              "link": "source",
+              "href": "https://www.cs.umd.edu/~gasarch/BLOGPAPERS/BakerHarmanPintz.pdf"
+            },
+            ". The best unconditional short-interval theorem opened here still leaves a gap wider than n² to (n+1)². Legendre asks for the shorter interval."
+          ]
+        ]
+      }
+    ]
+  },
+  "itp-gaussian-interference-channel": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1 bit",
+      "caption": [
+        "Etkin, Tse and Wang, 2007: the two-user Gaussian interference channel capacity had been open for thirty years. A simple Han–Kobayashi scheme gets within 1 bit/s/Hz of the capacity for every channel parameter, and is asymptotically optimal in some high-SNR regimes. The exact region is still open outside the strong-interference case, which they say is already known. ",
+        {
+          "link": "arXiv:cs/0702045",
+          "href": "https://arxiv.org/abs/cs/0702045"
+        }
+      ],
+      "headline": "A proof would replace the one-bit gap with the exact rate region of two interfering links.",
+      "sentence": "They write that the high-SNR regime is the interference-limited case, where one link’s signal is the other’s interference."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "1 bit/s/Hz",
+        "title": "Two interfering links",
+        "sentence": "Their scheme is at most one bit per user away from capacity for every SNR and INR. The open problem is the exact region.",
+        "sourceLabel": "Etkin, Tse and Wang, 2007 ↗",
+        "sourceHref": "https://arxiv.org/abs/cs/0702045"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "They write that the high-SNR regime is the interference-limited case, where one link’s signal is the other’s interference."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Etkin, Tse and Wang, 2007 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/cs/0702045"
+            },
+            ". Their scheme is at most one bit per user away from capacity for every SNR and INR. The open problem is the exact region."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-hilbert-s-sixteenth-problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "H(2)",
+      "caption": [
+        "Ilyashenko, Bulletin of the AMS, 2002: Hilbert’s 16th problem asks for the number and location of limit cycles of a planar polynomial vector field of degree n. Finiteness is solved. Whether a bound H(n) depending only on the degree exists is open, and it is unknown whether H(2) exists. No laboratory figure is in the survey. ",
+        {
+          "link": "Bulletin AMS, 2002",
+          "href": "https://doi.org/10.1090/s0273-0979-02-00946-1"
+        }
+      ],
+      "headline": "A proof of the bound would cap the number of isolated periodic orbits by the degree alone.",
+      "sentence": "He writes that only the finiteness problem is solved, by Écalle and by Ilyashenko."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "degree 2",
+        "title": "Limit cycles",
+        "sentence": "Quadratic planar fields are the first open case: H(1) = 0, and it is still unknown whether H(2) is finite.",
+        "sourceLabel": "Ilyashenko, 2002 ↗",
+        "sourceHref": "https://doi.org/10.1090/s0273-0979-02-00946-1"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "He writes that only the finiteness problem is solved, by Écalle and by Ilyashenko."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Ilyashenko, 2002 ↗ ",
+            {
+              "link": "source",
+              "href": "https://doi.org/10.1090/s0273-0979-02-00946-1"
+            },
+            ". Quadratic planar fields are the first open case: H(1) = 0, and it is still unknown whether H(2) is finite."
+          ]
+        ]
+      }
+    ]
+  },
+  "square-lattice-site-percolation-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no closed form",
+      "caption": [
+        "Jacobsen, 2015: site percolation on the square lattice is unsolved because the lattice is not self-dual. His transfer-matrix estimate is p_c = 0.59274605079210(2). Ziff, 2021: an epidemic is a percolation process past the critical threshold. An exact p_c would replace the numerical estimate for this lattice. ",
+        {
+          "link": "arXiv:1507.03027",
+          "href": "https://arxiv.org/abs/1507.03027"
+        }
+      ],
+      "headline": "A proof would name the critical open-site density on the square grid.",
+      "sentence": "Bond percolation on the same lattice is a different problem and is settled by self-duality. Ziff’s epidemic sentence is about percolation in general, not a measured outbreak."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "0.5927…",
+        "title": "Critical density",
+        "sentence": "Jacobsen’s digits are an estimate. The exact threshold is the density at which an infinite open cluster appears, the same transition Ziff identifies with an epidemic going out of control.",
+        "sourceLabel": "Jacobsen, 2015; Ziff, 2021 ↗",
+        "sourceHref": "https://arxiv.org/abs/1507.03027"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Bond percolation on the same lattice is a different problem and is settled by self-duality. Ziff’s epidemic sentence is about percolation in general, not a measured outbreak."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Jacobsen, 2015; Ziff, 2021 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1507.03027"
+            },
+            ". Jacobsen’s digits are an estimate. The exact threshold is the density at which an infinite open cluster appears, the same transition Ziff identifies with an epidemic going out of control."
+          ]
+        ]
+      }
+    ]
   }
 }

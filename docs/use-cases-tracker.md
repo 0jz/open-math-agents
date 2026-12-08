@@ -35,9 +35,15 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | wpc-3sum-conjecture | 3SUM conjecture | /p/wpc-3sum-conjecture | done | 1 | Ω(n²) | yes | 2026-12-08 | Grønlund–Pettie: the conjecture lower-bounds dozens of geometry and graph problems. They also give slightly faster algorithms. |
 | LonelyRunnerConjecture.lonely_runner_conjecture | Lonely runner conjecture | /p/LonelyRunnerConjecture.lonely_runner_conjecture | done | 1 | 1/(n+1) | yes | 2026-12-08 | Tao. View obstruction is his source. Scheduling was not in the paper. |
 | Erdos508.HadwigerNelsonProblem | Hadwiger–Nelson problem | /p/Erdos508.HadwigerNelsonProblem | done | 1 | 5, 6, or 7 | yes | 2026-12-08 | de Grey: at least 5, at most 7, via a 1,581-vertex graph. No frequency-assignment source. |
+| bb84-one-way-error-threshold | BB84 one-way error threshold | /physics/p/bb84-one-way-error-threshold | done | 1 | 11% | yes | 2026-12-08 | Shor–Preskill. The block is now on the physics page. |
+| golay-logical-zero-five-cnot-layers | Golay logical zero, five CNOT layers | /physics/p/golay-logical-zero-five-cnot-layers | done | 1 | 640 CNOTs | yes | 2026-12-08 | Paetznick–Reichardt: 2400 down to 640, threshold above 1.32×10^{-3}. |
+| square-lattice-site-percolation-threshold | Square-lattice site percolation | /physics/p/square-lattice-site-percolation-threshold | done | 1 | no closed form | yes | 2026-12-08 | Jacobsen’s estimate. Ziff: an epidemic is percolation past p_c. |
+| itp-shannon-capacity-c7 | Shannon capacity of C7 | /p/itp-shannon-capacity-c7 | done | 1 | 3.3177 | yes | 2026-12-08 | Mathew–Östergård. Later lower bounds are not shown. |
+| wp-quantum-pcp-conjecture | Quantum PCP conjecture | /p/wp-quantum-pcp-conjecture | done | 1 | constant gap | yes | 2026-12-08 | Aharonov–Arad–Vidick. Constant relative gap would be QMA-hard. |
+| LegendreConjecture.legendre_conjecture | Legendre’s conjecture | /p/LegendreConjecture.legendre_conjecture | done | 1 | x^0.525 | yes | 2026-12-08 | Landau’s list via Chamberland–Straub. Baker–Harman–Pintz does not reach the square gap. |
+| itp-gaussian-interference-channel | Gaussian interference channel | /p/itp-gaussian-interference-channel | done | 1 | 1 bit | yes | 2026-12-08 | Etkin–Tse–Wang: within 1 bit/s/Hz. Exact region still open. |
+| wp-hilbert-s-sixteenth-problem | Hilbert’s 16th problem | /p/wp-hilbert-s-sixteenth-problem | done | 1 | H(2) | yes | 2026-12-08 | Ilyashenko: finiteness is solved; H(2) may not exist. No laboratory figure. |
 
-## Next up
+## Not in the catalogue this run
 
-| Problem id | Title | Page | Status |
-| --- | --- | --- | --- |
-| bb84-one-way-error-threshold | BB84 one-way error threshold | /physics/p/bb84-one-way-error-threshold | skipped | The physics page does not render the use-case block. Shor–Preskill’s 11% is recorded in the sources file and not shown. |
+SVP, LWE, ML-KEM, and the MDS conjecture have no problem id in the catalogue, so they were not added.
