@@ -64,12 +64,14 @@
 #     content_sha256 (lts-api: the sha256 of the bytes it was sent), else its result's, is the sha256 of the claim's
 #     bytes for that receipt (both, when both are there; none: not landable, back keeping its place);
 #   - verdict accepted, parity "reviewed" with its checks, env_pinned, no sorry in a proof's or reduction's log
-#     (r_parity, r_pinned), a new file (status A), its prerequisite not a file of this claim still off main, and its
+#     (r_parity, r_pinned), a new file (status A) or a proof replacing one on main that the server weighed against
+#     main's very file (status M: r_replace_meta, replaces_main and its shortest-proof check; r_env_ok and r_ctx_rej as for a
+#     rejection), its prerequisite not a file of this claim still off main, and its
 #     env_commit a commit of main that contains the claim's START (r_env_ok);
 #   - plan() at the live tip: unchanged since START, its prerequisites at env_commit, at the tip and at START the same
 #     (r_ctx_same), the review flags, the order of the claim's own files;
-#   - the commit pushed has main as fetched for its one parent, and its diff is exactly those files, added, with the
-#     claim's blobs.
+#   - the commit pushed has main as fetched for its one parent, and its diff is exactly those files, added (a replacing
+#     proof: modified), with the claim's blobs.
 # A rejection (and a counted Lean timeout) holds only under r_verdict's rules: the env and the prerequisites this claim
 # meant (r_ctx_rej). Whatever else the rented runner could have caused (a job cancelled or never started, an old or
 # off-main oma_commit, a lease it let lapse, a result with no verdict, a context the claim did not mean, a try timeout of
@@ -801,11 +803,11 @@ split_lookup() {
   return 0
 }
 # split_diff_ok <main> <commit> <index>...: the landing commit, before its push: one parent, main as fetched; its diff
-# against it exactly the given files, each gated (SPLIT_OK), at a LAND_RE path, added as a regular file with the claim's
-# blob; nothing else (every line of the diff exactly "<modes, ids, status>\t<path>": a path git quotes or splits is not
+# against it exactly the given files, each gated (SPLIT_OK), at a LAND_RE path, added (a proof replacing one on main:
+# modified) as a regular file with the claim's blob; nothing else (every line of the diff exactly "<modes, ids, status>\t<path>": a path git quotes or splits is not
 # one of them)
 split_diff_ok() {
-  local live=$1 c=$2 i want got par; shift 2
+  local live=$1 c=$2 i want got par st; shift 2
   (( $# )) || { log "the landing commit: no file"; return 1; }
   par=$("${G[@]}" rev-list --parents -n 1 "$c" 2> /dev/null) && [[ $par == "$c $live" ]] ||
     { log "the landing commit: its parents are not main as fetched ($par)"; return 1; }
@@ -813,7 +815,11 @@ split_diff_ok() {
     [[ ${SPLIT_OK[$i]:-} == 1 && ${VERDICT[$i]} == accepted && ${PATHS[$i]} =~ $LAND_RE && ${BLOB[$i]} =~ ^[0-9a-f]{40}$ ]] ||
       { log "the landing commit: ${PATHS[$i]} (receipt ${SEQ[$i]}) was not gated"; return 1; }
   done
-  want=$(for i; do printf 'A 100644 %s %s\n' "${BLOB[$i]}" "${PATHS[$i]}"; done | sort)
+  # (a proof replacing one on main, STATUS M, accepted as such (r_replace_meta): modified, as a regular file with the claim's
+  # blob; every other file added)
+  want=$(for i; do
+    st=A; [[ ${STATUS[$i]:-A} == M && ${PATHS[$i]} == proofs/* ]] && st=M
+    printf '%s 100644 %s %s\n' "$st" "${BLOB[$i]}" "${PATHS[$i]}"; done | sort)
   got=$("${G[@]}" diff-tree -r --no-renames --no-abbrev --no-commit-id "$live" "$c" 2> /dev/null |
     awk -F'\t' 'NF != 2 { print "unreadable line"; next } { split($1, a, " "); print a[5], a[2], a[4], $2 }' | sort) || got=""
   [[ -n $got && $got == "$want" ]] || { log "the landing commit's diff is not the gated files: $(head -c 300 <<< "$got")"; return 1; }

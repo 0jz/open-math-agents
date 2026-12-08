@@ -409,7 +409,8 @@ forge ".batches[\"51\"] = \"$EVB\""; run_land
 only_landed 5j proofs/s2.lean p-s2
 jq -e 'select(.seq == 51 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "5j: $(reported 51)"
 
-# 5k. a proof that replaces one on main (the server's accept lands only a new file: for a hosted runner), and a proof
+# 5k. a proof that replaces one on main with an accept that does not say the shortest-proof rule weighed it (no
+# replaces_main: for a hosted runner), and a proof
 # whose statement is in the same claim, named with a batch holding the server's real accept of its bytes: the work job
 # could not have sent it (r_settle), so that batch is never read: back keeping its place
 setup
@@ -423,6 +424,15 @@ run_land
 only_landed 5k proofs/s2.lean p-s2 statements/f1.lean f1
 jq -e 'select(.seq == 54 and .outcome == "defer" and .needsLocal == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "5k: 54 $(reported 54)"
 keeps 5k 55; ! grep -q "proofs/f1.lean (receipt 55): batch" "$fx/err.land" || fail "5k: 55's batch read"
+# 5k2. a proof that replaces one on main, which the server accepted with the shortest-proof rule applied against main's
+# very file (replaces_main, "shortest" among its checks): lands from the land job, credited as a modification
+setup
+echo "54 proofs/s3.lean carol p-s3 replacesmain" | claim
+run_claim; run_work; run_land
+(( RC == 0 )) || fail "5k2: rc $RC $(tail -3 "$fx/err.land")"
+jq -e 'select(.receipt == 54 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "5k2: credit not a modification: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
+[[ $(reported 54) == landed* && $(git --git-dir="$fx/origin.git" show main:proofs/s3.lean) == "p-s3 replacesmain" ]] ||
+  fail "5k2: $(reported 54), main: $(git --git-dir="$fx/origin.git" show main:proofs/s3.lean)"
 # 5l. a rejection the server made against a statement other than the one this claim meant (main moved after the claim:
 # the runner names a batch checked at the new main): the server's doing (r_verdict: r_infra), never a rejection
 setup
@@ -619,7 +629,8 @@ dok() {   # dok <commit> <index>... : split_diff_ok in a shell of its own, on fi
     source "$here/tools/site_split.sh"
     PATHS=(statements/d0.lean proofs/s2.lean "statements/o'k.lean"); BLOB=("$(blob_of d0)" "$(blob_of p2)" "$(blob_of ok)"); SEQ=(1 2 3)
     VERDICT=(accepted accepted accepted); SPLIT_OK=([0]=1 [1]=1 [2]=1); [[ -z ${NOOK:-} ]] || unset "SPLIT_OK[$NOOK]"
-    split_diff_ok "$main0" "$@" )
+    read -r -a STATUS <<< "${DSTAT:-A A A}"
+    split_diff_ok "${DLIVE:-$main0}" "$@" )
 }
 good=$(mk "$main0" -- statements/d0.lean d0 100644 proofs/s2.lean p2 100644)
 dok "$good" 0 1 || fail "11: the right commit refused"
@@ -635,6 +646,13 @@ dok "$(mk "$main0" "$other" -- statements/d0.lean d0 100644 proofs/s2.lean p2 10
 dok "$(mk "$other" -- statements/d0.lean d0 100644 proofs/s2.lean p2 100644)" 0 1 && fail "11: another parent let through"
 dok "$(mk "$main0" -- "statements/o'k.lean" ok 100644)" 2 && fail "11: a name outside LAND_RE let through"
 dok "$good" && fail "11: no file let through"
+# (a proof replacing one on main, status M (r_replace_meta): modified, with the claim's blob; never without M, never a
+# statement)
+mb=$(mk "$main0" -- proofs/s2.lean old 100644); mbs=$(mk "$main0" -- statements/d0.lean old 100644)
+DLIVE=$mb DSTAT="A M A" dok "$(mk "$mb" -- proofs/s2.lean p2 100644)" 1 || fail "11: a gated replacing proof refused"
+DLIVE=$mb dok "$(mk "$mb" -- proofs/s2.lean p2 100644)" 1 && fail "11: a replacing proof without status M let through"
+DLIVE=$mb DSTAT="A M A" dok "$(mk "$mb" -- proofs/s2.lean evil 100644)" 1 && fail "11: a replacing proof with other bytes let through"
+DLIVE=$mbs DSTAT="M A A" dok "$(mk "$mbs" -- statements/d0.lean d0 100644)" 0 && fail "11: a replaced statement let through"
 # (and the land job runs it on the commit it pushes, after commit-tree, before the push)
 awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
   "$here/tools/site_batch.sh" || fail "11: the land job does not check the landing commit before its push"
