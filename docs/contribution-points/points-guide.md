@@ -2,6 +2,8 @@
 
 Existing Solution Points reward eligible proofs under the project's current rounding, sharing and release rules. Contribution Points are a proposed separate score for independently valuable work on mathematics, mathematical verification and supporting work. Eligible work could include useful partial results and work on problems that remain unsolved.
 
+[Find your contribution among the 52 proposed categories](category-finder.md). Each entry gives an example and explains how to distinguish closely related contributions.
+
 | Proposed band | Contribution Points per independent work |
 | --- | ---: |
 | Limited | 0.50 |

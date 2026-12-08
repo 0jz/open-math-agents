@@ -6,6 +6,8 @@ This map separates the reviewable scoring proposal, the implementation stack, an
 
 The immediate decision is which behavior the next draft must demonstrate. A reviewer can start with one disputed fast-track case, inspect the existing evidence, and identify the owner of the missing decision.
 
+For the category review, start with the [paper cases in the category finder](category-finder.md#paper-review-cases). Compare the contributions and evidence before opening each suggested reading.
+
 | Start here | What to look for |
 | --- | --- |
 | [Collaborator’s independent review](https://github.com/lefttosolve2/open-math-agents/pull/228017#issuecomment-7526040657) and [priority resolver](research/native-integration-v3/lib/recognition/expansion/submission-priority.mjs#L43-L60) | An unchecked original can hold the same contributor’s later verified retry. The early record can also have unresolved claimant eligibility or an uncertain link to the claimed benefit. Determine which facts existed at first receipt before allowing a retry to inherit its date. The reported checkout used a reconstructed signing helper. [Dependency evidence](research/native-integration-v3/README.md#dependency-bytes-for-review) |
