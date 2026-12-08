@@ -697,9 +697,9 @@ html { scroll-padding-block-start: 76px; }
   .usecases .cards { margin-top: 14px; gap: 8px; grid-template-columns: 1fr; }
   .usecases .card {
     display: grid;
-    grid-template-columns: 6.8rem minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     grid-template-rows: auto auto auto;
-    column-gap: 10px;
+    column-gap: 8px;
     row-gap: 1px;
     padding: 10px 12px;
     align-items: center;

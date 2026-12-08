@@ -1,4 +1,4 @@
-import { useCasesFor, type UseCaseRun } from "@/lib/usecases";
+import { useCasesFor, type UseCaseCard, type UseCaseRun } from "@/lib/usecases";
 
 function runs(parts: UseCaseRun[], key: string) {
   return parts.map((part, i) => {
@@ -14,7 +14,60 @@ function runs(parts: UseCaseRun[], key: string) {
   });
 }
 
-function Icon({ name }: { name: "flow" | "cloud" | "rotor" }) {
+function Icon({ name }: { name: UseCaseCard["icon"] }) {
+  if (name === "route" || name === "stops") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="10" cy="36" r="3" />
+        <circle cx="38" cy="12" r="3" />
+        <path d="M13 34 C20 34 18 14 35 14" />
+        <path d="M18 28 h8 M24 22 h8" />
+      </svg>
+    );
+  }
+  if (name === "key" || name === "factor") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="16" cy="22" r="8" />
+        <path d="M22 26 L40 40 M32 32 l6 2 M34 36 l5 2" />
+      </svg>
+    );
+  }
+  if (name === "zeros") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M6 40 H42 M24 40 V8" />
+        <circle cx="24" cy="16" r="2" />
+        <circle cx="24" cy="24" r="2" />
+        <circle cx="24" cy="32" r="2" />
+      </svg>
+    );
+  }
+  if (name === "curve") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M6 36 C14 8 22 8 24 24 C26 40 34 40 42 12" />
+      </svg>
+    );
+  }
+  if (name === "atom") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="3" />
+        <ellipse cx="24" cy="24" rx="16" ry="7" />
+        <ellipse cx="24" cy="24" rx="16" ry="7" transform="rotate(60 24 24)" />
+        <ellipse cx="24" cy="24" rx="16" ry="7" transform="rotate(120 24 24)" />
+      </svg>
+    );
+  }
+  if (name === "clock") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="16" />
+        <path d="M24 14 V24 L32 28" />
+      </svg>
+    );
+  }
   if (name === "flow") {
     return (
       <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
