@@ -5,37 +5,37 @@
     "hero": {
       "figure": "~50%",
       "caption": [
-        "Share of cruise drag that NASA Langley attributes to viscous drag on subsonic transports. That drag is the turbulent boundary layer. A regularity proof would not reduce it. It would say whether the 3D equations used to predict it can stay smooth. ",
+        "Share of cruise drag NASA Langley attributes to viscous drag on subsonic transports. A proof of smooth 3D solutions would guarantee that the Navier–Stokes model of that turbulent boundary layer does not break down in finite time. ",
         {
           "link": "Hefner, NASA, 1988",
-          "href": "https://ntrs.nasa.gov/api/citations/19880005564/downloads/19880005564.pdf"
+          "href": "https://ntrs.nasa.gov/citations/19880005564"
         }
       ],
-      "headline": "The equations behind that drag are still unproved in 3D.",
-      "sentence": "Indirect. Fefferman poses existence of smooth 3D solutions as an open problem. Settling it would not redesign an aircraft or add a day of forecast skill."
+      "headline": "A proof would underwrite the 3D model behind this drag.",
+      "sentence": "Fefferman: either smooth solutions exist for all time, or the velocity becomes unbounded. That is a guarantee for the continuum model those simulations discretize."
     },
     "cards": [
       {
         "icon": "flow",
         "figure": "~50%",
         "title": "Aviation",
-        "sentence": "Viscous drag is as much as half of cruise drag for subsonic transports. A proof would not cut that share. It is the trust question for the 3D model of the turbulent boundary layer.",
+        "sentence": "A proof would guarantee that the 3D equations for this share of cruise drag — viscous drag on subsonic transports — have smooth solutions, instead of a possible finite-time blowup.",
         "sourceLabel": "Hefner, NASA, 1988 ↗",
-        "sourceHref": "https://ntrs.nasa.gov/api/citations/19880005564/downloads/19880005564.pdf"
+        "sourceHref": "https://ntrs.nasa.gov/citations/19880005564"
       },
       {
         "icon": "cloud",
         "figure": "half a billion",
         "title": "Weather",
-        "sentence": "Operational forecasts integrate the fluid equations at about half a billion points per time step, every day. A proof would not add the one-day-per-decade skill gain.",
+        "sentence": "Daily forecasts integrate the fluid equations at about half a billion points per time step. A proof would guarantee the 3D continuum model behind that computation stays smooth.",
         "sourceLabel": "Bauer, Thorpe, Brunet, 2015 ↗",
-        "sourceHref": "https://doi.org/10.1038/nature14956"
+        "sourceHref": "https://www.nature.com/articles/nature14956"
       },
       {
         "icon": "clock",
         "figure": "~650 years",
         "title": "Aircraft simulation",
-        "sentence": "DLR’s extrapolated wall-resolved LES of one full wing. A proof would not shorten that run. It would say whether the 3D equations being discretized can blow up.",
+        "sentence": "DLR’s extrapolated wall-resolved LES of one full wing. A proof would guarantee that the 3D Navier–Stokes model this run discretizes cannot blow up in finite time.",
         "sourceLabel": "DLR, 2020 ↗",
         "sourceHref": "https://elib.dlr.de/136427/1/ELIB-Eintrag-2020-ProbstS-136427-PaperPublished.pdf"
       }
@@ -125,7 +125,7 @@
             " 525, 47–55, 2015. ",
             {
               "link": "doi:10.1038/nature14956",
-              "href": "https://doi.org/10.1038/nature14956"
+              "href": "https://www.nature.com/articles/nature14956"
             },
             ". Forecast skill improving by about one day per decade: today’s 6-day forecast is as accurate as the 5-day forecast of ten years ago."
           ],
@@ -137,7 +137,7 @@
             " 525, 47–55, 2015, same article. ",
             {
               "link": "doi:10.1038/nature14956",
-              "href": "https://doi.org/10.1038/nature14956"
+              "href": "https://www.nature.com/articles/nature14956"
             },
             ". “Poincaré recognized that forecasts of nonlinear systems can vastly differ if small perturbations are applied to the initial conditions.” Lorenz’s conclusion is “that unstable systems have finite, state dependent limits of predictability,” which led to “encapsulating the growth of initial condition uncertainties.”"
           ]
@@ -149,39 +149,39 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "2048 bits",
+      "figure": "200 digits",
       "caption": [
-        "Shortest RSA modulus NIST allows for 112-bit security in federal systems. Cook: if P = NP, the hardness assumptions behind public-key cryptography, including integer factoring, are false. A proof of P ≠ NP does not by itself retire this modulus, because factoring is not known to be NP-complete. ",
+        "Cook’s benchmark. A practical proof that P = NP, via a 3-SAT algorithm in n² steps, would factor integers of this size in a few minutes and falsify the hardness assumptions behind public-key cryptography. A proof of P ≠ NP rules that collapse out. It does not, by itself, show that factoring is hard. ",
         {
-          "link": "NIST SP 800-131A",
-          "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf"
+          "link": "Cook, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
         }
       ],
-      "headline": "What breaks depends on which answer is true.",
-      "sentence": "A practical proof of P = NP would put NP-complete problems in polynomial time, including industrial routing problems, and would falsify those cryptographic assumptions. A proof of P ≠ NP would show there is no such general algorithm."
+      "headline": "A practical P = NP result would break those hardness assumptions.",
+      "sentence": "A proof of P ≠ NP would show there is no polynomial-time algorithm for NP-complete problems, including the routing problems Cook flags as industrial."
     },
     "cards": [
       {
-        "icon": "key",
-        "figure": "112 bits",
-        "title": "Cybersecurity",
-        "sentence": "Security strength NIST assigns to a 2048-bit RSA modulus. Cook: if P = NP, complexity assumptions used for internet security, including factoring, are false. P ≠ NP does not prove RSA safe.",
-        "sourceLabel": "NIST; Cook ↗",
-        "sourceHref": "https://doi.org/10.6028/NIST.SP.800-57pt1r5"
-      },
-      {
-        "icon": "route",
-        "figure": "66,000 routes",
-        "title": "Logistics",
-        "sentence": "Routes one carrier already optimizes with algorithms and machine learning. Cook counts routing among industrial NP-complete problems. A practical P = NP algorithm would put that class in polynomial time. It would not, by itself, rewrite this deployment.",
-        "sourceLabel": "UPS, 2020; Cook ↗",
-        "sourceHref": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
-      },
-      {
         "icon": "digits",
-        "figure": "200 digits",
+        "figure": "a few minutes",
         "title": "Payments",
-        "sentence": "Cook: most financial transactions depend on assumptions such as factoring or breaking DES. An n² algorithm for 3-SAT would factor 200-digit numbers in a few minutes. That is the P = NP side.",
+        "sentence": "If P = NP through an n² algorithm for 3-SAT, 200-digit numbers factor in a few minutes. Cook ties that to the assumptions behind most financial transactions.",
+        "sourceLabel": "Cook, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
+      },
+      {
+        "icon": "list",
+        "figure": "300 problems",
+        "title": "Industrial search",
+        "sentence": "A proof of P ≠ NP would place the 300 NP-complete problems in the Garey–Johnson appendix outside P, including scheduling and routing.",
+        "sourceLabel": "Cook, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
+      },
+      {
+        "icon": "proof",
+        "figure": "reasonable length",
+        "title": "Finding proofs",
+        "sentence": "A practical P = NP algorithm would let a computer find a formal proof of any theorem that has a proof of reasonable length.",
         "sourceLabel": "Cook, Clay ↗",
         "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
       }
@@ -371,41 +371,25 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "938.27208816 MeV",
+      "figure": "the strong force",
       "caption": [
-        "Proton mass in the 2024 Particle Data Group summary. Jaffe and Witten: the proton is a physical state of the strong force, and the theory still has no mathematically complete four-dimensional form. A proof would supply that foundation. It would not remeasure this mass. ",
+        "No measured mass is claimed here. Jaffe and Witten: the strong force is quantum Yang–Mills theory with gauge group SU(3), and there is still no mathematically complete quantum gauge theory in four dimensions. A proof would be that foundation, with a mass gap. ",
         {
-          "link": "PDG 2024",
-          "href": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
+          "link": "Jaffe and Witten",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf"
         }
       ],
-      "headline": "Indirect: the mass a nuclear-physics calculation is trying to explain.",
-      "sentence": "The prize is a mass gap for quantum Yang–Mills. Lattice simulations already compare with experiment. A proof would not replace those runs or this measured value."
+      "headline": "A proof would be a rigorous foundation for the strong force.",
+      "sentence": "Foundational. It would not replace lattice calculations or the Particle Data Group’s measured masses."
     },
     "cards": [
       {
         "icon": "atom",
-        "figure": "938.27208816 MeV",
-        "title": "Particle data",
-        "sentence": "The proton mass experimenters quote. A proof of the mass gap would not change this number. It would be a rigorous theory of the force that binds it.",
-        "sourceLabel": "PDG 2024 ↗",
-        "sourceHref": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
-      },
-      {
-        "icon": "energy",
-        "figure": "939.5654205 MeV",
-        "title": "Nuclear physics",
-        "sentence": "The neutron mass in the same table. Jaffe and Witten name the proton and the neutron as the particles the SU(3) theory has to produce. Indirect: the proof does not recalculate the mass.",
-        "sourceLabel": "PDG 2024 ↗",
-        "sourceHref": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
-      },
-      {
-        "icon": "clock",
-        "figure": "878.4 s",
-        "title": "Neutron lifetime",
-        "sentence": "Mean life, 878.4 ± 0.5 s, in that table. A mass-gap proof is not a new lifetime measurement. No sourced machine-hour or dollar figure for lattice QCD was found to put here instead.",
-        "sourceLabel": "PDG 2024 ↗",
-        "sourceHref": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
+        "figure": "SU(3)",
+        "title": "Strong force",
+        "sentence": "A proof would give a complete quantum Yang–Mills theory on four-dimensional space-time, with a positive mass gap, for every compact simple gauge group — the setting they name for the strong force.",
+        "sourceLabel": "Jaffe and Witten ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -482,31 +466,23 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "5, 6, 7 mod 8",
+      "figure": "number theory",
       "caption": [
-        "Wiles: assuming BSD, every whole number in these residue classes is a congruent number, the area of a right triangle with rational sides. A proof would drop the assumption. No sourced dollar, device, or Bitcoin figure connects BSD to elliptic-curve cryptography; that link is not claimed. ",
+        "Wiles’s Clay note does not connect this conjecture to elliptic-curve keys or Bitcoin. The concrete gain he states is the congruent-number problem: which whole numbers are areas of right triangles with rational sides. ",
         {
           "link": "Wiles, Clay",
           "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
         }
       ],
-      "headline": "The concrete payoff Wiles states is the congruent-number problem.",
-      "sentence": "A proof would make those integers congruent numbers unconditionally, and would finish Tunnell’s counting test. It would not, on the sources opened here, change how elliptic-curve keys are sized."
+      "headline": "A proof would settle which integers are those areas, without an extra assumption.",
+      "sentence": "Under BSD, every integer congruent to 5, 6, or 7 mod 8 is a congruent number. A proof makes that unconditional, and finishes the other half of Tunnell’s test."
     },
     "cards": [
       {
         "icon": "congruent",
         "figure": "5, 6, 7 mod 8",
-        "title": "Rational triangles",
-        "sentence": "Every integer in these classes would be known to be the area of a right triangle with rational sides, without assuming the conjecture.",
-        "sourceLabel": "Wiles, Clay ↗",
-        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
-      },
-      {
-        "icon": "sha",
-        "figure": "2×",
-        "title": "A counting test",
-        "sentence": "For odd square-free n, Tunnell’s test compares two representation counts, one twice the other. One direction is already proved. BSD supplies the other, and then the test decides the area problem.",
+        "title": "Congruent numbers",
+        "sentence": "A proof would show every whole number in these classes is the area of a right triangle with rational sides. That is the real-world statement Wiles attaches to the conjecture.",
         "sourceLabel": "Wiles, Clay ↗",
         "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
       }
@@ -587,39 +563,23 @@
     "hero": {
       "figure": "2048 bits",
       "caption": [
-        "Minimum RSA modulus NIST requires for 112-bit security strength in federal cryptography. A yes answer means a polynomial-time Turing algorithm for factoring exists, which removes the hardness assumption behind that length. A no answer does not by itself change the table. ",
+        "Minimum RSA modulus NIST requires for 112-bit security in federal cryptography. A yes answer on this page — factoring in polynomial time on a Turing machine — undercuts the hardness assumption behind that length. A no answer does not rewrite the table. ",
         {
           "link": "NIST SP 800-131A Rev. 2",
           "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf"
         }
       ],
-      "headline": "A yes answer would undercut the modulus length federal systems are told to use.",
-      "sentence": "NIST: advances in factoring may change these comparisons. Cook: no polynomial-time Turing algorithm is known, while a quantum one is. This page is the Turing question."
+      "headline": "A yes answer would undercut the modulus federal systems are told to use.",
+      "sentence": "NIST says advances in factoring may change the comparison between key length and security strength. This is a different stake from the P versus NP page."
     },
     "cards": [
-      {
-        "icon": "modulus",
-        "figure": "2048 bits",
-        "title": "Federal cryptography",
-        "sentence": "SP 800-131A: the RSA modulus shall be 2048 bits or more to meet the 112-bit minimum. A polynomial-time factoring algorithm would make that minimum a poor guide.",
-        "sourceLabel": "NIST SP 800-131A ↗",
-        "sourceHref": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf"
-      },
       {
         "icon": "strength",
         "figure": "112 bits",
         "title": "Security strength",
-        "sentence": "The strength SP 800-57 assigns to that modulus, assuming known factoring methods. The publication says better factoring algorithms may change the comparison.",
+        "sentence": "The strength NIST assigns to a 2048-bit RSA modulus. A polynomial-time Turing algorithm for factoring would make that assignment a poor guide.",
         "sourceLabel": "NIST SP 800-57 ↗",
-        "sourceHref": "https://doi.org/10.6028/NIST.SP.800-57pt1r5"
-      },
-      {
-        "icon": "digits",
-        "figure": "200 digits",
-        "title": "Payments",
-        "sentence": "Cook: the security of most financial transactions depends on factoring being hard. His benchmark of an efficient method is 200-digit numbers in a few minutes. A polynomial-time Turing algorithm is that kind of method.",
-        "sourceLabel": "Cook, Clay ↗",
-        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
+        "sourceHref": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt1r5.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -689,7 +649,7 @@
             "NIST Special Publication 800-57 Part 1 Revision 5 (May 2020), Elaine Barker. ",
             {
               "link": "doi:10.6028/NIST.SP.800-57pt1r5",
-              "href": "https://doi.org/10.6028/NIST.SP.800-57pt1r5"
+              "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt1r5.pdf"
             },
             ". Table 2: at security strength 112, integer-factorization cryptography (RSA) has k = 2048, where k is the bit length of the modulus."
           ],
