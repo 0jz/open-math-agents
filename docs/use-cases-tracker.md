@@ -4,13 +4,13 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 
 | Problem id | Title | Page | Status | Cards | Hero | Sources audited | Date | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NavierStokes.navier_stokes_existence_and_smoothness_R3 | Navier–Stokes existence and smoothness | /p/NavierStokes.navier_stokes_existence_and_smoothness_R3 | done | 3 | ~50% | yes | 2026-12-08 | Lines state the smooth-solution guarantee for the cited simulations. |
+| NavierStokes.navier_stokes_existence_and_smoothness_R3 | Navier–Stokes existence and smoothness | /p/NavierStokes.navier_stokes_existence_and_smoothness_R3 | done | 3 | ~50% | yes | 2026-12-08 | Audit: dropped the unsourced “map of where the model breaks down.” Blowup claim now matches Fefferman: the velocity becomes unbounded. |
 | ComplexityTheory.P_ne_NP | P ≠ NP | /p/ComplexityTheory.P_ne_NP | done | 3 | 200 digits | yes | 2026-12-08 | Hero is Cook’s 200-digit example, not the RSA modulus. |
 | ERH.extended_riemann_hypothesis | Extended Riemann hypothesis | /p/ERH.extended_riemann_hypothesis | done | 2 | 2 (log n)² | yes | 2026-12-08 | Miller test under Bach’s bound. No third card. |
 | wpc-yang-mills-existence-and-mass-gap | Yang–Mills existence and mass gap | /p/wpc-yang-mills-existence-and-mass-gap | done | 1 | the strong force | yes | 2026-12-08 | Proton, neutron, and lifetime cards removed: a proof would not change those measurements. |
 | WeierstrassCurve.Affine.Rat.strongBSD | Strong BSD over the rationals | /p/WeierstrassCurve.Affine.Rat.strongBSD | done | 1 | number theory | yes | 2026-12-08 | Only the congruent-number consequence. No ECC claim. |
 | PolyTime.isPolyTime_primeFactorsList | Integer factorization in polynomial time | /p/PolyTime.isPolyTime_primeFactorsList | done | 1 | 2048 bits | yes | 2026-12-08 | NIST RSA modulus. Distinct from the P ≠ NP hero. |
-| wpc-one-way-functions | Do one-way functions exist? | /p/wpc-one-way-functions | done | 1 | secret keys | yes | 2026-12-08 | Goldreich: private-key encryption iff one-way functions. No traffic total. |
+| wpc-one-way-functions | Do one-way functions exist? | /p/wpc-one-way-functions | done | 1 | secret keys | yes | 2026-12-08 | Audit: removed “keys shorter than the message,” which is not in the note. |
 | wpc-omega-equals-two | Is ω equal to 2? | /p/wpc-omega-equals-two | done | 1 | near-linear | yes | 2026-12-08 | Williams–Xu–Xu–Zhou. Card states today’s 2.371552 bound as what a proof would replace. |
 | wp-hodge-conjecture | Hodge conjecture | /p/wp-hodge-conjecture | done | 1 | dimension 4 | yes | 2026-12-08 | Clay: known below dimension 4, open in dimension 4. No laboratory figure. |
 | itp-deletion-channel | Capacity of the binary deletion channel | /p/itp-deletion-channel | done | 1 | (1−p)/9 | yes | 2026-12-08 | Mitzenmacher. Exact capacity would replace this lower bound. |
@@ -22,30 +22,30 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | CollatzConjecture.collatz_conjecture | Collatz conjecture | /p/CollatzConjecture.collatz_conjecture | done | 1 | 3x + 1 | yes | 2026-12-08 | Foundational only. Lagarias states no engineered application; Erdős is quoted. |
 
 | wpc-graph-isomorphism-in-p | Is graph isomorphism in P? | /p/wpc-graph-isomorphism-in-p | done | 1 | quasipolynomial | yes | 2026-12-08 | Babai: quasipolynomial, a proof of membership in P would improve that. No chemical-database quote in the paper. |
-| wp-sphere-packing | Densest sphere packings in other dimensions | /p/wp-sphere-packing | done | 1 | continuous channel | yes | 2026-12-08 | Cohn: codes for a continuous channel. Solved in 1, 2, 3, 8, 24. |
+| wp-sphere-packing | Densest sphere packings in other dimensions | /p/wp-sphere-packing | done | 1 | continuous channel | yes | 2026-12-08 | Audit: “lattice code” removed. Link moved to arXiv:1611.01685 because the Notices PDF returned 403. |
 | TwinPrimes.twin_primes | Twin prime conjecture | /p/TwinPrimes.twin_primes | done | 1 | gap of 2 | yes | 2026-12-08 | Polymath: H_1 ≤ 246; the conjecture is H_1 = 2. |
 | UnionClosed.union_closed | Union-closed sets conjecture | /p/UnionClosed.union_closed | done | 1 | one half | yes | 2026-12-08 | Gilmer proved 0.01. Frankl asks for 1/2. No industrial system named. |
-| OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | Mutually unbiased bases in dimension 6 | /p/OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | done | 1 | d + 1 | yes | 2026-12-08 | Wocjan–Beth: full set has d+1 bases and minimizes tomography. d=6 is the open non-prime-power they flag. |
+| OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | Mutually unbiased bases in dimension 6 | /p/OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | done | 1 | d + 1 | yes | 2026-12-08 | Audit: headline no longer assumes seven bases exist. The paper leaves d=6 open. |
 
 | wp-unknotting-problem | Unknotting problem | /p/wp-unknotting-problem | done | 1 | exponential | yes | 2026-12-08 | Hass–Lagarias–Pippenger: in NP, deterministic time O(2^{cn}). A proof it is in P would replace that. No DNA figure in the paper. |
 | GoldbachConjecture.goldbach | Goldbach’s conjecture | /p/GoldbachConjecture.goldbach | done | 1 | 4×10^18 | yes | 2026-12-08 | Helfgott records Oliveira e Silva–Herzog–Pardi to 4×10^18. A proof removes the ceiling. Ternary is a different, proved statement. |
-| ABC.abc | abc conjecture | /p/ABC.abc | done | 1 | explicit bounds | yes | 2026-12-08 | Granville–Tucker: explicit Fermat bound and Elkies’s explicit Faltings. No dollar figure. |
+| ABC.abc | abc conjecture | /p/ABC.abc | done | 1 | explicit bounds | yes | 2026-12-08 | Audit: Notices PDF returned 403. Same article now linked from dms.umontreal.ca/~andrew/PDF/abc.pdf. |
 | wp-kissing-number-problem-for-dimensions-other-than-1-2-3-4-8-and-24 | Kissing number | /p/wp-kissing-number-problem-for-dimensions-other-than-1-2-3-4-8-and-24 | done | 1 | κ(n) | yes | 2026-12-08 | Pfender–Ziegler: Delsarte’s binary-code method; κ(8)=240, κ(24)=196560. |
-| wp-unique-games-conjecture | Unique games conjecture | /p/wp-unique-games-conjecture | done | 1 | 0.878 | yes | 2026-12-08 | Goemans–Williamson 0.87856; KKMO: UGC makes that factor optimal for Max-Cut. |
-| wpc-3sum-conjecture | 3SUM conjecture | /p/wpc-3sum-conjecture | done | 1 | Ω(n²) | yes | 2026-12-08 | Grønlund–Pettie: the conjecture lower-bounds dozens of geometry and graph problems. They also give slightly faster algorithms. |
+| wp-unique-games-conjecture | Unique games conjecture | /p/wp-unique-games-conjecture | done | 1 | 0.878 | yes | 2026-12-08 | Audit: card now says NP-hard under UGC, not that no polynomial algorithm exists. |
+| wpc-3sum-conjecture | 3SUM conjecture | /p/wpc-3sum-conjecture | done | 1 | Ω(n²) | yes | 2026-12-08 | Audit: figure changed from Ω(n²) to n^{2−ε}. Their algorithms already refute a strict Ω(n²) bound. The open conjecture on the page is no O(n^{2−ε}). |
 | LonelyRunnerConjecture.lonely_runner_conjecture | Lonely runner conjecture | /p/LonelyRunnerConjecture.lonely_runner_conjecture | done | 1 | 1/(n+1) | yes | 2026-12-08 | Tao. View obstruction is his source. Scheduling was not in the paper. |
 | Erdos508.HadwigerNelsonProblem | Hadwiger–Nelson problem | /p/Erdos508.HadwigerNelsonProblem | done | 1 | 5, 6, or 7 | yes | 2026-12-08 | de Grey: at least 5, at most 7, via a 1,581-vertex graph. No frequency-assignment source. |
 | bb84-one-way-error-threshold | BB84 one-way error threshold | /physics/p/bb84-one-way-error-threshold | done | 1 | 11% | yes | 2026-12-08 | Shor–Preskill. The block is now on the physics page. |
 | golay-logical-zero-five-cnot-layers | Golay logical zero, five CNOT layers | /physics/p/golay-logical-zero-five-cnot-layers | done | 1 | 640 CNOTs | yes | 2026-12-08 | Paetznick–Reichardt: 2400 down to 640, threshold above 1.32×10^{-3}. |
 | square-lattice-site-percolation-threshold | Square-lattice site percolation | /physics/p/square-lattice-site-percolation-threshold | done | 1 | no closed form | yes | 2026-12-08 | Jacobsen’s estimate. Ziff: an epidemic is percolation past p_c. |
 | itp-shannon-capacity-c7 | Shannon capacity of C7 | /p/itp-shannon-capacity-c7 | done | 1 | 3.3177 | yes | 2026-12-08 | Mathew–Östergård. Later lower bounds are not shown. |
-| wp-quantum-pcp-conjecture | Quantum PCP conjecture | /p/wp-quantum-pcp-conjecture | done | 1 | constant gap | yes | 2026-12-08 | Aharonov–Arad–Vidick. Constant relative gap would be QMA-hard. |
+| wp-quantum-pcp-conjecture | Quantum PCP conjecture | /p/wp-quantum-pcp-conjecture | done | 1 | constant gap | yes | 2026-12-08 | Audit: card now says constant relative promise gap, matching their conjecture statement. |
 | LegendreConjecture.legendre_conjecture | Legendre’s conjecture | /p/LegendreConjecture.legendre_conjecture | done | 1 | x^0.525 | yes | 2026-12-08 | Landau’s list via Chamberland–Straub. Baker–Harman–Pintz does not reach the square gap. |
 | itp-gaussian-interference-channel | Gaussian interference channel | /p/itp-gaussian-interference-channel | done | 1 | 1 bit | yes | 2026-12-08 | Etkin–Tse–Wang: within 1 bit/s/Hz. Exact region still open. |
-| wp-hilbert-s-sixteenth-problem | Hilbert’s 16th problem | /p/wp-hilbert-s-sixteenth-problem | done | 1 | H(2) | yes | 2026-12-08 | Ilyashenko: finiteness is solved; H(2) may not exist. No laboratory figure. |
+| wp-hilbert-s-sixteenth-problem | Hilbert’s 16th problem | /p/wp-hilbert-s-sixteenth-problem | done | 1 | H(2) | yes | 2026-12-08 | Audit: Bulletin PDF returned 403. Claims retargeted to arXiv:0910.3443 and Kaloshin arXiv:math/0111053. |
 
 | itp-broadcast-channel | Broadcast channel | /p/itp-broadcast-channel | done | 1 | unknown | yes | 2026-12-08 | Cover: capacity region still unknown; Marton is the best inner bound. |
-| itp-relay-channel | Relay channel | /p/itp-relay-channel | done | 1 | no formula | yes | 2026-12-08 | El Gamal: no computable single-letter capacity in general. |
+| itp-relay-channel | Relay channel | /p/itp-relay-channel | done | 1 | no formula | yes | 2026-12-08 | Audit: host www-isl.stanford.edu failed TLS. Link is now isl.stanford.edu. “Cut-set” renamed to the slides’ max-flow min-cut bound. |
 | cubic-lattice-ising-critical-point | Cubic Ising critical point | /physics/p/cubic-lattice-ising-critical-point | done | 1 | 0.22165 | yes | 2026-12-08 | No accepted exact 3D solution. Onsager is the 2D case. |
 | wp-zauner-s-conjecture | Zauner’s conjecture | /p/wp-zauner-s-conjecture | done | 1 | d² | yes | 2026-12-08 | SIC-POVMs for tomography. Numerical through dimension 151. |
 | wpc-log-rank-conjecture | Log-rank conjecture | /p/wpc-log-rank-conjecture | done | 1 | polylog | yes | 2026-12-08 | Lovett. Best general upper bound cited is O(√rank). |
@@ -54,8 +54,8 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | wp-degree-diameter-problem | Degree/diameter problem | /p/wp-degree-diameter-problem | done | 1 | Moore bound | yes | 2026-12-08 | Miller–Širáň: largest network under degree and hop caps. |
 | wp-does-a-moore-graph-with-girth-5-and-degree-57-exist | Moore graph of degree 57 | /p/wp-does-a-moore-graph-with-girth-5-and-degree-57-exist | done | 1 | degree 57 | yes | 2026-12-08 | Hoffman–Singleton left only degree 57 open for diameter 2. |
 | wpc-jones-unknot | Jones polynomial and the unknot | /p/wpc-jones-unknot | done | 1 | V = 1 | yes | 2026-12-08 | Lackenby: still open. Khovanov homology does detect the unknot. |
-| wpc-dynamic-optimality | Dynamic optimality | /p/wpc-dynamic-optimality | done | 1 | O(1) | yes | 2026-12-08 | Sleator–Tarjan. A 2026 proof gives Õ(log log n), not a constant. |
-| wp-do-siegel-zeros-exist | Siegel zeros | /p/wp-do-siegel-zeros-exist | done | 1 | no Siegel zero | yes | 2026-12-08 | Granville–Stark: abc rules them out for q ≡ 3 (mod 4). |
+| wpc-dynamic-optimality | Dynamic optimality | /p/wpc-dynamic-optimality | done | 1 | O(1) | yes | 2026-12-08 | Audit: card now states the proved factor O(log log n · log² log log n), which is Õ(log log n). |
+| wp-do-siegel-zeros-exist | Siegel zeros | /p/wp-do-siegel-zeros-exist | done | 1 | no Siegel zero | yes | 2026-12-08 | Audit: same Notices link swap as the abc entry. The q ≡ 3 (mod 4) sentence is in that PDF. |
 | OpenQuantumProblem13.mutuallyUnbiasedBases | Mutually unbiased bases | /p/OpenQuantumProblem13.mutuallyUnbiasedBases | done | 1 | prime power | yes | 2026-12-08 | Wocjan–Beth. Prime powers are settled; other dimensions are open. Dimension 6 has its own page. |
 
 Total entries: 50.

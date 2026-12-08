@@ -61,7 +61,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| Hero “secret keys”. Card “iff”. | Goldreich. https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf | “Private-key encryption schemes exist if and only if one-way functions exists.” “Public-key encryption schemes can be constructed based on a seemingly stronger assumption; yet this assumption is implied by widely believed conjectures such as the conjectured intractability of factoring integers.” |
+| Hero “secret keys”. Card “iff”. | Goldreich. https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf | “Private-key encryption schemes exist if and only if one-way functions exists.” Public-key encryption needs a stronger assumption, implied by factoring. “Keys shorter than the message” was removed; it is not in this note. |
 
 ## Matrix multiplication
 
@@ -127,7 +127,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| continuous channel. 8 and 24. | Cohn, Notices AMS, Feb 2017. https://www.ams.org/journals/notices/201702/rnoti-p102.pdf | “sphere packings are error-correcting codes for a continuous communication channel.” “high-dimensional sphere packings have practical importance.” “This is the only other case above three dimensions in which the sphere packing problem has been solved,” after the 8- and 24-dimensional proofs. |
+| continuous channel. 8 and 24. | Cohn, Notices AMS, Feb 2017, same text as arXiv:1611.01685. https://arxiv.org/abs/1611.01685 | The Notices PDF returned 403. The arXiv text has “sphere packings are error-correcting codes for a continuous communication channel” and records the solutions in dimensions 8 and 24. The card does not call the packing a lattice code. |
 
 ## Twin primes
 
@@ -145,7 +145,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| d + 1. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | “the cardinality of any collection of mutually unbiased bases of C^d cannot exceed d+1.” “Sets attaining this bound … allow quantum state tomography with projective measurements consisting of a minimal number of operators.” “some quantum cryptographic protocols rely on” unbiased bases. “N_MUB(d) = d+1 holds when d is a prime power.” “An open problem is to determine N_MUB(d) when the dimension is not a prime power. The case d = 6 is studied in [15].” |
+| d + 1. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | “the cardinality of any collection of mutually unbiased bases of C^d cannot exceed d+1.” A full set allows tomography with a minimal number of projective measurements. “N_MUB(d) = d+1 holds when d is a prime power.” “An open problem is to determine N_MUB(d) when the dimension is not a prime power. The case d = 6 is studied in [15].” The headline does not assume that seven bases exist. |
 
 ## Unknotting
 
@@ -163,7 +163,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| explicit bounds. | Granville and Tucker, Notices AMS, October 2002. https://www.ams.org/notices/200210/fea-granville.pdf | “If we had an explicit version of the abc-conjecture … then we could give an explicit bound on all solutions to the Fermat equation.” “One important failing of Faltings’ Theorem is that it gives no upper bound on the size of the solutions.” “Elkies showed that using an explicit version of the abc-conjecture … one can deduce an explicit version of Faltings’ Theorem.” |
+| explicit bounds. | Granville and Tucker, Notices AMS, October 2002. https://dms.umontreal.ca/~andrew/PDF/abc.pdf | The ams.org PDF returned 403. This file is that Notices article. “If we had an explicit version of the abc-conjecture … then we could give an explicit bound on all solutions to the Fermat equation.” Elkies: an explicit abc conjecture yields an explicit Faltings theorem. |
 
 ## Kissing number
 
@@ -175,13 +175,13 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| 0.878. | Goemans and Williamson, JACM 1995. https://math.mit.edu/~goemans/PAPERS/maxcut-jacm.pdf and Khot, Kindler, Mossel, O’Donnell. http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf | Goemans–Williamson abstract: expected value at least .87856 times the optimal. KKMO: if the Unique Games Conjecture is true, it is NP-hard to approximate Max-Cut better than α_GW ≈ .878567. |
+| 0.878. | Goemans and Williamson, JACM 1995. https://math.mit.edu/~goemans/PAPERS/maxcut-jacm.pdf and Khot, Kindler, Mossel, O’Donnell. http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf | Goemans–Williamson: expected value at least .87856 times the optimal. KKMO: if the Unique Games Conjecture is true, it is NP-hard to approximate Max-Cut better than α_GW ≈ .878567. The card says NP-hard, not that no polynomial algorithm exists. |
 
 ## 3SUM
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| Ω(n²). | Grønlund and Pettie. https://arxiv.org/abs/1404.0799 | “It is often conjectured that the trivial O(n²) algorithm is optimal.” “lower bounds on 3SUM imply lower bounds on dozens of other problems” in computational geometry, dynamic graphs, and pattern matching. They also give slightly subquadratic algorithms, so the card does not treat a strict n² bound as already proved. |
+| n^{2−ε}. | Grønlund and Pettie. https://arxiv.org/abs/1404.0799 | They refute the claim that O(n²) is optimal, with slightly subquadratic algorithms, and write that 3SUM “has no compelling practical applications.” The page’s conjecture is no O(n^{2−ε}) algorithm. A proof of that conjecture is what would make the conditional lower bounds unconditional. |
 
 ## Lonely runner
 
@@ -223,7 +223,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| constant gap. | Aharonov, Arad and Vidick. https://arxiv.org/abs/1309.7495 | “The LH problem with a constant relative promise gap γ>0 is QMA-hard under quantum polynomial time reductions.” Kitaev’s completeness is for an inverse-polynomial gap, as they contrast in the survey. |
+| constant gap. | Aharonov, Arad and Vidick. https://arxiv.org/abs/1309.7495 | “The LH problem with a constant relative promise gap γ>0 is QMA-hard under quantum polynomial time reductions.” The card uses that wording. Kitaev’s completeness is for an inverse-polynomial gap. |
 
 ## Legendre
 
@@ -241,7 +241,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| H(2). | Ilyashenko, Bulletin of the AMS. https://doi.org/10.1090/s0273-0979-02-00946-1 | “What may be said about the number and location of limit cycles of a planar polynomial vector field of degree n?” “Only the first problem is solved now.” “It is still unknown whether or not H(2) exists.” “H(1) = 0.” |
+| H(2). | Ilyashenko and Llibre, https://arxiv.org/abs/0910.3443 and Kaloshin, https://arxiv.org/abs/math/0111053 | The Bulletin PDF returned 403. Ilyashenko–Llibre: finiteness is proved (Écalle; Ilyashenko) and a uniform bound for quadratic fields is not. Kaloshin: “To prove that H(1) = 0 is an exercise, but find H(2) is already a difficult unsolved problem.” |
 
 ## Broadcast channel
 
@@ -253,7 +253,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| no formula. | El Gamal, MSRI, 2006. https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf | “A ‘computable’ description of capacity is not known in general.” “We don’t know the capacity of the DM relay channel in general.” “Bound is tight for all classes where capacity is known. Not known whether it is tight in general.” |
+| no formula. | El Gamal, MSRI, 2006. https://isl.stanford.edu/~abbas/presentations/MSRI2006.pdf | The www-isl host failed certificate checks. The same slides on isl.stanford.edu: a computable description is not known in general; the upper bound is the max-flow min-cut bound; “Bound is tight for all classes where capacity is known. Not known whether it is tight in general.” |
 
 ## Cubic Ising model
 
@@ -307,13 +307,13 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| O(1). Card Õ(log log n). | Sleator and Tarjan. https://www.cs.cmu.edu/~sleator/papers/self-adjusting.pdf and https://arxiv.org/abs/2607.18498 | Conjecture: splaying is “no more than O(n) plus a constant times” the best offline rotation-based tree. The 2026 paper: “no o(log n) competitive ratio was known. We prove that splay trees are O(log log n · log² log log n)-competitive.” |
+| O(1). Card Õ(log log n). | Sleator and Tarjan. https://www.cs.cmu.edu/~sleator/papers/self-adjusting.pdf and https://arxiv.org/abs/2607.18498 | The 1985 paper conjectures splay trees are as efficient, to within a constant factor, as any dynamically updated binary search tree tailored to the access sequence. The 2026 paper: “We prove that splay trees are O(log log n · log² log log n)-competitive.” The card states that factor, not a looser “about log log n.” |
 
 ## Siegel zeros
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| no Siegel zero. | Granville and Tucker. https://www.ams.org/notices/200210/fea-granville.pdf | “In 1995 Granville and Stark proved, assuming the abc-conjecture, that L(s,χ) has no Siegel zeros for all χ (mod q) with q ≡ 3 (mod 4).” |
+| no Siegel zero. | Granville and Tucker. https://dms.umontreal.ca/~andrew/PDF/abc.pdf | Same Notices file as the abc entry. “In 1995 Granville and Stark proved, assuming the abc-conjecture, that L(s,χ) has no Siegel zeros for all χ (mod q) with q ≡ 3 (mod 4).” |
 
 ## Mutually unbiased bases, all dimensions
 

@@ -48,7 +48,7 @@
             "A definitive answer on whether smooth 3D solutions exist for all time, or can blow up."
           ],
           [
-            "If blow-up is possible, a map of where the model itself breaks down."
+            "If there is a finite blowup time, Fefferman’s statement is that the velocity becomes unbounded near that time."
           ],
           [
             "A rigorous basis for numerical analysis and turbulence theory."
@@ -664,7 +664,7 @@
     "hero": {
       "figure": "secret keys",
       "caption": [
-        "Goldreich: private-key encryption schemes exist if and only if one-way functions exist. A proof that they exist would underwrite secret-key encryption with keys shorter than the message. A proof that they do not would rule that foundation out. ",
+        "Goldreich: private-key encryption schemes exist if and only if one-way functions exist. A proof that they exist would underwrite private-key encryption. A proof that they do not would rule that foundation out. ",
         {
           "link": "Goldreich",
           "href": "https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf"
@@ -1273,10 +1273,10 @@
     "hero": {
       "figure": "continuous channel",
       "caption": [
-        "Cohn, Notices of the AMS, 2017: sphere packings are error-correcting codes for a continuous communication channel, and high-dimensional packings have practical importance. The problem is solved only in dimensions 1, 2, 3, 8, and 24. A proof in another dimension would name the best such code there. ",
+        "Cohn, Notices of the AMS, February 2017 (arXiv:1611.01685): sphere packings are error-correcting codes for a continuous communication channel, and high-dimensional packings have practical importance. The problem is solved only in dimensions 1, 2, 3, 8, and 24. A proof in another dimension would name the best such code there. ",
         {
           "link": "Cohn, 2017",
-          "href": "https://www.ams.org/journals/notices/201702/rnoti-p102.pdf"
+          "href": "https://arxiv.org/abs/1611.01685"
         }
       ],
       "headline": "A proof in a new dimension would give the best code for that continuous channel.",
@@ -1287,9 +1287,9 @@
         "icon": "fields",
         "figure": "8 and 24",
         "title": "Communications",
-        "sentence": "Those are the only dimensions above 3 where the densest packing is known. A proof elsewhere would fix the best lattice code for a continuous channel of that dimension.",
+        "sentence": "Those are the only dimensions above 3 where the densest packing is known. A proof elsewhere would name the densest packing in that dimension, which Cohn identifies as an error-correcting code for a continuous channel.",
         "sourceLabel": "Cohn, 2017 ↗",
-        "sourceHref": "https://www.ams.org/journals/notices/201702/rnoti-p102.pdf"
+        "sourceHref": "https://arxiv.org/abs/1611.01685"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -1311,9 +1311,9 @@
             "Cohn, 2017 ↗ ",
             {
               "link": "source",
-              "href": "https://www.ams.org/journals/notices/201702/rnoti-p102.pdf"
+              "href": "https://arxiv.org/abs/1611.01685"
             },
-            ". Those are the only dimensions above 3 where the densest packing is known. A proof elsewhere would fix the best lattice code for a continuous channel of that dimension."
+            ". Those are the only dimensions above 3 where the densest packing is known. A proof elsewhere would name the densest packing, which Cohn identifies as an error-correcting code for a continuous channel."
           ]
         ]
       }
@@ -1432,8 +1432,8 @@
           "href": "https://arxiv.org/abs/quant-ph/0407081"
         }
       ],
-      "headline": "A proof that seven bases exist in dimension 6 would give a minimal tomography set there.",
-      "sentence": "The paper says the case d = 6 is studied elsewhere and does not itself decide it. Seven is d+1 for d = 6."
+      "headline": "Determining whether seven bases exist in dimension 6 would say whether a minimal tomography set is available there.",
+      "sentence": "The paper says the case d = 6 is open and does not decide it. Seven is d+1 for d = 6. A full set, if one exists, is the minimal tomography measurement they describe."
     },
     "cards": [
       {
@@ -1582,7 +1582,7 @@
         "Granville and Tucker, Notices of the AMS, 2002: an explicit abc conjecture would give an explicit bound on all Fermat solutions, and Elkies showed it yields an explicit Faltings theorem. Faltings’s theorem itself gives finiteness with no size bound. ",
         {
           "link": "Notices AMS, 2002",
-          "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+          "href": "https://dms.umontreal.ca/~andrew/PDF/abc.pdf"
         }
       ],
       "headline": "An explicit proof would turn finiteness theorems into bounds one can compute up to.",
@@ -1595,7 +1595,7 @@
         "title": "Rational points",
         "sentence": "Faltings proved there are only finitely many rational points on these curves, with no upper bound. An explicit abc conjecture supplies the bound Elkies derived.",
         "sourceLabel": "Granville and Tucker, 2002 ↗",
-        "sourceHref": "https://www.ams.org/notices/200210/fea-granville.pdf"
+        "sourceHref": "https://dms.umontreal.ca/~andrew/PDF/abc.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -1617,7 +1617,7 @@
             "Granville and Tucker, 2002 ↗ ",
             {
               "link": "source",
-              "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+              "href": "https://dms.umontreal.ca/~andrew/PDF/abc.pdf"
             },
             ". Faltings proved there are only finitely many rational points on these curves, with no upper bound. An explicit abc conjecture supplies the bound Elkies derived."
           ]
@@ -1636,7 +1636,7 @@
           "href": "http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf"
         }
       ],
-      "headline": "A proof of the conjecture would make the 0.878 Max-Cut algorithm optimal.",
+      "headline": "A proof of the conjecture would make beating the 0.878 Max-Cut factor NP-hard.",
       "sentence": "A disproof would reopen the possibility of a better approximation. The constant is α_GW ≈ 0.878567."
     },
     "cards": [
@@ -1644,7 +1644,7 @@
         "icon": "rank",
         "figure": "0.878",
         "title": "Max-Cut",
-        "sentence": "Under the Unique Games Conjecture, no polynomial algorithm beats the Goemans–Williamson factor of about 0.878 for Max-Cut.",
+        "sentence": "If the Unique Games Conjecture is true, it is NP-hard to approximate Max-Cut better than the Goemans–Williamson factor of about 0.878.",
         "sourceLabel": "KKMO; Goemans–Williamson ↗",
         "sourceHref": "http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf"
       }
@@ -1670,7 +1670,7 @@
               "link": "source",
               "href": "http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf"
             },
-            ". Under the Unique Games Conjecture, no polynomial algorithm beats the Goemans–Williamson factor of about 0.878 for Max-Cut."
+            ". If the Unique Games Conjecture is true, it is NP-hard to approximate Max-Cut better than the Goemans–Williamson factor of about 0.878."
           ]
         ]
       }
@@ -1679,23 +1679,23 @@
   "wpc-3sum-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "Ω(n²)",
+      "figure": "n^{2−ε}",
       "caption": [
-        "Grønlund and Pettie, 2014: it is often conjectured that 3SUM requires Ω(n²) time, and that conjecture implies Ω(n²) lower bounds for dozens of problems in computational geometry, dynamic graphs, and pattern matching. They also give slightly faster algorithms, so the strict quadratic conjecture is not the whole story. ",
+        "Grønlund and Pettie, 2014: the claim that the trivial O(n²) algorithm is optimal is false in their model; they give slightly subquadratic algorithms. The conjecture this page states is that no algorithm runs in O(n^{2−ε}) for a fixed ε > 0. A proof of that conjecture would make their conditional lower bounds for geometry, dynamic graphs, and pattern matching unconditional. A disproof would remove that barrier. ",
         {
           "link": "arXiv:1404.0799",
           "href": "https://arxiv.org/abs/1404.0799"
         }
       ],
-      "headline": "Settling the conjecture would lock, or release, those quadratic lower bounds.",
-      "sentence": "They write that 3SUM itself has no compelling practical application; the stake is the problems it lower-bounds."
+      "headline": "Settling the n^{2−ε} conjecture would lock, or release, those conditional lower bounds.",
+      "sentence": "They write that 3SUM itself has no compelling practical application. The stake is the problems a proof would lower-bound."
     },
     "cards": [
       {
         "icon": "list",
-        "figure": "Ω(n²)",
+        "figure": "n^{2−ε}",
         "title": "Geometry and graphs",
-        "sentence": "A proof of the conjecture would make the Ω(n²) lower bounds they list unconditional for those geometry, graph, and string problems. A disproof would remove that barrier.",
+        "sentence": "A proof that no O(n^{2−ε}) algorithm exists would make the conditional lower bounds they list unconditional for those geometry, graph, and string problems. They already show a strict Ω(n²) bound does not hold.",
         "sourceLabel": "Grønlund and Pettie, 2014 ↗",
         "sourceHref": "https://arxiv.org/abs/1404.0799"
       }
@@ -1706,7 +1706,7 @@
         "title": "What a solution would give",
         "items": [
           [
-            "They write that 3SUM itself has no compelling practical application; the stake is the problems it lower-bounds."
+            "They write that 3SUM itself has no compelling practical application. The stake is the problems a proof of the n^{2−ε} conjecture would lower-bound. Their slightly subquadratic algorithms already refute a strict Ω(n²) bound."
           ]
         ]
       },
@@ -1716,12 +1716,13 @@
         "sources": true,
         "items": [
           [
-            "Grønlund and Pettie, 2014 ↗ ",
+            "Grønlund and Pettie, 2014. ",
             {
-              "link": "source",
+              "link": "arXiv:1404.0799",
               "href": "https://arxiv.org/abs/1404.0799"
             },
-            ". A proof of the conjecture would make the Ω(n²) lower bounds they list unconditional for those geometry, graph, and string problems. A disproof would remove that barrier."
+            ". ",
+            "A proof that no O(n^{2−ε}) algorithm exists would make the conditional lower bounds they list unconditional. They already show a strict Ω(n²) bound does not hold."
           ]
         ]
       }
@@ -2052,7 +2053,7 @@
         "icon": "energy",
         "figure": "QMA",
         "title": "Local Hamiltonians",
-        "sentence": "The conjecture is that a constant fraction of the local terms, not a 1/poly gap, is already enough to make the ground-energy decision QMA-hard.",
+        "sentence": "The conjecture is that the local-Hamiltonian problem with a constant relative promise gap is QMA-hard. Kitaev’s theorem needs a gap that shrinks as 1/poly.",
         "sourceLabel": "Aharonov, Arad and Vidick, 2013 ↗",
         "sourceHref": "https://arxiv.org/abs/1309.7495"
       }
@@ -2078,7 +2079,7 @@
               "link": "source",
               "href": "https://arxiv.org/abs/1309.7495"
             },
-            ". The conjecture is that a constant fraction of the local terms, not a 1/poly gap, is already enough to make the ground-energy decision QMA-hard."
+            "The conjecture, as they state it, is that the local-Hamiltonian problem with a constant relative promise gap is QMA-hard. Kitaev’s theorem is the inverse-polynomial gap."
           ]
         ]
       }
@@ -2191,10 +2192,10 @@
     "hero": {
       "figure": "H(2)",
       "caption": [
-        "Ilyashenko, Bulletin of the AMS, 2002: Hilbert’s 16th problem asks for the number and location of limit cycles of a planar polynomial vector field of degree n. Finiteness is solved. Whether a bound H(n) depending only on the degree exists is open, and it is unknown whether H(2) exists. No laboratory figure is in the survey. ",
+        "Ilyashenko and Llibre, arXiv:0910.3443: each planar polynomial vector field has finitely many limit cycles (Écalle; Ilyashenko), and a uniform upper bound for quadratic fields is not proved. Kaloshin, arXiv:math/0111053: proving H(1) = 0 is an exercise, and finding H(2) is unsolved. The Bulletin of the AMS survey is the same history; its journal PDF did not load here. ",
         {
-          "link": "Bulletin AMS, 2002",
-          "href": "https://doi.org/10.1090/s0273-0979-02-00946-1"
+          "link": "arXiv:0910.3443",
+          "href": "https://arxiv.org/abs/0910.3443"
         }
       ],
       "headline": "A proof of the bound would cap the number of isolated periodic orbits by the degree alone.",
@@ -2205,9 +2206,9 @@
         "icon": "curve",
         "figure": "degree 2",
         "title": "Limit cycles",
-        "sentence": "Quadratic planar fields are the first open case: H(1) = 0, and it is still unknown whether H(2) is finite.",
-        "sourceLabel": "Ilyashenko, 2002 ↗",
-        "sourceHref": "https://doi.org/10.1090/s0273-0979-02-00946-1"
+        "sentence": "Quadratic fields are the first open case of a uniform bound. Finiteness for each field is proved. H(1) = 0, and it is still unknown whether H(2) is finite.",
+        "sourceLabel": "Ilyashenko–Llibre, 2009 ↗",
+        "sourceHref": "https://arxiv.org/abs/0910.3443"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -2216,7 +2217,7 @@
         "title": "What a solution would give",
         "items": [
           [
-            "He writes that only the finiteness problem is solved, by Écalle and by Ilyashenko."
+            "Ilyashenko and Llibre: finiteness for each polynomial vector field is proved, by Écalle and by Ilyashenko. A uniform bound depending only on the degree is not."
           ]
         ]
       },
@@ -2226,12 +2227,12 @@
         "sources": true,
         "items": [
           [
-            "Ilyashenko, 2002 ↗ ",
+            "Ilyashenko and Llibre, arXiv:0910.3443. Quadratic planar fields are the first open case of a uniform bound: finiteness is proved, and a bound for degree 2 is not. ",
             {
-              "link": "source",
-              "href": "https://doi.org/10.1090/s0273-0979-02-00946-1"
+              "link": "Kaloshin, arXiv:math/0111053",
+              "href": "https://arxiv.org/abs/math/0111053"
             },
-            ". Quadratic planar fields are the first open case: H(1) = 0, and it is still unknown whether H(2) is finite."
+            ". “To prove that H(1) = 0 is an exercise, but find H(2) is already a difficult unsolved problem.”"
           ]
         ]
       }
@@ -2344,23 +2345,23 @@
     "hero": {
       "figure": "no formula",
       "caption": [
-        "El Gamal, 2006, on Cover’s relay channel: a computable single-letter capacity is not known in general. The cut-set bound is tight for every class whose capacity is known, and it is not known whether it is tight in general. ",
+        "El Gamal, MSRI 2006: a computable description of the relay capacity is not known in general. The upper bound is the max-flow min-cut bound of Cover and El Gamal. It is tight for every class whose capacity is known, and it is not known whether it is tight in general. ",
         {
           "link": "El Gamal, 2006",
-          "href": "https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
+          "href": "https://isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
         }
       ],
-      "headline": "A proof would replace the cut-set upper bound with the exact rate of a three-node relay.",
+      "headline": "A proof would replace that min-cut upper bound with the exact rate of a three-node relay.",
       "sentence": "Degraded and semi-deterministic relays are among the cases already settled."
     },
     "cards": [
       {
         "icon": "stops",
-        "figure": "cut-set",
+        "figure": "min-cut",
         "title": "A helping relay",
-        "sentence": "Decode-and-forward and compress-and-forward are lower bounds. El Gamal says they meet the cut-set bound only in the classes whose capacity is known.",
+        "sentence": "Decode-and-forward is a lower bound. El Gamal’s slides say the max-flow min-cut upper bound meets the known capacities only in the classes already solved, and it is not known whether it is tight in general.",
         "sourceLabel": "El Gamal, 2006 ↗",
-        "sourceHref": "https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
+        "sourceHref": "https://isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -2382,9 +2383,9 @@
             "El Gamal, 2006 ↗ ",
             {
               "link": "source",
-              "href": "https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
+              "href": "https://isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
             },
-            ". Decode-and-forward and compress-and-forward are lower bounds. El Gamal says they meet the cut-set bound only in the classes whose capacity is known."
+            ". Decode-and-forward and compress-and-forward are lower bounds. El Gamal says they meet the max-flow min-cut bound only in the classes whose capacity is known."
           ]
         ]
       }
@@ -2810,14 +2811,14 @@
         }
       ],
       "headline": "A proof would make splay trees constant-competitive with the best binary search tree that sees the whole access sequence.",
-      "sentence": "The 2026 bound is a partial result. It is not the constant the conjecture asks for."
+      "sentence": "The 2026 bound is O(log log n · log² log log n). It is not the constant the conjecture asks for."
     },
     "cards": [
       {
         "icon": "clock",
         "figure": "Õ(log log n)",
         "title": "Search trees",
-        "sentence": "Splay trees are now proved within about log log n of the offline optimum. Dynamic optimality asks for a constant.",
+        "sentence": "The 2026 theorem is that splay trees are O(log log n · log² log log n)-competitive, which is Õ(log log n). Dynamic optimality asks for a constant factor.",
         "sourceLabel": "Sleator–Tarjan; arXiv:2607.18498 ↗",
         "sourceHref": "https://arxiv.org/abs/2607.18498"
       }
@@ -2857,7 +2858,7 @@
         "Granville and Tucker, 2002: Granville and Stark proved that the abc conjecture implies L(s, χ) has no Siegel zero for characters modulo q with q ≡ 3 (mod 4). A direct proof would remove that hypothesis for those characters. ",
         {
           "link": "Notices AMS, 2002",
-          "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+          "href": "https://dms.umontreal.ca/~andrew/PDF/abc.pdf"
         }
       ],
       "headline": "A proof that no such zero exists would delete an exceptional real zero from the corresponding L-function.",
@@ -2870,7 +2871,7 @@
         "title": "Exceptional zeros",
         "sentence": "Under abc, those Dirichlet L-functions have no Siegel zero. The question on the page is whether the zero exists at all.",
         "sourceLabel": "Granville and Tucker, 2002 ↗",
-        "sourceHref": "https://www.ams.org/notices/200210/fea-granville.pdf"
+        "sourceHref": "https://dms.umontreal.ca/~andrew/PDF/abc.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -2892,7 +2893,7 @@
             "Granville and Tucker, 2002 ↗ ",
             {
               "link": "source",
-              "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+              "href": "https://dms.umontreal.ca/~andrew/PDF/abc.pdf"
             },
             ". Under abc, those Dirichlet L-functions have no Siegel zero. The question on the page is whether the zero exists at all."
           ]
