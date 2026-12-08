@@ -5,7 +5,7 @@
 # the first job lists and publishes; another job takes the fresh list, adding a batch reopened since (and does not use
 # it when that search fails); a listing under way (a lock younger than the lease, also from the previous slot): a stale
 # list taken, or the new list awaited, or listed here when none comes; a freed lock or an expired one: taken over; a list
-# failing its checks: the next older one; a list dated ahead: ignored; a clock off GitHub's: not published; unreadable
+# failing its checks: the next older one; a list dated ahead: ignored; a clock off GitHub's: not published;
 # a refused lock, BATCH_LIST_SHARE=0: listed here; tags unreadable (each read's tries, within the wait; also the read
 # after a lock push failed): 1 and a warning, never listed here; pruning keeps the newest list; a failed listing returns 1.
 # Run: bash tests/test_open_share.sh
@@ -206,7 +206,7 @@ grep -q "no lock taken" "$T/log8" || fail "8: log: $(cat "$T/log8")"; rm -f "$T/
 
 # 9. the tags unreadable (origin gone), after its tries: not listed here (GitHub's search limit), 1, outputs empty
 mkws "$T/ws4"; git -C "$T/ws4" remote set-url origin "$T/nowhere.git"; echo stale > "$T/o9"
-WS=$T/ws4; shared_open_batches "$T/o9" 2> "$T/log9" && fail "9: returned 0"
+WS=$T/ws4; shared_open_batches "$T/o9" > /dev/null 2> "$T/log9" && fail "9: returned 0"
 [[ $(calls) == 7 ]] || fail "9: listed $(calls), want 7"
 [[ ! -s $T/o9 && ! -s $T/o9.paths && -z $OPEN_LIST_AT ]] || fail "9: outputs not empty"
 grep -q "could not be read: not listed here" "$T/log9" || fail "9: log: $(cat "$T/log9")"
@@ -290,7 +290,7 @@ grep -q "^::warning title=Open batches::the shared open-batch list tags could no
 
 # 15b. the reads fail within a short wait (a claim's): no try past it
 lsfail 1 2 3 4 5 6 7 8 9; s0=$(now)
-BATCH_LIST_SHARE_WAIT=6 BATCH_LIST_SHARE_LS_BACKOFF=4 shared_open_batches "$T/o15b" 2> /dev/null && fail "15b: returned 0"
+BATCH_LIST_SHARE_WAIT=6 BATCH_LIST_SHARE_LS_BACKOFF=4 shared_open_batches "$T/o15b" > /dev/null 2> /dev/null && fail "15b: returned 0"
 (( $(now) - s0 <= 7 )) || fail "15b: $(( $(now) - s0 )) s for a 6 s wait"; [[ $(calls) == "$c0" ]] || fail "15b: listed here"
 
 # 16. the lock refused, then its read fails (taken by another job or not: unknown): 1, not listed here

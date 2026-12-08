@@ -450,7 +450,8 @@ _sob_ls() {  # $1 a pattern, $2 tries (1), $3 by (epoch: no try but the first st
   # BATCH_LIST_SHARE_LS_SECONDS (60), BATCH_LIST_SHARE_LS_BACKOFF (10 s, times the try) between; the output of the try
   # that succeeded only. Retried only where no lock is held (the lease counts a lister's time from its lock)
   local i tries=${2:-1} by=${3:-0} secs back t out
-  secs=$(_sob_n "${BATCH_LIST_SHARE_LS_SECONDS:-}" 60 5 600); back=$(_sob_n "${BATCH_LIST_SHARE_LS_BACKOFF:-}" 10 0 600)
+  # (at most 60 s a try: the lease, after a lock is taken, and the claims' waits count on it)
+  secs=$(_sob_n "${BATCH_LIST_SHARE_LS_SECONDS:-}" 60 5 60); back=$(_sob_n "${BATCH_LIST_SHARE_LS_BACKOFF:-}" 10 0 600)
   for (( i = 1; i <= tries; i++ )); do
     t=$secs   # (the first try whole; a later one only within the time left before $3)
     if (( by && i > 1 )); then t=$(( by - $(date +%s) )); (( t > secs )) && t=$secs; (( t >= 5 )) || return 1; fi
