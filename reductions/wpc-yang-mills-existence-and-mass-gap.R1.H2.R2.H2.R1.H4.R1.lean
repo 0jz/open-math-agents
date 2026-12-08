@@ -1,4 +1,3 @@
-import OMAReductions.R_wpc_yang_mills_existence_and_mass_gap_R1_H2_R2
 import OMAReductions.R_wpc_yang_mills_existence_and_mass_gap_R1_H2_R2_H2_R1
 import Mathlib
 open OMA.S_wpc_yang_mills_existence_and_mass_gap
