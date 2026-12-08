@@ -98,6 +98,13 @@ case " $* " in
     fi ;;
   *" fetch "*":refs/oma/paced/"*|*" fetch "*"refs/heads/main:refs/oma/main"*)
     echo "fetch $now" >> "$STATE/events"
+    case "$CASE" in shared-live-*)
+      if [ "$now" -ge "$DUE" ] && { [ ! -e "$STATE/read-failed" ] || [ "$CASE" = shared-live-blocked ]; }; then
+        touch "$STATE/read-failed"
+        echo "failed-live-fetch" >> "$STATE/events"
+        exit 1
+      fi ;;
+    esac
     case "$CASE" in shared*)
       if [ "$now" -lt "$DUE" ]; then
         (
@@ -113,7 +120,10 @@ case " $* " in
   *" ls-remote --refs "*)
     echo "read $now" >> "$STATE/events"
     echo $((now + 3)) > "$STATE/clock"
-    case "$CASE" in read-fallback|unreadable) exit 1 ;; esac ;;
+    case "$CASE" in
+      read-fallback|unreadable|shared-live-blocked) exit 1 ;;
+      shared-live-retry) [ -e "$STATE/read-failed" ] || exit 1 ;;
+    esac ;;
   *" push "*)
     echo "push $now" >> "$STATE/events"
     if [ "$CASE" = push-race ] && [ ! -e "$STATE/raced" ]; then
@@ -130,7 +140,7 @@ request() {
   printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\t%s\t%s\n' "$1" "${heads[$1]}" "$1" "$$" \
     "$(printf 'proof %s' "$1" | base64 -w0)" "${2:-$fixture/seed/.git}"
 }
-for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter; do
+for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn; do
   export CASE STATE="$fixture/$CASE"
   work="$STATE/work_1"; q="$STATE/oma-merge-spool"
   mkdir -p "$work" "$q/req" "$q/res"
@@ -192,12 +202,21 @@ PYTHON
   (cd "$work" || exit 1
    if [[ $CASE == shared* ]]; then
      export OMA_WRITER_SPACING=1 GITHUB_WORKSPACE="$work" OMA_WRITER_CLOCK="$STATE/oma-last-group-push"
-     echo "$((DUE + 14))" > "$work/writer-next-push"
+     if [[ $CASE == shared-clean-turn ]]; then
+       # The preceding 50-second ordinary push ended at 1900000000.
+       echo '1899999950 1900000000' > "$OMA_WRITER_CLOCK.ordinary"
+     else
+       echo "$((DUE + 14))" > "$work/writer-next-push"
+     fi
    fi
    PATH="$fixture/bin:$PATH" REPO=fixture/repo PR=1 HEAD_SHA=${heads[1]} \
     FPATH=proofs/p1.lean MODE=new TITLE=one bash writer.sh) > "$STATE/out" 2> "$STATE/log" || rc=$?
   [[ ! -e "$STATE/psql-called" ]] || { echo "ordinary merger called psql in $CASE" >&2; exit 1; }
-  if [[ $CASE == unreadable ]]; then
+  if [[ $CASE == shared-live-* ]]; then
+    expected=1; [[ $CASE != shared-live-blocked ]] || expected=2
+    [[ $(grep -c '^failed-live-fetch$' "$STATE/events") == "$expected" ]]
+  fi
+  if [[ $CASE == unreadable || $CASE == shared-live-blocked ]]; then
     [[ $rc == 3 && $(git --git-dir="$REMOTE" rev-parse main) == "$first" ]]
     if grep -q '^push ' "$STATE/events"; then exit 1; fi
     continue
@@ -208,7 +227,14 @@ PYTHON
   [[ $CASE != push-race ]] || expected_pushes=2
   [[ $(grep -c '^push ' "$STATE/events") == "$expected_pushes" ]]
   push_at=$(awk '$1=="push" {print $2; exit}' "$STATE/events")
-  (( push_at >= DUE ))
+  if [[ $CASE == shared-clean-turn ]]; then
+    (( push_at >= DUE - 50 && push_at < DUE ))
+    grep -Fq "ordinary-early=$((DUE-push_at))s" "$STATE/log"
+    read -r started ended < "$STATE/oma-last-group-push.ordinary"
+    [[ $started == "$push_at" && $ended == "$((push_at + 50))" && $(cat "$STATE/oma-last-group-push") == "$ended" ]]
+  else
+    (( push_at >= DUE ))
+  fi
   if [[ $CASE == shared-prefix* ]]; then
     base=$first; accepted=(1 2 3 4 5)
     case "$CASE" in
@@ -266,7 +292,7 @@ PYTHON
   done
   if [[ $CASE == shared* ]]; then
     [[ -f $STATE/prefetched-off-lock ]]
-    (( push_at >= DUE + 14 ))
+    [[ $CASE == shared-clean-turn ]] || (( push_at >= DUE + 14 ))
   fi
   [[ $(git --git-dir="$REMOTE" rev-parse "main~${#accepted[@]}") == "$base" ]]
   case "$CASE" in
