@@ -93,4 +93,26 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | --- | --- | --- |
 | “ν = 0”. | Fefferman. https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf | “The Euler equations are equations (1), (2), (3) with ν set equal to zero.” “These problems are also open … for the Euler equations (ν = 0).” |
 
-Not added, because no source was opened: P = BPP, Hadamard’s conjecture, Cramér’s conjecture, the Collatz conjecture.
+## P = BPP
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “a polynomial”. Randomness never speeds computation by more than a polynomial. | Impagliazzo and Wigderson, STOC 1997. https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/IW97/proc.pdf | “if any problem in E = DTIME(2^{O(n)}) has circuit complexity 2^{Ω(n)}, then P = BPP.” “randomness never speeds computation by more than a polynomial amount unless non-uniformity always helps computation more than polynomially.” |
+
+## Hadamard
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “multiples of 4” and “4k”. Weighing designs and error-correcting codes. | Hedayat and Wallis, Ann. Statist. 6 (1978). https://doi.org/10.1214/aos/1176344370 | “n must be 1, 2 or a multiple of 4 … it is not known whether Hadamard matrices exist for every n which is a multiple of 4.” “optimal weighing designs” and “error correcting and detecting codes.” |
+
+## Cramér
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “log² x”. | Granville, Scand. Actuarial J. 1995. https://dms.umontreal.ca/~andrew/PDF/cramer.pdf | Granville records Cramér’s prediction that the largest gap between consecutive primes up to x is asymptotic to log² x, “or the weaker O(log² x)”, as Cramér’s conjecture. The same article says a sieve-corrected model suggests the maximum gap is at least about 2e^{−γ} log² x, so the constant is not treated as settled. |
+
+## Collatz
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “3x + 1” and “reaches 1”. No device or budget. | Lagarias, Amer. Math. Monthly 92 (1985). https://web.williams.edu/Mathematics/sjmiller/public_html/355Sp24/addcomments/Lagarias_3x+1AndItsGeneralizations.pdf | “starting from any positive integer n, repeated iteration of this function eventually produces the value 1.” Erdős: “Mathematics is not yet ready for such problems.” Connections named are Diophantine approximation, ergodic theory, and computability, not an engineered system. |

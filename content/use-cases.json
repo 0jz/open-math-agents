@@ -1012,5 +1012,209 @@
         ]
       }
     ]
+  },
+  "ComplexityTheory.P_eq_BPP": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "a polynomial",
+      "caption": [
+        "Impagliazzo and Wigderson, STOC 1997: if some problem in E has circuit complexity 2 to a linear power, then P = BPP. In their words, randomness never speeds computation by more than a polynomial amount, unless non-uniformity helps exponential-time problems by more than a polynomial. A proof of P = BPP would make that conclusion unconditional. ",
+        {
+          "link": "IW97",
+          "href": "https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/IW97/proc.pdf"
+        }
+      ],
+      "headline": "A proof would say randomness never helps by more than a polynomial.",
+      "sentence": "They also write that the evidence favors using P = BPP as a working hypothesis, and that it has not even been proved that BPP is not equal to NE."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "a polynomial",
+        "title": "Derandomization",
+        "sentence": "Under their circuit assumption, every bounded-error randomized algorithm has a deterministic counterpart with only polynomial slowdown. A proof of P = BPP would drop the assumption.",
+        "sourceLabel": "Impagliazzo and Wigderson, 1997 ↗",
+        "sourceHref": "https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/IW97/proc.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "They also write that the evidence favors using P = BPP as a working hypothesis, and that it has not even been proved that BPP is not equal to NE."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Impagliazzo and Wigderson, 1997 ↗ ",
+            {
+              "link": "source",
+              "href": "https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/IW97/proc.pdf"
+            },
+            ". Under their circuit assumption, every bounded-error randomized algorithm has a deterministic counterpart with only polynomial slowdown. A proof of P = BPP would drop the assumption."
+          ]
+        ]
+      }
+    ]
+  },
+  "Hadamard.HadamardConjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "multiples of 4",
+      "caption": [
+        "Hedayat and Wallis, Annals of Statistics, 1978: a Hadamard matrix of order n can exist only for n = 1, 2, or a multiple of 4, and it is not known whether one exists for every multiple of 4. Those matrices produce optimal weighing designs and error-correcting codes. A proof would supply the missing orders. No later construction record is used. ",
+        {
+          "link": "Project Euclid",
+          "href": "http://dml.mathdoc.fr/item/1176344370/"
+        }
+      ],
+      "headline": "A proof would give a Hadamard matrix for every order the necessary condition allows.",
+      "sentence": "Foundational for the designs they list. The 1977 gap they name, order 268, is not repeated as a current fact."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "4k",
+        "title": "Weighing and codes",
+        "sentence": "A proof would provide the matrices Hedayat and Wallis transform into optimal weighing designs and error-correcting codes, for every order that is a multiple of 4.",
+        "sourceLabel": "Hedayat and Wallis, 1978 ↗",
+        "sourceHref": "https://doi.org/10.1214/aos/1176344370"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Foundational for the designs they list. The 1977 gap they name, order 268, is not repeated as a current fact."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Hedayat and Wallis, 1978 ↗ ",
+            {
+              "link": "source",
+              "href": "https://doi.org/10.1214/aos/1176344370"
+            },
+            ". A proof would provide the matrices Hedayat and Wallis transform into optimal weighing designs and error-correcting codes, for every order that is a multiple of 4."
+          ]
+        ]
+      }
+    ]
+  },
+  "CramerConjecture.cramer_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "log² x",
+      "caption": [
+        "Granville, Scandinavian Actuarial Journal, 1995: Cramér’s model suggests the largest gap between consecutive primes up to x is asymptotic to log² x, and Granville records that this, or the weaker O(log² x), is known as Cramér’s conjecture. A proof would cap that gap. Granville also writes that a sieve-corrected model suggests the conjecture may be a little small. No dollar figure for prime generation was in the paper. ",
+        {
+          "link": "Granville, 1995",
+          "href": "https://dms.umontreal.ca/~andrew/PDF/cramer.pdf"
+        }
+      ],
+      "headline": "A proof would bound the largest gap between primes up to x.",
+      "sentence": "That is a bound on how far the next prime can be, which is what a deterministic search has to cross. The paper does not claim a change to a named cryptographic system."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "log² x",
+        "title": "Prime gaps",
+        "sentence": "A proof of the conjecture Granville records would put the largest prime gap up to x at about log² x. He notes a corrected model that points a little higher, so the constant is not treated as settled.",
+        "sourceLabel": "Granville, 1995 ↗",
+        "sourceHref": "https://dms.umontreal.ca/~andrew/PDF/cramer.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "That is a bound on how far the next prime can be, which is what a deterministic search has to cross. The paper does not claim a change to a named cryptographic system."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Granville, 1995 ↗ ",
+            {
+              "link": "source",
+              "href": "https://dms.umontreal.ca/~andrew/PDF/cramer.pdf"
+            },
+            ". A proof of the conjecture Granville records would put the largest prime gap up to x at about log² x. He notes a corrected model that points a little higher, so the constant is not treated as settled."
+          ]
+        ]
+      }
+    ]
+  },
+  "CollatzConjecture.collatz_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "3x + 1",
+      "caption": [
+        "Lagarias, American Mathematical Monthly, 1985: the conjecture says that iterating n to n/2 when even and 3n+1 when odd reaches 1 from every positive integer. Erdős told him mathematics was not yet ready for such problems. Lagarias lists links to Diophantine approximation, ergodic theory, and computability, not to an engineered system. ",
+        {
+          "link": "Lagarias, 1985",
+          "href": "https://web.williams.edu/Mathematics/sjmiller/public_html/355Sp24/addcomments/Lagarias_3x+1AndItsGeneralizations.pdf"
+        }
+      ],
+      "headline": "No sourced engineering gain. A proof would settle the iteration.",
+      "sentence": "Foundational. A generalization Lagarias cites is computationally unsolvable, which is a different statement from this conjecture."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "reaches 1",
+        "title": "The iteration",
+        "sentence": "A proof would confirm that every positive integer reaches 1. Lagarias does not attach that statement to a device, a code, or a budget.",
+        "sourceLabel": "Lagarias, 1985 ↗",
+        "sourceHref": "https://web.williams.edu/Mathematics/sjmiller/public_html/355Sp24/addcomments/Lagarias_3x+1AndItsGeneralizations.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Foundational. A generalization Lagarias cites is computationally unsolvable, which is a different statement from this conjecture."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Lagarias, 1985 ↗ ",
+            {
+              "link": "source",
+              "href": "https://web.williams.edu/Mathematics/sjmiller/public_html/355Sp24/addcomments/Lagarias_3x+1AndItsGeneralizations.pdf"
+            },
+            ". A proof would confirm that every positive integer reaches 1. Lagarias does not attach that statement to a device, a code, or a budget."
+          ]
+        ]
+      }
+    ]
   }
 }

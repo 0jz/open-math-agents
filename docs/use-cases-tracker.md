@@ -16,10 +16,10 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | itp-deletion-channel | Capacity of the binary deletion channel | /p/itp-deletion-channel | done | 1 | (1−p)/9 | yes | 2026-12-08 | Mitzenmacher. Exact capacity would replace this lower bound. |
 | wp-can-a-discrete-logarithm-be-computed-in-polynomial-time | Discrete logarithm in polynomial time | /p/wp-can-a-discrete-logarithm-be-computed-in-polynomial-time | done | 1 | 224 bits | yes | 2026-12-08 | NIST elliptic-curve signature floor. Not the 2048-bit RSA figure. |
 | wp-regularity-of-solutions-of-euler-equations | Regularity of Euler equations | /p/wp-regularity-of-solutions-of-euler-equations | done | 1 | inviscid flow | yes | 2026-12-08 | Fefferman. No second fuel or flop figure. |
-| ComplexityTheory.P_eq_BPP | P = BPP | /p/ComplexityTheory.P_eq_BPP | to do | 0 |  | no | 2026-12-08 | No source opened this run that ties a proof to a concrete system. Not invented. |
-| Hadamard.HadamardConjecture | Hadamard’s conjecture | /p/Hadamard.HadamardConjecture | to do | 0 |  | no | 2026-12-08 | No coding or CDMA source opened. Not invented. |
-| CramerConjecture.cramer_conjecture | Cramér’s conjecture | /p/CramerConjecture.cramer_conjecture | to do | 0 |  | no | 2026-12-08 | No source opened that links a proof to prime-search practice. Not invented. |
-| CollatzConjecture.collatz_conjecture | Collatz conjecture | /p/CollatzConjecture.collatz_conjecture | to do | 0 |  | no | 2026-12-08 | No engineering stake sourced. Not invented. |
+| ComplexityTheory.P_eq_BPP | P = BPP | /p/ComplexityTheory.P_eq_BPP | done | 1 | a polynomial | yes | 2026-12-08 | Impagliazzo–Wigderson: randomness never helps by more than a polynomial, under a circuit assumption a proof would drop. |
+| Hadamard.HadamardConjecture | Hadamard’s conjecture | /p/Hadamard.HadamardConjecture | done | 1 | multiples of 4 | yes | 2026-12-08 | Hedayat–Wallis: weighing designs and error-correcting codes. Order 268 is 1977 and is not shown as current. |
+| CramerConjecture.cramer_conjecture | Cramér’s conjecture | /p/CramerConjecture.cramer_conjecture | done | 1 | log² x | yes | 2026-12-08 | Granville’s statement of the gap conjecture. No named cryptographic system. He notes a model that suggests a slightly larger gap. |
+| CollatzConjecture.collatz_conjecture | Collatz conjecture | /p/CollatzConjecture.collatz_conjecture | done | 1 | 3x + 1 | yes | 2026-12-08 | Foundational only. Lagarias states no engineered application; Erdős is quoted. |
 
 ## Next up
 
