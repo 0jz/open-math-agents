@@ -2060,3 +2060,4 @@ theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R
 
     rw [eq_EX]
     exact hb
+-- retrigger check-proof resync 20261208T105107Z
