@@ -40,7 +40,9 @@ globalThis.fetch = (url, init) => {
   return (async () => {
     await new Promise((r) => setTimeout(r, 50));   // (slow enough that the other requests arrive meanwhile)
     if (m === "fail") return new Response("no", { status: 500 });
-    if (m === "dead") throw new Error("Cannot perform I/O on behalf of a different request: This promise was created by a request that has since ended, so it can never settle.");
+    if (m === "dead1") throw new Error("Cannot perform I/O on behalf of a different request. I/O objects (such as streams, request/response bodies, and others) created in the context of one request handler cannot be accessed from a different request's handler.");
+    if (m === "dead2") throw new Error("This promise was created by a request that has since ended, so it can never settle.");
+    if (m === "bad") return new Response(JSON.stringify({ keys: [{ kty: "RSA", kid: "x", n: 5, e: "AQAB" }, { kty: "RSA", kid: "y", n: "!!", e: "AQAB" }, { ...jwk, kid: "enc", use: "enc" }, jwk] }), { status: 200 });
     if (m === "hang") {   // (until the fetch's own timeout; a timer of our own keeps the process up: AbortSignal.timeout's is unref'd)
       const keep = setTimeout(() => {}, 20_000);
       await new Promise((_, rej) => init.signal.addEventListener("abort", () => { clearTimeout(keep); rej(init.signal.reason); }));
@@ -85,13 +87,32 @@ test("fetch throwing at once, an empty key set, a hung fetch: never stuck, fetch
   }
 });
 
-test("a fetch that died with the request that started it (Workers): the joiner fetches itself, the isolate recovers", async () => {
-  const { verifyWorkflowToken } = await fresh(); mode = ["dead"];
-  const t = await token();
-  assert.ok(await verifyWorkflowToken(t), "the dead flight is not awaited forever: a fetch of its own");
-  assert.equal(calls, 2);
-  assert.ok(await verifyWorkflowToken(t));
-  assert.equal(calls, 2, "then the keys are held");
+test("a fetch that died with the request that started it (Workers, both wordings): one new fetch for all its joiners", async () => {
+  for (const m of ["dead1", "dead2"]) {
+    const { verifyWorkflowToken } = await fresh(); mode = [m];
+    const t = await token();
+    const r = await Promise.all(Array.from({ length: 20 }, () => verifyWorkflowToken(t)));
+    assert.ok(r.every(Boolean), `${m}: every request verified after the dead flight`);
+    assert.equal(calls, 2, `${m}: the dead fetch and one more, not one per joiner`);
+    assert.ok(await verifyWorkflowToken(t));
+    assert.equal(calls, 2, `${m}: then the keys are held`);
+  }
+});
+
+test("a malformed or non-signing entry is skipped, never the whole set", async () => {
+  const { verifyWorkflowToken } = await fresh(); mode = ["bad"];
+  assert.ok(await verifyWorkflowToken(await token()));
+  assert.equal(calls, 1);
+});
+
+test("keys past their hour serve while GitHub fails, never past a day", async () => {
+  const { verifyWorkflowToken } = await fresh();
+  const t0 = await token();
+  assert.ok(await verifyWorkflowToken(t0));
+  clock += 3_600_000 + 1; mode = ["fail"];
+  assert.ok(await verifyWorkflowToken(await token()), "GitHub fails after the hour: the key held still serves");
+  clock += 86_400_000; mode = ["fail"];
+  assert.equal(await verifyWorkflowToken(await token()), null, "past a day without a fetch: refused (fail closed)");
 });
 
 test("forged kids: no fetch within 10 s of a good one; a rotated key after; a dropped key gone after the hour", async () => {

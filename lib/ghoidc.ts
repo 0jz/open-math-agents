@@ -28,6 +28,7 @@ const UNKNOWN_KID_MS = 10_000;   // an unknown kid fetches again at most this of
 const FAIL_COOLDOWN_MS = 3_000;  // no fetch within this of a failed one (GitHub down: no fetch per request)
 const FETCH_TIMEOUT_MS = 5_000;
 const FLIGHT_MAX_MS = 10_000;    // a fetch under way older than this is not joined
+const KEYS_MAX_STALE_MS = 86_400_000;   // keys past their hour stay in use while GitHub fails, never past a day: refused
 // One fetch under way per isolate, shared. Before, the first request set fetchedAt and then awaited the fetch, so every
 // request that came in meanwhile (a fresh isolate, several jobs at once) found no key and was refused (HTTP 401, a
 // valid token included) for 60 s, and a failed fetch refused every token for 60 s. On Workers a promise belongs to the
@@ -36,7 +37,7 @@ const FLIGHT_MAX_MS = 10_000;    // a fetch under way older than this is not joi
 // applies what it got, and a joiner whose flight died that way fetches itself.
 type Flight = { p: Promise<Map<string, CryptoKey>>; at: number };
 let flight: Flight | null = null;
-const crossRequest = (e: unknown) => e instanceof Error && /request that has since ended|different request context/i.test(e.message);
+const crossRequest = (e: unknown) => e instanceof Error && /request that has since ended|behalf of a different request|different request(?:'s| context)/i.test(e.message);
 
 async function load(): Promise<Map<string, CryptoKey>> {
   const res = await fetch(`${ISS}/.well-known/jwks`, { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -44,8 +45,12 @@ async function load(): Promise<Map<string, CryptoKey>> {
   const { keys: list } = (await res.json()) as { keys: (JsonWebKey & { kid: string })[] };
   const next = new Map<string, CryptoKey>();
   for (const k of Array.isArray(list) ? list : []) {
-    if (k?.kty !== "RSA" || typeof k.kid !== "string") continue;
-    next.set(k.kid, await crypto.subtle.importKey("jwk", { kty: "RSA", n: k.n, e: k.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
+    // (an entry that is not an RS256 signing key, or that does not import, is skipped: never the whole set)
+    if (k?.kty !== "RSA" || typeof k.kid !== "string" || typeof k.n !== "string" || typeof k.e !== "string") continue;
+    if ((k.alg !== undefined && k.alg !== "RS256") || (k.use !== undefined && k.use !== "sig")) continue;
+    try {
+      next.set(k.kid, await crypto.subtle.importKey("jwk", { kty: "RSA", n: k.n, e: k.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
+    } catch { /* skipped */ }
   }
   if (!next.size) throw new Error("jwks: no RSA key");
   return next;
@@ -63,7 +68,7 @@ async function settle(f: Flight): Promise<boolean> {
     if (f.at >= fetchedAt) { keys = m; fetchedAt = f.at; }
     return true;
   } catch (e) {
-    if (flight === f) flight = null;
+    if (flight === f) flight = null;   // (a dead or failed flight is never joined again)
     if (crossRequest(e)) throw e;
     failedAt = Math.max(failedAt, Date.now());
     return false;
@@ -76,19 +81,28 @@ async function key(kid: string): Promise<CryptoKey | null> {
   if (fresh && keys.has(kid)) return keys.get(kid)!;
   // an unknown kid (GitHub rotated its keys, or a forged one) right after a fetch that succeeded: refused, no fetch
   if (fresh && now - fetchedAt < UNKNOWN_KID_MS) return null;
-  let f = flight && now - flight.at <= FLIGHT_MAX_MS ? flight : null;
-  if (!f) {
-    // (a fetch just failed: none now; the keys held, past their hour, stay in use while GitHub does not answer)
-    if (now - failedAt < FAIL_COOLDOWN_MS) return keys.get(kid) ?? null;
-    f = start();
+  // the fetch under way (joined), or a new one; none within FAIL_COOLDOWN_MS of a failed one
+  const flightOrStart = (): Flight | null => {
+    const t = Date.now();
+    if (flight && t - flight.at <= FLIGHT_MAX_MS) return flight;
+    return t - failedAt < FAIL_COOLDOWN_MS ? null : start();
+  };
+  const f = flightOrStart();
+  if (f) {
+    try {
+      await settle(f);
+    } catch {
+      // (the flight died with the request that started it: the first such joiner starts another, the others join it)
+      const g = flightOrStart();
+      if (g) { try { await settle(g); } catch { /* refused below */ } }
+    }
   }
-  try {
-    await settle(f);
-  } catch {
-    // (the flight died with the request that started it: one fetch of this request's own)
-    try { await settle(start()); } catch { /* refused below */ }
-  }
-  return keys.get(kid) ?? null;
+  return held(kid);
+}
+// a key held: within its hour, or past it while GitHub fails (the fetch above did not replace it), never past a day
+function held(kid: string): CryptoKey | null {
+  if (!keys.has(kid) || fetchedAt === 0 || Date.now() - fetchedAt >= KEYS_MAX_STALE_MS) return null;
+  return keys.get(kid)!;
 }
 
 /** The token's claims if it is a valid token of the verdict workflow on main; null otherwise. */
