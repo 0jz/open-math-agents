@@ -6,7 +6,8 @@
 # it when that search fails); a listing under way (a lock younger than the lease, also from the previous slot): a stale
 # list taken, or the new list awaited, or listed here when none comes; a freed lock or an expired one: taken over; a list
 # failing its checks: the next older one; a list dated ahead: ignored; a clock off GitHub's: not published; unreadable
-# tags, a refused lock, BATCH_LIST_SHARE=0: listed here; pruning keeps the newest list; a failed listing returns 1.
+# a refused lock, BATCH_LIST_SHARE=0: listed here; tags unreadable (each read's tries, within the wait; also the read
+# after a lock push failed): 1 and a warning, never listed here; pruning keeps the newest list; a failed listing returns 1.
 # Run: bash tests/test_open_share.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -23,7 +24,18 @@ echo x >> "$T/ghcalls"; [[ -f $T/ghfail ]] && exit 1
 [[ -f $T/ghfailonce ]] && { rm -f "$T/ghfailonce"; exit 1; }
 jq -r "\${!#}" "$T/updated.json"
 SH
-chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
+chmod +x "$T/bin/gh"
+# git: its ls-remote calls counted ($T/lscount); those whose number is a line of $T/lsfail fail
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in *" ls-remote "*)
+  n=\$(( \$(cat "$T/lscount" 2>/dev/null || echo 0) + 1 )); echo \$n > "$T/lscount"
+  [[ -f $T/lsfail ]] && grep -qx "\$n" "$T/lsfail" && { echo "fatal: unreadable (test)" >&2; exit 128; } ;;
+esac
+exec $(command -v git) "\$@"
+SH
+chmod +x "$T/bin/git"; export PATH="$T/bin:$PATH"
+lsfail() { echo 0 > "$T/lscount"; printf '%s\n' "$@" > "$T/lsfail"; }   # the reads (from 1, from now) that fail
 echo '{"total_count": 0, "incomplete_results": false, "items": []}' > "$T/updated.json"
 source "$here/tools/batch_lib.sh"
 git init -q --bare "$T/origin.git"; git -C "$T/origin.git" config uploadpack.allowFilter true
@@ -261,6 +273,32 @@ WS=$T/ws1
 clear_tags; touch "$T/listfail"
 shared_open_batches "$T/o13" 2> /dev/null && fail "13: returned 0"
 tags | grep -q /list/ && fail "13: a list shared"; rm -f "$T/listfail"
+
+# 14. the first read of the tags fails, the second works: the shared list taken, not listed here
+clear_tags; WS=$T/ws2; put_list "$(now)"; c0=$(calls); lsfail 1
+shared_open_batches "$T/o14" 2> "$T/log14" || fail "14: returned 1: $(cat "$T/log14")"
+[[ $(calls) == "$c0" ]] || fail "14: listed here"; [[ $(cat "$T/lscount") == 2 ]] || fail "14: reads $(cat "$T/lscount"), want 2"
+grep -q "the shared list from" "$T/log14" || fail "14: log: $(cat "$T/log14")"
+
+# 15. every read fails (3 tries): 1, a warning, outputs empty, not listed here
+clear_tags; c0=$(calls); lsfail 1 2 3 4 5 6 7 8 9; echo stale > "$T/o15"; echo stale > "$T/o15.paths"
+shared_open_batches "$T/o15" > "$T/out15" 2> "$T/log15" && fail "15: returned 0"
+[[ $(calls) == "$c0" ]] || fail "15: listed here"; [[ $(cat "$T/lscount") == 3 ]] || fail "15: reads $(cat "$T/lscount"), want 3"
+[[ ! -s $T/o15 && ! -s $T/o15.paths && -z $OPEN_LIST_AT && $OPEN_LIST_LOCAL == 0 ]] || fail "15: outputs"
+grep -q "could not be read: not listed here" "$T/log15" || fail "15: log: $(cat "$T/log15")"
+grep -q "^::warning title=Open batches::the shared open-batch list tags could not be read" "$T/out15" || fail "15: no warning"
+
+# 15b. the reads fail within a short wait (a claim's): no try past it
+lsfail 1 2 3 4 5 6 7 8 9; s0=$(now)
+BATCH_LIST_SHARE_WAIT=6 BATCH_LIST_SHARE_LS_BACKOFF=4 shared_open_batches "$T/o15b" 2> /dev/null && fail "15b: returned 0"
+(( $(now) - s0 <= 7 )) || fail "15b: $(( $(now) - s0 )) s for a 6 s wait"; [[ $(calls) == "$c0" ]] || fail "15b: listed here"
+
+# 16. the lock refused, then its read fails (taken by another job or not: unknown): 1, not listed here
+clear_tags; WS=$T/ws5; c0=$(calls); lsfail 2
+shared_open_batches "$T/o16" > /dev/null 2> "$T/log16" && fail "16: returned 0"
+[[ $(calls) == "$c0" ]] || fail "16: listed here: $(cat "$T/log16")"
+grep -q "could not be read: not listed here" "$T/log16" || fail "16: log: $(cat "$T/log16")"
+rm -f "$T/lsfail"; WS=$T/ws1
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch list"
