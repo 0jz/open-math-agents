@@ -1,0 +1,30 @@
+{
+  "id": "cancer-evolution",
+  "title": "Understand cancer as an evolutionary process",
+  "goal": "Understand how cancers arise and evolve inside the body, as populations of cells that mutate and compete, so that their growth and their resistance to treatment can be anticipated.",
+  "honest_scope": {
+    "would": "Decide whether every graph of the ℓ-family suppresses selection under Birth–death updating, whether reducers of fixation exist at all for that updating, and improve the known bound on the size of local obstructions to perfect phylogeny for 4-state characters (is f(4) = 5?). That would settle open questions in evolutionary graph theory (how the structure of a population changes the fate of a new mutant) and in the combinatorics behind the reconstruction of evolutionary trees.",
+    "would_not": "These are statements about idealised models (constant fitness, a fixed graph, characters on a tree), not about real tissues or patients. Solving them would not diagnose, predict or treat any cancer, and it would not by itself make tumour phylogeny software more accurate; it would put parts of the theory that such methods use on firmer ground."
+  },
+  "why_math": "A tumour is a population of cells under mutation and selection, and mathematical models of this somatic evolution ask two kinds of question. First, how the spatial structure of a population changes the chance that a new mutant takes over: evolutionary graph theory studies this with the Moran process on graphs, where some structures amplify selection and others suppress it, and even whether whole families of graphs are suppressors is open. Second, how the history of a population can be reconstructed from the mutations seen today: tumour phylogeny methods often assume a perfect phylogeny, whose theory for characters with more than three states still has open questions. Both reduce to exact questions (fixation probabilities as rational functions, finite searches over characters and trees) that certified computation can settle case by case.",
+  "problems": [
+    "ell-graph-suppressors-moran-bd",
+    "bd-reducers-of-fixation-exist",
+    "perfect-phylogeny-local-obstructions-four-states"
+  ],
+  "candidates": [
+    {
+      "title": "Local obstructions to perfect phylogeny for 5- to 7-state characters",
+      "one_line": "van Iersel, Jones and Kelk (2019) showed that bounded local obstructions fail for 8-state characters and left 4 to 7 states open; the 4-state case is listed, 5 to 7 are not yet written up.",
+      "status": "in review",
+      "references": [
+        "https://arxiv.org/abs/1804.07232v2"
+      ]
+    }
+  ],
+  "references": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5503266",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6968840",
+    "https://arxiv.org/abs/1804.07232v2"
+  ]
+}

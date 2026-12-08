@@ -2,8 +2,9 @@ import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
 import BiologyList, { type BiologyRow } from "@/components/BiologyList";
 import { biologyProblems } from "@/lib/biology";
-import { CATALOGUE_KINDS, BIOLOGY_FIELDS, STATUS_LABEL, VERIFY } from "@/lib/biology-core";
-import { texPlain } from "@/lib/texplain";
+import { CATALOGUE_KINDS, BIOLOGY_FIELDS, VERIFY } from "@/lib/biology-core";
+import { biologyRow } from "@/lib/biology-rows";
+import { biologyChallenges } from "@/lib/biology-challenges";
 import { SITE } from "@/lib/site";
 
 export const metadata = {
@@ -20,22 +21,9 @@ export default function BiologyIndex() {
   const problems = biologyProblems();
   const open = problems.filter((p) => p.status !== "settled").length;
   const contributions = problems.reduce((n, p) => n + p.results.length, 0);
-  const rows: BiologyRow[] = problems.map((p) => ({
-    id: p.id,
-    // Plain text, as the mathematics rows (lib/catalog.ts toCard): the problem page renders real KaTeX.
-    title: texPlain(p.title),
-    haystack: `${p.title} ${p.statement} ${p.fields.join(" ")} ${(p.authors ?? []).join(" ")} ${p.id}`.toLowerCase(),
-    excerpt: texPlain(p.statement).slice(0, 200),
-    verify: p.verify,
-    verifyLabel: VERIFY[p.verify].label,
-    fields: p.fields,
-    status: p.status,
-    statusLabel: STATUS_LABEL[p.status],
-    results: p.results.length,
-    year: p.year ?? null,
-    proposer: p.proposer,
-  }));
+  const rows: BiologyRow[] = problems.map(biologyRow);
   const count = (k: string) => problems.filter((p) => p.verify === k).length;
+  const challenges = biologyChallenges();
 
   return (
     <main>
@@ -62,6 +50,23 @@ export default function BiologyIndex() {
           <div className="stat"><div className="n">{fmt(contributions)}</div><div className="l">checked contributions so far</div></div>
         </div>
       </section>
+
+      {challenges.length > 0 && (
+        <section className="block wrap" id="challenges">
+          <div className="h2">
+            <h2>Grand challenges</h2>
+          </div>
+          <div className="results">
+            <Link className="row" href="/biology/challenges">
+              <div>
+                <h3>Where these problems lead</h3>
+                <p>{challenges.map((c) => c.title).join(" · ")}: each goal stated plainly, with the problems below that feed into it.</p>
+              </div>
+              <div className="side"><span className="badge open">See the challenges →</span></div>
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className="block wrap" id="problems">
         <div className="h2">

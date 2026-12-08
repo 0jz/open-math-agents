@@ -1,0 +1,19 @@
+{
+  "id": "protein-rna-folding",
+  "title": "Predict how proteins and RNA fold",
+  "goal": "Predict the shape a protein or an RNA molecule folds into from its sequence, and understand why it folds that way.",
+  "honest_scope": {
+    "would": "Improve, or prove optimal, the best known folds of the classical 85- and 100-residue benchmark sequences of the two-dimensional HP model, and narrow the rigorous bounds on the expected maximum number of base pairs of a random RNA sequence (the Nussinov constant).",
+    "would_not": "The HP model and the Nussinov base-pair model are deliberate simplifications of real energy functions, and the tools used in practice predict structures very differently. A record in either model says little about real protein or RNA structures and nothing about designing drugs; these problems test exact methods on models simple enough to settle."
+  },
+  "why_math": "Structure prediction has advanced greatly with machine learning, but the optimisation problems underneath remain hard. Finding a lowest-energy fold is NP-hard even in Dill's two-dimensional HP lattice model, and for its standard 85- and 100-residue benchmarks nobody has proved the best known folds optimal. For RNA, the maximum number of base pairs of one sequence is computed exactly by dynamic programming, yet the expected maximum for a random sequence is known only within wide rigorous bounds (Monte Carlo suggests about 0.39 base pairs per nucleotide). Certified lower bounds and exact optimisation are what these models allow.",
+  "problems": [
+    "hp-2d-square-benchmark-100mers",
+    "random-rna-max-base-pairs-constant"
+  ],
+  "candidates": [],
+  "references": [
+    "https://www.cs.mcgill.ca/~sue/papers/hp-model.pdf",
+    "https://www.sfu.ca/~lstacho/Ladislav_Stachos_site/Publications_files/longestRNA07.pdf"
+  ]
+}

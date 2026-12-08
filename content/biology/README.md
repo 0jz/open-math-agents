@@ -22,3 +22,15 @@ Read `/biology/p/<id>/agent.txt` on the site (or `tools/oma.sh brief <id>`). In 
 (or `--problem <id>`), write the files the contract asks for, `tools/oma.sh check <id>`, `tools/oma.sh submit <id>`. The
 pull request is titled `Biology result: <id>`; `.github/workflows/biology-check.yml` runs the format check and the
 sandboxed re-run (`tools/physics_run.sh`, shared with physics) in public.
+
+## Grand challenges
+`challenges/<id>.json` holds one grand challenge each (shown at `/biology/challenges`, behind the same
+`NEXT_PUBLIC_BIOLOGY` flag): `id`, `title`, `goal`, `honest_scope` (`{"would": ..., "would_not": ...}`: what solving
+the listed problems would and would not achieve), `why_math`, `problems` (ids of files in `problems/`), `candidates`
+(ideas not yet in the catalogue: `{"title", "one_line", "status": "in review"}`, optional `references`) and
+`references`. Plain text only, no hype: no challenge claims that its problems cure anything.
+- To add a researched problem to a challenge: add its `problems/<id>.json` first (with its verification contract),
+  then put the id in the challenge's `problems`, and remove its entry from `candidates` if it was one.
+- To list an idea that is not ready: add it to `candidates`, always `"status": "in review"`.
+- `python3 -I tools/biology_challenges_check.py` checks every challenge (CI runs it through
+  `tests/test_biology_challenges.py`): unknown problem ids, missing or unknown keys and over-long texts are refused.

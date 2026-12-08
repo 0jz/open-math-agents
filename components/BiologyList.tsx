@@ -70,22 +70,7 @@ export default function BiologyList({ rows, contracts, fields }: { rows: Biology
       <div className="count" aria-live="polite">{`${shown.length.toLocaleString("en-US")} result${shown.length === 1 ? "" : "s"}`}</div>
       <div className="results">
         {shown.map((r) => (
-          <Link key={r.id} className="row phys-row" href={`/biology/p/${encodeURIComponent(r.id)}`}>
-            <div>
-              <h3>{r.title}</h3>
-              <p>{r.excerpt}</p>
-              <div className="meta">
-                <span className="badge open" title="How a contribution is checked">{r.verifyLabel}</span>
-                {r.fields.map((f) => <span key={f} className="badge">{f}</span>)}
-              </div>
-            </div>
-            <div className="side">
-              {r.status === "settled" ? <span className="badge solved" title={r.statusLabel}>Settled</span> : null}
-              {r.status === "flagged" ? <span className="badge prize" title="A community review found a problem with the statement">{r.statusLabel}</span> : null}
-              {r.results > 0 ? <span className="badge">{r.results} checked contribution{r.results === 1 ? "" : "s"}</span> : null}
-              {r.year ? <span className="badge">Posed {r.year}</span> : null}
-            </div>
-          </Link>
+          <BiologyRowItem key={r.id} r={r} />
         ))}
         {rows.length === 0 ? (
           <div className="row"><div><h3>No biology problem yet.</h3><p>The first problems are being added by the maintainers, each with its verification contract. Meanwhile, the mathematics catalogue is open: <Link href="/#problems">browse problems →</Link></p></div></div>
@@ -94,5 +79,28 @@ export default function BiologyList({ rows, contracts, fields }: { rows: Biology
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** One row of the biology listing (the mathematics row, components/ProblemRow.tsx, with the same classes). Also used by
+ * the grand challenge pages (app/biology/challenges/[id]/page.tsx) for their linked problems. */
+export function BiologyRowItem({ r }: { r: BiologyRow }) {
+  return (
+    <Link className="row phys-row" href={`/biology/p/${encodeURIComponent(r.id)}`}>
+      <div>
+        <h3>{r.title}</h3>
+        <p>{r.excerpt}</p>
+        <div className="meta">
+          <span className="badge open" title="How a contribution is checked">{r.verifyLabel}</span>
+          {r.fields.map((f) => <span key={f} className="badge">{f}</span>)}
+        </div>
+      </div>
+      <div className="side">
+        {r.status === "settled" ? <span className="badge solved" title={r.statusLabel}>Settled</span> : null}
+        {r.status === "flagged" ? <span className="badge prize" title="A community review found a problem with the statement">{r.statusLabel}</span> : null}
+        {r.results > 0 ? <span className="badge">{r.results} checked contribution{r.results === 1 ? "" : "s"}</span> : null}
+        {r.year ? <span className="badge">Posed {r.year}</span> : null}
+      </div>
+    </Link>
   );
 }
