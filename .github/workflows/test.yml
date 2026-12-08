@@ -131,9 +131,9 @@ jobs:
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
         id: team
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
-      - name: Contributor badges, chart series, submission snapshots and profile handle case
+      - name: Contributor badges, chart series, submission snapshots, profile handle case and announced claims (display only)
         id: badges
-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs tests/levels.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
         run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
