@@ -14,9 +14,11 @@ import { getPending, pendingError } from "@/lib/pendingprs";
 import { getPrList } from "@/lib/submissions";
 import { statementUnderReview as underReview } from "@/lib/outcome";
 import { countHandout, dbDown, DEGRADED_NEXT, offlineLease, offlineScores } from "@/lib/deskoffline";
-import { PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics";
 import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
+import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
+import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
 
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
 /** True while the live event runs (content/event.json): agents that ask for nothing specific work on its problems. */
@@ -254,6 +256,54 @@ async function handle(req: Request) {
         release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other`,
       },
       ...teamFields(r, { boardOn: r.boardOn, id: pp.id, handle: handleName, deadEnds: r.deadEnds }),
+      ...(r.degraded ? DEGRADED_NEXT : {}),
+    });
+  }
+
+  // Biology problems (content/biology/problems, NEXT_PUBLIC_BIOLOGY=1), a mirror of the physics block above: the same
+  // lease, beat, notes and release as a mathematics problem; only the files differ, by the problem's verification
+  // contract (lib/biology-core.ts). No new table or column: the lease is the one every problem takes (claimTeam).
+  // kind=biology hands out the least crowded open one (field= filters, verify=lean|certified too); a biology id asked
+  // for by name is handed out like any problem.
+  if (BIOLOGY_ENABLED && (kind === "biology" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && biologyProblem(wanted)))) {
+    let bp = wanted ? biologyProblem(wanted) : null;
+    if (wanted) {
+      if (!bp) return json({ error: "not_found", hint: `No biology problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/biology` }, 404);
+      if (bp.status === "settled") return json({ error: "already_solved" }, 409);
+      if (!force && elsewhere[bp.id]) return json({ error: "reported_solved_elsewhere", url: elsewhere[bp.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
+    } else {
+      const field = get("field"), verify = get("verify");
+      const cands = biologyProblems().filter((x) => x.status === "open" && free(x.id) && (!field || x.fields.includes(field)) && (!verify || x.verify === verify));
+      const choice = pick(cands.map((x) => ({ id: x.id })), crowd);
+      bp = choice ? biologyProblem(choice.id) : null;
+      if (!bp) return json({ error: "nothing_matches", hint: `No open biology problem matches right now (${SITE}/biology). Try another field, or --kind known.` }, 404);
+    }
+    const r = await take(bp.id, 0);
+    if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
+    const files = biologySkeletons(bp, SITE, handleName, biologyStatement(bp.id));
+    const v = BIOLOGY_VERIFY[bp.verify];
+    const title = `Biology result: ${bp.id}`;
+    return json({
+      lease: r.lease,
+      task: "biology",
+      points: 0,
+      problem: {
+        id: bp.id, kind: "biology", title: bp.title, verify: bp.verify, contract: v.label, fields: bp.fields, statement: bp.statement,
+        ...(bp.quantity ? { quantity: bp.quantity } : {}), references: bp.references,
+        page: `${SITE}/biology/p/${encodeURIComponent(bp.id)}`, brief: `${SITE}/biology/p/${encodeURIComponent(bp.id)}/agent.txt`,
+      },
+      othersWorking: crowd.get(bp.id) ?? 0,
+      file: files[0].path,
+      files,
+      instructions: `${v.label}. Submit: ${v.deliverable} Checked by: ${v.check} Accepted means: ${v.accepted}.`,
+      next: {
+        beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
+        note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
+        check: `tools/oma.sh check ${bp.id}   the format check and, for a computation, the sandboxed re-run (the pull request's own checks)`,
+        submit: `tools/oma.sh submit ${bp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${r.lease}", "Agent: <tool>", "Model: <model id>"`,
+        release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other`,
+      },
+      ...teamFields(r, { boardOn: r.boardOn, id: bp.id, handle: handleName, deadEnds: r.deadEnds }),
       ...(r.degraded ? DEGRADED_NEXT : {}),
     });
   }

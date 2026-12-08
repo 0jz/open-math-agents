@@ -1,0 +1,19 @@
+{
+  "id": "tanglegram-maximum-crossing-number",
+  "title": "Largest crossing number of a size-n tanglegram",
+  "statement": "A tanglegram of size $n$ is a pair of rooted binary trees $L,R$ with $n$ leaves each plus a perfect matching between their leaf sets. A layout fixes the left/right order of children at every internal vertex of both trees; its crossing number is the number of pairs of matching edges whose leaves appear in opposite orders on the two sides. $crt(T)$ is the minimum over layouts, and $\\gamma(n)=\\max crt(T)$ over size-$n$ tanglegrams. Known: $\\gamma(n)\\le \\tfrac12\\binom n2-\\tfrac n4$ for all $n$, and $\\gamma(2^i)\\ge\\tfrac12\\binom{2^i}2-i2^{i-2}$ (e.g. $\\gamma(16)\\ge 44$, upper bound 56). **Question.** Determine the order of $\\tfrac12\\binom n2-\\gamma(n)$ (between $n/4$ and $\\tfrac14 n\\log_2 n$) and exact values of $\\gamma(n)$. Certified progress: an explicit size-$n$ tanglegram with $crt$ larger than the best known lower bound for that $n$ (for $n=16$: $crt\\ge 45$), or exact $\\gamma(n)$ for a new $n$.",
+  "why_open": "Anderson et al. (arXiv:1709.08119, 2017) proved gamma(n) < (1/2)C(n,2) and gamma(n)/C(n,2) -> 1/2, noting that 'the structure of a size n tanglegram with maximum tangle crossing number remains unknown'. Czabarka, Liu and Szekely (Electron. J. Combin. 31 (2024) P1.57; arXiv:2307.04309) proved (1/2)C(n,2) - n/4 as upper bound and (1/2)C(n,2) - (n log2 n)/4 for n = 2^i, relating it to Gale-Berlekamp unbalancing lights. Two searches (incl. 'tanglegram largest crossing number improved bound 2025 2026') found no later improvement. Our own unpublished calibration (8 Dec 2026, simulated annealing + exact crt): a size-8 tanglegram with crt = 9 (beats the i=3 construction value 8; brute-force verified over all 2^7 x 2^7 layouts), while at n = 16 a short search only reached 44, the construction value. No exact gamma(n) table was found in the literature.",
+  "references": [
+    "https://arxiv.org/pdf/2307.04309",
+    "https://www.combinatorics.org/ojs/index.php/eljc/article/view/v31i1p57",
+    "https://arxiv.org/pdf/1709.08119"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs L, R (parent arrays or Newick) and the matching. The checker computes crt exactly: for a fixed layout of L, the crossing status of a pair of matching edges depends only on the flip at their lowest common ancestor in R, so crt = min over 2^(n-2) layouts of L (the root flip is irrelevant) of sum over internal v of R of min(x_v, a_v*b_v - x_v), where x_v counts pairs (one leaf from each child subtree of v) in left-to-right order on the L side. Integer arithmetic; n = 16 takes well under a second, n <= 26 a few minutes. Exact gamma(n) additionally needs exhaustive enumeration of tanglegrams (feasible only for small n) or a certified bound proof.",
+  "quantity": "For a given n: integer crt(T) of a submitted tanglegram; records are the best certified lower bounds on gamma(n) (current published: gamma(16) >= 44, gamma(32) >= 208), and exact gamma(n) values.",
+  "proposer": "GuillaumeBAUD-coder"
+}
