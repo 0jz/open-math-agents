@@ -536,12 +536,19 @@ jobs:
           set -o pipefail
           D=$RUNNER_TEMP/split
           export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out" SITE_SPLIT_ACQUIRED="$D/acquired"
-          SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
           # (the lane's rule, tools/site_lane.sh: a short queue is left to the shards; the batch loop's next run starts the
           # lane again)
           q=$(curl -sS -m 20 "${OMA_SITE:-https://lefttosolve.com}/api/queue" | jq -r '.counts.queued // empty | numbers') || q=""
           if [[ $q =~ ^[0-9]+$ ]] && (( q < 500 )); then echo "the site's queue is short ($q queued, under 500): no claim"; exit 0; fi
-          rc=0; bash tools/site_batch.sh || rc=$?
+          # (a claim that got nothing is tried again, 300 s apart, up to 4 tries (within this job's 45 minutes), as a hosted
+          # lane claims again (tools/site_lane.sh): an empty answer holds no file, so each try is a fresh claim)
+          for try in 1 2 3 4; do
+            SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
+            rc=0; : > "$SITE_SPLIT_OUT"; bash tools/site_batch.sh || rc=$?
+            if (( rc != 0 )) || grep -qE '^work=' "$SITE_SPLIT_OUT"; then break; fi
+            (( try < 4 )) || break
+            echo "the claim got nothing (try $try of 4): again in 300 s"; sleep 300
+          done
           if [[ -s $SITE_SPLIT_OUT ]]; then
             grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" >> "$GITHUB_OUTPUT"
             # (the work run's correlation id, in its run-name: this run, this attempt, this claim)
