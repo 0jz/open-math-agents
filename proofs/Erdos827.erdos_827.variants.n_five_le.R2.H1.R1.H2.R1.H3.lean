@@ -2932,3 +2932,4 @@ theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H2_R
     have hP := ChildH2.solution X gp
     exfalso
     rcases ChildH3.solution X size gp with h | h <;> omega
+-- retrigger check-proof resync 20261208T105533Z
