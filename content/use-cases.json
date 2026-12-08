@@ -2287,5 +2287,668 @@
         ]
       }
     ]
+  },
+  "itp-broadcast-channel": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "unknown",
+      "caption": [
+        "Cover, 1998: the capacity region of the broadcast channel is still unknown. Marton’s region is the largest known achievable region. The degraded case is settled. ",
+        {
+          "link": "Cover, 1998",
+          "href": "https://isl.stanford.edu/~cover/papers/cover_98.pdf"
+        }
+      ],
+      "headline": "A proof would name the exact rate region for one sender and two receivers.",
+      "sentence": "Degraded, deterministic, and other special cases already have capacity theorems. The open case is the general channel."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "Marton",
+        "title": "One sender, two receivers",
+        "sentence": "Superposition and binning give Marton’s inner bound. Cover writes that this is the largest known region and that the capacity region remains unknown.",
+        "sourceLabel": "Cover, 1998 ↗",
+        "sourceHref": "https://isl.stanford.edu/~cover/papers/cover_98.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Degraded, deterministic, and other special cases already have capacity theorems. The open case is the general channel."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Cover, 1998 ↗ ",
+            {
+              "link": "source",
+              "href": "https://isl.stanford.edu/~cover/papers/cover_98.pdf"
+            },
+            ". Superposition and binning give Marton’s inner bound. Cover writes that this is the largest known region and that the capacity region remains unknown."
+          ]
+        ]
+      }
+    ]
+  },
+  "itp-relay-channel": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no formula",
+      "caption": [
+        "El Gamal, 2006, on Cover’s relay channel: a computable single-letter capacity is not known in general. The cut-set bound is tight for every class whose capacity is known, and it is not known whether it is tight in general. ",
+        {
+          "link": "El Gamal, 2006",
+          "href": "https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
+        }
+      ],
+      "headline": "A proof would replace the cut-set upper bound with the exact rate of a three-node relay.",
+      "sentence": "Degraded and semi-deterministic relays are among the cases already settled."
+    },
+    "cards": [
+      {
+        "icon": "stops",
+        "figure": "cut-set",
+        "title": "A helping relay",
+        "sentence": "Decode-and-forward and compress-and-forward are lower bounds. El Gamal says they meet the cut-set bound only in the classes whose capacity is known.",
+        "sourceLabel": "El Gamal, 2006 ↗",
+        "sourceHref": "https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Degraded and semi-deterministic relays are among the cases already settled."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "El Gamal, 2006 ↗ ",
+            {
+              "link": "source",
+              "href": "https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf"
+            },
+            ". Decode-and-forward and compress-and-forward are lower bounds. El Gamal says they meet the cut-set bound only in the classes whose capacity is known."
+          ]
+        ]
+      }
+    ]
+  },
+  "cubic-lattice-ising-critical-point": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.22165",
+      "caption": [
+        "The 2019 empirical-partition paper: Onsager solved the two-dimensional Ising model, and there is still no accepted exact solution of the three-dimensional model. Monte Carlo estimates put the simple-cubic critical coupling near 0.221654626. An exact free energy would replace that estimate. ",
+        {
+          "link": "arXiv:1905.06183",
+          "href": "https://arxiv.org/abs/1905.06183"
+        }
+      ],
+      "headline": "A proof would give the critical temperature of the cubic Ising magnet in closed form.",
+      "sentence": "The two-dimensional case is Onsager’s theorem and is not this problem."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "0.22165",
+        "title": "The cubic magnet",
+        "sentence": "The number is a numerical estimate of the critical coupling. The open problem is an exact partition function, which would fix the critical temperature.",
+        "sourceLabel": "arXiv:1905.06183 ↗",
+        "sourceHref": "https://arxiv.org/abs/1905.06183"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The two-dimensional case is Onsager’s theorem and is not this problem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "arXiv:1905.06183 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1905.06183"
+            },
+            ". The number is a numerical estimate of the critical coupling. The open problem is an exact partition function, which would fix the critical temperature."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-zauner-s-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "d²",
+      "caption": [
+        "Renes, Blume-Kohout, Scott and Caves, 2004: a SIC-POVM is d² rank-one measurements with equal pairwise overlap, and they call the existence question open in every finite dimension. They write that such measurements matter for tomography and quantum cryptography. Fuchs, Appleby and coauthors, 2017: numerical solutions exist through dimension 151, and SICs are optimal for quantum-state tomography. ",
+        {
+          "link": "quant-ph/0310075",
+          "href": "https://arxiv.org/abs/quant-ph/0310075"
+        }
+      ],
+      "headline": "A proof would give a standard minimal measurement in every dimension.",
+      "sentence": "Numerical fiducials are not a proof for every d."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "d²",
+        "title": "State tomography",
+        "sentence": "A SIC uses d² outcomes, the minimum that can determine a d-dimensional state, and the 2017 survey calls that measurement optimal for linear tomography.",
+        "sourceLabel": "Renes et al.; Fuchs et al. ↗",
+        "sourceHref": "https://arxiv.org/abs/1703.07901"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Numerical fiducials are not a proof for every d."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Renes et al.; Fuchs et al. ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1703.07901"
+            },
+            ". A SIC uses d² outcomes, the minimum that can determine a d-dimensional state, and the 2017 survey calls that measurement optimal for linear tomography."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-log-rank-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "polylog",
+      "caption": [
+        "Lovett, 2014: the log-rank conjecture says deterministic communication is at most a polynomial in the log of the rank of the communication matrix. A trivial protocol uses rank-many bits. A 2026 note records the best general upper bound as O(√rank). ",
+        {
+          "link": "arXiv:1403.8106",
+          "href": "https://arxiv.org/abs/1403.8106"
+        }
+      ],
+      "headline": "A proof would make communication polylogarithmic in the rank.",
+      "sentence": "The conjecture is about deterministic two-party communication. A disproof would be a function whose communication grows faster than every polylog of the rank."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "√r",
+        "title": "Communication",
+        "sentence": "The proved ceiling is on the order of the square root of the rank. The conjecture replaces that with a power of the logarithm.",
+        "sourceLabel": "Lovett, 2014; arXiv:2608.01812 ↗",
+        "sourceHref": "https://arxiv.org/abs/2608.01812"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The conjecture is about deterministic two-party communication. A disproof would be a function whose communication grows faster than every polylog of the rank."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Lovett, 2014; arXiv:2608.01812 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2608.01812"
+            },
+            ". The proved ceiling is on the order of the square root of the rank. The conjecture replaces that with a power of the logarithm."
+          ]
+        ]
+      }
+    ]
+  },
+  "Mersenne.infinitely_many_mersenne_primes": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e^γ / log 2",
+      "caption": [
+        "Wagstaff, Mathematics of Computation, 1983: after Lenstra’s objection to Gillies, the corrected heuristic says the number of Mersenne primes below x is about (e^γ / log 2) log log x. That quantity grows without bound, so the heuristic predicts infinitely many. It is not a proof. ",
+        {
+          "link": "Math. Comp., 1983",
+          "href": "https://doi.org/10.1090/s0025-5718-1983-0679454-x"
+        }
+      ],
+      "headline": "A proof would confirm that 2^p − 1 is prime for infinitely many primes p.",
+      "sentence": "The constant is the heuristic density, not a theorem."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "log log x",
+        "title": "Mersenne primes",
+        "sentence": "Wagstaff’s count tends to infinity. A proof of infinitude is what the heuristic does not supply.",
+        "sourceLabel": "Wagstaff, 1983 ↗",
+        "sourceHref": "https://doi.org/10.1090/s0025-5718-1983-0679454-x"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The constant is the heuristic density, not a theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wagstaff, 1983 ↗ ",
+            {
+              "link": "source",
+              "href": "https://doi.org/10.1090/s0025-5718-1983-0679454-x"
+            },
+            ". Wagstaff’s count tends to infinity. A proof of infinitude is what the heuristic does not supply."
+          ]
+        ]
+      }
+    ]
+  },
+  "couette-2d-global-stability-reynolds": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "177.2",
+      "caption": [
+        "Darrow, Carlson and Goluskin, 2026: Orr’s energy method proves global stability of two-dimensional plane Couette flow only up to Re_E ≈ 177.2. No sustained non-laminar state has been found at any Reynolds number, so the true threshold may be infinite. Their quartic Lyapunov function reaches about 197.3 and is not yet a computer-assisted proof. ",
+        {
+          "link": "arXiv:2606.18232",
+          "href": "https://arxiv.org/abs/2606.18232"
+        }
+      ],
+      "headline": "A proof would say whether every two-dimensional perturbation decays at every Reynolds number.",
+      "sentence": "The page fixes the streamwise period at 1659/1000, the period where the energy threshold is smallest."
+    },
+    "cards": [
+      {
+        "icon": "flow",
+        "figure": "177.2",
+        "title": "Shear flow",
+        "sentence": "177.2 is the energy-method floor from 1907. The open number is the Reynolds value, possibly infinite, above which some perturbation never dies.",
+        "sourceLabel": "Darrow, Carlson and Goluskin, 2026 ↗",
+        "sourceHref": "https://arxiv.org/abs/2606.18232"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The page fixes the streamwise period at 1659/1000, the period where the energy threshold is smallest."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Darrow, Carlson and Goluskin, 2026 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2606.18232"
+            },
+            ". 177.2 is the energy-method floor from 1907. The open number is the Reynolds value, possibly infinite, above which some perturbation never dies."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-degree-diameter-problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Moore bound",
+      "caption": [
+        "Miller and Širáň: the degree/diameter problem asks for the largest number of vertices in a graph of maximum degree Δ and diameter D. The Moore bound is the counting upper bound, and it is attained only in special cases. They write that the same two limits are the number of connections at a node and the number of links a message must cross in a telecommunications or multiprocessor network. ",
+        {
+          "link": "Degree/diameter survey",
+          "href": "https://www.combinatorics.org/files/Surveys/ds14/ds14v2-2013.pdf"
+        }
+      ],
+      "headline": "A solution would give the largest network for a cap on degree and on hops.",
+      "sentence": "The Moore bound is an upper bound, not the answer, except for the graphs that meet it."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "Δ, D",
+        "title": "Network size",
+        "sentence": "Degree is the number of links at a node and diameter is the longest route. The open number is how many nodes those two caps allow.",
+        "sourceLabel": "Miller and Širáň ↗",
+        "sourceHref": "https://www.combinatorics.org/files/Surveys/ds14/ds14v2-2013.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The Moore bound is an upper bound, not the answer, except for the graphs that meet it."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Miller and Širáň ↗ ",
+            {
+              "link": "source",
+              "href": "https://www.combinatorics.org/files/Surveys/ds14/ds14v2-2013.pdf"
+            },
+            ". Degree is the number of links at a node and diameter is the longest route. The open number is how many nodes those two caps allow."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-does-a-moore-graph-with-girth-5-and-degree-57-exist": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "degree 57",
+      "caption": [
+        "Miller: for diameter 2, Hoffman and Singleton proved Moore graphs exist only for degrees 2, 3, 7, and possibly 57. Those are the 5-cycle, the Petersen graph, and the Hoffman–Singleton graph. Degree 57 is still open. ",
+        {
+          "link": "Miller, overview",
+          "href": "https://web.mat.upc.edu/josep.fabrega/iwont2010/invited_talks/millerI.pdf"
+        }
+      ],
+      "headline": "A yes would be the missing diameter-2 Moore graph of degree 57.",
+      "sentence": "The survey states the existence question and does not decide it."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "57",
+        "title": "The missing Moore graph",
+        "sentence": "Degrees 2, 3 and 7 are settled. Degree 57 is the only remaining diameter-2 case Hoffman and Singleton left open.",
+        "sourceLabel": "Miller ↗",
+        "sourceHref": "https://web.mat.upc.edu/josep.fabrega/iwont2010/invited_talks/millerI.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The survey states the existence question and does not decide it."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Miller ↗ ",
+            {
+              "link": "source",
+              "href": "https://web.mat.upc.edu/josep.fabrega/iwont2010/invited_talks/millerI.pdf"
+            },
+            ". Degrees 2, 3 and 7 are settled. Degree 57 is the only remaining diameter-2 case Hoffman and Singleton left open."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-jones-unknot": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "V = 1",
+      "caption": [
+        "Lackenby, 2016: from the start it was asked whether a nontrivial knot must have a nontrivial Jones polynomial, and the question is unanswered. Kronheimer and Mrowka showed that Khovanov homology does detect the unknot. Jaeger, Vertigan and Welsh showed that computing the Jones polynomial is #P-hard. ",
+        {
+          "link": "arXiv:1604.03778",
+          "href": "https://arxiv.org/abs/1604.03778"
+        }
+      ],
+      "headline": "A yes would make the Jones polynomial a test for the unknot.",
+      "sentence": "Khovanov homology already detects the unknot and is a stronger invariant. That does not settle the polynomial."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "V = 1",
+        "title": "The unknot",
+        "sentence": "The open question is whether Jones polynomial 1 forces the unknot. The homology refinement already does, and evaluating the polynomial is #P-hard.",
+        "sourceLabel": "Lackenby, 2016 ↗",
+        "sourceHref": "https://arxiv.org/abs/1604.03778"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Khovanov homology already detects the unknot and is a stronger invariant. That does not settle the polynomial."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Lackenby, 2016 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1604.03778"
+            },
+            ". The open question is whether Jones polynomial 1 forces the unknot. The homology refinement already does, and evaluating the polynomial is #P-hard."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-dynamic-optimality": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "O(1)",
+      "caption": [
+        "Sleator and Tarjan, 1985: the dynamic optimality conjecture says splaying costs at most a constant times the best offline rotation-based search tree, plus O(n). A 2026 paper with Tarjan proves splay trees are Õ(log log n)-competitive, and says no o(log n) bound was known before. ",
+        {
+          "link": "Sleator–Tarjan, 1985",
+          "href": "https://www.cs.cmu.edu/~sleator/papers/self-adjusting.pdf"
+        }
+      ],
+      "headline": "A proof would make splay trees constant-competitive with the best binary search tree that sees the whole access sequence.",
+      "sentence": "The 2026 bound is a partial result. It is not the constant the conjecture asks for."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "Õ(log log n)",
+        "title": "Search trees",
+        "sentence": "Splay trees are now proved within about log log n of the offline optimum. Dynamic optimality asks for a constant.",
+        "sourceLabel": "Sleator–Tarjan; arXiv:2607.18498 ↗",
+        "sourceHref": "https://arxiv.org/abs/2607.18498"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The 2026 bound is a partial result. It is not the constant the conjecture asks for."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Sleator–Tarjan; arXiv:2607.18498 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2607.18498"
+            },
+            ". Splay trees are now proved within about log log n of the offline optimum. Dynamic optimality asks for a constant."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-do-siegel-zeros-exist": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no Siegel zero",
+      "caption": [
+        "Granville and Tucker, 2002: Granville and Stark proved that the abc conjecture implies L(s, χ) has no Siegel zero for characters modulo q with q ≡ 3 (mod 4). A direct proof would remove that hypothesis for those characters. ",
+        {
+          "link": "Notices AMS, 2002",
+          "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+        }
+      ],
+      "headline": "A proof that no such zero exists would delete an exceptional real zero from the corresponding L-function.",
+      "sentence": "The implication runs through abc. It is not an unconditional theorem."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "q ≡ 3 mod 4",
+        "title": "Exceptional zeros",
+        "sentence": "Under abc, those Dirichlet L-functions have no Siegel zero. The question on the page is whether the zero exists at all.",
+        "sourceLabel": "Granville and Tucker, 2002 ↗",
+        "sourceHref": "https://www.ams.org/notices/200210/fea-granville.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The implication runs through abc. It is not an unconditional theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Granville and Tucker, 2002 ↗ ",
+            {
+              "link": "source",
+              "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+            },
+            ". Under abc, those Dirichlet L-functions have no Siegel zero. The question on the page is whether the zero exists at all."
+          ]
+        ]
+      }
+    ]
+  },
+  "OpenQuantumProblem13.mutuallyUnbiasedBases": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "prime power",
+      "caption": [
+        "Wocjan and Beth: a full set of mutually unbiased bases has d+1 bases, which is the maximum, and that size is known exactly when the dimension is a prime power. For every other dimension the number is open. A full set minimizes the number of projective measurements in tomography, and some quantum key-distribution protocols use unbiased bases. ",
+        {
+          "link": "quant-ph/0407081",
+          "href": "https://arxiv.org/abs/quant-ph/0407081"
+        }
+      ],
+      "headline": "A proof would give the number of mutually unbiased bases in every dimension that is not a prime power.",
+      "sentence": "Dimension 6 is one case of this problem and has its own page."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "d + 1",
+        "title": "Every dimension",
+        "sentence": "Prime-power dimensions are settled at d+1 bases. The open dimensions are the others, and a full set is the one their tomography and key-distribution remarks use.",
+        "sourceLabel": "Wocjan and Beth ↗",
+        "sourceHref": "https://arxiv.org/abs/quant-ph/0407081"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Dimension 6 is one case of this problem and has its own page."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wocjan and Beth ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/quant-ph/0407081"
+            },
+            ". Prime-power dimensions are settled at d+1 bases. The open dimensions are the others, and a full set is the one their tomography and key-distribution remarks use."
+          ]
+        ]
+      }
+    ]
   }
 }

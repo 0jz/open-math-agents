@@ -242,3 +242,81 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | Shown | Source | Quoted support |
 | --- | --- | --- |
 | H(2). | Ilyashenko, Bulletin of the AMS. https://doi.org/10.1090/s0273-0979-02-00946-1 | “What may be said about the number and location of limit cycles of a planar polynomial vector field of degree n?” “Only the first problem is solved now.” “It is still unknown whether or not H(2) exists.” “H(1) = 0.” |
+
+## Broadcast channel
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| unknown. | Cover, IEEE Trans. Inf. Theory, 1998. https://isl.stanford.edu/~cover/papers/cover_98.pdf | “The capacity region is still unknown.” “Marton’s region is the largest known achievable rate region for the general broadcast channel, but the capacity region remains unknown.” |
+
+## Relay channel
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| no formula. | El Gamal, MSRI, 2006. https://www-isl.stanford.edu/~abbas/presentations/MSRI2006.pdf | “A ‘computable’ description of capacity is not known in general.” “We don’t know the capacity of the DM relay channel in general.” “Bound is tight for all classes where capacity is known. Not known whether it is tight in general.” |
+
+## Cubic Ising model
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 0.22165. | https://arxiv.org/abs/1905.06183 | “there is still no an accepted exact solution for the 3D Ising model.” Onsager’s two-dimensional formula is quoted in the same paper. The Monte Carlo comparison in that paper is 0.221654626(5). |
+
+## Zauner / SIC-POVM
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| d². | Renes, Blume-Kohout, Scott, Caves. https://arxiv.org/abs/quant-ph/0310075 and Fuchs et al. https://arxiv.org/abs/1703.07901 | “The outstanding question we address in this paper is whether SIC-POVMs exist in any finite dimension.” “relevant to quantum state tomography, quantum cryptography.” Fuchs et al.: solutions “in all dimensions up to 151”; “they are known to be optimal measurements for quantum-state tomography.” |
+
+## Log-rank
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| polylog. Card √r. | Lovett. https://arxiv.org/abs/1403.8106 and https://arxiv.org/abs/2608.01812 | “CC^det(f) ≤ C (log rank(f))^C.” “The best known general upper bound, due to Sudakov and Tomon, is D(M)=O(√r(M)).” |
+
+## Mersenne primes
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| e^γ / log 2. | Wagstaff, Math. Comp. 1983. https://doi.org/10.1090/s0025-5718-1983-0679454-x | “The number of Mersenne primes < x is about (e^γ / log 2) log log x.” He presents this as the corrected heuristic, not a theorem. |
+
+## Plane Couette flow
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 177.2. | Darrow, Carlson, Goluskin. https://arxiv.org/abs/2606.18232 | “the energy method shows global stability up to Re_E ≈ 177.2 (Orr, 1907), but extensive numerical investigations have failed to find sustained non-laminar solutions at any Re, suggesting that Re_G = +∞.” Their quartic reaches Re ≤ 197.3. |
+
+## Degree/diameter
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Moore bound. | Miller and Širáň. https://www.combinatorics.org/files/Surveys/ds14/ds14v2-2013.pdf | “find the largest possible number of vertices n_Δ,D in a graph of maximum degree Δ and diameter ≤ D.” “The topology of a network (such as a telecommunications, multiprocessor, or local area network) is usually modelled by a graph.” Degree is “the number of the connections attached to a node”; diameter is “the largest number of links that must be traversed.” |
+
+## Moore graph of degree 57
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| degree 57. | Miller. https://web.mat.upc.edu/josep.fabrega/iwont2010/invited_talks/millerI.pdf | “Hoffman and Singleton proved that Moore graphs can exist only for d = 2, 3, 7 and possibly 57.” “The existence of a Moore graph of degree 57 is still an open problem.” |
+
+## Jones polynomial
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| V = 1. | Lackenby. https://arxiv.org/abs/1604.03778 | “Does the Jones polynomial detect the unknot? … This question remains unanswered.” “Kronheimer and Mrowka showed that … Khovanov homology does detect the unknot.” “computation of the Jones polynomial of a link is #P-hard.” |
+
+## Dynamic optimality
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| O(1). Card Õ(log log n). | Sleator and Tarjan. https://www.cs.cmu.edu/~sleator/papers/self-adjusting.pdf and https://arxiv.org/abs/2607.18498 | Conjecture: splaying is “no more than O(n) plus a constant times” the best offline rotation-based tree. The 2026 paper: “no o(log n) competitive ratio was known. We prove that splay trees are O(log log n · log² log log n)-competitive.” |
+
+## Siegel zeros
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| no Siegel zero. | Granville and Tucker. https://www.ams.org/notices/200210/fea-granville.pdf | “In 1995 Granville and Stark proved, assuming the abc-conjecture, that L(s,χ) has no Siegel zeros for all χ (mod q) with q ≡ 3 (mod 4).” |
+
+## Mutually unbiased bases, all dimensions
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| prime power. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | Same sentences as the dimension-6 entry: cardinality at most d+1, tomography, quantum key distribution, equality when d is a prime power, and the non-prime-power case open. |

@@ -44,6 +44,20 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | itp-gaussian-interference-channel | Gaussian interference channel | /p/itp-gaussian-interference-channel | done | 1 | 1 bit | yes | 2026-12-08 | Etkin–Tse–Wang: within 1 bit/s/Hz. Exact region still open. |
 | wp-hilbert-s-sixteenth-problem | Hilbert’s 16th problem | /p/wp-hilbert-s-sixteenth-problem | done | 1 | H(2) | yes | 2026-12-08 | Ilyashenko: finiteness is solved; H(2) may not exist. No laboratory figure. |
 
-## Not in the catalogue this run
+| itp-broadcast-channel | Broadcast channel | /p/itp-broadcast-channel | done | 1 | unknown | yes | 2026-12-08 | Cover: capacity region still unknown; Marton is the best inner bound. |
+| itp-relay-channel | Relay channel | /p/itp-relay-channel | done | 1 | no formula | yes | 2026-12-08 | El Gamal: no computable single-letter capacity in general. |
+| cubic-lattice-ising-critical-point | Cubic Ising critical point | /physics/p/cubic-lattice-ising-critical-point | done | 1 | 0.22165 | yes | 2026-12-08 | No accepted exact 3D solution. Onsager is the 2D case. |
+| wp-zauner-s-conjecture | Zauner’s conjecture | /p/wp-zauner-s-conjecture | done | 1 | d² | yes | 2026-12-08 | SIC-POVMs for tomography. Numerical through dimension 151. |
+| wpc-log-rank-conjecture | Log-rank conjecture | /p/wpc-log-rank-conjecture | done | 1 | polylog | yes | 2026-12-08 | Lovett. Best general upper bound cited is O(√rank). |
+| Mersenne.infinitely_many_mersenne_primes | Infinitely many Mersenne primes | /p/Mersenne.infinitely_many_mersenne_primes | done | 1 | e^γ / log 2 | yes | 2026-12-08 | Wagstaff’s heuristic count. Not a proof. |
+| couette-2d-global-stability-reynolds | 2D Couette global stability | /physics/p/couette-2d-global-stability-reynolds | done | 1 | 177.2 | yes | 2026-12-08 | Orr’s energy threshold. The true value may be infinite. |
+| wp-degree-diameter-problem | Degree/diameter problem | /p/wp-degree-diameter-problem | done | 1 | Moore bound | yes | 2026-12-08 | Miller–Širáň: largest network under degree and hop caps. |
+| wp-does-a-moore-graph-with-girth-5-and-degree-57-exist | Moore graph of degree 57 | /p/wp-does-a-moore-graph-with-girth-5-and-degree-57-exist | done | 1 | degree 57 | yes | 2026-12-08 | Hoffman–Singleton left only degree 57 open for diameter 2. |
+| wpc-jones-unknot | Jones polynomial and the unknot | /p/wpc-jones-unknot | done | 1 | V = 1 | yes | 2026-12-08 | Lackenby: still open. Khovanov homology does detect the unknot. |
+| wpc-dynamic-optimality | Dynamic optimality | /p/wpc-dynamic-optimality | done | 1 | O(1) | yes | 2026-12-08 | Sleator–Tarjan. A 2026 proof gives Õ(log log n), not a constant. |
+| wp-do-siegel-zeros-exist | Siegel zeros | /p/wp-do-siegel-zeros-exist | done | 1 | no Siegel zero | yes | 2026-12-08 | Granville–Stark: abc rules them out for q ≡ 3 (mod 4). |
+| OpenQuantumProblem13.mutuallyUnbiasedBases | Mutually unbiased bases | /p/OpenQuantumProblem13.mutuallyUnbiasedBases | done | 1 | prime power | yes | 2026-12-08 | Wocjan–Beth. Prime powers are settled; other dimensions are open. Dimension 6 has its own page. |
 
-SVP, LWE, ML-KEM, and the MDS conjecture have no problem id in the catalogue, so they were not added.
+Total entries: 50.
+
+The k-server conjecture was not added. A 2026 preprint (arXiv:2609.15979) claims the work-function algorithm is k-competitive.
