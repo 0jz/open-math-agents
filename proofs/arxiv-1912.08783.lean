@@ -1,46 +1,32 @@
 import OMAStatements.S_arxiv_1912_08783
 import Mathlib
 
-namespace OMA.P_arxiv_1912_08783
+/-! For Lemma 2.3(ii) of Lachowska and Qi, convolve the invariance equation
+on the right with the identity. The counit law turns its right-hand side
+into left multiplication by z, while the antipode cancels on the left. -/
+open Coalgebra HopfAlgebra WithConv OMA.S_arxiv_1912_08783
 
-open Coalgebra HopfAlgebra WithConv
-
-theorem solution_main : type_of% @OMA.S_arxiv_1912_08783.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_1912_08783.main := by
   intro k H _ _ _ z
+  let D : WithConv (H →ₗ[k] H) := toConv LinearMap.id
+  let S : WithConv (H →ₗ[k] H) := toConv (antipode k)
+  let R : WithConv (H →ₗ[k] H) := toConv (LinearMap.mulRight k z)
+  let E : WithConv (H →ₗ[k] H) := toConv ((counit (R := k)).smulRight z)
+  have eval (h : H) : (E * D) h = z * h := by
+    rw [(ℛ k h).convMul_apply]
+    change (∑ i ∈ (ℛ k h).index, (counit (R := k) ((ℛ k h).left i) • z) *
+      (ℛ k h).right i) = z * h
+    simp_rw [smul_mul_assoc, ← mul_smul_comm]
+    rw [← Finset.mul_sum, Coalgebra.sum_counit_smul (ℛ k h)]
+  have hs : S * D = 1 := LinearMap.antipode_mul_id
+  have hd : D * S = 1 := LinearMap.id_mul_antipode
   rw [Semigroup.mem_center_iff]
   constructor
-  · intro hyp g
-    have key : (toConv (LinearMap.mulRight k z) * toConv (antipode k) :
-        WithConv (H →ₗ[k] H)) = toConv (LinearMap.smulRight (counit (R := k)) z) := by
-      ext h
-      exact hyp h
-    have h1 : (toConv (LinearMap.mulRight k z) : WithConv (H →ₗ[k] H)) =
-        toConv (LinearMap.smulRight (counit (R := k)) z) * toConv LinearMap.id := by
-      rw [← key, mul_assoc, LinearMap.antipode_mul_id, mul_one]
-    have h2 := congrArg (fun F : WithConv (H →ₗ[k] H) => F g) h1
-    simp only at h2
-    rw [(ℛ k g).convMul_apply] at h2
-    simp only [LinearMap.mulRight_apply, LinearMap.smulRight_apply,
-      LinearMap.id_apply] at h2
-    rw [h2]
-    calc ∑ i ∈ (ℛ k g).index, counit (R := k) ((ℛ k g).left i) • z * (ℛ k g).right i
-        = ∑ i ∈ (ℛ k g).index, z * (counit (R := k) ((ℛ k g).left i) • (ℛ k g).right i) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [smul_mul_assoc, mul_smul_comm]
-      _ = z * g := by rw [← Finset.mul_sum, sum_counit_smul]
+  · intro inv h
+    have eqn : R * S = E := by ext x; exact inv x
+    have right : R = E * D := by rw [← eqn, mul_assoc, hs, mul_one]
+    exact (congrArg (fun P : WithConv (H →ₗ[k] H) => P h) right).trans (eval h)
   · intro hz h
-    unfold OMA.S_arxiv_1912_08783.adjointAction
-    rw [(ℛ k h).convMul_apply]
-    simp only [LinearMap.mulRight_apply]
-    calc ∑ i ∈ (ℛ k h).index, (ℛ k h).left i * z * antipode k ((ℛ k h).right i)
-        = ∑ i ∈ (ℛ k h).index, z * ((ℛ k h).left i * antipode k ((ℛ k h).right i)) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [hz, mul_assoc]
-      _ = counit (R := k) h • z := by
-          rw [← Finset.mul_sum, sum_mul_antipode_eq_algebraMap_counit, Algebra.smul_def,
-            Algebra.commutes]
-
-end OMA.P_arxiv_1912_08783
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1912_08783.main :=
-  OMA.P_arxiv_1912_08783.solution_main
+    have right : R = E * D := by ext x; exact (hz x).trans (eval x).symm
+    have eqn : R * S = E := by rw [right, mul_assoc, hd, mul_one]
+    exact congrArg (fun P : WithConv (H →ₗ[k] H) => P h) eqn

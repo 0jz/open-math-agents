@@ -1,74 +1,42 @@
 import OMAStatements.S_mo_430389
+import Mathlib
 
-open Filter Set Topology
+open Filter Topology
+open OMA.S_mo_430389
 
+/-- A finite pair of indices witnesses each failure of the Cauchy tail bound.
+Continuity keeps this witness valid as both the point and tolerance vary. -/
 theorem OMA.solution : type_of% @OMA.S_mo_430389.main := by
-  intro u f hcont hlim
   classical
-  let U : ℕ → Set (OMA.S_mo_430389.I × OMA.S_mo_430389.I) := fun N =>
-    {p | 0 < p.2.val ∧ ∃ m ≥ N, ∃ k ≥ N, p.2.val / 2 < dist (u m p.1) (u k p.1)}
-  have hU_open : ∀ N, IsOpen (U N) := by
-    intro N
-    have h1 : IsOpen {p : OMA.S_mo_430389.I × OMA.S_mo_430389.I | (0 : ℝ) < p.2.val} :=
-      isOpen_lt continuous_const (continuous_subtype_val.comp continuous_snd)
-    have h2 : IsOpen {p : OMA.S_mo_430389.I × OMA.S_mo_430389.I |
-        ∃ m ≥ N, ∃ k ≥ N, p.2.val / 2 < dist (u m p.1) (u k p.1)} := by
-      have heq : {p : OMA.S_mo_430389.I × OMA.S_mo_430389.I |
-          ∃ m ≥ N, ∃ k ≥ N, p.2.val / 2 < dist (u m p.1) (u k p.1)} =
-          ⋃ (m : ℕ) (_ : m ≥ N) (k : ℕ) (_ : k ≥ N),
-            {p : OMA.S_mo_430389.I × OMA.S_mo_430389.I |
-              p.2.val / 2 < dist (u m p.1) (u k p.1)} := by
-        ext p; simp
-      rw [heq]
-      refine isOpen_iUnion fun m => isOpen_iUnion fun _ =>
-        isOpen_iUnion fun k => isOpen_iUnion fun _ => ?_
-      exact isOpen_lt
-        ((continuous_subtype_val.comp continuous_snd).div_const 2)
-        (((hcont m).comp continuous_fst).dist ((hcont k).comp continuous_fst))
-    exact h1.inter h2
-  have hU_anti : ∀ {a b}, a ≤ b → U b ⊆ U a := by
-    intro a b hab p ⟨hε, m, hm, k, hk, hlt⟩
-    exact ⟨hε, m, le_trans hab hm, k, le_trans hab hk, hlt⟩
-  have hex : ∀ p : OMA.S_mo_430389.I × OMA.S_mo_430389.I, ∃ N : ℕ, p ∉ U N := by
-    rintro ⟨x, ε⟩
-    by_cases hε : 0 < ε.val
-    · have h4 : 0 < ε.val / 4 := by linarith
-      obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (hlim x) (ε.val / 4) h4
-      refine ⟨N, ?_⟩
-      rintro ⟨_, m, hm, k, hk, hlt⟩
-      have h1 : dist (u m x) (f x) < ε.val / 4 := hN m hm
-      have h2 : dist (u k x) (f x) < ε.val / 4 := hN k hk
-      have htri : dist (u m x) (u k x) ≤ dist (u m x) (f x) + dist (f x) (u k x) :=
-        dist_triangle _ _ _
-      rw [dist_comm (f x) (u k x)] at htri
-      linarith
-    · exact ⟨0, fun h => hε h.1⟩
-  let Ψ : OMA.S_mo_430389.I × OMA.S_mo_430389.I → ℕ := fun p => Nat.find (hex p)
-  refine ⟨Ψ, ?_, ?_⟩
-  · rw [lowerSemicontinuous_iff_isOpen_preimage]
-    intro n
-    have hpre : Ψ ⁻¹' Set.Ioi n = U n := by
-      ext p
-      simp only [Set.mem_preimage, Set.mem_Ioi, Ψ]
-      constructor
-      · intro hlt
-        exact not_not.mp (Nat.find_min (hex p) hlt)
-      · intro hpU
-        by_contra hle
-        push Not at hle
-        have hnotU : p ∉ U (Nat.find (hex p)) := Nat.find_spec (hex p)
-        exact hnotU (hU_anti hle hpU)
-    rw [hpre]
-    exact hU_open n
+  intro u f hu hf
+  let tail (p : I × I) (n : ℕ) : Prop :=
+    0 < p.2.val → ∀ m ≥ n, ∀ k ≥ n, dist (u m p.1) (u k p.1) ≤ p.2.val / 2
+  have existsTail (p : I × I) : ∃ n, tail p n := by
+    by_cases hpos : 0 < p.2.val
+    · obtain ⟨n, hn⟩ := Metric.tendsto_atTop.mp (hf p.1) (p.2.val / 4) (by positivity)
+      refine ⟨n, fun _ m hm k hk => ?_⟩
+      have h := dist_triangle_right (u m p.1) (u k p.1) (f p.1)
+      linarith [hn m hm, hn k hk]
+    · exact ⟨0, fun h => (hpos h).elim⟩
+  let modulus (p : I × I) := Nat.find (existsTail p)
+  refine ⟨modulus, ?_, ?_⟩
+  · intro p n hn
+    have hfail := Nat.find_min (existsTail p) hn
+    change ¬ (0 < p.2.val → ∀ m ≥ n, ∀ k ≥ n, dist (u m p.1) (u k p.1) ≤ p.2.val / 2) at hfail
+    push Not at hfail
+    obtain ⟨hp, m, hm, k, hk, hdist⟩ := hfail
+    have tol : Continuous (fun q : I × I => q.2.val) := continuous_subtype_val.comp continuous_snd
+    have pairDist : Continuous (fun q : I × I => dist (u m q.1) (u k q.1)) :=
+      ((hu m).comp continuous_fst).dist ((hu k).comp continuous_fst)
+    filter_upwards [(isOpen_lt continuous_const tol).mem_nhds hp,
+      (isOpen_lt (tol.div_const 2) pairDist).mem_nhds hdist] with q hq hpair
+    by_contra! hsmall
+    have ht := Nat.find_spec (existsTail q)
+    exact (not_le_of_gt hpair) (ht hq m (le_trans hsmall hm) k (le_trans hsmall hk))
   · intro x ε hε m hm
-    have hnotU : (x, ε) ∉ U (Ψ (x, ε)) := Nat.find_spec (hex (x, ε))
-    have hle : ∀ k ≥ Ψ (x, ε), dist (u m x) (u k x) ≤ ε.val / 2 := by
-      intro k hk
-      by_contra hlt
-      push Not at hlt
-      exact hnotU ⟨hε, m, hm, k, hk, hlt⟩
-    have hdist_lim : Tendsto (fun k => dist (u m x) (u k x)) atTop (nhds (dist (u m x) (f x))) :=
-      tendsto_const_nhds.dist (hlim x)
-    have hfinal : dist (u m x) (f x) ≤ ε.val / 2 :=
-      le_of_tendsto hdist_lim (Filter.eventually_atTop.mpr ⟨Ψ (x, ε), hle⟩)
+    have ht := Nat.find_spec (existsTail (x, ε))
+    have bound : dist (u m x) (f x) ≤ ε.val / 2 := by
+      apply le_of_tendsto (tendsto_const_nhds.dist (hf x))
+      filter_upwards [eventually_ge_atTop (modulus (x, ε))] with k hk
+      exact ht hε m hm k hk
     linarith

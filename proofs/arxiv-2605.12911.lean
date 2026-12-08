@@ -1,20 +1,21 @@
 import OMAStatements.S_arxiv_2605_12911
-import Mathlib
 
+open OMA.S_arxiv_2605_12911 UniversalEnvelopingAlgebra
 open scoped TensorProduct
-open UniversalEnvelopingAlgebra OMA.S_arxiv_2605_12911
 
+-- Khudoteplov–Sleptsov, (17). The two mixed products in the tensor algebra agree.
 theorem OMA.solution : type_of% @OMA.S_arxiv_2605_12911.main := by
   intro L I _ _ _ X
   rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  apply Finset.sum_congr rfl
+  intro i _
   rw [map_pow]
-  have hΔ : primitiveCoproduct (ι ℂ (X i)) = ι ℂ (X i) ⊗ₜ[ℂ] (1 : UniversalEnvelopingAlgebra ℂ L) + (1 : UniversalEnvelopingAlgebra ℂ L) ⊗ₜ[ℂ] ι ℂ (X i) := by
+  have h : primitiveCoproduct (ι ℂ (X i)) =
+      ι ℂ (X i) ⊗ₜ[ℂ] 1 + 1 ⊗ₜ[ℂ] ι ℂ (X i) := by
     unfold primitiveCoproduct
     rw [lift_ι_apply]
     rfl
-  rw [hΔ, sq, add_mul, mul_add, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
-    Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-    Algebra.TensorProduct.tmul_mul_tmul]
-  simp only [one_mul, mul_one, ← sq, two_smul, one_pow]
+  rw [h]
+  simp only [pow_two, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul,
+    mul_one, one_mul, two_nsmul]
   abel

@@ -1,132 +1,129 @@
 import OMAStatements.S_arxiv_1809_03717
 import Mathlib
 
-open Set Function
+open Set Function OMA.S_arxiv_1809_03717
 
-theorem OMA.L03717.orb_sub {T : Type*} [TopologicalSpace T] (f : T → T) (S : Set T)
-    (hS : IsClosed S) (hf : MapsTo f S S) (z : T) (hz : z ∈ S) :
-    closure (range fun n : ℕ => f^[n] z) ⊆ S :=
-  closure_minimal (by rintro _ ⟨n, rfl⟩; exact hf.iterate n hz) hS
+private def orbitClosure {T : Type*} [TopologicalSpace T] (f : T → T) (x : T) :=
+  closure (range fun n : ℕ => f^[n] x)
 
-theorem OMA.L03717.orb_inv {T : Type*} [TopologicalSpace T] (f : T → T) (hf : Continuous f)
-    (z : T) : MapsTo f (closure (range fun n : ℕ => f^[n] z))
-      (closure (range fun n : ℕ => f^[n] z)) := by
-  intro a ha
-  have := image_closure_subset_closure_image hf (mem_image_of_mem f ha)
-  refine closure_mono ?_ this
-  rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
-  exact ⟨n + 1, by simp only [Function.iterate_succ_apply']⟩
+private lemma orbit_self {T : Type*} [TopologicalSpace T] (f : T → T) (x : T) :
+    x ∈ orbitClosure f x := subset_closure ⟨0,rfl⟩
 
-theorem OMA.L03717.iso {T : Type*} [TopologicalSpace T] [CompactSpace T] [T2Space T]
-    [Countable T] (M : Set T) (hM : IsClosed M) (hne : M.Nonempty) :
-    ∃ p ∈ M, ∃ U : Set T, IsOpen U ∧ p ∈ U ∧ ∀ q ∈ M, q ∈ U → q = p := by
-  haveI : CompactSpace M := isCompact_iff_compactSpace.mp hM.isCompact
-  haveI : Nonempty M := hne.to_subtype
-  obtain ⟨m, hm⟩ := nonempty_interior_of_iUnion_of_closed (f := fun m : M => ({m} : Set M))
-    (fun _ => isClosed_singleton) (by ext q; simp)
-  obtain ⟨q, hq⟩ := hm
-  have hq' : q ∈ ({m} : Set M) := interior_subset hq
-  rw [mem_singleton_iff] at hq'
-  subst hq'
-  have hopen : IsOpen ({q} : Set M) := by
+private lemma orbit_stable {T : Type*} [TopologicalSpace T] {f : T → T}
+    (hf : Continuous f) (x : T) : MapsTo f (orbitClosure f x) (orbitClosure f x) := by
+  apply MapsTo.closure _ hf
+  rintro _ ⟨n,rfl⟩
+  exact ⟨n+1, iterate_succ_apply' f n x⟩
+
+private lemma orbit_subset {T : Type*} [TopologicalSpace T] {f : T → T}
+    {K : Set T} (hc : IsClosed K) (hm : MapsTo f K K) {x} (hx : x ∈ K) :
+    orbitClosure f x ⊆ K := by
+  apply closure_minimal _ hc
+  rintro _ ⟨n,rfl⟩
+  exact hm.iterate n hx
+
+/-- Intersections of decreasing chains provide the lower bounds needed for
+a minimal nonempty closed forward-invariant set. -/
+private lemma minimal_system {T : Type*} [TopologicalSpace T] [CompactSpace T]
+    {f : T → T} {S : Set T} (hne : S.Nonempty) (hc : IsClosed S) (hm : MapsTo f S S) :
+    ∃ K ⊆ S, K.Nonempty ∧ IsClosed K ∧ MapsTo f K K ∧
+      ∀ L ⊆ K, L.Nonempty → IsClosed L → MapsTo f L L → L = K := by
+  let family : Set (Set T) := {L | L.Nonempty ∧ IsClosed L ∧ MapsTo f L L}
+  have hchain (c : Set (Set T)) (h : c ⊆ family) (chain : IsChain (· ⊆ ·) c)
+      (ne : c.Nonempty) : ∃ L ∈ family, ∀ U ∈ c, L ⊆ U := by
+    let : Nonempty c := ⟨⟨ne.choose,ne.choose_spec⟩⟩
+    let K := ⋂ U : c, U.val
+    have sub (U : c) : K ⊆ U.val := iInter_subset _ U
+    refine ⟨K, ⟨?_,isClosed_iInter (fun U => (h U.property).2.1),?_⟩,
+      fun U hU => sub ⟨U,hU⟩⟩
+    · apply IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
+      · intro i j
+        rcases chain.total i.property j.property with hij|hji
+        · exact ⟨i,Subset.rfl,hij⟩
+        · exact ⟨j,hji,Subset.rfl⟩
+      · exact fun U => (h U.property).1
+      · exact fun U => (h U.property).2.1.isCompact
+      · exact fun U => (h U.property).2.1
+    · intro x hx
+      exact mem_iInter.mpr fun U => (h U.property).2.2 (sub U hx)
+  obtain ⟨K, hKS, hK⟩ := zorn_superset_nonempty family hchain S ⟨hne,hc,hm⟩
+  exact ⟨K,hKS,hK.prop.1,hK.prop.2.1,hK.prop.2.2,
+    fun L hL hn hc' hm' => hK.eq_of_le ⟨hn,hc',hm'⟩ hL⟩
+
+/-- In a countable compact minimal system, some singleton is open by Baire.
+Every forward orbit hits it, including the orbit that starts just after it. -/
+private lemma countable_periodic {T : Type*} [TopologicalSpace T] [CompactSpace T]
+    [T2Space T] {f : T → T} (hf : Injective f) {K : Set T}
+    (hc : IsClosed K) (hm : MapsTo f K K)
+    (hd : ∀ x ∈ K, orbitClosure f x = K) {x : T} (hx : x ∈ K)
+    [Countable K] : ∃ n : ℕ, 0 < n ∧ f^[n] x = x := by
+  classical
+  let : CompactSpace K := isCompact_iff_compactSpace.mp hc.isCompact
+  let : Nonempty K := ⟨⟨x,hx⟩⟩
+  obtain ⟨u, v, hv⟩ := nonempty_interior_of_iUnion_of_closed
+    (fun i : K => isClosed_singleton (x := i)) (by ext; simp)
+  have hvu : v = u := (show v ∈ ({u} : Set K) from interior_subset hv)
+  subst v
+  have hopen : IsOpen ({u} : Set K) := by
     rw [← interior_eq_iff_isOpen]
-    exact Subset.antisymm interior_subset (singleton_subset_iff.2 hq)
-  obtain ⟨U, hU, hpre⟩ := isOpen_induced_iff.1 hopen
-  refine ⟨q, q.2, U, hU, ?_, ?_⟩
-  · have : q ∈ Subtype.val ⁻¹' U := by rw [hpre]; rfl
-    exact this
-  · intro r hrM hrU
-    have : (⟨r, hrM⟩ : M) ∈ Subtype.val ⁻¹' U := hrU
-    rw [hpre] at this
-    exact congrArg Subtype.val this
-
-theorem OMA.L03717.key {T S : Type*} [TopologicalSpace T] [CompactSpace T] [T2Space T]
-    [TopologicalSpace S] [T2Space S] (f : T → T) (g : S → S) (hf : Continuous f)
-    (φ : T → S) (hφ : Continuous φ) (hsc : ∀ t, φ (f t) = g (φ t)) (y : S)
-    (hy : OMA.S_arxiv_1809_03717.UniformlyRecurrent g y) (hyφ : y ∈ range φ) :
-    ∃ x, φ x = y ∧ OMA.S_arxiv_1809_03717.UniformlyRecurrent f x ∧
-      (Countable T → ∃ n : ℕ, 0 < n ∧ f^[n] x = x) := by
-  set Oy := closure (range fun n : ℕ => g^[n] y) with hOy
-  have hgOy : MapsTo g Oy Oy := by
-    intro z hz
-    show g z ∈ closure (range fun n : ℕ => g^[n] y)
-    rw [← hy z hz]
-    exact subset_closure ⟨1, rfl⟩
-  set K := φ ⁻¹' Oy
-  have hK : IsClosed K := isClosed_closure.preimage hφ
-  have hKi : MapsTo f K K := by
-    intro t ht
-    show φ (f t) ∈ Oy
-    rw [hsc]; exact hgOy ht
-  obtain ⟨t0, ht0⟩ := hyφ
-  have hKne : K.Nonempty := ⟨t0, by show φ t0 ∈ Oy; rw [ht0]; exact subset_closure ⟨0, rfl⟩⟩
-  let Fam : Set (Set T) := {S | S.Nonempty ∧ IsClosed S ∧ MapsTo f S S}
-  obtain ⟨M, hMK, hmin⟩ := zorn_superset_nonempty Fam (by
-    intro c hcF hc hcne
-    refine ⟨⋂₀ c, ⟨?_, ?_, ?_⟩, fun s hs => sInter_subset_of_mem hs⟩
-    · haveI : Nonempty c := hcne.to_subtype
-      refine IsCompact.nonempty_sInter_of_directed_nonempty_isCompact_isClosed ?_
-        (fun s hs => (hcF hs).1) (fun s hs => (hcF hs).2.1.isCompact)
-        (fun s hs => (hcF hs).2.1)
-      intro a ha b hb
-      rcases eq_or_ne a b with rfl | hne
-      · exact ⟨a, ha, subset_rfl, subset_rfl⟩
-      · rcases hc ha hb hne with h | h
-        · exact ⟨a, ha, subset_rfl, h⟩
-        · exact ⟨b, hb, h, subset_rfl⟩
-    · exact isClosed_sInter fun s hs => (hcF hs).2.1
-    · intro a ha
-      exact mem_sInter.2 fun s hs => (hcF hs).2.2 (ha s hs)) K ⟨hKne, hK, hKi⟩
-  obtain ⟨hMne, hMc, hMi⟩ := hmin.1
-  have orbM : ∀ z ∈ M, closure (range fun n : ℕ => f^[n] z) = M := by
-    intro z hz
-    have hsub := OMA.L03717.orb_sub f M hMc hMi z hz
-    exact Subset.antisymm hsub (hmin.2 ⟨⟨z, subset_closure ⟨0, rfl⟩⟩, isClosed_closure,
-      OMA.L03717.orb_inv f hf z⟩ hsub)
-  -- y ∈ φ '' M
-  obtain ⟨m0, hm0⟩ := hMne
-  have hφM : IsClosed (φ '' M) := (hMc.isCompact.image hφ).isClosed
-  have hφMi : MapsTo g (φ '' M) (φ '' M) := by
-    rintro _ ⟨m, hm, rfl⟩
-    exact ⟨f m, hMi hm, hsc m⟩
-  have hz0 : φ m0 ∈ Oy := hMK hm0
-  have hyM : y ∈ φ '' M := by
-    have h1 := OMA.L03717.orb_sub g _ hφM hφMi (φ m0) ⟨m0, hm0, rfl⟩
-    rw [hy _ hz0] at h1
-    exact h1 (subset_closure ⟨0, rfl⟩)
-  obtain ⟨x, hxM, hxy⟩ := hyM
-  refine ⟨x, hxy, ?_, ?_⟩
-  · intro z hz
-    rw [orbM x hxM] at hz ⊢
-    exact orbM z hz
-  · intro hcount
-    obtain ⟨p, hpM, U, hU, hpU, hUM⟩ := OMA.L03717.iso M hMc ⟨m0, hm0⟩
-    have hfp : p ∈ closure (range fun n : ℕ => f^[n] (f p)) := by
-      rw [orbM _ (hMi hpM)]; exact hpM
-    obtain ⟨_, hwU, ⟨k, rfl⟩⟩ := mem_closure_iff.1 hfp U hU hpU
-    have hper : f^[k + 1] p = p := by
-      rw [Function.iterate_succ_apply]
-      exact hUM _ (hMi.iterate k (hMi hpM)) hwU
-    have hfin : closure (range fun n : ℕ => f^[n] p) ⊆
-        (fun j => f^[j] p) '' Iio (k + 1) := by
-      apply closure_minimal _ ((finite_Iio _).image _).isClosed
-      rintro _ ⟨n, rfl⟩
-      exact ⟨n % (k + 1), Nat.mod_lt _ (Nat.succ_pos _),
-        Function.IsPeriodicPt.iterate_mod_apply hper n⟩
-    have hx' : x ∈ closure (range fun n : ℕ => f^[n] p) := by
-      rw [orbM p hpM]; exact hxM
-    obtain ⟨j, -, rfl⟩ := hfin hx'
-    refine ⟨k + 1, Nat.succ_pos _, ?_⟩
-    rw [← Function.iterate_add_apply, add_comm, Function.iterate_add_apply, hper]
+    exact Subset.antisymm interior_subset (singleton_subset_iff.mpr hv)
+  obtain ⟨U,hU,hpre⟩ := isOpen_induced_iff.mp hopen
+  have huU : u.val ∈ U := show u ∈ Subtype.val ⁻¹' U by rw [hpre]; exact mem_singleton _
+  have hits (a : T) (ha : a ∈ K) : ∃ n : ℕ, f^[n] a = u.val := by
+    have hu : u.val ∈ orbitClosure f a := by rw [hd a ha]; exact u.property
+    obtain ⟨z,hzU,n,rfl⟩ := mem_closure_iff.mp hu U hU huU
+    let w : K := ⟨f^[n] a, hm.iterate n ha⟩
+    have hw : w ∈ Subtype.val ⁻¹' U := hzU
+    rw [hpre] at hw
+    exact ⟨n,congrArg Subtype.val (show w = u from hw)⟩
+  obtain ⟨n,hn⟩ := hits x hx
+  obtain ⟨k,hk⟩ := hits (f u.val) (hm u.property)
+  refine ⟨k+1,by omega, hf.iterate n ?_⟩
+  rw [← iterate_add_apply, Nat.add_comm, iterate_add_apply, hn, iterate_succ_apply, hk]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1809_03717.main := by
-  intro d A B _ _ _ _ _ _ X Y hXc hYc hX hY φ hφ hsurj hsc v y hy
-  have : CompactSpace X := isCompact_iff_compactSpace.mp hXc.isCompact
-  have hf : Continuous (OMA.S_arxiv_1809_03717.shiftOn X hX v) := by
-    unfold OMA.S_arxiv_1809_03717.shiftOn OMA.S_arxiv_1809_03717.shift
-    exact Continuous.subtype_mk (continuous_pi fun p =>
-      ((continuous_apply (p + v) : Continuous fun g : (Fin d → ℤ) → A => g (p + v)).comp
-        continuous_subtype_val)) _
-  obtain ⟨x, hx1, hx2, hx3⟩ := OMA.L03717.key (OMA.S_arxiv_1809_03717.shiftOn X hX v)
-    (OMA.S_arxiv_1809_03717.shiftOn Y hY v) hf φ hφ (fun t => (hsc v).eq t) y hy (hsurj y)
-  exact ⟨x, hx1, hx2, fun hc => hx3 hc.to_subtype⟩
+  intro d A B _ _ _ _ _ _ X Y hXc hYc hX hY φ hφ onto commute v y hy
+  let : CompactSpace X := isCompact_iff_compactSpace.mp hXc.isCompact
+  let f := shiftOn X hX v
+  let g := shiftOn Y hY v
+  have hf : Continuous f := by
+    apply Continuous.subtype_mk
+    exact continuous_pi fun p => (continuous_apply (p+v)).comp (continuous_subtype_val (p := (· ∈ X)))
+  have hg : Continuous g := by
+    apply Continuous.subtype_mk
+    exact continuous_pi fun p => (continuous_apply (p+v)).comp (continuous_subtype_val (p := (· ∈ Y)))
+  have hinj : Injective f := by
+    intro x z he
+    apply Subtype.ext
+    funext p
+    have eq := congrFun (congrArg Subtype.val he) (p-v)
+    simpa [f,shiftOn,shift] using eq
+  let S := φ ⁻¹' orbitClosure g y
+  obtain ⟨a,ha⟩ := onto y
+  have haS : a ∈ S := by change φ a ∈ orbitClosure g y; rw [ha]; exact orbit_self g y
+  have hS : MapsTo f S S := by
+    intro x hx
+    change φ (f x) ∈ orbitClosure g y
+    rw [commute v x]
+    exact orbit_stable hg y hx
+  obtain ⟨K,hKS,hne,hc,hm,hmin⟩ := minimal_system ⟨a,haS⟩
+    (isClosed_closure.preimage hφ) hS
+  have hd (x) (hx : x ∈ K) : orbitClosure f x = K :=
+    hmin _ (orbit_subset hc hm hx) ⟨x,orbit_self f x⟩ isClosed_closure (orbit_stable hf x)
+  have him : MapsTo g (φ '' K) (φ '' K) := by
+    rintro _ ⟨x,hx,rfl⟩
+    exact ⟨f x,hm hx,commute v x⟩
+  obtain ⟨z,hz⟩ := hne
+  have hsub := orbit_subset (hc.isCompact.image hφ).isClosed him
+    (mem_image_of_mem φ hz)
+  have heq : orbitClosure g (φ z) = orbitClosure g y := hy _ (hKS hz)
+  rw [heq] at hsub
+  obtain ⟨x,hx,hφx⟩ := hsub (orbit_self g y)
+  refine ⟨x,hφx,?_,?_⟩
+  · intro w hw
+    change w ∈ orbitClosure f x at hw
+    rw [hd x hx] at hw
+    exact (hd w hw).trans (hd x hx).symm
+  · intro hcount
+    let : Countable X := hcount.to_subtype
+    exact countable_periodic hinj hc hm hd hx

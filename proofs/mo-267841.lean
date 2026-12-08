@@ -1,311 +1,218 @@
 import OMAStatements.S_mo_267841
-import Mathlib
 
-open OMA.S_mo_267841 Filter Topology
+namespace OMA.HeineContinuation
 
-private lemma norm_qPoch_le (x q : ℂ) (hq : ‖q‖ < 1) (n : ℕ) :
-    ‖qPoch x q n‖ ≤ Real.exp (‖x‖ * (1 - ‖q‖)⁻¹) := by
-  calc ‖qPoch x q n‖
-      = ∏ i ∈ Finset.range n, ‖1 - x * q ^ i‖ := by simp [qPoch]
-    _ ≤ ∏ i ∈ Finset.range n, Real.exp (‖x‖ * ‖q‖ ^ i) := by
-        refine Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun i _ => ?_
-        calc ‖1 - x * q ^ i‖
-            ≤ ‖(1 : ℂ)‖ + ‖x * q ^ i‖ := norm_sub_le 1 (x * q ^ i)
-          _ = ‖x‖ * ‖q‖ ^ i + 1 := by simp [add_comm]
-          _ ≤ Real.exp (‖x‖ * ‖q‖ ^ i) := Real.add_one_le_exp _
-    _ = Real.exp (∑ i ∈ Finset.range n, ‖x‖ * ‖q‖ ^ i) := (Real.exp_sum _ _).symm
-    _ ≤ Real.exp (‖x‖ * (1 - ‖q‖)⁻¹) := by
-        apply Real.exp_le_exp.mpr
-        rw [← Finset.mul_sum]
-        refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg x)
-        calc ∑ i ∈ Finset.range n, ‖q‖ ^ i
-            ≤ ∑' i : ℕ, ‖q‖ ^ i :=
-              (summable_geometric_of_lt_one (norm_nonneg q) hq).sum_le_tsum
-                (Finset.range n) (fun i _ => pow_nonneg (norm_nonneg q) i)
-          _ = (1 - ‖q‖)⁻¹ := tsum_geometric_of_lt_one (norm_nonneg q) hq
+open OMA.S_mo_267841
+open Filter Topology
+private noncomputable def coeff (a b c q : ℂ) (n : ℕ) :=
+  qPoch a q n * qPoch b q n / (qPoch c q n * qPoch q q n)
 
-private lemma one_sub_sum_le_prod_one_sub {s : Finset ℕ} {f : ℕ → ℝ}
-    (hf0 : ∀ i ∈ s, 0 ≤ f i) (hf1 : ∀ i ∈ s, f i ≤ 1) :
-    1 - ∑ i ∈ s, f i ≤ ∏ i ∈ s, (1 - f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha]
-    have ha0 : 0 ≤ f a := hf0 a (Finset.mem_insert_self a s)
-    have ha1 : 0 ≤ 1 - f a := sub_nonneg.mpr (hf1 a (Finset.mem_insert_self a s))
-    have hs0 : 0 ≤ ∑ i ∈ s, f i :=
-      Finset.sum_nonneg fun i hi => hf0 i (Finset.mem_insert_of_mem hi)
-    have hih := ih (fun i hi => hf0 i (Finset.mem_insert_of_mem hi))
-      (fun i hi => hf1 i (Finset.mem_insert_of_mem hi))
-    calc 1 - (f a + ∑ i ∈ s, f i)
-        ≤ (1 - f a) * (1 - ∑ i ∈ s, f i) := by nlinarith
-      _ ≤ (1 - f a) * ∏ i ∈ s, (1 - f i) := mul_le_mul_of_nonneg_left hih ha1
+private theorem geom_factor (a q : ℂ) (hq : ‖q‖ < 1) :
+    Summable (fun n : ℕ => ‖-(a*q^n)‖) := by
+  simpa [norm_mul] using (summable_geometric_of_lt_one (norm_nonneg q) hq).mul_left ‖a‖
 
-private lemma exists_pos_le_norm_qPoch (d q : ℂ) (hq : ‖q‖ < 1) (hd : ∀ i : ℕ, d * q ^ i ≠ 1) :
-    ∃ δ > 0, ∀ n : ℕ, δ ≤ ‖qPoch d q n‖ := by
-  have htend : Tendsto (fun N : ℕ => ‖d‖ * ‖q‖ ^ N * (1 - ‖q‖)⁻¹) atTop (𝓝 0) := by
-    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).const_mul ‖d‖).mul_const
-      (1 - ‖q‖)⁻¹
-  obtain ⟨N, hN⟩ := ((tendsto_order.mp htend).2 (1 / 2) (by norm_num)).exists
-  let δ₁ : ℝ := ∏ i ∈ Finset.range N, min 1 ‖1 - d * q ^ i‖
-  have hδ₁ : 0 < δ₁ := by
-    refine Finset.prod_pos fun i _ => lt_min zero_lt_one ?_
-    exact norm_pos_iff.mpr (sub_ne_zero.mpr (hd i).symm)
-  refine ⟨δ₁ * (1 / 2), by positivity, fun n => ?_⟩
-  have htail_sum : ∑ i ∈ Finset.Ico N n, ‖d‖ * ‖q‖ ^ i ≤ 1 / 2 := by
-    rw [Finset.sum_Ico_eq_sum_range]
-    have hrew : ∑ k ∈ Finset.range (n - N), ‖d‖ * ‖q‖ ^ (N + k) =
-        ‖d‖ * ‖q‖ ^ N * ∑ k ∈ Finset.range (n - N), ‖q‖ ^ k := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [pow_add, mul_assoc]
-    rw [hrew]
-    calc ‖d‖ * ‖q‖ ^ N * ∑ k ∈ Finset.range (n - N), ‖q‖ ^ k
-        ≤ ‖d‖ * ‖q‖ ^ N * (1 - ‖q‖)⁻¹ := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          calc ∑ k ∈ Finset.range (n - N), ‖q‖ ^ k
-              ≤ ∑' k : ℕ, ‖q‖ ^ k :=
-                (summable_geometric_of_lt_one (norm_nonneg q) hq).sum_le_tsum
-                  (Finset.range (n - N)) (fun k _ => pow_nonneg (norm_nonneg q) k)
-            _ = (1 - ‖q‖)⁻¹ := tsum_geometric_of_lt_one (norm_nonneg q) hq
-      _ ≤ 1 / 2 := hN.le
-  have htail_prod : (1 / 2 : ℝ) ≤ ∏ i ∈ Finset.Ico N n, ‖1 - d * q ^ i‖ := by
-    have hle1 : ∀ i ∈ Finset.Ico N n, ‖d‖ * ‖q‖ ^ i ≤ 1 := fun i hi => by
-      have hsingle : ‖d‖ * ‖q‖ ^ i ≤ ∑ j ∈ Finset.Ico N n, ‖d‖ * ‖q‖ ^ j :=
-        Finset.single_le_sum (f := fun j => ‖d‖ * ‖q‖ ^ j) (fun j _ => by positivity) hi
-      linarith
-    calc (1 / 2 : ℝ)
-        ≤ 1 - ∑ i ∈ Finset.Ico N n, ‖d‖ * ‖q‖ ^ i := by linarith
-      _ ≤ ∏ i ∈ Finset.Ico N n, (1 - ‖d‖ * ‖q‖ ^ i) :=
-          one_sub_sum_le_prod_one_sub (fun _ _ => by positivity) hle1
-      _ ≤ ∏ i ∈ Finset.Ico N n, ‖1 - d * q ^ i‖ := by
-          refine Finset.prod_le_prod (fun i hi => sub_nonneg.mpr (hle1 i hi)) fun i _ => ?_
-          simpa [norm_mul, norm_pow] using norm_sub_norm_le (1 : ℂ) (d * q ^ i)
-  have hhead : δ₁ ≤ ∏ i ∈ Finset.range (min n N), ‖1 - d * q ^ i‖ := by
-    have hsplit : δ₁ = (∏ i ∈ Finset.range (min n N), min 1 ‖1 - d * q ^ i‖) *
-        (∏ i ∈ Finset.Ico (min n N) N, min 1 ‖1 - d * q ^ i‖) :=
-      (Finset.prod_range_mul_prod_Ico _ (Nat.min_le_right n N)).symm
-    rw [hsplit]
-    calc (∏ i ∈ Finset.range (min n N), min 1 ‖1 - d * q ^ i‖) *
-          (∏ i ∈ Finset.Ico (min n N) N, min 1 ‖1 - d * q ^ i‖)
-        ≤ (∏ i ∈ Finset.range (min n N), ‖1 - d * q ^ i‖) * 1 := by
-          refine mul_le_mul ?_ ?_ ?_ ?_
-          · exact Finset.prod_le_prod (fun _ _ => le_min zero_le_one (norm_nonneg _))
-              (fun _ _ => min_le_right _ _)
-          · exact Finset.prod_le_one (fun _ _ => le_min zero_le_one (norm_nonneg _))
-              (fun _ _ => min_le_left _ _)
-          · exact Finset.prod_nonneg fun _ _ => le_min zero_le_one (norm_nonneg _)
-          · exact Finset.prod_nonneg fun _ _ => norm_nonneg _
-      _ = ∏ i ∈ Finset.range (min n N), ‖1 - d * q ^ i‖ := mul_one _
-  have hprod_eq : ‖qPoch d q n‖ =
-      (∏ i ∈ Finset.range (min n N), ‖1 - d * q ^ i‖) *
-      (∏ i ∈ Finset.Ico N n, ‖1 - d * q ^ i‖) := by
-    simp only [qPoch, norm_prod]
-    rcases le_total n N with h | h
-    · rw [Nat.min_eq_left h, Finset.Ico_eq_empty_of_le h, Finset.prod_empty, mul_one]
-    · rw [Nat.min_eq_right h, Finset.prod_range_mul_prod_Ico _ h]
-  rw [hprod_eq]
-  exact mul_le_mul hhead htail_prod (by positivity)
-    (Finset.prod_nonneg fun _ _ => norm_nonneg _)
+private theorem poch_limit (a q : ℂ) (hq : ‖q‖ < 1) :
+    Tendsto (qPoch a q) atTop (𝓝 (∏' n : ℕ, (1-a*q^n))) := by
+  have h := multipliable_one_add_of_summable (geom_factor a q hq)
+  change Tendsto (fun n => ∏ i ∈ Finset.range n, (1-a*q^i)) _ _
+  simpa [sub_eq_add_neg] using h.hasProd.tendsto_prod_nat
 
-private noncomputable def phiIter (a b c q : ℂ) : ℕ → ℂ → ℂ
-  | 0, z => phi21 a b c q z
-  | k + 1, z =>
-      ((1 + c / q - (a + b) * z) * phiIter a b c q k (q * z) +
-        (a * b * z - c / q) * phiIter a b c q k (q ^ 2 * z)) / (1 - z)
+private theorem nonzero_limit (a q : ℂ) (hq : ‖q‖ < 1) (ha : ∀ n : ℕ, a*q^n ≠ 1) :
+    (∏' n : ℕ, (1-a*q^n)) ≠ 0 := by
+  simpa [sub_eq_add_neg] using tprod_one_add_ne_zero_of_summable
+    (fun n : ℕ => show 1 + -(a*q^n) ≠ 0 by rw [← sub_eq_add_neg]; exact sub_ne_zero.mpr (ha n).symm)
+    (geom_factor a q hq)
+
+private theorem q_no_root (q : ℂ) (hq : ‖q‖ < 1) (n : ℕ) : q*q^n ≠ 1 := by
+  intro h
+  have hn := congrArg norm h
+  rw [← pow_succ', norm_pow, norm_one] at hn
+  exact (pow_lt_one₀ (norm_nonneg q) hq (Nat.succ_ne_zero n)).ne hn
+
+private theorem coeff_bounded (a b c q : ℂ) (hq : ‖q‖ < 1)
+    (hc : ∀ n : ℕ, c*q^n ≠ 1) : ∃ B : ℝ, ∀ n, ‖coeff a b c q n‖ ≤ B := by
+  have h := ((poch_limit a q hq).mul (poch_limit b q hq)).div
+    ((poch_limit c q hq).mul (poch_limit q q hq))
+    (mul_ne_zero (nonzero_limit c q hq hc) (nonzero_limit q q hq (q_no_root q hq)))
+  obtain ⟨B, hB⟩ := h.norm.isBoundedUnder_le.bddAbove_range
+  exact ⟨B, fun n => hB ⟨n, rfl⟩⟩
+
+private theorem disc_analytic (a b c q z : ℂ) (hq : ‖q‖ < 1)
+    (hc : ∀ n : ℕ, c*q^n ≠ 1) (hz : ‖z‖ < 1) : AnalyticAt ℂ (phi21 a b c q) z := by
+  let P := FormalMultilinearSeries.ofScalars ℂ (coeff a b c q)
+  obtain ⟨B,hB⟩ := coeff_bounded a b c q hq hc
+  have hR : 1 ≤ P.radius := by
+    apply P.le_radius_of_bound (r := 1) B
+    simpa only [P, FormalMultilinearSeries.ofScalars_norm, NNReal.coe_one, one_pow, mul_one] using hB
+  have hm : z ∈ Metric.eball (0 : ℂ) 1 := by
+    rw [Metric.mem_eball, edist_dist, dist_zero_right]
+    exact (ENNReal.ofReal_lt_one).2 hz
+  have heq : phi21 a b c q = P.sum := by
+    ext w
+    exact (FormalMultilinearSeries.ofScalars_sum_eq (coeff a b c q) w).symm
+  rw [heq]
+  exact (P.hasFPowerSeriesOnBall (lt_of_lt_of_le zero_lt_one hR)).analyticAt_of_mem
+    (Metric.eball_subset_eball hR hm)
+
+private theorem coeff_step (a b c q : ℂ) (hq : ‖q‖ < 1) (hc : ∀ n : ℕ, c*q^n ≠ 1) (n : ℕ) :
+    coeff a b c q (n+1) * (1-c*q^n) * (1-q*q^n) =
+    coeff a b c q n * (1-a*q^n) * (1-b*q^n) := by
+  have step (v : ℂ) : qPoch v q (n+1) = qPoch v q n * (1-v*q^n) := Finset.prod_range_succ ..
+  have cancel (A B C D s t u v : ℂ) (hu : u ≠ 0) (hv : v ≠ 0) :
+      A*s*(B*t)/(C*u*(D*v))*u*v = A*B/(C*D)*s*t := by
+    calc
+      _ = (A*B/(C*D)*s*t)*(u⁻¹*u)*(v⁻¹*v) := by simp only [div_eq_mul_inv, mul_inv_rev]; ring
+      _ = _ := by rw [inv_mul_cancel₀ hu, inv_mul_cancel₀ hv, mul_one, mul_one]
+  simpa only [coeff, step] using cancel (qPoch a q n) (qPoch b q n) (qPoch c q n)
+    (qPoch q q n) _ _ _ _ (sub_ne_zero.mpr (hc n).symm) (sub_ne_zero.mpr (q_no_root q hq n).symm)
+
+private theorem series_sum (a b c q w : ℂ) (hq : ‖q‖ < 1)
+    (hc : ∀ n : ℕ, c*q^n ≠ 1) (hw : ‖w‖ < 1) :
+    HasSum (fun n => coeff a b c q n * w^n) (phi21 a b c q w) := by
+  obtain ⟨B,hB⟩ := coeff_bounded a b c q hq hc
+  have hs := (summable_geometric_of_lt_one (norm_nonneg w) hw).mul_left B
+  have hsum : Summable (fun n => coeff a b c q n * w^n) := hs.of_norm_bounded (fun n => by
+    rw [norm_mul, norm_pow]
+    exact mul_le_mul_of_nonneg_right (hB n) (pow_nonneg (norm_nonneg w) n))
+  exact hsum.hasSum
+
+private noncomputable def extend (a b c q : ℂ) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+  ((q+c-q*(a+b)*z)*f (q*z) + (q*a*b*z-c)*f (q*(q*z))) / (q*(1-z))
+
+private theorem contracts {q z : ℂ} (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) : ‖q*z‖ < 1 := by
+  rw [norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg z) hq.le).trans_lt hz
+
+/-- Summing the coefficient recurrence gives the two-dilation equation on the unit disk. -/
+private theorem disc_equation (a b c q z : ℂ) (h0 : q ≠ 0) (hq : ‖q‖ < 1)
+    (hc : ∀ n : ℕ, c*q^n ≠ 1) (hz : ‖z‖ < 1) :
+    extend a b c q (phi21 a b c q) z = phi21 a b c q z := by
+  let w := coeff a b c q
+  let f := phi21 a b c q
+  have H := series_sum a b c q z hq hc hz
+  have J := series_sum a b c q (q*z) hq hc (contracts hq hz)
+  have K := series_sum a b c q (q*(q*z)) hq hc (contracts hq (contracts hq hz))
+  let L (n : ℕ) := w n * (q-c*q^n)*(1-q^n)*z^n
+  let R (n : ℕ) := q*w n*(1-a*q^n)*(1-b*q^n)*z^n
+  have hL : HasSum L (q*f z - (q+c)*f (q*z) + c*f (q*(q*z))) := by
+    apply ((H.mul_left q |>.sub (J.mul_left (q+c))).add (K.mul_left c)).congr_fun
+    intro n
+    simp only [L,w,mul_pow]
+    ring
+  have hR : HasSum R (q*f z - q*(a+b)*f (q*z) + q*a*b*f (q*(q*z))) := by
+    apply ((H.mul_left q |>.sub (J.mul_left (q*(a+b)))).add (K.mul_left (q*a*b))).congr_fun
+    intro n
+    simp only [R,w,mul_pow]
+    ring
+  have step (n : ℕ) : L (n+1) = z * R n := by
+    calc
+      L (n+1) = q * (coeff a b c q (n+1)*(1-c*q^n)*(1-q*q^n)) *z^(n+1) := by
+        simp only [L,w,pow_succ]; ring
+      _ = z * R n := by rw [coeff_step a b c q hq hc]; simp only [R,w,pow_succ]; ring
+  have htail := (hR.mul_left z).congr_fun step
+  have hall := (hasSum_nat_add_iff (f := L) 1).mp htail
+  have hx := hL.unique hall
+  simp only [Finset.sum_range_one, L, pow_zero, sub_self, mul_zero, zero_mul, add_zero] at hx
+  have dz : 1-z ≠ 0 := by
+    apply sub_ne_zero.mpr
+    rintro rfl
+    simp at hz
+  apply (div_eq_iff (mul_ne_zero h0 dz)).2
+  change (q+c-q*(a+b)*z)*f (q*z) + (q*a*b*z-c)*f (q*(q*z)) = f z*(q*(1-z))
+  linear_combination -hx
+
+/-- Iterating the dilation equation extends across the disks defined by ‖q‖ⁿ ‖z‖ < 1. -/
+private theorem continuation (a b c q : ℂ) (hzero : q ≠ 0) (hq : ‖q‖ < 1) (f : ℂ → ℂ)
+    (ha : ∀ z, ‖z‖ < 1 → AnalyticAt ℂ f z)
+    (he : ∀ z, ‖z‖ < 1 → extend a b c q f z = f z) :
+    ∃ g : ℂ → ℂ, Meromorphic g ∧ (∀ z, ‖z‖ < 1 → g z = f z) ∧
+      ∀ z, (∀ k : ℕ, q^k*z ≠ 1) → AnalyticAt ℂ g z := by
+  let D (n : ℕ) (z : ℂ) := ‖q‖^n * ‖z‖ < 1
+  let F (n : ℕ) := (extend a b c q)^[n] f
+  have nextF (n : ℕ) : F (n+1) = extend a b c q (F n) := Function.iterate_succ_apply' ..
+  have down {n : ℕ} {z : ℂ} (h : D (n+1) z) : D n (q*z) := by
+    simpa only [D,norm_mul,pow_succ,mul_assoc] using h
+  have shrink {n : ℕ} {z : ℂ} (h : D n z) : D n (q*z) := by
+    apply lt_of_le_of_lt _ h
+    simpa only [norm_mul] using mul_le_mul_of_nonneg_left
+      (mul_le_of_le_one_left (norm_nonneg z) hq.le) (pow_nonneg (norm_nonneg q) n)
+  have grow {n : ℕ} {z : ℂ} (h : D n z) : D (n+1) z := by
+    calc
+      ‖q‖^(n+1)*‖z‖ = ‖q‖*(‖q‖^n*‖z‖) := by ring
+      _ ≤ ‖q‖^n*‖z‖ := mul_le_of_le_one_left (by positivity) hq.le
+      _ < 1 := h
+  have compat (n : ℕ) (z : ℂ) (hz : D n z) : F (n+1) z = F n z := by
+    induction n generalizing z with
+    | zero => exact he z (by simpa [D] using hz)
+    | succ n ih =>
+      rw [nextF (n+1)]
+      calc
+        _ = extend a b c q (F n) z := by simp only [extend,ih _ (down hz),ih _ (shrink (down hz))]
+        _ = _ := by rw [nextF n]
+  have hm (n : ℕ) (z : ℂ) (hz : D n z) : MeromorphicAt (F n) z := by
+    induction n generalizing z with
+    | zero => exact (ha z (by simpa [D] using hz)).meromorphicAt
+    | succ n ih =>
+      have h₁ := (ih _ (down hz)).comp_analyticAt (g := fun x : ℂ => q*x) (by fun_prop)
+      have h₂ := (ih _ (shrink (down hz))).comp_analyticAt (g := fun x : ℂ => q*(q*x)) (by fun_prop)
+      change MeromorphicAt (fun x => F n (q*x)) z at h₁
+      change MeromorphicAt (fun x => F n (q*(q*x))) z at h₂
+      rw [nextF]
+      have hA : MeromorphicAt (fun x : ℂ => q+c-q*(a+b)*x) z := by fun_prop
+      have hB : MeromorphicAt (fun x : ℂ => q*a*b*x-c) z := by fun_prop
+      have hC : MeromorphicAt (fun x : ℂ => q*(1-x)) z := by fun_prop
+      exact ((hA.mul h₁).add (hB.mul h₂)).div hC
+  have regular (n : ℕ) (z : ℂ) (hz : D n z) (away : ∀ k : ℕ, q^k*z ≠ 1) :
+      AnalyticAt ℂ (F n) z := by
+    induction n generalizing z with
+    | zero => exact ha z (by simpa [D] using hz)
+    | succ n ih =>
+      have shift (w : ℂ) (h : ∀ k : ℕ, q^k*w ≠ 1) (k : ℕ) : q^k*(q*w) ≠ 1 := by
+        simpa [pow_succ, mul_assoc] using h (k+1)
+      have h₁ := (ih _ (down hz) (shift z away)).comp (f := fun x : ℂ => q*x) (by fun_prop)
+      have h₂ := (ih _ (shrink (down hz)) (shift _ (shift z away))).comp
+        (f := fun x : ℂ => q*(q*x)) (by fun_prop)
+      have hA : AnalyticAt ℂ (fun x : ℂ => q+c-q*(a+b)*x) z := by fun_prop
+      have hB : AnalyticAt ℂ (fun x : ℂ => q*a*b*x-c) z := by fun_prop
+      have hC : AnalyticAt ℂ (fun x : ℂ => q*(1-x)) z := by fun_prop
+      rw [nextF]
+      exact ((hA.mul h₁).add (hB.mul h₂)).div hC (mul_ne_zero hzero
+          (sub_ne_zero.mpr (by simpa using (away 0).symm)))
+  have covers (z : ℂ) : ∃ n, D n z := by
+    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).mul_const ‖z‖
+    exact ((h.eventually_lt_const (by simp : 0*‖z‖ < 1))).exists
+  let g (z : ℂ) := F (Nat.find (covers z)) z
+  have agree (n : ℕ) (z : ℂ) (hz : D n z) : g z = F n z := by
+    have h := Nat.find_min' (covers z) hz
+    have up (k : ℕ) (hk : Nat.find (covers z) ≤ k) : D k z ∧ g z = F k z := by
+      induction k, hk using Nat.le_induction with
+      | base => exact ⟨Nat.find_spec (covers z),rfl⟩
+      | succ k _ ih => exact ⟨grow ih.1, ih.2.trans (compat k z ih.1).symm⟩
+    exact (up n h).2
+  have agreesNear (n : ℕ) (z : ℂ) (hn : D n z) : F n =ᶠ[𝓝 z] g := by
+    have env : ∀ᶠ w in 𝓝 z, D n w :=
+      (continuous_const.mul continuous_norm).continuousAt.eventually_lt continuousAt_const hn
+    exact env.mono fun w hw => (agree n w hw).symm
+  refine ⟨g, ?_, (fun z hz => agree 0 z (by simpa [D] using hz)), ?_⟩
+  · intro z
+    obtain ⟨n,hn⟩ := covers z
+    exact (hm n z hn).congr (nhdsWithin_le_nhds (agreesNear n z hn))
+  · intro z away
+    obtain ⟨n,hn⟩ := covers z
+    exact (regular n z hn away).congr (agreesNear n z hn)
+
+/-- The only possible poles lie at reciprocal nonnegative powers of q. -/
+theorem regularContinuation (a b c q : ℂ) (hpos : 0 < ‖q‖) (hq : ‖q‖ < 1)
+    (hc : ∀ n : ℕ, c*q^n ≠ 1) :
+    ∃ g : ℂ → ℂ, Meromorphic g ∧ (∀ z, ‖z‖ < 1 → g z = phi21 a b c q z) ∧
+      ∀ z, (∀ k : ℕ, q^k*z ≠ 1) → AnalyticAt ℂ g z :=
+  continuation a b c q (norm_pos_iff.mp hpos) hq (phi21 a b c q)
+    (fun z hz => disc_analytic a b c q z hq hc hz)
+    (fun z hz => disc_equation a b c q z (norm_pos_iff.mp hpos) hq hc hz)
+
+end OMA.HeineContinuation
 
 theorem OMA.solution : type_of% @OMA.S_mo_267841.main := by
-  intro a b c q hq0 hq1 hc
-  have hqne : q ≠ 0 := norm_pos_iff.mp hq0
-  have hqpow : ∀ i : ℕ, q * q ^ i ≠ 1 := fun i hi => by
-    have hnorm : ‖q * q ^ i‖ = 1 := by rw [hi, norm_one]
-    have hlt : ‖q * q ^ i‖ < 1 := by
-      rw [norm_mul, norm_pow, ← pow_succ']
-      exact pow_lt_one₀ (norm_nonneg q) hq1 (Nat.succ_ne_zero i)
-    linarith
-  let u : ℕ → ℂ := fun n => qPoch a q n * qPoch b q n / (qPoch c q n * qPoch q q n)
-  -- Step 1: Uniform bound on coefficients `u n`
-  obtain ⟨δc, hδc_pos, hδc⟩ := exists_pos_le_norm_qPoch c q hq1 hc
-  obtain ⟨δq, hδq_pos, hδq⟩ := exists_pos_le_norm_qPoch q q hq1 hqpow
-  let M : ℝ := Real.exp (‖a‖ * (1 - ‖q‖)⁻¹) * Real.exp (‖b‖ * (1 - ‖q‖)⁻¹) / (δc * δq)
-  have hM : ∀ n : ℕ, ‖u n‖ ≤ M := fun n => by
-    simp only [u, norm_div, norm_mul]
-    exact div_le_div₀ (by positivity)
-      (mul_le_mul (norm_qPoch_le a q hq1 n) (norm_qPoch_le b q hq1 n) (norm_nonneg _) (by positivity))
-      (by positivity)
-      (mul_le_mul (hδc n) (hδq n) hδq_pos.le (norm_nonneg _))
-  -- Step 2: Analyticity (hence meromorphicity) of `phi21 a b c q` on `{z | ‖z‖ < 1}`
-  let p : FormalMultilinearSeries ℂ ℂ ℂ := FormalMultilinearSeries.ofScalars ℂ u
-  have hrad : (1 : ENNReal) ≤ p.radius :=
-    p.le_radius_of_bound M (r := 1) fun n => by
-      simpa [p, FormalMultilinearSeries.ofScalars_norm] using hM n
-  have hpsum : p.sum = phi21 a b c q := by
-    ext z
-    simpa [p, phi21, u, smul_eq_mul, FormalMultilinearSeries.ofScalarsSum] using
-      FormalMultilinearSeries.ofScalars_sum_eq u z
-  have hfp : HasFPowerSeriesOnBall (phi21 a b c q) p 0 1 :=
-    hpsum ▸ (p.hasFPowerSeriesOnBall (lt_of_lt_of_le zero_lt_one hrad)).mono zero_lt_one hrad
-  have hmero0 : ∀ z : ℂ, ‖z‖ < 1 → MeromorphicAt (phi21 a b c q) z := fun z hz => by
-    have hmem : z ∈ Metric.eball (0 : ℂ) 1 := by
-      rw [Metric.mem_eball, edist_dist, dist_zero_right]
-      exact ENNReal.ofReal_lt_one.mpr hz
-    exact (hfp.analyticAt_of_mem hmem).meromorphicAt
-  -- Step 3: Exact `q`-difference recurrence for `phi21 a b c q` on `{z | ‖z‖ < 1}`
-  have hsumm : ∀ w : ℂ, ‖w‖ < 1 → Summable (fun n : ℕ => u n * w ^ n) := fun w hw => by
-    refine Summable.of_norm_bounded (g := fun n => M * ‖w‖ ^ n)
-      ((summable_geometric_of_lt_one (norm_nonneg w) hw).mul_left M) fun n => ?_
-    rw [norm_mul, norm_pow]
-    exact mul_le_mul_of_nonneg_right (hM n) (pow_nonneg (norm_nonneg w) n)
-  have hshift : ∀ w : ℂ, ‖w‖ < 1 →
-      ∑' n : ℕ, u (n + 1) * w ^ (n + 1) = phi21 a b c q w - 1 := fun w hw => by
-    have h0 := (hsumm w hw).tsum_eq_zero_add
-    have hu0 : u 0 = 1 := by simp [u, qPoch]
-    have hphi : phi21 a b c q w = ∑' n : ℕ, u n * w ^ n := rfl
-    rw [← hphi, hu0, pow_zero, mul_one] at h0
-    exact eq_sub_of_add_eq' h0.symm
-  have hrec0 : ∀ z : ℂ, ‖z‖ < 1 → phiIter a b c q 1 z = phiIter a b c q 0 z := fun z hz => by
-    have hqz : ‖q * z‖ < 1 := by
-      rw [norm_mul]
-      nlinarith [norm_nonneg q, norm_nonneg z]
-    have hq2z : ‖q ^ 2 * z‖ < 1 := by
-      rw [norm_mul, norm_pow]
-      nlinarith [norm_nonneg q, norm_nonneg z, sq_nonneg ‖q‖]
-    have hpt : ∀ n : ℕ,
-        u (n + 1) * z ^ (n + 1)
-          - (1 + c / q) * (u (n + 1) * (q * z) ^ (n + 1))
-          + (c / q) * (u (n + 1) * (q ^ 2 * z) ^ (n + 1)) =
-        z * (u n * z ^ n)
-          - (a + b) * z * (u n * (q * z) ^ n)
-          + a * b * z * (u n * (q ^ 2 * z) ^ n) := fun n => by
-      have hcn : qPoch c q n ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hδc_pos (hδc n))
-      have hqn : qPoch q q n ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hδq_pos (hδq n))
-      have h1c : 1 - c * q ^ n ≠ 0 := sub_ne_zero.mpr (hc n).symm
-      have h1q : 1 - q * q ^ n ≠ 0 := sub_ne_zero.mpr (hqpow n).symm
-      have hstep : u (n + 1) * (1 - c * q ^ n) * (1 - q * q ^ n) =
-          u n * (1 - a * q ^ n) * (1 - b * q ^ n) := by
-        have hqp : ∀ x : ℂ, qPoch x q (n + 1) = qPoch x q n * (1 - x * q ^ n) :=
-          fun x => Finset.prod_range_succ _ n
-        simp only [u, hqp]
-        have hd1 : qPoch c q n * (1 - c * q ^ n) * (qPoch q q n * (1 - q * q ^ n)) ≠ 0 :=
-          mul_ne_zero (mul_ne_zero hcn h1c) (mul_ne_zero hqn h1q)
-        have hd2 : qPoch c q n * qPoch q q n ≠ 0 := mul_ne_zero hcn hqn
-        rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div,
-          div_eq_div_iff hd1 hd2]
-        ring
-      have hL : u (n + 1) * z ^ (n + 1)
-          - (1 + c / q) * (u (n + 1) * (q * z) ^ (n + 1))
-          + (c / q) * (u (n + 1) * (q ^ 2 * z) ^ (n + 1)) =
-          u (n + 1) * (1 - c * q ^ n) * (1 - q * q ^ n) * z ^ (n + 1) := by
-        field_simp [hqne]
-        ring
-      have hR : z * (u n * z ^ n)
-          - (a + b) * z * (u n * (q * z) ^ n)
-          + a * b * z * (u n * (q ^ 2 * z) ^ n) =
-          u n * (1 - a * q ^ n) * (1 - b * q ^ n) * z ^ (n + 1) := by
-        ring
-      rw [hL, hR, hstep]
-    have hhas : ∀ w : ℂ, ‖w‖ < 1 → HasSum (fun n : ℕ => u n * w ^ n) (phi21 a b c q w) :=
-      fun w hw => (hsumm w hw).hasSum
-    have hhas1 : ∀ w : ℂ, ‖w‖ < 1 →
-        HasSum (fun n : ℕ => u (n + 1) * w ^ (n + 1)) (phi21 a b c q w - 1) :=
-      fun w hw => hshift w hw ▸ ((summable_nat_add_iff 1).mpr (hsumm w hw)).hasSum
-    have hL_has :=
-      ((hhas1 z hz).sub ((hhas1 (q * z) hqz).mul_left (1 + c / q))).add
-        ((hhas1 (q ^ 2 * z) hq2z).mul_left (c / q))
-    have hR_has :=
-      (((hhas z hz).mul_left z).sub ((hhas (q * z) hqz).mul_left ((a + b) * z))).add
-        ((hhas (q ^ 2 * z) hq2z).mul_left (a * b * z))
-    have htsum : (phi21 a b c q z - 1) - (1 + c / q) * (phi21 a b c q (q * z) - 1) +
-        (c / q) * (phi21 a b c q (q ^ 2 * z) - 1) =
-        z * phi21 a b c q z - (a + b) * z * phi21 a b c q (q * z) +
-        a * b * z * phi21 a b c q (q ^ 2 * z) :=
-      (funext hpt ▸ hL_has).unique hR_has
-    have h1z : 1 - z ≠ 0 := by
-      intro h
-      have hze : z = 1 := (sub_eq_zero.mp h).symm
-      rw [hze, norm_one] at hz
-      exact lt_irrefl 1 hz
-    simp only [phiIter]
-    rw [div_eq_iff h1z]
-    linear_combination -htsum
-  -- Step 4: Meromorphicity and agreement of `phiIter a b c q k` on `{z | ‖z‖ < (‖q‖⁻¹) ^ k}`
-  have hscale : ∀ {k : ℕ} {z : ℂ}, ‖z‖ < (‖q‖⁻¹) ^ (k + 1) →
-      ‖q * z‖ < (‖q‖⁻¹) ^ k ∧ ‖q ^ 2 * z‖ < (‖q‖⁻¹) ^ k := fun {k z} hz => by
-    have h1 : ‖q * z‖ < (‖q‖⁻¹) ^ k := by
-      calc ‖q * z‖ = ‖q‖ * ‖z‖ := norm_mul q z
-        _ < ‖q‖ * (‖q‖⁻¹) ^ (k + 1) := mul_lt_mul_of_pos_left hz hq0
-        _ = (‖q‖⁻¹) ^ k := by rw [pow_succ', ← mul_assoc, mul_inv_cancel₀ hq0.ne', one_mul]
-    have h2 : ‖q ^ 2 * z‖ < (‖q‖⁻¹) ^ k := by
-      calc ‖q ^ 2 * z‖ = ‖q‖ * ‖q * z‖ := by rw [sq, mul_assoc, norm_mul]
-        _ ≤ 1 * ‖q * z‖ := mul_le_mul_of_nonneg_right hq1.le (norm_nonneg _)
-        _ < (‖q‖⁻¹) ^ k := by simpa using h1
-    exact ⟨h1, h2⟩
-  have hmero : ∀ k : ℕ, ∀ z : ℂ, ‖z‖ < (‖q‖⁻¹) ^ k → MeromorphicAt (phiIter a b c q k) z := by
-    intro k
-    induction k with
-    | zero =>
-      intro z hz
-      simpa [phiIter] using hmero0 z (by simpa using hz)
-    | succ k ih =>
-      intro z hz
-      obtain ⟨h1, h2⟩ := hscale hz
-      have hm1 : MeromorphicAt (fun w => phiIter a b c q k (q * w)) z :=
-        (ih (q * z) h1).comp_analyticAt (by fun_prop : AnalyticAt ℂ (fun w => q * w) z)
-      have hm2 : MeromorphicAt (fun w => phiIter a b c q k (q ^ 2 * w)) z :=
-        (ih (q ^ 2 * z) h2).comp_analyticAt (by fun_prop : AnalyticAt ℂ (fun w => q ^ 2 * w) z)
-      change MeromorphicAt
-        (fun w => ((1 + c / q - (a + b) * w) * phiIter a b c q k (q * w) +
-          (a * b * w - c / q) * phiIter a b c q k (q ^ 2 * w)) / (1 - w)) z
-      fun_prop
-  have hstep : ∀ k : ℕ, ∀ z : ℂ, ‖z‖ < (‖q‖⁻¹) ^ k →
-      phiIter a b c q (k + 1) z = phiIter a b c q k z := by
-    intro k
-    induction k with
-    | zero =>
-      intro z hz
-      exact hrec0 z (by simpa using hz)
-    | succ k ih =>
-      intro z hz
-      obtain ⟨h1, h2⟩ := hscale hz
-      change ((1 + c / q - (a + b) * z) * phiIter a b c q (k + 1) (q * z) +
-          (a * b * z - c / q) * phiIter a b c q (k + 1) (q ^ 2 * z)) / (1 - z) =
-        ((1 + c / q - (a + b) * z) * phiIter a b c q k (q * z) +
-          (a * b * z - c / q) * phiIter a b c q k (q ^ 2 * z)) / (1 - z)
-      rw [ih (q * z) h1, ih (q ^ 2 * z) h2]
-  have hqinv : 1 < ‖q‖⁻¹ := one_lt_inv₀ hq0 |>.mpr hq1
-  have hagree : ∀ {k₁ k₂ : ℕ}, k₁ ≤ k₂ → ∀ z : ℂ, ‖z‖ < (‖q‖⁻¹) ^ k₁ →
-      phiIter a b c q k₂ z = phiIter a b c q k₁ z := by
-    intro k₁ k₂ hle z hz
-    induction k₂ with
-    | zero =>
-      have hk : k₁ = 0 := Nat.eq_zero_of_le_zero hle
-      subst hk; rfl
-    | succ k₂ ih =>
-      rcases eq_or_lt_of_le hle with rfl | hlt
-      · rfl
-      · have hle' : k₁ ≤ k₂ := Nat.lt_succ_iff.mp hlt
-        have hz2 : ‖z‖ < (‖q‖⁻¹) ^ k₂ :=
-          lt_of_lt_of_le hz (pow_le_pow_right₀ hqinv.le hle')
-        rw [hstep k₂ z hz2, ih hle']
-  -- Step 5: Glue into a globally meromorphic function `g`
-  have hex : ∀ z : ℂ, ∃ k : ℕ, ‖z‖ < (‖q‖⁻¹) ^ k := fun z =>
-    ((tendsto_atTop.mp (tendsto_pow_atTop_atTop_of_one_lt hqinv) (‖z‖ + 1)).exists).imp
-      fun k hk => by linarith
-  classical
-  let idx : ℂ → ℕ := fun z => Nat.find (hex z)
-  let g : ℂ → ℂ := fun z => phiIter a b c q (idx z) z
-  refine ⟨g, fun z₀ => ?_, fun z hz => ?_⟩
-  · obtain ⟨K, hK⟩ := hex z₀
-    refine (hmero K z₀ hK).congr ?_
-    have hopen : IsOpen {z : ℂ | ‖z‖ < (‖q‖⁻¹) ^ K} :=
-      isOpen_lt continuous_norm continuous_const
-    filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hK)] with z hz
-    have hk_le : idx z ≤ K := Nat.find_min' (hex z) hz
-    have hk_spec : ‖z‖ < (‖q‖⁻¹) ^ (idx z) := Nat.find_spec (hex z)
-    exact hagree hk_le z hk_spec
-  · have hk0 : idx z = 0 :=
-      Nat.eq_zero_of_le_zero (Nat.find_min' (hex z) (by simpa using hz))
-    change phiIter a b c q (idx z) z = phi21 a b c q z
-    rw [hk0]
-    rfl
+  intro a b c q hp hq hc
+  obtain ⟨g, hm, he, _⟩ := OMA.HeineContinuation.regularContinuation a b c q hp hq hc
+  exact ⟨g, hm, he⟩

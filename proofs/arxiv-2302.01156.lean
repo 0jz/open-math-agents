@@ -1,22 +1,24 @@
 import OMAStatements.S_arxiv_2302_01156
 import Mathlib
 
-open OMA.S_arxiv_2302_01156 MeasureTheory in
+/-! The diagonal covariance calculation in A. P. Todino, equation (2.2). -/
+open OMA.S_arxiv_2302_01156 MeasureTheory
+open scoped BigOperators
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2302_01156.main := by
-  intro Ω _ μ _ T a n han hint hcov x y
-  simp only [bandField]
-  have h : ∀ ω, normalization a n * (∑ l ∈ Finset.Icc a n, T l x ω) *
-      (normalization a n * ∑ l ∈ Finset.Icc a n, T l y ω) =
-      normalization a n ^ 2 *
-        ∑ l ∈ Finset.Icc a n, ∑ l' ∈ Finset.Icc a n, T l x ω * T l' y ω := by
-    intro ω
-    rw [← Finset.sum_mul_sum]
+  classical
+  intro Ω _ μ _ T a n _ hint hcov x y
+  let B := Finset.Icc a n
+  have expand (ω : Ω) :
+      bandField T a n x ω * bandField T a n y ω =
+        normalization a n ^ 2 * ∑ i ∈ B, ∑ j ∈ B, T i x ω * T j y ω := by
+    simp only [bandField, B, ← Finset.mul_sum, ← Finset.sum_mul]
     ring
-  simp_rw [h]
-  rw [integral_const_mul]
+  simp_rw [expand]
+  rw [integral_const_mul, integral_finsetSum B (fun i _ =>
+    integrable_finsetSum B (fun j _ => hint i j x y))]
   congr 1
-  rw [integral_finset_sum _ (fun l _ => integrable_finset_sum _ (fun l' _ => hint l l' x y))]
-  refine Finset.sum_congr rfl fun l hl => ?_
-  rw [integral_finset_sum _ (fun l' _ => hint l l' x y)]
-  simp only [hcov]
-  rw [Finset.sum_ite_eq', if_pos hl]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [integral_finsetSum B (fun j _ => hint i j x y)]
+  simp [hcov, hi]

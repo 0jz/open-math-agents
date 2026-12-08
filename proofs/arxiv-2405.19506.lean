@@ -1,64 +1,44 @@
 import OMAStatements.S_arxiv_2405_19506
 import Mathlib
 
-namespace OMA.P_arxiv_2405_19506
+open MulAction
 
-theorem sylow_trans {p n : ℕ} [Fact p.Prime] {G X : Type*} [Group G] [Finite G]
-    [MulAction G X] [Finite X] [Nonempty X] [hT : MulAction.IsPretransitive G X]
-    (hX : Nat.card X = p ^ n) (P : Sylow p G) :
-    MulAction.IsPretransitive (P : Subgroup G) X := by
-  obtain ⟨x⟩ := ‹Nonempty X›
-  set K := MulAction.stabilizer G x with hKdef
-  set S := MulAction.stabilizer (P : Subgroup G) x with hSdef
-  have hG : Nat.card K * Nat.card X = Nat.card G := by
-    rw [← MulAction.index_stabilizer_of_transitive G x]
-    exact Subgroup.card_mul_index K
-  have hP : Nat.card S * (MulAction.orbit (P : Subgroup G) x).ncard = Nat.card P := by
-    rw [← MulAction.index_stabilizer]
-    exact Subgroup.card_mul_index S
-  have hle : S.map (P : Subgroup G).subtype ≤ K := by
-    rintro _ ⟨s, hs, rfl⟩
-    exact hs
-  have hSK : Nat.card S ∣ Nat.card K := by
-    have := Subgroup.card_dvd_of_le hle
-    rwa [Subgroup.card_map_of_injective (Subgroup.subtype_injective _)] at this
-  obtain ⟨b, hb⟩ := IsPGroup.iff_card.mp (P.isPGroup'.to_subgroup S)
-  have hdvd : p ^ (n + b) ∣ Nat.card G := by
-    rw [← hG, pow_add, ← hX, ← hb, mul_comm (Nat.card X)]
-    exact Nat.mul_dvd_mul_right hSK _
-  have h2 := P.pow_dvd_card_of_pow_dvd_card hdvd
-  rw [← hP, hb, pow_add, mul_comm (p ^ b)] at h2
-  have hpb : 0 < p ^ b := pow_pos (Fact.out : p.Prime).pos _
-  have h3 : p ^ n ∣ (MulAction.orbit (P : Subgroup G) x).ncard :=
-    Nat.dvd_of_mul_dvd_mul_right hpb h2
-  have hpos : 0 < (MulAction.orbit (P : Subgroup G) x).ncard :=
-    Set.ncard_pos (Set.toFinite _) |>.mpr ⟨x, MulAction.mem_orbit_self x⟩
-  have h4 : Nat.card X ≤ (MulAction.orbit (P : Subgroup G) x).ncard := by
-    rw [hX]; exact Nat.le_of_dvd hpos h3
-  rw [MulAction.isPretransitive_iff_orbit_eq_univ x]
-  apply Set.eq_of_subset_of_ncard_le (Set.subset_univ _) _ Set.finite_univ
-  rwa [Set.ncard_univ]
-
-theorem solution_main : type_of% @OMA.S_arxiv_2405_19506.main := by
-  intro p _ W _ _ G
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · rintro ⟨H, hH, hT⟩
-    obtain ⟨w⟩ := ‹Nonempty W›
-    obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp hH
-    have h1 : Nat.card W ∣ p ^ k := by
-      rw [← MulAction.index_stabilizer_of_transitive H w, ← hk]
-      exact Subgroup.index_dvd_card _
-    obtain ⟨n, -, hn⟩ := (Nat.dvd_prime_pow (Fact.out : p.Prime)).mp h1
-    refine ⟨⟨n, hn⟩, ⟨fun x y => ?_⟩⟩
-    obtain ⟨h, hh⟩ := MulAction.exists_smul_eq H x y
-    exact ⟨(h : G), hh⟩
-  · rintro ⟨⟨n, hn⟩, hT⟩
-    obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow p G))
-    exact ⟨P, P.isPGroup', sylow_trans hn P⟩
-  · rintro ⟨n, hn⟩ hT P
-    exact sylow_trans hn P
-
-end OMA.P_arxiv_2405_19506
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2405_19506.main :=
-  OMA.P_arxiv_2405_19506.solution_main
+/- Formalization of the transitivity criterion in Lemma 5.1.3 of
+   Coulembier and Flake, arXiv:2405.19506. -/
+theorem OMA.solution : type_of% @OMA.S_arxiv_2405_19506.main := by
+  classical
+  intro p hp W hfin hne G
+  have sylowTransitive (deg : ∃ n : ℕ, Nat.card W = p ^ n)
+      (trans : IsPretransitive G W) (P : Sylow p G) : IsPretransitive (P : Subgroup G) W := by
+    obtain ⟨n, hn⟩ := deg
+    constructor
+    intro x y
+    let H : Subgroup G := P
+    let K := stabilizer H x
+    have incl : K.map H.subtype ≤ stabilizer G x := by
+      rintro _ ⟨k, hk, rfl⟩
+      exact hk
+    have hd := Subgroup.index_dvd_of_le incl
+    rw [index_stabilizer_of_transitive G x, hn, Subgroup.index_map_subtype] at hd
+    have hc : (p ^ n).Coprime H.index :=
+      (hp.out.coprime_pow_of_not_dvd P.not_dvd_index).symm
+    have horbit : p ^ n ∣ (orbit H x).ncard := by
+      rw [← index_stabilizer H x]
+      exact hc.dvd_of_dvd_mul_right hd
+    have hpos : 0 < (orbit H x).ncard := (Set.ncard_pos (Set.toFinite _)).mpr ⟨x, mem_orbit_self x⟩
+    have hall : orbit H x = Set.univ :=
+      (Set.eq_univ_iff_ncard _).mpr (le_antisymm (Set.ncard_le_card _) (hn ▸ Nat.le_of_dvd hpos horbit))
+    change y ∈ orbit H x
+    rw [hall]
+    exact Set.mem_univ y
+  refine ⟨⟨?_, ?_⟩, sylowTransitive⟩
+  · rintro ⟨H, hH, htrans⟩
+    let x : W := Classical.choice hne
+    obtain ⟨n, hn⟩ := hH.card_orbit x
+    rw [Nat.card_coe_set_eq, orbit_eq_univ, Set.ncard_univ] at hn
+    refine ⟨⟨n, hn⟩, ⟨fun a b => ?_⟩⟩
+    obtain ⟨g, hg⟩ := exists_smul_eq H a b
+    exact ⟨g.val, hg⟩
+  · rintro ⟨deg, trans⟩
+    let P : Sylow p G := Classical.arbitrary _
+    exact ⟨P, P.isPGroup', sylowTransitive deg trans P⟩

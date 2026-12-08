@@ -1,28 +1,22 @@
 import OMAStatements.S_mo_316075
 import Mathlib
 
-open MeasureTheory Filter Topology
+/-! The integral decreases when the set shrinks. The uniform volume ratio
+bounds the increase from renormalizing it. -/
+
+open MeasureTheory Filter Topology OMA.S_mo_316075
 
 theorem OMA.solution : type_of% @OMA.S_mo_316075.main := by
-  intro X _ μ f R B C hC hf hfi hsub hr hb hvol hlim
-  have hle : ∀ n, OMA.S_mo_316075.mean μ f (R n) ≤ C * OMA.S_mo_316075.mean μ f (B n) := by
-    intro n
-    unfold OMA.S_mo_316075.mean
-    have hI : (∫ x in R n, f x ∂μ) ≤ ∫ x in B n, f x ∂μ :=
-      setIntegral_mono_set (hfi n) (Eventually.of_forall hf) (Eventually.of_forall (hsub n))
-    have hI0 : 0 ≤ ∫ x in R n, f x ∂μ := setIntegral_nonneg_of_ae_restrict
-      (Eventually.of_forall hf) |> fun h => h
-    have hr' := hr n
-    have hb' := hb n
-    have hv := hvol n
-    rw [mul_div_assoc', div_le_div_iff₀ hr' hb']
-    have hB0 : 0 ≤ ∫ x in B n, f x ∂μ := hI0.trans hI
-    nlinarith
-  have hnn : ∀ n, 0 ≤ OMA.S_mo_316075.mean μ f (R n) := by
-    intro n
-    unfold OMA.S_mo_316075.mean
-    exact div_nonneg (setIntegral_nonneg_of_ae_restrict (Eventually.of_forall hf))
-      ENNReal.toReal_nonneg
-  have h2 : Tendsto (fun n => C * OMA.S_mo_316075.mean μ f (B n)) atTop (𝓝 0) := by
-    simpa using hlim.const_mul C
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h2 hnn hle
+  intro X _ μ f R B C _ hf hfi hsub hr hb hvol hlim
+  have nonneg (s : Set X) : 0 ≤ ∫ x in s, f x ∂μ := integral_nonneg hf
+  have upper (n : ℕ) : mean μ f (R n) ≤ C * mean μ f (B n) := by
+    have hi : (∫ x in R n, f x ∂μ) ≤ ∫ x in B n, f x ∂μ :=
+      setIntegral_mono_set (hfi n) (ae_of_all _ hf) (ae_of_all _ (hsub n))
+    unfold mean
+    calc
+      _ ≤ (∫ x in B n, f x ∂μ)/(μ (R n)).toReal := by gcongr
+      _ ≤ _ := by
+        rw [← mul_div_assoc, div_le_div_iff₀ (hr n) (hb n)]
+        nlinarith only [mul_le_mul_of_nonneg_left (hvol n) (nonneg (B n))]
+  exact squeeze_zero (fun n => div_nonneg (nonneg (R n)) (hr n).le) upper
+    (by simpa using hlim.const_mul C)

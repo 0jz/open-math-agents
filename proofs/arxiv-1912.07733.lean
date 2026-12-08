@@ -1,139 +1,85 @@
 import OMAStatements.S_arxiv_1912_07733
 import Mathlib
 
-namespace P1912
-
 open OMA.S_arxiv_1912_07733
 
-theorem splice (w : ℤ × ℤ → ℝ) (a b m n : ℤ) (p q' : ℤ → ℤ)
-    (hp : IsGeodesic w a b (p a) (p b) p) (ham : a ≤ m) (hmn : m ≤ n) (hnb : n ≤ b)
-    (hq : IsPath m n (p m) (p n) q') :
-    score w m n q' ≤ score w m n p ∧
-      (score w m n q' = score w m n p → Set.EqOn q' p (Set.Icc m n)) := by
-  classical
-  set p' : ℤ → ℤ := fun t => if t ∈ Set.Icc m n then q' t else p t with hp'
-  obtain ⟨hq1, hq2, hq3⟩ := hq
-  obtain ⟨⟨hp1, hp2, hp3⟩, hgeo⟩ := hp
-  have hpath : IsPath a b (p a) (p b) p' := by
-    refine ⟨?_, ?_, ?_⟩
-    · simp only [hp']
-      split_ifs with h
-      · rw [Set.mem_Icc] at h
-        have : a = m := by omega
-        rw [this]; exact hq1
-      · rfl
-    · simp only [hp']
-      split_ifs with h
-      · rw [Set.mem_Icc] at h
-        have : b = n := by omega
-        rw [this]; exact hq2
-      · rfl
-    · intro t ht
-      rw [Set.mem_Ico] at ht
-      by_cases h1 : t ∈ Set.Icc m n <;> by_cases h2 : t + 1 ∈ Set.Icc m n
-      · simp only [hp', if_pos h1, if_pos h2]
-        rw [Set.mem_Icc] at h1 h2
-        exact hq3 t (Set.mem_Ico.2 ⟨h1.1, by omega⟩)
-      · simp only [hp', if_pos h1, if_neg h2]
-        rw [Set.mem_Icc] at h1 h2
-        have htn : t = n := by omega
-        rw [htn, hq2]
-        rw [htn] at ht
-        exact hp3 n (Set.mem_Ico.2 ⟨by omega, by omega⟩)
-      · simp only [hp', if_neg h1, if_pos h2]
-        rw [Set.mem_Icc] at h1 h2
-        have htm : t + 1 = m := by omega
-        rw [htm, hq1, ← htm]
-        exact hp3 t (Set.mem_Ico.2 ⟨by omega, by omega⟩)
-      · simp only [hp', if_neg h1, if_neg h2]
-        exact hp3 t (Set.mem_Ico.2 ht)
-  have hdiff : score w a b p' - score w a b p = score w m n q' - score w m n p := by
-    unfold score
-    rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-    have e1 : ∑ t ∈ Finset.Ico m n, (w (vertex q' t) - w (vertex p t)) =
-        ∑ t ∈ Finset.Ico m n, (w (vertex p' t) - w (vertex p t)) := by
-      refine Finset.sum_congr rfl (fun t ht => ?_)
-      rw [Finset.mem_Ico] at ht
-      have : p' t = q' t := if_pos (Set.mem_Icc.2 ⟨ht.1, ht.2.le⟩)
-      simp only [vertex, this]
-    rw [e1]
-    symm
-    apply Finset.sum_subset
-    · intro t ht
-      rw [Finset.mem_Ico] at ht ⊢
-      omega
-    · intro t _ hnot
-      rw [Finset.mem_Ico] at hnot
-      have : p' t = p t := by
-        simp only [hp']
-        split_ifs with h
-        · rw [Set.mem_Icc] at h
-          have htn : t = n := by omega
-          rw [htn, hq2]
-        · rfl
-      simp only [vertex, this, sub_self]
-  have hcmp := hgeo p' hpath
-  constructor
-  · linarith [hcmp.1]
-  · intro heq
-    have h2 := hcmp.2 (by linarith)
+/- Formalization of Lemma 2.1 in Lingfu Zhang, arXiv:1912.07733.
+   Replacing a segment by a competitor changes the global score by
+   exactly the difference of their two local scores. -/
+private theorem restrictGeodesic {w a b p} (hp : IsGeodesic w a b (p a) (p b) p)
+    {m n : ℤ} (ham : a ≤ m) (_hmn : m ≤ n) (hnb : n ≤ b) :
+    IsGeodesic w m n (p m) (p n) p := by
+  refine ⟨⟨rfl, rfl, fun t ht => hp.1.2.2 t ⟨ham.trans ht.1, ht.2.trans_le hnb⟩⟩, ?_⟩
+  intro q hq
+  let r := fun t => if m ≤ t ∧ t ≤ n then q t else p t
+  have inside {t} (ht : m ≤ t ∧ t ≤ n) : r t = q t := if_pos ht
+  have outside {t} (ht : t ≤ m ∨ n ≤ t) : r t = p t := by
+    by_cases h : m ≤ t ∧ t ≤ n
+    · rw [inside h]
+      rcases ht with h' | h'
+      · simpa [le_antisymm h' h.1] using hq.1
+      · simpa [le_antisymm h.2 h'] using hq.2.1
+    · exact if_neg h
+  have hr : IsPath a b (p a) (p b) r := by
+    refine ⟨outside (.inl ham), outside (.inr hnb), ?_⟩
     intro t ht
-    have h3 := h2 (show t ∈ Set.Icc a b from
-      Set.mem_Icc.2 ⟨le_trans ham (Set.mem_Icc.1 ht).1, le_trans (Set.mem_Icc.1 ht).2 hnb⟩)
-    simp only [hp', if_pos ht] at h3
-    exact h3
+    by_cases h : m ≤ t ∧ t < n
+    · rw [inside (t := t+1) ⟨by omega, by omega⟩, inside ⟨h.1, h.2.le⟩]
+      exact hq.2.2 t h
+    · rw [outside (t := t+1) (by omega), outside (t := t) (by omega)]
+      exact hp.1.2.2 t ht
+  have delta : score w a b r - score w a b p = score w m n q - score w m n p := by
+    simp only [score, ← Finset.sum_sub_distrib]
+    calc
+      _ = ∑ t ∈ Finset.Ico m n, (w (vertex r t) - w (vertex p t)) := by
+        symm
+        refine Finset.sum_subset (fun t ht => ?_) ?_
+        · rw [Finset.mem_Ico] at ht ⊢
+          exact ⟨ham.trans ht.1, ht.2.trans_le hnb⟩
+        · intro t _ ht
+          rw [Finset.mem_Ico] at ht
+          simp [vertex, outside (t := t) (by omega)]
+      _ = _ := by
+        apply Finset.sum_congr rfl
+        intro t ht
+        obtain ⟨hl, hu⟩ := Finset.mem_Ico.mp ht
+        simp [vertex, inside ⟨hl, hu.le⟩]
+  obtain ⟨hbest, heq⟩ := hp.2 r hr
+  refine ⟨by linarith, ?_⟩
+  intro h t ht
+  rw [← inside ht]
+  exact heq (by linarith) ⟨ham.trans ht.1, ht.2.trans hnb⟩
 
-theorem restrict (a b m n : ℤ) (x y : ℤ) (p : ℤ → ℤ) (hp : IsPath a b x y p)
-    (ham : a ≤ m) (hnb : n ≤ b) (x' y' : ℤ) (hx : p m = x') (hy : p n = y') :
-    IsPath m n x' y' p :=
-  ⟨hx, hy, fun t ht => hp.2.2 t (Set.mem_Ico.2 ⟨le_trans ham (Set.mem_Ico.1 ht).1,
-    lt_of_lt_of_le (Set.mem_Ico.1 ht).2 hnb⟩)⟩
-
-end P1912
-
-open OMA.S_arxiv_1912_07733 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1912_07733.main := by
-  intro w a b c d p q hab hcd hp hq
+  intro w a b c d p q _ _ hp hq
   classical
-  by_cases hS : ∃ t, t ∈ Set.Icc a b ∧ t ∈ Set.Icc c d ∧ p t = q t
+  let common := (Finset.Icc a b).filter fun t => c ≤ t ∧ t ≤ d ∧ p t = q t
+  have mem {t} : t ∈ common ↔ (a ≤ t ∧ t ≤ b) ∧ c ≤ t ∧ t ≤ d ∧ p t = q t := by
+    simp [common]
+  by_cases h : common.Nonempty
   · right
-    set S := (Finset.Icc (max a c) (min b d)).filter (fun t => p t = q t) with hSdef
-    have hmemS : ∀ t, t ∈ S ↔ t ∈ Set.Icc a b ∧ t ∈ Set.Icc c d ∧ p t = q t := by
-      intro t
-      simp only [hSdef, Finset.mem_filter, Finset.mem_Icc, Set.mem_Icc, max_le_iff, le_min_iff]
-      tauto
-    have hne : S.Nonempty := by
-      obtain ⟨t, ht⟩ := hS
-      exact ⟨t, (hmemS t).2 ht⟩
-    set m := S.min' hne
-    set n := S.max' hne
-    have hm := (hmemS m).1 (S.min'_mem hne)
-    have hn := (hmemS n).1 (S.max'_mem hne)
-    have hmn : m ≤ n := S.min'_le_max' hne
-    obtain ⟨⟨ham, hmb⟩, ⟨hcm, hmd⟩, hpqm⟩ := hm
-    obtain ⟨⟨han, hnb⟩, ⟨hcn, hnd⟩, hpqn⟩ := hn
-    have agree : Set.EqOn q p (Set.Icc m n) := by
-      have h1 := P1912.splice w a b m n p q hp ham hmn hnb
-        (P1912.restrict c d m n _ _ q hq.1 hcm hnd _ _ hpqm.symm hpqn.symm)
-      have h2 := P1912.splice w c d m n q p hq hcm hmn hnd
-        (P1912.restrict a b m n _ _ p hp.1 ham hnb _ _ hpqm hpqn)
-      exact h1.2 (le_antisymm h1.1 h2.1)
-    have geo : IsGeodesic w m n (p m) (p n) p :=
-      ⟨P1912.restrict a b m n _ _ p hp.1 ham hnb _ _ rfl rfl,
-        fun r hr => P1912.splice w a b m n p r hp ham hmn hnb hr⟩
-    refine ⟨m, n, p, hmn, geo, ?_⟩
+    let m := common.min' h
+    let n := common.max' h
+    have hm := mem.mp (common.min'_mem h)
+    have hn := mem.mp (common.max'_mem h)
+    have hmn : m ≤ n := common.min'_le n (common.max'_mem h)
+    have hp' := restrictGeodesic hp hm.1.1 hmn hn.1.2
+    have hq' := restrictGeodesic hq hm.2.1 hmn hn.2.2.1
+    have em : p m = q m := hm.2.2.2
+    have en : p n = q n := hn.2.2.2
+    have qpath : IsPath m n (p m) (p n) q := by rw [em, en]; exact hq'.1
+    have ppath : IsPath m n (q m) (q n) p := by rw [← em, ← en]; exact hp'.1
+    have agree := (hp'.2 q qpath).2 (le_antisymm (hp'.2 q qpath).1 (hq'.2 p ppath).1)
+    refine ⟨m, n, p, hmn, hp', ?_⟩
     ext z
-    simp only [trace, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_Icc]
     constructor
-    · rintro ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
-      have hz : z.1 + z.2 ∈ S := (hmemS _).2 ⟨Set.mem_Icc.2 h1, Set.mem_Icc.2 h3, h2.trans h4.symm⟩
-      exact ⟨⟨S.min'_le _ hz, S.le_max' _ hz⟩, h2⟩
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      refine ⟨⟨⟨by omega, by omega⟩, h3⟩, ⟨⟨by omega, by omega⟩, ?_⟩⟩
-      rw [agree (Set.mem_Icc.2 ⟨h1, h2⟩)]
-      exact h3
+    · rintro ⟨⟨ht, hpz⟩, ⟨hu, hqz⟩⟩
+      have hz := mem.mpr ⟨ht, hu.1, hu.2, hpz.trans hqz.symm⟩
+      exact ⟨⟨common.min'_le _ hz, common.le_max' _ hz⟩, hpz⟩
+    · rintro ⟨ht, hpz⟩
+      exact ⟨⟨⟨hm.1.1.trans ht.1, ht.2.trans hn.1.2⟩, hpz⟩,
+        ⟨⟨hm.2.1.trans ht.1, ht.2.trans hn.2.2.1⟩, (agree ht).trans hpz⟩⟩
   · left
-    ext z
-    simp only [trace, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-    rintro ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
-    exact hS ⟨_, h1, h3, h2.trans h4.symm⟩
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    rintro z ⟨⟨ht, hpz⟩, ⟨hu, hqz⟩⟩
+    exact h ⟨_, mem.mpr ⟨ht, hu.1, hu.2, hpz.trans hqz.symm⟩⟩

@@ -1,141 +1,99 @@
 import OMAStatements.S_arxiv_2009_04606
-import Mathlib
 
-namespace OMA.P_arxiv_2009_04606
-
-open OMA.S_arxiv_2009_04606
+open OMA.S_arxiv_2009_04606 SimpleGraph
 open scoped ENat SimpleGraph
 
-theorem turan_colorable (n k : ℕ) (hk : 0 < k) :
-    (SimpleGraph.turanGraph n k).Colorable k := by
-  refine ⟨SimpleGraph.Coloring.mk (fun v => ⟨(v : ℕ) % k, Nat.mod_lt _ hk⟩) ?_⟩
-  intro v w h
-  rw [SimpleGraph.turanGraph_adj] at h
-  intro e
-  apply h
-  have := congrArg Fin.val e
-  simpa using this
+namespace ForbiddenGraphs
 
-theorem embed_turan (h k : ℕ) (H : SimpleGraph (Fin h)) (hc : H.Colorable k) :
-    H ⊑ SimpleGraph.turanGraph (h * k) k := by
-  obtain ⟨c⟩ := hc
-  have hk : ∀ v : Fin h, (c v : ℕ) + k * (v : ℕ) < h * k := by
-    intro v
-    have h1 := (c v).isLt
-    have h2 := v.isLt
-    have : k * ((v : ℕ) + 1) ≤ k * h := Nat.mul_le_mul_left _ h2
-    rw [Nat.mul_comm h k]
-    rw [Nat.mul_add, Nat.mul_one] at this
-    omega
-  have hmod : ∀ v : Fin h, ((c v : ℕ) + k * (v : ℕ)) % k = (c v : ℕ) := by
-    intro v
-    rw [Nat.add_mul_mod_self_left]
-    exact Nat.mod_eq_of_lt (c v).isLt
-  let f : H →g SimpleGraph.turanGraph (h * k) k :=
-    { toFun := fun v => ⟨(c v : ℕ) + k * (v : ℕ), hk v⟩
-      map_rel' := by
-        intro a b hab
-        rw [SimpleGraph.turanGraph_adj]
-        show ((c a : ℕ) + k * (a : ℕ)) % k ≠ ((c b : ℕ) + k * (b : ℕ)) % k
-        rw [hmod a, hmod b]
-        intro e
-        exact c.valid hab (Fin.ext e) }
-  refine ⟨f.toCopy ?_⟩
-  intro a b e
-  have e1 : (c a : ℕ) + k * (a : ℕ) = (c b : ℕ) + k * (b : ℕ) := congrArg Fin.val e
-  have e2 : (c a : ℕ) = (c b : ℕ) := by
-    rw [← hmod a, ← hmod b, e1]
-  have hkpos : 0 < k := by
-    have := (c a).isLt
-    omega
-  have e3 : k * (a : ℕ) = k * (b : ℕ) := by omega
-  exact Fin.ext (Nat.eq_of_mul_eq_mul_left hkpos e3)
+/- The second coordinate records the color, hence is the residue modulo r. -/
+private theorem host {m r : ℕ} {G : SimpleGraph (Fin m)} (c : G.Coloring (Fin r)) :
+    G ⊑ turanGraph (m*r) r := by
+  let v (i : Fin m) := finProdFinEquiv (i,c i)
+  have residue (i : Fin m) : (v i).val % r = (c i).val := by
+    change ((c i).val+r*i.val) % r = _
+    simp [Nat.mod_eq_of_lt (c i).isLt]
+  refine ⟨⟨⟨v, ?_⟩,?_⟩⟩
+  · intro i j e
+    rw [turanGraph_adj,residue,residue]
+    exact fun h => c.valid e (Fin.ext h)
+  · intro i j hij
+    exact congrArg Prod.fst (finProdFinEquiv.injective hij)
 
-theorem admissible_iff (F : Set FiniteGraph) (k : ℕ) (hk : 0 < k) :
-    admissible F k ↔ ∀ H ∈ F, (k : ℕ∞) < H.2.chromaticNumber := by
+private theorem criterion (F : Set FiniteGraph) (r : ℕ) (hr : 0<r) :
+    admissible F r ↔ (r:ℕ∞)+1 ≤ sInf ((fun H : FiniteGraph => H.2.chromaticNumber) '' F) := by
   constructor
-  · intro ha H hH
-    by_contra hlt
-    rw [not_lt, SimpleGraph.chromaticNumber_le_iff_colorable] at hlt
-    obtain ⟨G, hTG, hno⟩ := ha (H.1 * k)
-    exact hno H hH ((embed_turan H.1 k H.2 hlt).trans hTG)
-  · intro hall n
-    refine ⟨SimpleGraph.turanGraph n k, SimpleGraph.IsContained.refl _, ?_⟩
-    intro H hH hc
-    obtain ⟨f⟩ := hc
-    have hcol : H.2.Colorable k := SimpleGraph.Colorable.of_hom f.toHom (turan_colorable n k hk)
-    have := hcol.chromaticNumber_le
-    exact absurd (hall H hH) (not_lt.mpr this)
+  · intro h
+    apply le_sInf
+    rintro _ ⟨H, hH, rfl⟩
+    apply ENat.natCast_add_one_le_iff.mpr
+    by_contra! hcol
+    obtain ⟨c⟩ := chromaticNumber_le_iff_colorable.mp hcol
+    obtain ⟨G, hG, hf⟩ := h (H.1*r)
+    exact hf H hH ((host c).trans hG)
+  · intro h n
+    refine ⟨turanGraph n r, IsContained.rfl, ?_⟩
+    rintro H hH ⟨e⟩
+    have hc : (turanGraph n r).Colorable r := by
+      refine ⟨Coloring.mk (fun i => ⟨i.val % r,Nat.mod_lt _ hr⟩) ?_⟩
+      intro i j hij he
+      exact hij (congrArg Fin.val he)
+    have hle := chromaticNumber_le_iff_colorable.mpr (hc.of_hom e.toHom)
+    have hgt := ENat.natCast_add_one_le_iff.mp (h.trans (sInf_le (Set.mem_image_of_mem _ hH)))
+    exact (not_lt_of_ge hle) hgt
 
-theorem lt_sInf_iff_nat (s : Set ℕ∞) (k : ℕ) : (k : ℕ∞) < sInf s ↔ ∀ a ∈ s, (k : ℕ∞) < a := by
-  rw [← ENat.add_one_le_iff (ENat.natCast_ne_top k), le_sInf_iff]
-  refine forall₂_congr fun a _ => ?_
-  exact ENat.add_one_le_iff (ENat.natCast_ne_top k)
+private def levels (q : ℕ∞) : Set ℕ∞ :=
+  {x | x=0 ∨ ∃ r : ℕ, 0<r ∧ x=r ∧ (r:ℕ∞)+1 ≤ q}
 
-theorem solution_main : type_of% @OMA.S_arxiv_2009_04606.main := by
-  intro F
-  set m := sInf ((fun G : FiniteGraph => G.2.chromaticNumber) '' F) with hm
-  have hS : {r : ℕ∞ | r = 0 ∨ ∃ k : ℕ, 0 < k ∧ r = k ∧ admissible F k}
-      = {r : ℕ∞ | r = 0 ∨ ∃ k : ℕ, 0 < k ∧ r = k ∧ (k : ℕ∞) < m} := by
-    ext r
-    simp only [Set.mem_ofPred_eq]
-    refine or_congr Iff.rfl (exists_congr fun k => ?_)
-    constructor
-    · rintro ⟨hk, hr, ha⟩
-      refine ⟨hk, hr, ?_⟩
-      rw [hm, lt_sInf_iff_nat]
-      rintro a ⟨H, hH, rfl⟩
-      exact (admissible_iff F k hk).mp ha H hH
-    · rintro ⟨hk, hr, ha⟩
-      refine ⟨hk, hr, ?_⟩
-      rw [admissible_iff F k hk]
-      intro H hH
-      rw [hm, lt_sInf_iff_nat] at ha
-      exact ha _ ⟨H, hH, rfl⟩
-  unfold abstractChromatic
-  rw [hS]
-  clear_value m
-  clear hS hm
-  induction m using ENat.recTopCoe with
+private theorem levelSup (q : ℕ∞) : sSup (levels q)+1 = max q 1 := by
+  induction q using ENat.recTopCoe with
   | top =>
-    have : sSup {r : ℕ∞ | r = 0 ∨ ∃ k : ℕ, 0 < k ∧ r = k ∧ (k : ℕ∞) < ⊤} = ⊤ := by
-      rw [ENat.eq_top_iff_forall_ge]
-      intro j
-      have hmem : ((j + 1 : ℕ) : ℕ∞) ∈
-          {r : ℕ∞ | r = 0 ∨ ∃ k : ℕ, 0 < k ∧ r = k ∧ (k : ℕ∞) < ⊤} :=
-        Or.inr ⟨j + 1, Nat.succ_pos j, rfl, ENat.natCast_lt_top _⟩
-      refine le_trans ?_ (le_sSup hmem)
-      exact Nat.cast_le.mpr (Nat.le_succ j)
-    rw [this]
-    simp
-  | coe j =>
-    have hG : IsGreatest {r : ℕ∞ | r = 0 ∨ ∃ k : ℕ, 0 < k ∧ r = k ∧ (k : ℕ∞) < (j : ℕ∞)}
-        ((j - 1 : ℕ) : ℕ∞) := by
-      constructor
-      · by_cases hj : j - 1 = 0
-        · left
-          rw [hj]
-          rfl
-        · right
-          refine ⟨j - 1, Nat.pos_of_ne_zero hj, rfl, ?_⟩
-          exact Nat.cast_lt.mpr (by omega)
-      · rintro r (hr | ⟨k, hk, rfl, hlt⟩)
-        · rw [hr]
-          exact bot_le
-        · have := Nat.cast_lt.mp hlt
-          exact Nat.cast_le.mpr (by omega)
-    rw [IsGreatest.csSup_eq hG]
-    rcases Nat.eq_zero_or_pos j with h0 | hpos
-    · subst h0
-      simp
-    · have h1 : ((j - 1 : ℕ) : ℕ∞) + 1 = (j : ℕ∞) := by
-        exact_mod_cast congrArg (Nat.cast : ℕ → ℕ∞) (Nat.sub_add_cancel hpos)
-      rw [h1]
-      symm
-      apply max_eq_left
-      exact Nat.one_le_cast.mpr hpos
+    have h : sSup (levels ⊤) = ⊤ := by
+      apply ENat.eq_top_iff_forall_ge.mpr
+      intro n
+      apply le_sSup
+      cases n with
+      | zero => exact Or.inl rfl
+      | succ n => exact Or.inr ⟨n+1,Nat.zero_lt_succ _,rfl,le_top⟩
+    simp [h]
+  | coe n =>
+    cases n with
+    | zero =>
+      have h : sSup (levels 0)=0 := by
+        apply le_antisymm _ bot_le
+        apply sSup_le
+        rintro x (rfl | ⟨k,_,rfl,hk⟩)
+        · rfl
+        · exact le_trans (by simp) hk
+      simp [h]
+    | succ n =>
+      have h : sSup (levels (n+1))=n := by
+        apply le_antisymm
+        · apply sSup_le
+          rintro x (rfl | ⟨k,_,rfl,hk⟩)
+          · exact bot_le
+          · have hk' : k < n+1 := by exact_mod_cast (ENat.natCast_add_one_le_iff.mp hk : (k:ℕ∞)<n+1)
+            exact_mod_cast Nat.le_of_lt_succ hk'
+        · apply le_sSup
+          rcases Nat.eq_zero_or_pos n with rfl | hn
+          · exact Or.inl rfl
+          · exact Or.inr ⟨n,hn,rfl,le_rfl⟩
+      simp only [Nat.cast_succ]
+      rw [h,max_eq_left (by simp)]
 
-end OMA.P_arxiv_2009_04606
+theorem result : type_of% @OMA.S_arxiv_2009_04606.main := by
+  intro F
+  let q := sInf ((fun G : FiniteGraph => G.2.chromaticNumber) '' F)
+  have hset : {r : ℕ∞ | r=0 ∨ ∃ k : ℕ, 0<k ∧ r=k ∧ admissible F k} = levels q := by
+    ext r
+    constructor <;> rintro (h | ⟨k,hk,rfl,h⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨k,hk,rfl,(criterion F k hk).mp h⟩
+    · exact Or.inl h
+    · exact Or.inr ⟨k,hk,rfl,(criterion F k hk).mpr h⟩
+  unfold abstractChromatic
+  rw [hset]
+  exact levelSup q
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2009_04606.main :=
-  OMA.P_arxiv_2009_04606.solution_main
+end ForbiddenGraphs
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2009_04606.main := ForbiddenGraphs.result

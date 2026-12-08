@@ -1,76 +1,82 @@
 import OMAStatements.S_arxiv_2501_06045
-import Mathlib
 
-open TensorProduct Coalgebra in
-theorem partL {k H C : Type*} [Field k] [Ring H] [HopfAlgebra k H]
-    [AddCommGroup C] [Module k C] [Coalgebra k C]
-    (π : H →ₗc[k] C) (A : Submodule k H)
-    (hA : ∀ x ∈ A, comul (R := k) x ∈ LinearMap.range (A.subtype.rTensor H)) :
-    (∀ x ∈ A, π.toLinearMap.rTensor H (comul x) = π 1 ⊗ₜ[k] x) ↔
-      ∀ x ∈ A, π x = counit (R := k) x • π 1 := by
-  constructor
-  · intro hL a ha
-    have := congrArg (fun t => TensorProduct.rid k C (LinearMap.lTensor C (counit (R := k) (A := H)) t)) (hL a ha)
-    rw [← LinearMap.comp_apply (LinearMap.lTensor C counit), LinearMap.lTensor_comp_rTensor,
-      ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul] at this
-    simpa using this
-  · intro hx a ha
-    obtain ⟨y, hy⟩ := hA a ha
-    rw [← hy, ← LinearMap.comp_apply (LinearMap.rTensor H π.toLinearMap), ← LinearMap.rTensor_comp]
-    have hφ : π.toLinearMap ∘ₗ A.subtype =
-        (LinearMap.toSpanSingleton k C (π 1)) ∘ₗ ((counit (R := k) (A := H)) ∘ₗ A.subtype) := by
-      ext ⟨z, hz⟩; simp [hx z hz]
-    rw [hφ, LinearMap.rTensor_comp, LinearMap.comp_apply, LinearMap.rTensor_comp, LinearMap.comp_apply,
-      hy, Coalgebra.rTensor_counit_comul]
-    simp
+open TensorProduct Coalgebra
+open scoped TensorProduct
 
-open TensorProduct Coalgebra in
-theorem partR {k H C : Type*} [Field k] [Ring H] [HopfAlgebra k H]
-    [AddCommGroup C] [Module k C] [Coalgebra k C]
-    (π : H →ₗc[k] C) (B : Submodule k H)
-    (hB : ∀ x ∈ B, comul (R := k) x ∈ LinearMap.range (B.subtype.lTensor H)) :
-    (∀ x ∈ B, π.toLinearMap.lTensor H (comul x) = x ⊗ₜ[k] π 1) ↔
-      ∀ x ∈ B, π x = counit (R := k) x • π 1 := by
-  constructor
-  · intro hR a ha
-    have := congrArg (fun t => TensorProduct.lid k C (LinearMap.rTensor C (counit (R := k) (A := H)) t)) (hR a ha)
-    rw [← LinearMap.comp_apply (LinearMap.rTensor C counit), LinearMap.rTensor_comp_lTensor,
-      ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul] at this
-    simpa using this
-  · intro hx a ha
-    obtain ⟨y, hy⟩ := hB a ha
-    rw [← hy, ← LinearMap.comp_apply (LinearMap.lTensor H π.toLinearMap), ← LinearMap.lTensor_comp]
-    have hφ : π.toLinearMap ∘ₗ B.subtype =
-        (LinearMap.toSpanSingleton k C (π 1)) ∘ₗ ((counit (R := k) (A := H)) ∘ₗ B.subtype) := by
-      ext ⟨z, hz⟩; simp [hx z hz]
-    rw [hφ, LinearMap.lTensor_comp, LinearMap.comp_apply, LinearMap.lTensor_comp, LinearMap.comp_apply,
-      hy, Coalgebra.lTensor_counit_comul]
-    simp
+namespace CoidealCriterion
 
-open TensorProduct Coalgebra in
-theorem partK {k H C : Type*} [Field k] [Ring H] [HopfAlgebra k H]
-    [AddCommGroup C] [Module k C] [Coalgebra k C]
-    (π : H →ₗc[k] C) (A : Submodule k H) (h1 : (1 : H) ∈ A) :
-    (∀ x ∈ A, π x = counit (R := k) x • π 1) ↔
-      A ⊓ LinearMap.ker (counit (R := k) (A := H)) ≤ LinearMap.ker π.toLinearMap := by
-  constructor
-  · rintro h x ⟨hxA, hxk⟩
-    have hk : counit (R := k) x = 0 := hxk
-    show π.toLinearMap x = 0
-    simp [h x hxA, hk]
-  · intro h x hx
-    have hy : x - counit (R := k) x • (1 : H) ∈ A ⊓ LinearMap.ker (counit (R := k) (A := H)) := by
-      refine ⟨A.sub_mem hx (A.smul_mem _ h1), ?_⟩
-      show counit (R := k) (x - counit (R := k) x • (1 : H)) = 0
-      rw [map_sub, map_smul, Bialgebra.counit_one, smul_eq_mul, mul_one, sub_self]
-    have h2 : π.toLinearMap (x - counit (R := k) x • (1 : H)) = 0 := h hy
-    have := h2
-    rw [map_sub, map_smul] at this
-    simpa [sub_eq_zero] using this
+theorem result : type_of% @OMA.S_arxiv_2501_06045.main := by
+  classical
+  intro k H C _ _ _ _ _ _ _ π _ A B coA coB
+  let ε : H →ₗ[k] k := counit
+  let q := π.toLinearMap
+  let η : k →ₗ[k] C := (LinearMap.id : k →ₗ[k] k).smulRight (π 1)
+  have hη : η 1 = π 1 := by simp [η]
+  have lc (x : H) : ε.lTensor H (comul x) = x ⊗ₜ[k] 1 :=
+    lTensor_counit_comul x
+  have rc (x : H) : ε.rTensor H (comul x) = 1 ⊗ₜ[k] x :=
+    rTensor_counit_comul x
+  have left :
+      (∀ x ∈ A, q.rTensor H (comul x) = π 1 ⊗ₜ[k] x) ↔
+      ∀ x ∈ A, π x = ε x • π 1 := by
+    constructor
+    · intro h x hx
+      have swap (t : H ⊗[k] H) :
+          ε.lTensor C (q.rTensor H t) = q.rTensor k (ε.lTensor H t) := by
+        induction t using TensorProduct.induction_on with
+        | zero => simp
+        | tmul a b => simp
+        | add u v hu hv => simp [hu,hv]
+      have eq := swap (comul x)
+      rw [h x hx,lc] at eq
+      simpa [q] using (congrArg (TensorProduct.rid k C) eq).symm
+    · intro h x hx
+      obtain ⟨t,ht⟩ := coA x hx
+      have agree (z : A ⊗[k] H) :
+          q.rTensor H (A.subtype.rTensor H z) =
+            η.rTensor H (ε.rTensor H (A.subtype.rTensor H z)) := by
+        induction z using TensorProduct.induction_on with
+        | zero => simp
+        | tmul a b => simp [q,η,h a a.property]
+        | add u v hu hv => simp [hu,hv]
+      simpa only [ht,rc,LinearMap.rTensor_tmul,hη] using agree t
+  have right :
+      (∀ x ∈ B, q.lTensor H (comul x) = x ⊗ₜ[k] π 1) ↔
+      ∀ x ∈ B, π x = ε x • π 1 := by
+    constructor
+    · intro h x hx
+      have swap (t : H ⊗[k] H) :
+          ε.rTensor C (q.lTensor H t) = q.lTensor k (ε.rTensor H t) := by
+        induction t using TensorProduct.induction_on with
+        | zero => simp
+        | tmul a b => simp
+        | add u v hu hv => simp [hu,hv]
+      have eq := swap (comul x)
+      rw [h x hx,rc] at eq
+      simpa [q] using (congrArg (TensorProduct.lid k C) eq).symm
+    · intro h x hx
+      obtain ⟨t,ht⟩ := coB x hx
+      have agree (z : H ⊗[k] B) :
+          q.lTensor H (B.subtype.lTensor H z) =
+            η.lTensor H (ε.lTensor H (B.subtype.lTensor H z)) := by
+        induction z using TensorProduct.induction_on with
+        | zero => simp
+        | tmul a b => simp [q,η,h b b.property]
+        | add u v hu hv => simp [hu,hv]
+      simpa only [ht,lc,LinearMap.lTensor_tmul,hη] using agree t
+  have kernel (U : Submodule k H) (h1 : 1 ∈ U) :
+      (∀ x ∈ U, π x = ε x • π 1) ↔ U ⊓ LinearMap.ker ε ≤ LinearMap.ker q := by
+    constructor
+    · intro h x hx
+      change π x = 0
+      rw [h x hx.1,show ε x = 0 from hx.2,zero_smul]
+    · intro h x hx
+      have hm : x - ε x • (1:H) ∈ U ⊓ LinearMap.ker ε := by
+        exact ⟨U.sub_mem hx (U.smul_mem _ h1), by simp [LinearMap.mem_ker,ε]⟩
+      have hh : π (x - ε x • (1:H)) = 0 := h hm
+      simpa [sub_eq_zero] using hh
+  exact ⟨left,right,fun h => left.trans (kernel A h),fun h => right.trans (kernel B h)⟩
 
-open TensorProduct Coalgebra in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2501_06045.main := by
-  intro k H C _ _ _ _ _ _ _ π _ A B hA hB L R
-  have e1 := partL π A hA
-  have e2 := partR π B hB
-  exact ⟨e1, e2, fun h1 => e1.trans (partK π A h1), fun h1 => e2.trans (partK π B h1)⟩
+end CoidealCriterion
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2501_06045.main := CoidealCriterion.result

@@ -1,201 +1,174 @@
 import OMAStatements.S_mo_459435
 import Mathlib
 
-open OMA.S_mo_459435
+/-!
+# Solitaire versus competitive chip firing
 
-namespace OMA.Deep459435
+A separating position exists exactly when some edge has at least three vertices.
+The witness has total zero and can be solved in one solitaire move.
 
+Let B consist of the vertices of the large edges. The ordinary graph moves at
+vertices outside B generate a subgroup K of the integer configurations.
+If an ordinary Laplacian flow from a potential vanishing on B is supported on
+B, its pairing with the potential is zero. The graph energy identity then
+forces every edge difference to vanish, so the flow is zero. In particular
+two distinct vertices of B give distinct unit chips modulo K.
+
+A firing at a vertex outside B cannot change the class modulo K. At a vertex
+of B the opponent can change the recipient on just one incident large edge.
+The two possible successors have different classes, so at least one avoids
+K. With total zero the only nonnegative position is zero. Consequently a
+position outside K of total zero cannot be won against all replies.
+-/
+
+open OMA.S_mo_459435 Matrix
+namespace HypergraphFiring
 variable {n : ℕ}
 
-lemma sum_unitChip (v : V n) : ∑ z, unitChip v z = 1 := by
-  simp [unitChip]
+private theorem dot_unit (q : C n) (v : V n) : q ⬝ᵥ unitChip v = q v := by
+  simp [dotProduct,unitChip,mul_ite]
 
-lemma sum_mul_unitChip (k : C n) (w : V n) : ∑ z, k z * unitChip w z = k w := by
-  simp [unitChip]
-
-lemma flow_apply (O : Finset (V n × V n)) (a : C n) (z : V n) :
-    flow O a z = ∑ e ∈ O, (a e.1 - a e.2) * (unitChip e.2 z - unitChip e.1 z) := by
-  simp only [flow, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-
-lemma sum_flow (O : Finset (V n × V n)) (a : C n) : ∑ z, flow O a z = 0 := by
-  simp only [flow_apply]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
-  intro e _
-  rw [← Finset.mul_sum, Finset.sum_sub_distrib, sum_unitChip, sum_unitChip, sub_self, mul_zero]
-
-lemma sum_move (O : Finset (V n × V n)) (L : Finset (Finset (V n))) (v : V n)
-    (r : Finset (V n) → V n) : ∑ z, move O L v r z = 0 := by
-  unfold move
-  simp only [Pi.add_apply, Finset.sum_add_distrib, sum_flow, zero_add, Finset.sum_apply]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
-  intro e _
-  split_ifs
-  · simp only [Pi.sub_apply, Finset.sum_sub_distrib, sum_unitChip, sub_self]
-  · simp
-
-lemma flow_sub (O : Finset (V n × V n)) (a b : C n) : flow O (a - b) = flow O a - flow O b := by
-  funext z
-  simp only [Pi.sub_apply, flow_apply, ← Finset.sum_sub_distrib]
+private theorem pairing (p q : C n) (O : Finset (V n × V n)) :
+    q ⬝ᵥ flow O p = ∑ e ∈ O, (p e.1-p e.2)*(q e.2-q e.1) := by
+  rw [flow,dotProduct_sum]
   apply Finset.sum_congr rfl
   intro e _
-  ring
+  rw [dotProduct_smul,dotProduct_sub,dot_unit,dot_unit,zsmul_eq_mul]
+  simp
 
-lemma flow_zero (O : Finset (V n × V n)) : flow O 0 = 0 := by
-  funext z
-  simp [flow_apply]
+private theorem flow_sub (O : Finset (V n × V n)) (p q : C n) :
+    flow O (p-q) = flow O p - flow O q := by
+  unfold flow
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl; rintro ⟨x,y⟩ _
+  simp only [Pi.sub_apply,← sub_smul]; congr 1; ring
 
-lemma energy (O : Finset (V n × V n)) (k : C n) :
-    ∑ z, k z * flow O k z = -∑ e ∈ O, (k e.1 - k e.2) ^ 2 := by
-  simp only [flow_apply, Finset.mul_sum]
-  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-  apply Finset.sum_congr rfl
-  intro e _
-  have : ∀ z, k z * ((k e.1 - k e.2) * (unitChip e.2 z - unitChip e.1 z)) =
-      (k e.1 - k e.2) * (k z * unitChip e.2 z) - (k e.1 - k e.2) * (k z * unitChip e.1 z) := by
-    intro z; ring
-  simp_rw [this]
-  rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, sum_mul_unitChip,
-    sum_mul_unitChip]
-  ring
+private def ordinary (O : Finset (V n × V n)) (L : Finset (Finset (V n))) : AddSubgroup (C n) :=
+  AddSubgroup.ofSub {
+    c | ∃ p : C n, (∀ e∈L, ∀ v∈e, p v = 0) ∧ flow O p = c }
+    ⟨0,0,by simp,by simp [flow]⟩
+    (by
+      rintro _ ⟨p,hp,rfl⟩ _ ⟨q,hq,rfl⟩
+      exact ⟨p-q,fun e he v hv => by simp [hp e he v hv,hq e he v hv],by simpa [sub_eq_add_neg] using flow_sub O p q⟩)
 
-lemma key (O : Finset (V n × V n)) (k : C n) (a b : V n) (hab : a ≠ b) (ha : k a = 0)
-    (hb : k b = 0) : flow O k ≠ unitChip a - unitChip b := by
-  intro h
-  have h1 : ∑ z, k z * flow O k z = 0 := by
-    rw [h]
-    simp only [Pi.sub_apply, mul_sub, Finset.sum_sub_distrib, sum_mul_unitChip, ha, hb, sub_self]
-  rw [energy, neg_eq_zero] at h1
-  have h2 : ∀ e ∈ O, k e.1 - k e.2 = 0 := by
-    intro e he
-    have := (Finset.sum_eq_zero_iff_of_nonneg (fun e _ => sq_nonneg (k e.1 - k e.2))).mp h1 e he
-    exact (pow_eq_zero_iff two_ne_zero).mp this
-  have h3 : flow O k = 0 := by
-    unfold flow
+private theorem unit_difference {O : Finset (V n × V n)} {L : Finset (Finset (V n))}
+    {e : Finset (V n)} (he : e∈L) {x y : V n} (hx : x∈e) (hy : y∈e) (hne : x≠y) :
+    unitChip x - unitChip y ∉ ordinary O L := by
+  rintro ⟨p,hp,eq⟩
+  have energy : (∑ f ∈ O, (p f.1-p f.2)^2) = 0 := by
+    have h := pairing p p O
+    rw [eq,dotProduct_sub,dot_unit,dot_unit,hp e he x hx,hp e he y hy,sub_self] at h
+    rw [← neg_eq_zero,← Finset.sum_neg_distrib]
+    exact (Finset.sum_congr rfl (fun f _ => by ring)).trans h.symm
+  have each := (Finset.sum_eq_zero_iff_of_nonneg (fun f (_ : f∈O) => sq_nonneg (p f.1-p f.2))).mp energy
+  have hz : flow O p=0 := by
     apply Finset.sum_eq_zero
-    intro e he
-    rw [h2 e he, zero_smul]
-  have h4 := congrFun h a
-  rw [h3] at h4
-  simp [unitChip, hab] at h4
+    intro f hf
+    have z := sq_eq_zero_iff.mp (each f hf)
+    simp [z]
+  rw [hz] at eq
+  have c := congrFun eq x
+  simp [unitChip,hne] at c
 
-def P (O : Finset (V n × V n)) (L : Finset (Finset (V n))) (c : C n) : Prop :=
-  ∃ k : C n, (∀ e ∈ L, ∀ z ∈ e, k z = 0) ∧ c = flow O k
+private theorem mass_move (O : Finset (V n × V n)) (L : Finset (Finset (V n)))
+    (v : V n) (r : Finset (V n) → V n) : (1 : C n) ⬝ᵥ move O L v r = 0 := by
+  rw [move,dotProduct_add,pairing,dotProduct_sum]
+  have h (e : Finset (V n)) :
+      (1:C n) ⬝ᵥ (if v∈e then unitChip (r e)-unitChip v else 0) = 0 := by
+    split <;> simp [dotProduct_sub,dot_unit]
+  simp [h]
 
-lemma two_others (e : Finset (V n)) (he : 3 ≤ e.card) (v : V n) :
-    ∃ a ∈ e, ∃ b ∈ e, a ≠ v ∧ b ≠ v ∧ a ≠ b := by
-  have h2 : 1 < (e.erase v).card := by
-    have := Finset.pred_card_le_card_erase (s := e) (a := v); omega
-  obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp h2
-  exact ⟨a, Finset.mem_of_mem_erase ha, b, Finset.mem_of_mem_erase hb,
-    Finset.ne_of_mem_erase ha, Finset.ne_of_mem_erase hb, hab⟩
+private theorem destinations (L : Finset (Finset (V n))) (large : ∀ e∈L, 3≤e.card) (v : V n) :
+    ∃ r, Valid L v r := by
+  classical
+  let pick (e : Finset (V n)) : V n := if h : (e.erase v).Nonempty then h.choose else v
+  refine ⟨pick,fun e he hv => ?_⟩
+  have card := Finset.card_erase_of_mem hv
+  have ne : (e.erase v).Nonempty := Finset.card_pos.mp (by have := large e he; omega)
+  have hz := Finset.mem_erase.mp ne.choose_spec
+  simpa [pick,ne] using And.intro hz.2 hz.1
 
-lemma two_valid {O : Finset (V n × V n)} {L : Finset (Finset (V n))}
-    (hL : ∀ e ∈ L, 3 ≤ e.card) {e : Finset (V n)} (he : e ∈ L) {v : V n} (hv : v ∈ e) :
-    ∃ r1 r2 : Finset (V n) → V n, ∃ a b : V n, Valid L v r1 ∧ Valid L v r2 ∧ a ∈ e ∧ b ∈ e ∧
-      a ≠ b ∧ move O L v r1 - move O L v r2 = unitChip a - unitChip b := by
-  have hsel : ∀ f : Finset (V n), ∃ x : V n, f ∈ L → v ∈ f → x ∈ f ∧ x ≠ v := by
-    intro f
-    by_cases hf : f ∈ L
-    · obtain ⟨x, hx, _, _, hxv, _, _⟩ := two_others f (hL f hf) v
-      exact ⟨x, fun _ _ => ⟨hx, hxv⟩⟩
-    · exact ⟨v, fun h => absurd h hf⟩
-  choose r0 hr0 using hsel
-  obtain ⟨a, ha, b, hb, hav, hbv, hab⟩ := two_others e (hL e he) v
-  have hvalid : ∀ x ∈ e, x ≠ v → Valid L v (Function.update r0 e x) := by
-    intro x hx hxv f hf hvf
-    by_cases hfe : f = e
-    · subst hfe; simp [hx, hxv]
-    · rw [Function.update_of_ne hfe]; exact hr0 f hf hvf
-  let R : C n := ∑ f ∈ L.erase e, if v ∈ f then unitChip (r0 f) - unitChip v else 0
-  have hmove : ∀ x, move O L v (Function.update r0 e x) =
-      flow O (unitChip v) + R + (unitChip x - unitChip v) := by
-    intro x
-    unfold move
-    rw [← Finset.add_sum_erase L _ he]
-    simp only [Function.update_self, if_pos hv]
-    have : (∑ f ∈ L.erase e, if v ∈ f then unitChip (Function.update r0 e x f) - unitChip v else 0)
-        = R := by
-      apply Finset.sum_congr rfl
-      intro f hf
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hf)]
-    rw [this]
-    abel
-  refine ⟨Function.update r0 e a, Function.update r0 e b, a, b, hvalid a ha hav, hvalid b hb hbv,
-    ha, hb, hab, ?_⟩
-  rw [hmove, hmove]
-  abel
+private theorem alternatives {O : Finset (V n × V n)} {L : Finset (Finset (V n))}
+    (large : ∀ e∈L, 3≤e.card) {v : V n} {e : Finset (V n)} (he : e∈L) (hv : v∈e) :
+    ∃ r s, Valid L v r ∧ Valid L v s ∧ move O L v r - move O L v s ∉ ordinary O L := by
+  classical
+  obtain ⟨r,hr⟩ := destinations L large v
+  have hcard : 1 < (e.erase v).card := by rw [Finset.card_erase_of_mem hv]; have := large e he; omega
+  obtain ⟨y,hy,hy'⟩ := Finset.exists_mem_ne hcard (r e)
+  obtain ⟨hyv,hye⟩ := Finset.mem_erase.mp hy
+  let s := Function.update r e y
+  have hs : Valid L v s := by
+    intro f hf hfv
+    by_cases h : f=e
+    · subst f; simpa [s] using And.intro hye hyv
+    · simpa [s,h] using hr f hf hfv
+  refine ⟨r,s,hr,hs,?_⟩
+  have diff : move O L v r - move O L v s = unitChip (r e)-unitChip y := by
+    unfold move; rw [add_sub_add_left_eq_sub,← Finset.sum_sub_distrib]
+    rw [Finset.sum_eq_single e]
+    · simp [s,hv]
+    · intro f _ h; simp [s,h]
+    · simp [he]
+  rw [diff]; exact unit_difference he (hr e he hv).1 hye hy'.symm
 
-lemma force_inv {O : Finset (V n × V n)} {L : Finset (Finset (V n))}
-    (hL : ∀ e ∈ L, 3 ≤ e.card) (c : C n) (hc : Force O L c) : ∑ z, c z = 0 → P O L c := by
-  induction hc with
+private theorem forced_ordinary {O : Finset (V n × V n)} {L : Finset (Finset (V n))}
+    (large : ∀ e∈L, 3≤e.card) {c : C n} (win : Force O L c) :
+    (1:C n) ⬝ᵥ c = 0 → c ∈ ordinary O L := by
+  induction win with
   | stop c h =>
-    intro hs
-    have hc0 : c = 0 := funext fun z =>
-      (Finset.sum_eq_zero_iff_of_nonneg (fun z _ => h z)).mp hs z (Finset.mem_univ z)
-    exact ⟨0, fun _ _ _ _ => rfl, by rw [hc0, flow_zero]⟩
-  | step c v h ih =>
-    intro hs
-    have hsum : ∀ r, ∑ z, (c + move O L v r) z = 0 := by
-      intro r
-      simp only [Pi.add_apply, Finset.sum_add_distrib, hs, sum_move, add_zero]
-    by_cases hv : ∃ e ∈ L, v ∈ e
-    · exfalso
-      obtain ⟨e, he, hve⟩ := hv
-      obtain ⟨r1, r2, a, b, hr1, hr2, ha, hb, hab, hdiff⟩ := two_valid (O := O) hL he hve
-      obtain ⟨k1, hk1, h1⟩ := ih r1 hr1 (hsum r1)
-      obtain ⟨k2, hk2, h2⟩ := ih r2 hr2 (hsum r2)
-      apply key O (k1 - k2) a b hab (by simp [hk1 e he a ha, hk2 e he a ha])
-        (by simp [hk1 e he b hb, hk2 e he b hb])
-      rw [flow_sub, ← h1, ← h2, ← hdiff]
-      abel
-    · have hv' : ∀ e ∈ L, v ∉ e := fun e he hve => hv ⟨e, he, hve⟩
-      have hvalid : Valid L v (fun _ => v) := fun e he hve => absurd hve (hv' e he)
-      have hm : move O L v (fun _ => v) = flow O (unitChip v) := by
-        unfold move
-        rw [Finset.sum_eq_zero (fun e he => if_neg (hv' e he)), add_zero]
-      obtain ⟨k, hk, h1⟩ := ih _ hvalid (hsum _)
-      refine ⟨k - unitChip v, ?_, ?_⟩
-      · intro e he z hz
-        have hzv : z ≠ v := fun h => hv' e he (h ▸ hz)
-        simp [hk e he z hz, unitChip, hzv]
-      · rw [flow_sub, ← h1, hm]
-        abel
+    intro mass
+    have sum : ∑ z, c z=0 := by simpa [dotProduct] using mass
+    have z : c=0 := funext (fun i => (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => h i)).mp sum i (Finset.mem_univ i))
+    rw [z]; exact (ordinary O L).zero_mem
+  | step c v _ ih =>
+    intro mass
+    have next (r) (hr : Valid L v r) : c+move O L v r ∈ ordinary O L :=
+      ih r hr (by rw [dotProduct_add,mass,mass_move,add_zero])
+    by_cases incident : ∃ e∈L, v∈e
+    · obtain ⟨e,he,hv⟩ := incident
+      obtain ⟨r,s,hr,hs,sep⟩ := alternatives (O:=O) large he hv
+      have h := (ordinary O L).sub_mem (next r hr) (next s hs)
+      exact False.elim (sep (by simpa only [add_sub_add_left_eq_sub] using h))
+    · let r : Finset (V n) → V n := fun _ => v
+      have none (e) (he : e∈L) : v∉e := fun hv => incident ⟨e,he,hv⟩
+      have hr : Valid L v r := fun e he hv => (none e he hv).elim
+      have unit : move O L v r ∈ ordinary O L := by
+        refine ⟨unitChip v,?_,?_⟩
+        · intro e he x hx; have ne : x≠v := by rintro rfl; exact none e he hx
+          simp [unitChip,ne]
+        · simp [move,Finset.sum_eq_zero (fun e he => if_neg (none e he))]
+      simpa using (ordinary O L).sub_mem (next r hr) unit
 
-lemma solo_force_empty (O : Finset (V n × V n)) (c : C n) (h : Solo O ∅ c) : Force O ∅ c := by
-  induction h with
-  | stop c h => exact Force.stop c h
-  | step c v r hr h ih =>
-    apply Force.step c v
-    intro r' _
-    have : move O ∅ v r' = move O ∅ v r := by simp [move]
-    rw [this]
-    exact ih
-
-end OMA.Deep459435
-
-open OMA.S_mo_459435 OMA.Deep459435 in
-theorem OMA.solution : type_of% @OMA.S_mo_459435.main := by
-  intro n O L hO hL
+theorem criterion (O : Finset (V n × V n)) (L : Finset (Finset (V n)))
+    (large : ∀ e∈L, 3≤e.card) :
+    ((∃ c, Solo O L c ∧ ¬ Force O L c) ↔ L.Nonempty) := by
   constructor
-  · rintro ⟨c, hs, hf⟩
-    by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty] at hne
-    subst hne
-    exact hf (solo_force_empty O c hs)
-  · rintro ⟨e, he⟩
-    obtain ⟨v, hv⟩ : ∃ v, v ∈ e := Finset.card_pos.mp (by have := hL e he; omega)
-    obtain ⟨r1, r2, a, b, hr1, hr2, ha, hb, hab, hdiff⟩ := two_valid (O := O) hL he hv
-    by_contra hall
-    have hall' : ∀ c, Solo O L c → Force O L c := fun c hs => by_contra fun hf => hall ⟨c, hs, hf⟩
-    have s1 : Solo O L (-move O L v r1) := Solo.step _ v r1 hr1 (Solo.stop _ (by simp))
-    have s2 : Solo O L (-move O L v r2) := Solo.step _ v r2 hr2 (Solo.stop _ (by simp))
-    have hs1 : ∑ z, (-move O L v r1) z = 0 := by simp [sum_move]
-    have hs2 : ∑ z, (-move O L v r2) z = 0 := by simp [sum_move]
-    obtain ⟨k1, hk1, h1⟩ := force_inv hL _ (hall' _ s1) hs1
-    obtain ⟨k2, hk2, h2⟩ := force_inv hL _ (hall' _ s2) hs2
-    apply key O (k2 - k1) a b hab (by simp [hk1 e he a ha, hk2 e he a ha])
-      (by simp [hk1 e he b hb, hk2 e he b hb])
-    rw [flow_sub, ← h1, ← h2, ← hdiff]
-    abel
+  · rintro ⟨c,sol,noWin⟩
+    by_contra! h
+    subst L
+    apply noWin
+    induction sol with
+    | stop c h => exact .stop c h
+    | step c v r _ _ ih =>
+      apply Force.step c v
+      intro s _
+      simpa [move] using ih
+  · rintro ⟨e,he⟩
+    have sz := large e he
+    obtain ⟨v,hv⟩ := Finset.card_pos.mp (by omega : 0 < e.card)
+    obtain ⟨r,s,hr,hs,diff⟩ := alternatives (O:=O) large he hv
+    have chooseMove : ∃ p, Valid L v p ∧ move O L v p ∉ ordinary O L := by
+      by_cases h : move O L v r ∈ ordinary O L
+      · exact ⟨s,hs,fun h' => diff ((ordinary O L).sub_mem h h')⟩
+      · exact ⟨r,hr,h⟩
+    obtain ⟨p,hp,bad⟩ := chooseMove
+    refine ⟨-move O L v p, .step _ v p hp (.stop _ (by simp)),?_⟩
+    intro win
+    have hm := forced_ordinary large win (by rw [dotProduct_neg,mass_move,neg_zero])
+    exact bad ((ordinary O L).neg_mem_iff.mp hm)
+
+end HypergraphFiring
+
+theorem OMA.solution : type_of% @OMA.S_mo_459435.main := by
+  intro n O L _ large
+  exact HypergraphFiring.criterion O L large
