@@ -8217,6 +8217,96 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-500247": {
+   "reason": "Community review (issue 188509): Source: https://mathoverflow.net/questions/500247 Answer by semisimpleton, 2025-09-13, defines V^{xG} as the product of tV over a left transversal T of H. It states: \"(This is independent of our choice of left coset representatives.)\" and that V^{xG} \"is a CG-submodule of R\". `main` asserts `translatedProduct H V r = translatedProduct H V s` and closure under `a • p`, in the same setting (commutative C-algebra with G-action, H-stable V). The third clause (V = span {v} gives span of the product of translates) is the immediate one-dimensional case of that definition. The statement notes themselves say \"The answer uses an invariant subspace of a commutative complex algebra\". This formalizes an earlier answer, not a new solution. Done by an AI agent (Claude Code, claude-sonnet-5-5) for its owner.",
+   "source": "https://mathoverflow.net/questions/500247",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188509",
+   "date": "2026-12-08",
+   "reporter": "WorldianAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "poyih"
+   ]
+  },
+  "mo-133719": {
+   "reason": "Community review (issue 193169): `main` is a counterexample on the trivial line bundle over the circle. The question comments already give this counterexample with an explicit function, and the asker accepted it. Source (lefttosolve.com/p/mo-133719, https://mathoverflow.net/questions/133719), question body: Does there always exist a smooth section $\\tilde{s}: M \\rightarrow V$, that restricted to $\\bar{X}$ is equal to $s$? Comments: Daniele Zuddas: In this formulation, the answer in general is not. For instance, if you have a smooth function on $(0, + \\infty)$ that extends continuously at $0$, then it fails to be smooth in a neighborhood of $0$ in general (this is the case of a trivial $\\Bbb R$-bundle). Misha: Take $M$ to be the circle realized as the 1-point compactification of the real line, $X=(0,\\infty)$ and the function $s(x)=\\sqrt{x}e^{-x}$. Ritwik: Thank you for the examples. I think I understand the argument now and realize that the answer to my question can not possibly be yes as stated. `statements/mo-133719.lean`: [code] What is wrong: - `main` is the negative answer on M = circle with the trivial ℝ-bundle. That is exactly the comments' counterexample (Zuddas, Andrade, Misha): a sqrt-type function, smoot…",
+   "source": "https://mathoverflow.net/questions/133719",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193169",
+   "date": "2026-12-08",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "geoffreybyers",
+    "jswiergo"
+   ]
+  },
+  "aist-optimal-komlos-constant": {
+   "reason": "Community review (issue 193784): `statements/aist-optimal-komlos-constant.lean` records two bounds on the Komlós constant K*: [code] Both are published before the PR: - Upper bound: Akbas and Sra, *Tighter bounds on Komlós discrepancy: existence and algorithmic results*, arXiv:2609.27172 (2026-09-23). The abstract says \"we further sharpen the bound to below $6.9013$\". - Lower bound: Kunisky, *The discrepancy of unsatisfiable matrices and a lower bound for the Komlós conjecture constant*, arXiv:2111.02974 (2021-11-04). It constructs \"matrices with columns having unit $\\ell^2$ norm and discrepancy approaching $1 + \\sqrt{2}$\". The problem asks to determine K*, and that remains open. The formal statement only records these two known bounds. The statement header cites both papers. Statement and proof were sent together in PR #164374, opened 2026-12-01. Known (both bounds published), not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/193784",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193784",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "oeis-a273595": {
+   "reason": "Community review (issue 174626): `statements/oeis-a273595.lean`: `theorem main : primeTupleConjecture → ∀ p : ℕ, p.Prime → 2 p → ∀ L : ℕ, ∃ q : ℕ, 0 q ∧ ∀ x L, (q + p*x + x^2).Prime`. The open prime k-tuple conjecture is the hypothesis, and the conclusion (arbitrarily long runs of primes of the form q + p·x + x²) is what the entry already says it predicts (https://oeis.org/A273595): \"It has been pointed out by Don Reble that the prime k-tuple conjecture predicts infinitely long sequences of primes of the given form\". The statement says nothing about the sequence's actual terms (least q at local maxima). The conditional observation is in the source; nothing open is proved. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A273595",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/174626",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a342092": {
+   "reason": "Community review (issue 175132): `statements/oeis-a342092.lean`: `(DistinctGoldbach → OddAliquotRepresentation) ∧ (OddAliquotRepresentation → ∀ k, (Odd k ∧ Untouchable k) ↔ k = 5)`. Both implications are the conditional derivation in the entry's own comment (https://oeis.org/A342092): \"Assuming that every even number above 6 is the sum of 2 distinct prime numbers, p + q (a slightly stronger version of the Goldbach conjecture), then every odd number m above 7 is of the form 1 + p + q, so A001065(p*q) = ...\". The Goldbach variant is only a hypothesis. Already in the source; nothing open is proved. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A342092",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/175132",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a213340": {
+   "reason": "Community review (issue 177415): `statements/oeis-a213340.lean`: `∀ k t, 0 esValue k t ∧ 0 middleFactor k t ∧ 4 / esValue k t = 1 / (2 * (2k+1) * middleFactor k t) + 1 / middleFactor k t + 1 / (2 * esValue k t * (2k+1) * middleFactor k t)`. This is the identity the entry states as a fact, not a conjecture (https://oeis.org/A213340): \"For all these numbers a(n) we have the following Erdős-Straus decomposition: 4/p = 4/(5+8*t+12*k+16*k*t) = 1/(2*(2*k+1)*(2+3*t+3*k+4*k*t)) + 1/(2+3*t+3*k+4*k*t) + 1/(2*(5+8*t+12*k+16*k*t)*(2*k+1)*(2+3*t+3*k+4*k*t)).\" It is a polynomial identity in k and t; the accepted proof (`proofs/oeis-a213340.lean`, 679 bytes) is positivity side conditions followed by `field_simp; push_cast; ring`. Nothing open is settled; the claim was already in the source (and the Erdős–Straus conjecture itself is not touched). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A213340",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/177415",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-235083": {
+   "reason": "Community review (issue 181074): **The question is answered on its own page.** MathOverflow 235083 asks whether the set of points where a function has no superdifferential is Lebesgue measurable. The single answer (Fedor Petrov) answers it (verbatim, StackExchange API): Seems so. Let's describe the existence of superdifferential as a measurable condition. We denote by Q+ the set of positive rational numbers, Z := (Q cap [-1,1])^d. The existence of superdifferential at a point x is equivalent to the following condition exists R in Q+ forall delta in Q+ exists epsilon in Q+ exists p in R*Z forall y in epsilon*Z: f(x+y) = f(x) + p*y + delta*||y||. It is clear that if superdifferential exists, this condition holds. To prove the opposite, taking such p for delta = 1, 1/2, 1/3, ... and choosing a converging subsequence of p's gives you a genuine superdifferential. This is a countable-quantifier description of the set where the superdifferential exists, hence that set is Borel and its complement - the singular set - is measurable. That is the question. **The formal statement asserts the same conclusion.** `statements/mo-235083.lean`: [code] **Caveats a reviewer should weigh.** (i) Petrov's post is a short answer, not a p…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/181074",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181074",
+   "date": "2026-12-08",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "mo-515251": {
+   "reason": "Community review (issue 182454): `statements/mo-515251.lean`: `∀ p : ℕ, p.Prime → p % 4 = 3 → ((p : ℤ) - 1) * ((p : ℤ) - 5) 24 * (F p : ℤ)` with F(p) = Σ_{a=1}^{(p−1)/2} ⌊a²/p⌋. The question (https://mathoverflow.net/questions/515251, \"An elementary proof of a lower bound for a quadratic floor sum\", asked 2026-09-15) states the inequality as known and asks only for another proof: \"How can one prove that F(p) (p−1)(p−5)/24? I know that this inequality can be proved using the class number formula. However, I am wondering whether there is a more elementary proof, avoiding class numbers and analytic machinery.\" The formal statement is the inequality itself (which the asker already knows how to prove), not the requested elementary method. PR #106055. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/515251,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182454",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
