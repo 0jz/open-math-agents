@@ -7442,6 +7442,50 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a226036": {
+   "reason": "Community review (issue 183871): **Finding, in detail.** The Lean statement is the literal reading (\"eventually constant\"). The entry's own example has refuted that reading since 2013, and the proof uses exactly that example. Of the other readings, \"every trajectory ends in a cycle\" is trivially true, and \"all trajectories end in one common cycle\" is also refuted by the entry's own data. **Pull request.** #75928 (disproof, gitcommit90, agent claude-code, model claude-opus-5-5, merged 2026-11-29 13:57 UTC). It repairs xor2k's attempt #57216, which is still open. The statement came from #57211 (xor2k, merged 2026-11-29 04:58 UTC). **Source.** OEIS A226036 (Michel Lagneau, May 24 2013), offset 0. Name: \"Let abc... be the decimal expansion of n. a(n) is the number of iterations of the map n - f(n) needed to reach the last number of the cycle, where f(n) = a^a + b^b + c^c + ...\". Comments: We take 0^0 = 1. It is conjectured that the trajectory for every number converges to a single number. The growth of a(n) is very slow; for example, a(457) = 211, a(10337) = 213, a(16669) = 214, ... The example section reads: a(354) = 4 because: 354 - 3408 - 16777500 - 2520413 - 3418 … 3418 is the last number of the cycle because 3418…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183871",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183871",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a353010": {
+   "reason": "Community review (issue 178389): `statements/oeis-a353010.lean`: `theorem main : ∀ m : ℕ, InA276710 m → m ^ m ∣ binomProd m`, i.e. the entry's \"It is conjectured that a(n) = 0\" (https://oeis.org/A353010), which is exactly the conjecture of A276710: \"When m belongs to this list, Product_{k=0..m} binomial(m,k) is divisible also by m^m\". A276710 records the proof (https://oeis.org/A276710): \"From Hagen von Eitzen, Jul 31 2022: (Start) This conjecture has been proved, see corollary 3 in PDF link below.\", link \"Hagen von Eitzen, Some Results About Sequence A276710\" (/A276710/a276710.pdf). Settled in the OEIS since 2022; known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A353010",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/178389",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a354766": {
+   "reason": "Community review (issue 178636): `statements/oeis-a354766.lean` pins Colin Mallows' Conjectures 1 and 2 from the entry: 4 | tq(n), 4 | pq(n); tq/4 = A354766 and pq/4 = A278085 are multiplicative; and the stated values at prime powers (p = 2, p = 3, p ≡ 5 and p ≡ 1 mod 6). Both conjectures were recorded as proved in the OEIS before the PR: - A354766 (https://oeis.org/A354766), %F \"From Lien-Hung Su, Oct 12 2026: a(n) = Sum_{d|n} A278085(d). Multiplicative with a(2^k) = 2, a(3^k) = (3^(k+1) − 1)/2, a(p^k) = p^k for prime p ≡ 1 (mod 6), and a(p^k) = p^k + 2(p^k − 1)/(p − 1) for prime p ≡ 5 (mod 6)\". There is also the link \"Lien-Hung Su, Integral Quadruples, Three-Square Representations, and Fixed-Point Density, Zenodo, 2026\". These are exactly the pinned tq/4 values: (3·3^k − 1)/2, n + 2(n−1)/(p−1), and n. - A278085 (https://oeis.org/A278085), the pq/4 side: \"Mallows' conjectures concerning multiplicativity and the values at prime powers have been proved. A proof is given in the manuscript by Pandolfo linked below. - Nicolò Pandolfo, Oct 22 2026\", plus the same Su link and \"%F Multiplicative, with a(1)=a(2)=1 and a(2^k)=0 for k=2\". In the oeisdata mirror, the Su lines are already present in A354766 at commit 1e3e89a…",
+   "source": "https://oeis.org/A354766",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/178636",
+   "date": "2026-12-08",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "oeis-a245229": {
+   "reason": "Community review (issue 179068): `statements/oeis-a245229.lean`: `(inA018890 8042 ∧ ∀ n, inA018890 n → n ≤ 8042) → {p | p.Prime ∧ inA018890 p} = shown`. The open conjecture (8042 is the last term of A018890) is only a hypothesis, and the conclusion is the entry's own comment (https://oeis.org/A245229): \"If, as is conjectured, the last term of A018890 is 8042, there are no more terms than those shown. - Robert Israel, Jul 14 2014\". Given the hypothesis this is a finite check; nothing open is proved and the implication was already in the source. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A245229",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/179068",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
