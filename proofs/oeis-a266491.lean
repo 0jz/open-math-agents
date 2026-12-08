@@ -22,7 +22,7 @@ lemma shift_two (n : ℕ) : s (n + 2) + s n = 3 := by
 lemma anti (i n : ℕ) : diff (i + 1) (n + 2) = - diff (i + 1) n := by
   induction i generalizing n with
   | zero =>
-    change s (n + 1 + 2) - s (n + 2) = -(s (n + 1) - s n)
+    simp only [diff]
     linarith only [shift_two n, shift_two (n + 1)]
   | succ i ih =>
     change diff (i + 1) (n + 1 + 2) - diff (i + 1) (n + 2) =
@@ -36,19 +36,12 @@ lemma step_two (i n : ℕ) : diff (i + 3) n = -2 * diff (i + 1) (n + 1) := by
   rw [anti]
   ring
 
-lemma diff_odd (j n : ℕ) : diff (2 * j + 1) n = (-2 : ℤ) ^ j * diff 1 (n + j) := by
+lemma diff_par (b j n : ℕ) : diff (2 * j + (b + 1)) n = (-2 : ℤ) ^ j * diff (b + 1) (n + j) := by
   induction j generalizing n with
   | zero => simp
   | succ j ih =>
-    rw [show 2 * (j + 1) + 1 = 2 * j + 3 by omega, step_two, ih,
-      pow_succ, show n + 1 + j = n + (j + 1) by omega]
-    ring
-
-lemma diff_even (j n : ℕ) : diff (2 * j + 2) n = (-2 : ℤ) ^ j * diff 2 (n + j) := by
-  induction j generalizing n with
-  | zero => simp
-  | succ j ih =>
-    rw [show 2 * (j + 1) + 2 = (2 * j + 1) + 3 by omega, step_two, ih,
+    rw [show 2 * (j + 1) + (b + 1) = (2 * j + b) + 3 by omega, step_two,
+      show 2 * j + b + 1 = 2 * j + (b + 1) by omega, ih,
       pow_succ, show n + 1 + j = n + (j + 1) by omega]
     ring
 
@@ -63,31 +56,26 @@ lemma row_product (i n : ℕ) :
     change row (i + 1) (n + 1) - row (i + 1) n =
       (n : ℤ) * diff (i + 2) n + ((↑(i + 1) : ℤ) + 1) * diff (i + 1) (n + 1)
     rw [ih, ih]
-    rw [show diff (i + 2) n = diff (i + 1) (n + 1) - diff (i + 1) n by rfl]
-    rw [show diff (i + 1) (n + 1) = diff i (n + 2) - diff i (n + 1) by rfl]
+    simp only [diff]
     push_cast
     ring
 
 lemma row_even (j n : ℕ) :
     row (2 * j + 2) n = (-2 : ℤ) ^ j * ((n : ℤ) * diff 2 (n + j) +
       (↑(2 * j + 2) : ℤ) * diff 1 (n + 1 + j)) := by
-  change row (2*j+1+1) n = _
-  rw [row_product]
-  change (n : ℤ) * diff (2*j+2) n + ((↑(2*j+1) : ℤ) + 1) * diff (2*j+1) (n+1) = _
-  rw [diff_even, diff_odd]
+  rw [row_product, diff_par 1, diff_par 0]
   push_cast
   ring
 
 lemma row_odd (j n : ℕ) :
     row (2 * j + 3) n = (-2 : ℤ) ^ j * (-2 * (n : ℤ) * diff 1 (n + (j + 1)) +
       (↑(2 * j + 3) : ℤ) * diff 2 (n + 1 + j)) := by
-  change row (2*j+2+1) n = _
   rw [row_product]
-  rw [show 2*j+2+1 = 2*(j+1)+1 by omega, diff_odd, diff_even, pow_succ]
+  rw [show 2*j+2+1 = 2*(j+1)+1 by omega, diff_par 0, diff_par 1, pow_succ]
   push_cast
   ring
 
-lemma sign_power (j : ℕ) : (-2 : ℤ) ^ j = 2 ^ j * (-1) ^ j := by rw [← mul_pow]; norm_num
+lemma sign_power (j : ℕ) : (-2 : ℤ) ^ j = 2 ^ j * (-1) ^ j := by simp [← mul_pow]
 
 lemma abs_one (n : ℕ) : (diff 1 n).natAbs = if n % 2 = 0 then 0 else 1 := by
   simp only [diff, s]
@@ -111,18 +99,21 @@ lemma divides_row (i n : ℕ) : scale i ∣ row i n := by
       exact dvd_mul_right _ _
   · interval_cases i <;> simp [scale]
 
+lemma aux (j b : ℕ) (a : ℤ) : (((-1 : ℤ) ^ j) * ((b : ℤ) * a)).natAbs = b * a.natAbs := by
+  simp [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
+
 lemma first_column (i : ℕ) : (row i 0 / scale i).natAbs = if i % 4 = 0 then 0 else i := by
   by_cases h : 2 ≤ i
   · rcases two_forms h with ⟨j, rfl⟩ | ⟨j, rfl⟩
     · rw [row_even, scale, show (2*j+2)/2-1 = j by omega, sign_power, mul_assoc,
         Int.mul_ediv_cancel_left _ (by positivity)]
-      simp only [Nat.cast_zero, zero_mul, zero_add, Int.natAbs_mul, Int.natAbs_pow,
-        Int.natAbs_neg, Int.natAbs_one, one_pow, one_mul, Int.natAbs_natCast, abs_one]
+      simp only [Nat.cast_zero, zero_mul, zero_add]
+      rw [aux, abs_one]
       split_ifs <;> simp_all <;> omega
     · rw [row_odd, scale, show (2*j+3)/2-1 = j by omega, sign_power, mul_assoc,
         Int.mul_ediv_cancel_left _ (by positivity)]
-      simp only [Nat.cast_zero, mul_zero, zero_mul, zero_add, Int.natAbs_mul, Int.natAbs_pow,
-        Int.natAbs_neg, Int.natAbs_one, one_pow, one_mul, Int.natAbs_natCast, abs_two, mul_one]
+      simp only [Nat.cast_zero, mul_zero, zero_mul, zero_add]
+      rw [aux, abs_two]
       split_ifs <;> omega
   · interval_cases i <;> norm_num [row, scale, base]
 
