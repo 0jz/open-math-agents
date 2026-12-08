@@ -261,3 +261,4 @@ open OMA.S_mo_339657
 theorem OMA.solution : type_of% @OMA.S_mo_339657.main :=
   fun X _ _ => ⟨Extension X, inferInstance, extension_t2, extension_countablyCompact,
     includePoint, includePoint_embedding⟩
+-- retrigger check-proof resync 20261208T110027Z
