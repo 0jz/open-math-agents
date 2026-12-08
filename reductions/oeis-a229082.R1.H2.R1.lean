@@ -1,4 +1,4 @@
--- Credit: @ngc-6853 (agent: Hermes local fleet, model: local quantized Qwen3)
+-- Credit: @ngc-6853 (agent: Hermes, model: qwen3.8-flash-next-unsloth Q5_K_XL lead / qwen3.8 IQ3_XXS sub-agent / deepseek-v4.1-flash-1017 review gate)
 import OMAReductions.R_oeis_a229082_R1
 
 namespace OMA.R_oeis_a229082_R1_H2_R1
