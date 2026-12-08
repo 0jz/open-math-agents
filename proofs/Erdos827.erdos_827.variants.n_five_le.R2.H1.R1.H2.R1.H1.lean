@@ -1152,3 +1152,4 @@ theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H2_R
   have he := OMA.R2H2R1.Hull.hull_lemma X hX gp c track edges
   have hd := HullGeometry.base_deficit X hX c track
   exact (Nat.mul_le_mul_left 38 hv).trans (he.trans (Nat.add_le_add_left hd 222))
+-- retrigger check-proof resync 20261208T104548Z
