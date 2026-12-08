@@ -401,10 +401,6 @@ lemma inner_fixed_zero (v : Lp E 2 μ)
 
 variable [TopologicalSpace G] [DiscreteTopology G]
 
-by
-  apply M.vector_orbit_eq_zero (H := Lp E 2 μ) (action (G := G) (E := E) μ)
-    (action_add (G := G) (E := E) μ) v
-  exact inner_fixed_zero (G := G) (E := E) μ v hv
 
 end EuclideanFiveColor.Amenable.Koopman
 
