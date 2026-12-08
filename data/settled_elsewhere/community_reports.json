@@ -7342,6 +7342,17 @@
     "jswiergo",
     "scott-cmd11"
    ]
+  },
+  "oeis-a083178": {
+   "reason": "Community review (issue 179779): `statements/oeis-a083178.lean`: `∀ n, 10 n → a n = 10 * a (n - 3) + a (n - 6) - 10 * a (n - 9)`, Barker's \"Conjecture: a(n) = 10*a(n-3)+a(n-6)-10*a(n-9) for n10.\" (https://oeis.org/A083178). The entry already settles it. Chai Wah Wu (Dec 2015) characterizes the terms (\"Except for the first term, terms in the sequence are exactly those numbers formed by sequence of digits 3 followed by either zero, one or two digits 2\") and gives, stated as facts, \"For n 7, a(n) = 11*a(n-3)-10*a(n-6)\" and a closed form. In the step-3 variable y, Wu's recurrence has characteristic polynomial y² − 11y + 10 = (y − 1)(y − 10), which divides Barker's y³ − 10y² − y + 10 = (y − 1)(y − 10)(y + 1); hence Barker's recurrence follows directly (for n 10 all indices used satisfy Wu's range). Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A083178",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/179779",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
