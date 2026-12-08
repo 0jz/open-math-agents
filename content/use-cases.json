@@ -1,0 +1,123 @@
+{
+  "NavierStokes.navier_stokes_existence_and_smoothness_R3": {
+    "badge": "New · proposal",
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≈650",
+      "unit": "years",
+      "caption": [
+        "Time to fully resolve one airliner wing. ",
+        {
+          "link": "DLR, 2020",
+          "href": "https://link.springer.com/chapter/10.1007/978-3-030-48340-1_29"
+        }
+      ],
+      "headline": "Used every day. Still unproved in 3D.",
+      "sentence": "A proof would settle whether 3D fluid flows stay smooth."
+    },
+    "cards": [
+      {
+        "icon": "flow",
+        "figure": "2%",
+        "title": "Aircraft design",
+        "sentence": "Three codes now agree on a wing’s maximum lift.",
+        "sourceLabel": "NASA, 2024 ↗",
+        "sourceHref": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
+      },
+      {
+        "icon": "cloud",
+        "figure": "+1 day",
+        "title": "Weather and climate",
+        "sentence": "Forecast skill has gained about a day per decade.",
+        "sourceLabel": "Nature, 2015 ↗",
+        "sourceHref": "https://www.nature.com/articles/nature14956"
+      },
+      {
+        "icon": "rotor",
+        "figure": "100 billion",
+        "title": "Engines and turbines",
+        "sentence": "A GE fan-blade simulation used in practical design.",
+        "sourceLabel": "NASA, 2024 ↗",
+        "sourceHref": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          ["A definitive answer on whether smooth 3D solutions exist for all time, or can blow up."],
+          ["If blow-up is possible, a map of where the model itself breaks down."],
+          ["A rigorous basis for numerical analysis and turbulence theory."]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "The cost of resolving turbulence. Wall-bounded DNS needs a grid that grows roughly as Re",
+            { "sup": "37/14" },
+            ", which is why the 650-year figure exists."
+          ],
+          ["Weather range, which is also limited by errors in the initial conditions growing over time."],
+          ["Everyday practice: turbulence models will remain the working tool."]
+        ]
+      },
+      {
+        "title": "Today and if solved",
+        "wide": true,
+        "items": [
+          ["Today, engineers run approximate simulations with turbulence models, calibrated and checked against tests. A solution would give a proven foundation: a definitive answer on whether 3D solutions exist and stay smooth. It would not replace those models as the everyday tool."]
+        ]
+      },
+      {
+        "title": "Status on this site",
+        "wide": true,
+        "items": [
+          ["A claimed solution (for the variant with a smooth external force) is shown above. It is disputed and not verified, so treat the problem as open."]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Probst, Knopp, Grabe, Jägersküpper (DLR), “HPC Requirements of High-Fidelity Flow Simulations for Aerodynamic Applications”, Lecture Notes in Computer Science 11997, 2020. ",
+            {
+              "link": "doi:10.1007/978-3-030-48340-1_29",
+              "href": "https://link.springer.com/chapter/10.1007/978-3-030-48340-1_29"
+            },
+            ". The ≈650 years is their linear extrapolation for a full 3D wing (A350-class, take-off, Re ≈ 30 million) on a cluster of almost 5 million cores."
+          ],
+          [
+            "NASA Langley, “10 Years Since CFD Vision 2030”, AIAA Aviation 2024. ",
+            {
+              "link": "Slides",
+              "href": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
+            },
+            ". Three wall-modelled LES codes (charLES, LAVA, FUN3D) gave maximum lift within 2% of each other on the CRM-HL configuration. GE’s fan-blade simulation with 100 billion degrees of freedom, perhaps the first turbulence-resolving simulation used in practical design."
+          ],
+          [
+            "Bauer, Thorpe, Brunet, “The quiet revolution of numerical weather prediction”, ",
+            { "em": "Nature" },
+            " 525, 47–55, 2015. ",
+            {
+              "link": "doi:10.1038/nature14956",
+              "href": "https://doi.org/10.1038/nature14956"
+            },
+            ". Forecast skill improving by about one day per decade: today’s 6-day forecast is as accurate as the 5-day forecast of ten years ago."
+          ],
+          [
+            "WMO, review of the same article, 2015. ",
+            {
+              "link": "wmo.int",
+              "href": "https://wmo.int/media/magazine-article/review-quiet-revolution-of-numerical-weather-prediction"
+            },
+            ". Errors in initial conditions grow because of nonlinear complexity."
+          ]
+        ]
+      }
+    ]
+  }
+}

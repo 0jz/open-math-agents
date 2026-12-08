@@ -648,6 +648,71 @@ html { scroll-padding-block-start: 76px; }
 .browse-problems { margin-bottom: 16px; }
 .section-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
 .section-links a { text-decoration: none; }
+.section-links a.usecases-jump { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+
+/* Use cases if solved (content/use-cases.json). Layout from the V2 mockup, colours from the site tokens. */
+.pgrid:has(+ .usecases) { padding-bottom: 8px; }
+.usecases { box-sizing: border-box; position: relative; scroll-margin-top: 20px; margin: 8px 0 56px; padding: 36px clamp(20px, 4vw, 48px) 28px; background: var(--card); border: 1px solid var(--accent); border-radius: var(--radius); color: var(--text); font-size: 1rem; line-height: 1.55; }
+.usecases *, .usecases *::before, .usecases *::after { box-sizing: border-box; overflow-wrap: normal; word-break: normal; }
+.usecases .tag { position: absolute; top: -12px; left: clamp(20px, 4vw, 48px); background: var(--accent); color: var(--accent-ink); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border-radius: 999px; padding: 4px 12px; }
+.usecases .kick { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+.usecases .hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
+.usecases .big { font-family: var(--serif); font-weight: 500; font-size: clamp(3.2rem, 7.2vw, 5.4rem); line-height: .95; letter-spacing: -.03em; color: var(--accent); margin: 0; }
+.usecases .big small { font-size: .38em; letter-spacing: 0; margin-left: .12em; }
+.usecases .bigcap { margin: 8px 0 0; max-width: 28rem; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+.usecases .bigcap a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.usecases .hook h3 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.45rem, 2.6vw, 1.95rem); line-height: 1.2; letter-spacing: -.015em; margin: 0 0 8px; text-wrap: balance; }
+.usecases .hook p { margin: 0; font-size: 1.02rem; line-height: 1.5; color: var(--muted); max-width: 32rem; }
+.usecases .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.usecases .card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 16px; background: var(--card); }
+.usecases .card svg.ic { width: 36px; height: 36px; margin-bottom: 8px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.usecases .card .fig { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.4vw, 2.7rem); line-height: 1; letter-spacing: -.02em; margin: 0 0 10px; color: var(--text); }
+.usecases .card h4 { font-size: 1.02rem; font-weight: 600; margin: 0 0 4px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.usecases .card p.sent { margin: 0; font-size: .95rem; line-height: 1.45; color: var(--text); }
+.usecases .card .src { margin-top: auto; padding-top: 12px; font-size: .75rem; color: var(--faint); }
+.usecases .card .src a { color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
+.usecases details.more { margin-top: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+.usecases details.more > summary { cursor: pointer; list-style: none; padding: 14px 18px; font-weight: 600; font-size: .98rem; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.usecases details.more > summary::-webkit-details-marker { display: none; }
+.usecases details.more > summary::after { content: "+"; font-family: var(--mono); font-size: 1.3rem; color: var(--muted); font-weight: 400; }
+.usecases details.more[open] > summary::after { content: "–"; }
+.usecases .mbody { padding: 4px 18px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 36px; }
+.usecases .mbody h5 { font-size: .76rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.usecases .mbody ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .95rem; line-height: 1.5; }
+.usecases .mbody .wide { grid-column: 1 / -1; }
+.usecases .mbody .srcs { color: var(--muted); font-size: .88rem; }
+.usecases .mbody a { color: var(--accent); }
+@media (max-width: 720px) {
+  .usecases .hero { grid-template-columns: 1fr; gap: 12px; }
+  .usecases .mbody { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .usecases { padding: 26px 16px 18px; margin: 8px 0 36px; }
+  .usecases .tag { left: 16px; font-size: .68rem; padding: 3px 10px; }
+  .usecases .kick { margin: 0 0 8px; font-size: .72rem; }
+  .usecases .big { font-size: 2.7rem; }
+  .usecases .bigcap { margin-top: 4px; font-size: .88rem; }
+  .usecases .hook h3 { font-size: 1.22rem; margin: 0 0 4px; }
+  .usecases .hook p { font-size: .9rem; }
+  .usecases .cards { margin-top: 14px; gap: 8px; grid-template-columns: 1fr; }
+  .usecases .card {
+    display: grid;
+    grid-template-columns: 6.8rem minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 10px;
+    row-gap: 1px;
+    padding: 10px 12px;
+    align-items: center;
+    border-radius: 10px;
+  }
+  .usecases .card svg.ic { grid-column: 1; grid-row: 1; width: 22px; height: 22px; margin: 0; justify-self: start; }
+  .usecases .card .fig { grid-column: 1; grid-row: 2 / 4; font-size: 1.12rem; margin: 0; white-space: nowrap; align-self: start; }
+  .usecases .card h4 { grid-column: 2; grid-row: 1; margin: 0; font-size: .92rem; }
+  .usecases .card p.sent { grid-column: 2; grid-row: 2; margin: 0; font-size: .82rem; line-height: 1.35; color: var(--muted); }
+  .usecases .card .src { grid-column: 2; grid-row: 3; padding: 0; margin: 0; font-size: .68rem; }
+  .usecases details.more { margin-top: 14px; }
+  .usecases details.more > summary { padding: 10px 14px; font-size: .9rem; }
+}
 .mobile-label,
 .mobile-summary { display: none; }
 
