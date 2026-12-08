@@ -1088,7 +1088,7 @@ jq -e '.files | length > 0' <<< "$ans" > /dev/null || {
   # (also an answer that came after a retry of the claim request: the first may still be taking files on the site; and
   # anything but a plain empty answer, live with an empty list of files: the claim step tries again only after that)
   if [[ $SPLIT == claim ]] && { [[ -n $why || -e $BC/claim.retried ]] ||
-       ! jq -e '.live == true and (.files | type == "array" and length == 0)' <<< "$ans" > /dev/null 2>&1; }; then
+       ! jq -se 'length == 1 and (.[0] | .live == true and (.files | type == "array" and length == 0))' <<< "$ans" > /dev/null 2>&1; }; then
     split_out emptynote=1 || die "cannot write the job's outputs"
   fi
   log "the site's queue is empty"; exit 0
