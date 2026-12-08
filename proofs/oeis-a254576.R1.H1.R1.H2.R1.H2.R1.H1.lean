@@ -165,3 +165,4 @@ theorem main : ∀ p : ℕ, p.Prime → Squarefree (p - 2) → ¬ 3 ∣ p - 2 �
 end OMA.A254576W96
 
 theorem OMA.solution : OMA.R_oeis_a254576_R1_H1_R1_H2_R1_H2_R1.H1 := OMA.A254576W96.main
+-- omega(p-2) <= 96 density kill (reduction #229050); exact rational arithmetic; lint ok.
