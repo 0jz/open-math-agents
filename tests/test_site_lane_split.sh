@@ -701,7 +701,9 @@ assert ld["name"] == "site-land" and ld["needs"] == "site_claim" and ld["permiss
 assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0') }}", ld["if"]
 # (a claim that got nothing: work=0, so site-land runs and starts the lane's next run, empties counted)
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
-assert "if (( rc == 0 )) && ! grep -qE '^work=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
+assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
+assert "(( try < 4 && $(date +%s) + 300 + 25 * 60 <= CLAIM_T0 + 45 * 60 )) || break" in clr and cl["timeout-minutes"] == 45, clr
+assert cl["steps"][0]["run"] == 'echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"', cl["steps"][0]
 dl = [s for s in ld["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")]
 assert [s["with"] for s in dl] == [{"name": "site-claim", "path": "${{ runner.temp }}/split/claim"}], dl
 assert "bundle" not in lt and not re.search(r"fetch(?!-depth)", lt) and "run-id" not in lt and "site-result" not in lt

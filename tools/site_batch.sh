@@ -1078,7 +1078,7 @@ fi
 # the lane's whole-line match of "the site's queue is empty" (tools/site_lane.sh) still holds)
 jq -e '.files | length > 0' <<< "$ans" > /dev/null || {
   why=$(jq -r '.note // empty | strings | gsub("[[:cntrl:]]"; " ") | .[0:300]' <<< "$ans" 2> /dev/null) || why=""
-  [[ -z $why ]] || log "the site's claim answer: $why"
+  [[ -z $why ]] || { log "the site's claim answer: $why"; [[ $SPLIT != claim ]] || split_out emptynote=1; }
   log "the site's queue is empty"; exit 0
 }
 # (noLocal echoed: the site routes the files given back for a hosted runner to claims without it, so they come back
