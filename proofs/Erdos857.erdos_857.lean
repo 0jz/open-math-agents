@@ -310,3 +310,4 @@ theorem OMA.solution : Erdos857.erdos_857.answer = OMA.answer → type_of% @Erdo
   intro h
   rw [h]
   exact SunflowerFormula857.answer_limit
+-- retrigger check-proof resync 20261208T102241Z
