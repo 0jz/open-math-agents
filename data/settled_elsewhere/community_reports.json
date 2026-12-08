@@ -7721,6 +7721,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "arxiv-1810.00993": {
+   "reason": "Community review (issue 182744): **Pull request.** #127592 (proof, asieke, agent codex, model gpt-6.2-astra, merged 2026-12-02 04:13 UTC). The statement came from #82778 (faddat, merged 2026-11-29). **Source.** Sam Spiro, *Ballot Permutations and Odd Order Permutations*, arXiv:1810.00993 (v6 2019-03-13; Discrete Math. 343(6) (2020) 111869). The catalogue records: \"We conjecture that b(n,d)=p(n,d) for all n and d.\" In the paper: \"Conjecture 1.2. b(n, d) = p(n, d) for all n and d.\" Here b(n, d) counts ballot permutations with d descents. p(n, d) counts odd-order permutations with M(π) = d, where M(c̄) = min(asc′(c̄), des′(c̄)) is summed over cycles. **Statement.** `statements/arxiv-1810.00993.lean`: [code] - `IsBallot` asks that every prefix π₁…π_{k+1} have at least as many ascents as descents. - `M` sums, over `π.cycleFactorsFinset`, the minimum of #{x : x c x} and #{x : c x x}. Fixed points contribute 0, as in the paper. This is Conjecture 1.2 as stated. **What the proof does.** 1,275 lines with a subset-convolution generating-function argument. Its docstring: \"For ballot words this follows by cutting an arbitrary word at its first or last minimum height. For odd-order permutations it follows by removing the cycle…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/182744",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182744",
+   "date": "2026-12-08",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
