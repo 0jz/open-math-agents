@@ -7642,6 +7642,52 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "opg-point-sets-with-no-empty-pentagon": {
+   "reason": "Community review (issue 186847): **The Lean statement matches the source.** The point of this report is that the merged disproof in #142357 proves a result that was already published in 2013. It is not a new resolution. The proof is not accused of any error, and its header already credits the construction to the same paper. **The Lean statement** (`statements/opg-point-sets-with-no-empty-pentagon.lean`): [code] #142357 proves `OMA.disproof : ¬ main`, which says the chromatic number is unbounded. **The source question** (https://www.openproblemgarden.org/op/point_sets_with_no_empty_pentagon, question 2 of the list): \"Does the visibility graph of every point set in A have bounded chromatic number?\" Here A is the class of \"point sets with no empty pentagon\". **Prior result.** J. Cibulka, J. Kynčl, P. Valtr, *On planar point sets with the pentagon property*, Proc. SoCG 2013, 81–90, doi:10.1145/2462356.2462406. The abstract, from the Charles University record https://nomos.is.cuni.cz/publication/214609, says: \"We answer a question of Wood by showing that the visibility graph of a finite point set with no 5-hole may contain a clique of arbitrary size.\" Chromatic number is always at least clique number, so the chromatic…",
+   "source": "https://www.openproblemgarden.org/op/point_sets_with_no_empty_pentagon,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186847",
+   "date": "2026-12-08",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a363184": {
+   "reason": "Community review (issue 191917): The conjecture `main` states was already proved in Lean 4 in the-omega-institute/trureturing (one of the public libraries that the problem briefs list for the \"already solved?\" check): - [D5/S1/Recurrence/Bilateral/BilateralQuarterDoubleShiftThetaModFour.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Bilateral/BilateralQuarterDoubleShiftThetaModFour.lean): theorem `hanna_conjecture`, first added 2026-09-09 04:57 UTC. - [D5/S1/Recurrence/Bilateral/BilateralQuarterDoubleShiftThetaModFour.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Bilateral/BilateralQuarterDoubleShiftThetaModFour.lean): theorem `generating_unique`, first added 2026-09-09 04:57 UTC. - The files have no `sorry` and no `axiom`. The record is [Problems/oeis-a363184-bilateral-quarter-double-shift-theta-mod-four.md](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/Problems/oeis-a363184-bilateral-quarter-double-shift-theta-mod-four.md). - The proof here was recorded on 2026-11-29 16:33 UTC. [code] The earlier `bilateralTerm` has `…",
+   "source": "https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Bilateral/BilateralQuarterDoubleShiftThetaModFour.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191917",
+   "date": "2026-12-08",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-72634": {
+   "reason": "Community review (issue 193759): `statements/mo-72634.lean` states claim 2) of the question: for every N 1 there is a 2-factorable number m with N − ⌈log₂ N⌉ ≤ m ≤ N. The merged result disproves it at N = 2325. The asker already found this counterexample and said so in the question (https://mathoverflow.net/questions/72634, asked 2011-08-10): \"EDIT 2011.08.10 A computer run shows that there are no 2-factorable numbers in the interval of the $14$ numbers $[2312,2325]$. This is the smallest of many such examples saying that 2) is false for the defined $d$\". For N = 2325 the window [N − ⌈log₂ N⌉, N] = [2313, 2325] lies inside that interval. Statement and disproof were sent together in PR #163069, opened 2026-11-30. Known since 2011, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/72634,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193759",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Ezio99",
+    "NikolaACTesla",
+    "jswiergo"
+   ]
+  },
+  "mo-332665": {
+   "reason": "Community review (issue 194162): The formal statement is exactly the asker's yes/no question. The page answered it yes, with a construction, in 2019. Problem statement (lefttosolve.com/p/mo-332665, from https://mathoverflow.net/questions/332665): Are there smooth maps $A_n: \\mathbb{D}^2 \\to \\mathbb{R}^{4}=M_2(\\mathbb{R})$, such that $A_n \\to A$ in $L^2(\\mathbb{D}^2 , \\mathbb{R}^{4})$ and $\\det A_n 0$ everywhere on $\\mathbb{D}^2$? fedja, comment on the question: Just push the disk at some boundary point with some sufficiently thin object all the way to $0$, so that the image contains the origin no more and take the composition of $A$ and the resulting mapping. `statements/mo-332665.lean`, from `main`: [code] What is wrong: - fedja's construction A_n = A ∘ Φ_n, with Φ_n a smooth self-map of the disk that misses 0 and is the identity off a thin neck, gives det A_n = |Φ_n|^2 0. - In the next comment the asker supplies the L^2 convergence: A is bounded and the neck's measure tends to 0. - The question was answered on the page in 2019, long before the 2026-11-29 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a…",
+   "source": "https://mathoverflow.net/questions/332665",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/194162",
+   "date": "2026-12-08",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "jswiergo",
+    "scott-cmd11"
+   ]
   }
  }
 }
