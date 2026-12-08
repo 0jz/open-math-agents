@@ -55,3 +55,4 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_285146.main := by
   exact hz
 
 end OMA.R_mo_285146_R1
+-- retrigger check-proof resync 20261208T102342Z
