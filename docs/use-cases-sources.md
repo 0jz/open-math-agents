@@ -151,4 +151,52 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| exponential. Card 2^{cn}. | Hass, Lagarias, Pippenger. https://arxiv.org/abs/math/9807016 | “We show that this problem, unknotting problem is in NP.” “For the unknotting problem and the splitting problem these algorithms run in time O(2^{cn}).” | |
+| exponential. Card 2^{cn}. | Hass, Lagarias, Pippenger. https://arxiv.org/abs/math/9807016 | “We show that this problem, unknotting problem is in NP.” “For the unknotting problem and the splitting problem these algorithms run in time O(2^{cn}).” |
+
+## Goldbach
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 4×10^18. | Helfgott. https://arxiv.org/abs/1312.7748 | “the (stronger) binary Goldbach conjecture (stating that every even number greater than 2 can be written as the sum of two primes).” “Oliveira e Silva, Herzog and Pardi [OeSHP13] have proven that every even integer 4 ≤ n ≤ 4 · 10^18 is the sum of two primes.” The ternary statement, every odd integer greater than 5, is the one this paper proves. |
+
+## abc
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| explicit bounds. | Granville and Tucker, Notices AMS, October 2002. https://www.ams.org/notices/200210/fea-granville.pdf | “If we had an explicit version of the abc-conjecture … then we could give an explicit bound on all solutions to the Fermat equation.” “One important failing of Faltings’ Theorem is that it gives no upper bound on the size of the solutions.” “Elkies showed that using an explicit version of the abc-conjecture … one can deduce an explicit version of Faltings’ Theorem.” |
+
+## Kissing number
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| κ(n). Card 240. | Pfender and Ziegler, Notices AMS, September 2004. https://page.mi.fu-berlin.de/gmziegler/ftp/archiv/096notices.pdf | “the kissing number problem asks how many blue balls can touch one given red ball.” “Delsarte … yields upper bounds for cardinalities of binary codes.” “the correct, exact maximal numbers for the kissing number problem are κ(8) = 240 and κ(24) = 196560.” |
+
+## Unique games
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 0.878. | Goemans and Williamson, JACM 1995. https://math.mit.edu/~goemans/PAPERS/maxcut-jacm.pdf and Khot, Kindler, Mossel, O’Donnell. http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf | Goemans–Williamson abstract: expected value at least .87856 times the optimal. KKMO: if the Unique Games Conjecture is true, it is NP-hard to approximate Max-Cut better than α_GW ≈ .878567. |
+
+## 3SUM
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Ω(n²). | Grønlund and Pettie. https://arxiv.org/abs/1404.0799 | “It is often conjectured that the trivial O(n²) algorithm is optimal.” “lower bounds on 3SUM imply lower bounds on dozens of other problems” in computational geometry, dynamic graphs, and pattern matching. They also give slightly subquadratic algorithms, so the card does not treat a strict n² bound as already proved. |
+
+## Lonely runner
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 1/(n+1). | Tao. https://arxiv.org/abs/1701.02048 | “The lonely runner conjecture of Wills and Cusick … each runner will at some time be separated by a distance of at least 1/(n+1) from the others.” “The conjecture originated from questions in view obstruction and diophantine approximation.” Scheduling is not stated. |
+
+## Hadwiger–Nelson
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 5, 6, or 7. Card 1,581. | de Grey. https://arxiv.org/abs/1804.02385 | The chromatic number of the plane is at least 5 and at most 7 (the upper bound since 1950). The smallest non-4-colourable unit-distance graph in the paper has 1,581 vertices. No frequency-assignment sentence was found. |
+
+## Skipped this batch
+
+| Asked | Why it is not on a page |
+| --- | --- |
+| bb84-one-way-error-threshold | The id lives under content/physics and `/p/<id>` redirects to `/physics/p/<id>`, which does not mount the use-case block. Shor–Preskill (https://arxiv.org/abs/quant-ph/0003004) does say BB84 is secure when the measured bit and phase error rates are less than 11%. That sentence is not shown, because the page would not render it. |

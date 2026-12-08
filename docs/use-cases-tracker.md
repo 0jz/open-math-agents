@@ -28,10 +28,16 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | Mutually unbiased bases in dimension 6 | /p/OpenQuantumProblem13.mutuallyUnbiasedBases_dim6 | done | 1 | d + 1 | yes | 2026-12-08 | Wocjan–Beth: full set has d+1 bases and minimizes tomography. d=6 is the open non-prime-power they flag. |
 
 | wp-unknotting-problem | Unknotting problem | /p/wp-unknotting-problem | done | 1 | exponential | yes | 2026-12-08 | Hass–Lagarias–Pippenger: in NP, deterministic time O(2^{cn}). A proof it is in P would replace that. No DNA figure in the paper. |
+| GoldbachConjecture.goldbach | Goldbach’s conjecture | /p/GoldbachConjecture.goldbach | done | 1 | 4×10^18 | yes | 2026-12-08 | Helfgott records Oliveira e Silva–Herzog–Pardi to 4×10^18. A proof removes the ceiling. Ternary is a different, proved statement. |
+| ABC.abc | abc conjecture | /p/ABC.abc | done | 1 | explicit bounds | yes | 2026-12-08 | Granville–Tucker: explicit Fermat bound and Elkies’s explicit Faltings. No dollar figure. |
+| wp-kissing-number-problem-for-dimensions-other-than-1-2-3-4-8-and-24 | Kissing number | /p/wp-kissing-number-problem-for-dimensions-other-than-1-2-3-4-8-and-24 | done | 1 | κ(n) | yes | 2026-12-08 | Pfender–Ziegler: Delsarte’s binary-code method; κ(8)=240, κ(24)=196560. |
+| wp-unique-games-conjecture | Unique games conjecture | /p/wp-unique-games-conjecture | done | 1 | 0.878 | yes | 2026-12-08 | Goemans–Williamson 0.87856; KKMO: UGC makes that factor optimal for Max-Cut. |
+| wpc-3sum-conjecture | 3SUM conjecture | /p/wpc-3sum-conjecture | done | 1 | Ω(n²) | yes | 2026-12-08 | Grønlund–Pettie: the conjecture lower-bounds dozens of geometry and graph problems. They also give slightly faster algorithms. |
+| LonelyRunnerConjecture.lonely_runner_conjecture | Lonely runner conjecture | /p/LonelyRunnerConjecture.lonely_runner_conjecture | done | 1 | 1/(n+1) | yes | 2026-12-08 | Tao. View obstruction is his source. Scheduling was not in the paper. |
+| Erdos508.HadwigerNelsonProblem | Hadwiger–Nelson problem | /p/Erdos508.HadwigerNelsonProblem | done | 1 | 5, 6, or 7 | yes | 2026-12-08 | de Grey: at least 5, at most 7, via a 1,581-vertex graph. No frequency-assignment source. |
 
 ## Next up
 
 | Problem id | Title | Page | Status |
 | --- | --- | --- | --- |
-| GoldbachConjecture.goldbach | Goldbach’s conjecture | /p/GoldbachConjecture.goldbach | to do |
-| ABC.abc | abc conjecture | /p/ABC.abc | to do |
+| bb84-one-way-error-threshold | BB84 one-way error threshold | /physics/p/bb84-one-way-error-threshold | skipped | The physics page does not render the use-case block. Shor–Preskill’s 11% is recorded in the sources file and not shown. |

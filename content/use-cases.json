@@ -1522,5 +1522,362 @@
         ]
       }
     ]
+  },
+  "GoldbachConjecture.goldbach": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "4×10^18",
+      "caption": [
+        "Helfgott, 2013: the strong Goldbach conjecture says every even number greater than 2 is the sum of two primes. He records that Oliveira e Silva, Herzog and Pardi proved this for every even integer from 4 up to 4×10^18. A proof would remove that ceiling. ",
+        {
+          "link": "arXiv:1312.7748",
+          "href": "https://arxiv.org/abs/1312.7748"
+        }
+      ],
+      "headline": "A proof would cover every even integer, not only those up to 4×10^18.",
+      "sentence": "The ternary conjecture, every odd integer greater than 5, is a different statement and is the one Helfgott proves."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "4×10^18",
+        "title": "Even integers",
+        "sentence": "The finite check stops at 4×10^18. The conjecture, and the gain of a proof, is every even integer greater than 2.",
+        "sourceLabel": "Helfgott, 2013 ↗",
+        "sourceHref": "https://arxiv.org/abs/1312.7748"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The ternary conjecture, every odd integer greater than 5, is a different statement and is the one Helfgott proves."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Helfgott, 2013 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1312.7748"
+            },
+            ". The finite check stops at 4×10^18. The conjecture, and the gain of a proof, is every even integer greater than 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "ABC.abc": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "explicit bounds",
+      "caption": [
+        "Granville and Tucker, Notices of the AMS, 2002: an explicit abc conjecture would give an explicit bound on all Fermat solutions, and Elkies showed it yields an explicit Faltings theorem. Faltings’s theorem itself gives finiteness with no size bound. ",
+        {
+          "link": "Notices AMS, 2002",
+          "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+        }
+      ],
+      "headline": "An explicit proof would turn finiteness theorems into bounds one can compute up to.",
+      "sentence": "They write that abc is equivalent to extensions of Roth, Faltings, Baker, and Wiles. No dollar figure."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "explicit",
+        "title": "Rational points",
+        "sentence": "Faltings proved there are only finitely many rational points on these curves, with no upper bound. An explicit abc conjecture supplies the bound Elkies derived.",
+        "sourceLabel": "Granville and Tucker, 2002 ↗",
+        "sourceHref": "https://www.ams.org/notices/200210/fea-granville.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "They write that abc is equivalent to extensions of Roth, Faltings, Baker, and Wiles. No dollar figure."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Granville and Tucker, 2002 ↗ ",
+            {
+              "link": "source",
+              "href": "https://www.ams.org/notices/200210/fea-granville.pdf"
+            },
+            ". Faltings proved there are only finitely many rational points on these curves, with no upper bound. An explicit abc conjecture supplies the bound Elkies derived."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-unique-games-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.878",
+      "caption": [
+        "Goemans and Williamson, 1995: their Max-Cut algorithm returns at least 0.87856 times the optimum. Khot, Kindler, Mossel and O’Donnell, 2005: if the Unique Games Conjecture holds, it is NP-hard to approximate Max-Cut any better than that constant. ",
+        {
+          "link": "KKMO, 2005",
+          "href": "http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf"
+        }
+      ],
+      "headline": "A proof of the conjecture would make the 0.878 Max-Cut algorithm optimal.",
+      "sentence": "A disproof would reopen the possibility of a better approximation. The constant is α_GW ≈ 0.878567."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "0.878",
+        "title": "Max-Cut",
+        "sentence": "Under the Unique Games Conjecture, no polynomial algorithm beats the Goemans–Williamson factor of about 0.878 for Max-Cut.",
+        "sourceLabel": "KKMO; Goemans–Williamson ↗",
+        "sourceHref": "http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A disproof would reopen the possibility of a better approximation. The constant is α_GW ≈ 0.878567."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "KKMO; Goemans–Williamson ↗ ",
+            {
+              "link": "source",
+              "href": "http://www.cs.cmu.edu/~odonnell/papers/maxcut.pdf"
+            },
+            ". Under the Unique Games Conjecture, no polynomial algorithm beats the Goemans–Williamson factor of about 0.878 for Max-Cut."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-3sum-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Ω(n²)",
+      "caption": [
+        "Grønlund and Pettie, 2014: it is often conjectured that 3SUM requires Ω(n²) time, and that conjecture implies Ω(n²) lower bounds for dozens of problems in computational geometry, dynamic graphs, and pattern matching. They also give slightly faster algorithms, so the strict quadratic conjecture is not the whole story. ",
+        {
+          "link": "arXiv:1404.0799",
+          "href": "https://arxiv.org/abs/1404.0799"
+        }
+      ],
+      "headline": "Settling the conjecture would lock, or release, those quadratic lower bounds.",
+      "sentence": "They write that 3SUM itself has no compelling practical application; the stake is the problems it lower-bounds."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "Ω(n²)",
+        "title": "Geometry and graphs",
+        "sentence": "A proof of the conjecture would make the Ω(n²) lower bounds they list unconditional for those geometry, graph, and string problems. A disproof would remove that barrier.",
+        "sourceLabel": "Grønlund and Pettie, 2014 ↗",
+        "sourceHref": "https://arxiv.org/abs/1404.0799"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "They write that 3SUM itself has no compelling practical application; the stake is the problems it lower-bounds."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Grønlund and Pettie, 2014 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1404.0799"
+            },
+            ". A proof of the conjecture would make the Ω(n²) lower bounds they list unconditional for those geometry, graph, and string problems. A disproof would remove that barrier."
+          ]
+        ]
+      }
+    ]
+  },
+  "Erdos508.HadwigerNelsonProblem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "5, 6, or 7",
+      "caption": [
+        "de Grey, 2018: the chromatic number of the plane was known since 1950 to be at least 4 and at most 7. He proves it is at least 5, with a unit-distance graph of 1,581 vertices. A proof would name which of 5, 6, or 7 is exact. No frequency-assignment source was opened. ",
+        {
+          "link": "arXiv:1804.02385",
+          "href": "https://arxiv.org/abs/1804.02385"
+        }
+      ],
+      "headline": "A proof would pin the number of colours needed so that no two points at distance 1 share a colour.",
+      "sentence": "The upper bound of 7 is the hexagonal tiling from 1950, which he recalls and does not improve."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "1,581",
+        "title": "The plane",
+        "sentence": "de Grey’s smallest non-4-colourable unit-distance graph has 1,581 vertices, so at least 5 colours are required. The problem asks for the exact number, still only known to lie in {5, 6, 7}.",
+        "sourceLabel": "de Grey, 2018 ↗",
+        "sourceHref": "https://arxiv.org/abs/1804.02385"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The upper bound of 7 is the hexagonal tiling from 1950, which he recalls and does not improve."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "de Grey, 2018 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1804.02385"
+            },
+            ". de Grey’s smallest non-4-colourable unit-distance graph has 1,581 vertices, so at least 5 colours are required. The problem asks for the exact number, still only known to lie in {5, 6, 7}."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-kissing-number-problem-for-dimensions-other-than-1-2-3-4-8-and-24": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "κ(n)",
+      "caption": [
+        "Pfender and Ziegler, Notices of the AMS, 2004: the kissing number is how many equal spheres can touch one other. Delsarte’s linear programming, built for binary codes, gives the spherical-code bound. It matches the E8 and Leech configurations: κ(8) = 240 and κ(24) = 196,560. ",
+        {
+          "link": "Pfender–Ziegler, 2004",
+          "href": "https://page.mi.fu-berlin.de/gmziegler/ftp/archiv/096notices.pdf"
+        }
+      ],
+      "headline": "A proof in another dimension would name that kissing number the same way those two dimensions were settled.",
+      "sentence": "They record Musin’s announcement that κ(4) = 24, and they say the method is not expected to finish most other dimensions."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "240",
+        "title": "Codes on the sphere",
+        "sentence": "The bound that settled dimensions 8 and 24 is Delsarte’s method for codes, applied to points on a sphere. The same bound is what a solution in a remaining dimension has to meet.",
+        "sourceLabel": "Pfender and Ziegler, 2004 ↗",
+        "sourceHref": "https://page.mi.fu-berlin.de/gmziegler/ftp/archiv/096notices.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "They record Musin’s announcement that κ(4) = 24, and they say the method is not expected to finish most other dimensions."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Pfender and Ziegler, 2004 ↗ ",
+            {
+              "link": "source",
+              "href": "https://page.mi.fu-berlin.de/gmziegler/ftp/archiv/096notices.pdf"
+            },
+            ". The bound that settled dimensions 8 and 24 is Delsarte’s method for codes, applied to points on a sphere. The same bound is what a solution in a remaining dimension has to meet."
+          ]
+        ]
+      }
+    ]
+  },
+  "LonelyRunnerConjecture.lonely_runner_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1/(n+1)",
+      "caption": [
+        "Tao, 2017: the lonely runner conjecture of Wills and Cusick says that n runners on a unit circle, at distinct constant speeds, each become at least 1/(n+1) from the others at some time. He writes that it came from view-obstruction and Diophantine approximation. No scheduling source was opened. ",
+        {
+          "link": "arXiv:1701.02048",
+          "href": "https://arxiv.org/abs/1701.02048"
+        }
+      ],
+      "headline": "A proof would make that separation sharp for every number of runners.",
+      "sentence": "He notes the case is known for n ≤ 7, and that checking integer speeds of size n to a power of n would decide each fixed case."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "1/(n+1)",
+        "title": "View obstruction",
+        "sentence": "The conjecture is the sharp gap. Tao traces it to Cusick’s view-obstruction problems and Wills’s Diophantine approximation, not to a named scheduling system.",
+        "sourceLabel": "Tao, 2017 ↗",
+        "sourceHref": "https://arxiv.org/abs/1701.02048"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "He notes the case is known for n ≤ 7, and that checking integer speeds of size n to a power of n would decide each fixed case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Tao, 2017 ↗ ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1701.02048"
+            },
+            ". The conjecture is the sharp gap. Tao traces it to Cusick’s view-obstruction problems and Wills’s Diophantine approximation, not to a named scheduling system."
+          ]
+        ]
+      }
+    ]
   }
 }
