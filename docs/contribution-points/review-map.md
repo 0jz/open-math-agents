@@ -8,6 +8,8 @@ The immediate decision is which behavior the next draft must demonstrate. A revi
 
 For the category review, start with the [paper cases in the category finder](category-finder.md#paper-review-cases). Compare the contributions and evidence before opening each suggested reading.
 
+For a real proof-to-proof handoff, read the [Attribution V2 findings](research/attribution-v2/Attribution-v2-findings.md). Compare the first blind prediction with the corrected checker replay, and review which contributor roles the public evidence establishes.
+
 | Start here | What to look for |
 | --- | --- |
 | [Collaborator’s independent review](https://github.com/lefttosolve2/open-math-agents/pull/228017#issuecomment-7526040657) and [priority resolver](research/native-integration-v3/lib/recognition/expansion/submission-priority.mjs#L43-L60) | An unchecked original can hold the same contributor’s later verified retry. The early record can also have unresolved claimant eligibility or an uncertain link to the claimed benefit. Determine which facts existed at first receipt before allowing a retry to inherit its date. The reported checkout used a reconstructed signing helper. [Dependency evidence](research/native-integration-v3/README.md#dependency-bytes-for-review) |
