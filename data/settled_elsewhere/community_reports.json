@@ -7699,6 +7699,28 @@
     "jswiergo",
     "jwiedeman"
    ]
+  },
+  "mo-483771": {
+   "reason": "Community review (issue 182358): `statements/mo-483771.lean`: for a faithful complex representation ρ of a finite group G, every irreducible σ embeds into some symmetric power S^n(ρ) (`∃ n (f : IntertwiningMap σ (symmetricPower ρ n)), Function.Injective f`). The question (https://mathoverflow.net/questions/483771, asked 2024-12-07) states this as already proved and asks for a different, direct argument: \"The second proof in this answer, based on Etingof's hint in Introduction to representation theory, establishes a stronger result: every irreducible representation appears in some symmetric power S^nV of the faithful representation V. Another simple proof, referenced in a comment, arrives at the same strengthened conclusion. ... can we prove directly that ⊕ V^{⊗d} contains all irreducible complex representations of G implies that ⊕ S^dV also contains all irreducible complex representations?\" The formal claim is the known result quoted in the question (Etingof et al., Introduction to Representation Theory), not the asked direct implication. PR #130207. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/483771,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182358",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-324658": {
+   "reason": "Community review (issue 182453): `statements/mo-324658.lean` states the coarea (Eilenberg) inequality for a Lipschitz map between arbitrary metric spaces and real 0 ≤ m ≤ n: ∫*_Y 𝓗^{n−m}(f⁻¹(y) ∩ A) d𝓗^m(y) ≤ (Lip f)^m (ω_{n−m} ω_m / ω_n) 𝓗^n(A) — the \"Theorem\" displayed in https://mathoverflow.net/questions/324658 (asked 2019-03-05), which asks whether it holds in this generality. Answered with a proof (answer 352971, posted 2020-02-18): \"The theorem, as stated, is true for arbitrary metric spaces and for any pair of non-negative real numbers. Precisely, Theorem (Co-area Inequality). If f: X → Y is a Lipschitz map between any metric spaces and 0 ≤ m ≤ n ∞ are any pair of real numbers, then for any A ⊂ X, ...\", followed by the proof. PR #127997. Known since 2020, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/324658",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182453",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
