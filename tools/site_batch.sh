@@ -901,7 +901,12 @@ renewal_stop() {
   rm -f "$BC/renewal.pid"
 }
 # (SITE_SPLIT=land: no check runs there; its own budget, SITE_SPLIT_LAND_MIN, else every file back keeping its place)
+# (SITE_SPLIT=work: one try on the checking server and its tail, SITE_SPLIT_WORK_MIN (2400), not a claim's local checks;
+# else nothing is sent and an empty result.json says so: the land job gives every file back, keeping its place)
 if [[ $SPLIT == land ]]; then time_left "$land_min" || { SPLIT_NOTIME=1; log "land: the job's deadline is too near (SITE_SPLIT_LAND_MIN, ${land_min}s): every file back, keeping its place"; }
+elif [[ $SPLIT == work ]]; then
+  work_min=${SITE_SPLIT_WORK_MIN:-2400}; [[ $work_min =~ ^[0-9]{1,6}$ ]] || work_min=2400
+  time_left "$(( 10#$work_min ))" || { SPLIT_NOTIME=1; log "work: the claim's deadline is too near (SITE_SPLIT_WORK_MIN, ${work_min}s): nothing sent"; }
 else time_left "$check_max" || { log "the run's deadline is too near for a claim's checks: nothing claimed"; exit 0; }; fi
 if [[ ${SITE_MAIN_SYNC:-1} != 0 && $SPLIT != work && $SPLIT != land ]]; then   # the site's index of main (above): a delta, before the claim, in its budget
   b=${SITE_MAIN_SYNC_SECONDS:-60}; [[ $b =~ ^[0-9]+$ ]] || b=60; b=$(( 10#$b ))
@@ -1171,6 +1176,12 @@ while IFS= read -r row; do
 done < <(jq -c '.files[]' <<< "$ans")
 log "claim $CLAIM: $N files (receipts ${SEQ[0]}..${SEQ[N-1]})"
 SPLIT_TAKEN=1   # (SITE_SPLIT=claim: claimed, so a failure from here gives the files back, split_claim_exit)
+# (SITE_SPLIT=claim: the claim id and its receipts, written the moment the claim is taken (SITE_SPLIT_ACQUIRED), so the
+# claim job's give-back step finds them even when this step was killed before its outputs were written)
+if [[ $SPLIT == claim && -n ${SITE_SPLIT_ACQUIRED:-} ]]; then
+  printf 'claim=%s\nreceipts=%s\n' "$CLAIM" "${SEQ[*]}" > "$SITE_SPLIT_ACQUIRED.tmp" && mv -f "$SITE_SPLIT_ACQUIRED.tmp" "$SITE_SPLIT_ACQUIRED" ||
+    log "the claim's record for its give-back could not be written ($SITE_SPLIT_ACQUIRED)"
+fi
 START=$("${G[@]}" rev-parse refs/batch/main)
 [[ $SPLIT != work && $SPLIT != land ]] || START=$SPLIT_START   # (the main the claim job claimed on, as every decision of it)
 results() {  # the report: landed / defer / rejected / fault for every file (not reported in a wave already); $1 "wave":
@@ -2104,7 +2115,7 @@ fi
 # result.json, and the end; land, every outcome decided from the server's results (split_gate), then landed, reported
 # and credited as below (the work run's conclusion, as the API gave it, an output: the lane's restart reads it)
 if [[ $SPLIT == claim ]]; then split_claim; fi
-if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; remote_checks; run_phases; split_result; exit 0; fi
+if [[ $SPLIT == work ]]; then SPLIT_T0=$(date +%s); R_PART_MAX=$SPLIT_PART_MAX; [[ -n $SPLIT_NOTIME ]] || { remote_checks; run_phases; }; split_result; exit 0; fi
 if [[ $SPLIT == land ]]; then split_out "work=${SPLIT_WORK:-none}"; split_gate
 elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi

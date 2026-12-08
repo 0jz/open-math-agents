@@ -1,8 +1,12 @@
 # The site lane split's work (tools/site_split.sh), on a rented (self-hosted) runner: the one workflow a rented runner
 # ever runs. A workflow of its own, started only by a dispatch (workflow_dispatch) from batch-pr.yml's site_claim job,
 # and run on the branch rented-lane (protected, maintainers' pushes only; its copy of this file is the one that runs):
-# so its runs are never in main's cache scope, and the rented runner can neither read nor write main's caches
-# (lean-mnt-v1-*, oma-open-map-v3-*, review-vote-state-*, the sweeps'). This run restores and saves no cache at all.
+# so its runs are never in main's cache scope: the rented runner can write no cache that a run on main restores
+# (lean-mnt-v1-*, oma-open-map-v3-*, review-vote-state-*, the sweeps'; it could still read main's, as any branch can,
+# public data only). This run restores and saves no cache at all. What it could write lands in rented-lane's own scope,
+# which only a run on rented-lane reads: so the branch rented-lane holds this file ALONE (an orphan branch: no other
+# workflow exists on that ref, so no hosted job ever runs there and restores what a rented runner saved). Its tools
+# are main's, cloned below; this file on main is the one GitHub dispatches by name, its copy on rented-lane the one run.
 # Its inputs are set by the claim job and nothing else (the rented runner cannot change a run's inputs or its name):
 # claim_sha256, the sha256 of claim.json (the claim job's output: everything here is checked against it before it is
 # read); claim_run_id, the claim's run of batch-pr.yml, whose artifact site-claim holds claim.json; correlation_id,

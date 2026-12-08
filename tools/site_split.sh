@@ -92,7 +92,7 @@ LAND_RE='^(proofs|statements|reductions)/[A-Za-z0-9_.-]+\.lean$'
 # a batch id of the checking server, as the land job takes one (a letter or a digit first: never an option or a path)
 SPLIT_BID_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$'
 SPLIT_CLAIM_RE='^c[0-9]{15,24}$'
-declare -ga SPLIT_OK=() SPLIT_GONE=()   # (indexed: [i] is the file index)
+declare -ga SPLIT_OK=() SPLIT_GONE=() SPLIT_HERE=()   # (indexed: [i] is the file index; SPLIT_HERE: landed by this claim already)
 # the work job's batches: at most this many files each (the rented runner's key, lts-sitelane-1, may hold 40 jobs open
 # and send 150 files a minute; r_cap reads what its key has left, the capacity answer's key.room); the land job takes
 # no batch with more
@@ -127,9 +127,13 @@ split_release() {
   ans=$(queue_api "$(jq -nc --arg c "$c" '{action: "renew", claim: $c}')") || { log "release: claim $c: the site's renewal failed: nothing given back (the claim lapses)"; return 1; }
   held=$(jq -r '.held[]? | numbers' <<< "$ans" 2> /dev/null) || held=""
   if [[ -z $held ]]; then log "release: claim $c holds nothing any more (reported already, or lapsed): nothing to give back"; return 0; fi
+  # (a receipt this claim landed already, a land job that pushed and could not report: left held, never deferred, so the
+  # land job's rerun, or the next claim that holds it ("landed earlier"), reports it landed and credits it)
+  local landed; landed=$(split_claim_landings "$c") || landed=""
   t=$(date -u -d "@$(( $(date +%s) + 900 ))" +%Y-%m-%dT%H:%M:%SZ)
   for s in $rs; do
     grep -qxF -- "$s" <<< "$held" || continue
+    if grep -qxF -- "$s" <<< "$landed"; then log "release: claim $c: receipt $s landed by this claim already: left held (reported landed by a rerun or the next claim)"; continue; fi
     out+=$(jq -nc --argjson s "$s" --arg r "$why" --arg t "$t" --arg n "$([[ $nl == *" $s "* ]] && echo 1)" \
       '{seq: $s, outcome: "defer", reason: $r, retryAt: $t} + (if $n == "" then {} else {needsLocal: true} end)')$'\n'
   done
@@ -138,6 +142,24 @@ split_release() {
     { log "release: claim $c: the report failed: nothing given back (the claim lapses)"; return 1; }
   REPORT_SENT=1
   log "release: claim $c: $(grep -c . <<< "$out") receipts given back, keeping their place ($why)"
+}
+# split_claim_landings <claim> (release): the receipt numbers this claim's own landings on main name, one a line: main's
+# first-parent commits since the claim (its id is its UTC time, cYYYYMMDDHHMMSS...; an hour's margin), fetched into a
+# repository of this job's own without blobs, each "[site] N files (claim <claim>)" not a merge (the oldest fetched shows
+# no parent: the fetch's shallow edge), authored and
+# committed by the job's identity (as split_landed_here and "landed earlier" believe them); their Receipt: lines. 1: main
+# could not be read (then nothing is left held for it: the release defers every receipt still held, as before)
+split_claim_landings() {
+  local c=$1 g="$BC/rel.git" since
+  [[ $c =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) && -n ${BC:-} && $BC == /* ]] || return 1
+  since=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}Z - 1 hour" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null) || return 1
+  rm -rf -- "$g"; git init -q --bare -- "$g" 2> /dev/null || return 1
+  timeout -k 5 180 git -C "$g" fetch -q --no-tags --filter=blob:none --shallow-since="$since" "${SITE_SPLIT_MAIN_URL:-https://github.com/$REPO}" \
+    "+refs/heads/main:refs/heads/main" 2> /dev/null || return 1
+  git -C "$g" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' refs/heads/main 2> /dev/null |
+    awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v t=" files (claim $c)" \
+      'length($1) == 40 && $2 !~ / / && $3 == n && $4 == e && $5 == n && $6 == e && index($7, "[site] ") == 1 && substr($7, length($7) - length(t) + 1) == t { print $1 }' |
+    while read -r h; do git -C "$g" log -1 --format=%B "$h" 2> /dev/null | awk '$1 == "Receipt:" && $2 ~ /^[0-9]+$/ && length($2) <= 12 { print $2 }'; done | sort -u
 }
 # split_load_fail <why> (work, land): claim.json not usable. The work job stops; the land job gives the claim back from
 # the claim job's outputs (split_release), and fails, so the run says so
@@ -209,6 +231,10 @@ split_left() {
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] || continue
     if [[ ! ${PATHS[$i]} =~ $LAND_RE ]]; then needs_hosted "$i" "its name has a character the site lane split does not land"; continue; fi
+    # (a receipt already kept (the site's "refused": its push refused before) runs on the site's backstop clock
+    # (KEEP_MAX_HOURS from its first keep, lib/submitstore.ts overKept), which any deferral can reach: never left where
+    # a rented runner could delay it; a hosted runner checks it)
+    if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then needs_hosted "$i" "kept before (its backstop clock runs): checked on a hosted runner"; continue; fi
   done
   defer_dependents
   if (( REMOTE )); then r_params; r_presend || true; r_hosted; fi
@@ -300,11 +326,19 @@ split_work_run() {
   fi
   if [[ ! $wf =~ ^[a-z0-9_-]{1,64}\.ya?ml$ || ! $ref =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$ ]]; then log "the work run: SITE_SPLIT_WORKFLOW or SITE_SPLIT_WORK_REF unusable"; return 0; fi
   until=$(( SPLIT_DEADLINE + 10#$grace )); (( deadline == 0 || deadline - land_min >= until )) || until=$(( deadline - land_min ))
-  find_by=$(( SPLIT_AT + 10#$find )); (( find_by <= until )) || find_by=$until
+  # (the find window from the later of the claim and this lookup's start: the claim job may take half an hour after its
+  # claim, and GitHub lists a run dispatched a moment ago only seconds later)
+  find_by=$(( $(date +%s) > SPLIT_AT ? $(date +%s) + 10#$find : SPLIT_AT + 10#$find )); (( find_by <= until )) || find_by=$until
   since=$(date -u -d "@$(( SPLIT_AT - 600 ))" +%Y-%m-%dT%H:%M:%SZ)
   while :; do
     now=$(date +%s)
-    if runs=$(split_gh "repos/$REPO/actions/workflows/$wf/runs?event=workflow_dispatch&branch=$ref&created=%3E%3D$since&per_page=100"); then
+    # (once found, the run is read by its id (a page of 100 runs could have lost it to newer ones); until then the runs
+    # created since the claim, at most 100: two of this claim's name on it, or one that is not the dispatched one, and
+    # none is used)
+    if [[ -n $SPLIT_WORK_RUN ]] && runs=$(split_gh "repos/$REPO/actions/runs/$SPLIT_WORK_RUN") && runs=$(jq -c '{workflow_runs: [.]}' <<< "$runs" 2> /dev/null); then :
+    elif [[ -z $SPLIT_WORK_RUN ]] && runs=$(split_gh "repos/$REPO/actions/workflows/$wf/runs?event=workflow_dispatch&branch=$ref&created=%3E%3D$since&per_page=100"); then :
+    else runs=""; fi
+    if [[ -n $runs ]]; then
       # (every run whose run-name is this claim's: each must be the dispatched run on the branch, of this workflow and
       # repository; anything else of that name, or two, and none is used)
       sel=$(jq -c --arg t "rented-lane $corr" --arg r "$ref" --arg p ".github/workflows/$wf" --arg repo "$REPO" '
@@ -322,6 +356,13 @@ split_work_run() {
         [[ $id =~ ^[0-9]{1,20}$ ]] || { SPLIT_WORK=unreadable; log "the work run: its id is not readable"; return 0; }
         SPLIT_WORK_RUN=$id
         if [[ $st == completed ]]; then
+          # (read by its id: a last look at the runs listed since the claim, so a second run of this claim's name made
+          # meanwhile still makes it ambiguous; a list that cannot be read changes nothing)
+          if runs=$(split_gh "repos/$REPO/actions/workflows/$wf/runs?event=workflow_dispatch&branch=$ref&created=%3E%3D$since&per_page=100") &&
+             n=$(jq -r --arg t "rented-lane $corr" '[.workflow_runs[]? | select(.display_title == $t)] | length' <<< "$runs" 2> /dev/null) &&
+             [[ $n =~ ^[0-9]+$ ]] && (( n > 1 )); then
+            SPLIT_WORK=ambiguous; log "the work run: $n runs named for this claim: none used"; return 0
+          fi
           SPLIT_WORK=$(jq -r '.conclusion | strings | select(test("^[a-z_]{1,32}$"))' <<< "$sel"); SPLIT_WORK=${SPLIT_WORK:-unreadable}
           log "the work run $id ($wf on $ref): $SPLIT_WORK"; return 0
         fi
@@ -396,7 +437,7 @@ split_landed_here() {
     [[ $c =~ ^[0-9a-f]{40}$ ]] || continue
     "${G[@]}" log -1 --format=%B "$c" 2> /dev/null | awk -v s="${SEQ[$i]}" -v p="${PATHS[$i]}" '$1 == "Receipt:" && $2 == s && $3 == p { f = 1 } END { exit !f }' || continue
     [[ $("${G[@]}" rev-parse -q --verify "$c:${PATHS[$i]}" 2> /dev/null) == "${BLOB[$i]}" ]] || continue
-    LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]=""
+    LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]=""; SPLIT_HERE[$i]=1
     log "${PATHS[$i]} (receipt ${SEQ[$i]}): landed by this claim already ($c): reported landed"
     return 0
   done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..refs/batch/main" -- 2> /dev/null |
@@ -428,6 +469,10 @@ split_gate() {
   elif rf=$(split_fetch_result) && split_batches "$rf"; then usable=1; fi
   if (( usable )); then split_decide
   else log "every file of the claim not decided goes back, keeping its place"; fi
+  # (progress=1, the job's output: a file decided from a batch this job looked up itself; the lane starts its next run
+  # only then (or after a claim with nothing for the checking server), never after a work run that "succeeded" with
+  # nothing usable)
+  for (( i = 0; i < N; i++ )); do [[ -n ${RBAT[$i]:-} && -n ${VERDICT[$i]:-}${WAIT[$i]:-} ]] && { split_out progress=1; break; }; done
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} && -z ${SPLIT_GONE[$i]:-} ]] || continue
     split_box_back "$i" "not decided by the checks on the rented runner: tried again"
@@ -449,7 +494,14 @@ split_decide() {
   # (the files the work job could have sent: "s<seq>\t<path>\t<sha256>" lines, $BC/lk.want; a file the claim no longer
   # holds too, as a batch-mate: it was sent, its outcome is just not this job's to decide)
   rm -f "$BC"/lk.*; : > "$BC/lk.want"
+  # (and the files this claim landed already, a rerun after a push whose report was lost: still batch-mates of the rest)
+  for (( i = 0; i < N; i++ )); do
+    [[ -n ${SPLIT_HERE[$i]:-} ]] || continue
+    r_sendable "$i" || continue
+    printf 's%s\t%s\t%s\n' "${SEQ[$i]}" "${PATHS[$i]}" "$(split_sha "$BC/rf/$i.lean")" >> "$BC/lk.want"
+  done
   for i in "${R_TODO[@]}"; do
+    [[ -z ${SPLIT_HERE[$i]:-} ]] || continue
     r_sendable "$i" || continue
     printf 's%s\t%s\t%s\n' "${SEQ[$i]}" "${PATHS[$i]}" "$(split_sha "$BC/rf/$i.lean")" >> "$BC/lk.want"
   done
@@ -468,7 +520,7 @@ split_decide() {
 # file of this claim the work job could have sent ($BC/lk.want: no other file, no batch-mate of the rented runner's
 # own), by its id s<seq>, at its path, with the sha256 of the claim's bytes (the job's content_sha256 and its result's,
 # each when there; at least one), each receipt once, SPLIT_PART_MAX jobs at most, and its try timeout, when the server
-# names it (try_timeout_s), no less than the lane's (r_try). A file's job is used only from the batch result.json names
+# always names it (try_timeout_s, a whole number; a batch without one is not used), no less than the lane's (r_try). A file's job is used only from the batch result.json names
 # for it (split_lookup). Decided once per batch, a failure included ($BC/lk.<batch>.ok, .bad)
 split_batch_ok() {
   local b=$1 f="$BC/lk.$1.json" out why
@@ -476,7 +528,9 @@ split_batch_ok() {
   [[ ! -e $BC/lk.$b.ok ]] || return 0
   [[ -s $BC/lk.want ]] || { : > "$BC/lk.$b.bad"; return 1; }
   if (( $(date +%s) >= SPLIT_LK_UNTIL )); then log "batch $b: no time left for its lookup"; : > "$BC/lk.$b.bad"; return 1; fi
-  out=$(timeout -k 2 40 "${LF[@]}" status "$b" 2> /dev/null) || out=""
+  # (at most 40 s, and never past the lookups' budget)
+  local lt=$(( SPLIT_LK_UNTIL - $(date +%s) )); (( lt > 40 )) && lt=40; (( lt >= 1 )) || lt=1
+  out=$(timeout -k 2 "$lt" "${LF[@]}" status "$b" 2> /dev/null) || out=""
   if [[ $(jq -r '.status // 0' <<< "$out" 2> /dev/null) != 200 ]]; then log "the checking server did not give batch $b"; : > "$BC/lk.$b.bad"; return 1; fi
   printf '%s\n' "$out" > "$f" || { : > "$BC/lk.$b.bad"; return 1; }
   why=$(jq -r --argjson max "$SPLIT_PART_MAX" --argjson try "${r_try:-1800}" \
@@ -490,7 +544,8 @@ split_batch_ok() {
       elif any($j[]; (.content_sha256 // null) as $t | ((.result | objects | .content_sha256) // null) as $r
                      | ($t == null and $r == null) or ($t != null and $t != $w[.id].sha) or ($r != null and $r != $w[.id].sha)) then
         "a job in it is about other bytes than the claim'"'"'s (or names no content_sha256)"
-      elif ($b.try_timeout_s | type) == "number" and $b.try_timeout_s < $try then "its try timeout, \($b.try_timeout_s) s, is under the lane'"'"'s \($try) s"
+      elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then "it names no try timeout (try_timeout_s)"
+      elif $b.try_timeout_s < $try then "its try timeout, \($b.try_timeout_s) s, is under the lane'"'"'s \($try) s"
       else "" end' "$f" 2> /dev/null) || why="it is not readable"
   if [[ -n $why ]]; then log "batch $b: $why: none of its jobs used"; : > "$BC/lk.$b.bad"; return 1; fi
   : > "$BC/lk.$b.ok"
@@ -557,13 +612,14 @@ split_renew() {
     sleep "$poll"; poll=${SITE_SPLIT_POLL_SECONDS:-15}; [[ $poll =~ ^[1-9][0-9]{0,3}$ ]] || poll=15
   done
 }
-# split_jobs_done: 0 once the jobs API (run SITE_SPLIT_RUN_ID) lists the first job named in SITE_SPLIT_WATCH
-# ("site-land site-final") and shows every job of those names it lists completed (a job not listed yet, a later one
-# waiting on the first, holds nothing up: it renews the claim itself first)
+# split_jobs_done: 0 once the jobs API (run SITE_SPLIT_RUN_ID) lists EVERY job named in SITE_SPLIT_WATCH ("site-land
+# site-final") and shows each completed (site-final skipped after a land that succeeded is completed too; one not listed
+# yet, site-final while site-land runs or before GitHub has evaluated its condition, keeps the lease renewed: the
+# release it may still make must find the claim held)
 split_jobs_done() {
   local js r=${SITE_SPLIT_RUN_ID:-} w=${SITE_SPLIT_WATCH:-site-land site-final}
   [[ $r =~ ^[0-9]{1,20}$ && $w =~ ^[A-Za-z0-9_-]{1,64}(\ [A-Za-z0-9_-]{1,64}){0,7}$ ]] || return 1
   js=$(split_gh "repos/$REPO/actions/runs/$r/jobs?per_page=100") || return 1
   jq -e --arg w "$w" '($w | split(" ")) as $n | [.jobs[]? | select(.name as $x | $n | index($x))] as $l
-    | ([$l[] | select(.name == $n[0])] | length) > 0 and all($l[]; .status == "completed")' <<< "$js" > /dev/null 2>&1
+    | (($n - [$l[] | .name]) | length) == 0 and all($l[]; .status == "completed")' <<< "$js" > /dev/null 2>&1
 }

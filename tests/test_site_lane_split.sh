@@ -72,7 +72,7 @@ for _ in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && curl -s -
 
 mkdir -p "$fx/bin"
 # gh (GitHub's API, as the land and renew jobs call it): an empty search (no open batch); the claim's run 77, its jobs
-# (site-land as $fx/jobstate says: case 10); the runs of rented-lane.yml ($fx/runs.json), the artifacts of a run
+# (site-land and site-final as $fx/jobstate says, "<site-land status> [<site-final status>]", site-final unlisted without one: case 10); the runs of rented-lane.yml ($fx/runs.json), the artifacts of a run
 # ($fx/arts.json) and an artifact's zip ($fx/art.zip); a run's cancel, recorded ($fx/cancels)
 cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
@@ -81,10 +81,13 @@ echo "\$*" >> "$fx/gh.log"
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
 case "\$*" in
   "api repos/o/r/actions/runs/77/jobs?per_page=100")
-    jq -n --arg s "\$(cat "$fx/jobstate" 2>/dev/null || echo in_progress)" '{jobs: [{name: "site-claim", status: "completed"}, {name: "site-land", status: \$s}]}'; exit ;;
+    read -r ls fs < "$fx/jobstate" 2>/dev/null || { ls=in_progress; fs=; }
+    jq -n --arg s "\$ls" --arg f "\$fs" '{jobs: ([{name: "site-claim", status: "completed"}, {name: "site-land", status: \$s}] + (if \$f == "" then [] else [{name: "site-final", status: \$f}] end))}'; exit ;;
   "api repos/o/r/actions/workflows/rented-lane.yml/runs?event=workflow_dispatch&branch=rented-lane&created=%3E%3D"*"&per_page=100")
     [[ -s "$fx/runs.json" ]] || exit 1; cat "$fx/runs.json"; exit ;;
   "api repos/o/r/actions/runs/"[0-9]*"/artifacts?per_page=100") [[ -s "$fx/arts.json" ]] || exit 1; cat "$fx/arts.json"; exit ;;
+  "api repos/o/r/actions/runs/"[0-9]*) id=\${*##*/}; [[ -s "$fx/runs.json" ]] || exit 1
+    jq -e --argjson i "\$id" '.workflow_runs[] | select(.id == \$i)' "$fx/runs.json" || exit 1; exit ;;
   "api repos/o/r/actions/artifacts/"[0-9]*"/zip") cat "$fx/art.zip"; exit ;;
   "api -X POST repos/o/r/actions/runs/"[0-9]*"/cancel") echo "\$*" >> "$fx/cancels"; exit 0 ;;
 esac
@@ -142,7 +145,8 @@ sb() { bash "$fx/repo/tools/site_batch.sh"; }
 # attempt 1)
 run_claim() {
   RC=0; rm -f "$fx/out"
-  WS="$fx/ws-claim" BC="$fx/bc-claim" SITE_SPLIT=claim SITE_SPLIT_CLAIM="${CLAIM_AT:-$fx/claim.json}" SITE_SPLIT_OUT="$fx/out" \
+  rm -f "$fx/acquired"
+  WS="$fx/ws-claim" BC="$fx/bc-claim" SITE_SPLIT=claim SITE_SPLIT_CLAIM="${CLAIM_AT:-$fx/claim.json}" SITE_SPLIT_OUT="$fx/out" SITE_SPLIT_ACQUIRED="$fx/acquired" \
     SITE_DEADLINE=$(( $(date +%s) + 8400 )) sb > /dev/null 2> "$fx/err.claim" || RC=$?
   SHA=$(sed -n 's/^sha256=//p' "$fx/out" 2>/dev/null); CL=$(sed -n 's/^claim=//p' "$fx/out" 2>/dev/null)
   RCPTS=$(sed -n 's/^receipts=//p' "$fx/out" 2>/dev/null); NLOC=$(sed -n 's/^needloc=//p' "$fx/out" 2>/dev/null); CORR="77-1-$CL"
@@ -232,6 +236,8 @@ run_claim
 [[ $(sed -n 's/^claimed_at=//p' "$fx/out") =~ ^[0-9]{10}$ ]] || fail "claim: claimed_at"
 # (the claim id and every receipt in its outputs: enough to give the claim back without claim.json)
 [[ $RCPTS == "11 12 13 14 15" && -z $NLOC && $CORR =~ ^77-1-c[0-9]+$ ]] || fail "claim: its outputs: receipts '$RCPTS', needloc '$NLOC'"
+# (and written the moment it claimed, for the give-back step of a claim step killed before its outputs)
+[[ $(cat "$fx/acquired" 2>/dev/null) == $'claim='"$CL"$'\nreceipts=11 12 13 14 15' ]] || fail "claim: the acquired record: $(cat "$fx/acquired" 2>/dev/null)"
 [[ ! -s $MOCK_LF/posts.log && ! -s $MOCK_SITE/reports.log ]] || fail "claim: sent or reported before the work job"
 jq -e '.state[4].verdict == "rejected" and (.state[4].reason | startswith("already on main"))' "$fx/claim.json" > /dev/null || fail "claim: the rule on main already not the claim job's"
 before=$(site_reqs); nb=$(grep -c . "$MOCK_LF/calls.log" 2>/dev/null)
@@ -251,7 +257,7 @@ run_land
 (( RC == 0 )) || fail "land: rc $RC $(tail -5 "$fx/err.land")"
 # (the work run found through the API, its conclusion the API's; its artifact fetched by the land job; an output for the
 # lane's restart)
-[[ $(cat "$fx/land.out" 2>/dev/null) == "work=success" ]] && grep -q 'actions/runs/9001/artifacts' "$fx/gh.log" && grep -q 'actions/artifacts/5/zip' "$fx/gh.log" ||
+[[ $(cat "$fx/land.out" 2>/dev/null) == $'work=success\nprogress=1' ]] && grep -q 'actions/runs/9001/artifacts' "$fx/gh.log" && grep -q 'actions/artifacts/5/zip' "$fx/gh.log" ||
   fail "land: the work run or its artifact not looked up: $(cat "$fx/land.out" 2>/dev/null) $(cat "$fx/gh.log")"
 m1=$(main_now)
 [[ $(git --git-dir="$fx/origin.git" rev-list --parents -n 1 "$m1") == "$m1 $main0" ]] || fail "land: not one commit on main"
@@ -574,9 +580,12 @@ renew() { WS="$fx/ws-claim" BC="$fx/bc-renew" SITE_SPLIT=renew SITE_SPLIT_CLAIM_
   SITE_SPLIT_WATCH="site-land site-final" SITE_SPLIT_POLL_SECONDS=1 SITE_RENEW_SECONDS=60 SITE_SPLIT_RENEW_UNTIL=$(( $(date +%s) + ${1:-60} )) sb 2> "$fx/err.renew"; }
 rm -f "$fx/claim.json"
 renew & rp=$!
-sleep 3; echo completed > "$fx/jobstate"
+sleep 3; echo completed > "$fx/jobstate"   # (site-land ended, site-final not listed yet: its release must find the claim held)
+sleep 4; kill -0 "$rp" 2>/dev/null || fail "10: the renew job stopped before site-final was listed"
+echo "completed in_progress" > "$fx/jobstate"; sleep 3; kill -0 "$rp" 2>/dev/null || fail "10: the renew job stopped while site-final ran"
+echo "completed completed" > "$fx/jobstate"
 for _ in $(seq 1 20); do kill -0 "$rp" 2>/dev/null || break; sleep 0.5; done
-if kill -0 "$rp" 2>/dev/null; then kill "$rp"; fail "10: the renew job did not stop after site-land ended"; fi
+if kill -0 "$rp" 2>/dev/null; then kill "$rp"; fail "10: the renew job did not stop after site-land and site-final ended"; fi
 wait "$rp"; (( $? == 0 )) || fail "10: rc $(tail -2 "$fx/err.renew")"
 (( $(jq -r --arg c "$CL" 'select(.action == "renew" and .claim == $c) | 1' "$MOCK_SITE/requests.log" | grep -c .) >= 1 )) && grep -q 'the jobs that finish the claim have ended' "$fx/err.renew" || fail "10: $(cat "$fx/err.renew")"
 bounded() {   # bounded <command...>: its status, or 124 once it ran 20 s (then stopped)
@@ -669,8 +678,9 @@ assert 'correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c' in st["Claim"]["run"]
 d = st["The work run (rented-lane.yml, on the rented runner)"]
 assert d["if"] == "${{ steps.claim.outputs.work == '1' }}" and d["env"]["SHA"] == "${{ steps.claim.outputs.sha256 }}" and d["env"]["CORR"] == "${{ steps.claim.outputs.correlation }}", d
 assert re.search(r'gh workflow run rented-lane\.yml -R "\$REPO" --ref rented-lane -f claim_sha256="\$SHA" -f claim_run_id="\$GITHUB_RUN_ID" -f correlation_id="\$CORR"', d["run"]), d["run"]
-gb = st["Give the claim back (this job failed or was cancelled after claim.json was written)"]
-assert gb["if"] == "${{ (failure() || cancelled()) && steps.claim.outputs.work == '1' }}" and "SITE_SPLIT=release" in gb["run"], gb
+gb = st["Give the claim back (this job failed or was cancelled after its claim)"]
+assert gb["if"] == "${{ failure() || cancelled() }}" and "SITE_SPLIT=release" in gb["run"] and '"$D/acquired"' in gb["run"], gb
+assert 'SITE_SPLIT_ACQUIRED="$D/acquired"' in [s for s in cl["steps"] if s.get("id") == "claim"][0]["run"]
 # no cache saved by any split job; the claim job only restores the open-batch map
 for j in ("site_claim", "site_renew", "site_land", "site_final"):
     assert not any("cache/save" in u or re.match(r"actions/cache@", u) for u in uses(J[j])), j
@@ -692,18 +702,19 @@ assert "bundle" not in lt and not re.search(r"fetch(?!-depth)", lt) and "run-id"
 step = [s for s in ld["steps"] if s.get("name") == "Land, report and credit"][0]
 for k, v in (("SHA", "sha256"), ("CLAIM_ID", "claim"), ("RECEIPTS", "receipts"), ("NEEDLOC", "needloc"), ("CORR", "correlation")):
     assert step["env"][k] == "${{ needs.site_claim.outputs.%s }}" % v, k
+assert ld["steps"][0]["run"] == 'echo "LAND_T0=$(date +%s)" >> "$GITHUB_ENV"' and "SITE_DEADLINE=$(( LAND_T0 + 230 * 60 ))" in step["run"]
 assert step["id"] == "land" and "SITE_DEADLINE=" in step["run"] and "SITE_SPLIT_CORRELATION=\"$CORR\"" in step["run"]
 assert "upload-artifact" not in lt
 assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", lt)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET"}, re.findall(r"secrets\.\w+", lt)
 assert step["env"]["LEANFAST_KEY_ID"] == "${{ secrets.LEANFAST_KEY_ID }}" and step["env"]["LEANFAST_SECRET"] == "${{ secrets.LEANFAST_SECRET }}", step["env"]
 again = [s for s in ld["steps"] if s.get("name") == "Start this lane again"][0]
-assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || steps.land.outputs.work == 'success') }}", again["if"]
+assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}", again["if"]
 assert "(( n >= 3 ))" in again["run"] and '-f empties="$n"' in again["run"]
 # (the land job never runs anything of the rented runner's: main's tools from its own checkout of main, run as
 # tools/<script>; the download goes to runner.temp, apart from it, and is named to the tools only as data,
 # SITE_SPLIT_CLAIM: never sourced, run, evaluated, made executable or used as a directory)
 co = [s for s in ld["steps"] if str(s.get("uses", "")).startswith("actions/checkout")]
-assert len(co) == 1 and ld["steps"][0] is co[0] and co[0]["with"]["ref"] == "main" and co[0]["with"]["persist-credentials"] is False, co
+assert len(co) == 1 and ld["steps"][1] is co[0] and co[0]["with"]["ref"] == "main" and co[0]["with"]["persist-credentials"] is False, co
 for s in ld["steps"]:
     assert "working-directory" not in s and "shell" not in s, s
     assert set(s) <= {"name", "uses", "with", "if", "env", "run", "continue-on-error", "id"}, s
@@ -900,7 +911,7 @@ case_alien() {   # 51's very bytes, with a job of no receipt of this claim
   grep -q "proofs/s2.lean (receipt 52): batch $B51, looked up" "$fx/err.land" || fail "alien2: 52 not from its own batch"
 }
 case_shorttry() {   # 51 (rejectme) checked in a batch the rented runner sent with a try timeout of 300 s: not used, never
-  # a rejection; a server that does not name the try timeout: its rejection stands (the counted-timeout rules guard the rest)
+  # a rejection; a batch whose view names no try timeout: not used either (lts-api always names it)
   forged "" rejectme
   EVB=$(evil_batch s51 statements/f1.lean rejectme "$main0" 300)
   forge ".batches[\"51\"] = \"$EVB\""; run_land
@@ -908,7 +919,7 @@ case_shorttry() {   # 51 (rejectme) checked in a batch the rented runner sent wi
   forged "" rejectme
   : > "$MOCK_LF/notry"; EVB=$(evil_batch s51 statements/f1.lean rejectme "$main0" 300)
   forge ".batches[\"51\"] = \"$EVB\""; run_land
-  [[ $(reported 51) == "rejected Lean error"* ]] || fail "shorttry (not named): $(reported 51)"
+  keeps "shorttry (not named)" 51; grep -q "it names no try timeout" "$fx/err.land" || fail "shorttry (not named): not said"; rm -f "$MOCK_LF/notry"
 }
 # 13. The week rule: a receipt received 10 days ago and first claimed 9 days ago (its week used). What the rented runner
 # could cause is never the author's: a check at an older main of its choosing, a job cancelled before it started, a
@@ -998,6 +1009,8 @@ case_art() {
     KEEPART=1 run_land
     (( RC == 0 )) || fail "art ($v): rc $RC $(tail -3 "$fx/err.land")"
     nothing_landed "art ($v)"; keeps "art ($v)" 51 52
+    # (a work run that "succeeded" with nothing usable: no progress, so the lane does not start again at once)
+    ! grep -qxF progress=1 "$fx/land.out" 2>/dev/null || fail "art ($v): progress said for an unusable result"
   done
 }
 # 15. The land job's own budget: a deadline nearer than SITE_SPLIT_LAND_MIN once the work run has ended: nothing looked up,
@@ -1021,9 +1034,49 @@ case_rerun() {
   forged ""; echo 20 > "$MOCK_SITE/report503"; run_land; rm -f "$MOCK_SITE/report503"   # (every try of its report lost)
   (( RC != 0 )) && [[ ! -s $MOCK_SITE/reports.log ]] || fail "rerun: the first land job: rc $RC, reports $(cat "$MOCK_SITE/reports.log" 2>/dev/null)"
   m=$(main_now); only_landed rerun proofs/s2.lean p-s2 statements/f1.lean f1
+  # (then site_final, as after that land job's failure: the receipts this claim landed are left held, never deferred,
+  # so the rerun still finds them held and reports them landed)
+  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="$RCPTS" SITE_SPLIT_NEEDLOC="$NLOC" \
+    SITE_SPLIT_MAIN_URL="file://$fx/origin.git" LEANFAST_URL="" LEANFAST_KEY_ID="" LEANFAST_SECRET="" sb > /dev/null 2> "$fx/err.rel" || RC=$?
+  (( RC == 0 )) && [[ ! -s $MOCK_SITE/reports.log ]] && (( $(grep -c 'landed by this claim already: left held' "$fx/err.rel") == 2 )) ||
+    fail "rerun: site_final after the push: rc $RC, reports $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -3 "$fx/err.rel")"
   rm -f "$MOCK_SITE/credits.log"; run_land
   (( RC == 0 )) && [[ $(main_now) == "$m" && $(reported 51) == "landed $m" && $(reported 52) == "landed $m" ]] || fail "rerun: rc $RC, $(reported 51) / $(reported 52), main $(main_now) (was $m)"
   [[ $(jq -r .seq "$MOCK_SITE/credits.log" 2>/dev/null | sort | tr '\n' ' ') == "51 52 " ]] || fail "rerun: credit $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+}
+# 16b. A partial landing (only 51's file on main by this claim, its report lost): the rerun reports 51 landed and still
+# takes 52 from the very batch the two share (51 stays a batch-mate: the batch is not refused for it), and lands it
+case_partial() {
+  local m p msg
+  forged ""; echo 20 > "$MOCK_SITE/report503"; run_land; rm -f "$MOCK_SITE/report503"
+  m=$(main_now)
+  # (main rewritten to this claim's landing of 51 alone: its tree is main0's and f1's blob, its message 51's Receipt: line)
+  git clone -q "file://$fx/origin.git" "$fx/partial" 2>/dev/null
+  git -C "$fx/partial" checkout -q "$main0"
+  mkdir -p "$fx/partial/statements"; git --git-dir="$fx/origin.git" cat-file blob "$m:statements/f1.lean" > "$fx/partial/statements/f1.lean"
+  git -C "$fx/partial" add statements/f1.lean
+  msg=$(git --git-dir="$fx/origin.git" log -1 --format=%B "$m" | awk '!($1 == "Receipt:" && $2 == 52) && !($1 == "Submitted-by:" && /bob/)')
+  msg=${msg/2 files/1 files}
+  GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    git -C "$fx/partial" commit -q -m "$msg"
+  p=$(git -C "$fx/partial" rev-parse HEAD); git -C "$fx/partial" push -q -f origin HEAD:main; rm -rf "$fx/partial"
+  rm -f "$MOCK_SITE/credits.log"; run_land
+  m=$(main_now)
+  (( RC == 0 )) && [[ $(reported 51) == "landed $p" && $(reported 52) == "landed $m" && $m != "$p" ]] ||
+    fail "partial: rc $RC, 51 $(reported 51), 52 $(reported 52), main $m (51 at $p) $(grep -E 'batch|52' "$fx/err.land" | tail -3)"
+}
+# 15b. The work job with less than SITE_SPLIT_WORK_MIN left before the claim's deadline: nothing sent, an empty
+# result.json (the upload still finds one), and the land job gives every file back keeping its place
+case_worknotime() {
+  setup
+  printf '%s\n' "51 statements/f1.lean alice f1" "52 proofs/s2.lean bob p-s2" | claim
+  run_claim; : > "$MOCK_LF/posts.log"
+  SITE_SPLIT_WORK_MIN=999999 run_work
+  (( RC == 0 )) && jq -e '.v == 2 and .batches == {}' "$fx/result.json" > /dev/null && [[ ! -s $MOCK_LF/posts.log ]] ||
+    fail "worknotime: rc $RC $(cat "$fx/result.json" 2>/dev/null) $(tail -2 "$fx/err.work")"
+  grep -q "work: the claim's deadline is too near" "$fx/err.work" || fail "worknotime: not said"
+  run_land; nothing_landed worknotime; keeps worknotime 51 52
 }
 # 17. release (site_final, the claim job's give-back): from the claim job's outputs alone (no claim.json, no key): every
 # receipt the claim holds back keeping its place, the stored needsLocal kept; again: nothing (it holds nothing); an
@@ -1067,8 +1120,19 @@ case_presend() {
       "$MOCK_SITE/reports.log" > /dev/null || fail "presend: $q $(reported "$q")"
   done
 }
+# (a receipt the site reports kept before ("refused": its backstop clock runs) is never left to the rented runner: back
+# for a hosted runner at once; the claim's other file goes to the work run as usual)
+case_refused() {
+  setup
+  claim <<< $'95 statements/k5.lean alice k5\n96 statements/k6.lean bob k6'
+  jq 'map(if .seq == 95 then . + {refused: 2} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+  run_claim
+  [[ $(sed -n 's/^work=//p' "$fx/out") == 1 ]] || fail "refused: not handed over: $(cat "$fx/out" 2>/dev/null)"
+  jq -e '.state[0].needLoc != "" and .state[1].needLoc == "" and .state[1].verdict == ""' "$fx/claim.json" > /dev/null || fail "refused: claim.json state $(jq -c .state "$fx/claim.json")"
+  grep -q 'kept before (its backstop clock runs)' "$fx/err.claim" || fail "refused: not said"
+}
 CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien case_shorttry case_week case_boxn case_runs case_art
-  case_noremote case_rerun case_release case_claimlink case_presend)
+  case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused)
 for c in "${CASES[@]}"; do "$c"; done
 
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
@@ -1103,13 +1167,18 @@ mutant "each receipt once in a batch, and exactly one job taken (not the first o
 mutant "the claim's bytes (content_sha256)" case_bytes site_split.sh \
   '| ($t == null and $r == null) or ($t != null and $t != $w[.id].sha) or ($r != null and $r != $w[.id].sha)) then' '| false) then'
 mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
-  'elif ($b.try_timeout_s | type) == "number" and $b.try_timeout_s < $try then' 'elif false then'
+  'elif $b.try_timeout_s < $try then' 'elif false then'
+mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
+  'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
+mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
 mutant "the work run on rented-lane only" case_runs site_split.sh 'select(.head_branch == $r and' 'select(true and'
 mutant "after 3 earlier claims, a hosted runner" case_boxn site_split.sh 'if (( SPLIT_BOX_MAX > 0 && n >= SPLIT_BOX_MAX )); then' 'if false; then'
 mutant "land's own budget, not SITE_CHECK_MAX" case_basic site_batch.sh \
   'if [[ $SPLIT == land ]]; then time_left "$land_min" ||' 'if [[ $SPLIT == land ]]; then time_left "$check_max" ||'
 mutant "a receipt the claim no longer holds is not credited" case_gone_credit site_batch.sh \
   '  [[ -z ${SPLIT_GONE[$i]:-} ]] || continue' '  true || continue'
+mutant "no progress for an unusable result" case_art site_split.sh '[[ -n ${RBAT[$i]:-} && -n ${VERDICT[$i]:-}${WAIT[$i]:-} ]] &&' '[[ -n 1 ]] &&'
+mutant "site_final leaves this claim's landings held" case_rerun site_split.sh '    if grep -qxF -- "$s" <<< "$landed"; then' '    if false; then'
 mutant "a rerun finds its own landing" case_rerun site_split.sh '    split_landed_here "$i" || true' '    false || true'
 mutant "no exit 9 in land" case_noremote site_batch.sh \
   'if [[ $SPLIT == land ]] && (( ! REMOTE )); then SPLIT_NOREMOTE=1;' 'if false; then SPLIT_NOREMOTE=1;'

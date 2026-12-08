@@ -534,7 +534,7 @@ jobs:
         run: |
           set -o pipefail
           D=$RUNNER_TEMP/split
-          export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out"
+          export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out" SITE_SPLIT_ACQUIRED="$D/acquired"
           SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
           # (the lane's rule, tools/site_lane.sh: a short queue is left to the shards; the batch loop's next run starts the
           # lane again)
@@ -573,8 +573,10 @@ jobs:
             sleep $(( 10 * t ))
           done
           echo "::error title=Site lane split::the work run could not be dispatched"; exit 1
-      - name: Give the claim back (this job failed or was cancelled after claim.json was written)
-        if: ${{ (failure() || cancelled()) && steps.claim.outputs.work == '1' }}
+      # (also when the claim step was killed before its outputs were written: the claim id and receipts it wrote the
+      # moment it claimed, $D/acquired, on this runner; a claim with nothing in it, or one already reported, is left alone)
+      - name: Give the claim back (this job failed or was cancelled after its claim)
+        if: ${{ failure() || cancelled() }}
         env:
           REPO: ${{ github.repository }}
           CLAIM_ID: ${{ steps.claim.outputs.claim }}
@@ -582,6 +584,10 @@ jobs:
           NEEDLOC: ${{ steps.claim.outputs.needloc }}
         run: |
           D=$RUNNER_TEMP/split
+          if [[ -z $CLAIM_ID && -s $D/acquired ]]; then
+            CLAIM_ID=$(sed -n 's/^claim=//p' "$D/acquired" | head -1); RECEIPTS=$(sed -n 's/^receipts=//p' "$D/acquired" | head -1)
+          fi
+          [[ -n $CLAIM_ID ]] || { echo "no claim taken: nothing to give back"; exit 0; }
           WS="$D/ws" BC="$D/bc-back" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" \
             bash tools/site_batch.sh
   site_renew:
@@ -623,6 +629,9 @@ jobs:
       id-token: write   # the site's queue and ledger: the lease, the report, the credit
       actions: write    # the work run: found, its artifact read, cancelled past its time; the lane's next run
     steps:
+      # (the job's start, for its deadline: the time limit counts the setup too)
+      - name: The job's start
+        run: echo "LAND_T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           ref: main
@@ -665,17 +674,21 @@ jobs:
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
         run: |
           D=$RUNNER_TEMP/split; rc=0
-          # (the deadline: this job's time limit less 10 minutes; the wait for the work run, then SITE_SPLIT_LAND_MIN of its own)
+          # (the deadline: this job's time limit less 10 minutes, from the job's start; the wait for the work run, then
+          # SITE_SPLIT_LAND_MIN of its own)
+          [[ $LAND_T0 =~ ^[0-9]{10}$ ]] || LAND_T0=$(date +%s)
           WS="$D/ws" BC="$D/bc" SITE_SPLIT=land SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" SITE_SPLIT_CLAIM_ID="$CLAIM_ID" \
             SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_CORRELATION="$CORR" SITE_SPLIT_OUT="$D/land.out" \
-            SITE_DEADLINE=$(( $(date +%s) + 230 * 60 )) BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh || rc=$?
-          if [[ -s $D/land.out ]]; then grep -E '^work=[a-z_]{1,32}$' "$D/land.out" | tail -1 >> "$GITHUB_OUTPUT"; fi
+            SITE_DEADLINE=$(( LAND_T0 + 230 * 60 )) BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh || rc=$?
+          if [[ -s $D/land.out ]]; then grep -E '^work=[a-z_]{1,32}$' "$D/land.out" | tail -1 >> "$GITHUB_OUTPUT"; grep -m1 -xF 'progress=1' "$D/land.out" >> "$GITHUB_OUTPUT" || true; fi
           exit "$rc"
       - name: Start this lane again
-        # (one claim a run: the lane's next run, unless one is queued or running; only after a work run that succeeded or
-        # a claim finished by the claim job, and never after a cancel; a lane whose last 3 runs found nothing for the
-        # checking server is left to the loop's next run. Tried for 10 minutes, then the loop's next run starts it)
-        if: ${{ !cancelled() && (needs.site_claim.outputs.work == '0' || steps.land.outputs.work == 'success') }}
+        # (one claim a run: the lane's next run, unless one is queued or running; only after a land that succeeded and
+        # decided a file from a batch it looked up itself (progress), or a claim finished by the claim job; never after a
+        # cancel, a failed land, or a work run that "succeeded" with nothing usable (the loop's next run starts the lane
+        # then); a lane whose last 3 runs found nothing for the checking server is left to the loop's next run too. Tried
+        # for 10 minutes, then the loop's next run starts it)
+        if: ${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ inputs.lane }}
