@@ -50,3 +50,4 @@ theorem OMA.solution : OMA.R_oeis_a014197_R1_H1_R1_H2_R1.H3 := by
   refine ⟨10 * m, Nat.mul_pos (by norm_num) hm,
     (Nat.mul_lt_mul_of_pos_right (by norm_num : (10 : ℕ) < 11) hm).ne, ?_⟩
   rw [hφy, hφx]
+-- retrigger check-proof resync 20261208T101855Z
