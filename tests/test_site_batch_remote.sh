@@ -1698,8 +1698,9 @@ fi
 # runner) A proof replacing one on main that the server accepted with the shortest-proof rule applied (replaces_main,
 # "shortest" among its checks) against main's very file lands from the server, never checked here, credited as a
 # modification. (b) Without replaces_main: checked here, as before. (c) The server weighed it against another version
-# of main's proof (changed after the claim began: env_commit): not landed from the server (checked here, then back: the
-# path changed on main), main's newer proof kept
+# of main's proof (changed after the claim began: env_commit): the server's doing (r_infra), never landed, nothing checked
+# here, main's newer proof kept. (e) An unrelated commit on main after the claim began, the server's env_commit (not
+# fetched by the job yet): fetched, lands. (f) replaces_main without "shortest" among its checks: checked here
 if want 89; then
 seed_proof() {
   echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"
@@ -1717,16 +1718,26 @@ setup; seed_proof; echo "893 proofs/s2.lean alice p-s2 replacesmain" | claim
 echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam p2b; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
 echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
 SITE_REMOTE_ACCEPT=land run || fail "89c: $(tail -5 "$fx/err")"
-[[ $(reported 893) != landed* && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "theorem s2 : True := trivial" ]] ||
-  fail "89c: $(reported 893), main: $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean)"
+own="defer its own path on the main the checking server checked it against is not the one this claim meant: checked again"
+[[ $(reported 893) == "$own" && $(local_checks) == 0 && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "theorem s2 : True := trivial" ]] ||
+  fail "89c: $(reported 893), local $(local_checks), main: $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean)"
 # (d) the server weighed it against another proof on main (env_commit), main then back to START's proof: plan() sees no
-# change, r_replace_ok's own path check does: not landed from the server, checked here
+# change, r_replace_meta's own path check (r_ctx_rej) does: the server's doing, nothing checked here
 setup; seed_proof; echo "894 proofs/s2.lean alice p-s2 replacesmain" | claim
 echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam p2b; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
 echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" commit -qam p2c
 echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
 SITE_REMOTE_ACCEPT=land run || fail "89d: $(tail -5 "$fx/err")"
-[[ $(local_checks) == 1 && $(cat "$fx/calls") == proofs/s2.lean ]] || fail "89d: $(reported 894), local $(local_checks)"
+[[ $(reported 894) == "$own" && $(local_checks) == 0 ]] || fail "89d: $(reported 894), local $(local_checks)"
+setup; seed_proof; echo "895 proofs/s2.lean alice p-s2 replacesmain" | claim
+echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+SITE_REMOTE_ACCEPT=land run || fail "89e: $(tail -5 "$fx/err")"
+[[ $(reported 895) == landed* && $(local_checks) == 0 && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == "p-s2 replacesmain" ]] ||
+  fail "89e: $(reported 895), local $(local_checks)"
+setup; seed_proof; echo "896 proofs/s2.lean alice p-s2 replacesmain noshort" | claim
+SITE_REMOTE_ACCEPT=land run || fail "89f: $(tail -5 "$fx/err")"
+[[ $(local_checks) == 1 && $(cat "$fx/calls") == proofs/s2.lean ]] || fail "89f: $(reported 896), local $(local_checks)"
 
 fi
 case_done

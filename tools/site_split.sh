@@ -65,12 +65,13 @@
 #     bytes for that receipt (both, when both are there; none: not landable, back keeping its place);
 #   - verdict accepted, parity "reviewed" with its checks, env_pinned, no sorry in a proof's or reduction's log
 #     (r_parity, r_pinned), a new file (status A) or a proof replacing one on main that the server weighed against
-#     main's very file (status M: r_replace_ok, replaces_main and its shortest-proof check), its prerequisite not a file of this claim still off main, and its
+#     main's very file (status M: r_replace_meta, replaces_main and its shortest-proof check; r_env_ok and r_ctx_rej as for a
+#     rejection), its prerequisite not a file of this claim still off main, and its
 #     env_commit a commit of main that contains the claim's START (r_env_ok);
 #   - plan() at the live tip: unchanged since START, its prerequisites at env_commit, at the tip and at START the same
 #     (r_ctx_same), the review flags, the order of the claim's own files;
-#   - the commit pushed has main as fetched for its one parent, and its diff is exactly those files, added, with the
-#     claim's blobs.
+#   - the commit pushed has main as fetched for its one parent, and its diff is exactly those files, added (a replacing
+#     proof: modified), with the claim's blobs.
 # A rejection (and a counted Lean timeout) holds only under r_verdict's rules: the env and the prerequisites this claim
 # meant (r_ctx_rej). Whatever else the rented runner could have caused (a job cancelled or never started, an old or
 # off-main oma_commit, a lease it let lapse, a result with no verdict, a context the claim did not mean, a try timeout of
@@ -814,7 +815,7 @@ split_diff_ok() {
     [[ ${SPLIT_OK[$i]:-} == 1 && ${VERDICT[$i]} == accepted && ${PATHS[$i]} =~ $LAND_RE && ${BLOB[$i]} =~ ^[0-9a-f]{40}$ ]] ||
       { log "the landing commit: ${PATHS[$i]} (receipt ${SEQ[$i]}) was not gated"; return 1; }
   done
-  # (a proof replacing one on main, STATUS M, accepted as such (r_replace_ok): modified, as a regular file with the claim's
+  # (a proof replacing one on main, STATUS M, accepted as such (r_replace_meta): modified, as a regular file with the claim's
   # blob; every other file added)
   want=$(for i; do
     st=A; [[ ${STATUS[$i]:-A} == M && ${PATHS[$i]} == proofs/* ]] && st=M
