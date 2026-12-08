@@ -495,7 +495,10 @@ confirm_paced_refs() {
       [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^(refs/heads/main|refs/pull/[0-9]+/head)$ ]] && live[$ref]=$sha
     done < gm_live_refs
   else
-    fetch_paced_refs "$FETCH_TIMEOUT" || return 1
+    if ! fetch_paced_refs "$FETCH_TIMEOUT"; then
+      confirm_oldest_paced_refs
+      return $?
+    fi
     transfer_note=" refetched"
     for i in "${!group_refs[@]}"; do
       sha=$($G rev-parse --verify "refs/oma/paced/$i") || return 1
@@ -515,6 +518,35 @@ confirm_paced_refs() {
   done
   if (( ${#moved[@]} )); then finish_group DEFER "${moved[@]}"; fi
   REQS=("${eligible[@]}")
+}
+
+# When the full live read and its atomic Git fallback fail, give the oldest
+# ordinary requests one short read. Every selected head and main must match
+# fresh evidence. Later requests keep their individual deadlines and retries.
+confirm_oldest_paced_refs() {
+  local count=${#REQS[@]} n sha ref r pr head rest
+  local -A live=()
+  (( ordinary_turn && ! prefix_tried && count >= 4 && ! ${#alt_prs[@]} )) &&
+    OMA_ORDINARY_GROUP_TURN=1 ordinary_group_clock_enabled "$(date +%s)" || return 1
+  prefix_tried=1
+  n=$((count / 2))
+  (( n <= 8 )) || n=8
+  python3 -I base/tools/verify_writer_head.py --group "${group_refs[@]:0:n+1}" > gm_live_prefix || return 1
+  while read -r sha ref; do
+    [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^(refs/heads/main|refs/pull/[1-9][0-9]*/head)$ ]] || return 1
+    live[$ref]=$sha
+  done < gm_live_prefix
+  [[ -n ${live[refs/heads/main]:-} ]] || return 1
+  local -a prefix=("${REQS[@]:0:n}") tail=("${REQS[@]:n}")
+  for r in "${prefix[@]}"; do
+    IFS=$'\t' read -r pr head rest < "$Q/req/$r" &&
+      [[ $head =~ ^[0-9a-f]{40}$ && ${live[refs/pull/$pr/head]:-} == "$head" ]] || return 1
+  done
+  REQS=("${tail[@]}")
+  retry_shared_group full-refs-unavailable
+  REQS=("${prefix[@]}")
+  MAIN=${live[refs/heads/main]}
+  transfer_note=" verified-prefix=$n/$count"
 }
 
 # An unavailable alternate ref defers only that review. Rebuild its peers
@@ -865,8 +897,8 @@ lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual kept reason push_refused
   local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0
-  local refreshed=0 recheck=0 observed last_observed_main shared_rc reused=0 ordinary_turn prior_wait
-  local paced=${shared_paced:-0} verified_main mode minimum
+  local refreshed=0 recheck=0 observed last_observed_main shared_rc reused=0 ordinary_turn=0 prior_wait
+  local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0
   local -a group_refs alt_prs
   local leader_slot="${PWD##*/work_}" publish_status
   [[ $leader_slot =~ ^[1-9][0-9]*$ ]] || leader_slot=unknown
