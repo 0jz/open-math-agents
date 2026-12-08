@@ -9717,3 +9717,4 @@ end
 theorem OMA.solution : type_of% @Erdos820.erdos_820.variants.erdos_lower :=
   Erdos820Mass.target_of_scaleMass
     (Erdos820Analysis.mass_from_characters Erdos820Analysis.landauPageEndpoint)
+-- retrigger check-proof resync 20261208T105957Z
