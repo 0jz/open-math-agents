@@ -7486,6 +7486,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-370799": {
+   "reason": "Community review (issue 185584): **The source** ([MO 370799](https://mathoverflow.net/questions/370799), 2020-09-03) asks whether (ω₁, ω₁)-gaps exist in ω^{ω₁} and (𝔠, 𝔠)-gaps in ω^𝔠, for the asker's order: f g iff f(α) g(α) for all but countably many α. **The answer is in the comments of the question.** Johannes Schürz commented on 2020-09-04: \"There are no infinite decreasing sequences in ω^{ω₁}, since the co-bounded filter on ω₁ is σ-complete. Similarly for ω^𝔠, since 𝔠 does not have countable cofinality.\" The asker replied the same day: \"Oh, wait I think I see what you are saying. Thank you Johannes.\" No decreasing upper family of length ω exists, so no (κ, κ)-gap does either. **The accepted disproof** (`proofs/mo-370799.lean`) is exactly this argument and names it in its docstring (\"Johannes Schürz's descending-chain obstruction\"). Countably many exceptional sets have countable union, so some coordinate lies outside all of them. At that coordinate, upper(0) x upper(1) x … is an infinite decreasing sequence in ℕ. The formalization is faithful. The point is only that the result is not new: the source settled it in 2020, and the asker accepted it. I checked this against the MO page (question and both comments, v…",
+   "source": "https://mathoverflow.net/questions/370799",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185584",
+   "date": "2026-12-08",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
