@@ -548,6 +548,9 @@ jobs:
             c=$(sed -n 's/^claim=//p' "$SITE_SPLIT_OUT" | tail -1)
             if [[ $c =~ ^c[0-9]{15,24}$ ]]; then echo "correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c" >> "$GITHUB_OUTPUT"; fi
           fi
+          # (a claim that got nothing (the site's queue empty for this claim, or nothing claimable): work=0, so site-land
+          # starts the lane's next run, as a hosted lane claims again; the empties count stops it after 3 in a row)
+          if (( rc == 0 )) && ! grep -qE '^work=' "$SITE_SPLIT_OUT" 2> /dev/null; then printf 'claimed=0\nwork=0\n' >> "$GITHUB_OUTPUT"; fi
           case $rc in 0|6|7) ;; *) echo "::error title=Site lane split::the claim ended with exit $rc"; exit "$rc" ;; esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         if: ${{ steps.claim.outputs.work == '1' }}
@@ -628,7 +631,8 @@ jobs:
   site_land:
     name: site-land
     needs: site_claim
-    if: ${{ !cancelled() && needs.site_claim.result == 'success' && needs.site_claim.outputs.claimed == '1' }}
+    # (also after a claim that got nothing, work=0 and claimed=0: only the lane's next run is started, Start this lane again)
+    if: ${{ !cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
