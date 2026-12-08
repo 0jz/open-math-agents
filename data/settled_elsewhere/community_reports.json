@@ -7688,6 +7688,17 @@
     "jswiergo",
     "scott-cmd11"
    ]
+  },
+  "oeis-a280580": {
+   "reason": "Community review (issue 191182): OEIS A280580 Conjecture (1) asks to prove the orthogonal/inverse binomial identity relating T(n,k) and A238390(k) to A000007(n). That exact identity was already proved in Tom Copeland's Jan 23, 2016 comment on A238390 at https://oeis.org/A238390 , well before both A280580 (2017) and PR #42180 (Nov 28, 2026). - OEIS A280580 ( https://oeis.org/A280580 ): gives `T(n,k) = binomial(2*n,2*k)*binomial(2*n-2*k,n-k)/(n+1-k)` and `T(n,k) = binomial(2*n,2*k)*A000108(n-k)` alongside `Conjectures: (1) Sum_{k=0..n} (-1)^k*T(n,k)*A238390(k) = A000007(n);`. - Lean formalization (`statements/oeis-a280580.lean`): defines `T n k := (((2 * n).choose (2 * k) * (2 * n - 2 * k).choose (n - k) : ℕ) : ℚ) / ((n : ℚ) + 1 - k)` and states `theorem main : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1), (-1 : ℚ) ^ k * T n k * A238390 k = if n = 0 then 1 else 0`. - Prior art on A238390 ( https://oeis.org/A238390 , Jan 23, 2016 comment by Tom Copeland, using A126120 at https://oeis.org/A126120 ): \"The signed, aerated sequence b_n = (i)^n a_n has the e.g.f. e^(b.t) = 1/AC(t) and, therefore, (i*a. + c.)^n = Sum_{k=0..n} binomial(n,k) i^k a_k c_(n-k) vanishes except for n=0 for which it's unity.\" Evaluating at index 2n with c_…",
+   "source": "https://oeis.org/A238390",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191182",
+   "date": "2026-12-08",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }
