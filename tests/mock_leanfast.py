@@ -214,7 +214,10 @@ def result0(content, commit, path):
         return {"verdict": "fault", "reason": "lint: banned token", "env_commit": env}
     if "noparity" in content:
         return {"verdict": "accepted", "reason": "compiles", "env_commit": env}
-    if "replacesmain" in content:   # a proof replacing one on main, at least 5% and 20 characters shorter (lts-check)
+    if "replacesmain" in content:   # a proof replacing one on main, at least 5% and 20 characters shorter (lts-check);
+        # noshort: a result without "shortest" among its checks
+        if "noshort" in content:
+            checks = [c for c in checks if c != "shortest"]
         return {"verdict": "accepted", "reason": "kernel accepted; axioms within propext, Classical.choice, Quot.sound",
                 "checks": checks, "parity": "reviewed", "replaces_main": True, "prooflen": {"new": 40, "old": 90}, "env_commit": env}
     if "sorrywarn" in content:

@@ -926,7 +926,8 @@ fi
 #   SITE_REMOTE_ACCEPT  check (default): a file the server accepts is still checked here (tools/batch_check.sh, the
 #                       official verdict; the server's accept is check.sh's only with its parity checks and a pinned
 #                       snapshot, which check mode does not rely on); its rejections (a genuine Lean error) are final.
-#                       land: a new file the server accepts with parity and a pinned snapshot lands without that check,
+#                       land: a new file the server accepts with parity and a pinned snapshot lands without that check
+#                       (and a proof replacing one on main the server weighed by the shortest-proof rule: r_replace_meta),
 #                       in waves (BATCH_WAVE_SECONDS, 150), and its proofs follow in a later round.
 #   SITE_REMOTE_FAULT   defer (default): a check on the server that ran Lean on the file (or its lint or compile) and
 #                       ended with no verdict (a fault, a timeout outside Lean's own) is a runner failure, as one here:
@@ -1769,7 +1770,11 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
   # (only while main still holds the very version that was checked and landed, by blob id from the tree: one changed by
   # another commit after it landed, between two pushes of a split, is a change, so a proof never lands on a statement
   # other than the one it was checked against)
-  changed=$("${G[@]}" diff --name-only "$START" "$live" | while IFS= read -r q; do
+  # (no renames: a path moved away on main is listed under its own name too; a diff that fails is no "nothing changed")
+  local dn
+  dn=$("${G[@]}" diff --no-renames --name-only "$START" "$live") || { log "what changed on main since the claim began could not be read: again"; FLAGS_UNKNOWN=1; LANDED=(); return 0; }
+  changed=$(printf '%s\n' "$dn" | while IFS= read -r q; do
+      [[ -n $q ]] || continue
       if grep -qxF -- "$q" "$BC/own-landed" && j=$(index_of "$q") &&
          [[ $("${G[@]}" rev-parse -q --verify "$live:$q" 2>/dev/null) == "${BLOB[$j]}" ]]; then continue; fi
       printf '%s\n' "$q"
@@ -2060,7 +2065,8 @@ if (( has_accepted )); then
     tree=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     C=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
          "${G[@]}" commit-tree "$tree" -p "$LIVE" -m "$(message)") || die "cannot commit"
-    # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added, nothing else)
+    # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added (a replacing
+    # proof: modified), nothing else)
     [[ $SPLIT != land ]] || split_diff_ok "$LIVE" "$C" "${LANDED[@]}" || die "the landing commit is not exactly the gated files: nothing pushed"
     w=$(lu_cap 150); (( w >= 1 )) || { lu_stop "no time for a push"; return 0; }
     pushes=$(( pushes + 1 ))
