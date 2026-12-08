@@ -650,7 +650,7 @@ html { scroll-padding-block-start: 76px; }
 .section-links a { text-decoration: none; }
 .section-links a.usecases-jump { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
 
-/* Use cases if solved (content/use-cases.json). Layout from the V2 mockup, colours from the site tokens. */
+/* Use cases if solved (content/use-cases.json). Uses the site's colour tokens. */
 .pgrid:has(+ .usecases) { padding-bottom: 8px; }
 .usecases { box-sizing: border-box; position: relative; scroll-margin-top: 20px; margin: 8px 0 56px; padding: 36px clamp(20px, 4vw, 48px) 28px; background: var(--card); border: 1px solid var(--accent); border-radius: var(--radius); color: var(--text); font-size: 1rem; line-height: 1.55; }
 .usecases *, .usecases *::before, .usecases *::after { box-sizing: border-box; overflow-wrap: normal; word-break: normal; }

@@ -240,7 +240,6 @@ export default function UseCases({ id }: { id: string }) {
   if (!data) return null;
   return (
     <section className="usecases" id="usecases" aria-labelledby="usecases-title">
-      <span className="tag">{data.badge}</span>
       <p className="kick" id="usecases-title">{data.overline}</p>
       <div className="hero">
         <div>

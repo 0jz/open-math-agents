@@ -1,6 +1,6 @@
 import DATA from "@/content/use-cases.json";
 
-/** A run of text inside a use-case sentence. Strings are plain text; the objects are the few inline marks the mockup uses. */
+/** A run of text inside a use-case sentence. Strings are plain text; the objects are the inline marks the section uses. */
 export type UseCaseRun =
   | string
   | { sup: string }
@@ -29,7 +29,6 @@ export type UseCaseBlock = {
 };
 
 export type UseCases = {
-  badge: string;
   overline: string;
   hero: {
     figure: string;

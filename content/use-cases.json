@@ -1,6 +1,5 @@
 {
   "NavierStokes.navier_stokes_existence_and_smoothness_R3": {
-    "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
       "figure": "~50%",
@@ -146,7 +145,6 @@
     ]
   },
   "ComplexityTheory.P_ne_NP": {
-    "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
       "figure": "200 digits",
@@ -265,7 +263,6 @@
     ]
   },
   "ERH.extended_riemann_hypothesis": {
-    "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
       "figure": "2 (log n)²",
@@ -368,7 +365,6 @@
     ]
   },
   "wpc-yang-mills-existence-and-mass-gap": {
-    "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
       "figure": "the strong force",
@@ -463,7 +459,6 @@
     ]
   },
   "WeierstrassCurve.Affine.Rat.strongBSD": {
-    "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
       "figure": "number theory",
@@ -558,7 +553,6 @@
     ]
   },
   "PolyTime.isPolyTime_primeFactorsList": {
-    "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
       "figure": "2048 bits",
@@ -660,6 +654,360 @@
               "href": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
             },
             ". “Shor has shown that some quantum computer algorithm is able to factor integers in polynomial time, but no polynomial-time integer-factoring algorithm is known for Turing machines.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-one-way-functions": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "secret keys",
+      "caption": [
+        "Goldreich: private-key encryption schemes exist if and only if one-way functions exist. A proof that they exist would underwrite secret-key encryption with keys shorter than the message. A proof that they do not would rule that foundation out. ",
+        {
+          "link": "Goldreich",
+          "href": "https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf"
+        }
+      ],
+      "headline": "A proof would settle the minimum assumption for secret-key encryption.",
+      "sentence": "No traffic or dollar total was found. The sourced stake is the equivalence itself."
+    },
+    "cards": [
+      {
+        "icon": "key",
+        "figure": "iff",
+        "title": "Secret-key encryption",
+        "sentence": "Private-key encryption exists if and only if one-way functions exist. Public-key encryption needs a stronger assumption, which factoring would supply.",
+        "sourceLabel": "Goldreich ↗",
+        "sourceHref": "https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "No traffic or dollar total was found. The sourced stake is the equivalence itself."
+          ]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "See the card line: a proof is not a new measurement or a faster machine unless the cited source says so."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Goldreich ↗ ",
+            {
+              "link": "https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf",
+              "href": "https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf"
+            },
+            ". Private-key encryption exists if and only if one-way functions exist. Public-key encryption needs a stronger assumption, which factoring would supply."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-omega-equals-two": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "near-linear",
+      "caption": [
+        "Williams, Xu, Xu and Zhou: the dream bound is ω = 2, which would mean a near-linear time algorithm for multiplying n×n matrices. The best bound they prove is ω ≤ 2.371552, and the laser method cannot show ω < 2.3078. A proof that ω = 2 would have to leave that method. ",
+        {
+          "link": "arXiv:2307.07970",
+          "href": "https://arxiv.org/abs/2307.07970"
+        }
+      ],
+      "headline": "A proof would give near-linear time for the basic operation of numerical linear algebra.",
+      "sentence": "Indirect for any one engineering code: the paper says matrix multiplication has plentiful applications, and that known techniques cannot reach ω = 2."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "2.371552",
+        "title": "Today’s exponent",
+        "sentence": "Their new upper bound. A proof that ω = 2 would replace it with near-linear time. The laser method, as they cite, cannot prove anything below 2.3078.",
+        "sourceLabel": "Williams, Xu, Xu, Zhou ↗",
+        "sourceHref": "https://arxiv.org/abs/2307.07970"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Indirect for any one engineering code: the paper says matrix multiplication has plentiful applications, and that known techniques cannot reach ω = 2."
+          ]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "See the card line: a proof is not a new measurement or a faster machine unless the cited source says so."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Williams, Xu, Xu, Zhou ↗ ",
+            {
+              "link": "https://arxiv.org/abs/2307.07970",
+              "href": "https://arxiv.org/abs/2307.07970"
+            },
+            ". Their new upper bound. A proof that ω = 2 would replace it with near-linear time. The laser method, as they cite, cannot prove anything below 2.3078."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-hodge-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "dimension 4",
+      "caption": [
+        "Clay: the conjecture is known when the solution set has dimension less than four, and unknown in dimension four. It asks how much of the topology of a solution set of algebraic equations is itself cut out by algebraic equations. No device or dollar figure was found. ",
+        {
+          "link": "Clay",
+          "href": "https://www.claymath.org/millennium/hodge-conjecture/"
+        }
+      ],
+      "headline": "A proof would extend that algebraic description through dimension four, the first open case.",
+      "sentence": "Foundational. Nothing opened here ties a proof to a laboratory measurement."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "dimension 4",
+        "title": "Algebraic geometry",
+        "sentence": "Known below dimension four. A proof would cover dimension four, the first unknown case Clay names.",
+        "sourceLabel": "Clay ↗",
+        "sourceHref": "https://www.claymath.org/millennium/hodge-conjecture/"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Foundational. Nothing opened here ties a proof to a laboratory measurement."
+          ]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "See the card line: a proof is not a new measurement or a faster machine unless the cited source says so."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Clay ↗ ",
+            {
+              "link": "https://www.claymath.org/millennium/hodge-conjecture/",
+              "href": "https://www.claymath.org/millennium/hodge-conjecture/"
+            },
+            ". Known below dimension four. A proof would cover dimension four, the first unknown case Clay names."
+          ]
+        ]
+      }
+    ]
+  },
+  "itp-deletion-channel": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "(1−p)/9",
+      "caption": [
+        "Mitzenmacher: unlike the erasure channel, the binary deletion channel still has no closed-form capacity. The capacity is at least (1−p)/9 for every deletion probability p. A solution would replace that bound with the exact rate. ",
+        {
+          "link": "Probability Surveys, 2009",
+          "href": "https://www.eecs.harvard.edu/~michaelm/postscripts/ps09.pdf"
+        }
+      ],
+      "headline": "A solution would give the exact rate for bits that disappear without a marker.",
+      "sentence": "He also notes deletions of DNA and RNA symbols. No storage-density number from that survey is used."
+    },
+    "cards": [
+      {
+        "icon": "factor",
+        "figure": "(1−p)/9",
+        "title": "Synchronization",
+        "sentence": "A determination of the capacity would replace this lower bound, which holds for every deletion probability p, as the design target.",
+        "sourceLabel": "Mitzenmacher, 2009 ↗",
+        "sourceHref": "https://www.eecs.harvard.edu/~michaelm/postscripts/ps09.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "He also notes deletions of DNA and RNA symbols. No storage-density number from that survey is used."
+          ]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "See the card line: a proof is not a new measurement or a faster machine unless the cited source says so."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Mitzenmacher, 2009 ↗ ",
+            {
+              "link": "https://www.eecs.harvard.edu/~michaelm/postscripts/ps09.pdf",
+              "href": "https://www.eecs.harvard.edu/~michaelm/postscripts/ps09.pdf"
+            },
+            ". A determination of the capacity would replace this lower bound, which holds for every deletion probability p, as the design target."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-can-a-discrete-logarithm-be-computed-in-polynomial-time": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "224 bits",
+      "caption": [
+        "NIST SP 800-131A: for elliptic-curve signatures the length of n shall be at least 224 bits to meet the 112-bit federal minimum, because the strength is at most half the length of n. A polynomial-time discrete logarithm would undercut that sizing. This is not the 2048-bit RSA figure. ",
+        {
+          "link": "NIST SP 800-131A Rev. 2",
+          "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf"
+        }
+      ],
+      "headline": "A yes answer would undercut the shortest elliptic-curve signatures NIST allows.",
+      "sentence": "A no answer would not, by itself, change the table."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "224 bits",
+        "title": "Elliptic-curve signatures",
+        "sentence": "NIST: len(n) shall be at least 224 bits so the curve meets the 112-bit minimum. A polynomial-time discrete log removes the hardness assumption behind that floor.",
+        "sourceLabel": "NIST SP 800-131A ↗",
+        "sourceHref": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A no answer would not, by itself, change the table."
+          ]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "See the card line: a proof is not a new measurement or a faster machine unless the cited source says so."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "NIST SP 800-131A ↗ ",
+            {
+              "link": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf",
+              "href": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf"
+            },
+            ". NIST: len(n) shall be at least 224 bits so the curve meets the 112-bit minimum. A polynomial-time discrete log removes the hardness assumption behind that floor."
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-regularity-of-solutions-of-euler-equations": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "inviscid flow",
+      "caption": [
+        "Fefferman: the same existence questions are open for the Euler equations, which are Navier–Stokes with viscosity set to zero, and they are not a Clay prize problem. If a smooth Euler solution blows up in finite time, the integral of the maximum vorticity diverges. No separate fuel or flop figure is used. ",
+        {
+          "link": "Fefferman, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
+        }
+      ],
+      "headline": "A proof would decide whether inviscid smooth flow can blow up.",
+      "sentence": "That is the guarantee for Euler-based models. It is not the viscous-drag percentage on the Navier–Stokes page."
+    },
+    "cards": [
+      {
+        "icon": "flow",
+        "figure": "ν = 0",
+        "title": "Inviscid models",
+        "sentence": "A proof would settle existence of smooth Euler solutions. Fefferman: a finite-time blowup forces the time integral of the maximum vorticity to diverge (Beale–Kato–Majda).",
+        "sourceLabel": "Fefferman ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "That is the guarantee for Euler-based models. It is not the viscous-drag percentage on the Navier–Stokes page."
+          ]
+        ]
+      },
+      {
+        "title": "What it would not change",
+        "items": [
+          [
+            "See the card line: a proof is not a new measurement or a faster machine unless the cited source says so."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Fefferman ↗ ",
+            {
+              "link": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf",
+              "href": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
+            },
+            ". A proof would settle existence of smooth Euler solutions. Fefferman: a finite-time blowup forces the time integral of the maximum vorticity to diverge (Beale–Kato–Majda)."
           ]
         ]
       }

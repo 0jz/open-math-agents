@@ -56,3 +56,41 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | --- | --- | --- |
 | 2048 bits. A yes answer undercuts that minimum. | NIST SP 800-131A Rev. 2. https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf | “RSA: The length of the modulus n shall be 2048 bits or more to meet the minimum security-strength requirement of 112 bits for Federal Government use.” |
 | 112 bits. | NIST SP 800-57 Part 1 Rev. 5. https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt1r5.pdf | Table 2: security strength 112, IFC (RSA), k = 2048. “Advances in factoring algorithms … may affect these equivalencies in the future.” |
+
+## One-way functions
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Hero “secret keys”. Card “iff”. | Goldreich. https://www.wisdom.weizmann.ac.il/~oded/PDF/cc-cry.pdf | “Private-key encryption schemes exist if and only if one-way functions exists.” “Public-key encryption schemes can be constructed based on a seemingly stronger assumption; yet this assumption is implied by widely believed conjectures such as the conjectured intractability of factoring integers.” |
+
+## Matrix multiplication
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Hero “near-linear”. Card “2.371552”. | Williams, Xu, Xu, Zhou. https://arxiv.org/abs/2307.07970 | “The dream bound would be ω = 2, implying a near-linear time algorithm for multiplying matrices.” “the new bound on ω is ω ≤ 2.371552”. “such techniques cannot show that ω < 2.3078.” |
+
+## Hodge conjecture
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “dimension 4”. | Clay. https://www.claymath.org/millennium/hodge-conjecture/ | “known in certain special cases, e.g., when the solution set has dimension less than four. But in dimension four it is unknown.” |
+
+## Deletion channel
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “(1−p)/9”. | Mitzenmacher. https://www.eecs.harvard.edu/~michaelm/postscripts/ps09.pdf | “we still do not have a closed-form description of the capacity of the binary deletion channel.” “at least (1−p)/9 for every value of p.” |
+
+## Discrete logarithm
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “224 bits”. | NIST SP 800-131A Rev. 2. https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf | “the length of n shall be at least 224 bits to meet the minimum security-strength requirement of 112 bits for Federal Government use.” |
+
+## Euler equations
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| “ν = 0”. | Fefferman. https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf | “The Euler equations are equations (1), (2), (3) with ν set equal to zero.” “These problems are also open … for the Euler equations (ν = 0).” |
+
+Not added, because no source was opened: P = BPP, Hadamard’s conjecture, Cramér’s conjecture, the Collatz conjecture.
