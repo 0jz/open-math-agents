@@ -3954,7 +3954,7 @@ theorem y_refl (hp : p.Prime) (h7 : 7 ≤ p) (a : ℕ) (ha : a < p) :
       linear_combination (-(-1 : ZMod p) ^ s) * F' - (Classical.choose yp_ex) p (p - 1) * E + F)
     a ha
   linear_combination (-1 : ZMod p) ^ a * hw - (Classical.choose yp_ex) p (p - 1 - a) * neg_one_sq_pow p a
-theorem nd_small (hs1 : 1 ≤ s) (hs : s < p) : ¬ p ∣ s := fun h => by
+theorem nd_small {s : ℕ} (hs1 : 1 ≤ s) (hs : s < p) : ¬ p ∣ s := fun h => by
   have := Nat.le_of_dvd (by omega) h; omega
 theorem cast_inv_p (hp : p.Prime) (k : ℕ) (hk : ¬ p ∣ k) :
     ZMod.castHom (dvd_pow_self p three_ne_zero) (ZMod p) (((k : ℕ) : ZMod (p ^ 3))⁻¹) = ((k : ℕ) : ZMod p)⁻¹ :=
