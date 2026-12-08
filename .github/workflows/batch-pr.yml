@@ -546,14 +546,14 @@ jobs:
           # (a claim that got nothing is tried again, 300 s apart, up to 4 tries, as a hosted lane claims again
           # (tools/site_lane.sh): a plain empty answer holds no file, so each try is a fresh claim. Not after an empty answer
           # with the site's reason (emptynote: no list of open pull requests, receipts refused), which a lost first answer's
-          # repeat can give while that claim holds files; and a try starts only with 40 minutes of the job's 75 left (a
+          # repeat can give while that claim holds files; and a try starts only with 55 minutes of the job's 75 left, about what the first try has (a
           # claim's map build, its open batches' listing and the give-back's 780 s))
           [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] || CLAIM_T0=$(date +%s)
           for try in 1 2 3 4; do
             SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
             rc=0; : > "$SITE_SPLIT_OUT"; bash tools/site_batch.sh || rc=$?
             if (( rc != 0 )) || grep -qE '^(work|emptynote)=' "$SITE_SPLIT_OUT"; then break; fi
-            (( try < 4 && $(date +%s) + 300 + 40 * 60 <= CLAIM_T0 + 75 * 60 )) || break
+            (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) || break
             echo "the claim got nothing (try $try of 4): again in 300 s"; sleep 300
           done
           if [[ -s $SITE_SPLIT_OUT ]]; then
