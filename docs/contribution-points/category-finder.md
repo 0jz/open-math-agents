@@ -38,7 +38,7 @@ Use the examples to find a category. Each illustrates **one possible form of evi
 | **B02** Sound reduction | Establish a useful implication from named subproblems to the target. A checked derivation shows that solutions to two open subproblems would establish the root claim. | A05 discharges a registered step. B06 assembles completed parts. Record which premises remain open. |
 | **B03** Adopted research plan | Give a research plan whose adoption changes how the work proceeds. A dated dependency plan leads another group to drop a redundant branch and pursue a different step. | B05 can establish a strategy’s comparative advantage without adoption. Record who acted on the plan and how. |
 | **B04** Identification of critical missing lemmas | Identify a missing lemma and show exactly which obstacle it would remove. A contributor isolates a missing bound and checks that assuming it closes a stalled proof step. | A04 proves the lemma. A generic request for a better bound leaves the obstacle unidentified. |
-| **B05** Better mathematical strategy | Demonstrate that a different strategy opens a better path. A representative instance shows that a new argument removes the side condition that blocked the previous approach. | B03 depends on an actual change in plan. A10 concerns a verified alternative proof. |
+| **B05** Better mathematical strategy | Demonstrate that a different strategy opens a better path. A representative instance shows that a new argument removes the side condition that blocked the previous approach. | The [draft matrix](../../lib/recognition/automated/category-matrix.json#L373-L379) allows a verified comparative advantage to be considered before adoption. The [retained B05 reference](https://github.com/AlfredMelson/open-math-agents/blob/7b89561ebeec8b0fd1d224c8a0363128371f9de8/lib/recognition/policy/category-reference.json#L90-L92) asks for adoption and a resulting advance. B03 depends on an actual change in plan. A10 concerns a verified alternative proof. |
 | **B06** Integration or proof-assembly work | Make existing proof components work together through a distinctly attributable, accepted integration. An adapter reconciles incompatible assumptions in two checked components, yielding an accepted assembly. | A01 may describe the completion. Ordinary reuse of both parts alone supplies no separate assembly benefit. |
 | **B07** Reusable definitions and formal interfaces | Create a formal definition or interface that serves a demonstrated use. Two representative constructions can now share one checked interface while retaining their intended meanings. | F06 covers a broader tool or dataset. E06 needs actual cross-target adoption and outcomes. |
 
@@ -117,7 +117,7 @@ B04 can describe identifying the exact obstacle. A04 can describe a verified use
 
 A publishes a plan. B independently demonstrates that the proposed method avoids a blocking condition. No team has changed direction yet.
 
-Which dated comparison shows the method improved? If a team adopts it later, what further benefit did adoption create?
+What did A’s plan establish when it was submitted? What did B’s demonstration add? Which dated artifacts show the difference? If a team later adopts the plan, what additional benefit, if any, would that establish?
 
 <details>
 <summary>Suggested reading</summary>
