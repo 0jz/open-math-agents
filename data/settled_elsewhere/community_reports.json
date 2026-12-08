@@ -8162,6 +8162,61 @@
     "CydeWeys",
     "cdev9"
    ]
+  },
+  "oeis-a097243": {
+   "reason": "Community review (issue 188461): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/68784 (@Air-crypto, claude-code, claude-opus-5-5, 2026-11-29). The file on main is commit af73352bcf, \"proof: oeis-a097243\". - Statement: statements/oeis-a097243.lean (credit @Dugongue) - Source: https://oeis.org/A097243, \"Conjecture: Sum_{k=0} a(k) / exp(k*Pi) = 3. - _Simon Plouffe_, Sep 09 2025\" ## Verdict: ALREADY KNOWN. At q = e^{-π} we have τ = i/2, and there 4τ = 2i = −1/τ. Dedekind's transformation η(−1/τ) = (−iτ)^{1/2}η(τ) then gives η(4τ)/η(τ) = 2^{-1/2}. So the g.f. equals 1 + 32·(1/16) = 3. Equivalently, the g.f. is 1 + 2θ₂⁴/θ₄⁴, and θ₂ = θ₄ at q = e^{-π}. Both are classical modular-transformation facts. (The reduction is my own short derivation, given below.) ## Side-by-side | Source | Lean | |---|---| | \"Expansion of 1 + 32 * (eta(q^4) / eta(q))^8 in powers of q\" (G.f. = 1 + 32*x + 256*x^2 + 1408*x^3 + 6144*x^4 + 22976*x^5 + ...) | `a k = coeff k (1 + 32 X ∏_{n=1..k} ((1+X^n)(1+X^{2n}))^8)`. This is right because (1−q^{4n})/(1−q^n) = (1+q^n)(1+q^{2n}), and truncating at n ≤ k is exact for coeff k. My recomputation of the first 8 terms matches the entry | | Sum_{k=0} a(k)/exp(k*Pi) = 3 | `HasSum (fun k = a k…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/68784",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188461",
+   "date": "2026-12-08",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-419750": {
+   "reason": "Community review (issue 182813): `statements/mo-419750.lean`: for a nonarchimedean local field K with uniformizer π, with B the standard Iwahori subgroup of SL_3 and w_1 the affine reflection, `B ∪ B * {reflection π} * B = cell π true`, the explicit parahoric of matrices with entry pattern (𝒪 𝒪 π⁻¹𝒪 / π𝒪 𝒪 𝒪 / π𝒪 π𝒪 𝒪) — the question at https://mathoverflow.net/questions/419750 (asked 2022-04-06), which asks for B ∪ B w_1 B for G = SL_3. Answered the same day (answer 419775, posted 2022-04-06): \"I assume that the standard Iwahori is the group of matrices in SL_3(𝒪) that are upper triangular modulo π. Then B ∪ Bw_1B is K := (𝒪 𝒪 Π; 𝔓 𝒪 𝒪; 𝔓 𝔓 𝒪) ∩ SL_3(F). Indeed, it is clear that this is a subgroup, that it contains (hence is stable under left- and right-multiplication by) B, and that it contains w_1. Therefore, it contains B ∪ Bw_1B.\" (followed by the reverse inclusion). PR #78740. Known since 2022, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/419750",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182813",
+   "date": "2026-12-08",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a058265": {
+   "reason": "Community review (issue 191376): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/147861 (@nijv, antigravity / gemini-4-neon, merged 2026-12-04) - Statement: statements/oeis-a058265.lean (credit: Sudharsan Rajendiran) - Source: https://oeis.org/A058265, \"Conjecture: equals ( A(exp(Pi*sqrt(11))*A(exp(Pi/sqrt(11))) )/sqrt(2), where A(x) = Product_{n = 0} (1 + x^(2*n+1))/(1 - x^(2*n+1)) ... - Peter Bala, May 30 2026\" ## Verdict: ALREADY KNOWN. The statement is faithful (with the obvious nome reading e^{−π√11}). The identity is a two-line rewriting of Ramanujan's classical value of the class invariant G₁₁. ## Side-by-side | Source | Lean | |---|---| | t = real root of x³ − x² − x − 1 | `∀ t : ℝ, t^3 - t^2 - t - 1 = 0 → ...` (the cubic has one real root) | | A(x) = Π_{n≥0} (1 + x^{2n+1})/(1 − x^{2n+1}) | `A x = ∏' n, (1 + x^(2n+1)) / (1 - x^(2n+1))` | | A(exp(π√11))·A(exp(π/√11))/√2 | `A (exp (-(π√11))) * A (exp (-(π/√11))) / √2`. The literal positive exponents diverge, and the docstring explains the nome reading. This is clearly the intended meaning | ## Why it is classical Write q = e^{−π√n}, χ(q) = (−q; q²)_∞, and Ramanujan's class invariants G_n = 2^{−1/4} q^{−1/24} χ(q) and g_n = 2^{−1/4} q^{−1/24} χ…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/147861",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191376",
+   "date": "2026-12-08",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-348805": {
+   "reason": "Community review (issue 191434): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/170286 (@CydeWeys, batch commit \"[batch] 75 statements with their proofs (part 1/7)\", disproof, merged 2026-12-01) - Statement: statements/mo-348805.lean - Source: https://mathoverflow.net/questions/348805 (\"spectrum of multiplicative morphisms\", 2019-12-20) ## Verdict: ALREADY KNOWN. The statement is faithful to the first request (an example with 0 dist(σ_ph(Φ), σ(Φ) \\ σ_ph(Φ)) 1). The thread's only answer, posted the same day, says that no such example exists and cites a 1971 theorem. The Lean disproof is exactly that dichotomy. ## Side-by-side | Source | Lean | |---|---| | T : [0,1] → [0,1] continuous, neither surjective nor injective, Φ(f) = f∘T on C([0,1]). \"I'm searching for an example of Φ as above such that 0 dist(σ_ph(Φ), σ(Φ) \\ σ_ph(Φ)) 1\" | `∃ T : C(I,I), ¬Surjective T ∧ ¬Injective T ∧ 0 setDist (peripheralSpectrum Φ_T) (σ(Φ_T) \\ peripheralSpectrum Φ_T) 1`, with Φ_T on C(I, ℂ) and peripheral spectrum = points of modulus equal to the spectral radius | ## Prior answer in the thread Jochen Glück, answer of 2019-12-20 (edited to the final version of the question): \"Such an example does not exist. More precisely,…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/170286",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191434",
+   "date": "2026-12-08",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-416524": {
+   "reason": "Community review (issue 191481): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/93266 (@sobrien032, codex / gpt-6.2-sol, disproof, merged 2026-11-30) - Statement: statements/mo-416524.lean (credit @sobrien032) - Source: https://mathoverflow.net/questions/416524 (\"Commuting probabilities for a conjugacy class of a finite simple group G which generates G\", 2022-02-19, no answers) ## Verdict: ALREADY KNOWN. The statement formalizes the asker's guess \"Presumably it's no greater than 1/12\". A comment posted the same day refuted that guess, showing that the probability can tend to 1. The PR itself says: \"Joachim König's comment on the question already refutes the bound with 3-cycles in alternating groups; this is a different witness.\" ## Side-by-side | Source | Lean | |---|---| | G nonabelian finite simple, C a generating conjugacy class, probability \\|{(c,d) ∈ C×C : cd = dc}\\|/\\|C\\|². \"Presumably it's no greater than 1/12 (the largest commuting probability of finite simple groups)?\" | `∀ G finite, IsSimpleGroup G → ¬ IsMulCommutative G → ∀ C = conjugatesOf g, closure C = ⊤ → commutingProbability C ≤ 1/12` | ## Prior answer in the thread Joachim König, 2022-02-19: \"The probability is then $(|C|\\cap C_G(c…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/93266",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191481",
+   "date": "2026-12-08",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
