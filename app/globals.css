@@ -657,16 +657,18 @@ html { scroll-padding-block-start: 76px; }
 .usecases .tag { position: absolute; top: -12px; left: clamp(20px, 4vw, 48px); background: var(--accent); color: var(--accent-ink); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border-radius: 999px; padding: 4px 12px; }
 .usecases .kick { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
 .usecases .hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
-.usecases .big { font-family: var(--serif); font-weight: 500; font-size: clamp(3.2rem, 7.2vw, 5.4rem); line-height: .95; letter-spacing: -.03em; color: var(--accent); margin: 0; }
+.usecases .hero > * { min-width: 0; }
+.usecases .hero > div:first-child { container-type: inline-size; }
+.usecases .big { font-family: var(--serif); font-weight: 500; font-size: clamp(1.45rem, 6vw, 4.6rem); font-size: clamp(1.45rem, 14cqi, 4.6rem); line-height: 1.02; letter-spacing: -.03em; color: var(--accent); margin: 0; max-width: 100%; overflow-wrap: anywhere; }
 .usecases .big small { font-size: .38em; letter-spacing: 0; margin-left: .12em; }
 .usecases .bigcap { margin: 8px 0 0; max-width: 28rem; color: var(--muted); font-size: .95rem; line-height: 1.45; }
 .usecases .bigcap a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .usecases .hook h3 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.45rem, 2.6vw, 1.95rem); line-height: 1.2; letter-spacing: -.015em; margin: 0 0 8px; text-wrap: balance; }
 .usecases .hook p { margin: 0; font-size: 1.02rem; line-height: 1.5; color: var(--muted); max-width: 32rem; }
 .usecases .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
-.usecases .card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 16px; background: var(--card); }
+.usecases .card { display: flex; flex-direction: column; min-width: 0; container-type: inline-size; border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 16px; background: var(--card); overflow: hidden; }
 .usecases .card svg.ic { width: 36px; height: 36px; margin-bottom: 8px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.usecases .card .fig { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.4vw, 2.7rem); line-height: 1; letter-spacing: -.02em; margin: 0 0 10px; color: var(--text); }
+.usecases .card .fig { font-family: var(--serif); font-weight: 500; font-size: clamp(1.05rem, 2.4vw, 2.35rem); font-size: clamp(1.05rem, 11cqi, 2.35rem); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 10px; color: var(--text); max-width: 100%; overflow-wrap: anywhere; }
 .usecases .card h4 { font-size: 1.02rem; font-weight: 600; margin: 0 0 4px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .usecases .card p.sent { margin: 0; font-size: .95rem; line-height: 1.45; color: var(--text); }
 .usecases .card .src { margin-top: auto; padding-top: 12px; font-size: .75rem; color: var(--faint); }
@@ -690,14 +692,14 @@ html { scroll-padding-block-start: 76px; }
   .usecases { padding: 26px 16px 18px; margin: 8px 0 36px; }
   .usecases .tag { left: 16px; font-size: .68rem; padding: 3px 10px; }
   .usecases .kick { margin: 0 0 8px; font-size: .72rem; }
-  .usecases .big { font-size: 2.7rem; }
+  .usecases .big { font-size: clamp(1.45rem, 12cqi, 2.5rem); }
   .usecases .bigcap { margin-top: 4px; font-size: .88rem; }
   .usecases .hook h3 { font-size: 1.22rem; margin: 0 0 4px; }
   .usecases .hook p { font-size: .9rem; }
   .usecases .cards { margin-top: 14px; gap: 8px; grid-template-columns: 1fr; }
   .usecases .card {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     column-gap: 8px;
     row-gap: 1px;
@@ -706,7 +708,7 @@ html { scroll-padding-block-start: 76px; }
     border-radius: 10px;
   }
   .usecases .card svg.ic { grid-column: 1; grid-row: 1; width: 22px; height: 22px; margin: 0; justify-self: start; }
-  .usecases .card .fig { grid-column: 1; grid-row: 2 / 4; font-size: 1.12rem; margin: 0; white-space: nowrap; align-self: start; }
+  .usecases .card .fig { grid-column: 1; grid-row: 2 / 4; font-size: clamp(0.82rem, 4.4vw, 1.05rem); margin: 0; white-space: normal; align-self: start; }
   .usecases .card h4 { grid-column: 2; grid-row: 1; margin: 0; font-size: .92rem; }
   .usecases .card p.sent { grid-column: 2; grid-row: 2; margin: 0; font-size: .82rem; line-height: 1.35; color: var(--muted); }
   .usecases .card .src { grid-column: 2; grid-row: 3; padding: 0; margin: 0; font-size: .68rem; }

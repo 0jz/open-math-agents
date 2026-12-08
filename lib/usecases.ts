@@ -9,7 +9,10 @@ export type UseCaseRun =
 
 export type UseCaseCard = {
   /** Key into the line icons drawn by components/UseCases.tsx. */
-  icon: "flow" | "cloud" | "rotor" | "route" | "stops" | "key" | "zeros" | "curve" | "atom" | "clock" | "factor";
+  icon:
+    | "flow" | "cloud" | "rotor" | "route" | "stops" | "key" | "zeros" | "curve" | "atom" | "clock" | "factor"
+    | "time" | "small" | "energy" | "digits" | "list" | "proof" | "error" | "lambda" | "fields"
+    | "gap" | "cluster" | "dimension" | "congruent" | "rank" | "sha" | "modulus" | "strength";
   figure: string;
   title: string;
   sentence: string;

@@ -68,6 +68,138 @@ function Icon({ name }: { name: UseCaseCard["icon"] }) {
       </svg>
     );
   }
+  if (name === "time") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M8 24 H40 M24 8 V40" />
+        <path d="M14 24 H34" />
+      </svg>
+    );
+  }
+  if (name === "small") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="16" cy="30" r="6" />
+        <circle cx="34" cy="18" r="10" />
+      </svg>
+    );
+  }
+  if (name === "energy") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M26 6 L14 26 H24 L20 42 L36 20 H26 Z" />
+      </svg>
+    );
+  }
+  if (name === "digits") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10 14 H22 V34 H10 Z M28 14 H40 V34 H28 Z" />
+      </svg>
+    );
+  }
+  if (name === "list") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10 14 H38 M10 24 H38 M10 34 H28" />
+      </svg>
+    );
+  }
+  if (name === "proof") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M14 8 H30 L38 16 V40 H14 Z M30 8 V16 H38" />
+        <path d="M20 28 L24 32 L32 22" />
+      </svg>
+    );
+  }
+  if (name === "error") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M8 34 C16 30 20 16 28 18 C34 20 36 28 42 14" />
+        <path d="M8 40 H42" />
+      </svg>
+    );
+  }
+  if (name === "lambda") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M16 10 L24 38 L32 10 M20 24 H30" />
+      </svg>
+    );
+  }
+  if (name === "fields") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M8 16 H40 M8 24 H40 M8 32 H40 M16 10 V38 M24 10 V38 M32 10 V38" />
+      </svg>
+    );
+  }
+  if (name === "gap") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10 14 H38 M10 34 H38" />
+        <path d="M24 18 V30" />
+      </svg>
+    );
+  }
+  if (name === "cluster") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="14" cy="24" r="3" />
+        <circle cx="28" cy="16" r="2" />
+        <circle cx="34" cy="28" r="1.5" />
+        <path d="M17 24 C22 22 24 18 26 16 M17 24 C24 24 28 26 32 28" />
+      </svg>
+    );
+  }
+  if (name === "dimension") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10 34 L24 10 L38 34 Z" />
+      </svg>
+    );
+  }
+  if (name === "congruent") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M8 36 H40 L8 36 L20 12 Z" />
+        <path d="M20 12 V36" />
+      </svg>
+    );
+  }
+  if (name === "rank") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10 36 V14 M10 36 H38" />
+        <path d="M16 28 L24 18 L32 24 L40 12" />
+      </svg>
+    );
+  }
+  if (name === "sha") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M16 20 H32 V36 H16 Z M20 20 V16 a4 4 0 0 1 8 0 V20" />
+      </svg>
+    );
+  }
+  if (name === "modulus") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="18" cy="24" r="8" />
+        <path d="M26 24 H40 M34 18 V30" />
+      </svg>
+    );
+  }
+  if (name === "strength") {
+    return (
+      <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M12 32 a12 12 0 0 1 24 0" />
+        <path d="M18 32 a6 6 0 0 1 12 0" />
+        <path d="M24 32 V38" />
+      </svg>
+    );
+  }
   if (name === "flow") {
     return (
       <svg className="ic" viewBox="0 0 48 48" aria-hidden="true">

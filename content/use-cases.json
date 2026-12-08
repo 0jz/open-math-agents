@@ -3,42 +3,41 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "≈650",
-      "unit": "years",
+      "figure": "3D",
       "caption": [
-        "Time for a wall-resolved LES of one full 3D airliner wing. ",
+        "The dimension Fefferman leaves open. In two dimensions the same existence statements have been known since Ladyzhenskaya. A proof of this page is the three-dimensional case, for every smooth initial velocity, not only small ones. ",
         {
-          "link": "DLR, 2020",
-          "href": "https://link.springer.com/chapter/10.1007/978-3-030-48340-1_29"
+          "link": "Fefferman, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
         }
       ],
-      "headline": "Used every day. Still unproved in 3D.",
-      "sentence": "A proof would settle whether 3D fluid flows stay smooth."
+      "headline": "A proof would decide all-time smoothness in 3D.",
+      "sentence": "Short-time smooth solutions are already known. The gain is whether they last for every t ≥ 0, for every smooth divergence-free initial velocity of the required decay, with no force."
     },
     "cards": [
       {
-        "icon": "flow",
-        "figure": "2%",
-        "title": "Aircraft design",
-        "sentence": "Three codes now agree on a wing’s maximum lift.",
-        "sourceLabel": "NASA, 2024 ↗",
-        "sourceHref": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
+        "icon": "time",
+        "figure": "all t ≥ 0",
+        "title": "Past the blowup time",
+        "sentence": "For large data, smoothness is known only on a short interval [0, T). A proof of statement (A) extends that to the whole half-line.",
+        "sourceLabel": "Fefferman ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
       },
       {
-        "icon": "cloud",
-        "figure": "+1 day",
-        "title": "Weather and climate",
-        "sentence": "Forecast skill has gained about a day per decade.",
-        "sourceLabel": "Nature, 2015 ↗",
-        "sourceHref": "https://www.nature.com/articles/nature14956"
+        "icon": "small",
+        "figure": "any smooth u₀",
+        "title": "Smallness dropped",
+        "sentence": "Statement (A) is known when the initial velocity is small. A proof removes that restriction.",
+        "sourceLabel": "Fefferman ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
       },
       {
-        "icon": "rotor",
-        "figure": "100 billion dof",
-        "title": "Engines and turbines",
-        "sentence": "GE’s fan-blade run, called a “hero” simulation and perhaps the first wall-resolved LES used in practical design.",
-        "sourceLabel": "NASA, 2024 ↗",
-        "sourceHref": "https://www.cfd2030.com/Aviation24/CFD-2030-Aviation-2024-Malik-10-Years-Since-CFD-Vision-2030.pdf"
+        "icon": "energy",
+        "figure": "bounded energy",
+        "title": "Velocity stays controlled",
+        "sentence": "If a solution blew up at a finite time, the velocity would become unbounded. A proof of (A) says that does not happen, and the energy stays bounded for every t.",
+        "sourceLabel": "Fefferman ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -150,42 +149,41 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "100 million",
-      "unit": "miles/year",
+      "figure": "200 digits",
       "caption": [
-        "Miles UPS says ORION has saved per year. ORION uses advanced algorithms, artificial intelligence and machine learning, not an exact solution of an NP-complete routing problem. ",
+        "The size in Cook’s Clay statement. An algorithm for 3-SAT in n² steps, which would mean P = NP, could factor integers of that size in a few minutes. Proving this page (P ≠ NP) rules that collapse out. It does not, by itself, prove that factoring is hard. ",
         {
-          "link": "UPS, 29 Jan 2020",
-          "href": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
+          "link": "Cook, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
         }
       ],
-      "headline": "A proof would separate checking from finding.",
-      "sentence": "It would not hand industry a faster algorithm, and it would not by itself replace the algorithms, artificial intelligence and machine learning already in use."
+      "headline": "The gain depends on which way the answer goes.",
+      "sentence": "A practical proof of P = NP would give polynomial algorithms for NP-complete problems, and a way to find formal proofs of reasonable length. A proof of P ≠ NP would show there is no such general algorithm."
     },
     "cards": [
       {
-        "icon": "route",
-        "figure": "66,000",
-        "title": "Delivery routes",
-        "sentence": "Routes ORION covers in the United States, Canada and Europe. This is coverage, not a saving.",
-        "sourceLabel": "UPS, 2020 ↗",
-        "sourceHref": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
+        "icon": "digits",
+        "figure": "a few minutes",
+        "title": "If P = NP, factoring",
+        "sentence": "Cook: a 3-SAT algorithm in n² steps would factor 200-digit numbers in a few minutes. That is the P = NP side, not a consequence of proving P ≠ NP.",
+        "sourceLabel": "Cook, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
       },
       {
-        "icon": "stops",
-        "figure": "135",
-        "title": "Stops on a route",
-        "sentence": "The average UPS says many local drivers complete in a day.",
-        "sourceLabel": "UPS, 2020 ↗",
-        "sourceHref": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
+        "icon": "proof",
+        "figure": "reasonable length",
+        "title": "If P = NP, proof search",
+        "sentence": "The same practical algorithm would let a computer find a formal proof of any theorem that has a proof of reasonable length.",
+        "sourceLabel": "Cook, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
       },
       {
-        "icon": "route",
-        "figure": "10 million",
-        "title": "Fuel, per year",
-        "sentence": "Gallons UPS says those same ORION routes have saved per year.",
-        "sourceLabel": "UPS, 2020 ↗",
-        "sourceHref": "https://www.globenewswire.com/news-release/2020/01/29/1977072/0/en/ups-to-enhance-orion-with-continuous-delivery-route-optimization.html"
+        "icon": "list",
+        "figure": "300 problems",
+        "title": "If P ≠ NP, that search ends",
+        "sentence": "Cook points to 300 NP-complete problems in the Garey–Johnson appendix. P ≠ NP means none of them has a polynomial-time algorithm.",
+        "sourceLabel": "Cook, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -270,41 +268,41 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "3,000,175,332,800",
+      "figure": "all x > 59",
       "caption": [
-        "Exact height to which Platt and Trudgian checked the classical Riemann hypothesis. Every zero up to that height lies on the critical line. ",
+        "Schoenfeld’s prime-number bound, which needs the Riemann hypothesis. A finite check already gives the same shape only up to 2.169×10^25. A proof removes that ceiling. The exact height already checked, 3,000,175,332,800, is in the details. ",
         {
-          "link": "arXiv:2004.09765",
+          "link": "Platt and Trudgian",
           "href": "https://arxiv.org/html/2004.09765"
         }
       ],
-      "headline": "Checked very high. Not the same as proved for every zero.",
-      "sentence": "A proof of the extended hypothesis would cover every number field. This figure is a finite numerical check of the Riemann zeta function, which is the case of the rationals."
+      "headline": "A proof would make the prime-error bound unconditional for every such x.",
+      "sentence": "This page is the extended hypothesis: every number field, not only the rationals. The classical case is the one that turns Schoenfeld’s inequality into a theorem for all x > 59."
     },
     "cards": [
       {
-        "icon": "zeros",
-        "figure": "12,363,153,437,138",
-        "title": "Zeros on the line",
-        "sentence": "The lowest non-trivial zeros, all with real part 1/2, in that same theorem.",
-        "sourceLabel": "Platt and Trudgian, 2021 ↗",
+        "icon": "error",
+        "figure": "√x log² x",
+        "title": "Prime-error bound",
+        "sentence": "Under the Riemann hypothesis, |ψ(x) − x| is at most (1/(8π)) √x log² x for x > 59. A proof makes that true for every such x.",
+        "sourceLabel": "Schoenfeld, via Platt–Trudgian ↗",
         "sourceHref": "https://arxiv.org/html/2004.09765"
       },
       {
-        "icon": "zeros",
-        "figure": "≤ 0.2",
+        "icon": "lambda",
+        "figure": "Λ ≤ 0",
         "title": "de Bruijn–Newman constant",
-        "sentence": "Their corollary from this height: Λ ≤ 0.2. The classical hypothesis is equivalent to Λ ≤ 0.",
-        "sourceLabel": "Platt and Trudgian, 2021 ↗",
+        "sentence": "The classical hypothesis is equivalent to Λ ≤ 0. The height check only reaches Λ ≤ 0.2. A proof closes that gap.",
+        "sourceLabel": "Platt and Trudgian ↗",
         "sourceHref": "https://arxiv.org/html/2004.09765"
       },
       {
-        "icon": "clock",
-        "figure": "7.5 million",
-        "title": "Core hours",
-        "sentence": "Machine time they report for the verification, on 3.6 GHz Xeon processors.",
-        "sourceLabel": "Platt and Trudgian, 2021 ↗",
-        "sourceHref": "https://arxiv.org/html/2004.09765"
+        "icon": "fields",
+        "figure": "every zero",
+        "title": "Not only the ones checked",
+        "sentence": "Clay: a proof that every non-obvious zero has real part 1/2 would cover every such zero, not only those already checked, and would sharpen the error in the prime-number theorem.",
+        "sourceLabel": "Clay Mathematics Institute ↗",
+        "sourceHref": "https://www.claymath.org/millennium/riemann-hypothesis/"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -381,41 +379,40 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "938.27208816",
-      "unit": "MeV",
+      "figure": "Δ > 0",
       "caption": [
-        "Proton mass in the 2024 Particle Data Group summary table. A proof of the mass gap would not measure it. ",
+        "The mass gap the prize asks to prove: the Hamiltonian has no spectrum in (0, Δ) for some Δ > 0, and the mass is finite. No numerical value of Δ is stated. ",
         {
-          "link": "PDG, 2024",
-          "href": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
+          "link": "Jaffe and Witten",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf"
         }
       ],
-      "headline": "The mass gap is a theorem still missing, not a new measurement.",
-      "sentence": "Yang–Mills existence would put the quantum theory of the strong force on a rigorous footing. The particle masses below are experimental."
+      "headline": "A proof would be a complete quantum gauge theory in four dimensions.",
+      "sentence": "Jaffe and Witten write that no such example exists yet. The proof would also give the clustering decay that follows from the gap. It would not compute the measured proton mass."
     },
     "cards": [
       {
-        "icon": "atom",
-        "figure": "939.5654205 MeV",
-        "title": "Neutron mass",
-        "sentence": "PDG 2024 summary value. The neutron, like the proton, is a bound state the theory is meant to describe.",
-        "sourceLabel": "PDG, 2024 ↗",
-        "sourceHref": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
-      },
-      {
-        "icon": "clock",
-        "figure": "878.4 s",
-        "title": "Neutron lifetime",
-        "sentence": "Mean life in the same summary table, 878.4 ± 0.5 s. Not a prediction this proof would output.",
-        "sourceLabel": "PDG, 2024 ↗",
-        "sourceHref": "https://pdg.lbl.gov/2024/tables/rpp2024-tab-baryons-N.pdf"
-      },
-      {
-        "icon": "atom",
+        "icon": "gap",
         "figure": "Δ > 0",
-        "title": "The mass gap asked for",
-        "sentence": "Jaffe and Witten ask for some positive gap, with the mass finite. They do not name its value in MeV.",
-        "sourceLabel": "Clay / Jaffe–Witten ↗",
+        "title": "A positive mass gap",
+        "sentence": "The statement to prove: some Δ > 0 with no energy of the Hamiltonian in (0, Δ), and a finite mass.",
+        "sourceLabel": "Jaffe and Witten ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf"
+      },
+      {
+        "icon": "cluster",
+        "figure": "exp(−C|x−y|)",
+        "title": "Clustering",
+        "sentence": "For any C below the gap, correlations of a local field with mean zero decay at least that fast at large separation.",
+        "sourceLabel": "Jaffe and Witten ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf"
+      },
+      {
+        "icon": "dimension",
+        "figure": "4D",
+        "title": "The first complete example",
+        "sentence": "They write that there is still no mathematically complete quantum gauge theory in four-dimensional space-time. A proof would be one, for every compact simple gauge group.",
+        "sourceLabel": "Jaffe and Witten ↗",
         "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf"
       }
     ],
@@ -493,41 +490,41 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "2,164,260",
+      "figure": "5, 6, 7 mod 8",
       "caption": [
-        "Isogeny classes of elliptic curves over the rationals with conductor below 500,000, in John Cremona’s tables. A proof would not be this census. ",
+        "Wiles: assuming BSD, every such integer is a congruent number (the area of a right triangle with rational sides). A proof makes that unconditional. Tunnell’s counting test for square-free n is the decision procedure that then applies. ",
         {
-          "link": "Cremona, ecdata",
-          "href": "https://johncremona.github.io/ecdata/table.html"
+          "link": "Wiles, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
         }
       ],
-      "headline": "The rank is already computed for millions of curves.",
-      "sentence": "Strong BSD would identify that rank with the order of vanishing of the L-function at s = 1, including the leading coefficient. It would not rebuild the tables."
+      "headline": "A proof would turn rank into the order of vanishing at s = 1.",
+      "sentence": "For every elliptic curve over the rationals, not only the curves already tabulated. The strong form also fixes the leading coefficient."
     },
     "cards": [
       {
-        "icon": "curve",
-        "figure": "3,064,705",
-        "title": "Curves in the tables",
-        "sentence": "Isomorphism classes with conductor below 500,000 in the same tables.",
-        "sourceLabel": "Cremona ↗",
-        "sourceHref": "https://johncremona.github.io/ecdata/table.html"
+        "icon": "rank",
+        "figure": "rank = order",
+        "title": "Every curve over Q",
+        "sentence": "The order of vanishing of L(C, s) at s = 1 would equal the rank of the rational points, for every such curve.",
+        "sourceLabel": "Wiles, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
       },
       {
-        "icon": "curve",
-        "figure": "8,899",
-        "title": "Rank 3",
-        "sentence": "Isogeny classes of rank 3 in that conductor range.",
-        "sourceLabel": "Cremona ↗",
-        "sourceHref": "https://johncremona.github.io/ecdata/table.html"
+        "icon": "sha",
+        "figure": "leading term",
+        "title": "The strong form",
+        "sentence": "The leading coefficient would match the arithmetic formula, including the order of the Tate–Shafarevich group. The weak conjecture does not ask for that.",
+        "sourceLabel": "Wiles, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
       },
       {
-        "icon": "curve",
-        "figure": "1",
-        "title": "Rank 4",
-        "sentence": "Isogeny classes of rank 4 with conductor below 500,000. One, in the range 230,000–239,999.",
-        "sourceLabel": "Cremona ↗",
-        "sourceHref": "https://johncremona.github.io/ecdata/table.html"
+        "icon": "congruent",
+        "figure": "2 ×",
+        "title": "Congruent numbers",
+        "sentence": "For odd square-free n, Tunnell’s test is an equality of two representation counts, one of them twice the other. One direction is already unconditional; BSD supplies the other.",
+        "sourceLabel": "Wiles, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -604,42 +601,41 @@
     "badge": "New · proposal",
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "≈2,700",
-      "unit": "core-years",
+      "figure": "2048 bits",
       "caption": [
-        "Time Boudot, Gaudry, Guillevic, Heninger, Thomé and Zimmermann report for factoring RSA-250 with the number-field sieve, on Xeon Gold 6130 cores. Not a polynomial-time method. ",
+        "The RSA modulus length NIST lists at security strength 112. That assignment treats factoring as hard for Turing machines. A yes answer on this page says a polynomial-time Turing algorithm exists. A no answer does not rewrite the table by itself. ",
         {
-          "link": "arXiv:2006.06197",
-          "href": "https://arxiv.org/html/2006.06197"
+          "link": "NIST SP 800-57",
+          "href": "https://doi.org/10.6028/NIST.SP.800-57pt1r5"
         }
       ],
-      "headline": "The record is still a number-field sieve.",
-      "sentence": "A yes answer would be a polynomial-time Turing algorithm for factoring. The published record used the number-field sieve."
+      "headline": "A yes answer would remove the hardness assumption behind that modulus.",
+      "sentence": "Cook already records a polynomial-time quantum algorithm, and no polynomial-time Turing algorithm. This page is the Turing question. The number-field sieve record stays in the details: it is not what a proof would hand over."
     },
     "cards": [
       {
-        "icon": "factor",
-        "figure": "2,450",
-        "title": "Sieving, RSA-250",
-        "sentence": "Core-years they assign to sieving, inside the roughly 2,700.",
-        "sourceLabel": "Boudot et al., 2020 ↗",
-        "sourceHref": "https://arxiv.org/html/2006.06197"
-      },
-      {
-        "icon": "factor",
-        "figure": "795 bits",
-        "title": "RSA-240",
-        "sentence": "The factoring record they report in the same paper, one step below RSA-250.",
-        "sourceLabel": "Boudot et al., 2020 ↗",
-        "sourceHref": "https://arxiv.org/html/2006.06197"
-      },
-      {
-        "icon": "key",
-        "figure": "2048 bits",
-        "title": "RSA modulus, NIST",
-        "sentence": "Minimum modulus NIST lists for 112-bit security strength in SP 800-57 Part 1 Rev. 5.",
-        "sourceLabel": "NIST, 2020 ↗",
+        "icon": "modulus",
+        "figure": "k = 2048",
+        "title": "Modulus at stake",
+        "sentence": "NIST Table 2: at 112-bit security strength, integer-factorization cryptography uses a modulus of 2048 bits.",
+        "sourceLabel": "NIST SP 800-57 ↗",
         "sourceHref": "https://doi.org/10.6028/NIST.SP.800-57pt1r5"
+      },
+      {
+        "icon": "strength",
+        "figure": "112 bits",
+        "title": "The strength that assumes hardness",
+        "sentence": "That row is the security strength NIST assigns to the 2048-bit modulus. A polynomial-time Turing factoring algorithm would make the assumption behind it false.",
+        "sourceLabel": "NIST SP 800-57 ↗",
+        "sourceHref": "https://doi.org/10.6028/NIST.SP.800-57pt1r5"
+      },
+      {
+        "icon": "digits",
+        "figure": "200 digits",
+        "title": "Cook’s worked example",
+        "sentence": "An efficient factoring method is what his n² 3-SAT illustration uses: 200-digit numbers in a few minutes. A polynomial-time algorithm is a stronger, specific form of that possibility.",
+        "sourceLabel": "Cook, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
