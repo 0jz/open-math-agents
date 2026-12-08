@@ -1,5 +1,8 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R4_H2_R1_H2_R1
 
+/-! A resultant bound for the real zeros of a real irreducible bivariate polynomial
+that becomes reducible over `ℂ`. -/
+
 -- Credit: @flash631
 
 open EuclideanGeometry MvPolynomial
@@ -77,7 +80,7 @@ private lemma conjP_conjP (P : MvPolynomial (Fin 2) ℂ) : conjP (conjP P) = P :
 private lemma conjP_iRC (P : MvPolynomial (Fin 2) ℝ) : conjP (iRC P) = iRC P := by
   ext m
   rw [conjP, iRC, MvPolynomial.coeff_map, MvPolynomial.coeff_map]
-  change starRingEnd ℂ (P.coeff m : ℂ) = (P.coeff m : ℂ)
+  change starRingEnd ℂ ((P.coeff m : ℝ) : ℂ) = ((P.coeff m : ℝ) : ℂ)
   apply Complex.ext <;> simp
 
 private lemma eq_iRC_reP_add_I_mul_imP (P : MvPolynomial (Fin 2) ℂ) :
@@ -98,7 +101,10 @@ private lemma conjP_eq_iRC_reP_sub_I_mul_imP (P : MvPolynomial (Fin 2) ℂ) :
 
 private lemma mul_conjP (P : MvPolynomial (Fin 2) ℂ) :
     P * conjP P = iRC (reP P ^ 2 + imP P ^ 2) := by
-  conv_lhs => rw [eq_iRC_reP_add_I_mul_imP P, conjP_eq_iRC_reP_sub_I_mul_imP P]
+  conv_lhs =>
+    congr
+    · rw [eq_iRC_reP_add_I_mul_imP P]
+    · rw [conjP_eq_iRC_reP_sub_I_mul_imP P]
   have hI2 : (C Complex.I : MvPolynomial (Fin 2) ℂ) ^ 2 = -1 := by
     rw [← map_pow, Complex.I_sq, map_neg, map_one]
   simp only [map_add, map_pow]
@@ -107,7 +113,7 @@ private lemma mul_conjP (P : MvPolynomial (Fin 2) ℂ) :
 private lemma reP_iRC (R : MvPolynomial (Fin 2) ℝ) : reP (iRC R) = R := by
   ext m
   rw [coeff_reP, iRC, MvPolynomial.coeff_map]
-  change ((R.coeff m : ℂ)).re = R.coeff m
+  change ((R.coeff m : ℝ) : ℂ).re = R.coeff m
   exact Complex.ofReal_re _
 
 private lemma reP_iRC_mul (R : MvPolynomial (Fin 2) ℝ) (Q : MvPolynomial (Fin 2) ℂ) :
@@ -116,7 +122,7 @@ private lemma reP_iRC_mul (R : MvPolynomial (Fin 2) ℝ) (Q : MvPolynomial (Fin 
   rw [coeff_reP, MvPolynomial.coeff_mul, MvPolynomial.coeff_mul, Complex.re_sum]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [iRC, MvPolynomial.coeff_map, coeff_reP]
-  change ((R.coeff x.1 : ℂ) * Q.coeff x.2).re = R.coeff x.1 * (Q.coeff x.2).re
+  change (((R.coeff x.1 : ℝ) : ℂ) * Q.coeff x.2).re = R.coeff x.1 * (Q.coeff x.2).re
   exact Complex.re_ofReal_mul _ _
 
 private lemma dvd_of_iRC_dvd {R G : MvPolynomial (Fin 2) ℝ} (h : iRC R ∣ iRC G) : R ∣ G := by
@@ -171,7 +177,8 @@ private lemma real_decomposition {G : MvPolynomial (Fin 2) ℝ}
       2 * m = G.totalDegree ∧ A.totalDegree ≤ m ∧ B.totalDegree ≤ m ∧
       A ≠ 0 ∧ B ≠ 0 ∧ (∀ D : MvPolynomial (Fin 2) ℝ, D ∣ A → D ∣ B → IsUnit D) := by
   have hiG0 : iRC G ≠ 0 := fun h =>
-    hGir.ne_zero (MvPolynomial.map_injective (algebraMap ℝ ℂ).injective (by simpa using h))
+    hGir.ne_zero (MvPolynomial.map_injective (algebraMap ℝ ℂ)
+      (algebraMap ℝ ℂ).injective (by simpa using h))
   have hiG_nu : ¬ IsUnit (iRC G) := fun hu => hGir.not_isUnit (isUnit_of_iRC_isUnit hu)
   obtain ⟨F, hFir, hFdvd⟩ := WfDvdMonoid.exists_irreducible_factor hiG_nu hiG0
   have hnot_assoc : ¬ Associated F (conjP F) := by
@@ -286,15 +293,20 @@ private lemma real_decomposition {G : MvPolynomial (Fin 2) ℝ}
     intro h0
     apply hnot_assoc
     refine ⟨-1, ?_⟩
-    rw [conjP_eq_iRC_reP_sub_I_mul_imP F, eq_iRC_reP_add_I_mul_imP F]
-    change (iRC A + C Complex.I * iRC B) * ↑(-1 : (MvPolynomial (Fin 2) ℂ)ˣ) =
-      iRC A - C Complex.I * iRC B
+    conv_lhs =>
+      arg 1
+      rw [eq_iRC_reP_add_I_mul_imP F]
+    conv_rhs => rw [conjP_eq_iRC_reP_sub_I_mul_imP F]
+    change (iRC A + C Complex.I * iRC B) *
+      (↑(-1 : (MvPolynomial (Fin 2) ℂ)ˣ) : MvPolynomial (Fin 2) ℂ) =
+        iRC A - C Complex.I * iRC B
     simp [h0]
   have hB0 : B ≠ 0 := by
     intro h0
     apply hnot_assoc
     refine Associated.of_eq ?_
-    rw [eq_iRC_reP_add_I_mul_imP F, conjP_eq_iRC_reP_sub_I_mul_imP F]
+    conv_lhs => rw [eq_iRC_reP_add_I_mul_imP F]
+    conv_rhs => rw [conjP_eq_iRC_reP_sub_I_mul_imP F]
     change iRC A + C Complex.I * iRC B = iRC A - C Complex.I * iRC B
     simp [h0]
   have hAB_cop : ∀ D : MvPolynomial (Fin 2) ℝ, D ∣ A → D ∣ B → IsUnit D := by
@@ -312,7 +324,10 @@ private lemma real_decomposition {G : MvPolynomial (Fin 2) ℝ}
       refine ⟨u⁻¹ * v, ?_⟩
       have hconjF : conjP F = iRC D * (v : MvPolynomial (Fin 2) ℂ) := by
         rw [hFK, map_mul, conjP_iRC, ← hv]
-      rw [hFK, hconjF, Units.val_mul]
+      conv_lhs =>
+        arg 1
+        rw [hFK]
+      rw [hconjF, Units.val_mul]
       calc iRC D * (u : MvPolynomial (Fin 2) ℂ) * ((↑u⁻¹ : MvPolynomial (Fin 2) ℂ) * ↑v)
           = iRC D * ((u : MvPolynomial (Fin 2) ℂ) * ↑u⁻¹) * ↑v := by ring
         _ = iRC D * ↑v := by rw [Units.mul_inv, mul_one]
@@ -339,41 +354,42 @@ private noncomputable def shearEquiv (t : ℝ) :
     (by
       apply MvPolynomial.algHom_ext
       intro i
-      fin_cases i <;> simp [shearHom, map_sub, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C] <;> ring)
+      fin_cases i <;> simp [shearHom, map_mul])
     (by
       apply MvPolynomial.algHom_ext
       intro i
-      fin_cases i <;> simp [shearHom, map_sub, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C] <;> ring)
+      fin_cases i <;> simp [shearHom, map_sub, map_mul])
 
 private lemma shearEquiv_C (t r : ℝ) : shearEquiv t (C r) = C r :=
   (shearEquiv t).commutes r
 
 private lemma shearEquiv_X_zero (t : ℝ) : shearEquiv t (X (0 : Fin 2)) = X (0 : Fin 2) := by
   change shearHom t (X 0) = X 0
-  simp [shearHom, MvPolynomial.aeval_X]
+  simp [shearHom]
 
 private lemma shearEquiv_X_one (t : ℝ) :
     shearEquiv t (X (1 : Fin 2)) = X (1 : Fin 2) - C t * X (0 : Fin 2) := by
   change shearHom t (X 1) = X 1 - C t * X 0
-  simp [shearHom, MvPolynomial.aeval_X]
+  simp [shearHom]
 
 private lemma eval_shearEquiv (t x y : ℝ) (P : MvPolynomial (Fin 2) ℝ) :
     MvPolynomial.eval ![x, y + t * x] (shearEquiv t P) = MvPolynomial.eval ![x, y] P := by
   induction P using MvPolynomial.induction_on with
-  | h_C a => simp [shearEquiv_C]
-  | h_add p q ihp ihq => simp [map_add, ihp, ihq]
-  | h_X p i ih =>
+  | C a => simp [shearEquiv_C]
+  | add p q ihp ihq => simp [ihp, ihq]
+  | mul_X p i ih =>
     rw [map_mul, map_mul, map_mul, ih]
     congr 1
     fin_cases i
     · simp [shearEquiv_X_zero]
-    · simp [shearEquiv_X_one]; ring
+    · simp [shearEquiv_X_one]
 
 private lemma eval_vec2 (P : MvPolynomial (Fin 2) ℝ) (p : ℝ²) :
     MvPolynomial.eval ![p 0, p 1] P = MvPolynomial.eval (fun i => p i) P := by
-  congr 1
-  ext i
-  fin_cases i <;> rfl
+  have h : (![p 0, p 1] : Fin 2 → ℝ) = fun i => p i := by
+    funext i
+    fin_cases i <;> rfl
+  rw [h]
 
 private lemma totalDegree_shearEquiv_le (t : ℝ) (P : MvPolynomial (Fin 2) ℝ) :
     (shearEquiv t P).totalDegree ≤ P.totalDegree := by
@@ -400,6 +416,7 @@ private lemma totalDegree_shearEquiv_le (t : ℝ) (P : MvPolynomial (Fin 2) ℝ)
       MvPolynomial.totalDegree_C _
     have hd1' : d 1 * (X (1 : Fin 2) - C t * X (0 : Fin 2)).totalDegree ≤ d 1 := by
       simpa using Nat.mul_le_mul_left (d 1) hlin
+    rw [hX0deg, Nat.mul_one] at hc
     omega
   refine h1.trans ?_
   rw [← finsupp_sum_fin2 d]
@@ -414,13 +431,13 @@ private lemma mvToPoly2_C (r : ℝ) : mvToPoly2 (C r) = Polynomial.C (Polynomial
   mvToPoly2.commutes r
 
 private lemma mvToPoly2_X_zero : mvToPoly2 (X (0 : Fin 2)) = Polynomial.X := by
-  change (Polynomial.map (MvPolynomial.uniqueAlgEquiv ℝ (Fin 1)))
+  change (Polynomial.map (MvPolynomial.uniqueAlgEquiv ℝ (Fin 1)).toRingHom)
     (MvPolynomial.finSuccEquiv ℝ 1 (X 0)) = Polynomial.X
   rw [MvPolynomial.finSuccEquiv_X_zero, Polynomial.map_X]
 
 private lemma mvToPoly2_X_one :
     mvToPoly2 (X (1 : Fin 2)) = Polynomial.C Polynomial.X := by
-  change (Polynomial.map (MvPolynomial.uniqueAlgEquiv ℝ (Fin 1)))
+  change (Polynomial.map (MvPolynomial.uniqueAlgEquiv ℝ (Fin 1)).toRingHom)
     (MvPolynomial.finSuccEquiv ℝ 1 (X (Fin.succ (0 : Fin 1)))) = Polynomial.C Polynomial.X
   rw [MvPolynomial.finSuccEquiv_X_succ, Polynomial.map_C]
   congr 1
@@ -436,16 +453,14 @@ private lemma mvToPoly2_monomial (d : Fin 2 →₀ ℕ) (r : ℝ) :
 private lemma eval_mvToPoly2 (x y : ℝ) (P : MvPolynomial (Fin 2) ℝ) :
     ((mvToPoly2 P).map (Polynomial.evalRingHom y)).eval x = MvPolynomial.eval ![x, y] P := by
   induction P using MvPolynomial.induction_on with
-  | h_C a =>
-    simp [mvToPoly2_C, Polynomial.map_C, Polynomial.eval_C, Polynomial.coe_evalRingHom]
-  | h_add p q ihp ihq =>
-    simp [map_add, Polynomial.map_add, Polynomial.eval_add, ihp, ihq]
-  | h_X p i ih =>
+  | C a => simp [mvToPoly2_C]
+  | add p q ihp ihq => simp [ihp, ihq]
+  | mul_X p i ih =>
     rw [map_mul, Polynomial.map_mul, Polynomial.eval_mul, ih, map_mul]
     congr 1
     fin_cases i
-    · simp [mvToPoly2_X_zero, Polynomial.map_X]
-    · simp [mvToPoly2_X_one, Polynomial.map_C, Polynomial.eval_C, Polynomial.coe_evalRingHom]
+    · simp [mvToPoly2_X_zero]
+    · simp [mvToPoly2_X_one]
 
 private lemma coeff_finset_sum {R ι : Type*} [Semiring R] (s : Finset ι)
     (f : ι → Polynomial R) (k : ℕ) :
@@ -481,7 +496,7 @@ private lemma natDegree_det_le {n m : ℕ} (M : Matrix (Fin n) (Fin n) (Polynomi
   refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun σ _ => ?_
   rw [Units.smul_def]
   refine (Polynomial.natDegree_smul_le _ _).trans ?_
-  refine Polynomial.natDegree_prod_le.trans ?_
+  refine (Polynomial.natDegree_prod_le Finset.univ (fun i : Fin n => M (σ i) i)).trans ?_
   calc ∑ i : Fin n, (M (σ i) i).natDegree
       ≤ ∑ _i : Fin n, m := Finset.sum_le_sum fun i _ => hM (σ i) i
     _ = n * m := by simp
@@ -533,7 +548,6 @@ private lemma resultant_ne_zero_of_no_common_factor (f g : Polynomial (Polynomia
           Polynomial.C (algebraMap R K n.content) * q₀.map (algebraMap R K) := by
         rw [← hc, hn_eq]
       have h2 := congrArg (fun p => Polynomial.C (algebraMap R K c)⁻¹ * p) h1
-      dsimp only at h2
       rw [← mul_assoc, ← Polynomial.C_mul, inv_mul_cancel₀ hιc0, map_one, one_mul,
         ← mul_assoc, ← Polynomial.C_mul, mul_comm (Polynomial.C _)] at h2
       exact h2
@@ -587,7 +601,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R4_H2_R1_H2_R1.H1 := by
     intro p hp q hq hpq
     dsimp only [ycoord] at hpq
     by_cases h0 : p 0 = q 0
-    · have h1 : p 1 = q 1 := by linarith
+    · have h1 : p 1 = q 1 := by
+        rw [h0] at hpq
+        exact add_right_cancel hpq
       exact OMA.R_Erdos101_erdos_101_R1.coordinates_eq h0 h1
     · exfalso
       apply ht
