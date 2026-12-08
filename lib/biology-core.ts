@@ -72,8 +72,9 @@ export const CATALOGUE_KINDS: Verify[] = ["lean", "certified"];
 
 /** One vocabulary of fields. Changing it means changing tools/biology_check.py in the same commit. */
 export const BIOLOGY_FIELDS = [
-  "Phylogenetics", "Genome Rearrangements", "Population Dynamics", "Ecology", "Population Genetics", "Evolutionary Game Theory",
-  "Chemical Reaction Networks", "Systems Biology", "Sequence Analysis", "Genome Assembly", "Bioinformatics Algorithms",
+  "Phylogenetics", "Genome Rearrangements", "Population Dynamics", "Ecology", "Diseases & Epidemiology", "Population Genetics",
+  "Evolutionary Game Theory", "Evolutionary Dynamics", "Chemical Reaction Networks", "Systems Biology", "Gene Regulatory Networks",
+  "Neuroscience", "Sequence Analysis", "Genome Assembly", "Bioinformatics Algorithms",
   "RNA Structure", "Protein Folding", "DNA Topology", "DNA Computing & Storage", "Polymer Models",
   "Dynamical Systems", "Delay Differential Equations", "Combinatorics", "Combinatorial Optimization", "Coding Theory", "Knot Theory", "Probability",
 ] as const;
