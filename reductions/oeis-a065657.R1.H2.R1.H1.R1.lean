@@ -96,7 +96,13 @@ private theorem narrow_ratio {r n : ℕ} (hr : 4 ≤ r) (hn : n ∈ M r) :
   have hR : (16178 / 10000 : ℝ) ≤ (n : ℝ) / n.totient ∧
       (n : ℝ) / n.totient ≤ 16183 / 10000 := by
     constructor <;> linarith [hb.1, hb.2, golden_bounds.2]
-  exact ⟨by exact_mod_cast hR.1, by exact_mod_cast hR.2⟩
+  constructor
+  · apply (Rat.cast_le (K := ℝ)).mp
+    push_cast
+    exact hR.1
+  · apply (Rat.cast_le (K := ℝ)).mp
+    push_cast
+    exact hR.2
 
 private def factor (p : ℕ) : ℚ := p / ((p : ℚ) - 1)
 
@@ -119,7 +125,8 @@ private theorem factor_add_inv {p : ℕ} (hp : 2 ≤ p) :
     unfold factor
     field_simp [show (p : ℚ) - 1 ≠ 0 by linarith] <;> ring
   rw [he]
-  exact add_le_add_left (one_div_le_one_div_of_le (by linarith) (by linarith)) 1
+  exact add_le_add_left
+    (one_div_le_one_div_of_le (by linarith : 0 < (p : ℚ)-1) (by linarith : (p : ℚ)-1 ≤ p)) 1
 
 private theorem ratio_euler {n : ℕ} (hn : 0 < n) :
     (n : ℚ) / n.totient = ∏ p ∈ n.primeFactors, factor p := by
@@ -357,13 +364,13 @@ private theorem both_primes_bound {n : ℕ} (hn : 0 < n)
     exact Finset.prod_le_prod_of_subset_of_one_le hSubset
       (fun p hp => (factor_ge_one (Nat.prime_of_mem_primeFactors (hSubset hp)).two_le).trans' zero_le_one)
       (fun p hp _ => factor_ge_one (Nat.prime_of_mem_primeFactors hp).two_le)
-  rw [expand] at hRatioPicked
+  rw [expand factor] at hRatioPicked
   have hBaseFactor : factor 5 * factor 7 * factor 11 = (77 / 48 : ℚ) := by norm_num [factor]
   rw [hBaseFactor] at hRatioPicked
   have hPicked : (∏ p ∈ picked, p) ≤ ∏ p ∈ n.primeFactors, p :=
     Finset.prod_le_prod_of_subset_of_one_le hSubset (fun _ _ => Nat.zero_le _)
       (fun p hp _ => (Nat.prime_of_mem_primeFactors hp).one_lt.le)
-  rw [expand] at hPicked
+  rw [expand (fun p : ℕ => p)] at hPicked
   have hbound := two_factor_bound haQ hbQ (hRatioPicked.trans hRatio)
   exact hbound.trans (hPicked.trans (Nat.le_of_dvd hn (Nat.prod_primeFactors_dvd n)))
 
