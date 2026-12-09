@@ -8741,6 +8741,18 @@
     "jswiergo",
     "jwiedeman"
    ]
+  },
+  "mo-292506": {
+   "reason": "Community review (issue 192517): `statements/mo-292506.lean` states the valuation estimate of Goss's Lemma 8.8.1 (2). If v(L_h(w)) 0 for all h and all w ∈ W, then the weighted dimension bounds v(Σ_{w∈W} Π_h L_h(w)^{i_h}) from below: [code] This is a published lemma. The question (https://mathoverflow.net/questions/292506) is about understanding its proof in Goss, *Basic Structures of Function Field Arithmetic*, §8.8. The answer (292573, posted 2018-02-09) restates it, \"Lemma 8.8.1 (2) Continuing as above, we first assume that $K$ has a discrete valuation $v$ such that $v(\\mathcal{L}_h(w)) 0$ for all $h$ and for all $w \\in W$. For $j 0$ put ...\", with the conclusion v(…) ≥ (q−1)D. It then gives a complete proof by reverse induction over the filtration W_j, using part (1) for the vanishing step. The formal statement adds only the trivial sup-form when D is infinite. Statement and proof were sent together in PR #153190, opened 2026-11-30. Known (Goss's book; proof on the page since 2018), not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/292506",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192517",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }
