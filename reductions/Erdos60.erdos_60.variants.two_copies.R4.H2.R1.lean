@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos60_erdos_60_variants_two_copies_R4
 import Mathlib.Combinatorics.SimpleGraph.Operations
 
+/-! Delete a degree-two corner of the unique square and reconnect it at a gap. -/
+
 namespace OMA.R_Erdos60_erdos_60_variants_two_copies_R4_H2_R1
 
 open SimpleGraph Finset Filter Function
@@ -19,7 +21,7 @@ theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
     fun z => ⟨z.1, G.deleteIncidenceSet_le b z.2.1, G.deleteIncidenceSet_le b z.2.2⟩
   have ji (u v : V) : Injective (j u v) := by
     intro x y he
-    exact Subtype.ext (congrArg Subtype.val he)
+    exact Subtype.ext (congrArg (fun z : G.commonNeighbors u v => (z : V)) he)
   have decrease : Fintype.card (D.commonNeighbors a c) < 2 := by
     rw [← hac₂]
     apply Fintype.card_lt_of_injective_not_surjective (j a c) (ji a c)
@@ -56,10 +58,11 @@ theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
     ∑ u : V, ∑ v : {v : V // v ≠ u}, d u v.1 at hc
   have hz : D.copyCount (cycleGraph 4) = 0 := by omega
   intro u v huv
+  change Fintype.card (D.commonNeighbors u v) ≤ 1
   by_contra! h
   have hp : 1 ≤ d u v := Nat.choose_le_choose 2 (show 2 ≤ Fintype.card (D.commonNeighbors u v) by omega)
   have hr : d u v ≤ ∑ t : {t : V // t ≠ u}, d u t.1 :=
-    single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ ⟨v, huv.symm⟩)
+    single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ (⟨v, huv.symm⟩ : {t : V // t ≠ u}))
   have hs : (∑ t : {t : V // t ≠ u}, d u t.1) ≤
       ∑ w : V, ∑ t : {t : V // t ≠ w}, d w t.1 :=
     single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ u)
@@ -90,11 +93,13 @@ theorem repair_square {V : Type*} [Fintype V] [DecidableEq V]
     let e : Fin 2 → D.commonNeighbors u v := ![⟨s, hus, hvs⟩, ⟨t, hut, hvt⟩]
     have ei : Injective e := by
       intro i k he
-      have hv := congrArg Subtype.val he
-      fin_cases i <;> fin_cases k <;> simp_all [e]
-    have c := Fintype.card_le_of_injective e ei
-    simp at c
-    have k := freeD u v hne
+      fin_cases i <;> fin_cases k <;> simp_all [e] <;>
+        first
+        | exact hst (congrArg (fun z : D.commonNeighbors u v => (z : V)) he)
+        | exact hst (congrArg (fun z : D.commonNeighbors u v => (z : V)) he).symm
+    have c : 2 ≤ Fintype.card (D.commonNeighbors u v) := by
+      simpa only [Fintype.card_fin] using Fintype.card_le_of_injective e ei
+    have k : Fintype.card (D.commonNeighbors u v) ≤ 1 := freeD u v hne
     omega
   have symmD (i k : V) : D.Adj i k → D.Adj k i := fun h => h.symm
   have uniqF (u v s t : V) (huv : u ≠ v) (hus : F.Adj u s) (hvs : F.Adj v s)
