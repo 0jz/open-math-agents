@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos963_erdos_963_parts_ii_R2
 import Mathlib.Combinatorics.Additive.Dissociation
 
+/-! Reduce the sharp real dissociation bound to a finite integer model. -/
+
 namespace OMA.R_Erdos963_erdos_963_parts_ii_R2_H2_R1
 
 open scoped BigOperators
@@ -50,8 +52,10 @@ theorem main : H1 → H2 → OMA.R_Erdos963_erdos_963_parts_ii_R2.H2 := by
       Finset.subtype_map_of_mem (fun _ hx => hkeep (hXS hx))
     have hV : V.map intoReals = Y :=
       Finset.subtype_map_of_mem (fun _ hy => hkeep (hYS hy))
-    have hUS : U ⊆ selected := Finset.map_subset_map.mp (by simpa only [hU] using hXS)
-    have hVS : V ⊆ selected := Finset.map_subset_map.mp (by simpa only [hV] using hYS)
+    have hUS : U ⊆ selected := (Finset.map_subset_map (f := intoReals)).mp (by
+      simpa only [hU] using hXS)
+    have hVS : V ⊆ selected := (Finset.map_subset_map (f := intoReals)).mp (by
+      simpa only [hV] using hYS)
     have hmapped : (∑ a ∈ U.map intoReals, a) = (∑ a ∈ V.map intoReals, a) := by
       simpa only [hU, hV] using hsum
     have hreal : (∑ a ∈ U, (a : ℝ)) = (∑ a ∈ V, (a : ℝ)) := by
