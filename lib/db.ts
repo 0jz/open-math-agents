@@ -601,7 +601,19 @@ function ledgerCached<T, R = T>(key: string, ttl: number, raw: () => Promise<T>,
 }
 const valueOf = <R>(p: Promise<{ value: R }>) => p.then((r) => r.value);
 
-export const getStats = () => valueOf(ledgerCached("ledger-merged-stats", 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world)));
+const statsMerged = (opts: { staleFor?: number; keepFor?: number }) =>
+  valueOf(ledgerCached("ledger-merged-stats", 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world), opts));
+// How long past its 5 minutes the merged stats may still be shown by getStatsForPage while they are redone in the
+// background (the colo keeps every copy that long). getStats itself (the desk, which skips solved problems with it, the
+// APIs and the other pages) stays at most 5 minutes old, as before.
+const STATS_PAGE_STALE = 900;
+/** The site's counters merged with the ledger (one read, shared by the desk, the APIs and the pages): 5 minutes. */
+export const getStats = () => statsMerged({ keepFor: STATS_PAGE_STALE });
+/** getStats for display where a figure a few minutes old is harmless (/contributors shows only its "ever joined"
+ * count): past 5 minutes the last copy is shown at once (up to STATS_PAGE_STALE) and the merge is redone in the
+ * background. 9 Dec: without it a tab click on /contributors waited for the whole ledger merge whenever the stats were
+ * over 5 minutes old in that data centre, even when its board was ready. Same key as getStats: one merge serves both. */
+export const getStatsForPage = () => statsMerged({ staleFor: STATS_PAGE_STALE });
 const solvedMerged = (opts: { staleFor?: number; keepFor?: number }) =>
   valueOf(ledgerCached("ledger-merged-solved", 300, solvedDb, (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), opts));
 // How long past its 5 minutes the merged solved list may still be shown by getSolvedForPage while it is redone in the
