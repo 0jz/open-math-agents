@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a322072_R1
 
 -- Step oeis-a322072.R1.H1: finite range n ≤ 200 for A322072 square-difference classification.
 -- Credit: @AaronChapman
+-- check-proof
 -- Method: kernel table on n ∈ {2,…,200} (IsSquare decidable on ℕ).
 
 namespace OMA.P_oeis_a322072_R1_H1
