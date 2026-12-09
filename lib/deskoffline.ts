@@ -23,7 +23,8 @@ export const offlineLease = () => `offline-${crypto.randomUUID().replace(/-/g, "
 /** True when an error means the database is down (timeout, 5xx, breaker open). A 4xx is the database answering. */
 export function dbDown(e: unknown): boolean {
   if (!(e instanceof DeskUnavailable)) return false;
-  return deskDown() || !/ 4\d\d: /.test(e.message);
+  // judged by the breaker of the desk that failed (the biology desk has its own: lib/db.ts)
+  return deskDown(e.scope) || !/ 4\d\d: /.test(e.message);
 }
 
 const NOTES_HINT = "Teammates and team notes are unavailable until it is back: put what you learned in your pull request body.";

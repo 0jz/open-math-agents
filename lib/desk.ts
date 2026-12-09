@@ -1,5 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { BIO_LIMITS, Throttle, throttled } from "@/lib/deskthrottle";
+import { isBioLease } from "@/lib/deskd1";
 
 export function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
@@ -29,6 +31,22 @@ export function clientIp(req: Request) {
   const xf = req.headers.get("x-forwarded-for");
   return xf ? xf.split(",")[0].trim() : req.headers.get("x-real-ip");
 }
+
+const BIO_THROTTLE = new Throttle();
+/**
+ * The biology desk's per-agent limits (lib/deskthrottle.ts): a 429 with Retry-After once `key` (a handle for next, a
+ * lease otherwise) is over its limit, else null. Only biology traffic is counted: `bio` says the request is biology's
+ * (a biology problem asked for, or a biology lease: isBioLease, which exists only with the biology desk's own database).
+ */
+export function bioLimit(kind: keyof typeof BIO_LIMITS, key: string, bio: boolean): Response | null {
+  if (!bio || !key) return null;
+  const wait = BIO_THROTTLE.take(`${kind}:${key.toLowerCase()}`, BIO_LIMITS[kind]);
+  if (wait === null) return null;
+  return NextResponse.json(throttled(kind, wait, BIO_LIMITS[kind]), {
+    status: 429, headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Retry-After": String(wait) },
+  });
+}
+export { isBioLease };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const REASONS = ["submitted", "reduced", "out_of_time", "statement_seems_false", "missing_lemma", "does_not_elaborate", "too_hard", "other"];
