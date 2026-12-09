@@ -278,10 +278,10 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
     change l ∈ allF ↔ (l ∈ E ∨ l ∈ O) ∨ l ∈ fix
     constructor
     · intro hl
-      by_cases hx : f l = l
+      rcases Classical.em (f l = l) with hx | hx
       · have hf : l ∈ fix := ⟨hl, hx⟩
         exact Or.inr hf
-      · by_cases he : Even l.length
+      · rcases Classical.em (Even l.length) with he | he
         · have hm : l ∈ E := ⟨hl, hx, he⟩
           exact Or.inl (Or.inl hm)
         · have hm : l ∈ O := ⟨hl, hx, Nat.not_even_iff_odd.mp he⟩
