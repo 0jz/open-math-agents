@@ -173,7 +173,7 @@ private theorem no_earlier_debut_larger_prime (a b : ℕ) (xs : List ℕ) (ha : 
 private theorem history_len (n : ℕ) : (terms n).length = n+2 := by
   induction n with
   | zero => rfl
-  | succ n ih => rw [terms,List.length_cons,ih]; omega
+  | succ n ih => rw [terms,List.length_cons,ih]
 
 private theorem history_shape (n : ℕ) : ∃ a b : ℕ, ∃ xs : List ℕ,
     terms n = a :: b :: xs ∧ 1 < a := by
@@ -191,7 +191,9 @@ private theorem history_shape (n : ℕ) : ∃ a b : ℕ, ∃ xs : List ℕ,
 private theorem history_stable (m n : ℕ) (hm : m ≤ n) (j : ℕ) (hj : j < m+2) :
     (terms m).reverse.getD j 0 = (terms n).reverse.getD j 0 := by
   induction n with
-  | zero => have h : m = 0 := by omega; subst m; rfl
+  | zero =>
+    have h : m = 0 := by omega
+    rw [h]
   | succ n ih =>
     by_cases he : m = n+1
     · subst m
@@ -233,12 +235,15 @@ private theorem history_head_values (n a b : ℕ) (xs : List ℕ)
   have hl0 := history_lookup n (n+1) (by omega)
   have hl1 := history_lookup n n (by omega)
   have hl2 := history_lookup (n+1) (n+2) (by omega)
-  have base0 : n+1+0+1 = (terms n).length := by rw [history_len]; omega
-  have base1 : n+1+1 = (terms n).length := by rw [history_len]; omega
-  have base2 : n+2+0+1 = (terms (n+1)).length := by rw [history_len]; omega
-  rw [List.getD_eq_getElem?_getD, List.getElem?_reverse' base0, h] at hl0
-  rw [List.getD_eq_getElem?_getD, List.getElem?_reverse' base1, h] at hl1
-  rw [List.getD_eq_getElem?_getD, List.getElem?_reverse' base2, terms] at hl2
+  have rev0 : (terms n).reverse[n+1]? = (terms n)[0]? :=
+    List.getElem?_reverse' (by simp [history_len, Nat.add_assoc])
+  have rev1 : (terms n).reverse[n]? = (terms n)[1]? :=
+    List.getElem?_reverse' (by simp [history_len, Nat.add_assoc])
+  have rev2 : (terms (n+1)).reverse[n+2]? = (terms (n+1))[0]? :=
+    List.getElem?_reverse' (by simp [history_len, Nat.add_assoc])
+  rw [List.getD_eq_getElem?_getD, rev0, h] at hl0
+  rw [List.getD_eq_getElem?_getD, rev1, h] at hl1
+  rw [List.getD_eq_getElem?_getD, rev2, terms] at hl2
   exact ⟨by simpa [Nat.add_assoc] using hl0.symm,
     by simpa using hl1.symm, by simpa [Nat.add_assoc] using hl2.symm⟩
 
@@ -257,7 +262,7 @@ private theorem seq_succ_injective : Function.Injective (fun n : ℕ => seq (n+1
     · let n := j-2
       obtain ⟨a,b,xs,hh,ha⟩ := history_shape n
       obtain ⟨_,_,hn⟩ := history_head_values n a b xs hh
-      have hi : i < n+2 := by dsimp [n]; omega
+      have hi : i < n+2 := by dsimp [n] <;> omega
       have hmem := history_value_mem n i hi
       have hjn : j+1 = n+3 := by dsimp [n]; omega
       rw [he,hjn,hn,hh] at hmem
@@ -287,7 +292,7 @@ private theorem escapes_bound {a : ℕ → ℕ} (hi : Function.Injective a) (B :
   have mem : n ∈ s := by
     refine Finset.mem_biUnion.mpr ⟨a n, Finset.mem_range.mpr (by omega), ?_⟩
     simp [hc,hc']
-  have hs : n ≤ s.sup id := Finset.le_sup mem
+  have hs : n ≤ s.sup id := Finset.le_sup (f := id) mem
   omega
 
 private theorem finite_divisor_hits {a : ℕ → ℕ} {q r : ℕ}
@@ -336,7 +341,7 @@ private theorem all_primes_enter_from_greedy {a : ℕ → ℕ}
   let n := ps.sup N + 1
   obtain ⟨p,hp,hpa⟩ := Nat.exists_prime_and_dvd (show a n ≠ 1 by
     have h := ha (n-1)
-    have hN : n-1+1=n := by dsimp [n]; omega
+    have hN : n-1+1=n := by dsimp [n] <;> omega
     rw [hN] at h
     omega)
   have hpr : p ≤ r := by
@@ -401,7 +406,7 @@ private theorem all_primes_divide_official_sequence :
       rw [← ht] at hx
       obtain ⟨i,_,hi'⟩ := history_mem_index j hx
       intro hd
-      exact hNo ⟨i,hi'.symm ▸ hd⟩
+      exact hNo ⟨i, by change r ∣ seq (i+1); rw [hi']; exact hd⟩
     have hAfter : p ∣ next (a::b::xs) := by rw [← hm,hj]; exact hpn
     exact no_earlier_debut_larger_prime a b xs ha hr hp h hfreshR hfreshP hAfter
   have bound (r : ℕ) (hr : r.Prime) (none : ∀ n, ¬ r ∣ A n)
@@ -428,7 +433,7 @@ private theorem all_primes_divide_official_sequence :
         change q*r ∈ a::b::xs at hmem
         rw [← ht] at hmem
         obtain ⟨i,_,hi⟩ := history_mem_index n hmem
-        exact none i (hi.symm ▸ rh)
+        exact none i (by change r ∣ seq (i+1); rw [hi]; exact rh)
       constructor
       · intro hqa hqb
         refine hmin _ (hCand hqa) (fun _ => ?_)
@@ -464,14 +469,14 @@ private theorem later_prime_debut_positions (p : ℕ) (hp : p.Prime) (hp2 : 2 < 
       ∀ r : ℕ, r.Prime → r < p → ∃ j < n+2, r ∣ seq (j+1) := by
   classical
   let i := Nat.find hex
-  have hi := Nat.find_spec hex
+  have hi : p ∣ seq (i+1) := Nat.find_spec hex
   have iLarge : 2 ≤ i := by
     by_contra h
     have casesi : i=0 ∨ i=1 := by omega
     rcases casesi with h0 | h1
-    · rw [h0, history_zero_one.1] at hi
+    · rw [h0, show 0+1 = (1 : ℕ) by rfl, history_zero_one.1] at hi
       exact hp.ne_one (Nat.dvd_one.mp hi)
-    · rw [h1, history_zero_one.2] at hi
+    · rw [h1, show 1+1 = (2 : ℕ) by rfl, history_zero_one.2] at hi
       exact (not_le_of_gt hp2) (Nat.le_of_dvd (by decide : 0 < 2) hi)
   let n := i-2
   have in2 : i=n+2 := by dsimp [n]; omega
