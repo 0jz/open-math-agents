@@ -438,6 +438,16 @@ export const BLOCKER_RE = /^(?:an earlier open batch from another author|an open
 /** The two filing-order reasons (tools/site_batch.sh), up to the batch's number: the ranges blockingBatches reads. */
 export const BLOCKER_HAS = "an earlier open batch from another author (#";
 export const BLOCKER_UNREAD = "an open batch from another author opened before this file was received (#";
+/** The filing-order reason for an earlier open pull request (tools/site_batch.sh), up to its number. */
+export const BLOCKER_PR = "an earlier open pull request from another author (#";
+/**
+ * A filing-order deferral (BLOCKER_HAS, BLOCKER_PR; not BLOCKER_UNREAD) whose retry time has come while the pull request or
+ * batch it waits behind is still on the merger's list of open pull requests waits ORDER_HOLD_SECONDS more, at each claim
+ * (holdBlocked): a claim takes the oldest receipts first, and those would only be deferred again (9 Dec: 75 of 81 and 92 of
+ * 100 claimed files deferred in the claim job; claims at 08:41 and 09:43 both began at receipt 7581, one at 15:35 at 6027,
+ * after the 6 h retry). Each reason's waiting rows read at most ORDER_HOLD_SCAN at a claim.
+ */
+export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
@@ -678,7 +688,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number> } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -734,6 +744,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     await this.sweepLapsed(now);
     await this.expireLone(now);
     await this.expireKept(now);
+    // (filing-order deferrals still behind an open pull request or batch: kept waiting, not claimed to be deferred again;
+    // fail open: a failed hold leaves the claim as it was)
+    if (opts.openPrs?.size) await this.holdBlocked(opts.openPrs, now).catch(() => 0);
     let got = 0, bytes = 0, solo = false;
     const per = new Map<string, number>(), cap = Math.max(Math.floor(n * CLAIM_SHARE), Math.min(n, CLAIM_SHARE_MIN));
     const waited = now.getTime() - CLAIM_SHARE_WAIT_HOURS * 3600_000;
@@ -984,6 +997,39 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       seq: Number(x.seq), path: x.path, gitBlob: x.git_blob, needsLocal: Number(x.needs_local) > 0,
       claims: String(x.claims ?? "").split(" ").filter(Boolean).sort(),
     }));
+  }
+  /**
+   * Filing-order deferrals due again (retry time come) whose pull request or batch is in `open` (the merger's list of open
+   * pull requests): their retry time moved ORDER_HOLD_SECONDS on (ORDER_HOLD_SECONDS, above). Read from the partial
+   * index sub_queue_waiting_reason, one range per reason; written only while still queued and due (a concurrent claim or
+   * report wins). Returns how many were held.
+   */
+  async holdBlocked(open: ReadonlySet<number>, now: Date): Promise<number> {
+    await this.init();
+    const nowIso = now.toISOString(), until = new Date(now.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+    let held = 0;
+    // (not BLOCKER_UNREAD: a batch not read yet may turn out not to have the file, so its open state says nothing)
+    for (const lo of [BLOCKER_HAS, BLOCKER_PR]) {
+      const r = await this.db.prepare(
+        `SELECT q.seq AS seq, q.reason AS reason FROM sub_queue q INDEXED BY sub_queue_waiting_reason
+         WHERE q.state IN ('queued', 'claimed') AND q.reason >= ?1 AND q.reason < ?2 AND q.state = 'queued'
+           AND (q.retry_at IS NULL OR q.retry_at <= ?3)
+         LIMIT ?4`,
+      ).bind(lo, lo.slice(0, -1) + "$", nowIso, ORDER_HOLD_SCAN).all<{ seq: number; reason: string | null }>();
+      const ids: number[] = [];
+      for (const x of r.results) {
+        const m = /^([1-9][0-9]{0,8})\)/.exec(String(x.reason ?? "").slice(lo.length));
+        if (m && open.has(Number(m[1]))) ids.push(Number(x.seq));
+      }
+      for (let i = 0; i < ids.length; i += 90) {
+        const chunk = ids.slice(i, i + 90);
+        held += changes(await this.db.prepare(
+          `UPDATE sub_queue SET retry_at = ? WHERE seq IN (${chunk.map(() => "?").join(",")}) AND state = 'queued'
+             AND (retry_at IS NULL OR retry_at <= ?) AND reason >= ? AND reason < ?`,
+        ).bind(until, ...chunk, nowIso, lo, lo.slice(0, -1) + "$").run());
+      }
+    }
+    return held;
   }
   /**
    * The open batches that queued receipts wait behind, from the deferral reasons tools/site_batch.sh reports ("an earlier

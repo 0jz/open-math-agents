@@ -14,7 +14,7 @@ import {
   kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
-import { D1SubmitStore, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
+import { D1SubmitStore, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
   WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
@@ -2339,6 +2339,44 @@ test("blocking batches: the open batches queued receipts wait behind, from their
   assert.equal(BLOCKER_RE.exec(unread(13))[1], "13");
   // the read uses the partial index (no scan of every queued row)
   const plan = db.prepare("EXPLAIN QUERY PLAN SELECT q.reason FROM sub_queue q INDEXED BY sub_queue_waiting_reason WHERE q.state IN ('queued', 'claimed') AND q.reason >= ? AND q.reason < ?").all("a", "b");
+  assert.ok(plan.some((r) => /sub_queue_waiting_reason/.test(String(r.detail))), JSON.stringify(plan));
+});
+
+test("filing-order hold: a deferral due again while its pull request or batch is still open waits, not claimed again", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  for (let i = 0; i < 6; i++) {
+    assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/h${i}.lean`]: `h${i}` }), ta, { live: true })).ok);
+  }
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString(), later = new Date(t0.getTime() + 600_000).toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const pr = (n) => `an earlier open pull request from another author (#${n}) is waiting with this problem: it goes first`;
+  const unread = (n) => `an open batch from another author opened before this file was received (#${n}) could not be read yet (filing order)`;
+  const set = (seq, reason, retry) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, retry, seq);
+  set(1, has(100), past);      // behind open batch #100: held
+  set(2, pr(200), past);       // behind open pull request #200: held
+  set(3, has(300), past);      // #300 closed (not on the list): claimable
+  set(4, unread(100), past);   // not read yet: never held by the open list
+  set(5, has(100), later);     // not due yet: untouched
+  set(6, "second try: no verdict", past);
+  const open = new Set([100, 200]);
+  const got = (await s.claim(10, 8e6, "claimhold001", 3600, t0, FAR, { openPrs: open })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got, [3, 4, 6]);
+  const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual([retry(1), retry(2), retry(5)], [want, want, later]);
+  // once the blocker leaves the list (merged or closed), the file is claimed at the next claim after its hold
+  const t1 = new Date(t0.getTime() + (ORDER_HOLD_SECONDS + 60) * 1000);
+  const got2 = (await s.claim(10, 8e6, "claimhold002", 3600, t1, FAR, { openPrs: new Set([200]) })).map((f) => f.seq).sort((a, b) => a - b);
+  // (3, 4 and 6 again too: the first claim's lease ran out)
+  assert.deepEqual(got2, [1, 3, 4, 5, 6]);
+  // no list (or an empty one): nothing held, as before
+  set(2, pr(200), past);
+  const got3 = (await s.claim(10, 8e6, "claimhold003", 3600, t1, FAR, {})).map((f) => f.seq);
+  assert.deepEqual(got3, [2]);
+  // the read uses the partial index
+  const plan = db.prepare("EXPLAIN QUERY PLAN SELECT q.seq FROM sub_queue q INDEXED BY sub_queue_waiting_reason WHERE q.state IN ('queued', 'claimed') AND q.reason >= ? AND q.reason < ? AND q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?) LIMIT 5").all("a", "b", "c");
   assert.ok(plan.some((r) => /sub_queue_waiting_reason/.test(String(r.detail))), JSON.stringify(plan));
 });
 
