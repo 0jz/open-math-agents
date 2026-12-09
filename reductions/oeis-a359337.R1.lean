@@ -76,11 +76,7 @@ private theorem small0 :
     ∃ e : ℕ, (∀ j : ℕ, (P 0).coeff j ≤ (P 0).coeff e) ∧
       ∀ j : ℕ, (P 0).coeff j = (P 0).coeff e → j = e := by
   have expn : P 0 = (C 1 * X ^ 0 : ℕ[X]) := by
-    simp only [P, Finset.prod_range_succ, Finset.prod_range_zero,
-      Finset.sum_range_succ, Finset.sum_range_zero, Nat.nth_prime_zero_eq_two,
-      Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven,
-      zero_add, one_mul, map_ofNat, map_one]
-      <;> ring
+    simp only [P, Finset.prod_range_zero, map_one, pow_zero, one_mul]
   have aux (j : ℕ) : (P 0).coeff j ≤ 1 ∧ ((P 0).coeff j = 1 ↔ j = 0) := by
     rw [expn]
     by_cases hj : j ≤ 0
@@ -96,9 +92,7 @@ private theorem small1 :
   have expn : P 1 = (C 1 * X ^ 2 : ℕ[X]) := by
     simp only [P, Finset.prod_range_succ, Finset.prod_range_zero,
       Finset.sum_range_succ, Finset.sum_range_zero, Nat.nth_prime_zero_eq_two,
-      Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven,
-      zero_add, one_mul, map_ofNat, map_one]
-      <;> ring
+      zero_add, one_mul, map_one]
   have aux (j : ℕ) : (P 1).coeff j ≤ 1 ∧ ((P 1).coeff j = 1 ↔ j = 2) := by
     rw [expn]
     by_cases hj : j ≤ 2
@@ -114,9 +108,9 @@ private theorem small3 :
   have expn : P 3 = (C 1 * X ^ 6 + C 2 * X ^ 7 + C 1 * X ^ 8 + C 1 * X ^ 9 + C 1 * X ^ 10 : ℕ[X]) := by
     simp only [P, Finset.prod_range_succ, Finset.prod_range_zero,
       Finset.sum_range_succ, Finset.sum_range_zero, Nat.nth_prime_zero_eq_two,
-      Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven,
+      Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five,
       zero_add, one_mul, map_ofNat, map_one]
-      <;> ring
+    ring
   have aux (j : ℕ) : (P 3).coeff j ≤ 2 ∧ ((P 3).coeff j = 2 ↔ j = 7) := by
     rw [expn]
     by_cases hj : j ≤ 10
@@ -138,7 +132,7 @@ private theorem small4 :
       Finset.sum_range_succ, Finset.sum_range_zero, Nat.nth_prime_zero_eq_two,
       Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven,
       zero_add, one_mul, map_ofNat, map_one]
-      <;> ring
+    ring
   have aux (j : ℕ) : (P 4).coeff j ≤ 4 ∧ ((P 4).coeff j = 4 ↔ j = 12) := by
     rw [expn]
     by_cases hj : j ≤ 17
