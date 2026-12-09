@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a234451_R1
 
 -- Reduction oeis-a234451.R1.H2.R1 of step oeis-a234451.R1.H2
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Four finite bands of the open step, each to be settled by explicit witness tables,
