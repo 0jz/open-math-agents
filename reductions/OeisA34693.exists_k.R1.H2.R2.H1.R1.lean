@@ -2,6 +2,7 @@ import OMAReductions.R_OeisA34693_exists_k_R1_H2_R2
 
 -- Reduction OeisA34693.exists_k.R1.H2.R2.H1.R1 of step OeisA34693.exists_k.R1.H2.R2.H1
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Three finite bands of the open step, each settled by an explicit witness table
