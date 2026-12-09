@@ -1,25 +1,22 @@
 import OMAStatements.S_mo_434656
 import Mathlib
 
-open Polynomial in
+open Polynomial
+
+private lemma fold_congr {P Q D : ℂ[X]} (h : D.Monic) :
+    P %ₘ D = Q %ₘ D ↔ D ∣ P - Q := by
+  rw [← modByMonic_eq_zero_iff_dvd h, sub_modByMonic, sub_eq_zero]
+
+private lemma fold_coprime (n : ℕ) (s : ℂ) (hs : s ≠ 0) :
+    IsCoprime (X ^ n + C s) (X ^ n - C s) := by
+  refine ⟨C ((2*s)⁻¹), -C ((2*s)⁻¹), ?_⟩
+  calc
+    _ = C ((2*s)⁻¹) * (C s + C s) := by ring
+    _ = C ((2*s)⁻¹ * (2*s)) := by rw [two_mul, map_mul, map_add]
+    _ = 1 := by grind
+
 theorem OMA.solution : type_of% @OMA.S_mo_434656.main := by
-  intro n s hn hs P Q h1 h2
-  have hn' : n ≠ 0 := hn.ne'
-  have m1 : (X ^ n + C s : ℂ[X]).Monic := monic_X_pow_add_C s hn'
-  have m2 : (X ^ n - C s : ℂ[X]).Monic := monic_X_pow_sub_C s hn'
-  have m3 : (X ^ (2 * n) - C (s ^ 2) : ℂ[X]).Monic := monic_X_pow_sub_C _ (by omega)
-  apply modByMonic_eq_of_dvd_sub m3
-  have d1 : (X ^ n + C s : ℂ[X]) ∣ P - Q := by
-    rw [← modByMonic_eq_zero_iff_dvd m1, sub_modByMonic, h1, sub_self]
-  have d2 : (X ^ n - C s : ℂ[X]) ∣ P - Q := by
-    rw [← modByMonic_eq_zero_iff_dvd m2, sub_modByMonic, h2, sub_self]
-  have hc : IsCoprime (X ^ n + C s : ℂ[X]) (X ^ n - C s) := by
-    refine ⟨C (1 / (2 * s)), -C (1 / (2 * s)), ?_⟩
-    have : C (1 / (2 * s)) * (X ^ n + C s) + -C (1 / (2 * s)) * (X ^ n - C s)
-        = C (1 / (2 * s) * (2 * s)) := by
-      simp only [map_mul, C_ofNat]; ring
-    rw [this, div_mul_cancel₀ _ (mul_ne_zero two_ne_zero hs), C_1]
-  have := hc.mul_dvd d1 d2
-  have e : (X ^ n + C s) * (X ^ n - C s) = (X ^ (2 * n) - C (s ^ 2) : ℂ[X]) := by
-    rw [map_pow]; ring
-  rwa [e] at this
+  intro n s hn hs P Q h₁ h₂
+  apply (fold_congr (monic_X_pow_sub_C _ (by omega))).2
+  have h := (fold_coprime n s hs).mul_dvd ((fold_congr (monic_X_pow_add_C s hn.ne')).1 h₁) ((fold_congr (monic_X_pow_sub_C s hn.ne')).1 h₂)
+  convert h using 1 <;> rw [two_mul, pow_add, map_pow] <;> ring
