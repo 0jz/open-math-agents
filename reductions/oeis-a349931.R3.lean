@@ -121,7 +121,8 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
           | cons t ts =>
             have ht : 2 ≤ t := htail t (by simp)
             have hdvd : p ∣ p*t := dvd_mul_right p t
-            have heq : f (p :: t :: ts) = (p*t) :: ts := by rw [fcons]; simp
+            have heq : f (p :: t :: ts) = (p*t) :: ts := by
+              exact (fcons p (t :: ts)).trans (by simp)
             have hinv : f ((p*t) :: ts) = p :: t :: ts := by
               rw [fcons]
               simp [hdvd, pne t ht, div_mul]
@@ -153,8 +154,7 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
             rw [fcons]
             simp [show p ∣ a from ⟨v,hv⟩, he, hquot]
           have hinv : f (p :: v :: l) = a :: l := by
-            rw [fcons]
-            simp [← hv]
+            exact (fcons p (v :: l)).trans (by simp [← hv])
           rw [heq]
           refine ⟨?_, ?_, hinv, ?_, ?_⟩
           · intro z hz
@@ -279,8 +279,9 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
         · exact Or.inr ⟨hl,hx,Nat.not_even_iff_odd.mp he⟩
     · rintro ((h | h) | h) <;> exact h.1
   change allF.ncard % 2 = rest.ncard % 2
-  rw [heq, Set.ncard_union_eq disFix (hE.union hO) hF,
-    Set.ncard_union_eq disEO hE hO, same, fixE]
+  have hcard := congrArg (fun s : Set (List ℕ) => s.ncard) heq
+  have hdis1 := Set.ncard_union_eq disFix (hE.union hO) hF
+  have hdis2 := Set.ncard_union_eq disEO hE hO
   omega
 
 private theorem factor_count_odd (n : ℕ) (hn : Squarefree n) :
@@ -408,7 +409,8 @@ private theorem repeated_prime_balance (n p : ℕ) (hp : p.Prime) (hd : p*p ∣ 
           | cons t ts =>
             have ht : 2 ≤ t := htail t (by simp)
             have hdvd : p ∣ p*t := dvd_mul_right p t
-            have heq : f (p :: t :: ts) = (p*t) :: ts := by rw [fcons]; simp
+            have heq : f (p :: t :: ts) = (p*t) :: ts := by
+              exact (fcons p (t :: ts)).trans (by simp)
             have hinv : f ((p*t) :: ts) = p :: t :: ts := by
               rw [fcons]
               simp [hdvd, pne t ht, div_mul]
@@ -431,8 +433,7 @@ private theorem repeated_prime_balance (n p : ℕ) (hp : p.Prime) (hd : p*p ∣ 
             rw [fcons]
             simp [show p ∣ a from ⟨v,hv⟩, he, hquot]
           have hinv : f (p :: v :: l) = a :: l := by
-            rw [fcons]
-            simp [← hv]
+            exact (fcons p (v :: l)).trans (by simp [← hv])
           rw [heq]
           refine ⟨?_, ?_, hinv, ?_⟩
           · intro z hz
@@ -442,8 +443,7 @@ private theorem repeated_prime_balance (n p : ℕ) (hp : p.Prime) (hd : p*p ∣ 
             · exact hv2
             exact htail z hz
           · simp [List.prod_cons, hv, mul_assoc]
-          · simp only [List.length_cons]
-            omega
+          · simp only [List.length_cons] <;> omega
       · have hc : Nat.Coprime (p*p) a := by
           simpa [pow_two] using (hp.coprime_iff_not_dvd.mpr ha).pow_left 2
         have hprod : p*p ∣ l.prod := hc.dvd_of_dvd_mul_left (by simpa using hn)
@@ -617,8 +617,9 @@ private theorem unordered_alternating_count (n : ℕ) (hn : 0 < n) (hs : Squaref
       interval_cases r <;> simp_all
     have hpr : q * (s.val.erase q).prod = p*m := (Multiset.prod_erase hq).trans s.property.2.1
     have h_eq : r * (s.val.erase q).prod = m := by
-      rw [hr,mul_assoc] at hpr
-      exact Nat.eq_of_mul_eq_mul_left hp.pos hpr
+      have hleft : q * (s.val.erase q).prod = p * (r * (s.val.erase q).prod) :=
+        (congrArg (fun x : ℕ => x * (s.val.erase q).prod) hr).trans (mul_assoc _ _ _)
+      exact Nat.eq_of_mul_eq_mul_left hp.pos (hleft.symm.trans hpr)
     have hc : (s.val.erase q).card + 1 = k+1 :=
       (Multiset.card_erase_add_one hq).trans s.property.2.2
     let t : UF m (k+1) := ⟨r ::ₘ s.val.erase q, by
