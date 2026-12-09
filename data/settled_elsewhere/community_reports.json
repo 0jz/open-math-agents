@@ -8474,6 +8474,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "mo-109645": {
+   "reason": "Community review (issue 192558): `statements/mo-109645.lean` states that the two orbifolds in the question, the direct quotient and the twisted quotient (both with ineffective ℤ/3 actions over S¹), are Morita-equivalent, i.e. that a smooth bibundle exists: `theorem main : Nonempty (SmoothBibundle directQuotient twistedQuotient)`. The merged result disproves it. The only answer on the page (https://mathoverflow.net/questions/109645, answer 109666, posted 2012-10-15) already says that they are not equivalent: \"Both of your examples are $\\mathbb{Z}/3$ bundles gerbes over $S^1$, one trivial, one not. So they are not the same as stacks.\" The answer is short and does not prove non-triviality in detail. The merged Lean proof supplies the details, but the negative answer to the question was on the page in 2012. Statement and disproof were sent together in PR #153332, opened 2026-11-30. Known since 2012, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/109645,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192558",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
