@@ -153,14 +153,15 @@ private def board7 : Table :=
    (45, 30, 46, true), (46, 23, 0, false), (47, 0, 92, true),
    (48, 47, 92, false)]
 
+end Side140Certificate
+
+open Side140Certificate in
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
-theorem _root_.OMA.solution : OMA.R_mo_314229_R2.H1 := by
+theorem OMA.solution : OMA.R_mo_314229_R2.H1 := by
   unfold OMA.R_mo_314229_R2.H1
   refine ⟨certify _ board1 ?_ ?_ ?_ ?_, certify _ board2 ?_ ?_ ?_ ?_,
     certify _ board3 ?_ ?_ ?_ ?_, certify _ board4 ?_ ?_ ?_ ?_,
     certify _ board5 ?_ ?_ ?_ ?_, certify _ board6 ?_ ?_ ?_ ?_,
     certify _ board7 ?_ ?_ ?_ ?_⟩
   all_goals decide +kernel
-
-end Side140Certificate
