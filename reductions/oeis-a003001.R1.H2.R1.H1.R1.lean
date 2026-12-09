@@ -23,3 +23,5 @@ theorem main : H1 → H2 → OMA.R_oeis_a003001_R1_H2_R1.H1 := by
   · exact hx a b d (by omega)
 
 end OMA.R_oeis_a003001_R1_H2_R1_H1_R1
+
+-- retrigger check-proof
