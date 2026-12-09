@@ -27,9 +27,8 @@ def H2 : Prop :=
         let W : WeierstrassCurve.Affine L := ⟨0,2*r-s-t,0,(s-r)*(t-r),0⟩
         {y : W.tateShafarevich | ∃ n : ℕ, (2^n : ℕ) • y = 0}.Finite
 
-theorem main (h1 : H1) (h2 : H2) :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R1_H1_R2.H1 := by
-  intro K _ hdeg E _ w hw L _ hL r s t hroots
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R1_H1_R2.H1 := by
+  intro h1 h2 K _ hdeg E _ w hw L _ hL r s t hroots
   rcases hdeg with h1d | h3d
   · exact h1 K h1d E w hw L hL r s t hroots
   · exact h2 K h3d E w hw L hL r s t hroots
