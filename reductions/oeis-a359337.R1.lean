@@ -208,8 +208,8 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a359337.main := by
     ∀ j : ℕ, (X^4*b).coeff j = (X^4*b).coeff e → j=e
   have hpos : 0 < b.coeff (m+1) := by
     dsimp [b]
-    rw [add_mul, one_mul, map_add, coeff_X_mul]
-    omega
+    rw [add_mul, one_mul, Polynomial.coeff_add]
+    exact lt_of_lt_of_le posU (Nat.le_add_right _ _)
   have hshift (j : ℕ) :
       (X^4*b).coeff j = if 4 ≤ j then b.coeff (j-4) else 0 :=
     Polynomial.coeff_X_pow_mul' b 4 j
