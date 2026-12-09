@@ -71,7 +71,8 @@ private theorem signed_sum_shift {I : Type} [DecidableEq I] (encode : I → ℤ)
   omega
 
 private theorem choose_signs {I : Type} [Fintype I] (encode : I ↪ ℤ) (B : Finset ℕ)
-    (hB : ∀ b ∈ B, ∃ i : I, (encode i).natAbs = b) (hD : AddDissociated (B : Set ℕ)) :
+    (hB : ∀ b ∈ B, ∃ i : I, (encode i).natAbs = b)
+    (hD : ∀ U V : Finset ℕ, U ⊆ B → V ⊆ B → (∑ i ∈ U, i) = (∑ i ∈ V, i) → U = V) :
     ∃ S : Finset I, S.card = B.card ∧
       ∀ U V : Finset I, U ⊆ S → V ⊆ S →
         (∑ i ∈ U, encode i) = (∑ i ∈ V, encode i) → U = V := by
@@ -116,7 +117,7 @@ private theorem choose_signs {I : Type} [Fintype I] (encode : I ↪ ℤ) (B : Fi
     omega
   have hAbs : (∑ i ∈ U ∆ N, lab i) = ∑ i ∈ V ∆ N, lab i := by exact_mod_cast hCast
   have hImage : (U ∆ N).image lab = (V ∆ N).image lab :=
-    hD (Finset.coe_subset.mpr (hcover _ hU')) (Finset.coe_subset.mpr (hcover _ hV'))
+    hD _ _ (hcover _ hU') (hcover _ hV')
       ((hsum _ hU').trans (hAbs.trans (hsum _ hV').symm))
   exact (symmDiff_left_injective N) ((Finset.image_injOn_powerset_of_injOn habs)
     (Finset.mem_powerset.mpr hU') (Finset.mem_powerset.mpr hV') hImage)
@@ -125,13 +126,15 @@ private theorem choose_signs {I : Type} [Fintype I] (encode : I ↪ ℤ) (B : Fi
 def H1 : Prop :=
   ∀ (k : ℕ) (P : Finset ℕ), 0 ∉ P → 2 ^ k ≤ P.card →
     (∀ a ∈ P, ∀ b ∈ P, 3 * b ≤ 4 * a) →
-    ∃ B ⊆ P, k + 1 ≤ B.card ∧ AddDissociated (B : Set ℕ)
+    ∃ B ⊆ P, k + 1 ≤ B.card ∧
+      ∀ U V : Finset ℕ, U ⊆ B → V ⊆ B → (∑ i ∈ U, i) = (∑ i ∈ V, i) → U = V
 
 /-- The complementary case of positive labels spanning more than a factor of `4/3`. -/
 def H2 : Prop :=
   ∀ (k : ℕ) (P : Finset ℕ), 0 ∉ P → 2 ^ k ≤ P.card →
     (∃ a ∈ P, ∃ b ∈ P, 4 * a < 3 * b) →
-    ∃ B ⊆ P, k + 1 ≤ B.card ∧ AddDissociated (B : Set ℕ)
+    ∃ B ⊆ P, k + 1 ≤ B.card ∧
+      ∀ U V : Finset ℕ, U ⊆ B → V ⊆ B → (∑ i ∈ U, i) = (∑ i ∈ V, i) → U = V
 
 theorem main : H1 → H2 → OMA.R_Erdos963_erdos_963_parts_ii_R2_H2_R1.H2 := by
   classical
@@ -151,10 +154,11 @@ theorem main : H1 → H2 → OMA.R_Erdos963_erdos_963_parts_ii_R2_H2_R1.H2 := by
       rw [pow_succ] at hcard
       omega
     have hzero : 0 ∉ P := Finset.notMem_erase _ _
-    have hex : ∃ B ⊆ P, k + 1 ≤ B.card ∧ AddDissociated (B : Set ℕ) := by
+    have hex : ∃ B ⊆ P, k + 1 ≤ B.card ∧
+        ∀ U V : Finset ℕ, U ⊆ B → V ⊆ B → (∑ i ∈ U, i) = (∑ i ∈ V, i) → U = V := by
       by_cases hratio : ∀ a ∈ P, ∀ b ∈ P, 3 * b ≤ 4 * a
       · exact h1 k P hzero hPcard hratio
-      · push_neg at hratio
+      · push Not at hratio
         exact h2 k P hzero hPcard hratio
     obtain ⟨B, hBP, hlarge, hD⟩ := hex
     have hB (b : ℕ) (hb : b ∈ B) : ∃ i : I, (encode i).natAbs = b := by
