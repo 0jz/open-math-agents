@@ -69,7 +69,8 @@ private lemma two_projection_sq_sum (u v : Fin 2 → ℝ)
       1 - vecMulVec x x = vecMulVec (perp x) (perp x) := by
     simp only [dotProduct, Fin.sum_univ_two] at hx
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [perp, Matrix.one_apply] <;> nlinarith
+    fin_cases i <;> fin_cases j <;>
+      simp [perp, Matrix.sub_apply, Matrix.one_apply, vecMulVec_apply] <;> nlinarith
   have hs (x : Fin 2 → ℝ) (hx : x ⬝ᵥ x = 1) : ∑ i, (perp x i)^2 = 1 := by
     simpa only [dotProduct, pow_two] using (hperp x x).trans hx
   rw [hproj v hv, hproj u hu, vecMulVec_mul_vecMulVec, hperp]
@@ -213,14 +214,12 @@ theorem main : H1 → H2 → OMA.R_arxiv_2505_23152_R1.H2 := by
         simp [Matrix.sub_apply, Matrix.one_apply, vecMulVec_apply, h']
       have h := average_kron_norm_le T 0 (fun p => by
         have hp' : T p = 0 := by
-          change [P (p 0)].reverse.prod = _
-          simp [hp]
+          simp [T, List.ofFn_succ, hp]
         simp [hp'])
       exact h.trans (le_max_of_le_left (by norm_num))
     · have h := average_kron_norm_le T ((1 - σ)^2) (fun p => by
         have hp : T p = P (p 1) * P (p 0) := by
-          change [P (p 0), P (p 1)].reverse.prod = _
-          simp
+          simp [T, List.ofFn_succ]
         rw [hp]
         exact two_projection_kron_norm A hA σ hd hσ hmin (p 1) (p 0)
           (fun h => (by decide : (1 : Fin 2) ≠ 0) (p.injective h)))
