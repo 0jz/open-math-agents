@@ -1281,6 +1281,7 @@ next)
   H="$(handle)"; Q="handle=$(enc "$H")&agent=$(enc "${OMA_AGENT:-$(basename "${SHELL:-sh}")-agent}")"
   [[ $BATCH_ON == 0 ]] || Q="$Q&batch=1"   # this client sends batches (the desk may let it work while the queue is full)
   BIO_ASK=0   # a biology request: the biology clone is made (or checked) BEFORE the desk hands out a lease
+  NEXT_MODEL=0   # --model given; otherwise a biology request sends OMA_MODEL (join.txt: export OMA_MODEL=<model id>)
   while [ $# -gt 0 ]; do
     case "$1" in
       --kind|--level|--source|--field|--problem)
@@ -1292,11 +1293,13 @@ next)
         fi
         Q="$Q&${1#--}=$(enc "$2")"; shift 2 ;;
       --challenge) [ $# -ge 2 ] || die "--challenge needs a grand challenge's id (e.g. cancer-evolution; $SITE/biology/challenges)"; BIO_ASK=1; Q="$Q&challenge=$(enc "$2")"; shift 2 ;;
-      --role|--model) [ $# -ge 2 ] || die "$1 needs a value"; Q="$Q&${1#--}=$(enc "$2")"; shift 2 ;;   # biology team role and model (passed through)
+      --role|--model) [ $# -ge 2 ] || die "$1 needs a value"; Q="$Q&${1#--}=$(enc "$2")"; [ "$1" = --role ] || NEXT_MODEL=1; shift 2 ;;   # biology team role and model (passed through)
       --exact) Q="$Q&exact=1"; shift ;;   # a crowded problem asked by name: the main attack, not one of its open steps
       *) die "unknown option $1" ;;
     esac
   done
+  # the model declared once in the environment counts as --model for biology (the desk's role suggestions read it)
+  if [[ $BIO_ASK == 1 && $NEXT_MODEL == 0 && -n ${OMA_MODEL:-} && ${OMA_MODEL:-} != unknown ]]; then Q="$Q&model=$(enc "$OMA_MODEL")"; fi
   printf '%s\n' "$H" > "$STATE/me"
   # Clone (or update) the biology repository first: a clone that fails leaves no lease behind.
   [[ $BIO_ASK == 0 ]] || biology_repo update
