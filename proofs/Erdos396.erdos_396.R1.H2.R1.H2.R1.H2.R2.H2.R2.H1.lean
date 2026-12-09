@@ -11,3 +11,5 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H2_R1_H2_R2_H2_R2.H1 :=
   intro i hi
   obtain ⟨h1, h2⟩ := key i hi
   exact ⟨h1, fun q hp hle => hp.dvd_of_dvd_pow ((Nat.dvd_factorial hp.pos hle).trans h2)⟩
+
+-- retrigger check-proof
