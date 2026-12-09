@@ -8351,6 +8351,63 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a386477": {
+   "reason": "Community review (issue 181301): Conjecture 2 in OEIS A386477 asks for the maximum number of regions formed by drawing $n$ regular hexagrams in the plane with arbitrary centers and radii. This is the unrestricted placement problem. The maximum is $12n^2-6n+2$ for $n\\ge 1$, and the empty drawing has one region. [OEIS A386477](https://oeis.org/A386477) · [Left to Solve](https://lefttosolve.com/p/oeis-a386477) Cutler, Karlsson, and Sloane give exactly this maximum as $2(6n^2-3n+1)$ in §14.3 of *Cutting a Pancake with an Exotic Knife*, Journal of Integer Sequences 29 (2026), Article 26.4.5. They present the argument for pentagrams, then state the hexagram result by analogy and explicitly identify it as A386477. [Published paper, §14.3](https://cs.uwaterloo.ca/journals/JIS/VOL29/Sloane/sloane8.pdf#page=41) The accompanying English note gives a full geometric proof and extends the formula to arrangements that mix prescribed regular star polygon types. It proves the upper bound even when edges overlap or several crossings coincide, and gives an arrangement attaining the bound with every side tangent to a common circle. [English proof note](https://github.com/shimakaze-maker/USS-Langley/blob/a502d2c8c3c359c0bdd5fc934e7110…",
+   "source": "https://oeis.org/A386477",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181301",
+   "date": "2026-12-09",
+   "reporter": "shimakaze-maker",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a381365": {
+   "reason": "Community review (issue 192404): The conjecture `main` states was already proved in Lean 4 in the-omega-institute/trureturing (one of the public libraries that the problem briefs list for the \"already solved?\" check): - [D5/S1/Recurrence/Bilateral/ScaledBilateralProductModNine.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Bilateral/ScaledBilateralProductModNine.lean): theorem `hanna_conjecture_a381365`, first added 2026-09-10 13:27 UTC. - [D5/S1/Recurrence/Bilateral/ScaledBilateralProductModNine.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Bilateral/ScaledBilateralProductModNine.lean): theorem `polynomial_form`, first added 2026-09-10 13:27 UTC. - The files have no `sorry` and no `axiom`. The record is [Problems/oeis-a381365-scaled-bilateral-product-quadratic-mod-nine.md](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/Problems/oeis-a381365-scaled-bilateral-product-quadratic-mod-nine.md). - The proof here was recorded on 2026-11-29 11:01 UTC. [code] With `c = 2`, the earlier `positiveTerm` and `negativeTerm` are `termPo…",
+   "source": "https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Bilateral/ScaledBilateralProductModNine.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192404",
+   "date": "2026-12-09",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-199542": {
+   "reason": "Community review (issue 193856): The question was answered on the page, with the argument, years before the accepted proof. Problem statement (lefttosolve.com/p/mo-199542, from https://mathoverflow.net/questions/199542): In particular, if $f:\\mathbb{R}_{+}\\rightarrow[0,1]$ is a strictly monotonic decreasing function and $f$ is integrable then does it necessarily hold that $f^{-1}(1/t)=o(t)$? Christian Remling, comment on the question: If $f(x)\\ge \\delta /x$ for a sequence of arbitrarily large $x$, then $\\int_a^{\\infty} f\\ge\\delta/2$ for all $a0$, which is a contradiction, so your claim follows. The asker (Victor Veitch), reply: Thank you! (Sorry for the delayed reply, I only just noticed this received an answer) `statements/mo-199542.lean`: [code] What is wrong: - `main` is the question, with the same hypotheses. - Remling's monotonicity argument proves it: (x/2)·f(x) ≤ ∫ from x/2 to x of f, which tends to 0, so x·f(x) → 0, i.e. f⁻¹(1/t) = o(t). - The asker accepted the argument. The accepted proof uses the same argument, so it settles nothing that was open. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a perso…",
+   "source": "https://mathoverflow.net/questions/199542",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193856",
+   "date": "2026-12-09",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "oeis-a263716": {
+   "reason": "Community review (issue 175035): `statements/oeis-a263716.lean`: `Filter.Tendsto a atTop atTop ∧ ((∀ x, 0 x → ∃ t, step^[t] x = 1) → Function.Injective a ∧ Set.range a = Set.Ioi 0)`. Both parts are the entry's own comment (https://oeis.org/A263716): \"This sequence goes to infinity as n gets larger. On the Collatz conjecture this sequence is a permutation of the positive integers. [Corrected by Charles R Greathouse IV, Jul 29 2016]\". The Collatz conjecture enters only as a hypothesis. Already in the source; nothing open is proved. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A263716",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/175035",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-418349": {
+   "reason": "Community review (issue 182005): `statements/mo-418349.lean` states: if K ⊆ L is a finite Galois extension and x ∈ ℙⁿ(L) is fixed by every σ ∈ Gal(L/K), then x comes from ℙⁿ(K). That statement is not the open part of the question; it is the statement the asker quotes and **proves twice** in the question itself (https://mathoverflow.net/questions/418349, asked 2022-03-17): \"Consider the following statement: If K⊆L is a Galois extension of fields with Galois group G and x ∈ ℙⁿ(L) is such that σ(x)=x for all σ∈G, then x ∈ ℙⁿ(K). Here are two proofs of it ...\", namely \"Proof S\" via Noether's generalization of Hilbert 90 and \"Proof T (for 'Trivial'): write x = (x_0:⋯:x_n) and let i be the smallest index such that x_i ≠ 0. Then dividing by x_i ... σ(y_j)=y_j for all j, so y_j ∈ K\". The actual question is \"Does proof S have added value over T? Does it perhaps tell us more or does it work in a more general context?\", which the formal statement does not address. The formalized claim was settled in the source (2022) by the asker's own elementary argument; the accepted proof formalizes that. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/418349,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182005",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
