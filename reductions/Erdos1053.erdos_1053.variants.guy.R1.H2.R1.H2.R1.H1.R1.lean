@@ -20,7 +20,9 @@ private theorem geometric_sum_positive (p e : ℕ) :
     0 < ∑ i ∈ Finset.range (e+1), p^i := by
   have hlo := Finset.single_le_sum (f := fun i : ℕ => p^i)
     (fun i _ => Nat.zero_le _) (Finset.mem_range.mpr (Nat.zero_lt_succ e))
-  simpa only [pow_zero] using hlo
+  have hlo' : 1 ≤ ∑ i ∈ Finset.range (e+1), p^i := by
+    simpa only [pow_zero, Nat.succ_eq_add_one] using hlo
+  exact Nat.zero_lt_one.trans_le hlo'
 
 -- The parity computation is also used in Alewawa's parent reduction.
 private theorem geometric_sum_mod_two {p : ℕ} (hp : Odd p) (t : ℕ) :
@@ -46,7 +48,7 @@ private theorem geometric_sum_valuation {p : ℕ} (hp : 1 < p) (hodd : Odd p) (e
   · have heven : Even (e+1) := by
       have hemod := Nat.odd_iff.mp he
       exact ⟨(e+1)/2, by omega⟩
-    have hLTE := padicValNat.pow_two_sub_one hp hodd.not_two_dvd_nat (Nat.succ_ne_zero e) heven
+    have hLTE := padicValNat.pow_two_sub_one hp hodd.not_two_dvd_nat (by omega : e+1 ≠ 0) heven
     have hmul : G*(p-1) = p^(e+1)-1 := geom_sum_mul_of_one_le hp.le (e+1)
     rw [← hmul, padicValNat.mul hpos.ne' (Nat.sub_ne_zero_of_lt hp)] at hLTE
     have hdiv : 2 ∣ p+1 := by omega
@@ -90,7 +92,7 @@ private theorem multiplier_valuation {k n : ℕ} (hk : k ≠ 0)
         (fun he => hn.not_two_dvd_nat (he ▸ Nat.dvd_of_mem_primeFactors hp))
       exact geometric_sum_valuation hprime.one_lt hodd (n.factorization p)
     _ = ∑ p ∈ n.primeFactors.filter (fun p => Odd (n.factorization p)),
-        (n.factorization p+1).factorization 2 + ((p+1).factorization 2 - 1) := by
+        ((n.factorization p+1).factorization 2 + ((p+1).factorization 2 - 1)) := by
       rw [Finset.sum_filter]
     _ = _ := Finset.sum_add_distrib
 
