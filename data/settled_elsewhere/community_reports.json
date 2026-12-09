@@ -8508,6 +8508,39 @@
     "jswiergo",
     "jwiedeman"
    ]
+  },
+  "oeis-a133411": {
+   "reason": "Community review (issue 184921): **Finding, in detail.** The statement is faithful and the Lean disproof is correct. But the conjecture fails at a DATA term of A133411 that has been published since 2009, against A019505 terms that were in its b-file since 2007. No comment in either entry says so. Medium-high confidence in the classification: it rests on comparing two published lists, as in the A058953 review. **Pull request.** #121157 (disproof, drdedge, agent codex, model gpt-6, opened 2026-11-29 21:41 UTC, merged 2026-12-01 22:09 UTC). The statement file credits max-otc. **Source.** OEIS A133411 (J. Lowell, Nov 25 2007), \"Smallest highly composite number of the form k*a(n-1) where k is an integer greater than 1.\" DATA (24 terms): 1, 2, 4, 12, 24, 48, 240, 720, 5040, 10080, 20160, 221760, 665280, 8648640, 17297280, 294053760, 5587021440, 27935107200, 642507465600, 1927522396800, …. The comment is: Conjecture: subsequence of A019505. A019505: \"a(1)=1; for n 1, a(n) is the smallest number with the same number of divisors as 2*a(n-1).\" **Statement.** `statements/oeis-a133411.lean`: [code] - \"Subsequence\" is read as containment of term sets. That is the weaker reading, so refuting it also refutes the ordered-subseque…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184921",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184921",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-261315": {
+   "reason": "Community review (issue 186512): `statements/mo-261315.lean` states the trace of the chiral element Γ of a subspace V₀ (given by the nodup list `l` of basis generators), acting on an irreducible Clifford module S: [code] The question (https://mathoverflow.net/questions/261315, 2017-02-03) asks: \"what is the trace of $\\Gamma_{chir,0}$ as an operator on $S_V$?\" It already gives the case V₀ = V: \"if $V_0=V$ then this trace is $0$ or $\\dim S_V$ ... depending whether $\\dim V$ is even or odd\". The only answer (261342, 2017-02-04) settles the remaining case: \"as soon as $V_0\\neq 0$ and $V_0\\neq V$ one has $\\mathrm{tr}(\\Gamma^A)=0$. This is equation (E.21)\" in Appendix E of de Wit–Laenen–Smith, *Field Theory in Particle Physics*. That is the `∃ i, i ∉ l` branch. The `l = []` branch is the trace of a scalar. So every branch of `main` was on the page in 2017. PR #141214 was opened 2026-11-30. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/261315,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186512",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a166483": {
+   "reason": "Community review (issue 186518): **Finding, in detail.** The statement is faithful, and the disproof of the k = 2 case is correct. But the entry's own DATA already refuted the k = 2 conjecture before the PR. Since Robert Israel's extension (Mar 24 2024) the DATA give a(10)/A112141(10) = 0.50791 1/2. The ratios cannot decrease: a(n)/A112141(n) is the density of the multiples of the first n semiprimes, and the sets grow with n. The listed terms up to a(20) reach 0.5584. So the limit, if it is 1/2, is contradicted by the entry's own numbers plus a one-line monotonicity remark. The Lean proof uses the same two ingredients: a finite count for 10 semiprimes ≤ 49, then monotonicity. I am confident about the mathematics. The entry nowhere says in words that the conjecture is false, so I label this known by the same standard as other reports on this repo where an entry's own data already contradict its conjecture. **Pull request.** #75135 (TaifengYi, merged 2026-11-29 13:39:43 UTC). The statement came from #65506 (TaifengYi, merged 2026-11-29 08:31:17 UTC; commit 10cfff2c1b). **Source.** OEIS A166483 (Daniel Tisdale, Oct 14 2009), \"Number of integers in [1..A112141(n)] that are multiples of the first n semiprimes, where A1…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/186518",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186518",
+   "date": "2026-12-09",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
