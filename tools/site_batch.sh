@@ -1964,7 +1964,7 @@ took_late() {  # $1 the main just fetched: every remembered push that is on it, 
     done
     unset "TRIED_C[$k]" "TRIED_I[$k]"
     (( n )) || continue
-    MERGED=$c; any_landed=1; github_up=1
+    MERGED=$c; any_landed=1; github_up=1; gap_waits=0; yield_waits=0   # (a push: its gap and turn again, as after one answered)
     [[ -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"
     log "landed $n files in $c (found on main: the push's answer was lost)"
   done
