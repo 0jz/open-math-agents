@@ -8,6 +8,7 @@ import test from "node:test";
 import {
   adaptRepositoryEvidence, readLocalGitEvidence, verifyRetainedProjection,
 } from "../lib/recognition/implementation/repository-evidence.mjs";
+import { evaluateTransfer } from "../lib/recognition/implementation/transfer.mjs";
 
 const repo = "lefttosolve2/open-math-agents";
 const api = "repos/" + repo;
@@ -49,9 +50,10 @@ function gitFixture(t) {
   return { directory, head, landing, base, checkedMerge, witness };
 }
 
-function pull(f, { id = 28, login = "fixture-actor", merged = true } = {}) {
+function pull(f, { id = 28, login = "fixture-actor", merged = true, createdAt } = {}) {
   return receipt(api + "/pulls/7", { number: 7, head_sha: f.head, merge_commit_sha: f.landing,
-    actor: { id, login, type: "User" }, merged, state: merged ? "closed" : "open", merged_at: merged ? observedAt : null });
+    actor: { id, login, type: "User" }, merged, state: merged ? "closed" : "open", merged_at: merged ? observedAt : null,
+    ...(createdAt ? { created_at: createdAt } : {}) });
 }
 
 function ordinary(f, verdict = "accepted", runId = 123) {
@@ -161,4 +163,68 @@ test("replay deduplicates identical observations and preserves exact conflicts",
   assert.equal(conflict.verification.status, "conflict");
   assert.equal(conflict.verification.formalDeclaration, null);
   assert.deepEqual(conflict.verification.provenance.map(row => row.outcome).sort(), ["accepted", "rejected"]);
+});
+
+const openedAt = "2026-11-30T09:00:00Z";
+const timeline = events => receipt(api + "/issues/7/timeline?per_page=100", events);
+
+test("exact-revision admission comes from provider clocks: PR creation to the first server event on that head", t => {
+  const f = gitFixture(t);
+  const base = { repository, git: f.witness, ordinary: [ordinary(f)] };
+  const merged = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { createdAt: openedAt }) });
+  assert.deepEqual([merged.publication.admittedFrom, merged.publication.admittedThrough], [openedAt, observedAt]);
+  assert.ok(!merged.gaps.includes("exact_revision_admission_unresolved"));
+  // A review on the exact head narrows the upper bound; reviews on other commits and contributor-set commit dates do not.
+  const events = timeline([
+    { event: "committed", sha: f.head, author: { date: "2020-01-01T00:00:00Z" }, committer: { date: "2020-01-01T00:00:00Z" } },
+    { event: "reviewed", commit_id: f.base, submitted_at: "2026-11-30T09:30:00Z" },
+    { event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T11:00:00Z" },
+    { event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T12:00:00Z" },
+  ]);
+  const reviewed = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { createdAt: openedAt }), timeline: events });
+  assert.deepEqual([reviewed.publication.admittedFrom, reviewed.publication.admittedThrough], [openedAt, "2026-11-30T11:00:00Z"]);
+  assert.match(reviewed.provenance.timelineDigest, /^[a-f0-9]{64}$/);
+  // An open PR is admitted once a server event saw its head, even though it is not published.
+  const open = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { merged: false, createdAt: openedAt }), timeline: events });
+  assert.equal(open.publication.status, "unmerged");
+  assert.equal(open.publication.admittedThrough, "2026-11-30T11:00:00Z");
+});
+
+test("admission stays unresolved without server evidence, and unbound timelines are not trusted", t => {
+  const f = gitFixture(t);
+  const base = { repository, git: f.witness, ordinary: [ordinary(f)] };
+  const unresolved = r => { assert.ok(r.gaps.includes("exact_revision_admission_unresolved")); assert.equal(r.publication.admittedFrom, null); };
+  unresolved(adaptRepositoryEvidence({ ...base, pullRequest: pull(f) }));
+  unresolved(adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { merged: false, createdAt: openedAt }) }));
+  unresolved(adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { createdAt: "2026-12-02T00:00:00Z" }) }));
+  const review = [{ event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T11:00:00Z" }];
+  for (const bad of [structuredClone(timeline(review)), receipt(api + "/issues/8/timeline?per_page=100", review)]) {
+    const r = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { merged: false, createdAt: openedAt }), timeline: bad });
+    assert.ok(r.gaps.includes("timeline_receipt_unbound"));
+    unresolved(r);
+  }
+});
+
+test("adapter admission feeds transfer chronology: a later merge does not matter, a later submission does", t => {
+  const f = gitFixture(t);
+  const origin = adaptRepositoryEvidence({ repository, git: f.witness, ordinary: [ordinary(f)],
+    pullRequest: pull(f, { createdAt: openedAt, merged: true }), timeline: timeline([
+      { event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T10:00:00Z" }]) });
+  const sha = value => checksum(value);
+  const input = admittedFrom => ({
+    origin: { repository: { id: 1471973920 }, artifact: { sha256: origin.artifact.sha256 }, publication: origin.publication,
+      roles: { submitter: origin.roles.submitter } },
+    use: { repository: { id: 1471973920 }, artifact: { sha256: sha("use") },
+      publication: { status: "verified", mergedAt: "2026-11-30T23:00:00Z", admittedFrom, admittedThrough: "2026-11-30T22:00:00Z" },
+      roles: { submitter: { providerAccountId: "github:345", observedLogin: "downstream" } },
+      verification: { status: "accepted", problem: "lemma-one", polarity: "proof" } },
+    link: { protocol: "localized-quotient-remainder-v1", repositoryId: 1471973920, target: "lemma-one", effect: sha("effect"),
+      originDigest: origin.artifact.sha256, useDigest: sha("use"), attributedActor: origin.roles.submitter.providerAccountId,
+      originIsAncestorOfSubmittedUse: true, attribution: "explicit-bound-origin",
+      implementation: "corroborated-in-accepted-derivation", scope: "verified-local-proof-construction" },
+    review: { originPriority: "no_conflict_observed", independence: "different_source_actors", historicalOverlap: "unknown", conflictEvidenceDigest: null },
+  });
+  // The origin merged at 10:00 on 2026-12-01, after the downstream merged; it was submitted (and reviewed) first.
+  assert.equal(evaluateTransfer(input("2026-11-30T21:00:00Z")).status, "transfer-demonstrated");
+  assert.equal(evaluateTransfer(input("2026-11-30T09:30:00Z")).status, "held");
 });
