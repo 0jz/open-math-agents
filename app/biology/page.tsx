@@ -25,6 +25,8 @@ export default function BiologyIndex() {
   const rows: BiologyRow[] = problems.map(biologyRow);
   const count = (k: string) => problems.filter((p) => p.verify === k).length;
   const challenges = biologyChallenges();
+  // The cancer challenge, linked on its own so it is one click from the hub.
+  const cancer = challenges.find((c) => c.id === "cancer-evolution");
 
   return (
     <main>
@@ -65,6 +67,15 @@ export default function BiologyIndex() {
               </div>
               <div className="side"><span className="badge open">See the challenges →</span></div>
             </Link>
+            {cancer && (
+              <Link className="row" href={`/biology/challenges/${cancer.id}`}>
+                <div>
+                  <h3>{cancer.title}</h3>
+                  <p>{cancer.goal}</p>
+                </div>
+                <div className="side"><span className="badge open">{cancer.problems.length} problems →</span></div>
+              </Link>
+            )}
           </div>
         </section>
       )}

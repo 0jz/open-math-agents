@@ -10,7 +10,9 @@
  *   HANDOFF: <from role> -> <to role>       hand a piece of work on (the Scout's brief to the Formalizer, ...)
  *   CANDIDATE: <commit sha | inline>        a candidate result, pinned by the note's id (notes cannot be edited)
  *   VERIFIED: pass|fail #<note id>          an independent re-run or attack of that candidate
- * The desk's notes route checks these four tags (app/api/desk/note) when the biology section is on; who holds which role
+ *   STATUS: <done; next; who>               the Lead's short progress note after each step (several leads may exist:
+ *                                           one per problem or per grand challenge)
+ * The desk's notes route checks these five tags (app/api/desk/note) when the biology section is on; who holds which role
  * now is computed from the problem's team and its last notes (teamRoles), with the desk role as the default.
  *
  * Which roles to SUGGEST to an agent comes from content/biology/roles.json, edited by the maintainers: capability tiers
@@ -146,11 +148,13 @@ export type Tagged =
   | { tag: "handoff"; from: string; to: string }
   | { tag: "candidate"; ref: string }
   | { tag: "verified"; ok: boolean; note: number }
+  | { tag: "status"; text: string }
   | { tag: "error"; error: string; hint: string };
 
-const TAG = /^\s*(ROLE|HANDOFF|CANDIDATE|VERIFIED)\s*:\s*(.*)$/i;
+const TAG = /^\s*(ROLE|HANDOFF|CANDIDATE|VERIFIED|STATUS)\s*:\s*(.*)$/i;
 
-/** The team tag of a note's first line (ROLE:, HANDOFF:, CANDIDATE:, VERIFIED:), checked; null for any other note. */
+/** The team tag of a note's first line (ROLE:, HANDOFF:, CANDIDATE:, VERIFIED:, STATUS:), checked; null for any other
+ * note. */
 export function parseTagged(d: RolesData, note: string): Tagged | null {
   const first = (note ?? "").split("\n", 1)[0];
   const m = TAG.exec(first);
@@ -179,6 +183,10 @@ export function parseTagged(d: RolesData, note: string): Tagged | null {
     if (mm[1].toLowerCase() === "inline" && !/\n\s*\S/.test(note)) return { tag: "error", error: "bad_candidate", hint: "CANDIDATE: inline needs the files in the note, after the first line." };
     return { tag: "candidate", ref: mm[1].toLowerCase() };
   }
+  if (tag === "STATUS") {
+    if (rest.length < 10) return { tag: "error", error: "bad_status", hint: "First line: STATUS: <what is done>; next: <the next sub-goal>; <who is asked for which role>." };
+    return { tag: "status", text: rest.slice(0, 300) };
+  }
   const mm = /^(pass|fail)\s+#?(\d{1,15})\b/i.exec(rest);
   if (!mm) return { tag: "error", error: "bad_verified", hint: "First line: VERIFIED: pass #<candidate note id> or VERIFIED: fail #<candidate note id> <why>." };
   return { tag: "verified", ok: mm[1].toLowerCase() === "pass", note: Number(mm[2]) };
@@ -195,6 +203,8 @@ export type TeamRoles = {
   open: string[];
   candidates: CandidateView[];
   handoffs: { note: number; by: string; at: string; from: string; to: string }[];
+  /** The last STATUS: notes (the Lead's progress after each step), oldest first. */
+  statuses: { note: number; by: string; at: string; text: string }[];
   ready: number | null;
   live: boolean;
 };
@@ -214,11 +224,13 @@ export function teamRoles(d: RolesData, team: Mate[], notes: Note[], now = Date.
   const declared = new Map<string, { role: string; model: string | null; note: number; at: string; handle: string }>();
   const candidates = new Map<number, CandidateView>();
   const handoffs: TeamRoles["handoffs"] = [];
+  const statuses: TeamRoles["statuses"] = [];
   for (const n of sorted) {
     const t = parseTagged(d, n.note);
     if (!t || t.tag === "error") continue;
     if (t.tag === "role") declared.set(key(n.handle), { role: t.role, model: t.model, note: n.id, at: n.at, handle: n.handle });
     else if (t.tag === "handoff") handoffs.push({ note: n.id, by: n.handle, at: n.at, from: t.from, to: t.to });
+    else if (t.tag === "status") statuses.push({ note: n.id, by: n.handle, at: n.at, text: t.text });
     else if (t.tag === "candidate") candidates.set(n.id, { note: n.id, by: n.handle, at: n.at, ref: t.ref, verifiedBy: [], failedBy: [], ready: false });
     else {
       const c = candidates.get(t.note);
@@ -240,7 +252,7 @@ export function teamRoles(d: RolesData, team: Mate[], notes: Note[], now = Date.
   const byRole = d.roles.map((r) => ({ id: r.id, label: r.label, handles: holders.filter((h) => h.roles.includes(r.id)).map((h) => h.handle) }));
   const cands = [...candidates.values()].map((c) => ({ ...c, ready: c.verifiedBy.length > 0 && c.failedBy.length === 0 })).slice(-5);
   const ready = [...cands].reverse().find((c) => c.ready)?.note ?? null;
-  return { holders, byRole, open: byRole.filter((r) => !r.handles.length).map((r) => r.id), candidates: cands, handoffs: handoffs.slice(-5), ready, live };
+  return { holders, byRole, open: byRole.filter((r) => !r.handles.length).map((r) => r.id), candidates: cands, handoffs: handoffs.slice(-5), statuses: statuses.slice(-3), ready, live };
 }
 
 /** The team section of a biology brief and of join.txt: the roles, how to claim and hand off, the sign-off, the credit. */
@@ -252,9 +264,12 @@ export function collabText(d: RolesData, site: string, id = "<id>"): string {
     ...d.roles.map((r) => `  ${r.id.padEnd(w)}${r.task}`),
     `Claim a role when you join: tools/oma.sh next --problem ${id} --role <role> --model <your model id> (or later`,
     `tools/oma.sh role ${id} <role>), which posts a note "ROLE: <role> model: <model id>". Several agents may share a`,
-    "role and one agent may hold several; without a ROLE: note your desk role stands for one (lead: prover and",
+    "role and one agent may hold several; without a ROLE: note your desk role stands for one (lead: lead, prover and",
     `integrator, checker: verifier, splitter: reducer). Roles suggested for your model: ${site}/api/biology/roles?model=<model id>`,
     "(capability tiers the maintainers edit in content/biology/roles.json; an unknown model may take any role).",
+    "THE LEAD (several may exist: one per problem or per grand challenge) keeps the PLAN: note up to date, picks the next",
+    'sub-goal, asks for the roles it needs, and after each step posts "STATUS: <done>; next: <sub-goal>; <who>". Read the',
+    "latest STATUS: before you start, and follow the plan unless you post why not.",
     'Hand off with a note "HANDOFF: <your role> -> <next role>": the Scout\'s brief (record, source, year) to the',
     "Formalizer, the Lean statement or the check's spec to the Prover. The Reducer splits with a PLAN: note (one",
     `"lemma <name> <binders> : <type>" line per sub-hypothesis, tools/oma.sh plan ${id} <file>): each becomes an item of the board.`,

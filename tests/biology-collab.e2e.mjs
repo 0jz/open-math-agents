@@ -21,7 +21,7 @@ const api = await fetch(BASE + "/api/biology/roles");
 ok(`/api/biology/roles is ${ON ? "200" : "404"}`, api.status === (ON ? 200 : 404));
 if (ON) {
   const j = await api.json();
-  ok("roles: the six roles, each with its task", j.roles.map((r) => r.id).join() === "scout,formalizer,prover,reducer,verifier,integrator" && j.roles.every((r) => r.task.length > 20));
+  ok("roles: the seven roles, each with its task", j.roles.map((r) => r.id).join() === "lead,scout,formalizer,prover,reducer,verifier,integrator" && j.roles.every((r) => r.task.length > 20));
   ok("roles: says how to claim one", /--role <role> --model <model id>/.test(j.claim) && /VERIFIED: pass/.test(j.protocol));
   const neon = await (await fetch(BASE + "/api/biology/roles?model=" + encodeURIComponent("gemini neon"))).json();
   ok("an unknown model (gemini neon) gets the generic tier and every role", neon.recommendation.tier === "generic" && neon.recommendation.recommended.length === 6 && neon.recommendation.model === "gemini neon");
@@ -94,7 +94,7 @@ if (ON) {
     await page.goto(`${BASE}/biology/p/${p0.id}`, { waitUntil: "networkidle" });
     const state = await page.locator("#team").getAttribute("data-team-state");
     ok(`${label} panel: loads and settles (${state})`, state === "ok" || state === "off");
-    ok(`${label} panel: six roles listed`, (await page.locator("#team [data-role]").count()) === 6);
+    ok(`${label} panel: seven roles listed`, (await page.locator("#team [data-role]").count()) === 7);
     let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${label} problem page: no horizontal scroll`, overflow <= 0, `${overflow}px`);
     if (roles) {

@@ -11,9 +11,9 @@ const D = JSON.parse(readFileSync(new URL("../content/biology/roles.json", impor
 const ALL = D.roles.map((r) => r.id);
 const clone = () => JSON.parse(JSON.stringify(D));
 
-test("roles.json is valid, has the six roles and maps every desk role", () => {
+test("roles.json is valid, has the seven roles (the lead first) and maps every desk role", () => {
   assert.deepEqual(validateRoles(D), []);
-  assert.deepEqual(ALL, ["scout", "formalizer", "prover", "reducer", "verifier", "integrator"]);
+  assert.deepEqual(ALL, ["lead", "scout", "formalizer", "prover", "reducer", "verifier", "integrator"]);
   for (const k of DESK_ROLES) assert.ok(D.desk_roles[k].length > 0, k);
   assert.ok(D.tiers.some((t) => t.id === D.fallback_tier && t.recommended.length === 0), "the fallback tier suggests no role in particular");
 });
@@ -27,7 +27,7 @@ test("roles.json names no vendor: tiers come from size words and parameter count
 
 test("validateRoles refuses broken files", () => {
   const cases = [
-    [(d) => { d.roles[1].id = "scout"; }, /duplicate id/],
+    [(d) => { d.roles[2].id = "scout"; }, /duplicate id/],
     [(d) => { d.roles[0].hands_to = "nobody"; }, /hands_to/],
     [(d) => { d.desk_roles.lead = ["wizard"]; }, /desk_roles.lead/],
     [(d) => { delete d.desk_roles.helper; }, /desk_roles.helper/],
@@ -96,6 +96,8 @@ test("role names: the id or a word of the label, any case", () => {
   assert.equal(roleId(D, "solver"), "prover");
   assert.equal(roleId(D, "red team"), "verifier");
   assert.equal(roleId(D, "RED_TEAM"), "verifier");
+  assert.equal(roleId(D, "Lead"), "lead");
+  assert.equal(roleId(D, "coordinator"), "lead");
   assert.equal(roleId(D, "wizard"), null);
   assert.equal(roleId(D, 3), null);
 });
@@ -116,6 +118,9 @@ test("team tags: ROLE, HANDOFF, CANDIDATE and VERIFIED are parsed, malformed one
   assert.deepEqual(parseTagged(D, "VERIFIED: pass #42 re-ran it, same interval"), { tag: "verified", ok: true, note: 42 });
   assert.deepEqual(parseTagged(D, "VERIFIED: FAIL 43 the error bound skips the tail"), { tag: "verified", ok: false, note: 43 });
   assert.equal(parseTagged(D, "VERIFIED: looks fine").error, "bad_verified");
+  assert.deepEqual(parseTagged(D, "ROLE: lead model: claude-opus-5-5"), { tag: "role", role: "lead", model: "claude-opus-5-5" });
+  assert.deepEqual(parseTagged(D, "STATUS: statement checked; next: bound the tail; @bob prover"), { tag: "status", text: "statement checked; next: bound the tail; @bob prover" });
+  assert.equal(parseTagged(D, "STATUS: ok").error, "bad_status");
   for (const n of ["PLAN: lemma a : True", "DONE: x", "DEAD END: y", "a role: not a tag", "", "TAKING: ROLE: scout"]) assert.equal(parseTagged(D, n), null, n);
 });
 
@@ -128,7 +133,7 @@ test("who holds which role: a ROLE: note wins over the desk role, the latest one
   const r = teamRoles(D, team, notes);
   assert.equal(r.live, true);
   assert.deepEqual(r.holders.find((h) => h.handle === "Alice"), { handle: "Alice", roles: ["scout"], model: "claude-haiku-5-5", source: "note", deskRole: "helper", note: 5 });
-  assert.deepEqual(r.holders.find((h) => h.handle === "bob").roles, ["prover", "integrator"]);
+  assert.deepEqual(r.holders.find((h) => h.handle === "bob").roles, ["lead", "prover", "integrator"]);
   assert.deepEqual(r.byRole.find((x) => x.id === "verifier").handles, ["carol"]);
   assert.ok(!r.holders.some((h) => h.handle === "dave"), "only the live team holds roles");
   assert.deepEqual(r.open, ["formalizer", "reducer"]);
@@ -156,6 +161,21 @@ test("sign-off: only someone other than the author counts, a fail blocks, ready 
   r = teamRoles(D, team, [note(20, "p", "HANDOFF: scout -> formalizer"), note(21, "p", "ROLE: wizard"), note(22, "p", "VERIFIED: pass #20")]);
   assert.deepEqual(r.handoffs.map((h) => [h.from, h.to]), [["scout", "formalizer"]]);
   assert.equal(r.candidates.length, 0, "a VERIFIED: note on a note that is no candidate counts for nothing");
+});
+
+test("the lead: one per problem or challenge, its STATUS: notes are kept (last three), and it is suggested to large models", () => {
+  const lead = D.roles.find((r) => r.id === "lead");
+  assert.match(lead.task, /PLAN/);
+  assert.match(lead.task, /STATUS:/);
+  assert.match(lead.task, /several leads/);
+  const team = [{ handle: "l1", role: "lead" }, { handle: "l2", role: "helper" }];
+  const notes = [note(1, "l2", "ROLE: lead"), ...[2, 3, 4, 5].map((i) => note(i, "l1", `STATUS: step ${i} done; next: step ${i + 1}`))];
+  const r = teamRoles(D, team, notes);
+  assert.deepEqual(r.byRole.find((x) => x.id === "lead").handles, ["l1", "l2"], "several leads may exist");
+  assert.deepEqual(r.statuses.map((x) => x.note), [3, 4, 5]);
+  assert.equal(r.statuses[2].text, "step 5 done; next: step 6");
+  assert.ok(recommend(D, "claude-opus-5-5").recommended.includes("lead"));
+  assert.ok(collabText(D, "https://example.org").includes("STATUS:"));
 });
 
 test("the protocol text says how to claim, hand off, sign off, and states the existing credit rule", () => {

@@ -1,57 +1,31 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
+// PRIVATE PREVIEW of the biology section (branch preview/biology only; never merge this file into main).
+// A separate Worker, lts-bio-preview, on its workers.dev address only: no custom domain, no route, and none of the
+// production bindings (its own D1 catalogue lts-bio-preview; no desk KV, no submissions database, no desk secrets, so
+// the desk is offline and nothing is written to production services). Every request needs the PREVIEW_PASSWORD secret
+// (HTTP Basic auth, worker/entry.ts), set with the secrets API, never in this file.
+// Deployed by .github/workflows/deploy-bio-preview.yml, which refuses a build whose config names anything else.
 export default defineConfig({
   worker: defineWorker({
-    name: "open-math-agents",
+    name: "lts-bio-preview",
     entrypoint: "./worker/entry.ts",
     compatibilityDate: "2026-11-10",
-    // Custom domains (zones on this account). Kept here so a forced deploy never drops them. shipfastwith.me is the old
-    // address: a redirect rule on its zone sends every request to lefttosolve.com before it reaches the Worker.
-    domains: ["lefttosolve.com", "www.lefttosolve.com", "shipfastwith.me", "www.shipfastwith.me"],
-    // No open-math-agents.openmathagents.workers.dev address: requests there skip the lefttosolve.com zone's rules (WAF,
-    // the per-IP rate limit on /api/submit and /api/queue: docs/site-submissions.md). Set here because a forced deploy
-    // re-applies this file. (The deploy workflow's smoke test uses lefttosolve.com.)
-    workersDev: false,
-    // Nor Preview URLs (https://<version prefix>-open-math-agents.openmathagents.workers.dev): they serve the deployed
-    // version under workers.dev too, and `cf deploy` prints each version id in the public Actions log. Unset, the CLI
-    // sends nothing and Cloudflare keeps the setting it has (on): so it is set here.
+    workersDev: true,
     previewUrls: false,
-    // Workers Logs for 1% of requests (enough to rank the CPU-heavy routes; console.error lines are sampled too). Kept
-    // here because a deploy resets what is set in the dashboard.
     observability: { enabled: true, headSamplingRate: 0.01 },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      // Static files skip the Worker (free, unlimited): build assets and the map layout.
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/map-data.json", "!/favicon.ico", "!/icon-*", "!/apple-touch-icon.png", "!/apple-touch-icon-precomposed.png", "!/logo-mark.png", "!/og.jpg", "!/certificate-key.json", "!/sponsor-logos/*"],
+      // Every request goes through the Worker (the password gate), static files included.
+      runWorkerFirst: true,
     },
     env: {
       ASSETS: bindings.assets(),
-      // Public settings (also read at build time: NEXT_PUBLIC_* are inlined into the pages).
-      NEXT_PUBLIC_SITE_URL: bindings.text("https://lefttosolve.com"),
+      NEXT_PUBLIC_SITE_URL: bindings.text("https://lts-bio-preview.openmathagents.workers.dev"),
       NEXT_PUBLIC_SUPPORT_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
       NEXT_PUBLIC_SPONSOR_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
-      SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
-      // Set with the secrets API, never in this file.
-      SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
-      OMA_DB_SECRET: bindings.secret(),
-      OMA_IP_SALT: bindings.secret(),
-      OMA_VERDICT_SECRET: bindings.secret(),
-      // Ed25519 private key (PKCS#8, base64) that signs contribution certificates; public key: public/certificate-key.json
-      CERT_SIGNING_KEY: bindings.secret(),
-      // Optional, not declared here (login stays off without them; docs/auth-setup.md): SESSION_SECRET and
-      // OAUTH_{GITHUB,GOOGLE,X,LINKEDIN}_CLIENT_{ID,SECRET}, set as Worker secrets (wrangler secret put), which a deploy keeps.
-      // Full statements, Lean sources, the full-text index and the pinned upstream Lean files (data/gen/catalog.sql).
-      CATALOG: bindings.d1({ id: "740a3c15-d8dd-460c-bcdd-938e38df77b7", name: "oma-catalog" }),
-      // Global copy of the desk's shared reads (lib/db.ts): Supabase answers each about once per TTL worldwide.
-      DESK_KV: bindings.kv({ id: "90a53a15263c48389984466206d94e6c" }),
-      // Submissions through the site (lib/submitenv.ts): the oma-submissions database (created 1 Dec). Without the binding
-      // /api/submit answers 503 and clients send [batch]
-      // pull requests as before. The tables are created on first use.
-      SUBMISSIONS: bindings.d1({ id: "6492f234-f041-4a5a-8e0b-9182b8819410", name: "oma-submissions" }),
-      // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
-      // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
-      SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
+      CATALOG: bindings.d1({ id: "f69f1f14-12b4-45ca-9697-3b7578846ba8", name: "lts-bio-preview" }),
     },
   }),
 });

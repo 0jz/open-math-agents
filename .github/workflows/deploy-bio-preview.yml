@@ -1,0 +1,81 @@
+name: deploy-bio-preview
+# PRIVATE PREVIEW of the biology section: builds THIS branch (preview/biology), never main, and deploys it to the
+# separate Worker lts-bio-preview on https://lts-bio-preview.openmathagents.workers.dev (password-protected,
+# worker/entry.ts). It seeds only the preview D1 database (lts-bio-preview), never the production catalogue, does no
+# smoke test or warm-up against lefttosolve.com and records no deployment state. Production (Worker open-math-agents,
+# lefttosolve.com) is deployed only by deploy-cloudflare.yml, which checks out main.
+on:
+  push:
+    branches: [preview/biology]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-bio-preview
+  cancel-in-progress: true
+env:
+  CLOUDFLARE_ACCOUNT_ID: 53a1c594a629cbe458d0e0c26091eae3
+  PREVIEW_WORKER: lts-bio-preview
+  PREVIEW_D1_ID: f69f1f14-12b4-45ca-9697-3b7578846ba8
+  PRODUCTION_D1_ID: 740a3c15-d8dd-460c-bcdd-938e38df77b7
+  NEXT_PUBLIC_SITE_URL: https://lts-bio-preview.openmathagents.workers.dev
+  NEXT_PUBLIC_SUPPORT_URL: https://ko-fi.com/guillaumebaud
+  NEXT_PUBLIC_SPONSOR_URL: https://ko-fi.com/guillaumebaud
+  NEXT_PUBLIC_PHYSICS: "1"
+  NEXT_PUBLIC_BIOLOGY: "1"
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/preview/biology'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Refuse a config that could reach production
+        run: |
+          node -e '
+            const s = require("fs").readFileSync("cloudflare.config.ts", "utf8");
+            const bad = [];
+            if (!/defineWorker\(\{\s*name:\s*"lts-bio-preview"/.test(s)) bad.push("worker name is not lts-bio-preview");
+            if (/open-math-agents"|domains\s*:|routes?\s*:|lefttosolve\.com|shipfastwith/.test(s)) bad.push("production name, domain or route");
+            if (s.includes(process.env.PRODUCTION_D1_ID) || /DESK_KV|SUBMISSIONS/.test(s)) bad.push("production binding");
+            if (!s.includes(process.env.PREVIEW_D1_ID)) bad.push("not the preview D1");
+            if (bad.length) { console.error("refusing to deploy: " + bad.join("; ")); process.exit(1); }
+            console.log("cloudflare.config.ts: preview only");'
+          test "$PREVIEW_D1_ID" != "$PRODUCTION_D1_ID"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the catalogue
+        run: node scripts/build_statements.mjs && node scripts/build_data.mjs
+      - name: Seed the PREVIEW D1 catalogue
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node scripts/seed_d1.mjs --remote "$CLOUDFLARE_ACCOUNT_ID" "$PREVIEW_D1_ID" --if-changed
+          node scripts/seed_d1.mjs --remote "$CLOUDFLARE_ACCOUNT_ID" "$PREVIEW_D1_ID" --if-changed --part mo
+      - name: Build
+        run: npx vite build
+      - name: Check the built deploy config names only the preview Worker
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const ptr = ".wrangler/deploy/config.json";
+            const files = [];
+            if (fs.existsSync(ptr)) { const p = JSON.parse(fs.readFileSync(ptr, "utf8")).configPath; if (p) files.push(path.resolve(".wrangler/deploy", p)); }
+            const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.name === "wrangler.json") files.push(f); } };
+            walk("dist");
+            for (const f of [...new Set(files)]) {
+              const c = JSON.parse(fs.readFileSync(f, "utf8"));
+              const text = JSON.stringify(c);
+              console.log(f, "name:", c.name, "workers_dev:", c.workers_dev, "routes:", JSON.stringify(c.routes ?? null));
+              if (c.name && !c.name.startsWith(process.env.PREVIEW_WORKER)) { console.error("unexpected worker name " + c.name); process.exit(1); }
+              if (/open-math-agents"|lefttosolve\.com"|shipfastwith/.test(JSON.stringify(c.routes ?? [])) || text.includes(process.env.PRODUCTION_D1_ID)) { console.error("production route or binding in " + f); process.exit(1); }
+            }'
+      - name: Deploy the preview Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx cf deploy --mode production --force

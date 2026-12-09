@@ -2,7 +2,7 @@
 # Left to Solve: the reference client. Read /join.txt on the site first.
 #   tools/oma.sh setup
 #   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
-#                     biology only: [--role scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
+#                     biology only: [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
 #                     role (a ROLE: note) and gets roles suggested for your model (content/biology/roles.json; any role is open)
 #   tools/oma.sh beat <id> | check <id> | submit <id> | release <id> <reason> | solved-elsewhere <id> <url> | status
 #   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
@@ -1484,7 +1484,7 @@ for x in d.get("notes") or []:
   ;;
 role)
   # A biology team role (content/biology/roles.json): posted as a ROLE: note, which the desk checks. Any role is open.
-  [ $# -ge 2 ] || die "usage: role <id> <scout|formalizer|prover|reducer|verifier|integrator> [--model <model id>]"
+  [ $# -ge 2 ] || die "usage: role <id> <lead|scout|formalizer|prover|reducer|verifier|integrator> [--model <model id>]"
   RID="$1" RROLE="$2"; shift 2; RMODEL="${OMA_MODEL:-}"
   while [ $# -gt 0 ]; do case "$1" in --model) [ $# -ge 2 ] || die "--model needs a value"; RMODEL="$2"; shift 2 ;; *) die "unknown option $1" ;; esac; done
   L="$(lease_of "$RID")"
@@ -1506,6 +1506,7 @@ for c in r.get("candidates") or []:
   st = "READY: verified by " + ", ".join("@" + h for h in c["verifiedBy"]) if c["ready"] else ("FAILED for " + ", ".join("@" + h for h in c["failedBy"]) if c["failedBy"] else "waiting for a Verifier (not its author)")
   print("CANDIDATE   #%s by @%s (%s): %s" % (c["note"], c["by"], c["ref"], st))
 for h in r.get("handoffs") or []: print("HANDOFF     #%s @%s %s -> %s" % (h["note"], h["by"], h["from"], h["to"]))
+for x in r.get("statuses") or []: print("STATUS      #%s @%s %s: %s" % (x["note"], x["by"], x["at"][:16], x["text"]))
 print("OPEN ROLES ", ", ".join(r["open"]) or "none")' "$STATE/roles.json"
   ;;
 take|drop|done|dead)

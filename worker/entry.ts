@@ -99,8 +99,45 @@ function untrailed(url: URL): string | null {
   return p !== url.pathname && p.length > 0 ? p : null;
 }
 
+// PRIVATE PREVIEW (branch preview/biology only, Worker lts-bio-preview): every request needs HTTP Basic auth whose
+// password is the Worker secret PREVIEW_PASSWORD (any user name); with the secret unset, everything is refused. Nothing
+// is indexed. Static files (cloudflare.config.ts runs the Worker first for every path) are served from ASSETS once in.
+const PREVIEW_STATIC = /^\/((.+\/)?_next\/static\/|sponsor-logos\/|icon-)|^\/(map-data\.json|favicon\.ico|apple-touch-icon(-precomposed)?\.png|logo-mark\.png|og\.jpg|certificate-key\.json)$/;
+function previewAllowed(req: Request, env: unknown): boolean {
+  const want = (env as { PREVIEW_PASSWORD?: unknown } | null)?.PREVIEW_PASSWORD;
+  if (typeof want !== "string" || want.length < 12) return false;
+  const m = /^Basic\s+([A-Za-z0-9+/=]+)\s*$/i.exec(req.headers.get("authorization") ?? "");
+  if (!m) return false;
+  let got: string;
+  try { got = atob(m[1]); } catch { return false; }
+  got = got.slice(got.indexOf(":") + 1);
+  if (got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= got.charCodeAt(i) ^ want.charCodeAt(i);
+  return diff === 0;
+}
+function noindex(res: Response): Response {
+  const r = new Response(res.body, res);
+  r.headers.set("x-robots-tag", "noindex, nofollow");
+  return r;
+}
+
 export default {
   async fetch(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
+    if (!previewAllowed(req, env)) {
+      return new Response("Private preview: sign in.\n", { status: 401, headers: {
+        "WWW-Authenticate": 'Basic realm="Left to Solve preview", charset="UTF-8"', "Cache-Control": "no-store",
+        "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
+    }
+    const path = new URL(req.url).pathname;
+    const assets = (env as { ASSETS?: { fetch(r: Request): Promise<Response> } } | null)?.ASSETS;
+    if (assets && PREVIEW_STATIC.test(path)) return noindex(await assets.fetch(req));
+    return noindex(await site(req, env, ctx));
+  },
+};
+
+async function site(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
+  {
     if (req.method === "GET" || req.method === "HEAD") {
       const url = new URL(req.url);
       // One host for search engines: without this (and without a redirect rule on the zone), www.lefttosolve.com serves
@@ -128,8 +165,8 @@ export default {
       return unavailable(req);
     }
     return secure(res, new URL(req.url).pathname);
-  },
-};
+  }
+}
 
 const DOWN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Left to Solve · back in a moment</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:15vh auto;padding:0 16px;color:#111;background:#fff}

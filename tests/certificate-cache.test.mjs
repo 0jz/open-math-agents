@@ -4,7 +4,8 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
-const source = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
+// Branch preview/biology: the password gate (worker/entry.ts previewAllowed) is lifted here; this test is about the cache.
+const source = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8").replace("if (!previewAllowed(req, env)) {", "if (false) {");
 const path = "/c/cert-fixture-proof/fixture-prover";
 
 function worker(sourceText, { cached }) {
