@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { priorityWorld, h } from './fixtures/recognition-submission-priority-fixtures.mjs';
+import { resolveSubmissionPriority } from '../lib/recognition/expansion/submission-priority.mjs';
 
 const only = r => { assert.equal(r.status, 'complete-priority-review', r.reason); assert.equal(r.decisions.length, 1); return r.decisions[0]; };
 const permutations = a => a.length < 2 ? [a] : a.flatMap((x, i) => permutations(a.filter((_, j) => i !== j)).map(p => [x, ...p]));
@@ -124,4 +125,37 @@ test('a later cut that finds an earlier identical copy of the selected submissio
   const lateRetry = p.entry({ label: 'retry', from: 55, artifactDigest: same }), earlyCopy = p.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved' });
   assert.equal(comparePreviouslyRecordedPriority(only(p.review([lateRetry])), only(p.review([lateRetry, earlyCopy]))).reason,
     'late_priority_evidence_requires_append_only_correction');
+});
+
+test('verification context: a check under an unaccepted toolchain is a missing check, never a verdict', () => {
+  const w = priorityWorld(), stale = h('superseded toolchain context');
+  const d = only(w.review([w.entry({ label: 'stale ok', contextDigest: stale })]));
+  assert.equal(d.status, 'pending');
+  // Earlier work checked under an old toolchain holds a faster rival rather than losing to it.
+  const early = w.entry({ label: 'early', from: 30, contextDigest: stale });
+  const rival = w.entry({ label: 'rival', actorId: 'github:202', from: 40 });
+  assert.equal(only(w.review([early, rival])).reason, 'earlier_or_tied_submission_unresolved');
+  // A stale "invalid" does not exclude; the accepted re-check decides.
+  assert.equal(only(w.review([w.entry({ label: 'early', from: 30, verification: 'invalid', contextDigest: stale }), rival])).reason,
+    'earlier_or_tied_submission_unresolved');
+  // An old-toolchain check of the first copy is an alias of the accepted retry of the same bytes.
+  const sel = only(w.review([w.entry({ label: 'closed', from: 30, artifactDigest: same, contextDigest: stale }),
+    w.entry({ label: 'retry', from: 35, artifactDigest: same, checkedAt: 60 })])).selection;
+  assert.equal(sel.admittedFrom, 30);
+  assert.deepEqual(sel.verificationTimes, [60]);
+  assert.deepEqual(sel.verificationContextDigests, w.verificationContexts);
+});
+
+test('verification context: accepted contexts must agree, and the binding is required', () => {
+  const second = h('second accepted context'), w = priorityWorld();
+  const config = { ...w.config, verificationContexts: [...w.verificationContexts, second].sort() };
+  const run = entries => { const i = w.input(entries); return resolveSubmissionPriority(i.priorityInput, { ...i.priorityConfig, ...config, expectedCutDigest: i.priorityConfig.expectedCutDigest }); };
+  const a = w.entry({ label: 'a', artifactDigest: same }), b = w.entry({ label: 'b', artifactDigest: same, from: 40, verification: 'invalid', contextDigest: second });
+  assert.equal(run([a, b]).reason, 'contradictory_exact_artifact_verification');
+  assert.equal(w.review([w.entry({ verdict: v => { v.contextDigest = null; } })]).reason, 'unbound_admission_or_verdict');
+  assert.equal(w.review([w.entry({ verification: 'unresolved', verdict: v => { v.contextDigest = w.verificationContexts[0]; } })]).reason, 'unbound_admission_or_verdict');
+  for (const verificationContexts of [[], undefined, ['not-a-digest']]) {
+    const i = w.input([w.entry()]);
+    assert.equal(resolveSubmissionPriority(i.priorityInput, { ...i.priorityConfig, verificationContexts }).reason, 'priority_authority_unresolved');
+  }
 });

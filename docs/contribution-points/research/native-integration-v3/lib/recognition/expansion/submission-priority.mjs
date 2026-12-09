@@ -29,7 +29,7 @@ function policyFor(schedule,from,through){
   return schedule.body.intervals.find(x=>x.from<=from&&through<x.before)?.policyDigest??null;
 }
 function checkEntry(entry,cut,schedule,config){
-  const {trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels}=config;
+  const {trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels,verificationContexts}=config;
   if(!shape(entry,['admission','verdict','effect'])) return null;
   const {admission,verdict,effect}=entry;
   const a=admission?.body,v=verdict?.body,e=effect?.body;
@@ -40,11 +40,11 @@ function checkEntry(entry,cut,schedule,config){
     a.clockDomainDigest!==clockDomainDigest||!validInterval(a.admittedFrom,a.admittedThrough)||a.admittedThrough>cut.body.through||
     a.live!==true||!trusted(admission,'priority-admission:'+a.channel,trust,asOf))return null;
   const admissionDigest=factDigest(admission);
-  if(!shape(v,['admissionDigest','artifactDigest','claimDigest','status','checkedAt','verificationDigest'])||
+  if(!shape(v,['admissionDigest','artifactDigest','claimDigest','status','checkedAt','verificationDigest','contextDigest'])||
     v.admissionDigest!==admissionDigest||v.artifactDigest!==a.artifactDigest||v.claimDigest!==a.claimDigest||
     !['verified','invalid','unresolved'].includes(v.status)||
-    (v.status==='unresolved'?(v.checkedAt!==null||v.verificationDigest!==null):
-      (!positive(v.checkedAt)||v.checkedAt<a.admittedFrom||v.checkedAt>asOf||!digest(v.verificationDigest)))||
+    (v.status==='unresolved'?(v.checkedAt!==null||v.verificationDigest!==null||v.contextDigest!==null):
+      (!positive(v.checkedAt)||v.checkedAt<a.admittedFrom||v.checkedAt>asOf||!digest(v.verificationDigest)||!digest(v.contextDigest)))||
     !trusted(verdict,PRIORITY_KINDS.verdict,trust,asOf))return null;
   if(!shape(e,['admissionDigest','verdictDigest','effectDigest','relationship','claimant','witnessDigest'])||
     e.admissionDigest!==admissionDigest||e.verdictDigest!==factDigest(verdict)||
@@ -52,13 +52,16 @@ function checkEntry(entry,cut,schedule,config){
     (e.relationship==='unknown')!==(e.effectDigest===null)||!['eligible','ineligible','unresolved'].includes(e.claimant)||
     !digest(e.witnessDigest)||!trusted(effect,PRIORITY_KINDS.effect,trust,asOf)||
     !independent([schedule,cut,admission,verdict,effect],trust))return null;
-  const status=v.status==='invalid'||e.claimant==='ineligible'?'excluded':
-    v.status==='verified'&&e.relationship==='established'&&e.claimant==='eligible'?'eligible':'unresolved';
+  // A verdict reached under a verifier context (toolchain, library, axiom rules) the policy does not accept is not a
+  // check of this claim: the submission stays pending until re-checked, keeping its admission. It is never invalid.
+  const checked=v.status!=='unresolved'&&verificationContexts.includes(v.contextDigest),verdictStatus=checked?v.status:'unresolved';
+  const status=verdictStatus==='invalid'||e.claimant==='ineligible'?'excluded':
+    verdictStatus==='verified'&&e.relationship==='established'&&e.claimant==='eligible'?'eligible':'unresolved';
   return {admissionDigest,entryDigest:priorityEntryDigest(entry),sourceId:a.sourceId,channel:a.channel,
     revisionDigest:a.revisionDigest,artifactDigest:a.artifactDigest,claimDigest:a.claimDigest,targetId:a.targetId,
-    actorId:a.actorId,from:a.admittedFrom,through:a.admittedThrough,checkedAt:v.checkedAt,
-    verificationDigest:v.verificationDigest,effectDigest:e.effectDigest,identity:exactIdentity(a),claimArtifact:exactClaimArtifact(a),verdictStatus:v.status,status,
-    retryAlias:v.status==='unresolved'&&e.relationship==='established'&&e.claimant==='eligible'};
+    actorId:a.actorId,from:a.admittedFrom,through:a.admittedThrough,checkedAt:checked?v.checkedAt:null,
+    verificationDigest:checked?v.verificationDigest:null,contextDigest:checked?v.contextDigest:null,effectDigest:e.effectDigest,identity:exactIdentity(a),claimArtifact:exactClaimArtifact(a),verdictStatus,status,
+    retryAlias:verdictStatus==='unresolved'&&e.relationship==='established'&&e.claimant==='eligible'};
 }
 
 /** An authenticated complete cut, not file arrival, supplies priority. Returns no points or beneficiaries.
@@ -68,8 +71,8 @@ function checkEntry(entry,cut,schedule,config){
  */
 export function resolveSubmissionPriority({entries,cut,schedule}={},config={}){
   try{
-    const {trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels,expectedCutDigest}=config;
-    if(!(trust instanceof Map)||!positive(asOf)||!positive(repositoryId)||!digest(scopeDigest)||!digest(clockDomainDigest)||
+    const {trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels,expectedCutDigest,verificationContexts}=config;
+    if(!(trust instanceof Map)||!sortedUnique(verificationContexts,digest,16)||!verificationContexts.length||!positive(asOf)||!positive(repositoryId)||!digest(scopeDigest)||!digest(clockDomainDigest)||
       !sortedUnique(channels,channelId,16)||!channels.length||!Array.isArray(entries)||entries.length>countLimit||
       !digest(expectedCutDigest)||!verifySchedule(schedule,config)||!trusted(cut,PRIORITY_KINDS.cut,trust,asOf)||
       factDigest(cut)!==expectedCutDigest||!independent([schedule,cut],trust))return held('priority_authority_unresolved');
@@ -139,7 +142,8 @@ export function resolveSubmissionPriority({entries,cut,schedule}={},config={}){
         targetId:representative.targetId,admittedFrom:win.from,admittedThrough:win.through,policyDigest,
         admissionDigests:win.g.map(r=>r.admissionDigest).sort(),verificationDigests:[...new Set(win.g.map(r=>r.verificationDigest).filter(Boolean))].sort(),
         // Verification is still necessary, but its time is deliberately not a priority key.
-        verificationTimes:win.g.map(r=>r.checkedAt).filter(x=>x!==null).sort((a,b)=>a-b)};
+        verificationTimes:win.g.map(r=>r.checkedAt).filter(x=>x!==null).sort((a,b)=>a-b),
+        verificationContextDigests:[...new Set(win.g.map(r=>r.contextDigest).filter(Boolean))].sort()};
       decisions.push({...base,status:'priority-selected',reason:'earliest_verified_eligible_exact_submission',selection});
     }
     return {status:'complete-priority-review',cutDigest:expectedCutDigest,scopeDigest,decisions,earned:false,issuanceEnabled:false,postingAuthorized:false};
