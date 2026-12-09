@@ -38,3 +38,4 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_oeis_a249061_R1.H2 := by
   exact h4 n (by omega)
 
 end OMA.R_oeis_a249061_R1_H2_R1
+-- ci-retrigger
