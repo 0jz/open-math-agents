@@ -1202,10 +1202,18 @@ private theorem wilf_zero_modular (m : ℕ)
     change state5 (1408+128) = _
     rw [iter5, window1408] <;> decide +kernel
   have window1562 : state5 1562 = (1, 4, 0, 1, 1) := by
-    change state5 (1536+26) = _
-    rw [iter5, window1536] <;> decide +kernel
-  have initial5 : state5 1562 = state5 0 := by
-    exact window1562.trans (by decide +kernel)
+    calc
+      _ = Nat.rec (state5 1536) (fun _ x => step5 x) 26 := iter5 1536 26
+      _ = Nat.rec (0, 0, 1, 1, 2) (fun _ x => step5 x) 26 :=
+        congrArg (fun s => Nat.rec s (fun _ x => step5 x) 26) window1536
+      _ = _ := by
+        change Nat.rec ((0, 0, 1, 1, 2) : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (fun _ x => match x with | (a, b, c, d, e) => (b, c, d, e, b - a)) 26 = (1, 4, 0, 1, 1)
+        decide
+  have initial5 : state5 1562 = state5 0 :=
+    window1562.trans (show (1, 4, 0, 1, 1) = state5 0 by
+      change (1, 4, 0, 1, 1) = ((1, -1, 0, 1, 1) : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+      decide)
   have p5 := modular_window_period step5 state5 (fun _ => rfl) 1562 initial5
   have w5 := state5_eq_windows u5 (by decide) (by decide) (by decide) (by decide) (by decide)
     weighted_touchard m
