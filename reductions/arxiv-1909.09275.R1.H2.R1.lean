@@ -9,24 +9,6 @@ namespace OMA.R_arxiv_1909_09275_R1_H2_R1
 
 open OMA.S_arxiv_1909_09275
 
-/-- A primitive traversal of the doubled triangle has a shortcut on some arc of length at most
-one fifth of its period. -/
-def H1 : Prop :=
-  ∀ (γ : ℝ → Pt 3) (T : ℝ), 0 < T →
-    (∀ t, D 3 (γ (t + T)) (γ t) = 0) →
-    (∀ u : ℝ, 0 < u → (∀ t, D 3 (γ (t + u)) (γ t) = 0) → T ≤ u) →
-    (∃ r : ℝ, 0 < r ∧ ∀ s t : ℝ, |s - t| ≤ r → D 3 (γ s) (γ t) = |s - t|) →
-    ∃ t d : ℝ, 0 < d ∧ d ≤ T / 5 ∧ D 3 (γ (t + d)) (γ t) < d
-
-/-- On a doubled prime polygon with at least five edges, only a primitive traversal and a
-shortcut no longer than the prescribed arc need be considered. -/
-def H2 : Prop :=
-  ∀ p : ℕ, p.Prime → 5 ≤ p → ∀ (γ : ℝ → Pt p) (T : ℝ), 0 < T →
-    (∀ t, D p (γ (t + T)) (γ t) = 0) →
-    (∀ u : ℝ, 0 < u → (∀ t, D p (γ (t + u)) (γ t) = 0) → T ≤ u) →
-    (∃ r : ℝ, 0 < r ∧ ∀ s t : ℝ, |s - t| ≤ r → D p (γ s) (γ t) = |s - t|) →
-    ∃ t d : ℝ, 0 < d ∧ d ≤ T / (2 * p - 1 : ℕ) ∧ D p (γ (t + d)) (γ t) < d
-
 private lemma boundary_nonempty {p : ℕ} (x : Pt p) : Nonempty (bdry p) := by
   have hsub : poly p ⊆ Metric.closedBall (0 : ℂ) 1 := by
     unfold poly
@@ -148,6 +130,24 @@ private lemma dist_le_time {p : ℕ} [Nonempty (bdry p)] (γ : ℝ → Pt p) {r 
         _ = w - t := by ring
   obtain ⟨n, hn⟩ := exists_nat_ge ((u - t) / r)
   exact aux n u htu ((div_le_iff₀ hr).mp hn)
+
+/-- A primitive traversal of the doubled triangle has a shortcut on some arc of length at most
+one fifth of its period. -/
+def H1 : Prop :=
+  ∀ (γ : ℝ → Pt 3) (T : ℝ), 0 < T →
+    (∀ t, D 3 (γ (t + T)) (γ t) = 0) →
+    (∀ u : ℝ, 0 < u → (∀ t, D 3 (γ (t + u)) (γ t) = 0) → T ≤ u) →
+    (∃ r : ℝ, 0 < r ∧ ∀ s t : ℝ, |s - t| ≤ r → D 3 (γ s) (γ t) = |s - t|) →
+    ∃ t d : ℝ, 0 < d ∧ d ≤ T / 5 ∧ D 3 (γ (t + d)) (γ t) < d
+
+/-- On a doubled prime polygon with at least five edges, only a primitive traversal and a
+shortcut no longer than the prescribed arc need be considered. -/
+def H2 : Prop :=
+  ∀ p : ℕ, p.Prime → 5 ≤ p → ∀ (γ : ℝ → Pt p) (T : ℝ), 0 < T →
+    (∀ t, D p (γ (t + T)) (γ t) = 0) →
+    (∀ u : ℝ, 0 < u → (∀ t, D p (γ (t + u)) (γ t) = 0) → T ≤ u) →
+    (∃ r : ℝ, 0 < r ∧ ∀ s t : ℝ, |s - t| ≤ r → D p (γ s) (γ t) = |s - t|) →
+    ∃ t d : ℝ, 0 < d ∧ d ≤ T / (2 * p - 1 : ℕ) ∧ D p (γ (t + d)) (γ t) < d
 
 theorem main : H1 → H2 → OMA.R_arxiv_1909_09275_R1.H2 := by
   intro htriangle hprime p hp hp₂ γ L hL hLperiod ⟨r, hr, hloc⟩
