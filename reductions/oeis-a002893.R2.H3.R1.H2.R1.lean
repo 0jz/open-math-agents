@@ -30,11 +30,10 @@ private theorem irreducible_of_frobenius_coprime {p n : ℕ} [Fact p.Prime]
     exact natDegree_le_iff_degree_le.mpr hq
   have hgBound := (natDegree_le_of_dvd hgd hq0).trans hqBound
   have hgPos := hg.natDegree_pos
-  letI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  have hcard : Nat.card (ZMod p) = p := by simp only [Nat.card_zmod]
+  let : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   have hFrob : g ∣ (X ^ (p ^ g.natDegree) - X : (ZMod p)[X]) := by
-    rw [← hcard]
-    exact (hg.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X).mp (dvd_refl _)
+    have hd := (hg.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X).mp (dvd_refl _)
+    simpa only [Nat.card_zmod] using hd
   exact hg.not_isUnit ((hcheck g.natDegree hgPos hgBound).isUnit_of_dvd' (hgd.trans hqd) hFrob)
 
 /-- A Bézout identity for a computed remainder is also one for the original
@@ -979,7 +978,7 @@ end A002893FiniteCertificates.Degree15
 
 namespace A002893FiniteCertificates.Degree21
 
-local instance : Fact (Nat.Prime 239) := ⟨by decide⟩
+local instance : Fact (Nat.Prime 239) := ⟨by norm_num⟩
 
 private noncomputable def f : (ZMod 239)[X] :=
   157 + 60 * X + 178 * X ^ 2 + 181 * X ^ 3 + 36 * X ^ 4 + 62 * X ^ 5 + 220 * X ^ 6 + 12 * X ^ 7 + 56 * X ^ 8 + 96 * X ^ 9 + 130 * X ^ 10 + 182 * X ^ 11 + 129 * X ^ 12 + 107 * X ^ 13 + 168 * X ^ 14 + 191 * X ^ 15 + 210 * X ^ 16 + 69 * X ^ 17 + 25 * X ^ 18 + 27 * X ^ 19 + 165 * X ^ 20 + X ^ 21
