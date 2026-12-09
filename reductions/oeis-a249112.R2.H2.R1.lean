@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a249112_R2
 
 -- Reduction oeis-a249112.R2.H2.R1 of step oeis-a249112.R2.H2
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Three finite bands of the open step, each a finite witness check (primality by trial division),
