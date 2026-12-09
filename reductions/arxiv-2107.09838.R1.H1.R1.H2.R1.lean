@@ -25,6 +25,7 @@ private lemma indicator_antichain_reduction (d : ℕ)
       (hstep : ∀ a, τ.SameCycle (f a) (f (σ a))) {x y : α} (h : σ.SameCycle x y) :
       τ.SameCycle (f x) (f y) := by
     obtain ⟨k, rfl⟩ := h.exists_nat_pow_eq
+    clear h
     induction k with
     | zero => simp [Perm.SameCycle.rfl]
     | succ k hk =>
@@ -183,15 +184,17 @@ private lemma indicator_antichain_reduction (d : ℕ)
   have orbit_optionCongr_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) : orbit σ.optionCongr none = {none} := by
     ext x
     rw [mem_orbit, Finset.mem_singleton]
-    exact ⟨fun h => (h.eq_of_left (by simp)).symm, fun h => h.symm.sameCycle _⟩
+    have hfix : σ.optionCongr (none : Option α) = none := rfl
+    exact ⟨fun h => (h.eq_of_left hfix).symm, fun h => h.symm.sameCycle _⟩
 
   have orbit_optionCongr_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) [Nonempty α] (a : α) :
       orbit σ.optionCongr (some a) = liftSome (orbit σ a) := by
     ext x
     cases x with
     | none =>
+      have hfix : σ.optionCongr (none : Option α) = none := rfl
       have h : ¬ Perm.SameCycle σ.optionCongr (some a) none := fun h =>
-        Option.some_ne_none a (h.eq_of_right (by simp))
+        Option.some_ne_none a (h.eq_of_right hfix)
       rw [mem_orbit]
       exact iff_of_false h (no_none (orbit σ a))
     | some x =>
@@ -205,7 +208,7 @@ private lemma indicator_antichain_reduction (d : ℕ)
     constructor
     · rintro ⟨x, hx⟩
       cases x with
-      | none => exact Or.inl ((orbit_optionCongr_none σ).symm.trans hx)
+      | none => exact Or.inl (hx.symm.trans (orbit_optionCongr_none σ))
       | some a => exact Or.inr ⟨orbit σ a, (mem_cycles σ _).2 ⟨a, rfl⟩,
           (orbit_optionCongr_some σ a).symm.trans hx⟩
     · rintro (rfl | ⟨b, hb, rfl⟩)
