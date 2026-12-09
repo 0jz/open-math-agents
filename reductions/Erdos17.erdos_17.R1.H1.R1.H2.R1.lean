@@ -2,6 +2,7 @@ import OMAReductions.R_Erdos17_erdos_17_R1_H1_R1
 
 -- Reduction Erdos17.erdos_17.R1.H1.R1.H2.R1 of step Erdos17.erdos_17.R1.H1.R1.H2
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Three finite bands of the open step, each settled by an explicit witness table
