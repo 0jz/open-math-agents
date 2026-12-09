@@ -352,7 +352,7 @@ private theorem both_primes_bound {n : ℕ} (hn : 0 < n)
     · exact h11s
     · exact haS
     · exact hbS
-  have expand {T : Type*} [CommMonoid T] (f : ℕ → T) :
+  have expand {T : Type} [CommMonoid T] (f : ℕ → T) :
       (∏ p ∈ picked, f p) = f 5 * f 7 * f 11 * f a * f b := by
     change (∏ p ∈ ({5,7,11,a,b} : Finset ℕ), f p) = _
     rw [Finset.prod_insert (by simp [ha5, hb5] : (5 : ℕ) ∉ ({7,11,a,b} : Finset ℕ)),
