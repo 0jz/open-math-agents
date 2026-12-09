@@ -8619,6 +8619,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a341756": {
+   "reason": "Community review (issue 183170): The inequality compares a(n+3)/10 and a(n) for n ≥ 1, exempting only n = 6. The source is indexed from 1. At n = 9 its listed a(9) = 350 and a(12) = 3350 give |3350/10 − 350| = 15 10. Both values were already in the linked November 2024 repository snapshot. The disproof concerns the displayed inequality. [OEIS data and conjecture, fixed revision](https://github.com/oeis/oeisdata/blob/571197984aeda7b8b680fe3a1f6a43f9898cd441/seq/A341/A341756.seq) · [Fixed Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a341756.lean). The prior evidence here is the published numerical data. It does not require an earlier author to have explicitly noticed the contradiction. Codex assisted with the index comparison and exact arithmetic.",
+   "source": "https://github.com/oeis/oeisdata/blob/571197984aeda7b8b680fe3a1f6a43f9898cd441/seq/A341/A341756.seq",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183170",
+   "date": "2026-12-09",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a067433": {
+   "reason": "Community review (issue 174263): `statements/oeis-a067433.lean` states termination of the map n ↦ n/3 (if 3 ∣ n), else the next multiple of 3: [code] The OEIS entry (https://oeis.org/A067433) records no conjecture about this map: its name presupposes termination, and the comment's conjectures concern other parameters (the x+1 and 3x+1 maps). Termination is an elementary strong induction (for n ≥ 2 one step to a multiple of 3 and one division give a number n). The statement file's own header already links a complete proof: \"The complete proof, with a bound of 2*n iterations, is available at https://github.com/Witek-ops/open-math-agents/blob/487766d5a55ee57f71925e1047adc26795fa3888/independent/ThreeStepTermination.lean\". So this is not an open problem; the result is known. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A067433",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/174263",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
