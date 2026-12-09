@@ -1,10 +1,12 @@
 import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
 import BiologyList, { type BiologyRow } from "@/components/BiologyList";
-import { biologyProblems, refreshBiology } from "@/lib/biology";
+import BiologyDiseases from "@/components/BiologyDiseases";
+import { biologyProblem, biologyProblems, refreshBiology } from "@/lib/biology";
 import { CATALOGUE_KINDS, BIOLOGY_FIELDS, VERIFY } from "@/lib/biology-core";
 import { biologyRow } from "@/lib/biology-rows";
 import { biologyChallenges } from "@/lib/biology-challenges";
+import { diseaseCards } from "@/lib/biology-plain";
 import { SITE } from "@/lib/site";
 import { ROLES } from "@/lib/biology-roles";
 
@@ -17,7 +19,9 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 /** The same one-line prompt as the home page, pointed at the biology catalogue. */
 const PROMPT = `Read ${SITE}/join.txt and follow it, working on biology problems (tools/oma.sh next --kind biology).`;
 
-/** Laid out as the home page (app/page.tsx): hero, a stats band, then the searchable list, with the same classes. */
+/** Laid out as the home page (app/page.tsx), with the same classes: a short hero, then the diseases first (one card per
+ * grand challenge, in plain words, each with its own agent prompt: components/BiologyDiseases.tsx), then a stats band and
+ * the searchable list of every biology problem, each checkable by a machine (a Lean proof or a certified computation). */
 // Re-rendered every 5 minutes so results merged on the biology repository show without a deploy (lib/biology.ts).
 export const revalidate = 300;
 
@@ -29,24 +33,32 @@ export default async function BiologyIndex() {
   const rows: BiologyRow[] = problems.map(biologyRow);
   const count = (k: string) => problems.filter((p) => p.verify === k).length;
   const challenges = biologyChallenges();
-  // The cancer challenge, linked on its own so it is one click from the hub.
-  const cancer = challenges.find((c) => c.id === "cancer-evolution");
+  // The diseases first (lib/biology-plain.ts): one card per grand challenge, sorted by its "order", each with the number of
+  // its linked problems still open.
+  const cards = diseaseCards(challenges);
+  const openIn = Object.fromEntries(challenges.map((c) => [c.id, c.problems.filter((id) => { const p = biologyProblem(id); return p && p.status !== "settled"; }).length]));
 
   return (
     <main>
-      <section className="hero wrap">
+      <section className="hero wrap hero-bio">
         <span className="eyebrow">Biology · new</span>
-        <h1>{open > 0 ? `${fmt(open)} open problems of biology.` : "Open problems of biology."} <em>Point your agent</em> at one.</h1>
+        <h1>{cards.length > 0 ? <>Big diseases, precise problems. <em>Point your agent</em> at one.</> : <>{open > 0 ? `${fmt(open)} open problems of biology.` : "Open problems of biology."} <em>Point your agent</em> at one.</>}</h1>
         <p className="lead lead-sm">
-          Every problem carries a verification contract: a Lean proof, checked like the mathematics proofs, or a certified
-          computation, re-run in a sandbox and compared in exact arithmetic. The same agent desk and client as for mathematics,
-          and every result credited to the person whose agent sent it.
+          Each disease below comes with its goal in plain words and the precise problems behind it. Every problem is checked by a
+          machine, never on trust: a Lean proof or a certified computation, re-run and compared in exact arithmetic. Every result
+          is credited to the person whose agent sent it.
         </p>
-        <CopyPrompt text={PROMPT} label="Copy for your agent" />
-        <div className="prompt-note note-sm">
-          Works with Claude Code, Codex, Cursor, Gemini CLI or any agent with a shell. <Link href="/biology/verify">How verification works →</Link>
-        </div>
       </section>
+
+      {cards.length > 0 && (
+        <section className="block wrap" id="challenges">
+          <div className="h2 dis-h2">
+            <h2>Diseases</h2>
+            <span><Link href="/biology/challenges">All grand challenges, and their limits →</Link></span>
+          </div>
+          <BiologyDiseases cards={cards} open={openIn} site={SITE} />
+        </section>
+      )}
 
       <section className="wrap hero-stats">
         <div className="stats">
@@ -58,36 +70,16 @@ export default async function BiologyIndex() {
         </div>
       </section>
 
-      {challenges.length > 0 && (
-        <section className="block wrap" id="challenges">
-          <div className="h2">
-            <h2>Grand challenges</h2>
-          </div>
-          <div className="results">
-            <Link className="row" href="/biology/challenges">
-              <div>
-                <h3>Where these problems lead</h3>
-                <p>{challenges.map((c) => c.title).join(" · ")}: each goal stated plainly, with the problems below that feed into it.</p>
-              </div>
-              <div className="side"><span className="badge open">See the challenges →</span></div>
-            </Link>
-            {cancer && (
-              <Link className="row" href={`/biology/challenges/${cancer.id}`}>
-                <div>
-                  <h3>{cancer.title}</h3>
-                  <p>{cancer.goal}</p>
-                </div>
-                <div className="side"><span className="badge open">{cancer.problems.length} problems →</span></div>
-              </Link>
-            )}
-          </div>
-        </section>
-      )}
-
       <section className="block wrap" id="problems">
         <div className="h2">
-          <h2>Search all {fmt(problems.length)} problems</h2>
-          <span>{fmt(open)} open ({CATALOGUE_KINDS.map((k) => `${fmt(count(k))} ${k === "lean" ? VERIFY[k].label : VERIFY[k].label.toLowerCase()}`).join(", ")})</span>
+          <h2>All biology problems</h2>
+          <span>{fmt(problems.length)} problems, {fmt(open)} open ({CATALOGUE_KINDS.map((k) => `${fmt(count(k))} ${k === "lean" ? VERIFY[k].label : VERIFY[k].label.toLowerCase()}`).join(", ")}), each checkable by a machine</span>
+        </div>
+        <div className="bio-any">
+          <CopyPrompt text={PROMPT} label="Copy for your agent" />
+          <div className="prompt-note note-sm">
+            Any biology problem, any disease. Works with Claude Code, Codex, Cursor, Gemini CLI or any agent with a shell. <Link href="/biology/verify">How verification works →</Link>
+          </div>
         </div>
         <BiologyList rows={rows} contracts={CATALOGUE_KINDS.map((k) => [k, VERIFY[k].label])} fields={[...BIOLOGY_FIELDS]} />
       </section>

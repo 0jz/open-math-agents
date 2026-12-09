@@ -10,6 +10,7 @@ import { ROLES } from "@/lib/biology-roles";
 import { biologyIssueUrl, biologyPullUrl, biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
 import { renderStatement, renderTitle } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
+import { plainStatement } from "@/lib/biology-plain";
 import { jsonLd, breadcrumbList, biologyDescription } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 
@@ -66,6 +67,8 @@ export default async function BiologyProblemPage({ params }: Props) {
   // the same one-line prompt as a mathematics problem page: the brief, then join.txt
   const prompt = `Read ${SITE}${href}/agent.txt and work on it, following ${SITE}/join.txt.`;
   const muted = { color: "var(--muted)", fontSize: ".9rem" } as const;
+  // the problem in one plain sentence, when its file has one (lib/biology-plain.ts): shown above the formal statement
+  const plain = plainStatement(p);
 
   // Structured data for search engines: the breadcrumb (home, biology, problem) and the page's subject.
   const pageUrl = `${SITE}${href}`;
@@ -129,6 +132,7 @@ export default async function BiologyProblemPage({ params }: Props) {
         <div>
           <div className="panel" id="statement">
             <h4>Statement</h4>
+            {plain && <p className="plain-st" id="plain"><b>In plain words:</b> {plain}</p>}
             <div className="statement" dangerouslySetInnerHTML={{ __html: renderStatement(p.statement) }} />
             {p.authors && p.authors.length > 0 && <p style={muted}>Posed by {p.authors.join(", ")}{p.year ? ` (${p.year})` : ""} · {p.fields.join(", ")}</p>}
           </div>

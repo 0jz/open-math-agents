@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import { biologyChallenges, biologyChallengeCounts, contractCount } from "@/lib/biology-challenges";
+import { diseaseCards } from "@/lib/biology-plain";
 import { jsonLd, breadcrumbList } from "@/lib/seocore";
 import { SITE } from "@/lib/site";
 
@@ -16,6 +17,9 @@ const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 
  * with the same classes as the problem rows. No new style: the biology layout's classes only. */
 export default function BiologyChallenges() {
   const challenges = biologyChallenges();
+  const byId = new Map(challenges.map((c) => [c.id, c]));
+  // the disease's name and plain goal when the file has them (lib/biology-plain.ts), in the cards' order
+  const cards = diseaseCards(challenges);
   const linked = new Set(challenges.flatMap((c) => c.problems)).size;
   const ld = jsonLd({
     "@context": "https://schema.org",
@@ -41,13 +45,14 @@ export default function BiologyChallenges() {
           <h2>The challenges</h2>
         </div>
         <div className="results">
-          {challenges.map((c) => {
+          {cards.map((d) => {
+            const c = byId.get(d.id)!;
             const n = biologyChallengeCounts(c);
             return (
               <Link key={c.id} className="row chal-row" href={`/biology/challenges/${encodeURIComponent(c.id)}`}>
                 <div>
-                  <h3>{c.title}</h3>
-                  <p>{c.goal}</p>
+                  <h3>{d.disease}</h3>
+                  <p>{d.headline}</p>
                   <div className="meta">
                     {n.lean > 0 && <span className="badge">{contractCount(n.lean, "lean")}</span>}
                     {n.certified > 0 && <span className="badge">{contractCount(n.certified, "certified")}</span>}
