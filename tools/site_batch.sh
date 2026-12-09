@@ -61,7 +61,8 @@ tree_ready() {
   [[ -n ${TREE_OK["${G[*]} $1"]:-} ]] && return 0
   c=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$1^{commit}" 2>/dev/null) || return 1
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1; then
-    t=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$c^{tree}" 2>/dev/null) || return 1
+    # (the id from the commit object itself: rev-parse --verify <c>^{tree} wants the tree object, missing here)
+    t=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" log -1 --format=%T "$c" 2>/dev/null) && [[ $t =~ ^[0-9a-f]{40}$ ]] || return 1
     # (noop negotiation: no "have" walk over every commit of the clone; the tree id itself is asked for, as GitHub allows)
     timeout -k 5 120 "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
       --filter=blob:none origin "$t" 2>/dev/null || return 1
