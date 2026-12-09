@@ -78,32 +78,71 @@ private theorem primeDivisors_complete :
     ∀ i : Fin 720, (i.val).Prime → i.val ∈ primeDivisors := by
   decide +kernel
 
+private def primorial : ℕ := 9924106145725786023631372170109887991715323868829308786539119122200536936867758105993993158248693643601604928609447280859006275202556580844819910546254193525787110200140425852184294378209762748922036200375381502397619094168173925680272852113977043974462787326018446956329904251794928088824298784530
+
+private theorem primorial_eq : primorial = primeDivisors.prod := by
+  decide +kernel
+
+private theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
+    (xs : List ℕ) (hxs : ∀ d ∈ xs, 0 < d ∧ d < p) : ¬ p ∣ xs.prod := by
+  induction xs with
+  | nil =>
+      simpa only [List.prod_nil, Nat.dvd_one] using hp.ne_one
+  | cons d ds ih =>
+      have hd := hxs d List.mem_cons_self
+      have hd' : ¬ p ∣ d := fun h => (not_le_of_gt hd.2) (Nat.le_of_dvd hd.1 h)
+      have hs : ∀ d' ∈ ds, 0 < d' ∧ d' < p :=
+        fun d' h => hxs d' (List.mem_cons_of_mem _ h)
+      simpa only [List.prod_cons] using hp.not_dvd_mul hd' (ih hs)
+
+private theorem factors_in_range :
+    ∀ d ∈ primeDivisors, 0 < d ∧ d < 720 := by
+  -- A closed Bool certificate over the list, not unbounded forall-decide.
+  have h : primeDivisors.all (fun d => decide (0 < d ∧ d < 720)) = true := by
+    decide +kernel
+  intro d hd
+  exact of_decide_eq_true (List.all_eq_true.mp h d hd)
+
 private def quickPrime (p : ℕ) : Bool :=
-  decide (2 ≤ p) && decide (p < 720 * 720) &&
-    primeDivisors.all (fun d => decide (p < d * d ∨ p % d ≠ 0))
+  if p < 720 then decide p.Prime
+  else decide (p < 720 * 720 ∧ Nat.gcd p primorial = 1)
 
 private theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime := by
-  simp only [quickPrime, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨hp2, hpmax⟩, hall⟩ := h
-  rw [Nat.prime_def_minFac]
-  refine ⟨hp2, ?_⟩
-  by_contra hne
-  have hn : ¬ p.Prime := fun hp => hne hp.minFac_eq
-  have hs : p.minFac ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hn
-  have hr : p.minFac < 720 := by
-    by_contra! hbig
-    have hh := Nat.mul_le_mul hbig hbig
-    nlinarith
-  have hm := primeDivisors_complete ⟨p.minFac, hr⟩ (Nat.minFac_prime (by omega))
-  have hz := List.all_eq_true.mp hall _ hm
-  have hc : p < p.minFac * p.minFac ∨ p % p.minFac ≠ 0 := of_decide_eq_true hz
-  rcases hc with hlt | hmod
-  · nlinarith
-  · exact hmod (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd p))
+  by_cases hs : p < 720
+  · simpa only [quickPrime, if_pos hs, decide_eq_true_eq] using h
+  · obtain ⟨hb, hg⟩ : p < 720 * 720 ∧ Nat.gcd p primorial = 1 := by
+      simpa only [quickPrime, if_neg hs, decide_eq_true_eq] using h
+    by_contra hn
+    have hm : p.minFac ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hn
+    have hr : p.minFac < 720 := by
+      by_contra! hbig
+      have hh := Nat.mul_le_mul hbig hbig
+      nlinarith
+    have hpmin : p.minFac.Prime := Nat.minFac_prime (by omega)
+    have hmem := primeDivisors_complete ⟨p.minFac, hr⟩ hpmin
+    have hd : p.minFac ∣ primorial := by
+      rw [primorial_eq]
+      exact List.dvd_prod hmem
+    have hcommon : p.minFac ∣ Nat.gcd p primorial := Nat.dvd_gcd (Nat.minFac_dvd p) hd
+    have hone : p.minFac ∣ 1 := by simpa only [hg] using hcommon
+    exact hpmin.ne_one (Nat.dvd_one.mp hone)
+
+private theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
+    (hb : p < 720 * 720) : quickPrime p = true := by
+  by_cases hs : p < 720
+  · simp only [quickPrime, if_pos hs, decide_eq_true_eq, hp]
+  · have hd : ¬ p ∣ primorial := by
+      rw [primorial_eq]
+      exact prime_not_dvd_small_product hp primeDivisors (fun d hx =>
+        ⟨(factors_in_range d hx).1, lt_of_lt_of_le (factors_in_range d hx).2 (le_of_not_gt hs)⟩)
+    have hg : Nat.gcd p primorial = 1 := hp.coprime_iff_not_dvd.mpr hd
+    rw [quickPrime, if_neg hs, decide_eq_true_eq]
+    exact ⟨hb, hg⟩
 
 private abbrev Step (k : ℕ) : Prop :=
   quickPrime (t (k + 1)) = true ∧ t k + (k + 1) ≤ t (k + 1) ∧
-  ∀ d : Fin (t (k + 1) - (t k + (k + 1))), ¬ (t k + (k + 1) + d.val).Prime
+  t (k + 1) < 720 * 720 ∧
+  ∀ d : Fin (t (k + 1) - (t k + (k + 1))), quickPrime (t k + (k + 1) + d.val) = false
 
 private abbrev Witness (k : ℕ) : Prop :=
   quickPrime (q k) = true ∧ t k < q k ∧ q k ≤ t k + k
@@ -881,7 +920,7 @@ private theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    obtain ⟨hp, ht, hn⟩ := stepAll k (by omega)
+    obtain ⟨hp, ht, hbound, hn⟩ := stepAll k (by omega)
     have hprev := ih (by omega)
     change sInf {p : ℕ | p.Prime ∧ b k + (k + 1) ≤ p} = t (k + 1)
     rw [hprev]
@@ -897,7 +936,11 @@ private theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
     have hj : t k + (k + 1) + j.val = sInf S := by
       change t k + (k + 1) + (sInf S - (t k + (k + 1))) = sInf S
       omega
-    exact hn j (hj.symm ▸ hmin.1)
+    have hprime := quickPrime_complete hmin.1 (lt_trans hlt hbound)
+    have hfalse : quickPrime (sInf S) = false := by
+      simpa only [hj] using hn j
+    have hbad : true = false := hprime.symm.trans hfalse
+    cases hbad
 
 theorem proof : OMA.R_oeis_a093504_R1_H2_R2.H2 := by
   intro k hk hk'
