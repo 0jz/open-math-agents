@@ -40,7 +40,7 @@ private lemma ramp_control {r L x y : ℚ} (hr : 0 < r) (hL : 1 ≤ L)
     have hpos : 0 < L*(y-r) := mul_pos (zero_lt_one.trans_le hL) (sub_pos.mpr hyr)
     by_cases hxr : x ≤ r
     · have h := quad_bounds hr hx hxr le_rfl
-      have he : r^2/(2*r) = r/2 := by field_simp [hr.ne'] <;> ring
+      have he : r^2/(2*r) = r/2 := by field_simp [hr.ne']
       rw [he] at h
       have hle := h.2.trans (hscale (sub_nonneg.mpr hxr))
       rw [ramp, ramp, if_pos hxr, if_neg hy]
@@ -123,7 +123,7 @@ private lemma exists_flattening (a R L : ℚ) (hR : 0 < R) (hL : 1 < L) :
     rw [ramp, if_neg (not_le_of_gt (hrR.trans_le ht))]
     nlinarith [mul_nonneg (sub_nonneg.mpr hL.le) (sub_nonneg.mpr ht)]
   let G (x : ℚ) := a + flat r L (x-a)
-  have hm : StrictMono G := fun x y h => add_lt_add_left (flat_control hr hL.le (sub_lt_sub_right h a)).1 a
+  have hm : StrictMono G := fun x y h => add_lt_add_right (flat_control hr hL.le (sub_lt_sub_right h a)).1 a
   have hbound {x y : ℚ} (hxy : x < y) : |G y-G x| ≤ L*|y-x| := by
     rw [abs_of_pos (sub_pos.mpr (hm hxy)), abs_of_pos (sub_pos.mpr hxy)]
     have h := (flat_control hr hL.le (sub_lt_sub_right hxy a)).2
@@ -169,7 +169,7 @@ private lemma scale_le_two (n : ℕ) : scale n ≤ 2 := by
 
 private lemma scale_succ_lt (n : ℕ) : scale (n+1) < scale n := by
   unfold scale
-  apply add_lt_add_left
+  apply add_lt_add_right
   apply (inv_lt_inv₀ (by positivity) (by positivity)).2
   push_cast
   linarith
@@ -212,7 +212,7 @@ private theorem step_exists (e : ℕ ≃ ℚ) (n : ℕ) (f : ℚ → ℚ) (hf : 
       _ ≤ scale (n+1) * (L*|x-y|) := mul_le_mul_of_nonneg_left (hLip x y) (scale_pos _).le
       _ = _ := by
         dsimp only [L]
-        field_simp [(scale_pos (n+1)).ne'] <;> ring
+        field_simp [(scale_pos (n+1)).ne']
   · intro x
     rw [hcenter]
     exact hquad x
@@ -261,7 +261,7 @@ private lemma stage_quadratic (e : ℕ ≃ ℚ) (i : ℕ) :
     _ = _ := by ring
 
 private lemma rat_norm (x : ℚ) : ‖x‖ = (|x| : ℝ) := by
-  rw [Rat.cast_abs, ← Rat.norm_cast_real, Real.norm_eq_abs]
+  rw [← Rat.norm_cast_real, Real.norm_eq_abs]
 
 private theorem increasing_flat : ∃ f : ℚ → ℚ, StrictMono f ∧ ∀ q : ℚ, HasDerivAt f 0 q := by
   let e := (Denumerable.eqv ℚ).symm
