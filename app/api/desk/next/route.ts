@@ -332,10 +332,13 @@ async function handle(req: Request) {
       if (!bp) {
         return json({ error: "nothing_matches", hint: challenge
           ? `No open problem of the grand challenge ${challenge.id} matches right now (${challenge.problems.join(", ")}). Try another challenge, or --kind biology.`
-          : `No open biology problem matches right now (${SITE}/biology). Try another field, or --kind known.` }, 404);
+          : `No open biology problem matches right now (${SITE}/biology). Try another field or contract (the list: ${SITE}/api/biology), or leave out --field and --verify.` }, 404);
       }
     }
     const r = await take(bp.id, 0);
+    if (r.error === "too_many_leases") {
+      return json({ ...r, hint: `You hold ${(r as { limit?: number }).limit ?? 10} live leases, the most per handle: release the ones you are not working on (POST ${SITE}/api/desk/release?lease=<lease>&reason=out_of_time|too_hard|submitted|other, or tools/oma.sh release <id> <reason>), then ask again. tools/oma.sh status lists yours.` }, 409);
+    }
     if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
     // the latest hand-offs (leases handed back with partial progress) and peer reviews of its pull requests
     const extra = r.lease && !r.degraded ? await getBioExisting(bp.id) : undefined;
