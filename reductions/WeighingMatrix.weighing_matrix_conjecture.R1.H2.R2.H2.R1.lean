@@ -14,13 +14,13 @@ namespace OMA.R_WeighingMatrix_weighing_matrix_conjecture_R1_H2_R2_H2_R1
 
 private theorem fromEntries {n w : ℕ} (a : Array (Array ℤ))
     (hentry : ∀ i j : Fin n,
-      let x := a[i.val]![j.val]!
+      let x := (a[i.val]!)[j.val]!
       x = -1 ∨ x = 0 ∨ x = 1)
     (hgram : ∀ i j : Fin n,
-      (∑ k : Fin n, a[i.val]![k.val]! * a[j.val]![k.val]!) =
+      (∑ k : Fin n, (a[i.val]!)[k.val]! * (a[j.val]!)[k.val]!) =
         if i = j then (w : ℤ) else 0) :
     ∃ W, IsWeighingMatrix (n := n) w W := by
-  let W : Matrix (Fin n) (Fin n) ℤ := fun i j => a[i.val]![j.val]!
+  let W : Matrix (Fin n) (Fin n) ℤ := fun i j => (a[i.val]!)[j.val]!
   refine ⟨W, fun i j => hentry i j, ?_⟩
   ext i j
   rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply]
