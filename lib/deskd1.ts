@@ -213,7 +213,7 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, 
     if (have.length) {
       const id = String(have[0].id);
       await run("UPDATE oma_desk_leases SET beat_at = ? WHERE id = ?", now, id);
-      return { lease: id };
+      return { lease: id, held: true };   // held: the handout by kind skips it (lib/deskheld.ts)
     }
     if (Number(liveN[0]?.n ?? 0) >= 10) return { error: "too_many_leases", limit: 10 };
     if (ip && Number(recent[0]?.n ?? 0) >= 30) return { error: "rate_limited", limit_per_minute: 30 };
@@ -255,7 +255,7 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, 
       await run("UPDATE oma_desk_leases SET role = ? WHERE id = ?", role, lid);
     }
     return {
-      lease: lid, role, team: mates(live, lid), notes: notesOf(notes), last_note: lastOf(last),
+      lease: lid, ...(r.held ? { held: true } : {}), role, team: mates(live, lid), notes: notesOf(notes), last_note: lastOf(last),
       ...(withBoard ? { board: boardOf(board, live) } : {}),
     };
   };
