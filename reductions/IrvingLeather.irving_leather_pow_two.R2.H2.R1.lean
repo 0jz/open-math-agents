@@ -187,6 +187,7 @@ theorem main : H1 → H2 → OMA.R_IrvingLeather_irving_leather_pow_two_R2.H2 :=
     · exact h1 s r hs htri hdiag hweight (show 2 < totalBackward s by omega)
   · by_cases h : totalBackward s ≤ budget (j + 3)
     · have hs := card_le_count j s h hbd
+      change s.card = irvingLeatherCount (j + 3) + 1 at hc
       omega
     · exact h2 (j + 3) (by omega) s r hc htri hdiag hweight
         (show budget (j + 3) < totalBackward s by omega)
