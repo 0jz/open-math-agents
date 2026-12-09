@@ -69,7 +69,7 @@ lemma L (t a r : NNReal) (ht : t^2 = 5) (ha : a^2 = 1+2/t) (hr : r^2 = 6+2/t+4*a
   · intro i j hij
     have hu : UnitCircle = Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
       ext x
-      simpa only [Metric.mem_ball, dist_zero_right, NNReal.coe_one] using mc x 1
+      simpa only [UnitCircle, Metric.mem_ball, dist_zero_right, NNReal.coe_one] using mc x 1
     rw [hu, IsometryEquiv.image_ball, IsometryEquiv.image_ball]
     apply Metric.ball_disjoint_ball
     simp only [IsometryEquiv.addRight_apply, zero_add, dist_eq_norm]
