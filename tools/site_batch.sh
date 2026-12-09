@@ -97,14 +97,20 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
         (( t == 1 )) || [[ -z ${QA_MARK:-} ]] || : > "$QA_MARK" || { log "the claim's retry mark could not be written ($QA_MARK)"; rm -f "$ao"; return 1; }
         cat "$ao"; rm -f "$ao"; return 0; }
       m=$(( 5 * t ))
-    else m=5; fi
-    # (its pause would reach land_until: cut there, unless that was the last try: the tries spent, a failure as before)
-    if (( lu > 0 && $(date +%s) + m >= lu )); then
-      (( t < 3 )) && { code="$code, then none (the time kept for the checks here)"; cut=1; }; break
-    fi
+      # (401: the site refused a valid token while it had no GitHub keys (lib/ghoidc.ts, up to 60 s before its fix):
+      # tried again 30 s, then 60 s later, never at once)
+      [[ $code == 401 ]] && m=$(( 30 * t ))
+    else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
+    (( t == 3 )) && break   # (the tries spent: no pause after the last one)
+    # (its pause would reach land_until: cut there)
+    if (( lu > 0 && $(date +%s) + m >= lu )); then code="$code, then none (the time kept for the checks here)"; cut=1; break; fi
+    # (every failed try logged, the site's error code only (never the answer's text): a claim whose first try failed and
+    # whose retry answers for the same claim id shows it)
+    log "the site's queue ($(jq -r '.action // "?" | tostring | .[0:20]' <<< "$1" 2> /dev/null)): try $t of 3 failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s"
+    rm -f "$ao"
     sleep "$m"
   done
-  log "the site's queue answered HTTP $code: $(head -c 200 "$ao" 2>/dev/null)"; rm -f "$ao"; return $(( cut ? 3 : 1 ))
+  log "the site's queue answered HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null)"; rm -f "$ao"; return $(( cut ? 3 : 1 ))
 }
 if [[ ${1:-} == --release ]]; then
   [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || die "usage: site_batch.sh --release <receipt number>"
