@@ -109,10 +109,12 @@ private theorem small_certificate : ∀ i : Fin 513, 0 < i.val → ¬ 4 ∣ i.va
     i.val ≠ 3 → i.val ≠ 7 → i.val ≠ 11 → valid i.val := by
   decide +kernel
 
+set_option maxRecDepth 8192 in
 private theorem small_direct {m : ℕ} (hm : 0 < m) (h4 : ¬ 4 ∣ m) (h512 : m ≤ 512)
     (h3 : m ≠ 3) (h7 : m ≠ 7) (h11 : m ≠ 11) : Direct m := by
   let e := entry m
-  have h := small_certificate ⟨m, by omega⟩ hm h4 h3 h7 h11
+  have h : valid m := small_certificate ⟨m, by omega⟩ hm h4 h3 h7 h11
+  unfold valid at h
   exact ⟨e.1,e.2.1,e.2.2.1,e.2.2.2.1,e.2.2.2.2,h⟩
 
 private theorem direct_family {m w a b : ℕ} (ha : 0 < a) (hm : m = w^2+a^6+4*b^6) : Direct m := by
