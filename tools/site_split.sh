@@ -437,6 +437,14 @@ split_report_decided() {
       while read -r s; do for (( k = 0; k < N; k++ )); do [[ ${SEQ[$k]} == "$s" ]] && REPORTED[$k]=1; done; done < <(
         jq -r --argjson sent "$r" '[$sent[].seq] as $q | .results[]? | select(.ok == true) | .seq | select(. as $s | $q | index($s))' <<< "$ans" 2>/dev/null)
       log "claim: reported $(jq length <<< "$r") files decided here, before the handoff"
+      # (each one, and how many per reason: the rented run only gets what is left; 9 Dec run 48278015010 reported 46 of
+      # 49 with no file named)
+      for (( k = 0; k < N; k++ )); do
+        jq -e --argjson s "${SEQ[$k]}" 'any(.[]; .seq == $s)' <<< "$r" > /dev/null 2>&1 || continue
+        log "claim: decided here: ${SEQ[$k]} ${PATHS[$k]:-?}: ${VERDICT[$k]}${LANDED_AT[$k]:+ landed ${LANDED_AT[$k]:0:10}}: ${REASON[$k]:0:160}"
+      done
+      jq -r '.[] | "\(.outcome): \((.reason // "") | sub(" \\(#[0-9]+\\).*"; " (#N)") | .[0:80])"' <<< "$r" 2>/dev/null | sort | uniq -c | sort -rn |
+        while read -r c rest; do log "claim: decided here, by reason: $c x $rest"; done
     else log "claim: the report of what was decided here failed (try $try)"; fi
     split_held_back || return 0
     (( try == 2 )) || sleep "${SITE_SPLIT_REPORT_PAUSE:-10}"
