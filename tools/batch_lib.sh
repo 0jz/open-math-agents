@@ -661,13 +661,25 @@ _sob_prune() {  # the tags over BATCH_LIST_SHARE_KEEP old, but the newest list: 
 }
 
 gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH_PUSH_GAP after the last batch landing,
-                  # this job's or another's: the last batch commit on main)
-  local last on w
+                  # this job's or another's: the last batch commit on main; BATCH_STARVED_GAP while the merger is starved)
+  local last on w g t
   [[ ${BATCH_PUSH_GAP:-0} =~ ^[1-9][0-9]*$ ]] || { echo 0; return; }
+  g=$(( 10#$BATCH_PUSH_GAP ))
+  # (9 Dec, 14:06-14:37Z: no merger group for 31 min, 2,234 pull requests queued, while [site] landings pushed every
+  # ~150-200 s from 14:20Z, once each job's yield for the 14:06:04Z group (BATCH_MERGER_YIELD, 600 s) was over. The
+  # merger needs main unmoved from its fetch to its push (~90-180 s once its 180 s gap is over; ~280 s after a refused
+  # push). So while its newest group on main (in main's last 200 first-parent commits) was built over BATCH_MERGER_YIELD
+  # ago, landings keep BATCH_STARVED_GAP (480 s) apart across jobs, as the push gap does: the merger
+  # gets windows, landings go on, fewer and larger. BATCH_STARVED_GAP=0, or BATCH_MERGER_YIELD=0: the push gap alone)
+  if [[ ${BATCH_STARVED_GAP:-480} =~ ^[0-9]{1,5}$ ]] && (( 10#${BATCH_STARVED_GAP:-480} > g )) &&
+     [[ ${BATCH_MERGER_YIELD:-600} =~ ^[0-9]{1,5}$ ]] && (( 10#${BATCH_MERGER_YIELD:-600} > 0 )); then
+    read -r _ t <<< "$(merger_group "$1")"
+    if [[ ${t:-} =~ ^[0-9]{1,12}$ ]] && (( $(date +%s) - 10#$t >= 10#${BATCH_MERGER_YIELD:-600} )); then g=$(( 10#${BATCH_STARVED_GAP:-480} )); fi
+  fi
   last=$(head -c 20 "${BATCH_PUSH_STAMP:-/dev/null}" 2>/dev/null); [[ $last =~ ^[0-9]+$ ]] || last=0
   on=$(git -C "$WS" log -1 --first-parent --since=1.hour.ago --format=%ct -E --grep='^\[(batch|site)\] ' "$1" 2>/dev/null)
   [[ $on =~ ^[0-9]+$ ]] && (( on > last )) && last=$on
-  w=$(( last + BATCH_PUSH_GAP - $(date +%s) )); (( w <= BATCH_PUSH_GAP )) || w=$BATCH_PUSH_GAP; (( w > 0 )) || w=0
+  w=$(( last + g - $(date +%s) )); (( w <= g )) || w=$g; (( w > 0 )) || w=0
   echo "$w"
 }
 

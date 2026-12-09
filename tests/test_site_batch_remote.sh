@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:40"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1809,7 +1809,7 @@ merger_commit() {   # a merge commit on main as the merger's group makes, made $
     GIT_COMMITTER_DATE="@$t +0000" GIT_AUTHOR_DATE="@$t +0000" git merge -q --no-ff -m "mo-1 (#77$RANDOM)" "$b" &&
     git push -q "file://$fx/origin.git" HEAD:main ) > /dev/null 2>&1 || fail "91: the merger commit"
 }
-yrun() { BATCH_PUSH_GAP=1 BATCH_MERGER_OPEN=20 BATCH_MERGER_SLICE=1 SITE_REMOTE_ACCEPT=land run; }   # run is a function: no env
+yrun() { BATCH_PUSH_GAP=1 BATCH_MERGER_OPEN=20 BATCH_MERGER_SLICE=1 BATCH_STARVED_GAP=${YSG:-0} SITE_REMOTE_ACCEPT=land run; }   # run is a function: no env
 # (a) waiting since the current group, released by the next one, seen while looking
 setup; echo "911 statements/n9.lean alice fine-n9" | claim; merger_commit 5; now=$(date +%s)
 echo "$(git --git-dir="$fx/origin.git" rev-parse main) $(( now - 5 )) 0 $(( now - 1 ))" > "$fx/st91.merger"
@@ -1860,6 +1860,35 @@ yl merger_push_ok && fail "91e: clock back: push allowed while yielding"
 t40=$(( $(date +%s) - 40 )); echo "$(git --git-dir="$fx/origin.git" rev-parse main) $(( t40 + 30 )) 0 $t40" > "$fx/yl.merger"
 merger_commit 0; r=$(yl merger_yield_for); [[ $r == 20 ]] || fail "91e: a group seen 40 s after the previous look: wait ${r:-none} (want 20)"
 read -r a b c d < "$fx/yl.merger"; (( c == t40 + 30 )) || fail "91e: the opening ends at ${c}, not 30 s after the previous look ($(( t40 + 30 )))"
+
+# (f) the starved merger (9 Dec, 14:06-14:37Z: [site] landings every ~150-200 s once the yield for the 14:06:04Z group was
+# over): while the merger's newest group was built over BATCH_MERGER_YIELD ago, landings keep BATCH_STARVED_GAP apart
+# (gap_wait_for: the last [batch]/[site] landing on main, as the push gap); a recent group, or none in main's last 200
+# first-parent commits: the push gap alone; BATCH_STARVED_GAP=0 or BATCH_MERGER_YIELD=0: the push gap alone
+site_commit() {   # a [site] landing on main (one parent), dated $1 seconds ago
+  local t; t=$(( $(date +%s) - $1 ))
+  ( cd "$fx/seed" && git fetch -q "file://$fx/origin.git" main && git checkout -q -B "s$RANDOM" FETCH_HEAD && echo "$RANDOM" > "sfile$RANDOM" &&
+    git add -A && GIT_COMMITTER_DATE="@$t +0000" GIT_AUTHOR_DATE="@$t +0000" git commit -qm "[site] 1 files (claim c1)" &&
+    git push -q "file://$fx/origin.git" HEAD:main ) > /dev/null 2>&1 || fail "91f: the site commit"
+}
+gw() { ( cd "$fx/ylib" && git fetch -q origin main && WS="$fx/ylib" BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$fx/gw" BATCH_MERGER_YIELD=${GY:-600} \
+  BATCH_STARVED_GAP=${GS:-480} bash -c 'source "$0"; gap_wait_for FETCH_HEAD' "$fx/repo/tools/batch_lib.sh" ) 2>/dev/null; }
+rm -f "$fx/gw"
+merger_commit 700; site_commit 100
+r=$(gw); (( r >= 375 && r <= 380 )) || fail "91f: starved merger (group 700 s old), [site] 100 s ago: gap ${r:-none} (want ~380)"
+r=$(GS=0 gw); (( r >= 45 && r <= 50 )) || fail "91f: BATCH_STARVED_GAP=0: gap ${r:-none} (want ~50)"
+r=$(GY=0 gw); (( r >= 45 && r <= 50 )) || fail "91f: BATCH_MERGER_YIELD=0: gap ${r:-none} (want ~50)"
+r=$(GS=abc gw); (( r >= 45 && r <= 50 )) || fail "91f: BATCH_STARVED_GAP malformed: gap ${r:-none} (want ~50)"
+merger_commit 60; site_commit 100
+r=$(gw); (( r >= 45 && r <= 50 )) || fail "91f: a recent group (60 s): gap ${r:-none} (want ~50)"
+merger_commit 700; site_commit 500
+r=$(gw); [[ $r == 0 ]] || fail "91f: starved, [site] 500 s ago: gap ${r:-none} (want 0)"
+# (g) a landing on a starved merger's main waits the starved gap, then lands
+setup; echo "915 statements/n9.lean alice fine-n9" | claim; merger_commit 700; msha=$(git --git-dir="$fx/origin.git" rev-parse main); site_commit 5
+now=$(date +%s); echo "$msha $(( now - 100 )) 0 $(( now - 100 ))" > "$fx/st91g.merger"; t0=$(date +%s)   # (its yield over)
+YSG=12 BATCH_PUSH_STAMP="$fx/st91g" BATCH_MERGER_YIELD=60 yrun || fail "91g: $(tail -5 "$fx/err")"; el=$(( $(date +%s) - t0 ))
+grep -q "push gap: landing in" "$fx/err" && [[ $(reported 915) == landed* ]] && (( el >= 6 && el < 40 )) ||
+  fail "91g: ${el}s, $(grep -E "gap|landed" "$fx/err" | tail -2) / $(reported 915)"
 
 fi
 case_done
