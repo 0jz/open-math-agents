@@ -589,7 +589,9 @@ async function withLedger<T>(key: string, raw: () => Promise<T>, merge: (v: T, b
  * cost). Only a real merge is shared; the database's bare answer (ledger unreadable) goes to its callers and is kept
  * 30 s in this isolate only. `out` turns the merge into plain JSON (a Set is not). This used to sit on top of a
  * per-isolate copy of every merge (5 min), which could hand the edge cache a merge already up to 5 minutes old: each
- * key's ttl is now the real bound.
+ * key's ttl is now the real bound. Every merge is the same in every data centre, so it is also kept in KV for the whole
+ * network (cachedJSON's global): a quiet data centre uses the merge a busy one made within ttl instead of rebuilding the
+ * ledger itself (9 Dec: 8-13 s tab clicks on /contributors).
  */
 function ledgerCached<T, R = T>(key: string, ttl: number, raw: () => Promise<T>, merge: (v: T, b: LedgerBase) => T,
   opts: { out?: (v: T) => R; staleFor?: number; keepFor?: number } = {}): Promise<{ value: R; ok: boolean }> {
@@ -597,7 +599,7 @@ function ledgerCached<T, R = T>(key: string, ttl: number, raw: () => Promise<T>,
   return cachedIfOk(key, ttl, async () => {
     const r = await withLedger(key, raw, merge);
     return { value: out(r.value), ok: r.ok };
-  }, { staleFor: opts.staleFor, keepFor: opts.keepFor });
+  }, { staleFor: opts.staleFor, keepFor: opts.keepFor, global: true });
 }
 const valueOf = <R>(p: Promise<{ value: R }>) => p.then((r) => r.value);
 
