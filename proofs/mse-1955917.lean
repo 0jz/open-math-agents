@@ -15,9 +15,10 @@ private lemma scalarShape (L : ℝ) (hL : 0 < L) :
     have hneg : HasDerivAt (fun v : ℝ => -v) (-1) u := (hasDerivAt_id u).neg
     have h := (((hasDerivAt_exp u).sub ((hasDerivAt_id u).mul
       ((hasDerivAt_exp (-u)).comp u hneg))).sub_const 1).sub ((hasDerivAt_id u).pow 2)
-    convert h using 1
-    rw [sinh_eq]
-    ring
+    let d := exp u - (1*exp (-u)+u*(exp (-u)*(-1))) - (2 : ℝ)*u^1*1
+    change HasDerivAt F d u at h
+    have hd : d = 2*(sinh u-u)+u*exp (-u) := by unfold d; rw [sinh_eq]; ring
+    exact hd ▸ h
   have hm : MonotoneOn F (Set.Ici 0) := by
     apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
       (fun u _ => (hD u).continuousAt.continuousWithinAt)
@@ -28,7 +29,7 @@ private lemma scalarShape (L : ℝ) (hL : 0 < L) :
     rw [(hD u).deriv]
     exact add_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr (self_le_sinh_iff.mpr hu')))
       (mul_nonneg hu' (exp_pos _).le)
-  have hF := hm le_rfl hL.le hL.le
+  have hF := hm (show (0 : ℝ) ∈ Set.Ici 0 by simp) hL.le hL.le
   have hexp : 1+L^2+L*exp (-L) ≤ exp L := by
     simp [F] at hF
     linarith
@@ -74,12 +75,10 @@ private lemma pairBound
       c - 1 ≤ c * log c := self_sub_one_le_mul_log hc.le
       _ = t * L := htLc.symm
       _ ≤ 2 * x * L := mul_le_mul_of_nonneg_right htx hL.le
-    have htbound : t * L ≤ (c - 1) * (1 + x * L) := calc
-      t * L = c * log c := htLc
-      _ ≤ (c ^ 2 - 1) / 2 := by linarith only [twiceMulLogLeSqSubOne c hc1.le]
-      _ = (c - 1) * (1 + (c - 1) / 2) := by ring
-      _ ≤ (c - 1) * (1 + x * L) :=
-        mul_le_mul_of_nonneg_left (by linarith only [hclimit]) (sub_nonneg.mpr hc1.le)
+    have htbound : t * L ≤ (c - 1) * (1 + x * L) := by
+      have h := mul_le_mul_of_nonneg_left (show (c-1)/2 ≤ x*L by linarith only [hclimit])
+        (sub_nonneg.mpr hc1.le)
+      nlinarith only [htLc, twiceMulLogLeSqSubOne c hc1.le, h]
     have hden : 0 < 1 + x * L := by linarith [mul_nonneg hx.le hL.le]
     have hm := scalarShape L hL
     rw [hxL] at hm
