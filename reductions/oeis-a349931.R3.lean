@@ -760,7 +760,7 @@ private theorem unordered_alternating_count (n : ℕ) (hn : 0 < n) (hs : Squaref
         unfold Marked
         rw [Nat.card_sigma]
         simp only [mark_card m (k+1) hm, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
-          Nat.card_eq_fintype_card, mul_comm]
+          Nat.card_eq_fintype_card, mul_comm] <;> rfl
 
   have factor_at_one (s : Multiset ℕ) (h : ∀ a ∈ s, 2 ≤ a) (hp : s.prod = 1) :
       s = 0 := by
@@ -818,7 +818,7 @@ private theorem unordered_alternating_count (n : ℕ) (hn : 0 < n) (hs : Squaref
         cases k with
         | zero => rw [zero_factors n h,hcard,Nat.stirlingSecond_succ_zero]
         | succ k =>
-          rw [show k.succ = k+1 from rfl, hcard, Nat.stirlingSecond_succ_succ]
+          rw [hcard, Nat.stirlingSecond_succ_succ]
           rw [hnm, factor_recurrence k hp hspm, ih m hless hsm k, ih m hless hsm (k+1)]
           omega
 
@@ -953,6 +953,8 @@ private theorem modular_window_period {A : Type*} (shift : A → A)
       n = n % p + p * (n/p) := (Nat.mod_add_div n p).symm
       _ = (n/p)*p + (n%p) := by ac_rfl)).trans (move _ _)
 
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 8000000 in
 private theorem combine (n : ℕ)
     (h3 : n % 26 = 2 ∨ n % 26 = 6 ∨ n % 26 = 7 ∨ n % 26 = 9 ∨
       n % 26 = 15 ∨ n % 26 = 19 ∨ n % 26 = 20 ∨ n % 26 = 22)
@@ -970,7 +972,7 @@ private theorem combine (n : ℕ)
     (by simpa only [he8] using h8)
   simpa only [he156] using h
 
-set_option maxRecDepth 4000 in
+set_option maxRecDepth 12000 in
 set_option maxHeartbeats 20000000 in
 private theorem wilf_zero_modular (m : ℕ)
     (hz : (∑ k ∈ Finset.range (m+1), (-1 : ℤ)^k * (Nat.stirlingSecond m k : ℤ)) = 0) :
@@ -978,43 +980,43 @@ private theorem wilf_zero_modular (m : ℕ)
     (let state5 : ℕ → (ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
        Nat.rec (1, -1, 0, 1, 1) (fun _ s => match s with | (a, b, c, d, e) => (b, c, d, e, b - a))
      (state5 (m % 1562)).1 = 0) := by
-  let action {R : Type*} [CommRing R] (f : R → R) (x : R) : R :=
+  let action {R : Type} [CommRing R] (f : R → R) (x : R) : R :=
       x * f x - f (x + 1)
 
-  let weighted {R : Type*} [CommRing R] (f : R → R) (n : ℕ) : R :=
+  let weighted {R : Type} [CommRing R] (f : R → R) (n : ℕ) : R :=
       ∑ k ∈ Finset.range (n+1), f (k : R) * (-1)^k * (Nat.stirlingSecond n k : R)
-  have weighted_succ {R : Type*} [CommRing R] (f : R → R) (n : ℕ) :
+  have weighted_succ {R : Type} [CommRing R] (f : R → R) (n : ℕ) :
       weighted f (n+1) = weighted (action f) n := by
     exact wilf_weighted_succ f n
-  have next_weight_1 {R : Type*} [CommRing R] : action (fun _ : R => 1) = fun x => x-1 := by
+  have next_weight_1 {R : Type} [CommRing R] : action (fun _ : R => 1) = fun x => x-1 := by
     funext x
     simp [action]
-  have next_weight_2 {R : Type*} [CommRing R] : action (fun x : R => x-1) = fun x => x^2-2*x := by
+  have next_weight_2 {R : Type} [CommRing R] : action (fun x : R => x-1) = fun x => x^2-2*x := by
     funext x
     simp only [action]
     ring
-  have next_weight_3 {R : Type*} [CommRing R] :
+  have next_weight_3 {R : Type} [CommRing R] :
       action (fun x : R => x^2-2*x) = fun x => x^3-3*x^2+1 := by
     funext x
     simp only [action]
     ring
 
-  have next_weight_4 {R : Type*} [CommRing R] :
+  have next_weight_4 {R : Type} [CommRing R] :
       action (fun x : R => x^3-3*x^2+1) = fun x => x^4-4*x^3+4*x+1 := by
     funext x
     simp only [action]
     ring
 
-  have w1 {R : Type*} [CommRing R] (n : ℕ) :
+  have w1 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+1) = weighted (fun x : R => x-1) n := by
     rw [weighted_succ, next_weight_1]
-  have w2 {R : Type*} [CommRing R] (n : ℕ) :
+  have w2 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+2) = weighted (fun x : R => x^2-2*x) n := by
     rw [show n+2 = (n+1)+1 by omega, w1, weighted_succ, next_weight_2]
-  have w3 {R : Type*} [CommRing R] (n : ℕ) :
+  have w3 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+3) = weighted (fun x : R => x^3-3*x^2+1) n := by
     rw [show n+3 = (n+1)+2 by omega, w2, weighted_succ, next_weight_3]
-  have w4 {R : Type*} [CommRing R] (n : ℕ) :
+  have w4 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+4) = weighted (fun x : R => x^4-4*x^3+4*x+1) n := by
     rw [show n+4 = (n+1)+3 by omega, w3, weighted_succ, next_weight_4]
   have recurrence3 (n : ℕ) :
@@ -1044,30 +1046,30 @@ private theorem wilf_zero_modular (m : ℕ)
     ring
 
   have weighted_touchard (n : ℕ) :
-      weighted (fun _ => 1) (n+5) =
+      weighted (fun _ : ZMod 5 => 1) (n+5) =
         weighted (fun _ => 1) (n+1) - weighted (fun _ => 1) n := by
     have hp : ∀ x : ZMod 5, x^5 = x := by decide
     have a₁ : action (fun _ : ZMod 5 => 1) = fun x => x-1 := by
       funext x
       simp [action]
-    have a₂ : action (fun x => x-1) = fun x => x^2-2*x := by
+    have a₂ : action (fun x : ZMod 5 => x-1) = fun x => x^2-2*x := by
       funext x
       simp only [action]
       ring
-    have a₃ : action (fun x => x^2-2*x) = fun x => x^3-3*x^2+1 := by
+    have a₃ : action (fun x : ZMod 5 => x^2-2*x) = fun x => x^3-3*x^2+1 := by
       funext x
       simp only [action]
       ring
-    have a₄ : action (fun x => x^3-3*x^2+1) = fun x => x^4-4*x^3+4*x+1 := by
+    have a₄ : action (fun x : ZMod 5 => x^3-3*x^2+1) = fun x => x^4-4*x^3+4*x+1 := by
       funext x
       simp only [action]
       ring
-    have a₅ : action (fun x => x^4-4*x^3+4*x+1) = fun x => x-2 := by
+    have a₅ : action (fun x : ZMod 5 => x^4-4*x^3+4*x+1) = fun x => x-2 := by
       funext x
       calc
         _ = x^5 - 5*x^4 + 10*x^2 + 5*x - 2 := by simp only [action]; ring
         _ = x-2 := by rw [hp x]; norm_num
-    have w : weighted (fun x => x-2) n =
+    have w : weighted (fun x : ZMod 5 => x-2) n =
         weighted (action (fun _ => 1)) n - weighted (fun _ => 1) n := by
       simp only [weighted]
       rw [← Finset.sum_sub_distrib]
@@ -1075,7 +1077,7 @@ private theorem wilf_zero_modular (m : ℕ)
       intro k _
       simp only [action]
       ring
-    have h : weighted (fun _ => 1) (n+5) = weighted (fun x => x-2) n := by
+    have h : weighted (fun _ : ZMod 5 => 1) (n+5) = weighted (fun x => x-2) n := by
       change weighted (fun _ => 1) (n+1+1+1+1+1) = _
       rw [weighted_succ, a₁, weighted_succ, a₂, weighted_succ, a₃,
         weighted_succ, a₄, weighted_succ, a₅]
@@ -1144,7 +1146,7 @@ private theorem wilf_zero_modular (m : ℕ)
       change (u (n+1), u (n+2), u (n+3), u (n+4), u (n+1) - u n) =
         (u (n+1), u (n+2), u (n+3), u (n+4), u (n+5))
       rw [step]
-  have cast_zero {R : Type*} [CommRing R] : weighted (fun _ : R => 1) m = 0 := by
+  have cast_zero {R : Type} [CommRing R] : weighted (fun _ : R => 1) m = 0 := by
     have hc := congrArg (Int.castRingHom R) hz
     have cast_apply (z : ℤ) : Int.castRingHom R z = (z : R) := rfl
     simp only [map_sum, map_mul, map_pow, map_neg, map_one, map_zero,
