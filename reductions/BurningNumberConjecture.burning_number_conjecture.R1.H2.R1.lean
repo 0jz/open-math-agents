@@ -61,8 +61,7 @@ private theorem burnWithTwoStarts {V : Type} [Fintype V] (G : SimpleGraph V)
         rw [Equiv.symm_apply_apply]
       refine ⟨i, ?_, ?_⟩
       · rw [hsource]
-        exact Reachable.refl _
-      · simpa [hsource] using i.isLt
+      · simpa only [hsource, dist_self, zero_add] using i.isLt
 
 /-- The remaining trees of diameter at most twice the round budget. -/
 def H1 : Prop :=
