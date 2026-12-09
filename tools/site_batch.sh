@@ -70,8 +70,9 @@ tree_ready() {
     if (( ${deadline:-0} > 0 )); then s=$(( deadline - $(date +%s) )); (( s <= 120 )) || s=120; fi
     (( s >= 1 )) || return 1
     # (noop negotiation: no "have" walk over every commit of the clone)
+    # (--recurse-submodules=no: no read of HEAD's .gitmodules first, itself a lazy fetch of HEAD's whole tree)
     timeout -k 5 "$s" "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
-      --filter=blob:none origin "$t" 2>/dev/null &&
+      --recurse-submodules=no --refmap= --filter=blob:none origin "$t" 2>/dev/null &&
       GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1 || { : > "$k.bad"; return 1; }
   fi
   : > "$k.ok"
