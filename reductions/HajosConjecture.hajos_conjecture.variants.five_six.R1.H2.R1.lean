@@ -44,7 +44,7 @@ private theorem extendColoring {V : Type} [Fintype V] [DecidableEq V]
     (C : (G.induce {w : V | w ≠ v}).Coloring (Fin r)) : G.Colorable r := by
   classical
   let used : Finset (Fin r) := (G.neighborFinset v).attach.image fun w =>
-    C ⟨w.val, (G.ne_of_adj (mem_neighborFinset.mp w.property)).symm⟩
+    C ⟨w.val, (G.ne_of_adj ((mem_neighborFinset G v w.val).mp w.property)).symm⟩
   have hcard : used.card ≤ G.degree v := by
     calc
       used.card ≤ (G.neighborFinset v).attach.card := Finset.card_image_le
@@ -58,7 +58,7 @@ private theorem extendColoring {V : Type} [Fintype V] [DecidableEq V]
   have hAt (w : V) (hvw : G.Adj v w) : color v ≠ color w := by
     have hne : w ≠ v := (G.ne_of_adj hvw).symm
     have hwu : C ⟨w, hne⟩ ∈ used := by
-      refine Finset.mem_image.mpr ⟨⟨w, mem_neighborFinset.mpr hvw⟩, ?_, rfl⟩
+      refine Finset.mem_image.mpr ⟨⟨w, (mem_neighborFinset G v w).mpr hvw⟩, ?_, rfl⟩
       exact Finset.mem_attach _ _
     intro heq
     simp only [color, dif_pos rfl, dif_neg hne] at heq
@@ -103,7 +103,7 @@ theorem main : H1 → H2 → OMA.R_HajosConjecture_hajos_conjecture_variants_fiv
       · rcases hk with rfl | rfl
         · exact five J hJ hClique hg
         · exact six J hJ hClique hg
-      · push_neg at hg
+      · push Not at hg
         obtain ⟨v, hv⟩ := hg
         let S : Set W := {w | w ≠ v}
         let K := J.induce S
@@ -117,7 +117,7 @@ theorem main : H1 → H2 → OMA.R_HajosConjecture_hajos_conjecture_variants_fiv
           have hle := Order.add_one_le_of_lt hlt
           rwa [← Nat.cast_add_one, Nat.sub_add_cancel hkpos] at hle
         have hkc : K.CliqueFree k := by
-          refine (cliqueFree_induce_iff S k).mpr ?_
+          refine (cliqueFree_induce_iff J S k).mpr ?_
           intro t _
           exact hClique t
         have hsmall : Fintype.card S < m := by
