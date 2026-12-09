@@ -1,6 +1,38 @@
 import OMAStatements.S_mo_327142
 import Mathlib
 
+/-!
+# Alexandrov's mapping lemma in arbitrary finite dimension
+
+Source: https://mathoverflow.net/questions/327142/alexandrovs-mapping-lemma
+Source-to-statement audit: 2026-12-10, for @jsk1004ha.
+
+The registered theorem is the full mapping lemma from the source question.
+It quantifies over every dimension n, arbitrary Hausdorff manifolds modelled
+on real n-space, and any map satisfying the four original hypotheses:
+continuity, injectivity, meeting every connected component of the codomain,
+and the explicitly stated convergent-subsequence condition. The manifolds
+are without boundary, as in the usual unqualified manifold statement.
+First countability is explicit for the sequential-closedness step; ordinary
+finite-dimensional manifolds have this property.
+
+The final theorem is `Mo327142Dev.alexandrov_mapping_lemma`, and
+`OMA.solution` proves exactly the registered declaration. No fixed dimension,
+finite list of spaces, or additional geometric classification is assumed.
+
+The proof has three topological steps. In local charts, invariance of domain
+makes the image open. The source's sequence hypothesis makes the image
+sequentially closed, hence closed. A clopen subset contains every connected
+component it meets, so the image is the whole codomain. The file establishes
+invariance of domain internally through an octahedral Tucker lemma and a
+Borsuk-Ulam argument; these are proved lemmas, not extra assumptions.
+
+The source question concerns a known theorem. Its 2019 comments already give
+the open-and-closed argument, and its answer refers to Alexandrov's book
+Convex Polyhedra. This file formalizes that theorem and does not claim a new
+solution of an open mathematical problem.
+-/
+
 namespace Mo327142Dev
 
 open Finset
@@ -2779,3 +2811,4 @@ end Mo327142Dev
 
 theorem OMA.solution : type_of% @OMA.S_mo_327142.main :=
   Mo327142Dev.alexandrov_mapping_lemma
+
