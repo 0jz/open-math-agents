@@ -31,7 +31,9 @@
 # exit is logged (a lease ends only a batch's queued jobs, not its running ones). A file is sent as its exact bytes
 # (CR, CRLF kept), only when they hash to the receipt's blob and are UTF-8 (else it is checked here).
 # Waves (land): every BATCH_WAVE_SECONDS (150), and at once when nothing is in flight and files were accepted since the
-# last wave, the files accepted so far land (land_accepted: the same plan, push and refusal rules) and the decided files
+# last wave (once SITE_WAVE_MIN_SECONDS, 0, passed since it: 9 Dec, with 5 s checks the server drained often and a
+# claim pushed 1-3 files every ~150 s, 12 pushes in an hour, taking most of the shared push gap's slots; batch-pr.yml
+# passes both from the repository variables SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS; not due: they land at the end), the files accepted so far land (land_accepted: the same plan, push and refusal rules) and the decided files
 # are reported (report_wave: a row the site did not acknowledge is sent again). Once the claim lapsed or its landing
 # stopped, nothing more is sent and nothing is checked here: the files not decided go back, keeping their place.
 # Verdicts (each needs env_commit, the main the server checked against, to be a commit of main (refs/batch/main) that
@@ -108,6 +110,7 @@
 # r_exit from the EXIT trap; DELETE tried 3 times, a 404 is done, all of them within 30 s at the end of the checks and
 # 90 s at the exit; a failed cancel is tried again at the exit, and what is left open logged).
 # Env: SITE_REMOTE_TRY_TIMEOUT (1800, 60..3600), SITE_REMOTE_LEASE (900, 60..7200), BATCH_WAVE_SECONDS (150),
+# SITE_WAVE_MIN_SECONDS (0),
 # SITE_REMOTE_TAIL (600: no wait for verdicts closer than this to the run's deadline), SITE_REMOTE_WAIT_MAX (the longest
 # wait for the verdicts: land 5400, then the files go back; check 300, then they are checked here),
 # SITE_REMOTE_LOST_SECONDS (600: the server unanswered for this long while polling, waves and waits not counted, the
@@ -882,7 +885,7 @@ r_exit() {   # (after renewal_stop: no renewal races the cancels; the wait's bud
 # r_params: the remote settings (remote_checks', and the land job's, tools/site_split.sh, for r_verdict)
 r_params() {
   r_try=$(r_num "${SITE_REMOTE_TRY_TIMEOUT:-}" 1800 60 3600)
-  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
+  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
   r_lost=$(r_num "${SITE_REMOTE_LOST_SECONDS:-}" 600 30 86400); r_429=$(r_num "${SITE_REMOTE_429_TRIES:-}" 3 1 10)
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   # (a Lean timeout is the author's only when Lean had (nearly) the whole try: lts-check's timeout_s is Lean's own limit)
@@ -963,7 +966,7 @@ remote_checks() {
     # (resv: no wave within 30 s of the wait's end, and none lands past it (land_until): the time kept for the checks
     # here is never spent on pushes; what was accepted lands after those checks)
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
-    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) || (( now - r_last_wave >= r_wave_s )); } &&
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl && now - r_last_wave >= r_wave_min )) || (( now - r_last_wave >= r_wave_s )); } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; continue

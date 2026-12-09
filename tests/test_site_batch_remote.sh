@@ -38,7 +38,7 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="1:3 2:15 3:4 4:5 5:11 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
@@ -329,6 +329,14 @@ first=$(git --git-dir="$fx/origin.git" log --reverse --format=%H "$main0..main" 
 [[ $(jq -r 'select(.seq == 52) | .claim' "$MOCK_SITE/reports.log" | head -1) != "" ]] &&
   awk '/"seq": 52/ { a = NR } /"seq": 51/ { b = NR } END { exit !(a && b && a < b) }' "$MOCK_SITE/reports.log" || fail "waves: not reported before the straggler"
 grep -q "wave: reported 2 decided files" "$fx/err" || fail "waves: no wave report"
+# 5b. Fewer, bigger pushes (SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS, 9 Dec: a claim pushed 1-3 files every ~150 s):
+# with neither wave due, the fast files wait for the straggler and all land in ONE commit at the end
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "54 statements/w1.lean alice straggler" "55 proofs/s2.lean bob p-s2" "56 proofs/s3.lean carol p-s3" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 run || fail "5b: $(tail -5 "$fx/err")"
+[[ $(reported 54) == landed* && $(reported 55) == landed* && $(reported 56) == landed* ]] || fail "5b: $(cat "$MOCK_SITE/reports.log")"
+(( $(site_commits) == 1 )) || fail "5b: $(site_commits) landing commits (want 1)"
+! grep -q "wave: reported" "$fx/err" || fail "5b: a wave before the end: $(grep 'wave:' "$fx/err" | head -2)"
 
 fi
 # 6. A statement and its proof in one submission: the statement is sent first and lands; its proof is sent in a later
