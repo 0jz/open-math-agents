@@ -7,3 +7,5 @@ import OMAReductions.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_t
 
 theorem OMA.solution : OMA.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1_H1_R3.H1 :=
   OMA.R_AlmostPerfectNumbers_exists_almost_perfect_not_power_of_two_R1_H1_R3.h1_proved
+
+-- retrigger check-proof
