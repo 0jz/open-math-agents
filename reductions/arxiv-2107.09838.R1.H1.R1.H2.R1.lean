@@ -1,0 +1,520 @@
+import OMAReductions.R_arxiv_2107_09838_R1_H1_R1
+
+/-! Remove comparable lower events using the cycle insertion formula, then
+bound the width of the lower-set lattice of the three-bit cube.
+The insertion formula is Lieb–Sahi, arXiv:2107.09838, Proposition 3.3.
+-/
+
+namespace OMA.R_arxiv_2107_09838_R1_H1_R1_H2_R1
+
+open Equiv Finset OMA.S_arxiv_2107_09838
+
+set_option maxHeartbeats 4000000 in
+private lemma indicator_antichain_reduction (d : ℕ)
+    (hAntichain : ∀ n (A : Fin n → Set (Fin d → Bool)), 1 ≤ n →
+      (∀ i, IsLowerSet (A i)) → (∀ i j, i ≠ j → ¬ A i ⊆ A j) →
+      0 ≤ ∑ σ : Equiv.Perm (Fin n), (-1 : ℝ)^((OMA.S_arxiv_2107_09838.cycles σ).card-1) *
+        ∏ c ∈ OMA.S_arxiv_2107_09838.cycles σ,
+          (∑ b : Fin d → Bool, ∏ i ∈ c, (A i).indicator (fun _ => (1 : ℝ)) b)/(2 : ℝ)^d) :
+    ∀ n (A : Fin n → Set (Fin d → Bool)), 1 ≤ n → (∀ i, IsLowerSet (A i)) →
+      0 ≤ ∑ σ : Equiv.Perm (Fin n), (-1 : ℝ)^((OMA.S_arxiv_2107_09838.cycles σ).card-1) *
+        ∏ c ∈ OMA.S_arxiv_2107_09838.cycles σ,
+          (∑ b : Fin d → Bool, ∏ i ∈ c, (A i).indicator (fun _ => (1 : ℝ)) b)/(2 : ℝ)^d := by
+  classical
+  have preserves_cycle {α β : Type} [Finite α] (σ : Perm α) (τ : Perm β) (f : α → β)
+      (hstep : ∀ a, τ.SameCycle (f a) (f (σ a))) {x y : α} (h : σ.SameCycle x y) :
+      τ.SameCycle (f x) (f y) := by
+    obtain ⟨k, rfl⟩ := h.exists_nat_pow_eq
+    induction k with
+    | zero => simp [Perm.SameCycle.rfl]
+    | succ k hk =>
+      rw [pow_succ', Perm.mul_apply]
+      exact hk.trans (hstep ((σ ^ k) x))
+
+
+  have insert_apply_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i : α) :
+      (Equiv.swap none (some i) * σ.optionCongr) none = some i := by
+    simp
+
+  have insert_apply_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i a : α) :
+      (Equiv.swap none (some i) * σ.optionCongr) (some a) = if σ a = i then none else some (σ a) := by
+    by_cases h : σ a = i <;> simp [h, Equiv.swap_apply_of_ne_of_ne]
+
+  have same_cycle_insert_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i a b : α) :
+      (Equiv.swap none (some i) * σ.optionCongr).SameCycle (some a) (some b) ↔ σ.SameCycle a b := by
+    let τ := Equiv.swap none (some i) * σ.optionCongr
+    let forget : Option α → α := fun a => a.getD i
+    change τ.SameCycle (some a) (some b) ↔ σ.SameCycle a b
+    constructor
+    · intro h
+      have hstep (x : Option α) : σ.SameCycle (forget x) (forget (τ x)) := by
+        cases x with
+        | none =>
+          rw [insert_apply_none σ i]
+          exact Perm.SameCycle.rfl
+        | some x =>
+          rw [insert_apply_some σ i x]
+          split
+          · rename_i hxi
+            change σ.SameCycle x i
+            rw [← hxi]
+            simp
+          · change σ.SameCycle x (σ x)
+            simp
+      exact preserves_cycle τ σ forget hstep h
+    · intro h
+      apply preserves_cycle σ τ some _ h
+      intro x
+      by_cases hxi : σ x = i
+      · have h₁ : τ (some x) = none := by rw [insert_apply_some σ i x, if_pos hxi]
+        have h₂ : τ none = some (σ x) := by rw [insert_apply_none σ i, hxi]
+        have h₃ : τ.SameCycle (some x) none := by rw [← h₁]; simp
+        have h₄ : τ.SameCycle none (some (σ x)) := by rw [← h₂]; simp
+        exact h₃.trans h₄
+      · have hx : τ (some x) = some (σ x) := by rw [insert_apply_some σ i x, if_neg hxi]
+        rw [← hx]
+        simp
+
+  have same_cycle_insert_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i a : α) :
+      (Equiv.swap none (some i) * σ.optionCongr).SameCycle (some a) none ↔ σ.SameCycle a i := by
+    rw [← Perm.sameCycle_apply_right (y := (none : Option α)), insert_apply_none, same_cycle_insert_some]
+
+  let orbit {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (a : α) : Finset α := by
+    classical
+    exact univ.filter (σ.SameCycle a)
+
+  have mem_orbit {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (a b : α) : b ∈ orbit σ a ↔ σ.SameCycle a b := by
+    classical
+    simp [orbit]
+
+  let cycles {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) : Finset (Finset α) :=
+    univ.image (orbit σ)
+
+  have mem_cycles {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (c : Finset α) : c ∈ cycles σ ↔ ∃ a, orbit σ a = c := by
+    simp [cycles]
+
+  let liftSome {α : Type} [Fintype α] [DecidableEq α] : Finset α ↪ Finset (Option α) := Finset.mapEmbedding Function.Embedding.some
+
+  let augment {α : Type} [Fintype α] [DecidableEq α] (i : α) : Finset α ↪ Finset (Option α) :=
+    { toFun := fun c => if i ∈ c then c.insertNone else liftSome c
+      inj' := by
+        intro c e h
+        have hErase (d : Finset α) : (if i ∈ d then d.insertNone else liftSome d).eraseNone = d := by
+          split <;> simp [liftSome]
+        exact (hErase c).symm.trans ((congrArg Finset.eraseNone h).trans (hErase e)) }
+
+  have orbit_insert_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i a : α) :
+      orbit (Equiv.swap none (some i) * σ.optionCongr) (some a) = augment i (orbit σ a) := by
+    ext x
+    cases x with
+    | none =>
+      rw [mem_orbit, same_cycle_insert_none, ← mem_orbit σ a i]
+      by_cases h : i ∈ orbit σ a <;> simp [augment, h]
+    | some x =>
+      rw [mem_orbit, same_cycle_insert_some, ← mem_orbit σ a x]
+      by_cases h : i ∈ orbit σ a <;> simp [augment, h]
+
+  have orbit_insert_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i : α) :
+      orbit (Equiv.swap none (some i) * σ.optionCongr) none = augment i (orbit σ i) := by
+    let τ := Equiv.swap none (some i) * σ.optionCongr
+    have h : orbit τ none = orbit τ (some i) := by
+      ext b
+      rw [← insert_apply_none σ i]
+      simp only [mem_orbit, Perm.sameCycle_apply_left]
+    exact h.trans (orbit_insert_some σ i i)
+
+  have cycles_insert {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i : α) :
+      cycles (Equiv.swap none (some i) * σ.optionCongr) = (cycles σ).map (augment i) := by
+    ext c
+    rw [mem_cycles, Finset.mem_map]
+    constructor
+    · rintro ⟨x, hx⟩
+      cases x with
+      | none => exact ⟨orbit σ i, (mem_cycles σ _).2 ⟨i, rfl⟩, (orbit_insert_none σ i).symm.trans hx⟩
+      | some a => exact ⟨orbit σ a, (mem_cycles σ _).2 ⟨a, rfl⟩, (orbit_insert_some σ i a).symm.trans hx⟩
+    · rintro ⟨b, hb, rfl⟩
+      obtain ⟨a, rfl⟩ := (mem_cycles σ b).1 hb
+      exact ⟨some a, orbit_insert_some σ i a⟩
+
+  have optionCongr_same_cycle_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) [Nonempty α] (a b : α) :
+      σ.optionCongr.SameCycle (some a) (some b) ↔ σ.SameCycle a b := by
+    let project : Option α → α := fun a => a.getD (Classical.choice ‹Nonempty α›)
+    constructor
+    · intro h
+      apply preserves_cycle σ.optionCongr σ project _ h
+      intro x
+      cases x <;> simp [project, Perm.SameCycle.rfl]
+    · exact preserves_cycle σ σ.optionCongr some (by intro x; simp)
+
+  have orbit_optionCongr_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) : orbit σ.optionCongr none = {none} := by
+    ext x
+    rw [mem_orbit, Finset.mem_singleton]
+    exact ⟨fun h => (h.eq_of_left (by simp)).symm, fun h => h.symm.sameCycle _⟩
+
+  have orbit_optionCongr_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) [Nonempty α] (a : α) :
+      orbit σ.optionCongr (some a) = liftSome (orbit σ a) := by
+    ext x
+    cases x with
+    | none =>
+      have h : ¬ σ.optionCongr.SameCycle (some a) none := fun h =>
+        Option.some_ne_none a (h.eq_of_right (by simp))
+      simp [mem_orbit, liftSome, h]
+    | some x => simp [mem_orbit, liftSome, optionCongr_same_cycle_some]
+
+  have cycles_optionCongr {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) [Nonempty α] :
+      cycles σ.optionCongr = insert {none} ((cycles σ).map liftSome) := by
+    ext c
+    rw [mem_cycles, Finset.mem_insert, Finset.mem_map]
+    constructor
+    · rintro ⟨x, hx⟩
+      cases x with
+      | none => exact Or.inl ((orbit_optionCongr_none σ).symm.trans hx)
+      | some a => exact Or.inr ⟨orbit σ a, (mem_cycles σ _).2 ⟨a, rfl⟩,
+          (orbit_optionCongr_some σ a).symm.trans hx⟩
+    · rintro (rfl | ⟨b, hb, rfl⟩)
+      · exact ⟨none, orbit_optionCongr_none σ⟩
+      · obtain ⟨a, rfl⟩ := (mem_cycles σ b).1 hb
+        exact ⟨some a, orbit_optionCongr_some σ a⟩
+
+  let term {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] (M : ℝ) (σ : Perm α) (f : α → β → ℝ) : ℝ :=
+    (-1) ^ ((cycles σ).card - 1) * ∏ c ∈ cycles σ, (∑ b, ∏ i ∈ c, f i b) / M
+
+  let correlation {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] (M : ℝ) (f : α → β → ℝ) : ℝ :=
+    ∑ σ : Perm α, term M σ f
+
+  have prod_augment {α : Type} [Fintype α] [DecidableEq α] {β : Type} (i : α) (c : Finset α) (f : Option α → β → ℝ) (b : β) :
+      (∏ j ∈ augment i c, f j b) = ∏ j ∈ c, f (some j) b * (if j = i then f none b else 1) := by
+    rw [Finset.prod_mul_distrib, Finset.prod_ite_eq']
+    by_cases h : i ∈ c
+    · simp [augment, h, Finset.insertNone, Finset.prod_map, mul_comm]
+    · simp [augment, h, liftSome, Finset.prod_map]
+
+  have term_insert {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] (M : ℝ) (σ : Perm α) (i : α)
+      (f : Option α → β → ℝ) :
+      term M (Equiv.swap none (some i) * σ.optionCongr) f =
+        term M σ (fun j b => f (some j) b * (if j = i then f none b else 1)) := by
+    unfold term
+    rw [cycles_insert, Finset.card_map, Finset.prod_map]
+    simp_rw [prod_augment]
+
+  have term_optionCongr {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] [Nonempty α] (M : ℝ) (σ : Perm α)
+      (f : Option α → β → ℝ) :
+      term M σ.optionCongr f = -((∑ b, f none b) / M) * term M σ (fun j => f (some j)) := by
+    have hnot : ({none} : Finset (Option α)) ∉ (cycles σ).map liftSome := by
+      intro h
+      obtain ⟨c, _, hc⟩ := Finset.mem_map.mp h
+      have hn : none ∈ liftSome c := hc.symm ▸ Finset.mem_singleton_self none
+      simpa [liftSome] using hn
+    let a := Classical.choice ‹Nonempty α›
+    have hcard : 1 ≤ (cycles σ).card := Finset.card_pos.mpr
+      ⟨orbit σ a, (mem_cycles σ _).2 ⟨a, rfl⟩⟩
+    have hsign : (-1 : ℝ)^(cycles σ).card = -((-1 : ℝ)^((cycles σ).card - 1)) := by
+      have h : (cycles σ).card = (cycles σ).card - 1 + 1 := by omega
+      conv_lhs => rw [h, pow_succ]
+      ring
+    unfold term
+    rw [cycles_optionCongr, Finset.card_insert_of_notMem hnot, Finset.card_map,
+      Nat.add_sub_cancel, hsign, Finset.prod_insert hnot, Finset.prod_map]
+    simp only [Finset.prod_singleton, liftSome, Finset.prod_map]
+    ring
+
+  have recur {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] [Nonempty α] (M : ℝ) (f : Option α → β → ℝ) :
+      correlation M f =
+        (∑ i : α, correlation M (fun j b => f (some j) b * (if j = i then f none b else 1))) -
+          ((∑ b, f none b) / M) * correlation M (fun j : α => f (some j)) := by
+    have hsum : ∑ σ : Perm (Option α), term M σ f =
+        ∑ q : Option α × Perm α, term M (Perm.decomposeOption.symm q) f :=
+      Fintype.sum_equiv Perm.decomposeOption _ _ (by intro σ; simp)
+    unfold correlation
+    rw [hsum, Fintype.sum_prod_type, Fintype.sum_option]
+    simp only [Perm.decomposeOption_symm_apply, swap_self, one_mul, term_insert, term_optionCongr,
+      ← Finset.mul_sum]
+    ring
+
+  have same_cycle_congr {α : Type} [Fintype α] [DecidableEq α] {γ : Type} [Fintype γ] (e : α ≃ γ) (σ : Perm α) (a b : α) :
+      (e.permCongr σ).SameCycle (e a) (e b) ↔ σ.SameCycle a b := by
+    let τ := e.permCongr σ
+    constructor
+    · intro h
+      have hstep (x : γ) : σ.SameCycle (e.symm x) (e.symm (τ x)) := by
+        change σ.SameCycle (e.symm x) (e.symm (e (σ (e.symm x))))
+        simp
+      simpa using preserves_cycle τ σ e.symm hstep h
+    · intro h
+      apply preserves_cycle σ τ e _ h
+      intro x
+      change τ.SameCycle (e x) (e (σ x))
+      have happ : τ (e x) = e (σ x) := by
+        change e (σ (e.symm (e x))) = _
+        simp
+      rw [← happ]
+      simp
+
+  have orbit_congr {α : Type} [Fintype α] [DecidableEq α] {γ : Type} [Fintype γ] [DecidableEq γ] (e : α ≃ γ) (σ : Perm α) (a : α) :
+      orbit (e.permCongr σ) (e a) = (orbit σ a).map e.toEmbedding := by
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    simp [mem_orbit, same_cycle_congr, Finset.mem_map, e.injective.eq_iff]
+
+  have cycles_congr {α : Type} [Fintype α] [DecidableEq α] {γ : Type} [Fintype γ] [DecidableEq γ] (e : α ≃ γ) (σ : Perm α) :
+      cycles (e.permCongr σ) = (cycles σ).map (Finset.mapEmbedding e.toEmbedding) := by
+    ext c
+    rw [mem_cycles, Finset.mem_map]
+    constructor
+    · rintro ⟨y, hy⟩
+      obtain ⟨a, rfl⟩ := e.surjective y
+      exact ⟨orbit σ a, (mem_cycles σ _).2 ⟨a, rfl⟩, (orbit_congr e σ a).symm.trans hy⟩
+    · rintro ⟨b, hb, rfl⟩
+      obtain ⟨a, rfl⟩ := (mem_cycles σ b).1 hb
+      exact ⟨e a, orbit_congr e σ a⟩
+
+  have correlation_congr {α : Type} [Fintype α] [DecidableEq α] {γ β : Type} [Fintype γ] [DecidableEq γ] [Fintype β]
+      (e : α ≃ γ) (M : ℝ) (f : α → β → ℝ) :
+      correlation M (f ∘ e.symm) = correlation M f := by
+    unfold correlation
+    symm
+    apply Fintype.sum_equiv (Equiv.permCongr e)
+    intro σ
+    simp [term, cycles_congr, Finset.prod_map, Function.comp_def]
+
+  let indic {α : Type} [Fintype α] [DecidableEq α] {β : Type} (A : α → Set β) (i : α) (b : β) : ℝ :=
+    (A i).indicator (fun _ => 1) b
+
+  have comparable_option {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] [Preorder β] [Nonempty α]
+      (A : Option α → Set β) (hA : ∀ i, IsLowerSet (A i)) (i : α) (hi : A (some i) ⊆ A none)
+      (M : ℝ) (hM : 0 < M) (hMass : (Fintype.card β : ℝ) ≤ M)
+      (ih : ∀ G : α → Set β, (∀ j, IsLowerSet (G j)) → 0 ≤ correlation M (indic G)) :
+      0 ≤ correlation M (indic A) := by
+    classical
+    let B : α → Set β := fun j => A (some j)
+    let G (j : α) (k : α) : Set β := if k = j then B k ∩ A none else B k
+    have hl (j k) : IsLowerSet (G j k) := by
+      dsimp only [G]
+      split
+      · exact (hA (some k)).inter (hA none)
+      · exact hA (some k)
+    have hGi : G i = B := by
+      funext j
+      by_cases h : j = i
+      · subst j
+        simpa only [G, if_pos rfl] using Set.inter_eq_left.mpr hi
+      · simp [G, h]
+    have hfun (j : α) :
+        (fun k b => indic A (some k) b * (if k = j then indic A none b else 1)) = indic (G j) := by
+      funext k b
+      by_cases h : k = j
+      · by_cases h₁ : b ∈ A (some k) <;> by_cases h₂ : b ∈ A none <;>
+          simp [G, indic, B, h, h₁, h₂]
+      · simp [G, B, indic, h]
+    have hB : 0 ≤ correlation M (indic B) := ih B (fun j => hA (some j))
+    have hsum : correlation M (indic B) ≤ ∑ j : α, correlation M (indic (G j)) := by
+      rw [← hGi]
+      exact Finset.single_le_sum (fun j _ => ih (G j) (hl j)) (Finset.mem_univ i)
+    have havg : (∑ b, indic A none b) / M ≤ 1 := by
+      rw [div_le_iff₀ hM, one_mul]
+      calc
+        _ ≤ ∑ _b : β, (1 : ℝ) := Finset.sum_le_sum fun b _ => by
+          by_cases hb : b ∈ A none <;> simp [indic, hb]
+        _ ≤ M := by simpa using hMass
+    rw [recur]
+    simp only [hfun]
+    change 0 ≤ (∑ j : α, correlation M (indic (G j))) -
+      ((∑ b, indic A none b) / M) * correlation M (indic B)
+    have hmul : ((∑ b, indic A none b) / M) * correlation M (indic B) ≤ correlation M (indic B) := by
+      simpa only [one_mul] using mul_le_mul_of_nonneg_right havg hB
+    exact sub_nonneg.mpr (hmul.trans hsum)
+
+  have from_incomparable {β : Type} [Fintype β] [Preorder β]
+      (M : ℝ) (hM : 0 < M) (hMass : (Fintype.card β : ℝ) ≤ M)
+      (hAntichain : ∀ n (A : Fin n → Set β), 0 < n → (∀ i, IsLowerSet (A i)) →
+        (∀ i j, i ≠ j → ¬ A i ⊆ A j) → 0 ≤ correlation M (indic A)) :
+      ∀ n (A : Fin n → Set β), 0 < n → (∀ i, IsLowerSet (A i)) → 0 ≤ correlation M (indic A) := by
+    intro n
+    induction n with
+    | zero => intro A hn; exact (Nat.not_lt_zero _ hn).elim
+    | succ n ih =>
+      intro A hn hA
+      by_cases h : ∃ i j : Fin (n + 1), i ≠ j ∧ A i ⊆ A j
+      · obtain ⟨i, j, hne, hsub⟩ := h
+        have hn' : 0 < n := by
+          by_contra hn'
+          obtain rfl : n = 0 := by omega
+          exact hne (Subsingleton.elim _ _)
+        letI : Nonempty (Fin n) := ⟨⟨0, hn'⟩⟩
+        let e := Fin.finSuccEquiv' j
+        have he : e j = none := Fin.finSuccEquiv'_at j
+        have hsome : e i ≠ none := fun h => hne (e.injective (h.trans he.symm))
+        obtain ⟨k, hk⟩ : ∃ k, e i = some k := by
+          cases h : e i with
+          | none => exact (hsome h).elim
+          | some k => exact ⟨k, rfl⟩
+        rw [← correlation_congr e M (indic A)]
+        change 0 ≤ correlation M (indic (A ∘ e.symm))
+        apply comparable_option (A ∘ e.symm) (fun u => hA (e.symm u)) k _ M hM hMass
+          (fun G hG => ih G hn' hG)
+        change A (e.symm (some k)) ⊆ A (e.symm none)
+        rw [← hk, ← he, e.symm_apply_apply, e.symm_apply_apply]
+        exact hsub
+      · exact hAntichain (n + 1) A hn hA fun i j hne hle => h ⟨i, j, hne, hle⟩
+  have compare_score (n : ℕ) (A : Fin n → Set (Fin d → Bool)) :
+      correlation ((2 : ℝ)^d) (indic A) =
+        ∑ σ : Equiv.Perm (Fin n), (-1 : ℝ)^((OMA.S_arxiv_2107_09838.cycles σ).card-1) *
+          ∏ c ∈ OMA.S_arxiv_2107_09838.cycles σ,
+            (∑ b : Fin d → Bool, ∏ i ∈ c, (A i).indicator (fun _ => (1 : ℝ)) b)/(2 : ℝ)^d := by
+    have hc (σ : Perm (Fin n)) : cycles σ = OMA.S_arxiv_2107_09838.cycles σ := by
+      have ho (i : Fin n) : orbit σ i = univ.filter (σ.SameCycle i) := by
+        ext j
+        simp [mem_orbit]
+      simp only [cycles, OMA.S_arxiv_2107_09838.cycles, ho]
+    simp only [correlation, term, indic, hc]
+  intro n A hn hA
+  rw [← compare_score]
+  have hmass : (Fintype.card (Fin d → Bool) : ℝ) ≤ (2 : ℝ)^d := by simp [Fintype.card_fun]
+  refine from_incomparable ((2 : ℝ)^d) (by positivity) hmass ?_ n A (by omega) hA
+  intro k B hk hB hcmp
+  rw [compare_score]
+  exact hAntichain k B (by omega) hB hcmp
+
+set_option maxHeartbeats 3000000 in
+private lemma width_three {n : ℕ} (A : Fin n → Set (Fin 3 → Bool))
+    (hA : ∀ i, IsLowerSet (A i)) (hInc : ∀ i j, i ≠ j → ¬ A i ⊆ A j) : n ≤ 4 := by
+  let word (x : Fin 3 → Bool) : ℕ :=
+    (if x 0 then 1 else 0) + (if x 1 then 2 else 0) + (if x 2 then 4 else 0)
+  let masks : Fin 20 → ℕ := ![0,1,3,5,7,15,17,19,21,23,31,51,55,63,85,87,95,119,127,255]
+  let chain : Fin 20 → Fin 4 := ![0,0,0,1,0,0,2,2,1,1,1,2,2,1,3,3,3,2,0,1]
+  let decode (i : Fin 20) : Finset (Fin 3 → Bool) := univ.filter fun x => (masks i).testBit (word x)
+  let lower (s : Finset (Fin 3 → Bool)) : Prop := ∀ a b, a ≤ b → b ∈ s → a ∈ s
+  letI (a b : Fin 3 → Bool) : Decidable (a ≤ b) :=
+    inferInstanceAs (Decidable (∀ i, a i ≤ b i))
+  letI (s : Finset (Fin 3 → Bool)) : Decidable (lower s) := by unfold lower; infer_instance
+  have enumerate : ∀ s : Finset (Fin 3 → Bool), lower s → ∃ i : Fin 20, s = decode i := by
+    decide +kernel
+  have within : ∀ i j : Fin 20, chain i = chain j → decode i ⊆ decode j ∨ decode j ⊆ decode i := by
+    decide +kernel
+  classical
+  let sets (i : Fin n) : Finset (Fin 3 → Bool) := univ.filter (fun x => x ∈ A i)
+  have hmem (i : Fin n) (x : Fin 3 → Bool) : x ∈ sets i ↔ x ∈ A i := by simp [sets]
+  have hsets (i : Fin n) : lower (sets i) := fun x y hxy hy => (hmem i x).mpr (hA i hxy ((hmem i y).mp hy))
+  choose code hcode using fun i => enumerate (sets i) (hsets i)
+  have hsub {i j : Fin n} (h : decode (code i) ⊆ decode (code j)) : A i ⊆ A j := by
+    rw [← hcode i, ← hcode j] at h
+    intro x hx
+    exact (hmem j x).mp (h ((hmem i x).mpr hx))
+  have hinj : Function.Injective (fun i => chain (code i)) := by
+    intro i j h
+    by_contra hne
+    rcases within (code i) (code j) h with h | h
+    · exact hInc i j hne (hsub h)
+    · exact hInc j i hne.symm (hsub h)
+  simpa using Fintype.card_le_of_injective (fun i => chain (code i)) hinj
+
+-- The one- and two-event computations are reused from the merged parent reduction.
+private lemma one_event {d : ℕ} (f : Fin 1 → (Fin d → Bool) → ℝ)
+    (hn : ∀ i b, 0 ≤ f i b) :
+    0 ≤ ∑ σ : Equiv.Perm (Fin 1), (-1 : ℝ) ^ ((cycles σ).card - 1) *
+      ∏ c ∈ cycles σ, (∑ b, ∏ i ∈ c, f i b) / (2 : ℝ) ^ d := by
+  apply Finset.sum_nonneg
+  intro σ _
+  have hc : (cycles σ).card ≤ 1 := by
+    unfold cycles
+    simpa using (Finset.card_image_le (s := (Finset.univ : Finset (Fin 1)))
+      (f := fun i => Finset.univ.filter fun j => σ.SameCycle i j))
+  rw [Nat.sub_eq_zero_of_le hc, pow_zero, one_mul]
+  exact Finset.prod_nonneg fun c _ => div_nonneg
+    (Finset.sum_nonneg fun b _ => Finset.prod_nonneg fun i _ => hn i b) (by positivity)
+
+private lemma identity_ne_swap : (1 : Equiv.Perm (Fin 2)) ≠ Equiv.swap 0 1 := by
+  intro h
+  have h0 := congrArg (fun σ : Equiv.Perm (Fin 2) => σ 0) h
+  exact (by decide : (0 : Fin 2) ≠ 1) (by simpa [Equiv.swap_apply_left] using h0)
+
+private lemma permutations_two : (Finset.univ : Finset (Equiv.Perm (Fin 2))) =
+    {1, Equiv.swap 0 1} := by
+  classical
+  symm
+  apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
+  norm_num [Fintype.card_perm, Nat.factorial, Finset.card_pair identity_ne_swap]
+
+private lemma identity_cycles : cycles (1 : Equiv.Perm (Fin 2)) =
+    {({0} : Finset (Fin 2)), {1}} := by
+  classical
+  have hs (i : Fin 2) : (Finset.univ.filter fun j => (1 : Equiv.Perm (Fin 2)).SameCycle i j) =
+      {i} := by
+    ext j
+    simp [Equiv.Perm.sameCycle_one, eq_comm]
+  have hFin : (Finset.univ : Finset (Fin 2)) = {0, 1} := by decide
+  unfold cycles
+  simp_rw [hs]
+  simp [hFin]
+
+private lemma swap_cycles : cycles (Equiv.swap (0 : Fin 2) 1) = {Finset.univ} := by
+  classical
+  have hs (i j : Fin 2) : (Equiv.swap (0 : Fin 2) 1).SameCycle i j := by
+    fin_cases i <;> fin_cases j <;> first
+    | exact Equiv.Perm.SameCycle.rfl
+    | exact ⟨1, by simp [Equiv.swap_apply_def]⟩
+  ext c
+  simp [cycles, hs, eq_comm]
+
+private lemma two_events {d : ℕ} (f : Fin 2 → (Fin d → Bool) → ℝ)
+    (hn : ∀ i b, 0 ≤ f i b) (hf : ∀ i, Antitone (f i)) :
+    0 ≤ ∑ σ : Equiv.Perm (Fin 2), (-1 : ℝ) ^ ((cycles σ).card - 1) *
+      ∏ c ∈ cycles σ, (∑ b, ∏ i ∈ c, f i b) / (2 : ℝ) ^ d := by
+  classical
+  have hfour := four_functions_theorem_univ (f 0) (f 1) (fun b => f 0 b * f 1 b)
+    (fun _ => 1) (hn 0) (hn 1) (fun b => mul_nonneg (hn 0 b) (hn 1 b))
+    (fun _ => zero_le_one) (fun a b => by
+      simpa only [mul_one] using
+        mul_le_mul (hf 0 inf_le_left) (hf 1 inf_le_right) (hn 1 b) (hn 0 (a ⊓ b)))
+  have hsize : (∑ b : Fin d → Bool, (1 : ℝ)) = 2 ^ d := by
+    simp [Fintype.card_fun]
+  rw [hsize] at hfour
+  have hden : 0 < (2 : ℝ) ^ d := by positivity
+  have hprob : (∑ b, f 0 b) / (2 : ℝ) ^ d * ((∑ b, f 1 b) / (2 : ℝ) ^ d) ≤
+      (∑ b, f 0 b * f 1 b) / (2 : ℝ) ^ d := by
+    rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos hden hden) hden]
+    simpa only [mul_assoc] using mul_le_mul_of_nonneg_right hfour hden.le
+  have hsneq : ({(0 : Fin 2)} : Finset (Fin 2)) ≠ {1} := by decide
+  rw [permutations_two, Finset.sum_pair identity_ne_swap, identity_cycles, swap_cycles]
+  norm_num [Finset.card_pair hsneq, Finset.prod_pair hsneq, Fin.prod_univ_two]
+  linarith only [hprob]
+
+/-- On three bits, only incomparable triples and quadruples are needed. -/
+def H1 : Prop := by
+  classical
+  exact ∀ (n : ℕ) (A : Fin n → Set (Fin 3 → Bool)), 3 ≤ n → n ≤ 4 →
+    (∀ i, IsLowerSet (A i)) → (∀ i j, i ≠ j → ¬ A i ⊆ A j) →
+    0 ≤ ∑ σ : Equiv.Perm (Fin n), (-1 : ℝ)^((cycles σ).card-1) *
+      ∏ c ∈ cycles σ, (∑ b : Fin 3 → Bool, ∏ i ∈ c, (A i).indicator (fun _ => (1 : ℝ)) b)/(2 : ℝ)^3
+
+/-- In dimensions at least four, keep only incomparable lower-event families. -/
+def H2 : Prop := by
+  classical
+  exact ∀ (d n : ℕ) (A : Fin n → Set (Fin d → Bool)), 4 ≤ d → 3 ≤ n →
+    (∀ i, IsLowerSet (A i)) → (∀ i j, i ≠ j → ¬ A i ⊆ A j) →
+    0 ≤ ∑ σ : Equiv.Perm (Fin n), (-1 : ℝ)^((cycles σ).card-1) *
+      ∏ c ∈ cycles σ, (∑ b : Fin d → Bool, ∏ i ∈ c, (A i).indicator (fun _ => (1 : ℝ)) b)/(2 : ℝ)^d
+
+theorem main : H1 → H2 → OMA.R_arxiv_2107_09838_R1_H1_R1.H2 := by
+  classical
+  intro small higher d n A hd hn hA
+  refine indicator_antichain_reduction d ?_ n A (by omega) hA
+  intro k B hkn hB hInc
+  by_cases hk : 3 ≤ k
+  · by_cases he : d = 3
+    · subst d
+      exact small k B hk (width_three B hB hInc) hB hInc
+    · exact higher d k B (by omega) hk hB hInc
+  let f (i : Fin k) (b : Fin d → Bool) : ℝ := (B i).indicator (fun _ => 1) b
+  have h0 (i b) : 0 ≤ f i b := by
+    by_cases h : b ∈ B i <;> simp [f,h]
+  have hf (i) : Antitone (f i) := by
+    intro x y hxy
+    by_cases h : y ∈ B i
+    · simp [f,h,hB i hxy h]
+    · simpa [f,h] using h0 i x
+  obtain rfl | rfl : k = 1 ∨ k = 2 := by omega
+  · exact one_event f h0
+  · exact two_events f h0 hf
+
+end OMA.R_arxiv_2107_09838_R1_H1_R1_H2_R1
