@@ -21,9 +21,6 @@ const MAX_FILES = 200, MAX_BYTES = 8_000_000;
  * without by=, the earliest and ("other") the earliest from another handle, for any author (the merger asks for up to
  * 200 files at once); nothing while the site is not live (lib/submitcore.ts earliestView). Cached 20 s per set of files
  * and author (lib/submitcore.ts earliestCacheKey).
- * GET /api/queue?view=blockers: the open batches queued receipts wait behind (their filing-order deferral), with how many
- * receipts wait on each, most first: tools/batch_pr.sh --loop takes them first. Public (pull request numbers and counts
- * only); cached BLOCKERS_TTL seconds; empty while the site is not live.
  */
 async function get(req: Request) {
   const store = submitStore();
@@ -39,12 +36,6 @@ async function get(req: Request) {
     // read 90 at a time (3 queries). A receipt received or decided in the last 20 s may not show yet: the merger asks
     // about pull requests whose checks took minutes, and asks again before it merges a held one.
     return json(await cachedJSON(await earliestCacheKey(paths, by), EARLIEST_TTL, () => earliestView(store, true, paths, by)));
-  }
-  if (sp.get("view") === "blockers") {
-    const live = store ? await submitLive() : false;
-    if (!store || !live) return json({ enabled: Boolean(store), live: false, blockers: [] });
-    return json(await cachedJSON("queue-blockers-v1", BLOCKERS_TTL, async () =>
-      ({ enabled: true, live: true, at: new Date().toISOString(), blockers: await store.blockingBatches(BLOCKERS_MAX) })));
   }
   if (!store) return json({ enabled: false, live: false });
   return json({ enabled: true, live: await submitLive(), counts: await store.counts() });
@@ -160,12 +151,20 @@ async function post(req: Request) {
         : await purgeConfirmAction(store, b, now, { isShorter }, whole);
       return json(r.body, r.status);
     }
+    case "blockers": {
+      // the open batches queued receipts wait behind (their filing-order deferral), with how many authors and receipts
+      // wait on each, most first: tools/batch_pr.sh --loop takes them first. Cached BLOCKERS_TTL seconds (stale up to
+      // 600 s more while one isolate refreshes it); nothing while the site is not live
+      if (!(await submitLive())) return json({ live: false, blockers: [] });
+      return json(await cachedJSON("queue-blockers-v2", BLOCKERS_TTL, async () =>
+        ({ live: true, blockers: await store.blockingBatches(BLOCKERS_MAX) }), { staleFor: 600 }));
+    }
     case "main_invalidate": {
       const r = await mainInvalidateAction(store, b, now);
       return json(r.body, r.status);
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm" }, 400);
   }
 }
 export const GET = guarded(get);

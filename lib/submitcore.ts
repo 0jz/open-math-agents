@@ -872,7 +872,7 @@ export interface QueueStore {
   earliestOutstanding(paths: string[], by: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }>>;
   /** For each path, the earliest receipt not yet landed or rejected and ("other") the earliest from another handle. */
   /** The open batches (pull request numbers) that queued receipts wait behind, most receipts first. */
-  blockingBatches(limit: number): Promise<{ pr: number; files: number }[]>;
+  blockingBatches(limit: number): Promise<{ pr: number; files: number; authors: number }[]>;
   earliestOutstandingAll(paths: string[]): Promise<Map<string, { seq: number; handle: string; receivedAt: string; other?: { seq: number; handle: string; receivedAt: string } }>>;
   /** Credit states of landed files. */
   credit(results: CreditState[], now: Date): Promise<number>;
@@ -925,7 +925,7 @@ export async function earliestView(store: Pick<QueueStore, "earliestOutstanding"
  * 200 paths would make a long key.
  */
 export const EARLIEST_TTL = 20;
-/** GET /api/queue?view=blockers: cached this many seconds (one read of the deferred receipts for every batch job). */
+/** POST /api/queue {action: "blockers"}: cached this many seconds (one read of the deferred receipts for every batch job). */
 export const BLOCKERS_TTL = 300;
 /** At most this many blocking batches in the view (tools/batch_pr.sh reads them all). */
 export const BLOCKERS_MAX = 2000;

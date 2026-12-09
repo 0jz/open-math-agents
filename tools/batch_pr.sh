@@ -114,31 +114,41 @@ case "${1:-}" in
         (( src == 6 && k < ${SITE_CLAIMS_PER_PASS:-6} )) || break
       done
     }
-    # Blockers first: the open batches the site's queued receipts wait behind (their filing-order deferral, GET
-    # /api/queue?view=blockers, most receipts first) are taken first in every pass, before the oldest-first order and
-    # outside the one batch per author: 9 Dec, 502 open batches held 1,345 site receipts, the ones holding the most opened
-    # 2 Dec and never checked (one author's 137 open batches got 2 turns a day; ~900 older batches ahead of them).
-    # Each blocker is first once per run. Unreadable view, or BATCH_BLOCKERS_FIRST=0: the order as before. $1 the open batches, $2 the order to take them in
-    # ($1 itself is unchanged: the site's lane and the map read it). Sets BLOCKER[n]=1 for the blockers.
-    declare -A BLOCKER=()
+    # Blockers first: the open batches the site's queued receipts wait behind (their filing-order deferral; the site's
+    # queue, POST /api/queue {action: "blockers"}, OIDC as the site's claims; ranked by how many authors and receipts wait
+    # on each) go first in every pass, at most BATCH_BLOCKERS_PER_PASS (4) of them, each under the same one batch per
+    # author per pass, and each first only once per run unless the site could not be read for it (exit 4); after that,
+    # and past the cap, each keeps its place in the order as before. 9 Dec: 502 open batches held 1,345 site receipts,
+    # the ones holding the most opened 2 Dec and never checked (~900 older batches ahead of them). Unreadable view, or
+    # BATCH_BLOCKERS_FIRST=0: the order as before. $1 the open batches (unchanged: the site's lane and the map read it),
+    # $2 the order to take them in (the blockers, then every open batch as before); BLOCKERS: how many lines of $2 are
+    # blockers.
+    declare -A blk_done=(); BLOCKERS=0
+    blockers_view() {  # $1 out: the site's answer (the token reaches jq in its environment, never in an argument)
+      local tok
+      [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} && -n ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-} ]] || return 1
+      tok=$(curl -sS -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -er '.value') || return 1
+      OIDC=$tok jq -nc '{oidc: env.OIDC, action: "blockers"}' |
+        curl -sS -m 30 --fail -X POST -H 'Content-Type: application/json' --data-binary @- "${OMA_SITE:-https://lefttosolve.com}/api/queue" -o "$1" 2>/dev/null
+    }
     blockers_order() {
       local b="$BC.blockers" n
-      BLOCKER=(); : > "$b"
+      BLOCKERS=0; : > "$b"
       # (BATCH_BLOCKERS_FILE: the view from a file, for tests, as BATCH_ORDER_FILE)
       if [[ ${BATCH_BLOCKERS_FIRST:-1} == 1 ]] && { if [[ -n ${BATCH_BLOCKERS_FILE:-} ]]; then cp -f "$BATCH_BLOCKERS_FILE" "$b.json"
-         else curl -sS -m 20 --fail "${OMA_SITE:-https://lefttosolve.com}/api/queue?view=blockers" -o "$b.json" 2>/dev/null; fi; }; then
+         else blockers_view "$b.json"; fi; }; then
         jq -r '.blockers[]? | select((.pr | type) == "number" and (.files | type) == "number") | "\(.pr)\t\(.files)"' "$b.json" \
           > "$b" 2>/dev/null || : > "$b"
       fi
       # first only once per run: a blocker already taken in this run (left open: a fault, a push refused) goes back to the
       # order as before, so one that fails every time does not take every pass's first turn
-      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${tried[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
+      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${blk_done[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
       mv -f "$b.new" "$b"
       awk -F'\t' 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/ && !($1 in r)) r[$1] = FNR; next }
         { split($0, f, /[ \t]+/); if (f[1] in r) print r[f[1]] "\t" $0 }' "$b" "$1" | sort -t$'\t' -k1,1n | cut -f2- > "$2"
-      awk 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/) r[$1] = 1; next } { split($0, f, /[ \t]+/); if (!(f[1] in r)) print }' "$b" "$1" >> "$2"
-      while read -r n _; do [[ $n =~ ^[1-9][0-9]*$ ]] && BLOCKER[$n]=1; done < <(awk 'FILENAME == ARGV[1] { r[$1] = 1; next } { split($0, f, /[ \t]+/); if (f[1] in r) print f[1] }' "$b" "$1")
-      (( ${#BLOCKER[@]} )) && echo "$(date -u +%H:%M:%S) blockers first: ${#BLOCKER[@]} open batches hold site receipts ($(wc -l < "$b") listed by the site)" >&2
+      BLOCKERS=$(wc -l < "$2")
+      cat "$1" >> "$2"   # (then every open batch, as before: a blocker taken above is skipped there, tried just now)
+      (( BLOCKERS )) && echo "$(date -u +%H:%M:%S) blockers first: $BLOCKERS open batches hold site receipts ($(wc -l < "$b") listed by the site; at most ${BATCH_BLOCKERS_PER_PASS:-4} a pass)" >&2
       return 0
     }
     first_pass=1
@@ -158,31 +168,32 @@ case "${1:-}" in
       export BATCH_OPEN_PATHS="$BC.open-paths"
       build_open_paths "$BC.queue" "$BC.open-paths" || { BATCH_OPEN_PATHS=unavailable; echo "the open batches could not be read this pass: the filing order between batches is not checked" >&2; }
       blockers_order "$BC.queue" "$BC.order"
-      did=0; declare -A this_pass=()
+      did=0; declare -A this_pass=(); li=0; blk_taken=0
+      blk_cap=${BATCH_BLOCKERS_PER_PASS:-4}; [[ $blk_cap =~ ^[0-9]{1,4}$ ]] || blk_cap=4; blk_cap=$(( 10#$blk_cap ))
       if (( first_pass )); then first_pass=0; site_pass; pass_start=$(date +%s); fi   # (the batches still get their pass)
       if (( NOLOCAL )); then echo "$(date -u +%H:%M:%S) $nolocal_msg: no batch checked in this pass" >&2; fi
       (( NOLOCAL )) || while read -r n author _opened; do
+        li=$(( li + 1 )); isblk=$(( li <= BLOCKERS ))
         [[ $n =~ ^[1-9][0-9]*$ ]] && (( n % shards == shard )) || continue
+        (( ! isblk || blk_taken < blk_cap )) || continue   # (past the cap: in its place below, as before)
         (( $(date +%s) - ${tried[$n]:-0} >= ${BATCH_RETRY_MINUTES:-20} * 60 )) || continue
-        # one batch per author per pass: many batches from one author cannot hold up everyone else's (a blocker, above:
-        # not limited, and not counted)
-        if [[ -z ${BLOCKER[$n]:-} ]]; then
-          [[ -z ${author:-} || -z ${this_pass[${author,,}]:-} ]] || continue
-          [[ -z ${author:-} ]] || this_pass[${author,,}]=1
-        fi
+        # one batch per author per pass: many batches from one author cannot hold up everyone else's (blockers too)
+        [[ -z ${author:-} || -z ${this_pass[${author,,}]:-} ]] || continue
+        [[ -z ${author:-} ]] || this_pass[${author,,}]=1
         (( $(date +%s) < end )) || break
         # the pass is over (BATCH_PASS_MINUTES, once a batch was taken): the group lands, the queue is read again
         if (( did && $(date +%s) - pass_start >= pass_len )); then
           echo "$(date -u +%H:%M:%S) pass ended after $(( $(date +%s) - pass_start ))s: the open batches are read again" >&2; break
         fi
         maybe_sweep   # between batches too: a busy shard 0 still sweeps
-        tried[$n]=$(date +%s); did=1
+        tried[$n]=$(date +%s); did=1; (( ! isblk )) || blk_taken=$(( blk_taken + 1 ))
         # (its deadline: the loop's end plus BATCH_DEADLINE_AFTER_LOOP, 70 minutes, as the site's claims: batch-pr.yml's
         # 280-minute step leaves 80 after the 200-minute loop. Dec 6: one batch of 16 slow proofs, each checked again
         # alone, ran into the step's limit; the job was killed unreported and the next run waited for it)
         rm -rf "$BC.$n"; rc=0
         after=${BATCH_DEADLINE_AFTER_LOOP:-4200}; [[ $after =~ ^[0-9]{1,6}$ ]] || after=4200
         BC="$BC.$n" BATCH_DEFER=1 BATCH_PR_DEADLINE=$(( end + 10#$after )) bash "$0" "$n" || rc=$?
+        (( rc == 4 )) || blk_done[$n]=1   # (first once per run, unless the site could not be read: exit 4)
         if (( rc == 10 )); then group+=("$n"); (( group_since )) || group_since=$(date +%s); fi   # checked: lands with the group
         if (( ${#group[@]} >= ${BATCH_GROUP_MAX:-8} )) || { (( ${#group[@]} )) && (( $(date +%s) - group_since >= ${BATCH_GROUP_WAIT:-300} )); }; then
           land_group

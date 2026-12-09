@@ -73,6 +73,8 @@ export const SCHEMA = [
   // a claim id is registered once: its first request acquires, any repeat (a retried request) only reads what it holds
   `CREATE TABLE IF NOT EXISTS sub_claim_ids (claim TEXT PRIMARY KEY, at TEXT NOT NULL) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS sub_queue_credit ON sub_queue (credit, credit_due)`,
+  // the filing-order deferrals still waiting (blockingBatches: a range of reasons, read from this index alone)
+  `CREATE INDEX IF NOT EXISTS sub_queue_waiting_reason ON sub_queue (reason, seq) WHERE state IN ('queued', 'claimed')`,
   // A file whose push to main failed keeps its place only so long (report, keep): n refusals with this file alone, since
   // the first of the current run of such deferrals (a gap of KEEP_GAP_HOURS starts a new run), last_at the latest, kept
   // every keep (counted, by time, "lone" or "mark") in that run; lone_since the first of the current unbroken run of
@@ -432,7 +434,10 @@ function observedSecond(t: string, now: Date): string {
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
 /** The batch a deferral reason waits behind (tools/site_batch.sh's filing-order reasons): group 1, its number. */
-export const BLOCKER_RE = /open batch from another author[^()#]{0,80}\(#([1-9][0-9]{0,8})\)/;
+export const BLOCKER_RE = /^(?:an earlier open batch from another author|an open batch from another author opened before this file was received) \(#([1-9][0-9]{0,8})\)/;
+/** The two filing-order reasons (tools/site_batch.sh), up to the batch's number: the ranges blockingBatches reads. */
+export const BLOCKER_HAS = "an earlier open batch from another author (#";
+export const BLOCKER_UNREAD = "an open batch from another author opened before this file was received (#";
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
@@ -986,19 +991,34 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * this file was received (#N) could not be read yet"), with how many receipts wait on each, most first (then the
    * older batch). tools/batch_pr.sh --loop takes those batches first, so the receipts behind them are not held for days
    * (9 Dec: 502 open batches held 1,345 queued files; the ones holding the most, opened 2 Dec, never checked yet).
+   * Ranked by how many authors wait on each (one author filing many receipts at a batch's paths does not raise it
+   * much), then receipts. A reason left on a receipt after its batch closed only names a batch no longer open:
+   * tools/batch_pr.sh takes only open ones.
    */
   async blockingBatches(limit: number) {
     await this.init();
-    const r = await this.db.prepare(
-      `SELECT reason FROM sub_queue WHERE state IN ('queued', 'claimed') AND reason LIKE '%open batch from another author%(#%'`,
-    ).all<{ reason: string | null }>();
-    const n = new Map<number, number>();
-    for (const x of r.results) {
-      const m = BLOCKER_RE.exec(String(x.reason ?? ""));
-      if (m) n.set(Number(m[1]), (n.get(Number(m[1])) ?? 0) + 1);
+    // (each of the two reasons a range of the partial index sub_queue_waiting_reason, grouped in SQL: one row per
+    // distinct reason, never every receipt; INDEXED BY: never a scan of every waiting row, or an error)
+    const rows: { reason: string | null; files: number; authors: number }[] = [];
+    for (const lo of [BLOCKER_HAS, BLOCKER_UNREAD]) {
+      const r = await this.db.prepare(
+        `SELECT q.reason AS reason, COUNT(*) AS files, COUNT(DISTINCT lower(r.handle)) AS authors
+         FROM sub_queue q INDEXED BY sub_queue_waiting_reason JOIN sub_receipts r ON r.seq = q.seq
+         WHERE q.state IN ('queued', 'claimed') AND q.reason >= ?1 AND q.reason < ?2
+         GROUP BY q.reason`,
+      ).bind(lo, lo.slice(0, -1) + "$").all<{ reason: string | null; files: number; authors: number }>();
+      rows.push(...r.results);
     }
-    return [...n].map(([pr, files]) => ({ pr, files })).sort((a, b) => b.files - a.files || a.pr - b.pr)
-      .slice(0, Math.max(0, limit));
+    const n = new Map<number, { files: number; authors: number }>();
+    for (const x of rows) {
+      const m = BLOCKER_RE.exec(String(x.reason ?? ""));
+      if (!m) continue;
+      const pr = Number(m[1]), e = n.get(pr) ?? { files: 0, authors: 0 };
+      // (one pull request under both reasons: its authors summed, an over-count only when one author has both)
+      n.set(pr, { files: e.files + Number(x.files), authors: e.authors + Number(x.authors) });
+    }
+    return [...n].map(([pr, v]) => ({ pr, files: v.files, authors: v.authors }))
+      .sort((a, b) => b.authors - a.authors || b.files - a.files || a.pr - b.pr).slice(0, Math.max(0, limit));
   }
   async earliestOutstanding(paths: string[], by: string) {
     await this.init();
