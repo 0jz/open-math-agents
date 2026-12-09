@@ -94,11 +94,13 @@ export type BiologyProposal = {
   quantity?: string;
   authors?: string[];
   year?: number;
+  /** one sentence of the problem in plain English, no formulas, for the disease view of /biology (optional) */
+  plain_statement?: string;
   proposer: string;
 };
 
 export const KEYS_REQUIRED = ["id", "title", "statement", "why_open", "references", "fields", "verify", "verify_note", "proposer"] as const;
-export const KEYS_OPTIONAL = ["quantity", "authors", "year"] as const;
+export const KEYS_OPTIONAL = ["quantity", "authors", "year", "plain_statement"] as const;
 
 export const ID_RE = /^[a-z0-9][a-z0-9-]{4,70}$/;
 // Written so that JavaScript's RegExp (no "u" flag) and Python's re (tools/biology_check.py, fullmatch, re.A for BAD_RE)
@@ -118,6 +120,7 @@ export const LIMITS = {
   // longer than physics (600): the biology contracts spell out exact certificates (21 problems, up to ~1,250 characters)
   verify_note: [30, 1500],
   quantity: [10, 600],
+  plain_statement: [30, 300],
 } as const;
 
 /** The format errors of a proposal (an empty list when it can go to the vote). `filename` is the file's base name;
@@ -151,6 +154,7 @@ export function checkProposal(obj: unknown, filename: string | null, author?: st
   text("statement");
   text("why_open");
   text("verify_note");
+  if ("plain_statement" in o) text("plain_statement");
 
   const refs = o.references;
   if (!Array.isArray(refs) || refs.length < 1 || refs.length > 10 || !refs.every((u) => typeof u === "string" && Array.from(u).length <= 400 && URL_RE.test(u)))

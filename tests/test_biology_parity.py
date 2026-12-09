@@ -29,7 +29,7 @@ def rs(n):
 
 def mutate(o):
     o = json.loads(json.dumps(o))
-    k = rnd.choice(list(o) + ["year", "authors", "quantity", "unknown"])
+    k = rnd.choice(list(o) + ["year", "authors", "quantity", "plain_statement", "unknown"])
     if k == "references":
         o[k] = [rnd.choice(["https://example.org/", "https://a.bc", "https://x.org/p", "http://x.org/"]) + rs(rnd.randint(0, 8))
                 for _ in range(rnd.randint(0, 3))]

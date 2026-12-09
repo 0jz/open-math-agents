@@ -46,6 +46,8 @@ for f in files:
 ok(all(not f.startswith("example") for f in files), "no example file among the real challenges")
 real = [json.load(open(os.path.join(cc.DIR, f), encoding="utf-8")) for f in files]
 ok(all(c["candidates"] == [] or all(k["status"] == "in review" for k in c["candidates"]) for c in real), "every real candidate is in review")
+ok(all(all(k in c for k in cc.DISEASE_KEYS) for c in real), "every real challenge has disease, headline, plain and order")
+ok(len({c.get("order") for c in real}) == len(real), "every real challenge has its own order")
 
 # the catalogue check uses the real problem files: an id that is not a file is refused
 base = next(c["obj"] for c in fx["cases"] if c["name"] == "valid challenge")

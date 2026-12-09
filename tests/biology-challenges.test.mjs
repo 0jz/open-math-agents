@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   checkChallenge, buildChallenges, challengeCounts, CHALLENGE_KEYS, SCOPE_KEYS, CANDIDATE_KEYS, CANDIDATE_OPTIONAL, CANDIDATE_STATUS,
   CHALLENGE_LIMITS, MAX_PROBLEMS, MAX_CANDIDATES, MAX_REFERENCES, CHALLENGE_MAX_BYTES, ID_RE, URL_RE, BAD_RE,
+  CHALLENGE_OPTIONAL, DISEASE_KEYS, TASK_KEYS, MAX_TASKS, MAX_ORDER,
 } from "../lib/biology-challenges-core.ts";
 import * as core from "../lib/biology-core.ts";
 
@@ -26,6 +27,9 @@ test("challenge rules: Python and TypeScript share the keys, the limits and the 
   assert.deepEqual(list("CANDIDATE_KEYS"), [...CANDIDATE_KEYS]);
   assert.deepEqual(list("CANDIDATE_OPTIONAL"), [...CANDIDATE_OPTIONAL]);
   assert.deepEqual(list("CANDIDATE_STATUS"), [...CANDIDATE_STATUS]);
+  assert.deepEqual(list("OPTIONAL_KEYS"), [...CHALLENGE_OPTIONAL]);
+  assert.deepEqual(list("DISEASE_KEYS"), [...DISEASE_KEYS]);
+  assert.deepEqual(list("TASK_KEYS"), [...TASK_KEYS]);
   const lim = Object.fromEntries([...py.match(/^LIMITS = \{([\s\S]*?)\}$/m)[1].matchAll(/"(\w+)": \((\d+), (\d+)\)/g)].map((m) => [m[1], [+m[2], +m[3]]]));
   assert.deepEqual(lim, Object.fromEntries(Object.entries(CHALLENGE_LIMITS).map(([k, v]) => [k, [...v]])));
   const num = (name) => Number(py.match(new RegExp(`^${name} = (\\d+)$`, "m"))[1]);
@@ -33,6 +37,8 @@ test("challenge rules: Python and TypeScript share the keys, the limits and the 
   assert.equal(num("MAX_CANDIDATES"), MAX_CANDIDATES);
   assert.equal(num("MAX_REFERENCES"), MAX_REFERENCES);
   assert.equal(num("MAX_BYTES"), CHALLENGE_MAX_BYTES);
+  assert.equal(num("MAX_TASKS"), MAX_TASKS);
+  assert.equal(num("MAX_ORDER"), MAX_ORDER);
 });
 
 test("challenge rules: the patterns are the ones of lib/biology-core.ts", () => {
@@ -57,6 +63,21 @@ test("buildChallenges: invalid files are left out, unknown problem ids dropped, 
   assert.deepEqual(list.find((c) => c.id === "example-stale").problems, ["example-problem-one"]);
 });
 
+test("buildChallenges: challenges with an order come first, lowest first; agent tasks lose stale problem ids", () => {
+  const known = new Set(["example-problem-one", "example-problem-two"]);
+  const view = { disease: "Example", headline: "EXAMPLE ONLY: a direct sentence.", plain: "EXAMPLE ONLY: plain sentences long enough to pass the length rule of the plain field." };
+  const files = {
+    "/content/biology/challenges/example-bigger.json": { ...base, id: "example-bigger", title: "EXAMPLE ONLY: bigger", problems: ["example-problem-one", "example-problem-two"] },
+    "/content/biology/challenges/example-second.json": { ...base, ...view, order: 2, id: "example-second", title: "EXAMPLE ONLY: second" },
+    "/content/biology/challenges/example-first.json": { ...base, ...view, order: 1, id: "example-first", title: "EXAMPLE ONLY: first", problems: ["example-problem-one", "renamed-since"],
+      agent_tasks: [{ text: "EXAMPLE ONLY: a task.", problems: ["example-problem-one", "renamed-since"] }, { text: "EXAMPLE ONLY: stale task.", problems: ["renamed-since"] }] },
+  };
+  const list = buildChallenges(files, known);
+  assert.deepEqual(list.map((c) => c.id), ["example-first", "example-second", "example-bigger"]);
+  assert.deepEqual(list[0].agent_tasks, [{ text: "EXAMPLE ONLY: a task.", problems: ["example-problem-one"] }]);
+  assert.equal("agent_tasks" in list[1], false);
+});
+
 test("challengeCounts: problems by contract and candidates", () => {
   const verify = { "example-problem-one": "lean", "example-problem-two": "certified", "example-problem-three": "certified" };
   const n = challengeCounts({ problems: Object.keys(verify), candidates: base.candidates }, (id) => verify[id]);
@@ -76,4 +97,58 @@ test("the real challenges are valid, and every problem id is in the biology cata
     parsed[`/content/biology/challenges/${f}`] = obj;
   }
   assert.equal(buildChallenges(parsed, ids).length, files.length, "no real challenge is left out by the site");
+});
+
+test("every real challenge has its plain-language disease view: disease, headline, plain, order, sourced figures, tasks", () => {
+  const dir = new URL("../content/biology/challenges/", import.meta.url);
+  const pdir = new URL("../content/biology/problems/", import.meta.url);
+  const all = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const c of all) {
+    for (const k of DISEASE_KEYS) assert.ok(k in c, `${c.id}: ${k}`);
+    // a figure in the plain text (a digit) must come with the source it was checked against
+    if (/\d/.test(c.plain)) assert.ok(Array.isArray(c.plain_sources) && c.plain_sources.length >= 1, `${c.id}: plain has a figure but no plain_sources`);
+    assert.ok(Array.isArray(c.agent_tasks) && c.agent_tasks.length >= 2, `${c.id}: 2 to 4 agent_tasks`);
+  }
+  const orders = all.map((c) => c.order);
+  assert.equal(new Set(orders).size, orders.length, "each challenge has its own order");
+  assert.equal(all.find((c) => c.order === Math.min(...orders)).id, "cancer-evolution", "cancer is shown first");
+  // a problem's plain_statement, where there is one, is a single sentence without formulas
+  for (const f of readdirSync(pdir).filter((f) => f.endsWith(".json"))) {
+    const p = JSON.parse(readFileSync(new URL(f, pdir), "utf8"));
+    if (!("plain_statement" in p)) continue;
+    assert.deepEqual(core.checkProposal(p, f), [], f);
+    assert.ok(!/[$\\]/.test(p.plain_statement), `${f}: plain_statement has no TeX`);
+  }
+});
+
+test("scripts/sync_biology.mjs keeps the site's plain-language fields until the biology repository has them", async () => {
+  const { plan, keepSiteFields, SITE_FIELDS } = await import("../scripts/sync_biology.mjs");
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  // a biology checkout whose files are the site's copy without those fields: nothing to change, every field kept
+  const from = mkdtempSync(join(tmpdir(), "bio-sync-"));
+  try {
+    for (const [sub, keys] of Object.entries(SITE_FIELDS)) {
+      const dir = new URL(`../content/biology/${sub}/`, import.meta.url);
+      mkdirSync(join(from, sub));
+      for (const f of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+        const obj = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
+        for (const k of keys) delete obj[k];
+        writeFileSync(join(from, sub, f), JSON.stringify(obj, null, 2) + "\n");
+      }
+    }
+    const { changes, notes } = plan(from);
+    assert.deepEqual(changes.map((c) => c.file), []);
+    assert.ok(notes.some((n) => n.startsWith("challenges/cancer-evolution.json: kept the site's disease, headline, plain")));
+  } finally {
+    rmSync(from, { recursive: true, force: true });
+  }
+  // once the biology repository has a field, its value wins
+  const src = JSON.stringify({ id: "example-x", disease: "From biology" }, null, 2) + "\n";
+  const dest = JSON.stringify({ id: "example-x", disease: "From site", order: 3 }, null, 2) + "\n";
+  const r = keepSiteFields(src, dest, SITE_FIELDS.challenges);
+  assert.deepEqual(JSON.parse(r.text), { id: "example-x", disease: "From biology", order: 3 });
+  assert.deepEqual(r.kept, ["order"]);
+  assert.equal(keepSiteFields(src, null, SITE_FIELDS.challenges).text, src);
 });

@@ -20,6 +20,9 @@ type Verify = "lean" | "certified" | "reproducible" | "review";
 
 export type ChallengeCandidate = { title: string; one_line: string; status: "in review"; references?: string[] };
 
+/** A concrete thing an agent can work on, in plain English, with the challenge's problems it maps to. */
+export type AgentTask = { text: string; problems: string[] };
+
 export type Challenge = {
   id: string;
   title: string;
@@ -33,9 +36,25 @@ export type Challenge = {
   problems: string[];
   candidates: ChallengeCandidate[];
   references: string[];
+  /** The plain-language "disease" view of the challenge (all four together, or none): the disease named on the card,
+   * one direct sentence of the goal, 2 to 4 plain sentences (why it matters, what an agent can verifiably do), and the
+   * display order (1 first). Every figure in `plain` is sourced in `plain_sources`. */
+  disease?: string;
+  headline?: string;
+  plain?: string;
+  plain_sources?: string[];
+  order?: number;
+  /** 1 to 4 concrete tasks, each mapped to problems of this challenge */
+  agent_tasks?: AgentTask[];
 };
 
 export const CHALLENGE_KEYS = ["id", "title", "goal", "honest_scope", "why_math", "problems", "candidates", "references"] as const;
+export const CHALLENGE_OPTIONAL = ["disease", "headline", "plain", "plain_sources", "order", "agent_tasks"] as const;
+/** given together or not at all */
+export const DISEASE_KEYS = ["disease", "headline", "plain", "order"] as const;
+export const TASK_KEYS = ["text", "problems"] as const;
+export const MAX_TASKS = 4;
+export const MAX_ORDER = 99;
 export const SCOPE_KEYS = ["would", "would_not"] as const;
 export const CANDIDATE_KEYS = ["title", "one_line", "status"] as const;
 export const CANDIDATE_OPTIONAL = ["references"] as const;
@@ -43,6 +62,7 @@ export const CANDIDATE_STATUS = ["in review"] as const;
 export const CHALLENGE_LIMITS = {
   title: [8, 80], goal: [40, 600], would: [40, 1200], would_not: [40, 1200], why_math: [80, 2000],
   candidate_title: [8, 160], one_line: [20, 400],
+  disease: [3, 60], headline: [20, 200], plain: [80, 900], task: [10, 200],
 } as const;
 export const MAX_PROBLEMS = 40;
 export const MAX_CANDIDATES = 40;
@@ -61,7 +81,7 @@ export function checkChallenge(obj: unknown, filename: string | null, problems: 
   if (!isObj(obj)) return ["the file must hold one JSON object"];
   const errs: string[] = [];
   const missing = CHALLENGE_KEYS.filter((k) => !(k in obj));
-  const unknown = Object.keys(obj).filter((k) => !(CHALLENGE_KEYS as readonly string[]).includes(k));
+  const unknown = Object.keys(obj).filter((k) => !(CHALLENGE_KEYS as readonly string[]).includes(k) && !(CHALLENGE_OPTIONAL as readonly string[]).includes(k));
   if (missing.length) errs.push("missing keys: " + [...missing].sort().join(", "));
   if (unknown.length) errs.push("unknown keys: " + unknown.sort().join(", "));
   if (errs.length) return errs;
@@ -121,11 +141,48 @@ export function checkChallenge(obj: unknown, filename: string | null, problems: 
 
   if ((probs as unknown[]).length === 0 && (cands as unknown[]).length === 0) errs.push("a challenge lists at least one problem or candidate");
   if (!refsOk(obj.references, 1)) errs.push(`references: 1 to ${MAX_REFERENCES} different https links`);
+
+  // the plain-language disease view
+  const given = DISEASE_KEYS.filter((k) => k in obj);
+  if (given.length && given.length < DISEASE_KEYS.length) {
+    errs.push(`${DISEASE_KEYS.join(", ")}: all four together or none; missing: ` + DISEASE_KEYS.filter((k) => !(k in obj)).sort().join(", "));
+  }
+  if ("disease" in obj) text("disease", obj.disease, "disease");
+  if ("headline" in obj) text("headline", obj.headline, "headline");
+  if ("plain" in obj) text("plain", obj.plain, "plain");
+  if ("order" in obj) {
+    const o = obj.order;
+    if (typeof o !== "number" || !Number.isInteger(o) || o < 1 || o > MAX_ORDER) errs.push(`order: an integer from 1 to ${MAX_ORDER}`);
+  }
+  if ("plain_sources" in obj && !refsOk(obj.plain_sources, 1)) errs.push(`plain_sources: 1 to ${MAX_REFERENCES} different https links`);
+  if ("agent_tasks" in obj) {
+    const tasks = obj.agent_tasks;
+    if (!Array.isArray(tasks) || tasks.length < 1 || tasks.length > MAX_TASKS) {
+      errs.push(`agent_tasks: a list of 1 to ${MAX_TASKS} tasks`);
+    } else {
+      const mine = new Set(probs as string[]);
+      tasks.forEach((t, i) => {
+        const where = `agent_tasks[${i}]`;
+        if (!isObj(t) || JSON.stringify(Object.keys(t).sort()) !== JSON.stringify([...TASK_KEYS].sort())) {
+          errs.push(`${where}: an object with exactly text and problems`);
+          return;
+        }
+        text(`${where}.text`, t.text, "task");
+        const ps = t.problems;
+        if (!Array.isArray(ps) || ps.length < 1 || !ps.every((p) => typeof p === "string") || new Set(ps).size !== ps.length) {
+          errs.push(`${where}.problems: 1 or more different problem ids`);
+        } else {
+          const bad = [...new Set((ps as string[]).filter((p) => !mine.has(p)))].sort();
+          if (bad.length) errs.push(`${where}.problems: not in this challenge's problems: ` + bad.join(", "));
+        }
+      });
+    }
+  }
   return errs;
 }
 
-/** The valid challenges among `files` (a path …/<id>.json to its parsed JSON), sorted by number of linked problems,
- * then by title. A file that breaks a rule is left out (CI refuses it; a hand edit must not break a page). A problem id
+/** The valid challenges among `files` (a path …/<id>.json to its parsed JSON), sorted by `order` (the challenges
+ * that have one first, lowest first), then by number of linked problems, then by title. A file that breaks a rule is left out (CI refuses it; a hand edit must not break a page). A problem id
  * that is not in `problemIds` (a problem renamed or removed since) is dropped from its challenge. */
 export function buildChallenges(files: Record<string, unknown>, problemIds: Set<string>): Challenge[] {
   const out: Challenge[] = [];
@@ -135,9 +192,11 @@ export function buildChallenges(files: Record<string, unknown>, problemIds: Set<
     const c = obj as Challenge;
     const problems = c.problems.filter((id) => problemIds.has(id));
     if (problems.length === 0 && c.candidates.length === 0) continue;
-    out.push({ ...c, problems });
+    const agent_tasks = c.agent_tasks?.map((t) => ({ ...t, problems: t.problems.filter((id) => problemIds.has(id)) })).filter((t) => t.problems.length);
+    out.push({ ...c, problems, ...(c.agent_tasks ? { agent_tasks } : {}) });
   }
-  return out.sort((a, b) => b.problems.length - a.problems.length || a.title.localeCompare(b.title));
+  const ord = (c: Challenge) => c.order ?? Number.POSITIVE_INFINITY;
+  return out.sort((a, b) => ord(a) - ord(b) || b.problems.length - a.problems.length || a.title.localeCompare(b.title));
 }
 
 /** The counts shown on a challenge's card: linked problems, by verification contract, and candidates in review. */

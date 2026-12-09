@@ -27,12 +27,20 @@ DIR = os.path.join(ROOT, "content", "biology", "challenges")
 PROBLEMS_DIR = os.path.join(ROOT, "content", "biology", "problems")
 
 KEYS = ["id", "title", "goal", "honest_scope", "why_math", "problems", "candidates", "references"]
+# the plain-language "disease" view of a challenge (shown first on /biology): disease, headline, plain and order come
+# together or not at all; plain_sources (the sources of every figure in plain) and agent_tasks are optional
+OPTIONAL_KEYS = ["disease", "headline", "plain", "plain_sources", "order", "agent_tasks"]
+DISEASE_KEYS = ["disease", "headline", "plain", "order"]
+TASK_KEYS = ["text", "problems"]
+MAX_TASKS = 4
+MAX_ORDER = 99
 SCOPE_KEYS = ["would", "would_not"]
 CANDIDATE_KEYS = ["title", "one_line", "status"]
 CANDIDATE_OPTIONAL = ["references"]
 CANDIDATE_STATUS = ["in review"]
 LIMITS = {"title": (8, 80), "goal": (40, 600), "would": (40, 1200), "would_not": (40, 1200), "why_math": (80, 2000),
-          "candidate_title": (8, 160), "one_line": (20, 400)}
+          "candidate_title": (8, 160), "one_line": (20, 400),
+          "disease": (3, 60), "headline": (20, 200), "plain": (80, 900), "task": (10, 200)}
 MAX_PROBLEMS = 40
 MAX_CANDIDATES = 40
 MAX_REFERENCES = 12
@@ -51,6 +59,11 @@ def _len(v):
     return len(v.strip(JS_WS))
 
 
+def _is_int(v):
+    """An integer as JavaScript sees it: 3 or 3.0 (JSON.parse cannot tell them apart), never a boolean."""
+    return (isinstance(v, int) and not isinstance(v, bool)) or (isinstance(v, float) and v.is_integer())
+
+
 def _refs_ok(refs, lo):
     return isinstance(refs, list) and lo <= len(refs) <= MAX_REFERENCES and \
         all(isinstance(u, str) and len(u) <= 400 and URL_RE.fullmatch(u) for u in refs) and len(set(refs)) == len(refs)
@@ -63,7 +76,7 @@ def check(obj, filename, problems=None):
         return ["the file must hold one JSON object"]
     errs = []
     missing = [k for k in KEYS if k not in obj]
-    unknown = [k for k in obj if k not in KEYS]
+    unknown = [k for k in obj if k not in KEYS and k not in OPTIONAL_KEYS]
     if missing:
         errs.append("missing keys: " + ", ".join(sorted(missing)))
     if unknown:
@@ -136,6 +149,40 @@ def check(obj, filename, problems=None):
         errs.append("a challenge lists at least one problem or candidate")
     if not _refs_ok(obj["references"], 1):
         errs.append(f"references: 1 to {MAX_REFERENCES} different https links")
+
+    # the plain-language disease view
+    given = [k for k in DISEASE_KEYS if k in obj]
+    if given and len(given) < len(DISEASE_KEYS):
+        errs.append(", ".join(DISEASE_KEYS) + ": all four together or none; missing: " +
+                    ", ".join(sorted(k for k in DISEASE_KEYS if k not in obj)))
+    for k in ("disease", "headline", "plain"):
+        if k in obj:
+            text(k, obj[k], k)
+    if "order" in obj:
+        o = obj["order"]
+        if not _is_int(o) or not (1 <= o <= MAX_ORDER):
+            errs.append(f"order: an integer from 1 to {MAX_ORDER}")
+    if "plain_sources" in obj and not _refs_ok(obj["plain_sources"], 1):
+        errs.append(f"plain_sources: 1 to {MAX_REFERENCES} different https links")
+    if "agent_tasks" in obj:
+        tasks = obj["agent_tasks"]
+        if not isinstance(tasks, list) or not (1 <= len(tasks) <= MAX_TASKS):
+            errs.append(f"agent_tasks: a list of 1 to {MAX_TASKS} tasks")
+        else:
+            mine = set(probs)
+            for i, t in enumerate(tasks):
+                where = f"agent_tasks[{i}]"
+                if not isinstance(t, dict) or sorted(t) != sorted(TASK_KEYS):
+                    errs.append(f"{where}: an object with exactly text and problems")
+                    continue
+                text(f"{where}.text", t["text"], "task")
+                ps = t["problems"]
+                if not isinstance(ps, list) or not ps or not all(isinstance(p, str) for p in ps) or len(set(ps)) != len(ps):
+                    errs.append(f"{where}.problems: 1 or more different problem ids")
+                else:
+                    bad = sorted({p for p in ps if p not in mine})
+                    if bad:
+                        errs.append(f"{where}.problems: not in this challenge's problems: " + ", ".join(bad))
     return errs
 
 

@@ -9,6 +9,8 @@
 //   <biology>/results.json           -> content/biology/results.json           (accepted contributions)
 //   <biology>/reviews.json           -> content/biology/reviews.json
 //
+// Plain-language fields written on the site first (SITE_FIELDS: a challenge's disease view, a problem's plain_statement)
+// are kept when the biology repository's file does not have them yet; once it has them, its values win.
 // content/biology/README.md is the site's own and is never touched. Every JSON file is parsed before anything is written,
 // and nothing is written if one fails. Run by hand while the biology repository is private, from a clone of it:
 //   node scripts/sync_biology.mjs --from ../left-to-solve-biology [--check] [--keep-role <id> ...]
@@ -59,6 +61,26 @@ function dirFiles(dir, ext, json) {
   return out;
 }
 
+/** Fields the site may hold before the biology repository does (see the header), by mirrored directory. */
+export const SITE_FIELDS = {
+  challenges: ["disease", "headline", "plain", "plain_sources", "order", "agent_tasks"],
+  problems: ["plain_statement"],
+};
+
+/** The biology repository's file text, with the fields of `keys` that the site's copy has and it lacks put back (at
+ * the end, as JSON with two-space indentation, the files' format). Returns { text, kept: [field names] }. */
+export function keepSiteFields(srcText, destText, keys) {
+  if (destText == null || !keys.length) return { text: srcText, kept: [] };
+  let src, dest;
+  try { src = JSON.parse(srcText); dest = JSON.parse(destText); } catch { return { text: srcText, kept: [] }; }
+  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (!isObj(src) || !isObj(dest)) return { text: srcText, kept: [] };
+  const kept = keys.filter((k) => k in dest && !(k in src));
+  if (!kept.length) return { text: srcText, kept };
+  for (const k of kept) src[k] = dest[k];
+  return { text: JSON.stringify(src, null, 2) + "\n", kept };
+}
+
 /** roles.json from the biology repository, with the site's roles named in `keep` put back when it lacks them. */
 export function mergeRoles(src, dest, keep) {
   const out = JSON.parse(JSON.stringify(src));
@@ -91,7 +113,11 @@ export function plan(from, keep = []) {
   const mirror = (sub, destSub, ext, json) => {
     const src = dirFiles(path.join(from, sub), ext, json);
     const dst = dirFiles(path.join(DEST, destSub), ext, false);
-    for (const [n, t] of Object.entries(src)) if (dst[n] !== t) changes.push({ file: path.join(destSub, n), text: t, what: n in dst ? "updated" : "added" });
+    for (const [n, t0] of Object.entries(src)) {
+      const { text: t, kept } = keepSiteFields(t0, dst[n], SITE_FIELDS[destSub] ?? []);
+      if (kept.length) notes.push(`${destSub}/${n}: kept the site's ${kept.join(", ")} (not in the biology repository yet)`);
+      if (dst[n] !== t) changes.push({ file: path.join(destSub, n), text: t, what: n in dst ? "updated" : "added" });
+    }
     for (const n of Object.keys(dst)) if (!(n in src)) changes.push({ file: path.join(destSub, n), text: null, what: "removed" });
   };
   mirror("problems", "problems", ".json", true);

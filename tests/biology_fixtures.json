@@ -993,6 +993,79 @@
     "verify_note: text of 30 to 1500 characters"
    ],
    "invalid": true
+  },
+  {
+   "name": "valid with a plain statement",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "review",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "plain_statement": "EXAMPLE ONLY: one plain sentence about the problem."
+   },
+   "invalid": false,
+   "errors": []
+  },
+  {
+   "name": "plain statement too short",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "review",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "plain_statement": "EXAMPLE ONLY"
+   },
+   "invalid": true,
+   "errors": [
+    "plain_statement: text of 30 to 300 characters"
+   ]
+  },
+  {
+   "name": "plain statement with html",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "review",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "plain_statement": "EXAMPLE ONLY: a plain sentence with <b>bold</b> text."
+   },
+   "invalid": true,
+   "errors": [
+    "plain_statement: no HTML, links or TeX file commands; use markdown and math only"
+   ]
   }
  ]
 }

@@ -29,6 +29,12 @@ this repository, and none of its workflows checks one.
 the listed problems would and would not achieve), `why_math`, `problems` (ids of files in `problems/`), `candidates`
 (ideas not yet in the catalogue: `{"title", "one_line", "status": "in review"}`, optional `references`) and
 `references`. Plain text only, no hype: no challenge claims that its problems cure anything.
+- The plain-language disease view (shown first on `/biology`), optional but given by every challenge today: `disease`
+  (the card title), `headline` (one direct sentence), `plain` (2 to 4 plain sentences: why it matters, what an agent can
+  verifiably do) and `order` (1 first) come together; `plain_sources` holds the source of every figure in `plain`, and
+  `agent_tasks` (1 to 4 `{"text", "problems"}`, ids from this challenge's `problems`) the concrete tasks. A problem file
+  may carry `plain_statement`, one sentence without formulas. `scripts/sync_biology.mjs` keeps these fields from the
+  site's copy while the biology repository's files do not have them yet.
 - To add a researched problem to a challenge: add its `problems/<id>.json` first (with its verification contract),
   then put the id in the challenge's `problems`, and remove its entry from `candidates` if it was one.
 - To list an idea that is not ready: add it to `candidates`, always `"status": "in review"`.
