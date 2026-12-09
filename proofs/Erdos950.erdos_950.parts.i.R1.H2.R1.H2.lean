@@ -287,12 +287,12 @@ theorem OMA.solution : OMA.R_Erdos950_erdos_950_parts_i_R1_H2_R1.H2 := by
           exact le_add_of_nonneg_left (div_nonneg (f_nonnegative n) (Nat.cast_nonneg n))
         · rw [if_neg hn, add_zero]
           exact div_le_div_of_nonneg_right (hbad n (Nat.le_of_not_gt hn)) (Nat.cast_nonneg n)
-      _ ≤ _ := by rw [Finset.sum_add_distrib]; exact add_le_add_left hsmall _
+      _ ≤ _ := by rw [Finset.sum_add_distrib]; exact add_le_add le_rfl hsmall
   have hX_pos : (0 : ℝ) < X := by exact_mod_cast (show 0 < X by omega)
   have hlogX : Real.log X ≤ (harmonic X : ℝ) :=
     (Real.log_le_log hX_pos (by exact_mod_cast Nat.le_succ X)).trans (log_add_one_le_harmonic X)
   have hcomparison : c * Real.log X ≤ (1 + η) * Real.log X + C + K :=
-    ((mul_le_mul_of_nonneg_left hlogX hc).trans hlower).trans (add_le_add_right (hC X) K)
+    ((mul_le_mul_of_nonneg_left hlogX hc).trans hlower).trans (add_le_add (hC X) le_rfl)
   dsimp [c] at hcomparison
   nlinarith
 
