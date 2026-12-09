@@ -303,17 +303,32 @@ theorem even_companion_support {p a : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hp3 :
   rw [← hTot] at hLower
   linarith
 
-/-- The first even-exponent class with the restricted successor support. -/
+/-- Bases that are one modulo three. -/
 def H1 : Prop := ∀ p a : ℕ, p.Prime → 0 < a → a % 4 = 0 → p % 32 = 11 →
+    p % 3 = 1 →
     let m := 2*p^a+1
     3 ∣ m → ¬ 9 ∣ m → (∀ q ∈ m.primeFactors, q = 3 ∨ q % 24 = 11 ∨ q % 24 = 17) →
     4097 ≤ m.primeFactors.card → ¬ IsTerm (2*p^a)
 
-theorem main : H1 → OMA.R_oeis_a376337_R1_H2_R1_H1_R1.H2 := by
-  intro h p a hp ha ha4 hp32 _ ht
+/-- Bases that are two modulo three. -/
+def H2 : Prop := ∀ p a : ℕ, p.Prime → 0 < a → a % 4 = 0 → p % 32 = 11 →
+    p % 3 = 2 →
+    let m := 2*p^a+1
+    3 ∣ m → ¬ 9 ∣ m → (∀ q ∈ m.primeFactors, q = 3 ∨ q % 24 = 11 ∨ q % 24 = 17) →
+    4097 ≤ m.primeFactors.card → ¬ IsTerm (2*p^a)
+
+theorem main : H1 → H2 → OMA.R_oeis_a376337_R1_H2_R1_H1_R1.H2 := by
+  intro h1 h2 p a hp ha ha4 hp32 _ ht
   have haEven : Even a := ⟨a/2, by omega⟩
+  have hp3 : p ≠ 3 := by omega
+  have hp0 : p % 3 ≠ 0 := by
+    intro h
+    exact hp3 ((Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hp).mp
+      (Nat.dvd_of_mod_eq_zero h)).symm
   obtain ⟨h3, h9, hResidue, hCount⟩ :=
-    even_companion_support hp (by omega) (by omega) (by omega) haEven ht
-  exact h p a hp ha ha4 hp32 h3 h9 hResidue hCount ht
+    even_companion_support hp (by omega) hp3 (by omega) haEven ht
+  rcases (show p % 3 = 1 ∨ p % 3 = 2 by omega) with hp1 | hp2
+  · exact h1 p a hp ha ha4 hp32 hp1 h3 h9 hResidue hCount ht
+  · exact h2 p a hp ha ha4 hp32 hp2 h3 h9 hResidue hCount ht
 
 end OMA.R_oeis_a376337_R1_H2_R1_H1_R1_H2_R1
