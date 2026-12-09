@@ -299,7 +299,7 @@ jobs:
             # one site claim per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass): the site lanes take the site's
             # queue; a claim that reached no check (exit 6) used to be followed by up to 5 more, ~5 minutes each with a cold
             # map, landing nothing (6 Dec: up to ~25 minutes of a shard's pass)
-            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS=1 \
+            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS=0 \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       - name: Start the next loop
