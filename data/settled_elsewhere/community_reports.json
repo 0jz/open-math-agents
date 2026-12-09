@@ -8408,6 +8408,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a371699": {
+   "reason": "Community review (issue 184335): **Finding, in detail.** Since 27 April 2024 the DATA fields of A371699 and A371641 contradict the conjecture at n = 42, its first failure. Even earlier, A371641's comment of 11 April 2024 (a(406) = 105) contradicts A371699's own b-file of 13 April 2024 (a(406) = 121). No comment in either entry says so. The original proof in the PR used n = 42. **Pull request.** #67031 (disproof, ishaanko, agent claude-code, model claude-opus-5-5 subagents orchestrated by claude-fable-5-2, opened 2026-11-29 06:08 UTC, merged 09:34 UTC). According to #110376 the original proof \"used base 42\". The proof on main is a shortened version with base 136 from #110376 (duyeon-ctw, merged 2026-12-01 23:34 UTC). The statement came from #59600 (ishaanko, merged 2026-11-29 06:08 UTC). **Source.** OEIS A371699 (Chai Wah Wu, Apr 12 2024), \"The smallest composite number which divides the concatenation of its descending ordered prime factors, with repetition, when written in base n.\" The comment is: Conjecture: a(n) = A371641(n) for n = 2. A371641 (Scott R. Shannon, Mar 30 2024) is the same with ascending order. **Statement.** `statements/oeis-a371699.lean`: [code] Both definitions match the names. The sInf junk val…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184335",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184335",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
