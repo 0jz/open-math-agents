@@ -85,11 +85,26 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | Rule30.centerColumn_frequency_half | Rule 30 center-column frequency | /p/Rule30.centerColumn_frequency_half | done | 1 | 1/2 | yes | 2026-12-09 | One of three prize questions. The $30,000 is not assigned to this question alone. |
 | wpc-sha-finite | Finiteness of Sha | /p/wpc-sha-finite | done | 1 | |Sha| | yes | 2026-12-09 | Wiles: conjectured finite, not known in general. Does not evaluate the order. |
 
-Total entries: 75.
+| GracefulLabeling.graceful_tree_conjecture | Graceful tree conjecture | /p/GracefulLabeling.graceful_tree_conjecture | done | 1 | degree 3 | yes | 2026-12-09 | Gallian, November 2026 edition, still open. 2022 arXiv claims are not treated as a proof. |
+| TotalColoringConjecture.total_coloring_conjecture | Total coloring conjecture | /p/TotalColoringConjecture.total_coloring_conjecture | done | 1 | Δ + 2 | yes | 2026-12-09 | Molloy–Reed constant is 10^26, not 2. No scheduling system. |
+| BatemanHornConjecture.bateman_horn_conjecture | Bateman–Horn conjecture | /p/BatemanHornConjecture.bateman_horn_conjecture | done | 1 | only APs | yes | 2026-12-09 | Only Dirichlet’s theorem is proved. Brun gives the upper bound. |
+| HardyLittlewood.first_hardy_littlewood_conjecture | First Hardy–Littlewood conjecture | /p/HardyLittlewood.first_hardy_littlewood_conjecture | done | 1 | the count | yes | 2026-12-09 | Asymptotic, not bounded gaps. Incompatible with the second conjecture. |
+| Schinzel.schinzel_conjecture | Schinzel’s hypothesis H | /p/Schinzel.schinzel_conjecture | done | 1 | infinitely often | yes | 2026-12-09 | Qualitative form. The asymptotic is Bateman–Horn. |
+| Dickson.dickson_conjecture | Dickson’s conjecture | /p/Dickson.dickson_conjecture | done | 1 | linear | yes | 2026-12-09 | Infinitude for linear tuples. One polynomial is Dirichlet. |
+| wpc-entropy-influence-conjecture | Fourier entropy-influence conjecture | /p/wpc-entropy-influence-conjecture | done | 1 | C · I(f) | yes | 2026-12-09 | 2023 theorem still has an extra sum. No learning-system claim. |
+| wpc-list-edge-colouring-conjecture | List edge-coloring conjecture | /p/wpc-list-edge-colouring-conjecture | done | 1 | χ′(G) | yes | 2026-12-09 | Kahn: asymptotic to the fractional index. Exact equality is open. |
+| cubic-lattice-bond-percolation-threshold | Cubic bond percolation | /physics/p/cubic-lattice-bond-percolation-threshold | done | 1 | ≤ 0.3473 | yes | 2026-12-09 | Comparison with the triangular lattice. Numerical estimates are not the bound. |
+| klarner-constant-polyomino-growth | Klarner’s constant | /physics/p/klarner-constant-polyomino-growth | done | 1 | ≤ 4.5252 | yes | 2026-12-09 | Exact value unknown. Later unrefereed certificates are not the ceiling. |
+| Exponentials.four_exponentials_conjecture | Four exponentials conjecture | /p/Exponentials.four_exponentials_conjecture | done | 1 | trivial | yes | 2026-12-09 | Waldschmidt. Weaker than Schanuel. No engineering constant. |
+| Bunyakovsky.bunyakovsky_conjecture | Bunyakovsky conjecture | /p/Bunyakovsky.bunyakovsky_conjecture | done | 1 | degree > 1 | yes | 2026-12-09 | Only linear polynomials are settled. |
+| PrimesAndPerfectSquares.infinite_prime_sq_add_one | Primes of the form n² + 1 | /p/PrimesAndPerfectSquares.infinite_prime_sq_add_one | done | 1 | n² + 1 | yes | 2026-12-09 | Landau. The factor 0.68640 is conditional on Bateman–Horn. |
+
+Total entries: 88.
 
 The k-server conjecture was not added. A 2026 preprint (arXiv:2609.15979) claims the work-function algorithm is k-competitive.
 
 
+Kaplansky’s idempotent conjecture was not added. The page states it for a general coefficient ring, and the statement fails in positive characteristic.
 Resolution of singularities in positive characteristic was not added. On 6 December 2026 Bhatt and Kollár posted an anonymous Lean development that claims a proof.
 The Hilbert-space invariant subspace problem was not added. A December 2026 note claims a bounded operator on ℓ² with no nontrivial closed invariant subspace.
 

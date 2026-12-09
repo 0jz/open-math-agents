@@ -470,3 +470,81 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | Shown | Source | Quoted support |
 | --- | --- | --- |
 | |Sha|. Finiteness is conjectured and not known in general. | Wiles. https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf | The leading coefficient contains the order of Sha, “a group which is not known in general to be finite although it is conjectured to be so.” |
+
+## Graceful trees
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| degree 3. The conjecture is still open, including maximum degree 3. | Gallian, DS6, 6 November 2026. https://www.combinatorics.org/files/Surveys/ds6/ds6v29-2026.pdf | “Despite the efforts of many, the graceful tree conjecture remains open even for trees with maximum degree 3.” The edition records 2022 arXiv claims and does not mark the conjecture settled. |
+
+## Total coloring
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Δ + 2. Proved general bound Δ + 10^26 for large Δ. | arXiv:2107.09994. https://arxiv.org/pdf/2107.09994 | Conjecture χ″(G) ≤ Δ(G) + 2. Molloy and Reed: χ″(G) ≤ Δ + 10^26. They say the method does not reach a constant near 2. |
+
+## Bateman–Horn
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| only APs. The asymptotic is proved only for one linear polynomial. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | “The only case of the Bateman–Horn conjecture that has been proven is the prime number theorem for arithmetic progressions.” Brun’s sieve gives an upper bound of the same shape. |
+
+## First Hardy–Littlewood
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| the count. Asymptotic for constellations. Incompatible with the second conjecture. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | The first conjecture is the asymptotic, a special case of Bateman–Horn. Hensley and Richards: incompatible with π(x+y) ≤ π(x)+π(y). Most number theorists favor the first. |
+
+## Schinzel hypothesis H
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| infinitely often. Qualitative predecessor of Bateman–Horn. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Hypothesis H: admissible irreducible polynomials are simultaneously prime for infinitely many n. |
+
+## Dickson
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| linear. Infinitude for admissible linear systems. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Dickson, 1904: linear polynomials with no congruence obstruction are simultaneously prime infinitely often. Hardy–Littlewood asks for the asymptotic instead. |
+
+## Fourier entropy-influence
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| C · I(f). A weaker bound with an extra sum is proved. | arXiv:2312.08271. https://arxiv.org/pdf/2312.08271 | Conjecture: Ent(f) < c I(f). Theorem: Ent(f) < c_1 I(f) + c_2 Σ I_k(f) log(1/I_k(f)). |
+
+## List edge coloring
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| χ′(G). Exact equality open. Asymptotic to the fractional index is proved. | Kahn. https://sites.math.rutgers.edu/~jkahn/LMULTI.pdf | Vizing’s list-coloring conjecture: χ′_ℓ(G) = χ′(G) for every multigraph. Theorem: χ′_ℓ is asymptotic to the fractional chromatic index. |
+
+## Cubic bond percolation
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| ≤ 0.3473. Comparison with the triangular lattice. | arXiv:2106.10388. https://arxiv.org/pdf/2106.10388 | p_c^{bond}(3) ≤ p_c^{bond}(triangular) ≤ 0.3473. Rigorous bounds are mostly two-dimensional. |
+
+## Klarner’s constant
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| ≤ 4.5252. Exact value unknown in every dimension ≥ 2. | arXiv:1906.11447. https://arxiv.org/pdf/1906.11447 | “The exact value of λ_d is still unknown rigorously for any dimension d ≥ 2.” λ_2 ≤ 4.5252. |
+
+## Four exponentials
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| trivial. A quadratic relation among logs of algebraic numbers is trivial. | Waldschmidt. https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf | A relation (log α_1)(log α_4) = (log α_2)(log α_3) forces a rational ratio of logs. The identity with 2, 9, 4, and 3 is the trivial example. |
+
+## Bunyakovsky
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| degree > 1. Only the linear case is settled. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Arithmetic progressions are the only settled case. “The conjecture is open for quadratic and cubic polynomials.” |
+
+## Primes n² + 1
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| n² + 1. The factor 0.68640 is conditional on Bateman–Horn. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Landau’s conjecture follows from Bateman–Horn. For t^2 + 1, Q(f; x) ∼ (0.68640…) Li(x), so the count up to x is that constant times Li(√(x−1)), under the conjecture. |

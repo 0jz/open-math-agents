@@ -4349,5 +4349,707 @@
         ]
       }
     ]
+  },
+  "GracefulLabeling.graceful_tree_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "degree 3",
+      "caption": [
+        "The page says every tree has a graceful labeling: vertices get distinct integers from 0 through the number of edges, and the edge differences are exactly 1 through that number. Gallian’s November 2026 survey says the conjecture remains open even for trees of maximum degree 3. He records 2022 arXiv claims of a proof and does not treat them as settling it. ",
+        {
+          "link": "Gallian, 2026",
+          "href": "https://www.combinatorics.org/files/Surveys/ds6/ds6v29-2026.pdf"
+        }
+      ],
+      "headline": "A proof would label every tree, including those of maximum degree 3.",
+      "sentence": "Caterpillars, trees of diameter at most 5, and several other families are already graceful. The survey names no coding or network system that a proof would change."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "degree 3",
+        "title": "Every tree",
+        "sentence": "The open case includes maximum degree 3. A proof would supply the labeling for every tree. Posted manuscripts have not moved the survey off “open.”",
+        "sourceLabel": "Gallian, 2026 ↗",
+        "sourceHref": "https://www.combinatorics.org/files/Surveys/ds6/ds6v29-2026.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every tree would have a graceful labeling."
+          ],
+          [
+            "The survey still calls the conjecture open after recording the 2022 arXiv manuscripts. Those manuscripts are not a published proof."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Joseph A. Gallian, “A dynamic survey of graph labeling”, Electronic Journal of Combinatorics DS6, 29th edition, 6 November 2026 ",
+            {
+              "link": "source",
+              "href": "https://www.combinatorics.org/files/Surveys/ds6/ds6v29-2026.pdf"
+            },
+            ". “Despite the efforts of many, the graceful tree conjecture remains open even for trees with maximum degree 3.” The same edition notes 2022 arXiv postings that claim a proof and does not list the conjecture as settled."
+          ]
+        ]
+      }
+    ]
+  },
+  "TotalColoringConjecture.total_coloring_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Δ + 2",
+      "caption": [
+        "The page says every finite simple graph has a total coloring with at most Δ + 2 colors, where Δ is the maximum degree. A total coloring colors vertices and edges so that adjacent or incident elements get different colors. Molloy and Reed proved Δ plus an absolute constant, 10^26, once Δ is large enough. That constant is far from 2. ",
+        {
+          "link": "arXiv:2107.09994",
+          "href": "https://arxiv.org/pdf/2107.09994"
+        }
+      ],
+      "headline": "A proof would replace the additive 10^26 with 2.",
+      "sentence": "Every graph needs at least Δ + 1 colors, and some need Δ + 2, so 2 is sharp if the conjecture is true. The papers do not name a scheduling system that would change."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "Δ + 2",
+        "title": "Total coloring",
+        "sentence": "The conjecture is χ″(G) ≤ Δ(G) + 2. The proved general bound for large Δ is Δ + 10^26. A proof of the page would put 2 in place of that constant.",
+        "sourceLabel": "Basavaraju et al. ↗",
+        "sourceHref": "https://arxiv.org/pdf/2107.09994"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every finite simple graph would have a total coloring with at most Δ + 2 colors."
+          ],
+          [
+            "Molloy and Reed say their method does not seem to reach a constant near 2. The 10^26 is a proved ceiling, not the conjectured one."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Basavaraju, Chandran, Francis, and Naskar, arXiv:2107.09994 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2107.09994"
+            },
+            ". Conjecture: χ″(G) ≤ Δ(G) + 2. They cite Molloy and Reed: χ″(G) ≤ Δ(G) + C with C = 10^26, and Molloy and Reed’s remark that the method can be pushed toward 500 but not close to 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "BatemanHornConjecture.bateman_horn_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "only APs",
+      "caption": [
+        "Aletheia, Knuth, and the survey authors: for admissible irreducible polynomials with positive leading coefficients, the count of n ≤ x at which all of them are prime should be asymptotic to a constant times the integral of dt over (log t)^k. The only proved case is the prime-number theorem for arithmetic progressions. Brun’s sieve gives an upper bound of the same shape. ",
+        {
+          "link": "arXiv:1807.08899",
+          "href": "https://arxiv.org/pdf/1807.08899"
+        }
+      ],
+      "headline": "A proof would give the asymptotic for every admissible polynomial system.",
+      "sentence": "Dirichlet’s theorem is the linear case with one polynomial. A proof would not, by itself, speed up a search for primes."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "only APs",
+        "title": "Prime values",
+        "sentence": "The asymptotic is proved only when the system is a single linear polynomial in an admissible arithmetic progression. Every other admissible system is open.",
+        "sourceLabel": "arXiv:1807.08899 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.08899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The count of simultaneous prime values would match the Bateman–Horn asymptotic."
+          ],
+          [
+            "An upper bound of that shape is already a theorem, from the Brun sieve. The missing piece is the matching lower bound, hence the asymptotic."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“The Bateman–Horn conjecture: heuristics, history, and applications”, arXiv:1807.08899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.08899"
+            },
+            ". The conjecture is the asymptotic (3.6.2). “The only case of the Bateman–Horn conjecture that has been proven is the prime number theorem for arithmetic progressions.” The Brun sieve supplies an upper bound of the same shape."
+          ]
+        ]
+      }
+    ]
+  },
+  "HardyLittlewood.first_hardy_littlewood_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the count",
+      "caption": [
+        "The first Hardy–Littlewood conjecture gives an asymptotic for the number of prime constellations p, p + 2m_1, …, p + 2m_k with no congruence obstruction. The same survey records it as the special case of Bateman–Horn in which every polynomial is linear. Bounded gaps between primes are a different, proved statement. This page asks for the count. ",
+        {
+          "link": "arXiv:1807.08899",
+          "href": "https://arxiv.org/pdf/1807.08899"
+        }
+      ],
+      "headline": "A proof would give the asymptotic, not only that some gaps are bounded.",
+      "sentence": "Hensley and Richards showed that this conjecture contradicts the second Hardy–Littlewood conjecture. The survey says most number theorists favor the first. No cryptographic system is named."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "the count",
+        "title": "Constellations",
+        "sentence": "The conjecture predicts how many such prime tuples occur up to x. Infinitely many bounded gaps are already known. The asymptotic count is not.",
+        "sourceLabel": "arXiv:1807.08899 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.08899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The number of admissible prime constellations up to x would match the Hardy–Littlewood asymptotic."
+          ],
+          [
+            "That is stronger than bounded gaps. The survey notes the incompatibility with the second Hardy–Littlewood conjecture and does not decide which one fails."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“The Bateman–Horn conjecture: heuristics, history, and applications”, arXiv:1807.08899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.08899"
+            },
+            ". The first Hardy–Littlewood conjecture is the asymptotic for prime constellations, a special case of Bateman–Horn. Hensley and Richards: it is incompatible with π(x+y) ≤ π(x)+π(y). “It is not known which of the two conjectures is true, although most number theorists favor the first.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "Schinzel.schinzel_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "infinitely often",
+      "caption": [
+        "Schinzel’s hypothesis H, as stated in the survey: distinct irreducible integer-valued polynomials with positive leading coefficients, with no prime that always divides one of the values, should be simultaneously prime for infinitely many n. Bateman–Horn is the quantitative form. Hypothesis H itself is still the qualitative statement. ",
+        {
+          "link": "arXiv:1807.08899",
+          "href": "https://arxiv.org/pdf/1807.08899"
+        }
+      ],
+      "headline": "A proof would give infinitely many simultaneous prime values.",
+      "sentence": "The prime-number theorem for arithmetic progressions is the one-linear-polynomial case. A proof of hypothesis H would not produce the asymptotic constant."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "infinitely often",
+        "title": "Hypothesis H",
+        "sentence": "The page asks for infinitely many n, not for the density. The survey calls hypothesis H the qualitative predecessor of Bateman–Horn.",
+        "sourceLabel": "arXiv:1807.08899 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.08899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every admissible system of irreducible polynomials would be simultaneously prime infinitely often."
+          ],
+          [
+            "That does not by itself give the Bateman–Horn constant or a faster prime search."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“The Bateman–Horn conjecture: heuristics, history, and applications”, arXiv:1807.08899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.08899"
+            },
+            ". Hypothesis H: if no prime divides one of the values for every integer input, then the polynomials are simultaneously prime for infinitely many n. The survey calls this the qualitative predecessor of Bateman–Horn."
+          ]
+        ]
+      }
+    ]
+  },
+  "Dickson.dickson_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "linear",
+      "caption": [
+        "Dickson’s conjecture, 1904: linear polynomials a_i x + b_i with positive a_i, and with no congruence that blocks them, are simultaneously prime for infinitely many integers. It extends Dirichlet’s theorem from one progression to several. The survey distinguishes it from Hardy–Littlewood, which asks for an asymptotic rather than infinitude. ",
+        {
+          "link": "arXiv:1807.08899",
+          "href": "https://arxiv.org/pdf/1807.08899"
+        }
+      ],
+      "headline": "A proof would give infinitely many prime linear tuples.",
+      "sentence": "One polynomial is Dirichlet’s theorem, which is proved. Two or more linear polynomials are open. No key-generation figure is in the survey."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "linear",
+        "title": "Several progressions",
+        "sentence": "The conjecture is infinitude for admissible linear systems. The asymptotic count is the Hardy–Littlewood statement, a different page.",
+        "sourceLabel": "arXiv:1807.08899 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.08899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every admissible tuple of linear polynomials would be simultaneously prime infinitely often."
+          ],
+          [
+            "Dirichlet’s theorem is the case of one polynomial. The survey does not claim a change to a named prime-generation program."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“The Bateman–Horn conjecture: heuristics, history, and applications”, arXiv:1807.08899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.08899"
+            },
+            ". Dickson’s conjecture: linear polynomials with positive leading coefficients and no congruence obstruction are simultaneously prime infinitely often, extending Dirichlet. Unlike it, the first Hardy–Littlewood conjecture asks for an asymptotic."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-entropy-influence-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "C · I(f)",
+      "caption": [
+        "The Fourier entropy-influence conjecture says the entropy of the Fourier spectrum of a Boolean function is at most a constant times its total influence. A 2023 paper proves a weaker bound: entropy at most c_1 I(f) plus a sum of coordinate influences times a logarithm. The constant-times-influence bound is still open. ",
+        {
+          "link": "arXiv:2312.08271",
+          "href": "https://arxiv.org/pdf/2312.08271"
+        }
+      ],
+      "headline": "A proof would bound spectral entropy by a constant times influence.",
+      "sentence": "The paper says a positive answer would concentrate the Fourier weight on exponentially many coefficients in the influence. It does not name a learning system that would change."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "C · I(f)",
+        "title": "Fourier weight",
+        "sentence": "The conjecture is Ent(f) < c I(f) for some absolute c. The proved substitute still has an extra sum over coordinates. A proof would remove that sum.",
+        "sourceLabel": "arXiv:2312.08271 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2312.08271"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Some absolute constant would bound Fourier entropy by total influence for every Boolean function."
+          ],
+          [
+            "The 2023 theorem is weaker. It is not presented as a proof of the conjecture."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“A new bound for the Fourier-entropy-influence conjecture”, arXiv:2312.08271 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2312.08271"
+            },
+            ". Conjecture 1.1: Ent(f) < c I(f) for some c > 0. Theorem 1: Ent(f) is less than c_1 I(f) plus c_2 times the sum of I_k(f) log(1/I_k(f)). Friedgut and Kalai proposed the conjecture."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-list-edge-colouring-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "χ′(G)",
+      "caption": [
+        "Kahn: the list-edge-coloring conjecture says the list-chromatic index equals the ordinary chromatic index for every multigraph. He proves that the list-chromatic index is asymptotic to the fractional chromatic index as that index tends to infinity. Equality for every graph, including those of small degree, remains the conjecture. ",
+        {
+          "link": "Kahn",
+          "href": "https://sites.math.rutgers.edu/~jkahn/LMULTI.pdf"
+        }
+      ],
+      "headline": "A proof would make list size χ′(G) enough for every multigraph.",
+      "sentence": "The asymptotic statement is a theorem. The page asks for exact equality. The paper does not name a scheduling code."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "χ′(G)",
+        "title": "Lists on edges",
+        "sentence": "Lists of length χ′(G) would always suffice. Kahn’s theorem gives a (1+δ) multiple of the fractional index once that index is large, not exact equality for every graph.",
+        "sourceLabel": "Kahn ↗",
+        "sourceHref": "https://sites.math.rutgers.edu/~jkahn/LMULTI.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every multigraph, edges with lists of size χ′(G) would have a proper coloring from those lists."
+          ],
+          [
+            "The asymptotic theorem would remain the proved approximation. Exact equality is the open statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Jeff Kahn, “Asymptotics of the list-chromatic index for multigraphs” ",
+            {
+              "link": "source",
+              "href": "https://sites.math.rutgers.edu/~jkahn/LMULTI.pdf"
+            },
+            ". The list-coloring conjecture, attributed to Vizing (1975): χ′_ℓ(G) = χ′(G) for every multigraph. Theorem 1.1: χ′_ℓ(G) is asymptotic to the fractional chromatic index as that index tends to infinity."
+          ]
+        ]
+      }
+    ]
+  },
+  "cubic-lattice-bond-percolation-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 0.3473",
+      "caption": [
+        "The page asks for the bond percolation threshold of the cubic lattice: the probability p at which an open nearest-neighbor path from the origin to infinity appears. Gomes, Pereira, and Sanchis record the rigorous comparison p_c(Z^3) ≤ p_c(triangular) ≤ 0.3473. They say precise numerical values exist in the literature and that rigorous bounds in dimension 3 and higher are scarce. ",
+        {
+          "link": "arXiv:2106.10388",
+          "href": "https://arxiv.org/pdf/2106.10388"
+        }
+      ],
+      "headline": "An exact value would replace the comparison with the triangular lattice.",
+      "sentence": "The threshold is the critical point of a model of random bonds. An exact value would not, by itself, change a conductor design."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "≤ 0.3473",
+        "title": "Cubic lattice",
+        "sentence": "The proved upper bound is the triangular-lattice threshold, at most 0.3473. A determination of p_c(Z^3) would replace that comparison with a value.",
+        "sourceLabel": "Gomes, Pereira, Sanchis ↗",
+        "sourceHref": "https://arxiv.org/pdf/2106.10388"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The critical probability for bond percolation on Z^3 would be a specific number."
+          ],
+          [
+            "Numerical estimates in the literature are not the proved bound. The proved ceiling used here is 0.3473."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Gomes, Pereira, and Sanchis, “Upper bounds for critical probabilities in Bernoulli percolation models”, arXiv:2106.10388 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2106.10388"
+            },
+            ". They write that rigorous bounds are mostly restricted to two-dimensional lattices. In the text: the comparison theorem already gives p_c^{bond}(3) ≤ p_c^{bond}(triangular) ≤ 0.3473."
+          ]
+        ]
+      }
+    ]
+  },
+  "klarner-constant-polyomino-growth": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 4.5252",
+      "caption": [
+        "Barequet and Shalah: Klarner’s constant λ is the growth rate of the number of fixed polyominoes. They write that the exact value is still unknown in every dimension at least 2. Using the Klarner–Rivest twig method with more computing, they prove λ ≤ 4.5252 for the square lattice, the first improvement of the upper bound in almost fifty years. ",
+        {
+          "link": "arXiv:1906.11447",
+          "href": "https://arxiv.org/pdf/1906.11447"
+        }
+      ],
+      "headline": "An exact value would replace the upper bound 4.5252.",
+      "sentence": "The problem statement identifies log λ as an entropy per monomer for a lattice-animal model. An exact λ would give that number. It would not change a manufacturing process."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "≤ 4.5252",
+        "title": "Polyominoes",
+        "sentence": "The exact growth constant is unknown. The proved square-lattice ceiling in this paper is 4.5252. A determination of λ would replace the inequality.",
+        "sourceLabel": "Barequet and Shalah ↗",
+        "sourceHref": "https://arxiv.org/pdf/1906.11447"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "λ = lim A(n)^{1/n} would be a specific number."
+          ],
+          [
+            "The paper’s 4.5252 is an upper bound, not an estimate presented as exact. Later unrefereed certificates are not the ceiling on the card."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Barequet and Shalah, “Improved upper bounds on the growth constants of polyominoes and polycubes”, arXiv:1906.11447 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1906.11447"
+            },
+            ". “The exact value of λ_d is still unknown rigorously for any dimension d ≥ 2.” They prove λ_2 ≤ 4.5252, “the first improvement of the upper bound on λ_2 in almost half a century.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "Exponentials.four_exponentials_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "trivial",
+      "caption": [
+        "Waldschmidt: the four-exponentials conjecture says that a homogeneous quadratic relation among logarithms of algebraic numbers is trivial. In his wording, (log α_1)(log α_4) = (log α_2)(log α_3) forces log α_1 / log α_2 or log α_1 / log α_3 to be rational. The example (log 2)(log 9) = (log 4)(log 3) is the trivial pattern. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would say every such relation among logs is trivial.",
+      "sentence": "This is weaker than Schanuel’s conjecture, which has its own page. A proof would not change a numerical constant in an engineering formula."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "trivial",
+        "title": "Four logs",
+        "sentence": "The conjecture is that a quadratic relation among four logarithms of algebraic numbers has a rational ratio of logs. The trivial example is already an identity.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every homogeneous quadratic relation among logarithms of algebraic numbers would be trivial in Waldschmidt’s sense."
+          ],
+          [
+            "That does not prove Schanuel’s conjecture, and the notes name no applied constant that depends on a nontrivial relation."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Conjectures. Algebraic independence of transcendental numbers”, CIMPA notes, updated 24 March 2021 ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". The four-exponentials conjecture: any relation (log α_1)(log α_4) = (log α_2)(log α_3) among logarithms of algebraic numbers is trivial, meaning one of the ratios of logs is rational. The identity (log 2)(log 9) = (log 4)(log 3) is the trivial example."
+          ]
+        ]
+      }
+    ]
+  },
+  "Bunyakovsky.bunyakovsky_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "quadratics",
+      "caption": [
+        "The survey: Bunyakovsky’s conjecture asks when one irreducible polynomial produces infinitely many primes. The only settled case is a linear polynomial, which is Dirichlet’s theorem. The conjecture is open for quadratic and cubic polynomials. Landau’s case n^2 + 1 is one quadratic, treated on its own page. ",
+        {
+          "link": "arXiv:1807.08899",
+          "href": "https://arxiv.org/pdf/1807.08899"
+        }
+      ],
+      "headline": "A proof would cover irreducible polynomials of degree greater than 1.",
+      "sentence": "Dirichlet’s theorem would remain the degree-1 case. A proof would not give a new algorithm for listing the primes."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "degree > 1",
+        "title": "One polynomial",
+        "sentence": "Infinitely many prime values are known for admissible linear polynomials. Quadratic and cubic polynomials are the open degrees the survey names.",
+        "sourceLabel": "arXiv:1807.08899 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.08899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every irreducible integer polynomial of the admissible kind would take infinitely many prime values."
+          ],
+          [
+            "The linear case is Dirichlet’s theorem. The survey says the quadratic and cubic cases are open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“The Bateman–Horn conjecture: heuristics, history, and applications”, arXiv:1807.08899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.08899"
+            },
+            ". Infinitude of primes in an arithmetic progression is “a special case of the Bunyakovsky conjecture and is currently the only case of this conjecture that has been settled. The conjecture is open for quadratic and cubic polynomials.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "PrimesAndPerfectSquares.infinite_prime_sq_add_one": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n² + 1",
+      "caption": [
+        "The page asks whether infinitely many primes have the form n^2 + 1. The survey derives Landau’s conjecture as a case of Bateman–Horn and computes the predicted count: about 0.68640 times the logarithmic integral of √x. That asymptotic is conditional. Infinitely many such primes is not a theorem. ",
+        {
+          "link": "arXiv:1807.08899",
+          "href": "https://arxiv.org/pdf/1807.08899"
+        }
+      ],
+      "headline": "A proof would say n^2 + 1 is prime infinitely often.",
+      "sentence": "The constant 0.68640 is the Bateman–Horn prediction, not a proved density. A proof of infinitude would not by itself prove that prediction."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "n² + 1",
+        "title": "Landau",
+        "sentence": "Infinitely many primes n^2 + 1 is open. Under Bateman–Horn the count up to x would be about 0.68640 Li(√x). The survey presents that constant as a consequence of the conjecture, not as a theorem.",
+        "sourceLabel": "arXiv:1807.08899 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.08899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be infinitely many primes of the form n^2 + 1."
+          ],
+          [
+            "The numerical factor 0.68640 is the predicted Bateman–Horn constant for this polynomial. Infinitude alone would not prove the asymptotic."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“The Bateman–Horn conjecture: heuristics, history, and applications”, arXiv:1807.08899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.08899"
+            },
+            ". Landau’s conjecture, infinitely many primes n^2 + 1, follows from Bateman–Horn. For f(t) = t^2 + 1 they obtain Q(f; x) ∼ (0.68640…) Li(x), and therefore the count of such primes up to x is asymptotic to that constant times Li(√(x−1)), under the conjecture."
+          ]
+        ]
+      }
+    ]
   }
 }
