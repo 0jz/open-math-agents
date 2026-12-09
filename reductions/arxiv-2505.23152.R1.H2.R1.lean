@@ -70,7 +70,7 @@ private lemma two_projection_sq_sum (u v : Fin 2 → ℝ)
     simp only [dotProduct, Fin.sum_univ_two] at hx
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [perp, Matrix.sub_apply, Matrix.one_apply, vecMulVec_apply] <;> nlinarith
+      simp [perp, Matrix.sub_apply, vecMulVec_apply] <;> nlinarith
   have hs (x : Fin 2 → ℝ) (hx : x ⬝ᵥ x = 1) : ∑ i, (perp x i)^2 = 1 := by
     simpa only [dotProduct, pow_two] using (hperp x x).trans hx
   rw [hproj v hv, hproj u hu, vecMulVec_mul_vecMulVec, hperp]
@@ -94,7 +94,7 @@ private lemma sigma_le_two (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.PosDef) (σ 
   have hspec (t : ℝ) (ht : t^2 = 1) : σ ≤ 1 + t * a := by
     let x : Fin 2 → ℝ := ![1, t]
     let f := (Matrix.toLinAlgEquiv' A : Module.End ℝ (Fin 2 → ℝ))
-    have hvec : f.HasEigenvector (1 + t * a) x := by
+    have hvec : Module.End.HasEigenvector f (1 + t * a) x := by
       refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, ?_⟩
       · change A *ᵥ x = (1 + t * a) • x
         funext i
@@ -116,7 +116,9 @@ private lemma sigma_le_two (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.PosDef) (σ 
   fin_cases i <;> fin_cases j
   · exact (hij rfl).elim
   · exact ha
-  · simpa only [hsym] using ha
+  · change |A 1 0| ≤ 1 - σ
+    rw [hsym]
+    exact ha
   · exact (hij rfl).elim
 
 private lemma two_projection_kron_norm (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.PosDef) (σ : ℝ)
@@ -147,7 +149,9 @@ private lemma average_kron_norm_le {ι α : Type*} [Fintype ι] [DecidableEq ι]
       (EuclideanSpace ℝ (ι × ι) →L[ℝ] EuclideanSpace ℝ (ι × ι)) :=
     Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap
   let q := (Fintype.card α : ℝ)
-  have hq : 0 < q := by exact_mod_cast (Fintype.card_pos (α := α))
+  have hq : 0 < q := by
+    change (0 : ℝ) < (Fintype.card α : ℝ)
+    exact_mod_cast (Fintype.card_pos (α := α))
   change ‖L (q⁻¹ • ∑ p, T p ⊗ₖ T p)‖ ≤ r
   rw [map_smul, map_sum, norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hq.le)]
   calc
@@ -211,7 +215,7 @@ theorem main : H1 → H2 → OMA.R_arxiv_2505_23152_R1.H2 := by
         have h' : u i * u i = 1 := by
           simpa only [dotProduct, Fin.sum_univ_one, Fin.eq_zero i] using h
         change ((1 : Matrix (Fin 1) (Fin 1) ℝ) - vecMulVec u u) i i = 0
-        simp [Matrix.sub_apply, Matrix.one_apply, vecMulVec_apply, h']
+        simp [Matrix.sub_apply, vecMulVec_apply, h']
       have h := average_kron_norm_le T 0 (fun p => by
         have hp' : T p = 0 := by
           simp [T, List.ofFn_succ, hp]
