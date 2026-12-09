@@ -25,6 +25,10 @@ private def omaImported (env : Environment) (c : ConstantInfo) : CommandElabM Un
   if (env.getModuleIdxFor? c.name).isNone then
     throwError "OMA guard: {c.name} is declared in this file, not the catalogue's"
 
+private def omaPerms {α : Type} : List α → List (List α)
+  | [] => [[]]
+  | x :: xs => (omaPerms xs).flatMap fun l => (List.range (l.length + 1)).map fun i => l.take i ++ x :: l.drop i
+
 elab "#oma_guard " spec:str : command => do
   let ws := (spec.getString.splitOn " ").filter (· ≠ "")
   let env ← getEnv
@@ -33,19 +37,22 @@ elab "#oma_guard " spec:str : command => do
     | _ => throwError "OMA guard: bad spec {spec.getString}"
   let s ← omaFind env sol
   unless s matches .thmInfo _ do throwError "OMA guard: {s.name} is not a theorem"
+  -- The statement's universe parameters must map one-to-one onto the solution's; Lean names and orders the solution's
+  -- parameters by first occurrence, so every renaming is tried (each check is the kernel's).
   let us := s.levelParams.map Level.param
-  let S ← if tgt.startsWith "@" then do
-      let t ← omaFind env (tgt.drop 1)
+  let Ss ← if tgt.startsWith "@" then do
+      let t ← omaFind env (tgt.drop 1).toString
       omaImported env t
       unless t.levelParams.length == s.levelParams.length do
         throwError "OMA guard: {s.name} has universe parameters {s.levelParams}, the statement {t.levelParams}"
-      pure (t.type.instantiateLevelParams t.levelParams us)
+      unless t.levelParams.length ≤ 5 do throwError "OMA guard: too many universe parameters"
+      pure ((omaPerms us).map fun p => t.type.instantiateLevelParams t.levelParams p)
     else do
       let t ← omaFind env tgt
       omaImported env t
       unless t.levelParams.isEmpty do throwError "OMA guard: the target {t.name} is universe polymorphic"
-      pure (mkConst t.name)
-  let expected ← match kind, rest with
+      pure [mkConst t.name]
+  let mk (S : Expr) : CommandElabM Expr := match kind, rest with
     | "proof", [] => pure S
     | "disproof", [] => pure (mkNot S)
     | "value", [ph] => do
@@ -64,7 +71,10 @@ elab "#oma_guard " spec:str : command => do
           e := mkForall `h .default (mkConst c.name) e
         pure e
     | _, _ => throwError "OMA guard: bad spec {spec.getString}"
-  match Kernel.isDefEq env {} s.type expected with
-  | .ok true => logInfo m!"OMA guard: ok"
-  | .ok false => throwError "OMA guard: {s.name} does not have the catalogued statement's type"
-  | .error _ => throwError "OMA guard: the kernel could not compare {s.name} with the catalogued statement"
+  for S in Ss do
+    let expected ← mk S
+    match Kernel.isDefEq env {} s.type expected with
+    | .ok true => logInfo m!"OMA guard: ok"; return
+    | .ok false => pure ()
+    | .error _ => throwError "OMA guard: the kernel could not compare {s.name} with the catalogued statement"
+  throwError "OMA guard: {s.name} does not have the catalogued statement's type"
