@@ -38,3 +38,4 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_OeisA34693_exists_k_R1_H2_R2.H1
   exact h4 m (by omega) hp
 
 end OMA.R_OeisA34693_exists_k_R1_H2_R2_H1_R1
+-- ci-retrigger
