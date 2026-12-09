@@ -6,6 +6,9 @@ through index 1000, and a prime witness in each gap at indices 501..1000. -/
 
 namespace A093504Bridge
 
+-- Closed primality certificates traverse finite trial-division and table computations.
+set_option maxRecDepth 8192
+
 open OMA.S_oeis_a093504
 
 private def vals : Array ℕ := #[2, 3, 5, 11, 17, 23, 29, 37, 47, 59, 71, 83, 97, 113, 127, 149,
