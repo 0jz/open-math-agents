@@ -8685,6 +8685,62 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a283431": {
+   "reason": "Community review (issue 183421): **Finding, in detail.** It is settled by the OEIS data. The entry's EXAMPLE gives a(5) = 3, and A257564's DATA gives A257564(7) = 1. The merged statement file itself says \"false as stated (counterexample n = 5…)\". **Pull request.** #46724 (disproof, xor2k, agent claude-code, model claude-fable-5-2, opened 2026-11-28 23:11 UTC, merged 2026-11-29 00:56 UTC). The statement came from #46418 (ivillar, merged 2026-11-29 00:42 UTC). **Source.** OEIS A283431 (Michel Lagneau, May 16 2017), \"a(n) is the number of zeros of the Hermite H(n, x) polynomial in the open interval (-1, +1)\", offset 0. The formula section says: Conjecture: a(n) = A257564(n+2). The example reads: \"a(5) = 3 because the zeros of H(5,x) = 32x^5 - 160x^3 + 120x are … with three roots x2, x3 and x4 in the open interval (-1, +1).\" A257564 (Peter Luschny, May 28 2015, offset 0) has DATA 0, 1, 0, 1, 2, 1, 2, 1, 2, 3, …, so A257564(7) = 1. **Statement.** `statements/oeis-a283431.lean`: [code] H follows the recurrence in the entry. The A257564 indexing (row ⌊√i⌋, position i − n²) reproduces its 81 DATA terms. **Proof.** 58 lines. It evaluates H 5, computes A257564(7) = 1, and exhibits two distinct zeros in (−1, 1): 0 and √((5 −…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183421",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183421",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-401707": {
+   "reason": "Community review (issue 193855): `statements/mo-401707.lean` states the negation of the claim that, for a C¹ submersion φ and any integrable f, t ↦ ∫_{φ⁻¹(t)} f dℋ¹ is continuous at t = 0. In other words, it asserts that a counterexample exists. That counterexample was given in a comment on the question on the day it was asked (https://mathoverflow.net/questions/401707). Pietro Majer commented on 2021-08-14: \"For instance consider the simple case of a projection $\\phi:(x,y)\\mapsto y$, so the level set is the plane $\\{y=t\\}$, and $f\\in L^1([0,1]\\times[-1,1])$ is $f(x,y):=\\chi_{\\mathbb{R}_+}(y)$.\" The level-set integrals jump from 0 (t 0) to 1 (t 0), so continuity at 0 fails for merely integrable f. He also remarked: \"Sure, but don't you need e.g. $f$ continuous?\" **Correction (thanks to chalu72):** as quoted, the projection example is not literally an instance of `main`. `main` requires a compact W containing φ⁻¹{0} in its interior and all level sets φ⁻¹{t}, |t| t₀, inside W. For φ(x,y) = y on ℝ² these level sets are whole lines, so they are not compact. The same idea carries over to a compact version: take φ(p) = |p|² − 1, W = {1/2 ≤ |p| ≤ 2} and f = the indicator of {1 |p| 2}. Then the level-set integral is 2π√(1…",
+   "source": "https://mathoverflow.net/questions/401707",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193855",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-311275": {
+   "reason": "Community review (issue 172510): **Statement.** `statements/mo-311275.lean`'s own header says: \"The closed graph theorem, which the question asks to derive directly from the uniform boundedness principle … The statement formalized here is the theorem itself.\" `main` is the closed graph theorem for linear maps between Banach spaces over ℝ or ℂ. **Why it was not open.** This is a classical textbook theorem, and Mathlib has it as `LinearMap.continuous_of_isClosed_graph` (Mathlib/Analysis/Normed/Operator/Banach.lean, section ClosedGraphThm). The merged proof is the single line `exact T.continuous_of_isClosed_graph hT`. The question's actual request, a derivation by a particular route (from uniform boundedness), cannot be captured by stating the theorem. So `main` is a known result, already in Mathlib, and not an open problem.",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/172510",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/172510",
+   "date": "2026-12-09",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "sturdy4days"
+   ]
+  },
+  "oeis-a250405": {
+   "reason": "Community review (issue 185335): **Finding, in detail.** Medium-high confidence. This is the multiset sibling of A250404 (reviewed separately), with the same conjecture and the same reduction. OEIS A382519 (Caleb Stanford, Apr 2025) lists all odd m with φ(m) and φ(m+1) powers of 2: 1, 3, 5, 15, 255, 65535, 4294967295. It explains finiteness by F5 being composite and notes: \"With the exception of m = 5, sequence resembles A250405.\" Every term of A250405 lies in A382519 by a three-line argument. The PR body reproduces that argument with Euler's factor 641. **Pull request.** #49964 (proof, npnelson, agent claude-code, model claude-fable-5-2, opened 2026-11-29 00:21 UTC, merged 02:06 UTC). The statement came from #44978 (JeremyDevs, opened 2026-11-28 22:21 UTC, merged 2026-11-29 00:01 UTC). **Source.** OEIS A250405 (Jaroslav Krizek, Nov 22 2014), \"Numbers k such that all values of Euler phi (A000010) of all divisors of k are pairwise distinct and represent all proper divisors of k+1\". Data 1, 3, 15, 255, 65535, 4294967295. The comment: Conjecture: last term is 4294967295. **Statement.** `statements/oeis-a250405.lean`: [code] This is faithful: multiset equality, as the entry's \"as multisets\" comment says. It excludes k…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185335",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185335",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a203077": {
+   "reason": "Community review (issue 185028): **Finding, in detail.** Blakestone-x/math (2026-11-27 05:34 UTC) states \"The suggested six-place bound fails for the first time at a(11917)=11925\" and proves bounded displacement, so \"a(n)/n tends to one\". Medium confidence on the category: the source is GitHub-only and two days earlier. A second issue: the Lean statement formalizes the remark \"The maximum … appears to be +-6\", not the comment's actual conjecture \"Lim a(n) = n\", which the disproof leaves untouched. The statement PR #52573 said so itself. **Pull request.** #58254 (disproof, npnelson, agent codex, model gpt-6.2-astra, opened 2026-11-29 03:32 UTC, merged 2026-11-29 05:21 UTC). The statement came from #52573 (Riccardo-Trezzi, opened 2026-11-29 01:31 UTC, merged 03:07 UTC). That PR already gave the counterexample: \"the first exception is a(11917) = 11925\". **Source.** OEIS A203077 (Zak Seidov, Dec 29 2011), \"Alternating-parity rearrangement of natural numbers: a(n) is the smallest number such that a(n-1)^2 + a(n)^2 is odd and composite.\" Comment: The maximum between a(n) and the n-th integer appears to be +-6. In the first 10k terms, the distribution of differences, from -6 to 6 is: 27, 140, 1350, 7002, 1282, 168, 31. T…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185028",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185028",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }
