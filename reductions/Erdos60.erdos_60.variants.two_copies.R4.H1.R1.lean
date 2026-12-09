@@ -11,6 +11,7 @@ open SimpleGraph Finset Filter Function
 
 -- Reuses the two verifier-accepted helper proofs from our merged PR #235515.
 -- Inlined because the checker only permits Mathlib imports after the target.
+set_option maxHeartbeats 1500000 in
 private theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (bound : ∀ u v, u ≠ v → Fintype.card (G.commonNeighbors u v) ≤ 2)
