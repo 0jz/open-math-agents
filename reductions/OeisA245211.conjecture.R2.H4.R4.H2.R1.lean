@@ -119,7 +119,7 @@ theorem main : H1 → H2 → OMA.R_OeisA245211_conjecture_R2_H4_R4.H2 := by
           obtain ⟨k, hk⟩ := hAll p hp
           omega
         refine (v2_eq_zero_iff_odd (hpos p)).mpr ?_
-        exact (W_odd_iff p (n.factorization p) (hOddPrime p hp)).mpr (Or.inl he)
+        exact Nat.odd_iff.mp ((W_odd_iff p (n.factorization p) (hOddPrime p hp)).mpr (Or.inl he))
       · exact fun hnq => (hnq hqFacts.1).elim
     have htau : n.divisors.card % 4 = 3 := by
       have h := prod_succ_zmod4 n.primeFactors n.factorization hAll
@@ -146,7 +146,7 @@ theorem main : H1 → H2 → OMA.R_OeisA245211_conjecture_R2_H4_R4.H2 := by
             have hResidue := hmem.2
             rcases (W_odd_iff p (n.factorization p) (hOddPrime p hmem.1)).mp h with h | h <;> omega
           have hne : padicValNat 2 (w p) ≠ 0 :=
-            fun h => hEven ((v2_eq_zero_iff_odd (hpos p)).mp h)
+            fun h => hEven (Nat.odd_iff.mpr ((v2_eq_zero_iff_odd (hpos p)).mp h))
           omega
         _ ≤ ∑ p ∈ n.primeFactors, padicValNat 2 (w p) :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun _ _ _ => Nat.zero_le _)
