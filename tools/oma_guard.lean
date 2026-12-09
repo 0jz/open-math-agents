@@ -71,9 +71,10 @@ private def omaBudget : Option Kernel.Exception → Bool
   let S := if isType then t.type else mkConst t.name (t.levelParams.map Level.param)
   unless t.levelParams.length == s.levelParams.length do
     throwError "OMA guard: {s.name} has universe parameters {s.levelParams}, the statement {t.levelParams}"
-  let mk (S : Expr) : CommandElabM Expr := match kind, rest with
-    | "proof", [] => pure S
-    | "disproof", [] => pure (mkNot S)
+  -- what goes around the statement, built (and the value's answer checked) once
+  let wrap : Expr → Expr ← match kind, rest with
+    | "proof", [] => pure id
+    | "disproof", [] => pure mkNot
     | "value", [ph] => do
         let p ← omaFind env ph
         omaImported env p
@@ -88,25 +89,25 @@ private def omaBudget : Option Kernel.Exception → Bool
         if omaBudget r then throwError "OMA guard: the kernel ran out of budget checking OMA.answer's type"
         if r.isSome then throwError "OMA guard: OMA.answer must have the placeholder's type {p.type}"
         let lvl ← liftTermElabM <| Meta.getLevel p.type
-        pure (mkForall `h .default (mkApp3 (mkConst ``Eq [lvl]) p.type (mkConst p.name) (mkConst a.name)) S)
+        pure fun S => mkForall `h .default (mkApp3 (mkConst ``Eq [lvl]) p.type (mkConst p.name) (mkConst a.name)) S
     | "reduction", hs => do
-        let mut e := S
-        for h in hs.reverse do
+        let mut cs : Array Name := #[]
+        for h in hs do
           let c ← omaFind env h
           unless c.levelParams.isEmpty do throwError "OMA guard: universe polymorphic hypothesis {c.name}"
-          e := mkForall `h .default (mkConst c.name) e
-        pure e
+          cs := cs.push c.name
+        pure fun S => cs.foldr (fun c e => mkForall `h .default (mkConst c) e) S
     | _, _ => throwError "OMA guard: bad command"
-  -- The statement's universe parameters must map one-to-one onto the solution's. Lean names and orders a theorem's
-  -- parameters by first occurrence, so the renaming that matches the orders of first occurrence is tried first; then,
-  -- for at most 5 parameters, every other one, stopping at the first that type-checks.
+  -- The statement's universe parameters must map one-to-one onto the solution's. The renaming that matches their
+  -- orders of first occurrence in the two types is the likely one (Lean orders undeclared parameters its own way), so
+  -- it is tried first; then, for at most 5 parameters, every other one, stopping at the first that type-checks.
   let tOrder := omaLevelOrder t.type ++ t.levelParams.filter (!(omaLevelOrder t.type).contains ·)
   let sOrder := omaLevelOrder s.type ++ s.levelParams.filter (!(omaLevelOrder s.type).contains ·)
   let firstFor := t.levelParams.map fun n => Level.param (sOrder.getD (tOrder.idxOf n) n)
   let others := if us.length ≤ 5 then (omaPerms us).filter (· != firstFor) else []
   let mut last : Option Kernel.Exception := none
   for ls in firstFor :: others do
-    let expected ← mk (S.instantiateLevelParams t.levelParams ls)
+    let expected := wrap (S.instantiateLevelParams t.levelParams ls)
     -- `theorem _ : <expected> := @<solution>.{us}`, checked and dropped
     let tv : TheoremVal :=
       { name := Name.mkNum `_oma_guard 0, levelParams := s.levelParams, type := expected, value := mkConst s.name us }

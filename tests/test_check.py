@@ -433,9 +433,22 @@ class CheckTest(unittest.TestCase):
         self.assertNotIn("example :", src)
         self.check("@NOGUARD@\n" + NO_AXIOMS, 1, "rejected",
                    "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
-        # "OMA guard: ok" on another line (the file running the command itself) does not count
-        self.check("@NOGUARD@\n@SUB@:1:0: warning: x\n" + NO_AXIOMS, 1, "rejected",
+        # "OMA guard: ok" on another line (the file running the command itself) does not count: before the marker (line 1)
+        # or after it (the audit's line)
+        self.check("@NOGUARD@\nOMA guard: ok\n@NONCE@\n" + NO_AXIOMS, 1, "rejected",
                    "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
+        self.check("@NOGUARD@\nOMA guard: ok\n" + NO_AXIOMS, 1, "rejected",
+                   "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
+        # a name lint prints with characters Lean reads as syntax (a comment) is a fault, never a guard line
+        prog = re.search(r"GUARD=\"\$\(python3 -I -c '(.*?)' \"\$LINT\" 2>&1\)\"", (ROOT / "tools/check.sh").read_text(encoding="utf-8"), re.S).group(1)
+        for bad in ("type_of% @X.y--z", "type_of% @X./-y", "type_of% @X.y z", "type_of% @X.1", "type_of% @X.«y\nz»"):
+            r = subprocess.run([sys.executable, "-I", "-c", prog, json.dumps({"target": bad, "theorem": "OMA.solution", "type": "proof"})],
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0, bad)
+        for good in ("type_of% @X.y₃", "type_of% @X.fixed_ε", "type_of% @X.«a b»", "type_of% @Arxiv.«2406.10319».y\x27", "type_of% @X.HasGδ.z"):
+            r = subprocess.run([sys.executable, "-I", "-c", prog, json.dumps({"target": good, "theorem": "OMA.solution", "type": "proof"})],
+                               capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), "#oma_guard proof OMA.solution @" + good[len("type_of% @"):], good)
         # the guard's own error is the file's: a rejection
         self.check("@NOGUARD@\n@SUB@:1:0: error: OMA guard: OMA.solution does not have the catalogued statement's type\n"
                    + NO_AXIOMS, 1, "rejected", "compiler reported errors")

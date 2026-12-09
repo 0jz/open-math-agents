@@ -155,9 +155,11 @@ import json, re, sys
 d = json.loads(sys.argv[1]); t = d.get("target") or ""; th = d.get("theorem") or ""; ty = d.get("type")
 if not t or not th or ty == "statement":
     sys.exit()
-# Lean names as lint prints them (letters of any script, digits, subscripts, _ \x27 ! ?, «escaped» components): only
-# whitespace, quotes, control characters and the characters of Lean syntax are refused.
-name = re.compile(r"(?:«[^«»\s\x00-\x1f\x7f]+»|[^\s\x00-\x1f\x7f\x22\x27@«»()\[\]{},:;#`\\]+|\x27)+")
+# Lean names as lint prints them, one component at a time: an identifier (a letter of any script or _, then letters,
+# digits, subscripts, _ \x27 ! ?) or a «escaped» component on one line. Nothing Lean would read as syntax (comments,
+# operators, spaces outside «», numeric components) passes.
+part = r"(?:«[^«»\n\r]+»|(?!\d)[\w\u2080-\u209c\u1d62-\u1d6a\u2c7c][\w\x27!?\u2080-\u209c\u1d62-\u1d6a\u2c7c]*)"
+name = re.compile(r"%s(?:\.%s)*" % (part, part))
 def absolute(n):
     n = n[len("_root_."):] if n.startswith("_root_.") else n
     if not name.fullmatch(n):
