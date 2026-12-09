@@ -8419,6 +8419,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a271942": {
+   "reason": "Community review (issue 182581): `statements/oeis-a271942.lean` conjoins: (i) T(m+k,k) equals row k−1 of the Hilbert transform A145904 of the Narayana triangle A001263, = Σ_{j=1..k} A001263(k,j)·C(m+k−j−1,k−1), = [x^{m−1}] N_k(x)/(1−x)^k; (ii) the rows read backwards are the antidiagonals of A145904; (iii) T(n,k) = A273350(n,n−k) (`T n k = B n (n - k)`); (iv) A145904 = A273350 as arrays. All four are already derived in the entry itself, in a comment dated ten days before the PR (https://oeis.org/A271942): \"Column k is row k-1 of A145904, the Hilbert transform of A001263: the formula in A001263 gives T(m+k,k) = Sum_{j=1..k} A001263(k,j)*binomial(m+k-j-1,k-1), the coefficient of x^(m-1) in N_k(x)/(1-x)^k, where N_k(x) = Sum_{j=1..k} A001263(k,j)*x^(j-1). So the rows read backwards are the antidiagonals of A145904. Since the semiperimeter of a bargraph is its width plus its number of up steps, T(n,k) = A273350(n,n-k), so A145904 and A273350 are the same array, as conjectured there. - Chaz Reid, Nov 19 2026\" (also %F \"T(n,k) = A273350(n,n-k). - Chaz Reid, Nov 19 2026\"). PR #65300 was opened 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the reposito…",
+   "source": "https://oeis.org/A271942",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182581",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a303539": {
+   "reason": "Community review (issue 184902): **This entry is a disproof target, and its own `%C` records the counterexample, dated one day before the pull request.** The platform excerpt is A303539 `%C` line 1, and the row is scored as an open problem (45 points, kind `open`): Conjecture: a(n) 0 for all n 1. The last `%C` line of the same entry is COMMENT: **The conjecture is false, since a(210107364447) = 0 (see A303540).** - _Gregoire Golfier_, Nov 27 2026 and the sibling entry A303540 spells the counterexample out, verbatim: COMMENT: **The conjecture is false. A counterexample is n0 = 210107364447 = 3*139*823*612217, for which a(n0) = 0 (confirmed by Zhi-Wei Sun, personal communication). This is the smallest counterexample**, and the only other one below 10^12 is 654217254627 = 3*218072418209. - _Gregoire Golfier_, Nov 27 2026 **The formal statement is the conjecture itself**, `statements/oeis-a303539.lean`: `theorem main : forall n, 1 n - 0 a n`, with `P n k m := k = m /\\ exists u v, centralBinom k + centralBinom m + u^2 + v^2 = n`. Since the row is a disproof target (the accepted proof on main is `theorem OMA.disproof`), what the desk asks for is exactly a refutation - and the refutation is the `%C` line above. **I verif…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184902",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184902",
+   "date": "2026-12-09",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
