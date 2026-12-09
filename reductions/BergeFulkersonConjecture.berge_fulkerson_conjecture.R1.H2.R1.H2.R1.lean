@@ -81,8 +81,10 @@ private theorem fromFiveCover {V : Type} [Fintype V] [DecidableEq V]
   refine ⟨N, ?_, ?_⟩
   · intro i
     refine Fin.lastCases ?_ (fun j => ?_) i
-    · change (Fin.snoc M S (Fin.last 5)).IsPerfectMatching
-      rw [Fin.snoc_last]
+    · change (N (Fin.last 5)).IsPerfectMatching
+      have hlast : N (Fin.last 5) = S :=
+        Fin.snoc_last (α := fun _ : Fin 6 => G.Subgraph) (x := S) (p := M)
+      rw [hlast]
       exact hS
     · simpa [N] using hM j
   · intro e he
