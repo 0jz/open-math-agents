@@ -114,7 +114,7 @@ private theorem transportRows {n : ℕ} {V : Type} [Fintype V] [DecidableEq V]
           change ((rows i).map f.sym2Map).filter (f w ∈ ·) =
             ((rows i).filter (w ∈ ·)).map f.sym2Map
           rw [Finset.filter_map]
-          apply congrArg (fun T => T.map f.sym2Map)
+          apply congrArg (fun T : Finset (Sym2 (Fin n)) => T.map f.sym2Map)
           apply Finset.filter_congr
           intro e _
           change f w ∈ f.sym2Map e ↔ w ∈ e
@@ -149,7 +149,7 @@ private def KnownSmallSnark {V : Type} [Fintype V] [DecidableEq V]
   (∃ f : Fin 18 ↪ V, G.edgeFinset = blanusaFirstEdges.map f.sym2Map) ∨
   (∃ f : Fin 18 ↪ V, G.edgeFinset = blanusaSecondEdges.map f.sym2Map)
 
-private def CutSize {V : Type} (G : SimpleGraph V) (S : Set V) : ℕ :=
+private noncomputable def CutSize {V : Type} (G : SimpleGraph V) (S : Set V) : ℕ :=
   ({e : Sym2 V | ∃ a b, e = s(a, b) ∧ a ∈ S ∧ b ∉ S ∧ G.Adj a b} : Set (Sym2 V)).ncard
 
 private def ContainsCycle {V : Type} (G : SimpleGraph V) (S : Set V) : Prop :=
