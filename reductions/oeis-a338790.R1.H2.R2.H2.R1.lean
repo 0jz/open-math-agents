@@ -33,3 +33,5 @@ theorem main : H1 → H2 → OMA.R_oeis_a338790_R1_H2_R2.H2 := by
     exact hfree n hn h4 hp hω hq
 
 end OMA.R_oeis_a338790_R1_H2_R2_H2_R1
+
+-- retrigger check-proof
