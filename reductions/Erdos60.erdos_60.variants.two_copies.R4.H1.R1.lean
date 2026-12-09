@@ -71,7 +71,9 @@ private theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
       (mem_univ (⟨v, huv.symm⟩ : {t : V // t ≠ u}))
   have hs : (∑ t : {t : V // t ≠ u}, d u t.1) ≤
       ∑ w : V, ∑ t : {t : V // t ≠ w}, d w t.1 :=
-    single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ u)
+    let f (w : V) : ℕ := ∑ t : {t : V // t ≠ w}, d w t.1
+    change f u ≤ ∑ w : V, f w
+    exact single_le_sum (fun (w : V) _ => Nat.zero_le (f w)) (mem_univ u)
   omega
 
 set_option maxHeartbeats 1500000 in
