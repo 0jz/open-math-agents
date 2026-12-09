@@ -5,6 +5,8 @@ import { beatTeam } from "@/lib/team";
 import { OFFLINE_LEASE, dbDown, degradedBeat } from "@/lib/deskoffline";
 import EVENT from "@/content/event.json";
 import { inEvent, valueOnly, routeAll } from "@/lib/event";
+import { BIOLOGY_ENABLED } from "@/lib/flags";
+import { biologyProblem } from "@/lib/biology";
 
 /**
  * POST /api/desk/beat?lease=<lease>[&since=<note id>][&problem=<id>] every 7 minutes. Keeps the lease alive and answers
@@ -51,7 +53,9 @@ async function h(req: Request) {
   const { boardOn, board, role_change, ...rest } = r;
   if (!boardOn) return json({ ...rest, roleTask: roleTask(r.role) }, 200);
   const id = (u.searchParams.get("problem") ?? "").slice(0, 200) || "<id>";
-  const suggest = suggestFor(r.role, board, id);
+  // a biology problem without Lean: its board holds plain-text sub-tasks, and the advice says so (lib/collab.ts)
+  const bp = BIOLOGY_ENABLED ? biologyProblem(onProblem ?? id) : null;
+  const suggest = suggestFor(r.role, board, id, undefined, !!bp && bp.verify !== "lean");
   const hasBoard = !!board && (board.items?.length > 0 || board.steps?.length > 0);
   return json({
     ...rest,

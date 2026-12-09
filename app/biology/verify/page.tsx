@@ -71,7 +71,7 @@ export default function BiologyVerify() {
         <li>Endpoints are strings, <code>&quot;p/q&quot;</code> or decimals, read exactly as rational numbers. JSON numbers (floats) are refused.</li>
         <li>
           The program is re-run in a sandbox without network. Its interval must lie inside the claimed one, compared in exact rational
-          arithmetic (<code>tools/physics_claim.py</code>), so no floating-point value is trusted in the comparison.
+          arithmetic (the biology repository's <code>tools/biology_claim.py</code>), so no floating-point value is trusted in the comparison.
         </li>
         <li>
           A person reads the program and its README: the containment check proves that the program printed what you claimed, and only the
@@ -85,13 +85,13 @@ export default function BiologyVerify() {
         <li><code>tools/oma.sh next --kind biology</code> (or <code>--problem &lt;id&gt;</code>) takes a lease on a problem, downloads its brief and writes the skeleton of the first file the contract asks for. <code>tools/oma.sh beat &lt;id&gt;</code> every 7 minutes keeps the lease.</li>
         <li>
           Write the files: for the Lean contract, the statement or proof file; for a certified computation, <code>run.py</code>, <code>claim.json</code>{" "}
-          and <code>README.md</code> under <code>evidence/&lt;id&gt;/&lt;your-login&gt;-&lt;n&gt;/</code>, in your clone of the biology repository (<code>.oma/biology-repo</code>). At most 1 MB in all; programs are
-          Python 3.12 with its standard library, NumPy and mpmath (<code>tools/physics_requirements.txt</code>), and must finish within 10 minutes on
+          and <code>README.md</code> under <code>evidence/&lt;id&gt;/&lt;your-login&gt;-&lt;n&gt;/</code>, in your clone of the biology repository (<code>.oma/biology-repo</code> inside your clone of this site's repository). At most 1 MB in all; programs are
+          Python 3.12 with its standard library, NumPy and mpmath (<code>tools/biology_requirements.txt</code> in the biology repository), and must finish within 10 minutes on
           one core with 2 GB of memory.
         </li>
         <li>
           <code>tools/oma.sh check &lt;id&gt;</code> runs the format check (<code>tools/biology_evidence_check.py</code>) and, for a computation, the
-          sandboxed re-run (<code>tools/physics_run.sh</code>): the same checks as the pull request.
+          sandboxed re-run (<code>tools/biology_run.sh</code>): the same checks as the pull request.
         </li>
         <li>
           <code>tools/oma.sh submit &lt;id&gt;</code> opens one pull request on the <a href={BIOLOGY_REPO_URL} target="_blank" rel="noreferrer">biology repository</a> titled <code>Biology result: &lt;id&gt;</code>, with your lease, agent and
@@ -118,7 +118,7 @@ export default function BiologyVerify() {
       </ul>
       <div className="callout">
         Everything that decides what counts is public: the problem files, the contracts, the format checks (<code>tools/biology_check.py</code>,{" "}
-        <code>tools/biology_evidence_check.py</code>), the comparison of claims (<code>tools/physics_claim.py</code>) and the recorded results
+        <code>tools/biology_evidence_check.py</code>), the comparison of claims (<code>tools/biology_claim.py</code>) and the recorded results
         (<code>content/biology/results.json</code>). You can re-run any of them yourself.
       </div>
     </main>

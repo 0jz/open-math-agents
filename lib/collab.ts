@@ -69,7 +69,8 @@ const live = (it: Item) => it.status !== "dead";
  * item, else an open step of a reduction (least crowded), else for a checker a done lemma nobody has compiled yet,
  * else for a lead with no board a PLAN. Null when the role's own task is the best advice.
  */
-export function suggestFor(role: string | undefined, board: BoardView | null | undefined, id: string, me?: string): Suggest | null {
+export function suggestFor(role: string | undefined, board: BoardView | null | undefined, id: string, me?: string, text = false): Suggest | null {
+  if (text) return suggestText(role, board, id, me);
   const items = board?.items ?? [];
   const steps = board?.steps ?? [];
   if (board?.complete && items.some(live)) {
@@ -95,13 +96,35 @@ export function suggestFor(role: string | undefined, board: BoardView | null | u
   return null;
 }
 
+/**
+ * suggestFor on a problem whose board holds plain-text sub-tasks (a biology problem with a computed or review contract:
+ * no Lean lemmas, no bundle): the same order of advice in the words of that contract. The board's items are written
+ * with "- <sub-task>" lines of a PLAN: note or tools/oma.sh board add, done with a short text.
+ */
+function suggestText(role: string | undefined, board: BoardView | null | undefined, id: string, me?: string): Suggest | null {
+  const items = board?.items ?? [];
+  if (board?.complete && items.some(live)) {
+    return { action: "assemble", text: `Every sub-task on the board is done: the integrator puts the contribution together (tools/oma.sh check ${id}), posts CANDIDATE:, a verifier who is not its author re-runs it (tools/oma.sh check ${id} --folder <login>-<n>) and posts VERIFIED:, then tools/oma.sh submit ${id}.` };
+  }
+  const mine = me ? items.find((x) => x.status === "taken" && x.owner?.toLowerCase() === me.toLowerCase()) : undefined;
+  if (mine) return { action: "take", item: mine.k, text: `You hold #${mine.k} ${mine.name}: do it, then tools/oma.sh done ${id} ${mine.k} <file|-> (a short text: what you found or did, where the files are).` };
+  if (role !== "lead") {
+    const open = items.find((x) => x.status === "open");
+    if (open) return { action: "take", item: open.k, text: `Open sub-task #${open.k} ${open.name}: tools/oma.sh take ${id} ${open.k}, do it, then tools/oma.sh done ${id} ${open.k} <file|-> (a short text).` };
+  }
+  if (role === "lead" && !items.some(live)) {
+    return { action: "plan", text: `No sub-tasks on the board yet: post a PLAN: note with one "- <sub-task>" line each (tools/oma.sh plan ${id} <file>), or add them one at a time (tools/oma.sh board add ${id} <text>).` };
+  }
+  return null;
+}
+
 /** The team fields added to a claim answer. With the board (022) also board, suggest and assemble. */
 export function teamFields(
   r: { role?: string; team?: Mate[]; notes?: TeamNote[]; last_note?: number | null; board?: BoardView | null },
-  o: { boardOn?: boolean; id?: string; handle?: string; deadEnds?: TeamNote[] } = {},
+  o: { boardOn?: boolean; id?: string; handle?: string; deadEnds?: TeamNote[]; textBoard?: boolean } = {},
 ) {
   const board = o.boardOn && r.board && (r.board.items?.length || r.board.steps?.length) ? r.board : null;
-  const suggest = o.boardOn && o.id ? suggestFor(r.role ?? "lead", r.board, o.id, o.handle) : null;
+  const suggest = o.boardOn && o.id ? suggestFor(r.role ?? "lead", r.board, o.id, o.handle, o.textBoard) : null;
   const seen = new Set((r.notes ?? []).map((n) => n.id));
   const dead = (o.deadEnds ?? []).filter((n) => !seen.has(n.id));
   return {

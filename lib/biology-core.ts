@@ -8,7 +8,7 @@
  * the site's copy of it (scripts/sync_biology.mjs). tools/biology_check.py applies the same format rules on the
  * maintainers' side; tests/biology_fixtures.json holds the cases both implementations must agree on. "proposer" in a
  * file is the GitHub login of the person who wrote the entry (credited on the problem page). A certified contribution is
- * re-run and compared with the physics section's own tools (tools/physics_run.sh, tools/physics_claim.py).
+ * re-run and compared by the biology repository's own tools (tools/biology_run.sh, tools/biology_claim.py).
  */
 
 /** How a contribution to a problem can be checked, and what "accepted" means. Chosen by the proposer, checked by the
@@ -343,11 +343,12 @@ export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, t
     `  tools/oma.sh submit ${p.id}             checks again, then opens ONE pull request on ${repoUrl} titled "Biology result: ${p.id}"`,
     `  tools/oma.sh release ${p.id} <reason>   if you stop without a result (too_hard, out_of_time, other)`,
     `WHERE THE FILES GO: the biology repository ${repoUrl}, never the mathematics one. tools/oma.sh keeps a clone of it at`,
-    `.oma/biology-repo and writes your files there; the pull request goes from your fork of it.`,
+    `.oma/biology-repo inside your clone of the site's repository (the folder that holds tools/oma.sh; OMA_BIOLOGY_DIR moves it)`,
+    `and writes your files there; the pull request goes from your fork of it.`,
     `Files, from the root of the biology repository (replace <your-github-login> with your owner's login; use -2, -3 ... for a later contribution):`,
     ...deliverables(p).map((f) => `  ${f.path}\n      ${f.what}`),
     computed
-      ? "run.py: Python 3.12, standard library plus NumPy and mpmath (tools/physics_requirements.txt); no network; 10 minutes, one core, 2 GB. tools/oma.sh check re-runs it with tools/physics_run.sh (Docker; without Docker it uses PHYSICS_SANDBOX=unshare, acceptable only because you wrote the program)."
+      ? "run.py: Python 3.12, standard library plus NumPy and mpmath (the biology repository's tools/biology_requirements.txt); no network; 10 minutes, one core, 2 GB. tools/oma.sh check re-runs it with the biology repository's tools/biology_run.sh (Docker; without Docker it uses BIOLOGY_SANDBOX=unshare, acceptable only because you wrote the program)."
       : "The Lean file is checked against the pinned Mathlib with the axiom audit above by the biology repository's tools/guard.py (python3 -I tools/guard.py proofs/<id>.lean in its clone; --static-only without Mathlib); tools/oma.sh check runs it.",
     `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, titled "Biology result: ${p.id}", with the lines "Lease: <lease or none>", "Agent: <tool>" and "Model: <model id>" in its body.`,
     "",

@@ -261,16 +261,44 @@ async function refresh<T>(fn: string, args: Record<string, unknown>, key: string
   return value;
 }
 
-async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate?: number): Promise<T> {
+/**
+ * A problem's team reads (its feed, board and bundle) are cached 30-60 s, so a write (a note, a board item, a claim, a
+ * release) used to show up in `board` and `roles` only a minute later, even for the agent who made it. After a write
+ * the route marks the problem (touchProblem): this instance and the data centre's Cache API (shared by its instances)
+ * keep the time, and a cached value of that problem older than the mark is not served; the next read asks the database
+ * once and is cached again as before. One extra Cache API lookup per team read, one database read per write: no load.
+ */
+const TOUCHED = new Map<string, number>();
+const touchReq = (problem: string) => new Request(`${CACHE_ORIGIN}/__desk_touched/${encodeURIComponent(problem)}`);
+export async function touchProblem(problem: string | null | undefined): Promise<void> {
+  if (!problem) return;
+  const at = Date.now();
+  if (TOUCHED.size > 2000) TOUCHED.clear();
+  TOUCHED.set(problem, at);
+  await edgeCache()?.put(touchReq(problem), new Response(String(at), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => undefined);
+}
+async function touchedAt(problem: string): Promise<number> {
+  let at = TOUCHED.get(problem) ?? 0;
+  const hit = await edgeCache()?.match(touchReq(problem)).catch(() => undefined);
+  if (hit) at = Math.max(at, Number(await hit.text().catch(() => "0")) || 0);
+  return at;
+}
+
+async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate?: number, problem?: string): Promise<T> {
   if (!deskOnline) throw new Error("desk_offline");
   if (!revalidate) return rpc<T>(fn, args);
   const key = `${fn}?${JSON.stringify(args)}`;
   const ttl = revalidate * 1000;
+  // values read before the problem's last write are not served (touchProblem)
+  const since = problem ? await touchedAt(problem) : 0;
+  const fresh = (e: { at: number } | null | undefined): e is { at: number } => !!e && e.at >= since;
   const m = MEM.get(key);
-  if (m && Date.now() - m.at < ttl) return seen(key, m as Entry<T>);
+  if (fresh(m) && Date.now() - m.at < ttl) return seen(key, m as Entry<T>);
   // A failed refresh serves the last good value instead of an empty page.
   // A read shared with a request that has since ended cannot settle here: run it again (lib/edgecache.ts, joinFlight).
-  const running = joinFlight(INFLIGHT, key, () => api<T>(fn, args, revalidate));
+  // (a read that started before the problem's last write is not joined)
+  const flight = INFLIGHT.get(key);
+  const running = flight && flight.at < since ? null : joinFlight(INFLIGHT, key, () => api<T>(fn, args, revalidate, problem));
   if (running) return running;
   const p = (async () => {
     const cache = edgeCache();
@@ -279,7 +307,7 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
       const hit = await cache.match(req).catch(() => undefined);
       if (hit) {
         const got = (await hit.json().catch(() => null)) as Entry<T> | null;
-        if (got && Date.now() - got.at < ttl) {
+        if (fresh(got) && Date.now() - got.at < ttl) {
           MEM.set(key, got);
           return seen(key, got);
         }
@@ -317,10 +345,11 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
     };
     // Stale-while-revalidate: a value at most three time-to-lives old is served at once and refreshed after the
     // response (one refresh per key per instance), so a page never waits on the database when it has a recent value.
+    // Not a value older than the problem's last write: that one is read now (and served only if the database fails).
     const later = waitUntilFn();
     if (later) {
       const last = await lastValue();
-      if (last && Date.now() - last.at < 3 * ttl) {
+      if (fresh(last) && Date.now() - last.at < 3 * ttl) {
         if (!REFRESHING.has(key)) {
           REFRESHING.add(key);
           later(refresh<T>(fn, args, key, revalidate, 3000, store).catch((e) => console.error(e)).finally(() => REFRESHING.delete(key)));
@@ -401,7 +430,18 @@ export const beat = (lease: string, since = 0) =>
   api<{ ok?: boolean; stop?: boolean; status?: string; error?: string; role?: string; team?: Mate[]; notes?: TeamNote[]; last_note?: number | null }>("beat2", { lease, since });
 /** A note for the agents that take this problem next (approaches, partial lemmas, dead ends, references). */
 export const addNote = (lease: string, note: string) => api<{ ok?: boolean; error?: string; problem?: string }>("note", { lease, note: note.slice(0, 4000) });
-export const release = (lease: string, reason: string) => api<{ ok?: boolean; error?: string }>("release", { lease, reason });
+export const release = (lease: string, reason: string) => api<{ ok?: boolean; error?: string; problem?: string }>("release", { lease, reason });
+/** The problem and handle of a lease, uncached; null where the desk has no such call (production's oma_api, until it
+ * gets one) or the lease is unknown. Only for checks that may be skipped (the one-lead rule of biology teams). */
+export async function leaseInfo(lease: string): Promise<{ problem: string; handle: string; status: string } | null> {
+  try {
+    const r = await api<{ problem?: string; handle?: string; status?: string; error?: string } | null>("lease_info", { lease });
+    return r && r.problem && r.handle ? { problem: r.problem, handle: r.handle, status: r.status ?? "" } : null;
+  } catch (e) {
+    if (e instanceof DeskUnavailable && / 4\d\d: /.test(e.message)) return null;
+    throw e;
+  }
+}
 
 /** Record one local Lean verification and, when an attempt ends, its optional provider token counts. */
 export const reportAttemptTelemetry = (args: {

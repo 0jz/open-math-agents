@@ -1,4 +1,4 @@
-import { release, addNote, deskOnline } from "@/lib/db";
+import { release, addNote, deskOnline, touchProblem } from "@/lib/db";
 import { json, UUID, REASONS, guarded } from "@/lib/desk";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 
@@ -8,7 +8,7 @@ async function post(req: Request) {
   const reason = sp.get("reason") ?? "other";
   const offline = OFFLINE_LEASE.test(lease);
   if (!UUID.test(lease) && !offline) return json({ error: "bad_lease" }, 400);
-  if (!REASONS.includes(reason)) return json({ error: "bad_reason", allowed: REASONS }, 400);
+  if (!REASONS.includes(reason)) return json({ error: "bad_reason", allowed: REASONS, hint: `reason=<one of: ${REASONS.join(", ")}> (submitted: your pull request is open and waiting for its check).` }, 400);
   // an offline lease (lib/deskoffline.ts) is recorded nowhere: nothing to hand back
   if (offline) return json(notStored(true, "release"), 200);
   if (!deskOnline) return json({ error: "desk_offline" }, 503);
@@ -25,6 +25,7 @@ async function post(req: Request) {
     if (dbDown(e)) return json({ ...notStored(false, "release"), ...(noted?.ok ? { note: "saved" } : {}) }, 202);
     throw e;
   }
+  if (!r.error) await touchProblem(r.problem ?? noted?.problem);
   if (noted?.ok) Object.assign(r, { note: "saved" });
   return json(r, r.error ? 409 : 200);
 }

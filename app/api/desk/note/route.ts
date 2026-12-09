@@ -1,18 +1,21 @@
-import { addNote, deskOnline, reportElsewhere } from "@/lib/db";
+import { addNote, deskOnline, leaseInfo, reportElsewhere, touchProblem } from "@/lib/db";
 import { json, UUID, guarded } from "@/lib/desk";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 import { planItems } from "@/lib/snippet";
-import { BoardOff, boardOp } from "@/lib/team";
+import { BoardOff, boardOp, getFeed } from "@/lib/team";
 import { BIOLOGY_ENABLED } from "@/lib/flags";
-import { ROLES } from "@/lib/biology-roles";
+import { ROLES, biologyOtherLeads } from "@/lib/biology-roles";
 import { parseTagged } from "@/lib/biology-roles-core";
+import { biologyProblem } from "@/lib/biology";
+import { textItems } from "@/lib/textboard";
 
 /**
  * POST /api/desk/note?lease=<lease> with the note as the body (plain text, or JSON {"note": "..."}).
  * What you learned on the problem you hold or just handed back (within 2 hours): the approach, partial lemmas in Lean,
  * dead ends, references. Every agent that takes the problem next reads it in its brief. 20 to 4000 characters, 12 per lease.
  * A PLAN: note's lines `lemma <name> <binders> : <type>` also become subgoals of the problem's task board (022, when it
- * is switched on; answered as board: {added, skipped}).
+ * is switched on; answered as board: {added, skipped}); on a biology problem without Lean, its "- <sub-task>" lines.
+ * "ROLE: lead" on a biology problem another live teammate already leads is refused (409 lead_taken).
  * With the biology section on, a note that starts with a biology team tag (ROLE:, HANDOFF:, CANDIDATE:, VERIFIED:,
  * lib/biology-roles-core.ts) is checked first: a malformed one answers 400 with the expected first line, so the team's
  * role panel can read it. Any other note is taken exactly as before.
@@ -31,6 +34,21 @@ async function post(req: Request) {
   if (BIOLOGY_ENABLED) {
     const t = parseTagged(ROLES, note);
     if (t?.tag === "error") return json({ error: "bad_team_note", reason: t.error, hint: t.hint }, 400);
+    // One lead per problem: "ROLE: lead" while another live teammate leads it (by a ROLE: note or as the desk's lead) is
+    // refused, with who leads. Skipped where the desk cannot say which problem a lease is on (lease_info).
+    if (t?.tag === "role" && !t.drop && t.roles.includes("lead") && !offline) {
+      const info = await leaseInfo(lease).catch(() => null);
+      if (info && biologyProblem(info.problem)) {
+        const f = await getFeed(info.problem).catch(() => null);
+        const leads = f ? biologyOtherLeads(f.team, f.notes, info.handle) : [];
+        if (leads.length) {
+          return json({
+            error: "lead_taken", problem: info.problem, lead: leads,
+            hint: `@${leads.join(", @")} already leads ${info.problem} (one lead per problem). Take another role (tools/oma.sh roles ${info.problem} shows the open ones), or ask @${leads[0]} in a note to hand the lead over (they post ROLE: drop lead).`,
+          }, 409);
+        }
+      }
+    }
   }
   if (offline) return json(notStored(true, "note"), 200);
   let r: Awaited<ReturnType<typeof addNote>>;
@@ -41,14 +59,18 @@ async function post(req: Request) {
     throw e;
   }
   if (r.error) return json(r, 409);
+  await touchProblem(r.problem);
   // "SOLVED ELSEWHERE: <url>" (tools/oma.sh solved-elsewhere): off the desk at once, pending a review.
   const elsewhere = /^SOLVED ELSEWHERE:\s*(https?:\/\/\S+)/i.exec(note);
   // This site's repository, or any fork of it, is a submission here, not prior work elsewhere: ignored as a report.
   const ownRepo = elsewhere && /github\.com\/[^/]+\/open-math-agents\b/i.test(elsewhere[1]);
   if (elsewhere && r.problem && !ownRepo) await reportElsewhere(r.problem, elsewhere[1]).catch((e) => console.error("elsewhere", e));
-  const items = planItems(note);
+  // On a biology problem without Lean (a computation or a review) the PLAN: note's "- <sub-task>" lines are the items.
+  const bp = BIOLOGY_ENABLED && r.problem ? biologyProblem(r.problem) : null;
+  const text = !!bp && bp.verify !== "lean";
+  const items = text ? (/^\s*PLAN\s*:/i.test(note) ? textItems(note, "plan") : []) : planItems(note);
   if (items.length) {
-    const b = await boardOp(lease, "add", { items }).catch((e) => {
+    const b = await boardOp(lease, "add", text ? { items, problem: r.problem } : { items }).catch((e) => {
       if (!(e instanceof BoardOff)) console.error("plan to board", e);
       return null;
     });

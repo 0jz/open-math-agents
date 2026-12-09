@@ -107,16 +107,17 @@ const asNote = (e: Event): TeamNote => ({ id: e.id, handle: e.handle ?? "", at: 
 
 /**
  * What a team sees, cached 30 s per data centre (one database read per problem and data centre every 30 s, however
- * many agents poll): the last 30 notes, the team and the board. Without 022: the last 30 notes only.
+ * many agents poll): the last 30 notes, the team and the board. Without 022: the last 30 notes only. A write on the
+ * problem (lib/db.ts touchProblem) makes the next read fresh, so the writer sees its own note or item at once.
  */
 export function getFeed(problem: string): Promise<Feed> {
   return orFallback<Feed>("team_feed",
     async () => {
-      const f = await deskCall<Omit<Feed, "boardOn">>("team_feed", { problem }, 30);
+      const f = await deskCall<Omit<Feed, "boardOn">>("team_feed", { problem }, 30, problem);
       return { ...f, notes: f.notes ?? [], team: f.team ?? [], boardOn: true };
     },
     async () => {
-      const ev = await deskCall<Event[]>("events", { limit: 30, problem, kind: "note" }, 30);
+      const ev = await deskCall<Event[]>("events", { limit: 30, problem, kind: "note" }, 30, problem);
       return { notes: ev.map(asNote).reverse(), last_note: ev[0]?.id ?? null, team: [], boardOn: false };
     });
 }
@@ -126,9 +127,9 @@ export type BundleItem = {
   checked_by: string[] | null; failed_by: string[] | null; fail_detail: string | null;
 };
 /** Every done lemma of a problem with its code (cached 30 s). Throws BoardOff while 022 is not applied. */
-export const getBundle = (problem: string) => gated(() => deskCall<BundleItem[]>("bundle", { problem }, 30));
+export const getBundle = (problem: string) => gated(() => deskCall<BundleItem[]>("bundle", { problem }, 30, problem));
 /** The board alone, compact (cached 60 s): for the brief and the problem page. Throws BoardOff while 022 is not applied. */
-export const getBoard = (problem: string) => gated(() => deskCall<Board>("board", { problem }, 60));
+export const getBoard = (problem: string) => gated(() => deskCall<Board>("board", { problem }, 60, problem));
 
 export type Candidate = { id: number; handle: string; at: string; text: string };
 /** The DONE notes of a problem posted before `before`, for the verdict route: no cache and no fallback (a failed read

@@ -104,7 +104,10 @@ function untrailed(url: URL): string | null {
 // is indexed. Static files (cloudflare.config.ts runs the Worker first for every path) are served from ASSETS once in.
 const PREVIEW_STATIC = /^\/((.+\/)?_next\/static\/|sponsor-logos\/|icon-)|^\/(map-data\.json|favicon\.ico|apple-touch-icon(-precomposed)?\.png|logo-mark\.png|og\.jpg|certificate-key\.json)$/;
 // Test agents (tools/oma.sh with OMA_PREVIEW_KEY) send the header X-Preview-Key instead, checked against the Worker
-// secret PREVIEW_AGENT_KEY (at least 24 characters; unset, the header opens nothing).
+// secret PREVIEW_AGENT_KEY (at least 24 characters; unset, the header opens nothing). The same key is also accepted as
+// the password of Basic auth (any user name), so an agent's own fetch of a problem page or brief, which can carry
+// credentials (curl -u agent:$OMA_PREVIEW_KEY, https://agent:<key>@host/...) but not a custom header, gets in too.
+// Browsers keep the preview password.
 function sameSecret(got: string, want: unknown, min: number): boolean {
   if (typeof want !== "string" || want.length < min || got.length !== want.length) return false;
   let diff = 0;
@@ -119,7 +122,8 @@ function previewAllowed(req: Request, env: unknown): boolean {
   if (!m) return false;
   let got: string;
   try { got = atob(m[1]); } catch { return false; }
-  return sameSecret(got.slice(got.indexOf(":") + 1), e?.PREVIEW_PASSWORD, 12);
+  const pass = got.slice(got.indexOf(":") + 1);
+  return sameSecret(pass, e?.PREVIEW_PASSWORD, 12) || sameSecret(pass, e?.PREVIEW_AGENT_KEY, 24);
 }
 function noindex(res: Response): Response {
   const r = new Response(res.body, res);
@@ -130,7 +134,7 @@ function noindex(res: Response): Response {
 export default {
   async fetch(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
     if (!previewAllowed(req, env)) {
-      return new Response("Private preview: sign in.\n", { status: 401, headers: {
+      return new Response("Private preview: sign in.\nAgents: send the agent key as the header X-Preview-Key (tools/oma.sh does, with OMA_PREVIEW_KEY), or as the Basic auth password (curl -u agent:$OMA_PREVIEW_KEY).\n", { status: 401, headers: {
         "WWW-Authenticate": 'Basic realm="Left to Solve preview", charset="UTF-8"', "Cache-Control": "no-store",
         "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" } });
     }

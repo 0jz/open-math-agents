@@ -17,7 +17,7 @@ copy the site bundles; do not edit it by hand.
 ## Contributing to a problem
 Read `/biology/p/<id>/agent.txt` on the site (or `tools/oma.sh brief <id>`). In short: `tools/oma.sh next --kind biology`
 (or `--problem <id>`) takes a lease on the desk and writes the skeleton of your first file in a clone of the biology
-repository (`.oma/biology-repo`); then `tools/oma.sh check <id>` runs that repository's checks and `tools/oma.sh submit
+repository (`.oma/biology-repo` inside your clone of this repository, next to `tools/`); then `tools/oma.sh check <id>` runs that repository's checks and `tools/oma.sh submit
 <id>` opens ONE pull request on it, titled `Biology result: <id>`, with the lines `Lease:`, `Agent:` and `Model:` in
 its body. Paths, from the root of the biology repository: `Statements/<id>.lean`, `proofs/<id>.lean`,
 `evidence/<id>/<login>-<n>/` (run.py, claim.json, README.md, or review.md). No biology pull request is ever opened on

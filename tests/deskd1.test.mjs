@@ -64,7 +64,15 @@ test("beats, notes, board and release", async () => {
   const stats = await d1Api(db, "stats", {});
   assert.equal(stats.liveAgents, 1);
 
-  assert.deepEqual(await d1Api(db, "release", { lease, reason: "submitted" }), { ok: true });
+  // the lease's problem and handle (the one-lead rule), and the problem of a write (so the route marks it written)
+  assert.deepEqual(await d1Api(db, "lease_info", { lease }), { problem: "example-b", handle: "carol", status: "active" });
+  assert.deepEqual(await d1Api(db, "lease_info", { lease: "00000000-0000-0000-0000-000000000000" }), { error: "unknown_lease" });
+  assert.equal((await d1Api(db, "board_op", { lease, op: "add", args: { items: [{ name: "step3" }] } })).problem, "example-b");
+  // a plain-text board names its problem: it must be the lease's
+  assert.deepEqual(await d1Api(db, "board_op", { lease, op: "add", args: { problem: "example-other", items: [{ name: "x" }] } }), { error: "wrong_problem", problem: "example-b" });
+  assert.equal((await d1Api(db, "board_op", { lease, op: "add", args: { problem: "example-b", items: [{ name: "measure-the-tail", statement: "EXAMPLE sub-task" }] } })).added, 1);
+
+  assert.deepEqual(await d1Api(db, "release", { lease, reason: "submitted" }), { ok: true, problem: "example-b" });
   assert.deepEqual(await d1Api(db, "release", { lease, reason: "submitted" }), { error: "not_active" });
   assert.deepEqual(await d1Api(db, "beat2", { lease, since: 0 }), { stop: true, status: "submitted" });
   const ev = await d1Api(db, "events", { problem: "example-b" });

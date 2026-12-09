@@ -6,7 +6,8 @@
  * It answers the calls the desk routes make, with the same answers as the Postgres functions they mirror: leases (claim,
  * claim2, claim3; beat, beat2, beat3 with the lead hand-over; release), notes (note, events), the team (roles: lead,
  * checker, scout, splitter, then helper), the task board (board, board_op, bundle, team_feed, credit_candidates), the
- * live counters (live, stats, active_ids) and verdicts. The limits are production's: 10 live leases per handle, 30
+ * live counters (live, stats, active_ids), verdicts and lease_info (the problem and handle of a lease, for the
+ * one-lead rule of biology teams). The limits are production's: 10 live leases per handle, 30
  * claims a minute per address, 12 notes per lease, the board's 8/16/40/3 limits. Reads production has and the preview
  * does not need (steps, solved, leaderboards, profiles...) answer empty; anything else answers "unknown function", as
  * oma_api does, so the site's own fallbacks apply. Tables are created on first use (oma_desk_*), in that database only.
@@ -236,7 +237,11 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>):
       if (!l || l.status !== "active") return { error: "not_active" };
       await run("UPDATE oma_desk_leases SET status = ?, reason = ?, ended_at = ? WHERE id = ?", reason === "submitted" ? "submitted" : "released", reason, now, l.id);
       await event(reason === "submitted" ? "submit" : "release", l.problem_id, l.handle, reason);
-      return { ok: true };
+      return { ok: true, problem: l.problem_id };
+    }
+    case "lease_info": {
+      const l = await lease(a.lease);
+      return l ? { problem: l.problem_id, handle: l.handle, status: l.status } : { error: "unknown_lease" };
     }
     case "note": return note(a.lease, a.note);
     case "log": {
@@ -287,7 +292,12 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>):
          WHERE e.problem_id = ? AND e.kind = 'note' AND upper(substr(ltrim(e.detail), 1, 4)) = 'DONE' AND e.created_at < ? ORDER BY e.id DESC LIMIT 200`, String(a.problem ?? ""), before);
       return rows.reverse().map((r) => ({ id: r.id, handle: r.handle, at: iso(r.created_at), text: r.proof ?? r.detail }));
     }
-    case "board_op": return boardOp(db, now, a, { lease, event, boardJson, one, run });
+    case "board_op": {
+      const r = (await boardOp(db, now, a, { lease, event, boardJson, one, run })) as Record<string, unknown>;
+      // the problem, so the route can mark it written (lib/db.ts touchProblem)
+      if (r && r.ok) { const l = await lease(a.lease); if (l) r.problem = l.problem_id; }
+      return r;
+    }
     case "verdict": case "verdict2": case "verdict3": return verdict();
     case "attempt_telemetry": return { ok: true };
     case "steps": case "solved": case "leaderboard": case "leaderboard2": case "calendar": case "contributions": return [];
@@ -316,6 +326,8 @@ async function boardOp(db: D1Like, now: number, call: Record<string, unknown>, h
     return { error: "lease_not_active", status: l.status };
   }
   const P = l.problem_id;
+  // the route names the problem when it treats the board as plain text (a biology problem): it must be the lease's
+  if (a.problem != null && String(a.problem) !== P) return { error: "wrong_problem", problem: P };
   if (op === "add") {
     if (!Array.isArray(a.items)) return { error: "bad_items" };
     let n = (await h.one<{ n: number }>("SELECT count(*) AS n FROM oma_desk_board WHERE problem_id = ? AND created_lease = ?", P, l.id))?.n ?? 0;

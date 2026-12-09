@@ -79,6 +79,9 @@ ok(any("named after you" in e for e in ev.check(f, "bob", pid, rd, CERT)), "cert
 f2, rd2 = files({f"{D}/run.py": "import socket\n", f"{D}/claim.json": '{"interval": [0, 1]}', f"{D}/README.md": "short"})
 e = ev.check(f2, "alice", pid, rd2, CERT)
 ok(any("socket" in x for x in e) and any("claim.json" in x for x in e) and any("too short" in x for x in e), "certified: network import, float claim and short README refused")
+SKEL = f"# {pid}: the run\n\nProblem: https://example.org/p\n\nReplace this text (at least 200 characters): what run.py computes, the method, and why its output is a\nrigorous enclosure of the quantity (interval arithmetic, error bounds, every approximation accounted for),\nthe parameters and the expected run time. The person who reads run.py starts here.\n"
+fs, rds = files({f"{D}/run.py": "import math\nprint(1)\n", f"{D}/claim.json": '{"interval": ["0", "1"]}', f"{D}/README.md": SKEL})
+ok(any("skeleton" in x for x in ev.check(fs, "alice", pid, rds, CERT)), "certified: the skeleton README placeholder is refused")
 f3, rd3 = files({f"{D}/run.py": "print(1)", f"{D}/claim.json": '{"result": 1}', f"{D}/README.md": README, f"{D}/data.bin": "x"})
 e = ev.check(f3, "alice", pid, rd3, dict(CERT, verify="reproducible"))
 ok(any("unexpected files" in x for x in e) and not any("claim.json" in x for x in e), "reproducible: extra files refused, result claim accepted")

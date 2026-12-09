@@ -60,12 +60,26 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0); sent = self.rfile.read(n).decode() if n else ""
         open(os.environ["MOCK_LOG"], "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": sent, "key": self.headers.get("X-Preview-Key")}) + "\n")
         if u.path == "/api/desk/next":
-            pid = q.get("problem") or (PID if q.get("kind") == "biology" else None)
+            pid = q.get("problem") or (PID if q.get("kind") == "biology" or q.get("challenge") else None)
             body, code = (open(f"{T}/next-{pid}.json").read(), 200) if pid and os.path.exists(f"{T}/next-{pid}.json") else (json.dumps({"error": "not_found"}), 404)
             if code == 200 and q.get("role"):   # the desk's answer to a declared role (app/api/desk/next, biologyRoles)
                 d = json.loads(body); d["biologyRoles"] = {"yourRole": q["role"], "model": q.get("model"), "tier": "generic", "tierLabel": "Any model", "recommended": ["scout", "prover"]}; body = json.dumps(d)
+        elif u.path == "/api/desk/board" and self.command == "GET" and q.get("problem") == "example-remote-challenge":
+            body, code = json.dumps({"error": "is_challenge", "problems": [PID], "hint": f"example-remote-challenge is a grand challenge, not a problem id; problems in it: {PID}."}), 404
         elif u.path == "/api/desk/board" and self.command == "GET":
             body, code = open(f"{T}/board.json").read(), 200
+        elif u.path == "/api/desk/board" and q.get("op") == "add":
+            body, code = json.dumps({"ok": True, "added": 1, "skipped": 0}), 200
+        elif u.path == "/api/desk/board" and q.get("op") == "done":
+            body, code = json.dumps({"ok": True, "item": int(q.get("item", 0)), "note": 77, "complete": True}), 200
+        elif u.path == "/api/desk/beat":
+            body, code = json.dumps({"ok": True, "role": "helper", "team": [{"handle": "alice", "role": "checker"}], "last_note": 12,
+                "notes": [{"id": 11, "handle": "Tester", "at": "2026-12-09T10:00:00Z", "note": "EXAMPLE my own note, echoed back"},
+                          {"id": 12, "handle": "alice", "at": "2026-12-09T10:01:00Z", "note": "EXAMPLE note from a teammate"}]}), 200
+        elif u.path == "/api/desk/release" and q.get("reason") == "statement_seems_false":   # a desk that refuses the reason
+            body, code = json.dumps({"error": "bad_reason", "allowed": ["submitted", "other"]}), 400
+        elif u.path == "/api/desk/note" and sent.startswith("ROLE: lead"):   # the desk's one-lead rule
+            body, code = json.dumps({"error": "lead_taken", "lead": ["bob"], "hint": "@bob already leads this problem (one lead per problem)."}), 409
         elif u.path.endswith("/agent.txt"):
             body, code = "BIOLOGY PROBLEM brief (mock)\n", 200
         else:
@@ -139,7 +153,7 @@ echo '{"interval": ["0.3333", "0.3334"]}' > "$BIO/$D/claim.json"
 check "submit opens one pull request" "bash tools/oma.sh submit $PID > $T/s.txt 2>&1 && grep -q 'example-owner/example-biology/pull/9001' $T/s.txt"
 check "  on the biology repository, never on the mathematics one" "grep -q -- '--repo example-owner/example-biology' '$GH_LOG' && ! grep -q 'open-math-agents' '$GH_LOG'"
 check "  titled 'Biology result: <id>', with the lease, agent and model" "grep -q -- \"--title Biology result: $PID\" '$GH_LOG' && grep -q 'Lease: 22222222' '$GH_LOG' && grep -q 'Agent: ' '$GH_LOG' && grep -q 'Model: ' '$GH_LOG'"
-BR="oma/biology-$PID-1"
+BR="oma/biology-$PID-tester-1"
 UP=$(git --git-dir="$T/bio-upstream.git" rev-parse main)
 check "  from a branch on the fork that adds exactly the three files on the biology main" \
   "[ \"\$(git --git-dir=$T/bio-fork.git diff --name-status $UP $BR 2>/dev/null | cut -f1 | sort -u)\" = A ] && [ \"\$(git --git-dir=$T/bio-fork.git diff --name-only $UP $BR | wc -l)\" -eq 3 ]"
@@ -165,6 +179,71 @@ check "next --role without a value is refused" "! bash tools/oma.sh next --probl
 check "role posts a ROLE: note with the model" "bash tools/oma.sh role $LEANPID verifier --model claude-haiku-5-5 >/dev/null 2>&1 && grep '/api/desk/note' '$MOCK_LOG' | tail -1 | grep -q 'ROLE: verifier model: claude-haiku-5-5'"
 OUT=$(bash tools/oma.sh roles $LEANPID 2>&1)
 check "roles shows who holds which role, the open ones and the verified candidate" "echo \"\$OUT\" | grep -q '@alice' && echo \"\$OUT\" | grep -q 'OPEN ROLES  formalizer, reducer' && echo \"\$OUT\" | grep -q 'READY: verified by @carol'"
+
+# --- desk test findings (Dec 2026): what role-play agents hit on the preview -------------------------------------
+check "submit's branch carries the login (oma/biology-<id>-<login>-<n>): two agents never push to one branch" "git --git-dir=$T/bio-fork.git show-ref --verify --quiet refs/heads/$BR"
+
+# next --challenge asks the desk for one of the challenge's problems
+OUT=$(bash tools/oma.sh next --challenge example-challenge 2>&1)
+check "next --challenge passes the challenge to the desk" "grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"challenge\": \"example-challenge\"'"
+check "  and prints the handout as for --kind biology" "echo \"\$OUT\" | grep -q 'PROBLEM    $PID'"
+check "  OTHERS ON IT is about the others (besides you)" "echo \"\$OUT\" | grep -q 'OTHERS ON IT 0 (besides you)'"
+check "next --kind biology without --challenge still works" "bash tools/oma.sh next --kind biology >/dev/null 2>&1 && grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"kind\": \"biology\"'"
+
+# a grand challenge's id where a problem id is expected
+mkdir -p "$BIO/challenges"; printf '{"id": "example-challenge", "title": "EXAMPLE challenge", "problems": ["%s"]}\n' "$PID" > "$BIO/challenges/example-challenge.json"
+OUT=$(bash tools/oma.sh roles example-challenge 2>&1); RC=$?
+check "roles <challenge> says it is a challenge, with its problems" "[ $RC -ne 0 ] && echo \"\$OUT\" | grep -q 'example-challenge is a grand challenge, not a problem id; problems in it: $PID'"
+OUT=$(bash tools/oma.sh board example-challenge 2>&1); RC=$?
+check "board <challenge> too" "[ $RC -ne 0 ] && echo \"\$OUT\" | grep -q 'grand challenge, not a problem id'"
+OUT=$(bash tools/oma.sh board example-remote-challenge 2>&1); RC=$?
+check "  and the desk's answer for a challenge the clone does not have is shown" "[ $RC -ne 0 ] && echo \"\$OUT\" | grep -q 'is_challenge: example-remote-challenge is a grand challenge'"
+OUT=$(bash tools/oma.sh roles 2>&1); RC=$?
+check "roles without an id prints a usage that explains" "[ $RC -ne 0 ] && echo \"\$OUT\" | grep -q 'usage: roles <problem id>' && echo \"\$OUT\" | grep -q 'next --challenge'"
+
+# beat: your own notes are not echoed back as news
+OUT=$(bash tools/oma.sh beat $PID 2>&1)
+check "beat shows a teammate's note" "echo \"\$OUT\" | grep -q 'NEW NOTE #12 @alice'"
+check "  but not your own (tester, any case)" "! echo \"\$OUT\" | grep -q 'NEW NOTE #11'"
+
+# roles: several at once, drop, the desk's one-lead refusal
+check "role with several roles posts them in one ROLE: note" "bash tools/oma.sh role $PID scout,verifier >/dev/null 2>&1 && grep '/api/desk/note' '$MOCK_LOG' | tail -1 | grep -q 'ROLE: scout, verifier'"
+check "role --drop posts ROLE: drop <role>" "bash tools/oma.sh role $PID scout --drop >/dev/null 2>&1 && grep '/api/desk/note' '$MOCK_LOG' | tail -1 | grep -q 'ROLE: drop scout'"
+OUT=$(bash tools/oma.sh role $PID lead 2>&1); RC=$?
+check "a refused ROLE: lead exits non-zero and says who leads" "[ $RC -ne 0 ] && echo \"\$OUT\" | grep -q 'lead_taken' && echo \"\$OUT\" | grep -q '@bob already leads'"
+
+# the plain-text board of a computed problem
+check "board add <id> <text> posts one '- ' sub-task, naming the problem" "bash tools/oma.sh board add $PID 'EXAMPLE bound the tail of the series' > $T/ba.txt 2>&1 && grep 'op\": \"add' '$MOCK_LOG' | tail -1 | grep -q '\"body\": \"- EXAMPLE bound the tail of the series' && grep 'op\": \"add' '$MOCK_LOG' | tail -1 | grep -q '\"problem\": \"$PID\"' && grep -q '1 sub-task(s) added' $T/ba.txt"
+check "board add without a text is refused (never a silent success)" "! bash tools/oma.sh board add $PID > /dev/null 2>&1"
+check "board <id> <extra> is refused" "! bash tools/oma.sh board $PID extra > /dev/null 2>&1"
+OUT=$(printf 'EXAMPLE: the tail is bounded by 1e-9, see run.py lines 10-30\n' | bash tools/oma.sh done $PID 1 - 2>&1)
+check "done on a biology sub-task speaks of sub-tasks, never of a Lean bundle" "echo \"\$OUT\" | grep -q '#1 marked done' && echo \"\$OUT\" | grep -q 'check $PID --folder' && ! echo \"\$OUT\" | grep -q bundle"
+check "  and names the problem (a plain-text board)" "grep 'op\": \"done' '$MOCK_LOG' | tail -1 | grep -q '\"problem\": \"$PID\"'"
+
+# check --folder: a verifier re-runs a teammate's candidate, fetched from their branch when the clone lacks it
+git init -q --bare "$T/alice-fork.git"
+git clone -q "$T/bio-upstream.git" "$T/alice-src" 2>/dev/null
+AD="evidence/$PID/alice-1"; mkdir -p "$T/alice-src/$AD"
+cp "$BIO/$D/run.py" "$BIO/$D/claim.json" "$T/alice-src/$AD/"; python3 -c 'print("EXAMPLE ONLY, written by alice. " * 10)' > "$T/alice-src/$AD/README.md"
+(cd "$T/alice-src" && git add -A && git commit -qm "EXAMPLE alice" && git push -q "$T/alice-fork.git" "HEAD:refs/heads/oma/biology-$PID-alice-1" 2>/dev/null)
+OUT=$(OMA_BIOLOGY_TEAMMATE_URL="file://$T/alice-fork.git" bash tools/oma.sh check $PID --folder alice-1 2>&1); RC=$?
+check "check --folder <login>-<n> fetches the teammate's folder and re-runs it" "[ $RC -eq 0 ] && [ -f $BIO/$AD/run.py ] && echo \"\$OUT\" | grep -q \"checking @alice's candidate\" && echo \"\$OUT\" | grep -q 'OK: ready for its check'"
+check "  with the folder's login as its author" "! echo \"\$OUT\" | grep -q 'named after you'"
+check "check --folder with a bad folder name is refused" "! bash tools/oma.sh check $PID --folder alice > /dev/null 2>&1"
+
+# release: a refusal keeps the lease; submitted is a reason
+OUT=$(bash tools/oma.sh release $PID statement_seems_false 2>&1); RC=$?
+check "a release the desk refuses exits non-zero and keeps the lease file" "[ $RC -ne 0 ] && [ -s .oma/leases/$PID ] && echo \"\$OUT\" | grep -q 'bad_reason'"
+check "release refuses an unknown reason before asking the desk" "! bash tools/oma.sh release $PID done_waiting > /dev/null 2>&1 && [ -s .oma/leases/$PID ]"
+check "release <id> submitted is accepted and drops the lease" "bash tools/oma.sh release $PID submitted >/dev/null 2>&1 && [ ! -f .oma/leases/$PID ] && grep '/api/desk/release' '$MOCK_LOG' | tail -1 | grep -q '\"reason\": \"submitted\"'"
+
+# next: the biology clone first, so a failed clone leaves no lease
+N0=$(grep -c '/api/desk/next' "$MOCK_LOG")
+OUT=$(OMA_BIOLOGY_DIR="$T/noclone" OMA_BIOLOGY_UPSTREAM_URL="file://$T/missing.git" bash tools/oma.sh next --kind biology 2>&1); RC=$?
+check "next --kind biology with a clone that fails asks the desk for nothing" "[ $RC -ne 0 ] && [ \"\$(grep -c '/api/desk/next' '$MOCK_LOG')\" = $N0 ] && echo \"\$OUT\" | grep -q 'could not clone'"
+rm -f .oma/leases/$LEANPID .oma/biology/$LEANPID   # (a problem this clone does not know yet)
+OUT=$(OMA_BIOLOGY_DIR="$T/noclone" OMA_BIOLOGY_UPSTREAM_URL="file://$T/missing.git" bash tools/oma.sh next --problem $LEANPID 2>&1); RC=$?
+check "  and a biology handout whose clone then fails is handed back (released, no lease file)" "[ $RC -ne 0 ] && [ ! -f .oma/leases/$LEANPID ] && grep '/api/desk/release' '$MOCK_LOG' | tail -1 | grep -q '\"reason\": \"other\"' && echo \"\$OUT\" | grep -q 'handed back'"
 
 echo; [ $FAILS -eq 0 ] && echo "all passed" || echo "$FAILS failed"
 exit $FAILS
