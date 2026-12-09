@@ -70,6 +70,7 @@ private lemma eventual_slope {P : Type*} [Finite P] [Nonempty P]
     (p₀ : P) (h₀ : ∀ p : P, len p₀ ≤ len p) {t : ℝ} (ht : (M : ℝ) ≤ t) :
     F t = F M + (t-M)*len p₀ := by
   obtain ⟨p, hp⟩ := (hF (M+1)).1
+  change (len p : ℝ)*(M+1)+count p = F (M+1) at hp
   have hmin (q : P) : (len p : ℝ)*(M+1)+count p ≤ (len q : ℝ)*(M+1)+count q := by
     rw [hp]
     exact (hF (M+1)).2 (Set.mem_range_self q)
@@ -157,6 +158,7 @@ private lemma finite_affine_bounds {I P : Type*} [Finite P] [Nonempty P]
     (not_lt_of_ge (right_le _ (memB hm hn hnM) htx)) hxr
   have interpolate (i : I) : (right-left)*F t i = (right-t)*F left i + (t-left)*F right i := by
     obtain ⟨p, hp⟩ := (hF t i).1
+    change (len p : ℝ)*t+count i p = F t i at hp
     have hmin (q : P) : (len p : ℝ)*t+count i p ≤ (len q : ℝ)*t+count i q := by
       rw [hp]
       exact (hF t i).2 (Set.mem_range_self q)
@@ -318,8 +320,17 @@ theorem main : H1 → H2 → OMA.R_arxiv_2504_08938_R1.H3 := by
       rw [List.length_zip]
       exact (min_le_left _ _).trans (hLength p)
     have minF (u : ℝ) (T : Finset (Sym2 V)) :
-        IsLeast (Set.range fun p : P => (len p : ℝ)*u+high T p) (F u T) :=
-      (Set.finite_range _).isLeast_csInf (Set.range_nonempty _)
+        IsLeast (Set.range fun p : P => (len p : ℝ)*u+high T p) (F u T) := by
+      letI := Fintype.ofFinite P
+      let cost (p : P) := (len p : ℝ)*u+high T p
+      obtain ⟨p, _, hp⟩ := Finset.exists_min_image (Finset.univ : Finset P) cost Finset.univ_nonempty
+      have hmin : IsLeast (Set.range cost) (cost p) := by
+        refine ⟨Set.mem_range_self p, ?_⟩
+        rintro _ ⟨q,rfl⟩
+        exact hp q (Finset.mem_univ _)
+      change IsLeast (Set.range cost) (sInf (Set.range cost))
+      rw [hmin.csInf_eq]
+      exact hmin
     have hzero' : |∑ T ∈ S.powerset, coeff T * F 0 T| ≤ C := by
       have h := hzero d n k hd hn hk x y hxy S hS hgrid ω
       change |∑ T ∈ S.powerset, coeff T * sInf {c : ℝ | ∃ p : List V,
@@ -352,6 +363,7 @@ theorem main : H1 → H2 → OMA.R_arxiv_2504_08938_R1.H3 := by
       obtain ⟨p,hp⟩ := (minF t T).1
       refine ⟨⟨p,(hcost T p).trans (congrArg ((b-a)*·) hp)⟩, ?_⟩
       rintro c ⟨q,rfl⟩
+      change (b-a)*F t T ≤ raw T q.val
       rw [hcost]
       exact mul_le_mul_of_nonneg_left ((minF t T).2 (Set.mem_range_self q)) hg.le
     simp_rw [hraw]
