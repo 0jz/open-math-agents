@@ -8485,6 +8485,29 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a146304": {
+   "reason": "Community review (issue 185009): **Finding, in detail.** The statement is faithful (its count reproduces the DATA) and the disproof is correct. Two earlier sources refuted the same conjecture. the-omega-institute/trureturing merged a Lean theorem `result : ¬ claim` for this exact O(n^(n−1)) claim on 2026-11-14. A Zenodo record of 2026-11-24 proves log a(n) = 2n(log n − log log n − 1) + o(n). Both predate the PR (2026-11-29). High confidence. **Pull request.** #94586 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 13:42 UTC, merged 2026-11-30 05:22 UTC). The statement came from #74960 (SudharsanAnimations, merged 2026-11-29 13:36 UTC). A reduction #118515 and step PRs (#133483, #166528) also exist. **Source.** OEIS A146304 (Paolo Bonzini, Oct 29 2008), \"Number of distinct ways to place bishops (up to 2n-2) on an n X n chessboard so that no bishop is attacking another and that it is not possible to add another bishop.\" Comment: \"Number of maximal independent vertex sets (and minimal vertex covers) in the n X n bishop graph.\" Formula line: Conjectured to be a(n) = O(n^(n-1)). **Statement.** `statements/oeis-a146304.lean`: [code] Here `a n` counts maximal independent sets of the bishop graph. **Pro…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185009",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185009",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-78067": {
+   "reason": "Community review (issue 193208): `main` states only that ‖Ĝ_k‖₁ → 0. Answer 88911 already proves this, in greater generality, by dominated convergence. Source (lefttosolve.com/p/mo-78067, https://mathoverflow.net/questions/78067), question body: My question is: does $\\|\\widehat{G_k}\\|_{L^1}$ decay as $k\\rightarrow\\infty$? If so, how fast? Can you prove sharp bounds (in $k$)? Answer 88911: If I didn't miss anything, the dominated convergence argument turns out to work well. The following shows that $\\widehat{G_k}$ can be dominated by a rapidly decaying function. In view of the above argument, the function $\\phi$ and $G$ can be replaced by any Schwartz functions where in addition $\\phi$ vanishes at $0$, and we will still have $\\|\\widehat{G_k}\\|_1 \\rightarrow 0$. `statements/mo-78067.lean`, docstring and `main`: The rate of decay is not part of the statement. [code] What is wrong: - Answer 88911 bounds |Ĝ_k(-x)| by a k-independent rapidly decaying function (using ∫ψ_k = 0 and the scaling of ψ_k). Pointwise Ĝ_k → 0, so dominated convergence gives exactly `main`. - The parts of the question that go beyond this (how fast, sharp bounds) are left out, as the docstring says. - Recording mo-78067 as solved credits a result…",
+   "source": "https://mathoverflow.net/questions/78067",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193208",
+   "date": "2026-12-09",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }
