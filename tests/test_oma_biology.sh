@@ -308,6 +308,11 @@ sed -i 's/\tOPEN\t/\tMERGED\t/' "$T/ghfix/prlist.tsv"
 check "bio-status: merged" "bash tools/oma.sh bio-status 2>&1 | python3 -I -c 'import json,sys; d=json.loads(sys.stdin.readline()); assert d[\"verdict\"]==\"merged\" and d[\"state\"]==\"merged\", d'"
 printf '9002\tOPEN\tnot-a-sha\thttps://x/9002\tBiology result: x\n' >> "$T/ghfix/prlist.tsv"
 check "bio-status skips a line whose head is not a commit sha" "[ \"\$(bash tools/oma.sh bio-status 2>/dev/null | grep -c .)\" = 1 ]"
+# OMA_BUILDS_ON: whole references only, never a truncated one (#99999999 is not #9999999)
+BO=$(sed -n '/^biology_builds_on() {/,/^}/p' tools/oma.sh)
+BOUT=$(bash -c "set -euo pipefail; $BO; OMA_BUILDS_ON='#12, alice-1, #99999999, bob-12345, \$(x) carol-2'; biology_builds_on")
+check "OMA_BUILDS_ON keeps whole references only" "[ \"\$BOUT\" = \"\$(printf '\\nBuilds-on: #12, alice-1, carol-2')\" ]"
+check "  and nothing valid writes no Builds-on line, without failing" "[ -z \"\$(bash -c \"set -euo pipefail; \$BO; OMA_BUILDS_ON='#99999999 nonsense'; biology_builds_on\")\" ]"
 
 echo; [ $FAILS -eq 0 ] && echo "all passed" || echo "$FAILS failed"
 exit $FAILS
