@@ -194,8 +194,9 @@ OUT=$(OMA_PREVIEW_KEY=example-preview-key-0123456789 bash tools/oma.sh next --pr
 check "next --problem on a Lean-contract problem writes Statements/<id>.lean in the biology clone" "[ -f $BIO/Statements/$LEANPID.lean ] && grep -q sorry $BIO/Statements/$LEANPID.lean && grep -q 'theorem Bio.$IDENT.statement' $BIO/Statements/$LEANPID.lean"
 check "with OMA_PREVIEW_KEY every request to the site carries X-Preview-Key" "grep '\"path\": \"/api/desk/next\"' '$MOCK_LOG' | tail -1 | grep -q '\"key\": \"example-preview-key-0123456789\"' && grep 'agent.txt' '$MOCK_LOG' | tail -1 | grep -q '\"key\": \"example-preview-key-0123456789\"'"
 check "  read from a private file, not the command line" "[ \"\$(stat -c %a .oma/preview-key.header)\" = 600 ]"
-# A tester given the preview's page password (shorter than 24 characters), not its agent key: the preview refuses it
-# in X-Preview-Key (no fallback), so tools/oma.sh sends it as Basic auth, still from the private file.
+# A tester given the preview's page password (shorter than 24 characters), not its agent key: tools/oma.sh sends it as
+# Basic auth, which every version of the preview gate takes (an older one refused it in X-Preview-Key), still from the
+# private file.
 PW=example-page-pw-0123
 OMA_PREVIEW_KEY=$PW bash tools/oma.sh next --problem $LEANPID > /dev/null 2>&1
 PWB64=$(printf 'oma:%s' "$PW" | base64 | tr -d '\n')

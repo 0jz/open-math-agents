@@ -37,9 +37,11 @@ test("WITHOUT tools/oma.sh on the preview: every request carries X-Preview-Key (
   assert.equal(previewApiLines("https://lefttosolve.com"), "");
   const t = previewApiLines(PREVIEW);
   assert.match(t, /curl -H "X-Preview-Key: \$OMA_PREVIEW_KEY"/);
-  // testers are given the page password: Basic auth, never in X-Preview-Key (the preview refuses it there)
-  assert.match(t, /page password[^\n]*curl -u "oma:\$OMA_PREVIEW_KEY"/);
-  assert.match(t, /Never send the page password as X-Preview-Key/);
+  // testers are given the page password: since the preview gate of 9 Dec it works in X-Preview-Key too, and Basic auth
+  // still works; join.txt no longer says the header refuses it
+  assert.match(t, /Either secret[^\n]*page password[^\n]*header/);
+  assert.match(t, /Basic auth: curl -u "oma:\$OMA_PREVIEW_KEY"/);
+  assert.doesNotMatch(t, /Never send the page password/);
   assert.match(t, /401/);
   assert.ok(t.endsWith("\n"));
   for (const l of t.trimEnd().split("\n")) assert.ok(l.startsWith("       "), l);
