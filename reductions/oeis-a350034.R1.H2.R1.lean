@@ -34,7 +34,7 @@ private theorem certified_descent {n : ℕ} (hn : 100 < n)
     have hg : (c*u+b).gcd 6 = b.gcd 6 := by
       obtain ⟨j, hj⟩ := hd6
       rw [hj, Nat.mul_assoc, Nat.gcd_mul_left_add_left]
-    simp only [advance, Prod.fst, Prod.snd, if_pos hc] at h
+    simp only [advance, if_pos hc] at h
     by_cases hd : 1 < b.gcd 6
     · rw [if_pos hd] at h
       injection h with hq
@@ -88,7 +88,7 @@ private theorem certified_descent {n : ℕ} (hn : 100 < n)
           | none => simp [search, hstep, hv, hw] at h
           | some w =>
             rcases w with ⟨j, w⟩
-            simp only [search, hstep, if_neg hv, hw, Option.map_some, Prod.fst, Prod.snd] at h
+            simp only [search, hstep, if_neg hv, hw, Option.map_some] at h
             cases h
             have out := ih hw
             exact ⟨by rw [Function.iterate_succ_apply, he, out.1], out.2⟩
@@ -104,7 +104,7 @@ private theorem certified_descent {n : ℕ} (hn : 100 < n)
     let r := n % 432
     have he : 432*u+r = n := by have := Nat.mod_add_div n 432; omega
     have hc : search r 12 (432,r) = some (i,q) := h
-    obtain ⟨hi, hq⟩ := search_sound hc u
+    obtain ⟨hi, hq⟩ := search_sound (r := r) (fuel := 12) (p := (432, r)) (q := q) (i := i) hc u
     change (a^[i]) (432*u+r) = q.1*u+q.2 at hi
     rw [he] at hi
     have hq' : q.1 < 432 ∧ q.2 ≤ r ∧ (r ≤ 100 ∨ q.2 < r) := by
