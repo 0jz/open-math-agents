@@ -336,8 +336,10 @@ async function handle(req: Request) {
     // problem: roleRefused says who).
     let roleDeclared = false;
     let roleRefused: string | null = null;
+    let rolesHeld: string | null = null;   // the roles already declared, shown when the asked one is refused
     if (wantRole && r.lease && !r.degraded) {
       const had = biologyDeclaredRoles(r.notes ?? [], handleName);
+      rolesHeld = had?.roles.length ? had.roles.join(", ") : null;
       const leads = wantRole === "lead" ? biologyOtherLeads(r.team ?? [], r.notes ?? [], handleName) : [];
       if (had?.roles.includes(wantRole) && (!wantModel || had.model === wantModel)) roleDeclared = true;
       else if (leads.length) roleRefused = `@${leads.join(", @")} already leads ${bp.id} (one lead per problem): take another role (tools/oma.sh role ${bp.id} <role>), or ask @${leads[0]} to hand the lead over (ROLE: drop lead).`;
@@ -379,7 +381,7 @@ async function handle(req: Request) {
       team: biologyLabelTeam(r.team ?? [], r.notes ?? []),
       biologyRoles: {
         ...biologyRecommend(wantModel),
-        ...(wantRole ? { yourRole: roleRefused ? null : wantRole, roleDeclared, ...(roleRefused ? { roleRefused } : {}) } : {}),
+        ...(wantRole ? { yourRole: roleRefused ? rolesHeld : wantRole, roleDeclared, ...(roleRefused ? { roleRefused } : {}) } : {}),
         claim: `tools/oma.sh role ${bp.id} <role>   (a ROLE: note; any role, whatever the suggestion)`,
         team: `tools/oma.sh roles ${bp.id}   or GET ${SITE}/api/desk/board?problem=${encodeURIComponent(bp.id)} (roles)`,
         protocol: `${SITE}/biology/p/${encodeURIComponent(bp.id)}/agent.txt (TEAMWORK)`,
