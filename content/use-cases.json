@@ -3567,23 +3567,23 @@
     "hero": {
       "figure": "every group",
       "caption": [
-        "Wittenberg: the inverse Galois problem asks whether every finite group appears as a quotient of Gal(Q̄/Q). Solvable groups do, by Shafarevich. Symmetric and alternating groups do, by Hilbert. The problem remains open over Q even for PSL_2(F_27). ",
+        "Wittenberg: the inverse Galois problem asks whether every finite group appears as a quotient of Gal(Q̄/Q). Solvable groups do, by Shafarevich. Symmetric and alternating groups do, by Hilbert. His 28 July 2022 notes still call PSL_2(F_27) open. Dieulefait, Florit, and Vila realized that group over Q in 2022. Zywina’s list, updated August 2025, still includes the Suzuki group Sz(8) among simple groups of order at most 10^8 not known to occur. ",
         {
           "link": "Wittenberg",
           "href": "https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf"
         }
       ],
       "headline": "A proof would realize every finite group over the rationals.",
-      "sentence": "The groups he lists as known would stay known. The new content is the groups still missing, of which PSL_2(F_27) is the small example he names."
+      "sentence": "A proof would realize every finite group. PSL_2(F_27) is no longer an open example. Sz(8) is one group Zywina’s August 2025 list still does not record as realized."
     },
     "cards": [
       {
         "icon": "rank",
-        "figure": "PSL(2, 27)",
+        "figure": "Sz(8)",
         "title": "One missing group",
-        "sentence": "A proof of the problem on this page would include PSL_2(F_27), which Wittenberg names as still open over Q, and every other finite group.",
-        "sourceLabel": "Wittenberg, 2022 ↗",
-        "sourceHref": "https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf"
+        "sentence": "PSL_2(F_27) was realized over Q in 2022. Zywina’s August 2025 list still includes Sz(8), order 29120. The page asks for every finite group, not that one group alone.",
+        "sourceLabel": "Zywina, 2025 ↗",
+        "sourceHref": "https://davidzywina.github.io/papers/smallGalois.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -3610,7 +3610,17 @@
               "link": "source",
               "href": "https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf"
             },
-            ". “do all finite groups appear as quotients of Gal(Q̄/Q)? This is the so-called inverse Galois problem.” A positive answer is known for solvable groups (Shafarevich) and for symmetric and alternating groups (Hilbert). “the problem remains open over Q even for such a small group as PSL_2(F_27).”"
+            ". “do all finite groups appear as quotients of Gal(Q̄/Q)? This is the so-called inverse Galois problem.” Solvable groups: Shafarevich. Symmetric and alternating groups: Hilbert. The notes say the problem “remains open over Q even for such a small group as PSL_2(F_27).” That example was settled later: Dieulefait, Florit, and Vila, Mathematics 10 (2022), 2048, ",
+            {
+              "link": "source",
+              "href": "https://www.mdpi.com/2227-7390/10/12/2048"
+            },
+            ", Theorem 5, realize PSL_2(F_{3^3}). Zywina, “Inverse Galois problem for small simple groups”, last updated August 2025, ",
+            {
+              "link": "source",
+              "href": "https://davidzywina.github.io/papers/smallGalois.pdf"
+            },
+            ", lists Sz(8), order 29120, among the simple groups of order at most 10^8 not known to occur. Later preprints that claim further Suzuki groups are not used as theorems here."
           ]
         ]
       }
@@ -3783,7 +3793,7 @@
     "hero": {
       "figure": "13 vertices",
       "caption": [
-        "The Kelly–Ulam conjecture says every finite simple graph on at least three vertices is determined by the multiset of its vertex-deleted subgraphs. McKay, 2022: a computer search proves this, and the stronger set-reconstruction form, for every graph on at most 13 vertices, after testing more than 6×10^13 graphs. ",
+        "The Kelly–Ulam conjecture says every finite simple graph on at least three vertices is determined by the multiset of its vertex-deleted subgraphs. McKay, 2022: Theorem 3.1, for graphs on at least 4 vertices, proves the conjecture and the stronger reduced-deck form for every graph on at most 13 vertices, after testing more than 6×10^13 graphs. ",
         {
           "link": "arXiv:2102.01942",
           "href": "https://arxiv.org/pdf/2102.01942"
@@ -3797,7 +3807,7 @@
         "icon": "list",
         "figure": "≤ 13",
         "title": "The deck",
-        "sentence": "Every graph on 3 to 13 vertices is reconstructible from its deck. A proof of the conjecture would say the same for every larger graph.",
+        "sentence": "Theorem 3.1(a) reconstructs every graph on 4 to 13 vertices from its reduced deck. The conjecture starts at 3 vertices. A proof would cover every larger graph.",
         "sourceLabel": "McKay, 2022 ↗",
         "sourceHref": "https://arxiv.org/pdf/2102.01942"
       }
@@ -3826,7 +3836,7 @@
               "link": "source",
               "href": "https://arxiv.org/pdf/2102.01942"
             },
-            ". The Kelly–Ulam conjecture: a graph on at least 3 vertices is determined by its deck. Theorem 3.1(a): every graph on at most 13 vertices is reconstructible from its reduced deck. The search tested more than 6×10^13 graphs."
+            ". The Kelly–Ulam conjecture: a graph on at least 3 vertices is determined by its deck. Theorem 3.1 opens with “for at least 4 vertices,” and part (a) is graphs with at most 13 vertices, reconstructible from the reduced deck. The search tested more than 6×10^13 graphs."
           ]
         ]
       }
@@ -4362,7 +4372,7 @@
         }
       ],
       "headline": "A proof would label every tree, including those of maximum degree 3.",
-      "sentence": "Caterpillars, trees of diameter at most 5, and several other families are already graceful. The survey names no coding or network system that a proof would change."
+      "sentence": "Caterpillars, trees of diameter at most 5, and several other families are already graceful. Gallian notes that graceful labelings of trees have been used in MPLS routing. A proof would not, by itself, change those platforms."
     },
     "cards": [
       {
@@ -4463,7 +4473,7 @@
     "hero": {
       "figure": "only APs",
       "caption": [
-        "Aletheia, Knuth, and the survey authors: for admissible irreducible polynomials with positive leading coefficients, the count of n ≤ x at which all of them are prime should be asymptotic to a constant times the integral of dt over (log t)^k. The only proved case is the prime-number theorem for arithmetic progressions. Brun’s sieve gives an upper bound of the same shape. ",
+        "Aletheia-Zomlefer, Fukshansky, and Garcia: for admissible irreducible polynomials with positive leading coefficients, the count of n ≤ x at which all of them are prime should be asymptotic to a constant times the integral of dt over (log t)^k. The only proved case is the prime-number theorem for arithmetic progressions. Brun’s sieve gives an upper bound of the same shape. ",
         {
           "link": "arXiv:1807.08899",
           "href": "https://arxiv.org/pdf/1807.08899"
@@ -4947,7 +4957,7 @@
   "Bunyakovsky.bunyakovsky_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "quadratics",
+      "figure": "degree > 1",
       "caption": [
         "The survey: Bunyakovsky’s conjecture asks when one irreducible polynomial produces infinitely many primes. The only settled case is a linear polynomial, which is Dirichlet’s theorem. The conjecture is open for quadratic and cubic polynomials. Landau’s case n^2 + 1 is one quadratic, treated on its own page. ",
         {
@@ -5003,7 +5013,7 @@
     "hero": {
       "figure": "n² + 1",
       "caption": [
-        "The page asks whether infinitely many primes have the form n^2 + 1. The survey derives Landau’s conjecture as a case of Bateman–Horn and computes the predicted count: about 0.68640 times the logarithmic integral of √x. That asymptotic is conditional. Infinitely many such primes is not a theorem. ",
+        "The page asks whether infinitely many primes have the form n^2 + 1. The survey derives Landau’s conjecture as a case of Bateman–Horn and writes the predicted count of such primes up to x as (0.68640…) Li(√(x−1)). That asymptotic is conditional. Infinitely many such primes is not a theorem. ",
         {
           "link": "arXiv:1807.08899",
           "href": "https://arxiv.org/pdf/1807.08899"
@@ -5017,7 +5027,7 @@
         "icon": "digits",
         "figure": "n² + 1",
         "title": "Landau",
-        "sentence": "Infinitely many primes n^2 + 1 is open. Under Bateman–Horn the count up to x would be about 0.68640 Li(√x). The survey presents that constant as a consequence of the conjecture, not as a theorem.",
+        "sentence": "Infinitely many primes n^2 + 1 is open. Under Bateman–Horn the count up to x is asymptotic to (0.68640…) Li(√(x−1)). The survey presents that constant as a consequence of the conjecture, not as a theorem.",
         "sourceLabel": "arXiv:1807.08899 ↗",
         "sourceHref": "https://arxiv.org/pdf/1807.08899"
       }
@@ -5057,7 +5067,7 @@
     "hero": {
       "figure": "n^{1/3}",
       "caption": [
-        "The page asks for the smallest deterministic automaton that accepts one of two distinct binary words of length n and rejects the other. Chase proves an automaton with O(n^{1/3} log^7 n) states always exists, improving Robson’s Õ(n^{2/5}) bound. The best lower bound he records is Ω(log n). Whether O(log n) states suffice is open. ",
+        "The page asks for the smallest deterministic automaton that accepts one of two distinct binary words of length n and rejects the other. Chase proves an automaton with O(n^{1/3} log^7 n) states always exists, improving Robson’s Õ(n^{2/5}) bound. The best lower bound he records is Ω(log n). Whether O(log n) states suffice is open. 2026 preprints claim fewer states, including O(n^{1/4} log^8 n). Those manuscripts are not refereed, and they are not the bound on the card. ",
         {
           "link": "arXiv:2007.12097",
           "href": "https://arxiv.org/pdf/2007.12097"
@@ -5100,7 +5110,17 @@
               "link": "source",
               "href": "https://arxiv.org/pdf/2007.12097"
             },
-            ". Theorem 1: any two distinct binary words of length n are separated by a deterministic automaton with O(n^{1/3} log^7 n) states. He records Ω(log n) as the best lower bound and Robson’s Õ(n^{2/5}) as the previous upper bound."
+            ". Theorem 1, arXiv version 11 January 2022: any two distinct binary words of length n are separated by a deterministic automaton with O(n^{1/3} log^7 n) states. He records Ω(log n) as the best lower bound and Robson’s Õ(n^{2/5}) as the previous upper bound. Xu, arXiv:2609.08191 ",
+            {
+              "link": "preprint",
+              "href": "https://arxiv.org/pdf/2609.08191"
+            },
+            ", and Bathie, arXiv:2612.13417 ",
+            {
+              "link": "preprint",
+              "href": "https://arxiv.org/pdf/2612.13417"
+            },
+            ", are 2026 preprints claiming O(n^{1/3} (log n)^{7/3}) and O(n^{1/4} log^8 n). Bathie writes that the argument was produced with a language model and that he has not checked every detail. Neither preprint replaces Chase’s published bound on the card."
           ]
         ]
       }

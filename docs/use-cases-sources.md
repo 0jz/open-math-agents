@@ -391,7 +391,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| every group. Solvable groups are known. PSL_2(F_27) is still open over Q. | Wittenberg, 28 July 2022. https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf | “do all finite groups appear as quotients of Gal(Q̄/Q)?” Solvable groups: Shafarevich. Symmetric and alternating groups: Hilbert. “open over Q even for such a small group as PSL_2(F_27).” |
+| every group. PSL_2(F_27) was realized in 2022. Sz(8) is on Zywina’s August 2025 list of groups not known to occur. | Wittenberg, 28 July 2022. https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf Dieulefait, Florit, Vila. https://www.mdpi.com/2227-7390/10/12/2048 Zywina, August 2025. https://davidzywina.github.io/papers/smallGalois.pdf | Wittenberg asks whether every finite group is a quotient of Gal(Q̄/Q). Solvable: Shafarevich. Symmetric and alternating: Hilbert. His notes still say PSL_2(F_27) is open. Dieulefait–Florit–Vila, Theorem 5, realize PSL_2(F_{3^3}). Zywina lists Sz(8), order 29120, among simple groups of order at most 10^8 not known to occur. |
 
 ## Berman–Hartmanis
 
@@ -415,7 +415,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| 13 vertices. | McKay. https://arxiv.org/pdf/2102.01942 | Kelly–Ulam: a graph on at least 3 vertices is determined by its deck. Theorem 3.1(a): every graph on at most 13 vertices. More than 6×10^13 graphs tested. |
+| 13 vertices. Theorem 3.1 starts at 4 vertices. | McKay. https://arxiv.org/pdf/2102.01942 | Kelly–Ulam: a graph on at least 3 vertices is determined by its deck. Theorem 3.1: “For at least 4 vertices,” and (a) graphs with at most 13 vertices, from the reduced deck. More than 6×10^13 graphs tested. |
 
 ## Beal
 
@@ -475,7 +475,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| degree 3. The conjecture is still open, including maximum degree 3. | Gallian, DS6, 6 November 2026. https://www.combinatorics.org/files/Surveys/ds6/ds6v29-2026.pdf | “Despite the efforts of many, the graceful tree conjecture remains open even for trees with maximum degree 3.” The edition records 2022 arXiv claims and does not mark the conjecture settled. |
+| degree 3. The conjecture is still open, including maximum degree 3. Gallian records an MPLS use; a proof is not claimed to change those platforms. | Gallian, DS6, 6 November 2026. https://www.combinatorics.org/files/Surveys/ds6/ds6v29-2026.pdf | “Despite the efforts of many, the graceful tree conjecture remains open even for trees with maximum degree 3.” The same paragraph says graceful labelings of trees have been used in MPLS routing platforms. The edition records 2022 arXiv claims and does not mark the conjecture settled. |
 
 ## Total coloring
 
@@ -487,7 +487,7 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| only APs. The asymptotic is proved only for one linear polynomial. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | “The only case of the Bateman–Horn conjecture that has been proven is the prime number theorem for arithmetic progressions.” Brun’s sieve gives an upper bound of the same shape. |
+| only APs. The asymptotic is proved only for one linear polynomial. | Aletheia-Zomlefer, Fukshansky, and Garcia, arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | “The only case of the Bateman–Horn conjecture that has been proven is the prime number theorem for arithmetic progressions.” Brun’s sieve gives an upper bound of the same shape. |
 
 ## First Hardy–Littlewood
 
@@ -547,13 +547,13 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| n² + 1. The factor 0.68640 is conditional on Bateman–Horn. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Landau’s conjecture follows from Bateman–Horn. For t^2 + 1, Q(f; x) ∼ (0.68640…) Li(x), so the count up to x is that constant times Li(√(x−1)), under the conjecture. |
+| n² + 1. The factor 0.68640 multiplies Li(√(x−1)), and only under Bateman–Horn. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Landau’s conjecture follows from Bateman–Horn. For t^2 + 1, Q(f; x) ∼ (0.68640…) Li(x), and π_Landau(x) ∼ (0.68640…) Li(√(x−1)), under the conjecture. |
 
 ## Separating words
 
 | Shown | Source | Quoted support |
 | --- | --- | --- |
-| n^{1/3}. O(n^{1/3} log^7 n) states suffice. Ω(log n) is the lower bound. | Chase. https://arxiv.org/pdf/2007.12097 | Theorem 1. Improves Robson’s Õ(n^{2/5}). The problem is the asymptotic of f(n). |
+| n^{1/3}. O(n^{1/3} log^7 n) states suffice. Ω(log n) is the lower bound. 2026 preprints are not this bound. | Chase, arXiv version 11 January 2022. https://arxiv.org/pdf/2007.12097 Xu. https://arxiv.org/pdf/2609.08191 Bathie. https://arxiv.org/pdf/2612.13417 | Theorem 1: O(n^{1/3} log^7 n). Improves Robson’s Õ(n^{2/5}). Xu and Bathie are preprints claiming O(n^{1/3}(log n)^{7/3}) and O(n^{1/4} log^8 n). Bathie says a language model wrote the argument and that he has not checked every detail. |
 
 ## X + Y sorting
 
