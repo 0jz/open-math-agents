@@ -81,7 +81,9 @@ private theorem fromFiveCover {V : Type} [Fintype V] [DecidableEq V]
   refine ⟨N, ?_, ?_⟩
   · intro i
     refine Fin.lastCases ?_ (fun j => ?_) i
-    · simpa [N] using hS
+    · change (Fin.snoc M S (Fin.last 5)).IsPerfectMatching
+      rw [Fin.snoc_last]
+      exact hS
     · simpa [N] using hM j
   · intro e he
     rw [Finset.card_filter, Fin.sum_univ_castSucc]
