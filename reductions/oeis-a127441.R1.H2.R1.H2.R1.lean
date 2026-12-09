@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a127441_R1_H2_R1
 
 -- Reduction oeis-a127441.R1.H2.R1.H2.R1 of step oeis-a127441.R1.H2.R1.H2
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Three finite bands of the open step, each a finite witness check (a prime p with n < p and
