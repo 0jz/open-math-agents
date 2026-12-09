@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# tools/batch_lib.sh group_rebase / group_heads_same (tools/batch_pr.sh --land-group plans first, then waits for the
+# tools/batch_lib.sh group_rebase, group_open_same, group_tried, group_took_late (tools/batch_pr.sh --land-group plans first, then waits for the
 # merger's turn): a planned chain is made again on a newer main when main's change touches none of what the plan read
 # (the landed files, their prerequisites, the review files): same files, same heads as second parents, same messages;
-# else 1 (planned again). group_heads_same: 1 when a member's head moved
+# else 1 (planned again). group_open_same: 1 when a member was closed, moved or retargeted; group_tried/group_took_late: a
+# push whose answer was lost, found on main later, restores what it pushed
 set -uo pipefail
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d); trap 'rm -rf -- "$fx"' EXIT
 FAILS=0; fail() { echo "FAIL: $*" >&2; FAILS=$(( FAILS + 1 )); }
 source "$here/tools/batch_lib.sh" 2>/dev/null || { echo "cannot source batch_lib.sh" >&2; exit 2; }
-declare -F group_rebase > /dev/null && declare -F group_heads_same > /dev/null || { echo "functions missing" >&2; exit 2; }
+declare -F group_rebase > /dev/null && declare -F group_open_same > /dev/null && declare -F group_took_late > /dev/null || { echo "functions missing" >&2; exit 2; }
 git init -q --bare -b main "$fx/o.git"; git init -q -b main "$fx/s"; cd "$fx/s" || exit 2
 mkdir -p statements proofs content
 echo s1 > statements/a.lean; echo s2 > statements/b.lean; echo '{}' > content/open_review.json
@@ -56,9 +57,35 @@ for chg in "proofs/a.lean other-a" "statements/a.lean s1-changed" "content/open_
 done
 # (3) main went back (not a descendant): planned again
 plan "$m1"; group_rebase "$m1" "$m0" 2> /dev/null && fail "3: made again on an older main"
-# (4) group_heads_same: the heads as checked; one moved: 1
-plan "$m1"; group_heads_same || fail "4: heads the same, but 1"
-( cd "$fx/s" && git checkout -q h8 && echo s8b > statements/c.lean && git commit -qam h8b && git push -q -f "file://$fx/o.git" HEAD:refs/pull/8/head 2>/dev/null )
-group_heads_same && fail "4: #8's head moved, but 0"
+# (4) group_open_same: every member open, on main, at the head it was checked at (GitHub's API, here a fake gh); one
+# closed, moved, retargeted or unreadable: 1
+mkdir -p "$fx/bin"; cat > "$fx/bin/gh" <<'GH'
+#!/usr/bin/env bash
+f="$FX/pr${2##*/}.json"; [[ -f $f ]] || { echo "HTTP 404" >&2; exit 1; }; cat "$f"
+GH
+chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH" FX="$fx" REPO=o/r ROOT="$here" GH_GET_PAUSE=0
+pr() { jq -n --arg h "$2" --arg s "${3:-open}" --arg b "${4:-main}" '{number: 1, state: $s, head: {sha: $h}, base: {ref: $b}}' > "$fx/pr$1.json"; }
+plan "$m1"; pr 7 "$h7"; pr 8 "$h8"
+group_open_same || fail "4: all open at their heads, but 1"
+pr 8 "$h8" closed; group_open_same && fail "4: #8 closed, but 0"
+pr 8 "$h7"; group_open_same && fail "4: #8's head moved, but 0"
+pr 8 "$h8" open other; group_open_same && fail "4: #8 retargeted, but 0"
+rm -f "$fx/pr8.json"; group_open_same && fail "4: #8 unreadable, but 0"
+members=(); group_open_same && fail "4: no members, but 0"
+# (5) a member's change that cannot be read: planned again, nothing changed
+plan "$m1"; m3=$(move proofs/unrelated.lean u); members=("7:${members[0]#*:}" "8:0000000000000000000000000000000000000001")
+t0=$tip; group_rebase "$m1" "$m3" 2> /dev/null && fail "5: made again with an unreadable member"
+[[ $tip == "$t0" ]] || fail "5: tip changed on a refusal"
+plan "$m1"; : > "$chainf"; group_rebase "$m1" "$m3" 2> /dev/null && fail "5: made again with an empty chain file"
+# (6) group_tried / group_took_late: a push tried, then planned again (new members and records), then the tried push
+# found on main: its members and records restored
+mkdir -p "$BC.7" "$BC.8"; tried=()
+plan "$m3"; echo 'VERDICT=(a)' > "$BC.7/land.try.sh"; echo 'VERDICT=(b)' > "$BC.8/land.try.sh"
+t_old=$tip; m_old=("${members[@]}"); group_tried "$tip"
+plan "$m3"; members=("7:${members[0]#*:}"); tip=${members[0]#*:}; echo 'VERDICT=(changed)' > "$BC.7/land.try.sh"
+group_took_late "$m3" 2> /dev/null && fail "6: a push not on main taken as landed"
+( cd "$fx/s" && git fetch -q "file://$fx/o.git" main ) ; git -C "$WS" push -q "file://$fx/o.git" "$t_old:refs/heads/main" 2>/dev/null || fail "6: setup push"
+group_took_late "$t_old" 2> /dev/null || fail "6: the tried push on main not found"
+[[ "${members[*]}" == "${m_old[*]}" && $tip == "$t_old" && $(cat "$BC.7/land.try.sh") == 'VERDICT=(a)' ]] || fail "6: not restored: ${members[*]} / $tip / $(cat "$BC.7/land.try.sh")"
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "batch group rebase: all checks passed"

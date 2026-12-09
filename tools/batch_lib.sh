@@ -804,7 +804,8 @@ flagged_on() {  # $1 commit, $2 statement id: 0 flagged, 1 not flagged, 2 unknow
 # again with the same files, the same pull request head as second parent and the same message, on the one before
 # (members, tip updated). 1: planned again (main touched one of them, or a git step failed)
 group_rebase() {
-  local from=$1 to=$2 ch watch p pre m n c prev idx tree msg st mode blob path out=()
+  local from=$1 to=$2 ch watch p pre m n c prev idx tree msg st mode blob path dt rc out=()
+  (( ${#members[@]} )) && [[ -s $chainf ]] || return 1   # (no chain to make again: planned again)
   git -C "$WS" merge-base --is-ancestor "$from" "$to" 2>/dev/null || return 1
   ch=$(git -C "$WS" diff --name-only --no-renames "$from" "$to" 2>/dev/null) || return 1
   watch=$'content/open_review.json\ncontent/community_review.json'
@@ -812,10 +813,15 @@ group_rebase() {
     [[ -n $p ]] || continue; watch+=$'\n'"$p"
     while pre=$(prerequisite_of "$p"); do watch+=$'\n'"$pre"; p=$pre; done
   done < "$chainf"
-  [[ -z $ch ]] || ! grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch" || return 1
+  if [[ -n $ch ]]; then
+    rc=0; grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch" || rc=$?
+    (( rc == 1 )) || return 1   # (0: main touched what the plan read; 2: grep failed: planned again either way)
+  fi
   prev=$to
   for m in "${members[@]}"; do
     n=${m%%:*}; c=${m#*:}
+    # (the member's own change, read whole first: a failed or empty read is planned again, never a partial commit)
+    dt=$(git -C "$WS" diff-tree -r --no-renames --no-commit-id "$c^1" "$c" 2>/dev/null) && [[ -n $dt ]] || return 1
     idx=$(mktemp "${BC}.idx.XXXXXX") || return 1
     GIT_INDEX_FILE=$idx git -C "$WS" read-tree "$prev" || { rm -f "$idx"; return 1; }
     while IFS=$'\t' read -r st path; do
@@ -825,8 +831,9 @@ group_rebase() {
         D) GIT_INDEX_FILE=$idx git -C "$WS" update-index --force-remove -- "$path" || { rm -f "$idx"; return 1; } ;;
         *) rm -f "$idx"; return 1 ;;
       esac
-    done < <(git -C "$WS" diff-tree -r --no-renames --no-commit-id "$c^1" "$c")
-    tree=$(GIT_INDEX_FILE=$idx git -C "$WS" write-tree) || { rm -f "$idx"; return 1; }
+    done <<< "$dt"
+    # (--missing-ok: the blobs main landed meanwhile are not here in the blob-less clone, and the tree needs none of them)
+    tree=$(GIT_INDEX_FILE=$idx git -C "$WS" write-tree --missing-ok) || { rm -f "$idx"; return 1; }
     rm -f "$idx"
     msg=$(git -C "$WS" log -1 --format=%B "$c") || return 1
     c=$(git -C "$WS" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
@@ -836,15 +843,41 @@ group_rebase() {
   members=("${out[@]}"); tip=$prev
   echo "$(date -u +%H:%M:%S) main moved since the plan (${from:0:10}..${to:0:10}, nothing the plan read): the chain made again on it" >&2
 }
-# group_heads_same: 0 when every member's pull request head is still the head it was checked at (one ls-remote)
-group_heads_same() {
-  local m n want refs=() got
-  for m in "${members[@]}"; do refs+=("refs/pull/${m%%:*}/head"); done
-  got=$(timeout 30 git -C "$WS" ls-remote origin "${refs[@]}" 2>/dev/null) || return 1
+# group_open_same: 0 when every member's pull request is still open, on main, at the head it was checked at (as
+# head_still_checked, read again right before the push: one that was closed, retargeted or moved while the planned group
+# waited is planned again; unreadable: planned again too). gh_get: tools/gh_get.sh
+group_open_same() {
+  local m n want f
+  (( ${#members[@]} )) || return 1
+  declare -F gh_get > /dev/null || source "$ROOT/tools/gh_get.sh" || return 1
   for m in "${members[@]}"; do
     n=${m%%:*}; want=$(git -C "$WS" rev-parse "${m#*:}^2" 2>/dev/null) || return 1
-    grep -qE "^$want[[:space:]]+refs/pull/$n/head\$" <<< "$got" || return 1
+    f="$BC.open.$n.json"
+    gh_get "repos/$REPO/pulls/$n" "$f" 'type == "object" and (.head.sha | type == "string")' 2>/dev/null || return 1
+    jq -e --arg h "$want" '.state == "open" and .head.sha == $h and (.base.ref // "main") == "main"' "$f" > /dev/null || return 1
   done
+}
+# group_tried <tip>: notes a push about to be tried (tried+=, with the members and each member's land.try.sh as they are now)
+group_tried() {
+  local k=${#tried[@]} m n d="$BC.tried.${#tried[@]}"
+  mkdir -p "$d" || return 1
+  printf '%s\n' "${members[@]}" > "$d/members"
+  for m in "${members[@]}"; do n=${m%%:*}; [[ -f $BC.$n/land.try.sh ]] && cp "$BC.$n/land.try.sh" "$d/land.try.$n.sh"; done
+  tried+=("$1")
+}
+# group_took_late <main>: 0 when a push tried earlier is on <main> (its answer lost): the members and records of that push
+# are restored (what it pushed is what lands, is credited and reported), the newest such push first
+group_took_late() {
+  local k m n d
+  for (( k = ${#tried[@]} - 1; k >= 0; k-- )); do
+    git -C "$WS" merge-base --is-ancestor "${tried[$k]}" "$1" 2>/dev/null || continue
+    d="$BC.tried.$k"; mapfile -t members < "$d/members" || return 1
+    for m in "${members[@]}"; do n=${m%%:*}; [[ -f $d/land.try.$n.sh ]] && cp "$d/land.try.$n.sh" "$BC.$n/land.try.sh"; done
+    tip=${tried[$k]}
+    echo "$(date -u +%H:%M:%S) a group push tried before (${tip:0:10}) is on main: its answer was lost" >&2
+    return 0
+  done
+  return 1
 }
 prerequisite_of() {  # the statement or reduction a submission is checked against (none for a statement)
   local p=$1 id target
