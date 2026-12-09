@@ -92,6 +92,9 @@ case "${1:-}" in
     site_pass() {
       # (a claim where no file reached a check, every one decided or deferred by filing order first, exits 6: claimed
       # again at once, up to SITE_CLAIMS_PER_PASS claims, so submissions deferred at the head do not take every claim)
+      # (SITE_CLAIMS_PER_PASS=0: this run takes no site claim at all, the site paused; before, the first claim of a pass
+      # was taken whatever the value, which only capped the claims taken again at once)
+      (( ${SITE_CLAIMS_PER_PASS:-6} > 0 )) || return 0
       local k=0
       while (( $(date +%s) < end )) && [[ -f $ROOT/tools/site_batch.sh ]]; do
         k=$(( k + 1 ))
