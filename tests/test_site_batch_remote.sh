@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:11 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 90:40"
+85:64 86:83 87:3 88:73 90:80"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1703,8 +1703,9 @@ mkdir -p "$fx/bin-git"; real_git=$(command -v git)
 printf '%s\n' '#!/usr/bin/env bash' \
   'if [[ " $* " == *" commit-tree "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
   "exec '$real_git' \"\$@\"" > "$fx/bin-git/git"; chmod +x "$fx/bin-git/git"
-move() {   # move <path> <content>: a script that commits it on main, as another lander would
-  printf '%s\n' "cd '$fx/seed' && printf '%s' '$2' > '$1' && '$real_git' add -A && '$real_git' commit -qm other && '$real_git' push -q 'file://$fx/origin.git' main" > "$fx/move.sh"
+move() {   # move <path> <content> [subject]: a script that commits it on main, as another lander would
+  printf 'cd %q && printf %%s %q > %q && %q add -A && %q commit -qm %q && %q push -q %q main\n' "$fx/seed" "$2" "$1" \
+    "$real_git" "$real_git" "${3:-other}" "$real_git" "file://$fx/origin.git" > "$fx/move.sh"
   : > "$fx/move.once"
 }
 setup; echo "901 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz
@@ -1717,6 +1718,22 @@ setup; echo "902/s902 proofs/s2.lean alice p-s2" | claim; move statements/s2.lea
 PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90b: $(tail -5 "$fx/err")"
 [[ ! -e $fx/move.once ]] && grep -q "main moved since the plan, on a path of this landing: planned again" "$fx/err" || fail "90b: $(grep -E 'push|moved' "$fx/err" | tail -4)"
 [[ $(reported 902) != landed* ]] || fail "90b: landed on a statement it was not checked against: $(reported 902)"
+# (c) Another landing ([site]) in between, with BATCH_PUSH_GAP: not re-tipped straight behind it: planned again after
+# the gap, then lands (no push refused)
+setup; echo "903 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz "[site] 1 files from another claim"
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" BATCH_PUSH_GAP=4 BATCH_PUSH_STAMP="$fx/stamp" \
+  SITE_REMOTE_ACCEPT=land run || fail "90c: $(tail -5 "$fx/err")"
+grep -q "main moved since the plan, with another landing: planned again after the push gap" "$fx/err" &&
+  grep -A30 "with another landing: planned again" "$fx/err" | grep -q "push gap: landing in" || fail "90c: gap skipped: $(grep -E 'push|moved' "$fx/err" | tail -4)"
+[[ ! -e $fx/move.once && $(reported 903) == landed* ]] && ! grep -q "push 1 refused" "$fx/err" || fail "90c: $(reported 903): $(grep -E 'push|moved' "$fx/err" | tail -4)"
+# (d) Main went back (reset to its parent) between plan and push: the commit made on the old main is never pushed (it
+# would bring back what was removed); planned again on main as it is now
+setup; echo "904 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz; bash "$fx/move.sh" > /dev/null 2>&1   # (a main with a parent)
+old=$(git --git-dir="$fx/origin.git" rev-parse main); git --git-dir="$fx/origin.git" rev-parse -q --verify main~1 > /dev/null || fail "90d: fixture main has no parent"
+printf '%q --git-dir=%q update-ref refs/heads/main %q\n' "$real_git" "$fx/origin.git" "$old~1" > "$fx/move.sh"; : > "$fx/move.once"
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90d: $(tail -5 "$fx/err")"
+grep -q "main went back (or was rewritten) since the plan: planned again" "$fx/err" || fail "90d: $(grep -E 'push|moved|went' "$fx/err" | tail -4)"
+! git --git-dir="$fx/origin.git" merge-base --is-ancestor "$old" main || fail "90d: the commit on the old main was pushed (main brought back)"
 
 fi
 case_done
