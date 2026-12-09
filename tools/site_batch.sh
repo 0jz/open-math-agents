@@ -49,6 +49,26 @@ log() { echo "$(date -u +%H:%M:%S) $*" >&2; }
 # a filed-early proof let through, a prerequisite taken as missing); an unreadable tree is "unknown", never "absent".
 on_tree() { local o; o=$("${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2; [[ -n $o ]]; }
 die() { log "$1"; exit "${2:-1}"; }
+# tree_ready <commit>: 0 when <commit>'s whole tree (every directory; files not needed) can be read here without a lazy
+# fetch; fetches it once (one request: the root tree, blob-less, every directory under it) when it cannot. The work and
+# land jobs clone tree-less (--filter=tree:0: every commit, no tree until read, ~5 s against ~6.5 min blob-less, 9 Dec):
+# a GIT_NO_LAZY_FETCH read there (r_blob) needs the tree fetched first, and read-tree of main would fetch its ~120
+# directories one request each. In a blob-less clone every tree is already here: one local walk, no fetch. Not an error
+# when the fetch fails: the reader that follows says "unreadable" as before
+declare -A TREE_OK=()
+tree_ready() {
+  local c t
+  [[ -n ${TREE_OK["${G[*]} $1"]:-} ]] && return 0
+  c=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$1^{commit}" 2>/dev/null) || return 1
+  if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1; then
+    t=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$c^{tree}" 2>/dev/null) || return 1
+    # (noop negotiation: no "have" walk over every commit of the clone; the tree id itself is asked for, as GitHub allows)
+    timeout -k 5 120 "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
+      --filter=blob:none origin "$t" 2>/dev/null || return 1
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1 || return 1
+  fi
+  TREE_OK["${G[*]} $1"]=1
+}
 # SITE_SPLIT (the site lane split, batch-pr.yml's site_claim, site_renew, site_land and site_final jobs and
 # rented-lane.yml's work job: tools/site_split.sh says what each does): empty, one claim run whole, as before (nothing
 # below changes then, and tools/site_split.sh is not read); claim, renew, work, land or release, that job's part of one
@@ -1556,6 +1576,7 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
   local base=$1; shift
   local idx tree
   idx=$(mktemp "$BC/index.XXXXXX") || return 1
+  tree_ready "$base" || true   # (a tree-less clone: the whole tree in one fetch, not one per directory)
   GIT_INDEX_FILE=$idx "${G[@]}" read-tree "$base" || { rm -f "$idx"; return 1; }
   for i in "$@"; do
     GIT_INDEX_FILE=$idx "${G[@]}" update-index --add --cacheinfo "100644,${BLOB[$i]},${PATHS[$i]}" || { rm -f "$idx"; return 1; }
