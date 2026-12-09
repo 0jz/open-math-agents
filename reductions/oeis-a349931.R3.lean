@@ -972,7 +972,6 @@ private theorem combine (n : ℕ)
     (by simpa only [he8] using h8)
   simpa only [he156] using h
 
-set_option maxRecDepth 12000 in
 -- Check the finite orbit separately, without the large local proof context.
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 20000000 in
@@ -982,6 +981,7 @@ private theorem state5_period_certificate :
       1562 = (1, -1, 0, 1, 1) := by
   decide +kernel
 
+set_option maxRecDepth 12000 in
 set_option maxHeartbeats 20000000 in
 private theorem wilf_zero_modular (m : ℕ)
     (hz : (∑ k ∈ Finset.range (m+1), (-1 : ℤ)^k * (Nat.stirlingSecond m k : ℤ)) = 0) :
@@ -1018,16 +1018,27 @@ private theorem wilf_zero_modular (m : ℕ)
 
   have w1 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+1) = weighted (fun x : R => x-1) n := by
-    rw [weighted_succ, next_weight_1]
+    calc
+      _ = weighted (action (fun _ : R => 1)) n := weighted_succ (fun _ : R => 1) n
+      _ = _ := congrArg (fun f : R → R => weighted f n) (next_weight_1 (R := R))
   have w2 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+2) = weighted (fun x : R => x^2-2*x) n := by
-    rw [show n+2 = (n+1)+1 by omega, w1, weighted_succ, next_weight_2]
+    calc
+      _ = weighted (fun x : R => x-1) (n+1) := w1 (n+1)
+      _ = weighted (action (fun x : R => x-1)) n := weighted_succ (fun x : R => x-1) n
+      _ = _ := congrArg (fun f : R → R => weighted f n) (next_weight_2 (R := R))
   have w3 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+3) = weighted (fun x : R => x^3-3*x^2+1) n := by
-    rw [show n+3 = (n+1)+2 by omega, w2, weighted_succ, next_weight_3]
+    calc
+      _ = weighted (fun x : R => x^2-2*x) (n+1) := w2 (n+1)
+      _ = weighted (action (fun x : R => x^2-2*x)) n := weighted_succ (fun x : R => x^2-2*x) n
+      _ = _ := congrArg (fun f : R → R => weighted f n) (next_weight_3 (R := R))
   have w4 {R : Type} [CommRing R] (n : ℕ) :
       weighted (fun _ : R => 1) (n+4) = weighted (fun x : R => x^4-4*x^3+4*x+1) n := by
-    rw [show n+4 = (n+1)+3 by omega, w3, weighted_succ, next_weight_4]
+    calc
+      _ = weighted (fun x : R => x^3-3*x^2+1) (n+1) := w3 (n+1)
+      _ = weighted (action (fun x : R => x^3-3*x^2+1)) n := weighted_succ (fun x : R => x^3-3*x^2+1) n
+      _ = _ := congrArg (fun f : R → R => weighted f n) (next_weight_4 (R := R))
   have recurrence3 (n : ℕ) :
       weighted (fun _ : ZMod 3 => 1) (n+3) =
         weighted (fun _ : ZMod 3 => 1) (n+1) - weighted (fun _ : ZMod 3 => 1) n := by
@@ -1077,7 +1088,10 @@ private theorem wilf_zero_modular (m : ℕ)
       funext x
       calc
         _ = x^5 - 5*x^4 + 10*x^2 + 5*x - 2 := by simp only [action]; ring
-        _ = x-2 := by rw [hp x]; norm_num
+        _ = x-2 := by
+          have h5 : (5 : ZMod 5) = 0 := by decide
+          have h10 : (10 : ZMod 5) = 0 := by decide
+          simp only [hp x, h5, h10, zero_mul, sub_zero, add_zero]
     have w : weighted (fun x : ZMod 5 => x-2) n =
         weighted (action (fun _ => 1)) n - weighted (fun _ => 1) n := by
       simp only [weighted]
@@ -1087,9 +1101,11 @@ private theorem wilf_zero_modular (m : ℕ)
       simp only [action]
       ring
     have h : weighted (fun _ : ZMod 5 => 1) (n+5) = weighted (fun x => x-2) n := by
-      change weighted (fun _ => 1) (n+1+1+1+1+1) = _
-      rw [weighted_succ, a₁, weighted_succ, a₂, weighted_succ, a₃,
-        weighted_succ, a₄, weighted_succ, a₅]
+      calc
+        _ = weighted (fun x : ZMod 5 => x^4-4*x^3+4*x+1) (n+1) := w4 (n+1)
+        _ = weighted (action (fun x : ZMod 5 => x^4-4*x^3+4*x+1)) n :=
+          weighted_succ (fun x : ZMod 5 => x^4-4*x^3+4*x+1) n
+        _ = _ := congrArg (fun f : ZMod 5 → ZMod 5 => weighted f n) a₅
     rw [h, w]
     exact congrArg (fun z : ZMod 5 => z - weighted (fun _ : ZMod 5 => 1) n)
       (weighted_succ (fun _ : ZMod 5 => 1) n).symm
@@ -1162,9 +1178,14 @@ private theorem wilf_zero_modular (m : ℕ)
     have hc : f (∑ k ∈ Finset.range (m+1), (-1 : ℤ)^k * (m.stirlingSecond k : ℤ)) = f 0 :=
       congrArg (fun z : ℤ => f z) hz
     rw [map_sum, map_zero] at hc
-    have cast_apply (z : ℤ) : f z = (z : R) := rfl
-    simpa only [weighted, one_mul, map_mul, map_pow, map_neg, map_one,
-      cast_apply, Int.cast_natCast] using hc
+    calc
+      weighted (fun _ : R => 1) m =
+          ∑ k ∈ Finset.range (m+1), f ((-1 : ℤ)^k * (m.stirlingSecond k : ℤ)) := by
+        simp only [weighted, one_mul]
+        apply Finset.sum_congr rfl
+        intro k _
+        simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
+      _ = 0 := hc
   let u3 (n : ℕ) := weighted (fun _ : ZMod 3 => 1) n
   let u8 (n : ℕ) := weighted (fun _ : ZMod 8 => 1) n
   let u5 (n : ℕ) := weighted (fun _ : ZMod 5 => 1) n
