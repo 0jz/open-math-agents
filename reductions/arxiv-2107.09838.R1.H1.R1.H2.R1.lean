@@ -228,7 +228,8 @@ private lemma indicator_antichain_reduction (d : ℕ)
     · rw [if_pos h, if_pos h]
       change (∏ j ∈ Finset.cons none (c.map Function.Embedding.some) (no_none c), f j b) = _
       rw [Finset.prod_cons, Finset.prod_map, mul_comm]
-    · rw [if_neg h, if_neg h, Finset.prod_map, mul_one]
+      simp only [Function.Embedding.some_apply]
+    · simp only [if_neg h, Finset.prod_map, Function.Embedding.some_apply, mul_one]
 
   have term_insert {α : Type} [Fintype α] [DecidableEq α] {β : Type} [Fintype β] (M : ℝ) (σ : Perm α) (i : α)
       (f : Option α → β → ℝ) :
@@ -271,9 +272,8 @@ private lemma indicator_antichain_reduction (d : ℕ)
       Fintype.sum_equiv Perm.decomposeOption _ _ (by intro σ; simp)
     have hNone (σ : Perm α) : term M (Perm.decomposeOption.symm (none, σ)) f =
         -((∑ b, f none b) / M) * term M σ (fun j => f (some j)) := by
-      have he : Perm.decomposeOption.symm (none, σ) = σ.optionCongr := by
-        ext x
-        exact Equiv.Perm.decomposeOption_symm_of_none_apply σ x
+      have he : Perm.decomposeOption.symm (none, σ) = σ.optionCongr :=
+        Equiv.ext (fun x => Equiv.Perm.decomposeOption_symm_of_none_apply σ x)
       rw [he, term_optionCongr]
     have hSome (i : α) (σ : Perm α) : term M (Perm.decomposeOption.symm (some i, σ)) f =
         term M σ (fun j b => f (some j) b * (if j = i then f none b else 1)) :=
