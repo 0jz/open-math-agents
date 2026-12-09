@@ -2321,14 +2321,16 @@ test("blocking batches: the open batches queued receipts wait behind, from their
   set(4, "queued", "an earlier open pull request from another author (#5000) is waiting with this problem: it goes first");
   set(5, "rejected", has(42));   // decided: holds nothing back
   set(6, "queued", has(179075)); set(7, "queued", "second try: no verdict");
-  // 178733: alice twice (2 receipts, 1 author); 179075: one claimed "unread" + one queued "has" (2 receipts, 1 author)
-  assert.deepEqual(await s.blockingBatches(10), [{ pr: 178733, files: 2, authors: 1 }, { pr: 179075, files: 2, authors: 2 }].sort((a, b) => b.authors - a.authors));
+  // 178733: alice twice (2 receipts, 1 author); 179075: alice under both reasons, one claimed "unread" + one queued
+  // "has" (2 receipts, still 1 author: counted once across the two reasons)
+  assert.deepEqual(await s.blockingBatches(10), [{ pr: 178733, files: 2, authors: 1 }, { pr: 179075, files: 2, authors: 1 }]);
   // more authors rank first, then more receipts
   for (const [h, k] of [["bob", OTHER], ["carol", OTHER]]) {
     assert.ok((await acceptSubmission(s, lookup, await body(h, { [`proofs/c${h}.lean`]: h }, k.key), t0, { live: true })).ok);
   }
   db.prepare("UPDATE sub_queue SET state = 'queued', reason = ? WHERE seq IN (8, 9)").run(has(5));
-  assert.deepEqual((await s.blockingBatches(10)).map((x) => [x.pr, x.files, x.authors]), [[5, 2, 2], [179075, 2, 2], [178733, 2, 1]]);
+  // (bob and carol behind #5 outrank alice behind #179075 under both reasons: 2 authors against 1, the same receipts)
+  assert.deepEqual((await s.blockingBatches(10)).map((x) => [x.pr, x.files, x.authors]), [[5, 2, 2], [178733, 2, 1], [179075, 2, 1]]);
   assert.deepEqual((await s.blockingBatches(1)).map((x) => x.pr), [5]);
   // anchored: only the two filing-order reasons, the number right after them
   assert.equal(BLOCKER_RE.exec("an earlier open pull request from another author (#7) is waiting"), null);

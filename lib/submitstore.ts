@@ -998,26 +998,27 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async blockingBatches(limit: number) {
     await this.init();
     // (each of the two reasons a range of the partial index sub_queue_waiting_reason, grouped in SQL: one row per
-    // distinct reason, never every receipt; INDEXED BY: never a scan of every waiting row, or an error)
-    const rows: { reason: string | null; files: number; authors: number }[] = [];
+    // distinct reason and author, never every receipt; INDEXED BY: never a scan of every waiting row, or an error)
+    const rows: { reason: string | null; files: number; who: string }[] = [];
     for (const lo of [BLOCKER_HAS, BLOCKER_UNREAD]) {
       const r = await this.db.prepare(
-        `SELECT q.reason AS reason, COUNT(*) AS files, COUNT(DISTINCT lower(r.handle)) AS authors
+        `SELECT q.reason AS reason, COUNT(*) AS files, lower(r.handle) AS who
          FROM sub_queue q INDEXED BY sub_queue_waiting_reason JOIN sub_receipts r ON r.seq = q.seq
          WHERE q.state IN ('queued', 'claimed') AND q.reason >= ?1 AND q.reason < ?2
-         GROUP BY q.reason`,
-      ).bind(lo, lo.slice(0, -1) + "$").all<{ reason: string | null; files: number; authors: number }>();
+         GROUP BY q.reason, lower(r.handle)`,
+      ).bind(lo, lo.slice(0, -1) + "$").all<{ reason: string | null; files: number; who: string }>();
       rows.push(...r.results);
     }
-    const n = new Map<number, { files: number; authors: number }>();
+    // (per pull request: its receipts summed, its authors counted once across both reasons)
+    const n = new Map<number, { files: number; who: Set<string> }>();
     for (const x of rows) {
       const m = BLOCKER_RE.exec(String(x.reason ?? ""));
       if (!m) continue;
-      const pr = Number(m[1]), e = n.get(pr) ?? { files: 0, authors: 0 };
-      // (one pull request under both reasons: its authors summed, an over-count only when one author has both)
-      n.set(pr, { files: e.files + Number(x.files), authors: e.authors + Number(x.authors) });
+      const pr = Number(m[1]), e = n.get(pr) ?? { files: 0, who: new Set<string>() };
+      e.files += Number(x.files); e.who.add(String(x.who ?? ""));
+      n.set(pr, e);
     }
-    return [...n].map(([pr, v]) => ({ pr, files: v.files, authors: v.authors }))
+    return [...n].map(([pr, v]) => ({ pr, files: v.files, authors: v.who.size }))
       .sort((a, b) => b.authors - a.authors || b.files - a.files || a.pr - b.pr).slice(0, Math.max(0, limit));
   }
   async earliestOutstanding(paths: string[], by: string) {

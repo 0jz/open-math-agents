@@ -491,16 +491,19 @@ l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
 git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/eight.lean" && git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/new.lean" ||
   fail "blockers: not both landed: $(tail -6 "$fx/err")"
-# the cap (BATCH_BLOCKERS_PER_PASS=0): no blocker goes first, the order as before (#7 first)
+# the cap (BATCH_BLOCKERS_PER_PASS=0), and no share of the pass (BATCH_BLOCKERS_SHARE=0): no blocker goes first, the
+# order as before (#7 first)
+for lim in BATCH_BLOCKERS_PER_PASS=0 BATCH_BLOCKERS_SHARE=0; do
 setup; git -C "$fx/seed" checkout -q -B batch8d main
 echo "eight" > "$fx/seed/statements/eight.lean"
 git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
 jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
 printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
-WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_PER_PASS=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
-  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers cap: $(tail -5 "$fx/err")"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+  env "$lim" bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers cap ($lim): $(tail -5 "$fx/err")"
 l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1 || true); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1 || true)
-[[ -n $l7 ]] && { [[ -z $l8 ]] || (( l7 < l8 )); } || fail "blockers cap: #7 ${l7:-none}, #8 ${l8:-none}"
+[[ -n $l7 ]] && { [[ -z $l8 ]] || (( l7 < l8 )); } || fail "blockers cap ($lim): #7 ${l7:-none}, #8 ${l8:-none}"
+done
 # unreadable view: the order as before
 setup; printf '7 Alice\n' > "$fx/search.txt"; echo 'not json' > "$fx/blockers.json"
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \

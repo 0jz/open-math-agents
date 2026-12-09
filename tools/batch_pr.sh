@@ -170,12 +170,16 @@ case "${1:-}" in
       blockers_order "$BC.queue" "$BC.order"
       did=0; declare -A this_pass=(); li=0; blk_taken=0
       blk_cap=${BATCH_BLOCKERS_PER_PASS:-4}; [[ $blk_cap =~ ^[0-9]{1,4}$ ]] || blk_cap=4; blk_cap=$(( 10#$blk_cap ))
+      blk_share=${BATCH_BLOCKERS_SHARE:-50}; [[ $blk_share =~ ^[0-9]{1,2}$|^100$ ]] || blk_share=50; blk_share=$(( 10#$blk_share ))
       if (( first_pass )); then first_pass=0; site_pass; pass_start=$(date +%s); fi   # (the batches still get their pass)
       if (( NOLOCAL )); then echo "$(date -u +%H:%M:%S) $nolocal_msg: no batch checked in this pass" >&2; fi
       (( NOLOCAL )) || while read -r n author _opened; do
         li=$(( li + 1 )); isblk=$(( li <= BLOCKERS ))
         [[ $n =~ ^[1-9][0-9]*$ ]] && (( n % shards == shard )) || continue
         (( ! isblk || blk_taken < blk_cap )) || continue   # (past the cap: in its place below, as before)
+        # (time kept for the order as before: a blocker goes first only in the first BATCH_BLOCKERS_SHARE percent (50)
+        # of the pass, so slow blockers never take a whole pass; after that each keeps its place below)
+        (( ! isblk || ($(date +%s) - pass_start) * 100 < pass_len * blk_share )) || continue
         (( $(date +%s) - ${tried[$n]:-0} >= ${BATCH_RETRY_MINUTES:-20} * 60 )) || continue
         # one batch per author per pass: many batches from one author cannot hold up everyone else's (blockers too)
         [[ -z ${author:-} || -z ${this_pass[${author,,}]:-} ]] || continue
