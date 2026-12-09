@@ -103,7 +103,7 @@ theorem repair_square {V : Type*} [Fintype V] [DecidableEq V]
     rw [rel] at hus hvs hut hvt
     by_cases h₁ : u = b <;> by_cases h₂ : v = b <;>
       by_cases h₃ : s = b <;> by_cases h₄ : t = b <;>
-      grind only [gap, uniqD, isolated, hi, symmD]
+      grind only
   have fbound (u v : V) (huv : u ≠ v) : Fintype.card (F.commonNeighbors u v) ≤ 1 := by
     let f : F.commonNeighbors u v → Unit := fun _ => ()
     have inj : Injective f := by
@@ -121,13 +121,18 @@ theorem repair_square {V : Type*} [Fintype V] [DecidableEq V]
   have ffree : (cycleGraph 4).Free F := copyCount_eq_zero.mp (by omega)
   have noJ : ¬ J.Adj b y := by
     simp only [J, sup_adj, edge_adj]
-    grind only [isolated]
+    grind only
   have sizeD : D.edgeFinset.card = G.edgeFinset.card - 2 := by
     rw [card_edgeFinset_deleteIncidenceSet, deg]
   have sizeJ : J.edgeFinset.card = D.edgeFinset.card + 1 :=
     card_edgeFinset_sup_edge D (isolated x) hx.symm
-  have sizeF : F.edgeFinset.card = J.edgeFinset.card + 1 :=
-    card_edgeFinset_sup_edge J noJ hy.symm
+  have sizeF : F.edgeFinset.card = J.edgeFinset.card + 1 := by
+    have e : @edgeFinset V J J.fintypeEdgeSet =
+        @edgeFinset V J (D.fintypeEdgeSetSup (edge b x)) :=
+      congrArg (fun t : Fintype J.edgeSet => @edgeFinset V J t) (Subsingleton.elim _ _)
+    have h := card_edgeFinset_sup_edge J noJ hy.symm
+    rw [e] at h
+    exact h
   have enough : 2 ≤ G.edgeFinset.card := by
     rw [← deg]
     exact G.degree_le_card_edgeFinset b
@@ -157,7 +162,7 @@ def H2 : Prop :=
 theorem main : H1 → H2 → OMA.R_Erdos60_erdos_60_variants_two_copies_R4.H2 := by
   intro large verified
   filter_upwards [large, verified] with n large verified
-  intro G inst bound four chord
+  intro G inst c bound four chord
   classical
   by_cases all : ∀ a b d, a ≠ d → Fintype.card (G.commonNeighbors a d) = 2 →
       G.Adj a b → G.Adj d b → G.degree b ≠ 2
@@ -173,9 +178,9 @@ theorem main : H1 → H2 → OMA.R_Erdos60_erdos_60_variants_two_copies_R4.H2 :=
     · have ones (u v : Fin n) (hu : u ≠ b) (hv : v ≠ b) (huv : u ≠ v) :
           Fintype.card (D.commonNeighbors u v) = 1 := by
         obtain ⟨z, huz, hvz⟩ := full u v hu hv huv
-        letI : Nonempty (D.commonNeighbors u v) := ⟨⟨z, huz, hvz⟩⟩
-        have pos : 0 < Fintype.card (D.commonNeighbors u v) := Fintype.card_pos
-        have cap := fD u v huv
+        let nz : Nonempty (D.commonNeighbors u v) := ⟨⟨z, huz, hvz⟩⟩
+        have pos : 0 < Fintype.card (D.commonNeighbors u v) := @Fintype.card_pos _ _ nz
+        have cap : Fintype.card (D.commonNeighbors u v) ≤ 1 := fD u v huv
         omega
       obtain ⟨F, freeF, size⟩ := verified D b hb ones
       have dd : D.edgeFinset.card = G.edgeFinset.card - 2 := by
@@ -193,7 +198,6 @@ theorem main : H1 → H2 → OMA.R_Erdos60_erdos_60_variants_two_copies_R4.H2 :=
       obtain ⟨x, y, hx, hy, hxy, gap⟩ := full
       apply repair_square G deg hx hy hxy fD
       intro z hz
-      first | exact gap z hz | exact gap z hz.1 hz.2 |
-        exact (gap z).elim (fun h => h hz.1) (fun h => h hz.2)
+      exact gap z hz.1 hz.2
 
 end OMA.R_Erdos60_erdos_60_variants_two_copies_R4_H2_R1
