@@ -202,6 +202,10 @@ OMA_PREVIEW_KEY=$PW bash tools/oma.sh next --problem $LEANPID > /dev/null 2>&1
 PWB64=$(printf 'oma:%s' "$PW" | base64 | tr -d '\n')
 check "with a page password in OMA_PREVIEW_KEY the requests carry it as Basic auth, not X-Preview-Key" "grep '\"path\": \"/api/desk/next\"' '$MOCK_LOG' | tail -1 | grep -q '\"key\": null, \"auth\": \"Basic $PWB64\"' && grep 'agent.txt' '$MOCK_LOG' | tail -1 | grep -q '\"auth\": \"Basic $PWB64\"'"
 check "  never on a command line, and the header file stays private" "! grep -q '$PW' .oma/preview-key.header && [ \"\$(stat -c %a .oma/preview-key.header)\" = 600 ]"
+: > "$GUARD_LOG"
+check "check refuses the statement skeleton as written (it states True), before any other check" "! bash tools/oma.sh check $LEANPID > $T/l.txt 2>&1 && grep -q 'still states True (the skeleton)' $T/l.txt && [ ! -s '$GUARD_LOG' ]"
+sed -i 's/\.statement : True := by/.statement : ∀ n : ℕ, n + 0 = n := by/' "$BIO/Statements/$LEANPID.lean"
+check "  a written statement passes (the skeleton's comment saying True is not code)" "grep -q 'replace True by' $BIO/Statements/$LEANPID.lean && ! grep -q ': True :=' $BIO/Statements/$LEANPID.lean"
 check "check runs the biology repository's tools/guard.py (text checks only without Mathlib)" "bash tools/oma.sh check $LEANPID > $T/l.txt 2>&1 && grep -q -- '--static-only Statements/$LEANPID.lean' '$GUARD_LOG' && grep -q 'Lean is not run here' $T/l.txt"
 check "a mathematics id still goes to the Lean checker (no biology file)" "! grep -q biology <(OMA_CHECK=true bash tools/oma.sh check Erdos1.x 2>&1)"
 
