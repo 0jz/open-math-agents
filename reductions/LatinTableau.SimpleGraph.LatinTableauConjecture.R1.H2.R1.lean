@@ -42,7 +42,7 @@ private theorem unionInClique {V : Type} [Fintype V] (G : SimpleGraph V)
       _ = k := by simp
   · calc
       (⋃ i, f i ∩ Set.range e).ncard ≤ (Set.range e).ncard := by
-        apply Set.ncard_le_ncard
+        apply Set.ncard_le_ncard (ht := Set.toFinite _)
         intro x hx
         obtain ⟨_, hi⟩ := Set.mem_iUnion.mp hx
         exact hi.2
@@ -77,8 +77,12 @@ private theorem cdsOfTwoCliques {V : Type} [Fintype V] (G : SimpleGraph V)
     · intro hx
       change C x < k at hx
       rcases hcover x with ⟨i, rfl⟩ | ⟨j, rfl⟩
-      · exact Or.inl ⟨i, by simpa only [hCL] using hx, rfl⟩
-      · exact Or.inr ⟨j, by simpa only [hCR] using hx, rfl⟩
+      · refine Or.inl ⟨i, ?_, rfl⟩
+        change i.val < k
+        simpa only [hCL] using hx
+      · refine Or.inr ⟨j, ?_, rfl⟩
+        change j.val < k
+        simpa only [hCR] using hx
     · rintro (⟨i, hi, rfl⟩ | ⟨j, hj, rfl⟩)
       · change C (left i) < k
         rw [hCL]
