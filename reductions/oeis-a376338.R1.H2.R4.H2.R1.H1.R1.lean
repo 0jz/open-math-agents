@@ -42,23 +42,29 @@ private theorem small_product : (69 / 200 : ℚ) ≤ ∏ q ∈ smallPrimes.toFin
   rw [List.prod_toFinset factor (by decide : smallPrimes.Nodup)]
   norm_num [smallPrimes, factor]
 
-private theorem product_lower (s : Finset ℕ)
-    (admissible : ∀ q ∈ s, q.Prime ∧ 3 ≤ q ∧ q % 3 ≠ 1 ∧ q % 7 ≠ 1)
-    (count : s.card ≤ 160) : (1 / 4 : ℚ) < ∏ q ∈ s, factor q := by
+private theorem small_product_without_three :
+    (207 / 400 : ℚ) ≤ ∏ q ∈ smallPrimes.toFinset.erase 3, factor q := by
+  have h := small_product
+  have hmem : 3 ∈ smallPrimes.toFinset := by decide
+  rw [← Finset.mul_prod_erase smallPrimes.toFinset factor hmem] at h
+  have hthree : factor 3 = (2 / 3 : ℚ) := by norm_num [factor]
+  rw [hthree] at h
+  linarith
+
+private theorem product_lower {s allowed : Finset ℕ} {bound : ℚ} {n : ℕ}
+    (hsub : s.filter (fun q => q < 501) ⊆ allowed)
+    (hbound : bound ≤ ∏ q ∈ allowed, factor q)
+    (hnum : (1 / 4 : ℚ) < bound * (500 / 501 : ℚ) ^ n)
+    (count : s.card ≤ n) : (1 / 4 : ℚ) < ∏ q ∈ s, factor q := by
   let small := s.filter (fun q => q < 501)
   let large := s.filter (fun q => ¬ q < 501)
-  have hsub : small ⊆ smallPrimes.toFinset := by
-    intro q hq
-    have ⟨hmem, hlt⟩ := Finset.mem_filter.mp hq
-    obtain ⟨hprime, hmin, h3, h7⟩ := admissible q hmem
-    exact List.mem_toFinset.mpr (small_primes_cover ⟨q, hlt⟩ hprime hmin h3 h7)
-  have hsmall : (69 / 200 : ℚ) ≤ ∏ q ∈ small, factor q :=
-    small_product.trans (Finset.prod_le_prod_of_subset_of_le_one hsub
+  have hsmall : bound ≤ ∏ q ∈ small, factor q :=
+    hbound.trans (Finset.prod_le_prod_of_subset_of_le_one hsub
       (fun q _ => factor_nonneg q) (fun q _ _ => factor_le_one q))
-  have hlargeCard : large.card ≤ 160 := (Finset.card_filter_le s (fun q => ¬ q < 501)).trans count
-  have hlarge : (500 / 501 : ℚ) ^ 160 ≤ ∏ q ∈ large, factor q := by
+  have hlargeCard : large.card ≤ n := (Finset.card_filter_le s (fun q => ¬ q < 501)).trans count
+  have hlarge : (500 / 501 : ℚ) ^ n ≤ ∏ q ∈ large, factor q := by
     calc
-      (500 / 501 : ℚ) ^ 160 ≤ (500 / 501 : ℚ) ^ large.card :=
+      (500 / 501 : ℚ) ^ n ≤ (500 / 501 : ℚ) ^ large.card :=
         pow_le_pow_of_le_one (by norm_num) (by norm_num) hlargeCard
       _ = ∏ q ∈ large, (500 / 501 : ℚ) := by simp
       _ ≤ ∏ q ∈ large, factor q := by
@@ -66,20 +72,23 @@ private theorem product_lower (s : Finset ℕ)
         intro q hq
         exact factor_lower (Nat.le_of_not_gt (Finset.mem_filter.mp hq).2)
   calc
-    (1 / 4 : ℚ) < (69 / 200) * (500 / 501 : ℚ) ^ 160 := by norm_num
+    (1 / 4 : ℚ) < bound * (500 / 501 : ℚ) ^ n := hnum
     _ ≤ (∏ q ∈ small, factor q) * ∏ q ∈ large, factor q :=
       mul_le_mul hsmall hlarge (by positivity) (Finset.prod_nonneg fun q _ => factor_nonneg q)
     _ = ∏ q ∈ s, factor q := Finset.prod_filter_mul_prod_filter_not s (fun q => q < 501) factor
 
-/-- The exponent-one companion would require more than 160 distinct prime factors. -/
+set_option maxHeartbeats 1500000 in
+/-- The exponent-one companion would require more than 160 distinct prime factors,
+and more than 364 when the prime three is absent. -/
 private theorem companion_many_primes {p : ℕ} (hp : p.Prime)
     (hc : (2 * p + 1).Coprime (2 * p + 1).totient)
     (he : p = 2 * (2 * p + 1).totient + 3) :
-    160 < (2 * p + 1).primeFactors.card := by
+    let m := 2 * p + 1
+    160 < m.primeFactors.card ∧ (¬ 3 ∣ m → 364 < m.primeFactors.card) := by
   let m := 2 * p + 1
   change m.Coprime m.totient at hc
   change p = 2 * m.totient + 3 at he
-  change 160 < m.primeFactors.card
+  change 160 < m.primeFactors.card ∧ (¬ 3 ∣ m → 364 < m.primeFactors.card)
   have hmpos : 0 < m := by dsimp [m]; omega
   have hphiPos := Nat.totient_pos.mpr hmpos
   have heq : m = 4 * m.totient + 7 := by dsimp [m]; omega
@@ -112,25 +121,50 @@ private theorem companion_many_primes {p : ℕ} (hp : p.Prime)
       exact hNotThree ((show 3 ∣ q - 1 from ⟨q / 3, by omega⟩).trans ht)
     · intro h
       exact hNotSeven ((show 7 ∣ q - 1 from ⟨q / 7, by omega⟩).trans ht)
-  by_contra! hcount
-  have hprod := product_lower m.primeFactors hgood hcount
+  have hsub : m.primeFactors.filter (fun q => q < 501) ⊆ smallPrimes.toFinset := by
+    intro q hq
+    have ⟨hmem, hlt⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hprime, hmin, h3, h7⟩ := hgood q hmem
+    exact List.mem_toFinset.mpr (small_primes_cover ⟨q, hlt⟩ hprime hmin h3 h7)
   have htot := Nat.totient_eq_mul_prod_factors m
   change (m.totient : ℚ) = (m : ℚ) * ∏ q ∈ m.primeFactors, factor q at htot
   have hmQ : (0 : ℚ) < m := by exact_mod_cast hmpos
   have heqQ : (m : ℚ) = 4 * (m.totient : ℚ) + 7 := by exact_mod_cast heq
-  have hlt := mul_lt_mul_of_pos_left hprod hmQ
-  rw [← htot] at hlt
-  linarith
+  have impossible (hprod : (1 / 4 : ℚ) < ∏ q ∈ m.primeFactors, factor q) : False := by
+    have hlt := mul_lt_mul_of_pos_left hprod hmQ
+    rw [← htot] at hlt
+    linarith
+  constructor
+  · by_contra! hcount
+    exact impossible (product_lower (n := 160) hsub small_product (by norm_num) hcount)
+  · intro hn3
+    by_contra! hcount
+    have hsub' : m.primeFactors.filter (fun q => q < 501) ⊆ smallPrimes.toFinset.erase 3 := by
+      intro q hq
+      refine Finset.mem_erase.mpr ⟨?_, hsub hq⟩
+      intro heq
+      subst q
+      exact hn3 (Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp hq).1)
+    exact impossible
+      (product_lower (n := 364) hsub' small_product_without_three (by norm_num) hcount)
 
-/-- The remaining exponent-one case, with the Euler-product lower bound on the
-number of distinct prime factors of the companion. -/
+/-- Companions divisible by three must have at least 161 distinct prime factors. -/
 def H1 : Prop := ∀ p : ℕ, p.Prime → p % 4 = 3 →
     let m := 2 * p + 1
     m.Coprime m.totient → Squarefree m → 2 ^ m.primeFactors.card ∣ m.totient →
-    p = 2 * m.totient + 3 → 160 < m.primeFactors.card → False
+    p = 2 * m.totient + 3 → 3 ∣ m → 160 < m.primeFactors.card → False
 
-theorem main : H1 → OMA.R_oeis_a376338_R1_H2_R4_H2_R1.H1 := by
-  intro h p hp hp4 hc hs hd he
-  exact h p hp hp4 hc hs hd he (companion_many_primes hp hc he)
+/-- Companions coprime to three must have at least 365 distinct prime factors. -/
+def H2 : Prop := ∀ p : ℕ, p.Prime → p % 4 = 3 →
+    let m := 2 * p + 1
+    m.Coprime m.totient → Squarefree m → 2 ^ m.primeFactors.card ∣ m.totient →
+    p = 2 * m.totient + 3 → ¬ 3 ∣ m → 364 < m.primeFactors.card → False
+
+theorem main : H1 → H2 → OMA.R_oeis_a376338_R1_H2_R4_H2_R1.H1 := by
+  intro hOne hTwo p hp hp4 hc hs hd he
+  have hcount := companion_many_primes hp hc he
+  by_cases h3 : 3 ∣ 2 * p + 1
+  · exact hOne p hp hp4 hc hs hd he h3 hcount.1
+  · exact hTwo p hp hp4 hc hs hd he h3 (hcount.2 h3)
 
 end OMA.R_oeis_a376338_R1_H2_R4_H2_R1_H1_R1
