@@ -1020,15 +1020,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
     // (a claim id is cYYYYMMDDHHMMSS...: the receipts first claimed before `week` are left to the job's week rule, and so
-    // is any receipt a claim with another kind of id held: its first try cannot be read here)
+    // is any receipt a claim with another kind of id held, or an id whose time is no real date or is in the future: its
+    // first try cannot be read here)
     const week = "c" + new Date(now.getTime() - (7 * 86400 - ORDER_HOLD_WEEK_MARGIN) * 1000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
     const due = await this.db.prepare(
       `SELECT q.seq AS seq, q.submission AS submission, q.reason AS reason FROM sub_queue q INDEXED BY sub_queue_hold
        WHERE q.state = 'queued' AND ${HOLD_RANGES.replace(/reason/g, "q.reason")} AND q.retry_at <= ?1
          AND NOT EXISTS (SELECT 1 FROM sub_claim_files cf WHERE cf.seq = q.seq
-           AND (cf.claim < ?2 OR cf.claim NOT GLOB 'c[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*'))
+           AND (cf.claim < ?2 OR cf.claim > ?4 OR cf.claim NOT GLOB 'c[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*'
+             OR strftime('%Y%m%d%H%M%S', substr(cf.claim, 2, 4) || '-' || substr(cf.claim, 6, 2) || '-' || substr(cf.claim, 8, 2) || ' ' ||
+                  substr(cf.claim, 10, 2) || ':' || substr(cf.claim, 12, 2) || ':' || substr(cf.claim, 14, 2)) IS NOT substr(cf.claim, 2, 14)))
        ORDER BY q.retry_at, q.seq LIMIT ?3`,
-    ).bind(nowIso, week, ORDER_HOLD_SCAN).all<{ seq: number; submission: string; reason: string | null }>();
+    ).bind(nowIso, week, ORDER_HOLD_SCAN, "c" + nowIso.replace(/[-:T]/g, "").slice(0, 14) + "~").all<{ seq: number; submission: string; reason: string | null }>();
     const pick = new Map<number, { sub: string; reason: string }>();
     for (const x of due.results) {
       const reason = String(x.reason ?? "");

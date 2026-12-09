@@ -2419,6 +2419,18 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   db.prepare("UPDATE sub_queue SET state = 'queued', retry_at = ? WHERE seq = 4").run(past);
   db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES ('legacy-claim-001', 4)").run();
   assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 0);
+  // ids shaped as a time but no real one (month 13, day 32, hour 25, all nines), or in the future: never held either
+  const y = t0.getUTCFullYear();
+  // (hour 25, minute 61, second 61 of yesterday: inside the week, so only the date test keeps them out)
+  for (const bad of [`c${fresh.slice(0, 8)}250000001`, `c${fresh.slice(0, 10)}6100001`, `c${fresh.slice(0, 12)}61001`,
+    `c${y}1301101429001`, "c99999999999999001", `c${y + 1}0101101429001`]) {
+    db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
+    db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(bad);
+    assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 0, bad);
+  }
+  db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
+  assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 1);
   // the plans: the sibling read driven by the candidates (sub_queue_submission), the write by primary key
   const sib = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM json_each(?) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
     WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?)) OR (q.state = 'claimed' AND q.claim_until < ?)`).all("[]", "x", "x");
