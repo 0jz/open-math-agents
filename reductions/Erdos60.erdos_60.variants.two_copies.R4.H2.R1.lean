@@ -62,7 +62,8 @@ theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
   by_contra! h
   have hp : 1 ≤ d u v := Nat.choose_le_choose 2 (show 2 ≤ Fintype.card (D.commonNeighbors u v) by omega)
   have hr : d u v ≤ ∑ t : {t : V // t ≠ u}, d u t.1 :=
-    single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ (⟨v, huv.symm⟩ : {t : V // t ≠ u}))
+    single_le_sum (fun (t : {w : V // w ≠ u}) _ => Nat.zero_le (d u t.1))
+      (mem_univ (⟨v, huv.symm⟩ : {t : V // t ≠ u}))
   have hs : (∑ t : {t : V // t ≠ u}, d u t.1) ≤
       ∑ w : V, ∑ t : {t : V // t ≠ w}, d w t.1 :=
     single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ u)
