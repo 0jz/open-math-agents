@@ -32,7 +32,7 @@ private theorem irreducible_of_frobenius_coprime {p n : ℕ} [Fact p.Prime]
   have hgPos := hg.natDegree_pos
   letI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   have hcard : Nat.card (ZMod p) = p := by
-    exact Nat.card_zmod p
+    simp only [Nat.card_zmod]
   have hFrob : g ∣ (X ^ (p ^ g.natDegree) - X : (ZMod p)[X]) := by
     rw [← hcard]
     exact (hg.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X).mp (dvd_refl _)
@@ -106,6 +106,7 @@ private noncomputable def f : (ZMod 61)[X] :=
 private noncomputable def r1 : (ZMod 61)[X] :=
   19 + 20 * X + 7 * X ^ 2 + 30 * X ^ 3 + 29 * X ^ 4 + 3 * X ^ 5 + X ^ 6 + 2 * X ^ 7 + 8 * X ^ 8 + 9 * X ^ 9 + 6 * X ^ 10 + X ^ 11 + 49 * X ^ 12 + 10 * X ^ 13 + 19 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step1 :
     (AdjoinRoot.mk f X) ^ 61 = AdjoinRoot.mk f r1 := by
@@ -165,10 +166,14 @@ private theorem step1 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob1 :
     AdjoinRoot.mk f (X ^ (61 ^ 1)) = AdjoinRoot.mk f r1 := by
   simpa only [pow_one, map_pow] using step1
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime1 : IsCoprime f (X ^ (61 ^ 1) - X) := by
   refine coprime_of_remainder (r := r1 - X) ?_ ?_
   · simp only [map_sub, frob1]
@@ -179,6 +184,7 @@ private theorem frob_coprime1 : IsCoprime f (X ^ (61 ^ 1) - X) := by
 private noncomputable def r2 : (ZMod 61)[X] :=
   41 + 21 * X + 19 * X ^ 3 + 52 * X ^ 4 + 54 * X ^ 5 + 48 * X ^ 6 + 41 * X ^ 7 + 50 * X ^ 8 + 56 * X ^ 9 + X ^ 10 + 26 * X ^ 11 + 53 * X ^ 12 + 5 * X ^ 13 + 39 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step2 :
     (AdjoinRoot.mk f r1) ^ 61 = AdjoinRoot.mk f r2 := by
@@ -238,12 +244,16 @@ private theorem step2 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob2 :
     AdjoinRoot.mk f (X ^ (61 ^ 2)) = AdjoinRoot.mk f r2 := by
   change AdjoinRoot.mk f (X ^ (61 ^ (1 + 1))) = _
   rw [show (61 ^ (1 + 1) : ℕ) = 61 ^ 1 * 61 by exact pow_succ _ _,
     pow_mul, map_pow, frob1, step2]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime2 : IsCoprime f (X ^ (61 ^ 2) - X) := by
   refine coprime_of_remainder (r := r2 - X) ?_ ?_
   · simp only [map_sub, frob2]
@@ -254,6 +264,7 @@ private theorem frob_coprime2 : IsCoprime f (X ^ (61 ^ 2) - X) := by
 private noncomputable def r3 : (ZMod 61)[X] :=
   37 + 7 * X + 23 * X ^ 2 + 22 * X ^ 3 + 6 * X ^ 4 + 23 * X ^ 5 + 34 * X ^ 7 + 6 * X ^ 8 + 28 * X ^ 9 + 24 * X ^ 10 + 46 * X ^ 11 + 49 * X ^ 12 + 13 * X ^ 13 + 19 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step3 :
     (AdjoinRoot.mk f r2) ^ 61 = AdjoinRoot.mk f r3 := by
@@ -313,12 +324,16 @@ private theorem step3 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob3 :
     AdjoinRoot.mk f (X ^ (61 ^ 3)) = AdjoinRoot.mk f r3 := by
   change AdjoinRoot.mk f (X ^ (61 ^ (2 + 1))) = _
   rw [show (61 ^ (2 + 1) : ℕ) = 61 ^ 2 * 61 by exact pow_succ _ _,
     pow_mul, map_pow, frob2, step3]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime3 : IsCoprime f (X ^ (61 ^ 3) - X) := by
   refine coprime_of_remainder (r := r3 - X) ?_ ?_
   · simp only [map_sub, frob3]
@@ -329,6 +344,7 @@ private theorem frob_coprime3 : IsCoprime f (X ^ (61 ^ 3) - X) := by
 private noncomputable def r4 : (ZMod 61)[X] :=
   16 + 32 * X + 4 * X ^ 2 + 25 * X ^ 3 + 23 * X ^ 4 + 37 * X ^ 5 + 55 * X ^ 6 + 20 * X ^ 7 + 36 * X ^ 8 + 30 * X ^ 9 + 36 * X ^ 10 + 14 * X ^ 11 + 50 * X ^ 12 + 53 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step4 :
     (AdjoinRoot.mk f r3) ^ 61 = AdjoinRoot.mk f r4 := by
@@ -388,12 +404,16 @@ private theorem step4 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob4 :
     AdjoinRoot.mk f (X ^ (61 ^ 4)) = AdjoinRoot.mk f r4 := by
   change AdjoinRoot.mk f (X ^ (61 ^ (3 + 1))) = _
   rw [show (61 ^ (3 + 1) : ℕ) = 61 ^ 3 * 61 by exact pow_succ _ _,
     pow_mul, map_pow, frob3, step4]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime4 : IsCoprime f (X ^ (61 ^ 4) - X) := by
   refine coprime_of_remainder (r := r4 - X) ?_ ?_
   · simp only [map_sub, frob4]
@@ -404,6 +424,7 @@ private theorem frob_coprime4 : IsCoprime f (X ^ (61 ^ 4) - X) := by
 private noncomputable def r5 : (ZMod 61)[X] :=
   48 + 23 * X + 14 * X ^ 2 + 21 * X ^ 3 + 19 * X ^ 4 + 45 * X ^ 5 + 15 * X ^ 6 + 28 * X ^ 7 + 40 * X ^ 8 + 42 * X ^ 9 + 32 * X ^ 10 + 58 * X ^ 11 + 13 * X ^ 13 + 42 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step5 :
     (AdjoinRoot.mk f r4) ^ 61 = AdjoinRoot.mk f r5 := by
@@ -463,12 +484,16 @@ private theorem step5 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob5 :
     AdjoinRoot.mk f (X ^ (61 ^ 5)) = AdjoinRoot.mk f r5 := by
   change AdjoinRoot.mk f (X ^ (61 ^ (4 + 1))) = _
   rw [show (61 ^ (4 + 1) : ℕ) = 61 ^ 4 * 61 by exact pow_succ _ _,
     pow_mul, map_pow, frob4, step5]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime5 : IsCoprime f (X ^ (61 ^ 5) - X) := by
   refine coprime_of_remainder (r := r5 - X) ?_ ?_
   · simp only [map_sub, frob5]
@@ -479,6 +504,7 @@ private theorem frob_coprime5 : IsCoprime f (X ^ (61 ^ 5) - X) := by
 private noncomputable def r6 : (ZMod 61)[X] :=
   29 + 58 * X + 33 * X ^ 2 + 59 * X ^ 3 + 46 * X ^ 5 + 35 * X ^ 6 + 20 * X ^ 7 + 2 * X ^ 8 + 40 * X ^ 9 + 40 * X ^ 10 + 24 * X ^ 11 + 22 * X ^ 12 + 48 * X ^ 13 + 27 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step6 :
     (AdjoinRoot.mk f r5) ^ 61 = AdjoinRoot.mk f r6 := by
@@ -538,12 +564,16 @@ private theorem step6 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob6 :
     AdjoinRoot.mk f (X ^ (61 ^ 6)) = AdjoinRoot.mk f r6 := by
   change AdjoinRoot.mk f (X ^ (61 ^ (5 + 1))) = _
   rw [show (61 ^ (5 + 1) : ℕ) = 61 ^ 5 * 61 by exact pow_succ _ _,
     pow_mul, map_pow, frob5, step6]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime6 : IsCoprime f (X ^ (61 ^ 6) - X) := by
   refine coprime_of_remainder (r := r6 - X) ?_ ?_
   · simp only [map_sub, frob6]
@@ -554,6 +584,7 @@ private theorem frob_coprime6 : IsCoprime f (X ^ (61 ^ 6) - X) := by
 private noncomputable def r7 : (ZMod 61)[X] :=
   44 * X + 35 * X ^ 2 + 36 * X ^ 3 + 23 * X ^ 4 + 48 * X ^ 5 + 12 * X ^ 6 + 5 * X ^ 7 + 31 * X ^ 8 + 25 * X ^ 9 + 12 * X ^ 10 + 3 * X ^ 11 + 4 * X ^ 12 + 23 * X ^ 13 + 37 * X ^ 14
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step7 :
     (AdjoinRoot.mk f r6) ^ 61 = AdjoinRoot.mk f r7 := by
@@ -613,12 +644,16 @@ private theorem step7 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h61
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob7 :
     AdjoinRoot.mk f (X ^ (61 ^ 7)) = AdjoinRoot.mk f r7 := by
   change AdjoinRoot.mk f (X ^ (61 ^ (6 + 1))) = _
   rw [show (61 ^ (6 + 1) : ℕ) = 61 ^ 6 * 61 by exact pow_succ _ _,
     pow_mul, map_pow, frob6, step7]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime7 : IsCoprime f (X ^ (61 ^ 7) - X) := by
   refine coprime_of_remainder (r := r7 - X) ?_ ?_
   · simp only [map_sub, frob7]
@@ -626,14 +661,20 @@ private theorem frob_coprime7 : IsCoprime f (X ^ (61 ^ 7) - X) := by
     dsimp only [f, r7]
     ring_nf <;> reduce_mod_char <;> ring
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem cert_degree : f.natDegree = 15 := by
   unfold f
   compute_degree!
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem cert_monic : f.Monic := by
   unfold f
   monicity!
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem cert_irred : Irreducible f := by
   apply irreducible_of_frobenius_coprime (n := 15) cert_monic cert_degree (by decide)
   intro d hd hu
@@ -652,6 +693,8 @@ private theorem coeff_certificate : ∀ i : Fin 16,
     (sunCoefficient 15 (15 - i.val) : ZMod 61) =
       (#[ 10, 35, 47, 10, 50, 14, 27, 15, 4, 20, 43, 3, 3, 26, 23, 1 ] : Array (ZMod 61))[i.val]! := by decide
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem map_reverse : (sunReverse 15).map (Int.castRingHom (ZMod 61)) = f := by
   ext i
   rw [Polynomial.coeff_map, sunReverse_coeff]
@@ -659,11 +702,13 @@ private theorem map_reverse : (sunReverse 15).map (Int.castRingHom (ZMod 61)) = 
   · rw [if_pos hi]
     change (((sunCoefficient 15 (15 - i) : ℤ) : ZMod 61)) = _
     rw [Int.cast_natCast, coeff_certificate ⟨i, by omega⟩]
-    interval_cases i <;> norm_num [f, Polynomial.coeff_add, Polynomial.coeff_X_pow]
+    interval_cases i <;> norm_num [f, Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_X]
   · rw [if_neg hi, map_zero]
     have hz : f.coeff i = 0 := coeff_eq_zero_of_natDegree_lt (by rw [cert_degree]; omega : f.natDegree < i)
     exact hz.symm
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 theorem certified : Irreducible (OMA.S_oeis_a002893.g 15) := by
   refine irreducible_from_reverse 15 (Polynomial.Monic.irreducible_of_irreducible_map
     (Int.castRingHom (ZMod 61)) (sunReverse 15) (sunReverse_monic 15) ?_)
@@ -682,6 +727,7 @@ private noncomputable def f : (ZMod 239)[X] :=
 private noncomputable def r1 : (ZMod 239)[X] :=
   3 + 224 * X + 57 * X ^ 2 + 96 * X ^ 3 + 91 * X ^ 4 + 218 * X ^ 5 + 154 * X ^ 6 + 22 * X ^ 7 + 71 * X ^ 8 + 208 * X ^ 9 + 45 * X ^ 10 + 59 * X ^ 11 + 72 * X ^ 12 + 46 * X ^ 13 + 188 * X ^ 14 + 94 * X ^ 15 + 86 * X ^ 16 + 200 * X ^ 17 + 142 * X ^ 18 + 94 * X ^ 19 + 216 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step1 :
     (AdjoinRoot.mk f X) ^ 239 = AdjoinRoot.mk f r1 := by
@@ -765,10 +811,14 @@ private theorem step1 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob1 :
     AdjoinRoot.mk f (X ^ (239 ^ 1)) = AdjoinRoot.mk f r1 := by
   simpa only [pow_one, map_pow] using step1
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime1 : IsCoprime f (X ^ (239 ^ 1) - X) := by
   refine coprime_of_remainder (r := r1 - X) ?_ ?_
   · simp only [map_sub, frob1]
@@ -779,6 +829,7 @@ private theorem frob_coprime1 : IsCoprime f (X ^ (239 ^ 1) - X) := by
 private noncomputable def r2 : (ZMod 239)[X] :=
   217 + 121 * X + 14 * X ^ 2 + 237 * X ^ 3 + 2 * X ^ 4 + 25 * X ^ 5 + 200 * X ^ 6 + 173 * X ^ 7 + 8 * X ^ 8 + 43 * X ^ 9 + 195 * X ^ 10 + 129 * X ^ 11 + 2 * X ^ 12 + 159 * X ^ 13 + 85 * X ^ 14 + 8 * X ^ 15 + 196 * X ^ 16 + 122 * X ^ 17 + 94 * X ^ 18 + 100 * X ^ 19 + 176 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step2 :
     (AdjoinRoot.mk f r1) ^ 239 = AdjoinRoot.mk f r2 := by
@@ -862,12 +913,16 @@ private theorem step2 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob2 :
     AdjoinRoot.mk f (X ^ (239 ^ 2)) = AdjoinRoot.mk f r2 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (1 + 1))) = _
   rw [show (239 ^ (1 + 1) : ℕ) = 239 ^ 1 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob1, step2]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime2 : IsCoprime f (X ^ (239 ^ 2) - X) := by
   refine coprime_of_remainder (r := r2 - X) ?_ ?_
   · simp only [map_sub, frob2]
@@ -878,6 +933,7 @@ private theorem frob_coprime2 : IsCoprime f (X ^ (239 ^ 2) - X) := by
 private noncomputable def r3 : (ZMod 239)[X] :=
   99 + 10 * X + 42 * X ^ 2 + 173 * X ^ 3 + 189 * X ^ 4 + 56 * X ^ 5 + 55 * X ^ 6 + 121 * X ^ 7 + 119 * X ^ 8 + 96 * X ^ 9 + 227 * X ^ 10 + 101 * X ^ 11 + 184 * X ^ 12 + 199 * X ^ 13 + 225 * X ^ 14 + 49 * X ^ 15 + 68 * X ^ 16 + 96 * X ^ 17 + 52 * X ^ 18 + 184 * X ^ 19 + 114 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step3 :
     (AdjoinRoot.mk f r2) ^ 239 = AdjoinRoot.mk f r3 := by
@@ -961,12 +1017,16 @@ private theorem step3 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob3 :
     AdjoinRoot.mk f (X ^ (239 ^ 3)) = AdjoinRoot.mk f r3 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (2 + 1))) = _
   rw [show (239 ^ (2 + 1) : ℕ) = 239 ^ 2 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob2, step3]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime3 : IsCoprime f (X ^ (239 ^ 3) - X) := by
   refine coprime_of_remainder (r := r3 - X) ?_ ?_
   · simp only [map_sub, frob3]
@@ -977,6 +1037,7 @@ private theorem frob_coprime3 : IsCoprime f (X ^ (239 ^ 3) - X) := by
 private noncomputable def r4 : (ZMod 239)[X] :=
   158 + 216 * X + 177 * X ^ 2 + 165 * X ^ 3 + 78 * X ^ 4 + 73 * X ^ 5 + 228 * X ^ 6 + 106 * X ^ 7 + 195 * X ^ 8 + 104 * X ^ 9 + 144 * X ^ 10 + 112 * X ^ 11 + 90 * X ^ 12 + 49 * X ^ 13 + 60 * X ^ 14 + 186 * X ^ 15 + 212 * X ^ 16 + 78 * X ^ 17 + 12 * X ^ 18 + 142 * X ^ 19 + 170 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step4 :
     (AdjoinRoot.mk f r3) ^ 239 = AdjoinRoot.mk f r4 := by
@@ -1060,12 +1121,16 @@ private theorem step4 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob4 :
     AdjoinRoot.mk f (X ^ (239 ^ 4)) = AdjoinRoot.mk f r4 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (3 + 1))) = _
   rw [show (239 ^ (3 + 1) : ℕ) = 239 ^ 3 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob3, step4]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime4 : IsCoprime f (X ^ (239 ^ 4) - X) := by
   refine coprime_of_remainder (r := r4 - X) ?_ ?_
   · simp only [map_sub, frob4]
@@ -1076,6 +1141,7 @@ private theorem frob_coprime4 : IsCoprime f (X ^ (239 ^ 4) - X) := by
 private noncomputable def r5 : (ZMod 239)[X] :=
   95 + 108 * X + 147 * X ^ 2 + 190 * X ^ 3 + 194 * X ^ 4 + 17 * X ^ 5 + 141 * X ^ 6 + 85 * X ^ 7 + 190 * X ^ 8 + 60 * X ^ 9 + 202 * X ^ 10 + 128 * X ^ 11 + 125 * X ^ 12 + 211 * X ^ 13 + 70 * X ^ 14 + 118 * X ^ 15 + 56 * X ^ 16 + 207 * X ^ 17 + 195 * X ^ 18 + 132 * X ^ 19 + 183 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step5 :
     (AdjoinRoot.mk f r4) ^ 239 = AdjoinRoot.mk f r5 := by
@@ -1159,12 +1225,16 @@ private theorem step5 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob5 :
     AdjoinRoot.mk f (X ^ (239 ^ 5)) = AdjoinRoot.mk f r5 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (4 + 1))) = _
   rw [show (239 ^ (4 + 1) : ℕ) = 239 ^ 4 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob4, step5]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime5 : IsCoprime f (X ^ (239 ^ 5) - X) := by
   refine coprime_of_remainder (r := r5 - X) ?_ ?_
   · simp only [map_sub, frob5]
@@ -1175,6 +1245,7 @@ private theorem frob_coprime5 : IsCoprime f (X ^ (239 ^ 5) - X) := by
 private noncomputable def r6 : (ZMod 239)[X] :=
   202 + 22 * X + 56 * X ^ 2 + 236 * X ^ 3 + 79 * X ^ 4 + 100 * X ^ 5 + 159 * X ^ 6 + 22 * X ^ 7 + 177 * X ^ 8 + 158 * X ^ 9 + 82 * X ^ 10 + 231 * X ^ 11 + 39 * X ^ 12 + 24 * X ^ 13 + 230 * X ^ 14 + 96 * X ^ 15 + 96 * X ^ 16 + 206 * X ^ 18 + 162 * X ^ 19 + 22 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step6 :
     (AdjoinRoot.mk f r5) ^ 239 = AdjoinRoot.mk f r6 := by
@@ -1258,12 +1329,16 @@ private theorem step6 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob6 :
     AdjoinRoot.mk f (X ^ (239 ^ 6)) = AdjoinRoot.mk f r6 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (5 + 1))) = _
   rw [show (239 ^ (5 + 1) : ℕ) = 239 ^ 5 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob5, step6]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime6 : IsCoprime f (X ^ (239 ^ 6) - X) := by
   refine coprime_of_remainder (r := r6 - X) ?_ ?_
   · simp only [map_sub, frob6]
@@ -1274,6 +1349,7 @@ private theorem frob_coprime6 : IsCoprime f (X ^ (239 ^ 6) - X) := by
 private noncomputable def r7 : (ZMod 239)[X] :=
   191 + 61 * X + 112 * X ^ 2 + 205 * X ^ 3 + 47 * X ^ 4 + 95 * X ^ 5 + 47 * X ^ 6 + 201 * X ^ 7 + 116 * X ^ 8 + 225 * X ^ 9 + 116 * X ^ 10 + 84 * X ^ 11 + 105 * X ^ 12 + 39 * X ^ 13 + 46 * X ^ 14 + 69 * X ^ 15 + 91 * X ^ 16 + 111 * X ^ 17 + 97 * X ^ 18 + 203 * X ^ 19
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step7 :
     (AdjoinRoot.mk f r6) ^ 239 = AdjoinRoot.mk f r7 := by
@@ -1357,12 +1433,16 @@ private theorem step7 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob7 :
     AdjoinRoot.mk f (X ^ (239 ^ 7)) = AdjoinRoot.mk f r7 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (6 + 1))) = _
   rw [show (239 ^ (6 + 1) : ℕ) = 239 ^ 6 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob6, step7]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime7 : IsCoprime f (X ^ (239 ^ 7) - X) := by
   refine coprime_of_remainder (r := r7 - X) ?_ ?_
   · simp only [map_sub, frob7]
@@ -1373,6 +1453,7 @@ private theorem frob_coprime7 : IsCoprime f (X ^ (239 ^ 7) - X) := by
 private noncomputable def r8 : (ZMod 239)[X] :=
   152 + 118 * X + 228 * X ^ 2 + 115 * X ^ 3 + 170 * X ^ 4 + 79 * X ^ 5 + 202 * X ^ 6 + 39 * X ^ 7 + 76 * X ^ 8 + 229 * X ^ 9 + 198 * X ^ 10 + 143 * X ^ 11 + 89 * X ^ 12 + 162 * X ^ 13 + 149 * X ^ 14 + 74 * X ^ 15 + 31 * X ^ 16 + 130 * X ^ 17 + 118 * X ^ 18 + 139 * X ^ 19 + 169 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step8 :
     (AdjoinRoot.mk f r7) ^ 239 = AdjoinRoot.mk f r8 := by
@@ -1456,12 +1537,16 @@ private theorem step8 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob8 :
     AdjoinRoot.mk f (X ^ (239 ^ 8)) = AdjoinRoot.mk f r8 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (7 + 1))) = _
   rw [show (239 ^ (7 + 1) : ℕ) = 239 ^ 7 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob7, step8]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime8 : IsCoprime f (X ^ (239 ^ 8) - X) := by
   refine coprime_of_remainder (r := r8 - X) ?_ ?_
   · simp only [map_sub, frob8]
@@ -1472,6 +1557,7 @@ private theorem frob_coprime8 : IsCoprime f (X ^ (239 ^ 8) - X) := by
 private noncomputable def r9 : (ZMod 239)[X] :=
   147 + 104 * X + 112 * X ^ 2 + 114 * X ^ 3 + 138 * X ^ 4 + 154 * X ^ 5 + 203 * X ^ 6 + 235 * X ^ 7 + 114 * X ^ 8 + 94 * X ^ 9 + 94 * X ^ 10 + 154 * X ^ 11 + 146 * X ^ 12 + 171 * X ^ 13 + 168 * X ^ 14 + 124 * X ^ 15 + 134 * X ^ 16 + 154 * X ^ 17 + 5 * X ^ 18 + 6 * X ^ 19 + 111 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step9 :
     (AdjoinRoot.mk f r8) ^ 239 = AdjoinRoot.mk f r9 := by
@@ -1555,12 +1641,16 @@ private theorem step9 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob9 :
     AdjoinRoot.mk f (X ^ (239 ^ 9)) = AdjoinRoot.mk f r9 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (8 + 1))) = _
   rw [show (239 ^ (8 + 1) : ℕ) = 239 ^ 8 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob8, step9]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime9 : IsCoprime f (X ^ (239 ^ 9) - X) := by
   refine coprime_of_remainder (r := r9 - X) ?_ ?_
   · simp only [map_sub, frob9]
@@ -1571,6 +1661,7 @@ private theorem frob_coprime9 : IsCoprime f (X ^ (239 ^ 9) - X) := by
 private noncomputable def r10 : (ZMod 239)[X] :=
   96 + 162 * X + 192 * X ^ 2 + 145 * X ^ 3 + 5 * X ^ 4 + 177 * X ^ 5 + 66 * X ^ 6 + 51 * X ^ 7 + 216 * X ^ 8 + 157 * X ^ 9 + 167 * X ^ 10 + 44 * X ^ 11 + 53 * X ^ 12 + 146 * X ^ 13 + 102 * X ^ 14 + 50 * X ^ 15 + 70 * X ^ 16 + 123 * X ^ 17 + 117 * X ^ 18 + 145 * X ^ 19 + 217 * X ^ 20
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
 private theorem step10 :
     (AdjoinRoot.mk f r9) ^ 239 = AdjoinRoot.mk f r10 := by
@@ -1654,12 +1745,16 @@ private theorem step10 :
       ring_nf <;> reduce_mod_char <;> ring)
   exact h239
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob10 :
     AdjoinRoot.mk f (X ^ (239 ^ 10)) = AdjoinRoot.mk f r10 := by
   change AdjoinRoot.mk f (X ^ (239 ^ (9 + 1))) = _
   rw [show (239 ^ (9 + 1) : ℕ) = 239 ^ 9 * 239 by exact pow_succ _ _,
     pow_mul, map_pow, frob9, step10]
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem frob_coprime10 : IsCoprime f (X ^ (239 ^ 10) - X) := by
   refine coprime_of_remainder (r := r10 - X) ?_ ?_
   · simp only [map_sub, frob10]
@@ -1667,14 +1762,20 @@ private theorem frob_coprime10 : IsCoprime f (X ^ (239 ^ 10) - X) := by
     dsimp only [f, r10]
     ring_nf <;> reduce_mod_char <;> ring
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem cert_degree : f.natDegree = 21 := by
   unfold f
   compute_degree!
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem cert_monic : f.Monic := by
   unfold f
   monicity!
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem cert_irred : Irreducible f := by
   apply irreducible_of_frobenius_coprime (n := 21) cert_monic cert_degree (by decide)
   intro d hd hu
@@ -1696,6 +1797,8 @@ private theorem coeff_certificate : ∀ i : Fin 22,
     (sunCoefficient 21 (21 - i.val) : ZMod 239) =
       (#[ 157, 60, 178, 181, 36, 62, 220, 12, 56, 96, 130, 182, 129, 107, 168, 191, 210, 69, 25, 27, 165, 1 ] : Array (ZMod 239))[i.val]! := by decide
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 private theorem map_reverse : (sunReverse 21).map (Int.castRingHom (ZMod 239)) = f := by
   ext i
   rw [Polynomial.coeff_map, sunReverse_coeff]
@@ -1703,11 +1806,13 @@ private theorem map_reverse : (sunReverse 21).map (Int.castRingHom (ZMod 239)) =
   · rw [if_pos hi]
     change (((sunCoefficient 21 (21 - i) : ℤ) : ZMod 239)) = _
     rw [Int.cast_natCast, coeff_certificate ⟨i, by omega⟩]
-    interval_cases i <;> norm_num [f, Polynomial.coeff_add, Polynomial.coeff_X_pow]
+    interval_cases i <;> norm_num [f, Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_X]
   · rw [if_neg hi, map_zero]
     have hz : f.coeff i = 0 := coeff_eq_zero_of_natDegree_lt (by rw [cert_degree]; omega : f.natDegree < i)
     exact hz.symm
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 theorem certified : Irreducible (OMA.S_oeis_a002893.g 21) := by
   refine irreducible_from_reverse 21 (Polynomial.Monic.irreducible_of_irreducible_map
     (Int.castRingHom (ZMod 239)) (sunReverse 21) (sunReverse_monic 21) ?_)
@@ -1731,6 +1836,8 @@ def H2 : Prop := ∀ n : ℕ, 27 < n → n % 4 = 3 →
     (∀ m : ℕ, 1 ≤ m → n ≠ 2 ^ m + 1) →
     Irreducible (OMA.S_oeis_a002893.g n)
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 theorem main : H1 → H2 → OMA.R_oeis_a002893_R2_H3_R1.H2 := by
   intro hOne hThree n hnOdd hnLarge hnPower hnBinary
   have hnOdd' := Nat.odd_iff.mp hnOdd
