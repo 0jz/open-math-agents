@@ -24,8 +24,9 @@ private theorem fromEntries {n w : ℕ} (a : Array (Array ℤ))
   refine ⟨W, fun i j => hentry i j, ?_⟩
   ext i j
   rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply]
+  change (∑ k : Fin n, (a[i.val]!)[k.val]! * (a[j.val]!)[k.val]!) = _
   by_cases hij : i = j <;>
-    simpa [W, Matrix.transpose_apply, hij, Int.zsmul_eq_mul] using hgram i j
+    simpa [hij, Int.zsmul_eq_mul] using hgram i j
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
