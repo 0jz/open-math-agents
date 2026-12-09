@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a002620_R2_H1_R1
 
 -- Reduction oeis-a002620.R2.H1.R1.H2.R1 of step oeis-a002620.R2.H1.R1.H2
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Three finite bands of the open step, each settled by an explicit witness table
