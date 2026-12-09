@@ -11,10 +11,10 @@ import {
   CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, gitBlobId, parseKeys, parseManifest, parseSshSig,
   receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
-  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL,
+  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
-import { D1SubmitStore, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
+import { D1SubmitStore, HOLD_RANGES, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
   WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
@@ -2375,10 +2375,48 @@ test("filing-order hold: a deferral due again while its pull request or batch is
   set(2, pr(200), past);
   const got3 = (await s.claim(10, 8e6, "claimhold003", 3600, t1, FAR, {})).map((f) => f.seq);
   assert.deepEqual(got3, [2]);
-  // the read uses the partial index
-  const plan = db.prepare("EXPLAIN QUERY PLAN SELECT q.seq FROM sub_queue q INDEXED BY sub_queue_waiting_reason WHERE q.state IN ('queued', 'claimed') AND q.reason >= ? AND q.reason < ? AND q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?) LIMIT 5").all("a", "b", "c");
-  assert.ok(plan.some((r) => /sub_queue_waiting_reason/.test(String(r.detail))), JSON.stringify(plan));
+  // the read searches the hold index by due time (never a scan of every waiting row)
+  const q = HOLD_RANGES.replace(/reason/g, "q.reason");
+  const plan = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM sub_queue q INDEXED BY sub_queue_hold WHERE q.state = 'queued' AND ${q} AND q.retry_at <= ? ORDER BY q.retry_at, q.seq LIMIT 5`).all("c");
+  assert.ok(plan.some((r) => /SEARCH .*sub_queue_hold/.test(String(r.detail))), JSON.stringify(plan));
 });
+
+test("filing-order hold: the open list ([batch] included, rejected not), siblings, the week rule, many rows at once", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  // the published open list: every open pull request, [batch] titles included; rejected ones, repeats and junk left out
+  assert.deepEqual(openPrNumbers([{ pr: 9, id: "[batch] 12 files from @a" }, { pr: 3, id: "x", st: "rejected" }, { pr: 4, id: "y", st: "verdict" },
+    { pr: 9 }, { pr: 0 }, { pr: -2 }, { pr: 1.5 }, { pr: "7" }, null, { pr: 2 ** 60 }]), [4, 9]);
+  assert.deepEqual([...openPrSet([5, 5, 0, "6", 7.5, 8])], [5, 8]);
+  assert.deepEqual([...openPrSet(undefined)], []);
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  // 1, 2: a submission of two files (1 blocked, 2 free); 3: blocked, first claimed 8 days ago; 4..123: one submission, blocked
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", { "proofs/s1.lean": "s1", "proofs/s2.lean": "s2" }), ta, { live: true })).ok);
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", { "proofs/m3.lean": "m3" }), ta, { live: true })).ok);
+  const many = {};
+  for (let i = 4; i <= 123; i++) many[`proofs/m${i}.lean`] = `m${i}`;
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", many), ta, { live: true })).ok);
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const set = (seq, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seq);
+  set(1, has(100)); set(2, "second try: no verdict");
+  for (let i = 3; i <= 123; i++) set(i, has(100));
+  const old = new Date(t0.getTime() - 8 * 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 3)").run(`c${old}000000001`);
+  const fresh = new Date(t0.getTime() - 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
+  // held: 4..123 (120 rows, one statement); not 1 (its sibling 2 is due), not 3 (first claimed over a week ago)
+  assert.equal(await s.holdBlocked(new Set([100]), t0), 120);
+  const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual([retry(1), retry(2), retry(3), retry(4), retry(123)], [past, past, past, want, want]);
+  // held already: a second pass changes nothing
+  assert.equal(await s.holdBlocked(new Set([100]), t0), 0);
+  // the claim takes the submission of 1 and 2 whole, and 3 (for the job's week rule), none of 4..123
+  const got = (await s.claim(200, 8e6, "claimhold010", 3600, t0, FAR, { openPrs: new Set([100]) })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got, [1, 2, 3]);
+});
+
 
 test("the earliest view without an author: per path the earliest receipt and the earliest from another handle, one read for every author", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");

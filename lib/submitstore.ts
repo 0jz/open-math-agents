@@ -22,6 +22,13 @@ export interface D1Stmt {
   run(): Promise<unknown>;
 }
 
+/**
+ * The filing-order deferrals a claim may hold while their pull request or batch is open (holdBlocked): the reasons
+ * "an earlier open batch from another author (#N) ..." and "an earlier open pull request from another author (#N) ...",
+ * as SQL over a row of sub_queue (literals: a partial index is used only when the query states its condition).
+ */
+export const HOLD_RANGES = "((reason >= 'an earlier open batch from another author (#' AND reason < 'an earlier open batch from another author ($')" +
+  " OR (reason >= 'an earlier open pull request from another author (#' AND reason < 'an earlier open pull request from another author ($'))";
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sub_receipts (seq INTEGER PRIMARY KEY, received_at TEXT NOT NULL, handle TEXT NOT NULL, path TEXT NOT NULL,
      git_blob TEXT NOT NULL, sha256 TEXT NOT NULL, submission TEXT NOT NULL, sig_digest TEXT NOT NULL, prev_hash TEXT NOT NULL,
@@ -75,6 +82,8 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS sub_queue_credit ON sub_queue (credit, credit_due)`,
   // the filing-order deferrals still waiting (blockingBatches: a range of reasons, read from this index alone)
   `CREATE INDEX IF NOT EXISTS sub_queue_waiting_reason ON sub_queue (reason, seq) WHERE state IN ('queued', 'claimed')`,
+  // the filing-order deferrals a claim may hold, by when they are due (holdBlocked: reads only those due, never a scan)
+  `CREATE INDEX IF NOT EXISTS sub_queue_hold ON sub_queue (retry_at, seq) WHERE state = 'queued' AND ${HOLD_RANGES}`,
   // A file whose push to main failed keeps its place only so long (report, keep): n refusals with this file alone, since
   // the first of the current run of such deferrals (a gap of KEEP_GAP_HOURS starts a new run), last_at the latest, kept
   // every keep (counted, by time, "lone" or "mark") in that run; lone_since the first of the current unbroken run of
@@ -445,9 +454,11 @@ export const BLOCKER_PR = "an earlier open pull request from another author (#";
  * batch it waits behind is still on the merger's list of open pull requests waits ORDER_HOLD_SECONDS more, at each claim
  * (holdBlocked): a claim takes the oldest receipts first, and those would only be deferred again (9 Dec: 75 of 81 and 92 of
  * 100 claimed files deferred in the claim job; claims at 08:41 and 09:43 both began at receipt 7581, one at 15:35 at 6027,
- * after the 6 h retry). Each reason's waiting rows read at most ORDER_HOLD_SCAN at a claim.
+ * after the 6 h retry). Not held: a receipt first claimed ORDER_HOLD_WEEK_MARGIN short of a week ago or earlier (the job's
+ * week rule, tools/site_batch.sh block, decides it), nor any file of a submission with another file due and not held (a
+ * submission is claimed whole: its other files are not kept waiting behind it). At most ORDER_HOLD_SCAN due rows a claim.
  */
-export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000;
+export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
@@ -711,6 +722,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       await record(); return this.withGroups((await held()).results.map(toQueueFile));
     }
     let hold = await this.prereqHold(now, opts.main);
+    // (filing-order deferrals still behind an open pull request or batch: kept waiting, not claimed to be deferred again;
+    // before the claim id is registered; fail open: a failed hold leaves the claim as it was)
+    if (opts.openPrs?.size) await this.holdBlocked(opts.openPrs, now).catch(() => 0);
     const fresh = changes(await this.db.prepare("INSERT OR IGNORE INTO sub_claim_ids (claim, at) VALUES (?, ?)").bind(claim, nowIso).run());
     if (!fresh) { await record(); return this.withGroups((await held()).results.map(toQueueFile)); }
     // Claimable: queued (and not deferred), or claimed under a lease that ran out; received before the cut-off; and no
@@ -744,9 +758,6 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     await this.sweepLapsed(now);
     await this.expireLone(now);
     await this.expireKept(now);
-    // (filing-order deferrals still behind an open pull request or batch: kept waiting, not claimed to be deferred again;
-    // fail open: a failed hold leaves the claim as it was)
-    if (opts.openPrs?.size) await this.holdBlocked(opts.openPrs, now).catch(() => 0);
     let got = 0, bytes = 0, solo = false;
     const per = new Map<string, number>(), cap = Math.max(Math.floor(n * CLAIM_SHARE), Math.min(n, CLAIM_SHARE_MIN));
     const waited = now.getTime() - CLAIM_SHARE_WAIT_HOURS * 3600_000;
@@ -1007,29 +1018,41 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async holdBlocked(open: ReadonlySet<number>, now: Date): Promise<number> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
-    let held = 0;
-    // (not BLOCKER_UNREAD: a batch not read yet may turn out not to have the file, so its open state says nothing)
-    for (const lo of [BLOCKER_HAS, BLOCKER_PR]) {
-      const r = await this.db.prepare(
-        `SELECT q.seq AS seq, q.reason AS reason FROM sub_queue q INDEXED BY sub_queue_waiting_reason
-         WHERE q.state IN ('queued', 'claimed') AND q.reason >= ?1 AND q.reason < ?2 AND q.state = 'queued'
-           AND (q.retry_at IS NULL OR q.retry_at <= ?3)
-         LIMIT ?4`,
-      ).bind(lo, lo.slice(0, -1) + "$", nowIso, ORDER_HOLD_SCAN).all<{ seq: number; reason: string | null }>();
-      const ids: number[] = [];
-      for (const x of r.results) {
-        const m = /^([1-9][0-9]{0,8})\)/.exec(String(x.reason ?? "").slice(lo.length));
-        if (m && open.has(Number(m[1]))) ids.push(Number(x.seq));
-      }
-      for (let i = 0; i < ids.length; i += 90) {
-        const chunk = ids.slice(i, i + 90);
-        held += changes(await this.db.prepare(
-          `UPDATE sub_queue SET retry_at = ? WHERE seq IN (${chunk.map(() => "?").join(",")}) AND state = 'queued'
-             AND (retry_at IS NULL OR retry_at <= ?) AND reason >= ? AND reason < ?`,
-        ).bind(until, ...chunk, nowIso, lo, lo.slice(0, -1) + "$").run());
-      }
+    // (a claim id is cYYYYMMDDHHMMSS...: the receipts first claimed before `week` are left to the job's week rule)
+    const week = "c" + new Date(now.getTime() - (7 * 86400 - ORDER_HOLD_WEEK_MARGIN) * 1000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    const due = await this.db.prepare(
+      `SELECT q.seq AS seq, q.submission AS submission, q.reason AS reason FROM sub_queue q INDEXED BY sub_queue_hold
+       WHERE q.state = 'queued' AND ${HOLD_RANGES.replace(/reason/g, "q.reason")} AND q.retry_at <= ?1
+         AND NOT EXISTS (SELECT 1 FROM sub_claim_files cf WHERE cf.seq = q.seq AND cf.claim >= 'c0' AND cf.claim < ?2)
+       ORDER BY q.retry_at, q.seq LIMIT ?3`,
+    ).bind(nowIso, week, ORDER_HOLD_SCAN).all<{ seq: number; submission: string; reason: string | null }>();
+    const pick = new Map<number, { sub: string; reason: string }>();
+    for (const x of due.results) {
+      const reason = String(x.reason ?? "");
+      const lo = reason.startsWith(BLOCKER_HAS) ? BLOCKER_HAS : reason.startsWith(BLOCKER_PR) ? BLOCKER_PR : "";
+      const m = lo ? /^([1-9][0-9]{0,8})\)/.exec(reason.slice(lo.length)) : null;
+      if (m && open.has(Number(m[1]))) pick.set(Number(x.seq), { sub: String(x.submission), reason });
     }
-    return held;
+    if (!pick.size) return 0;
+    // a submission is held only when every file of it that is due now is held (else its other files would wait behind it)
+    const subs = [...new Set([...pick.values()].map((x) => x.sub))];
+    const free = new Set<string>();
+    for (let i = 0; i < subs.length; i += 500) {
+      const r = await this.db.prepare(
+        `SELECT q.seq AS seq, q.submission AS submission FROM sub_queue q
+         WHERE q.submission IN (SELECT value FROM json_each(?1))
+           AND ((q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?2)) OR (q.state = 'claimed' AND q.claim_until < ?2))`,
+      ).bind(JSON.stringify(subs.slice(i, i + 500)), nowIso).all<{ seq: number; submission: string }>();
+      for (const x of r.results) if (!pick.has(Number(x.seq))) free.add(String(x.submission));
+    }
+    const rows = [...pick].filter(([, v]) => !free.has(v.sub)).map(([seq, v]) => [seq, v.reason]);
+    if (!rows.length) return 0;
+    // one statement: still queued, still due, the same reason (a concurrent report or claim wins)
+    return changes(await this.db.prepare(
+      `UPDATE sub_queue SET retry_at = ?1
+       WHERE seq IN (SELECT json_extract(value, '$[0]') FROM json_each(?2)) AND state = 'queued' AND retry_at <= ?3
+         AND reason = (SELECT json_extract(j.value, '$[1]') FROM json_each(?2) j WHERE json_extract(j.value, '$[0]') = sub_queue.seq)`,
+    ).bind(until, JSON.stringify(rows), nowIso).run());
   }
   /**
    * The open batches that queued receipts wait behind, from the deferral reasons tools/site_batch.sh reports ("an earlier
