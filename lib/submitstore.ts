@@ -459,6 +459,12 @@ export const BLOCKER_PR = "an earlier open pull request from another author (#";
  * submission is claimed whole: its other files are not kept waiting behind it). At most ORDER_HOLD_SCAN rows returned a
  * claim (the due rows read by sub_queue_hold, the week test before the limit).
  */
+/** SQL: true when a claim id's 14 digits after its "c" are no real UTC time (month 13, Feb 30, hour 24, second 60...):
+ *  the time read back through strftime, normalized by a modifier ('+0 seconds': without one SQLite keeps 24:00), must
+ *  be the same digits. */
+export const claimTimeBad = (col: string) =>
+  `strftime('%Y%m%d%H%M%S', substr(${col}, 2, 4) || '-' || substr(${col}, 6, 2) || '-' || substr(${col}, 8, 2) || ' ' || ` +
+  `substr(${col}, 10, 2) || ':' || substr(${col}, 12, 2) || ':' || substr(${col}, 14, 2), '+0 seconds') IS NOT substr(${col}, 2, 14)`;
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
@@ -1028,8 +1034,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
        WHERE q.state = 'queued' AND ${HOLD_RANGES.replace(/reason/g, "q.reason")} AND q.retry_at <= ?1
          AND NOT EXISTS (SELECT 1 FROM sub_claim_files cf WHERE cf.seq = q.seq
            AND (cf.claim < ?2 OR cf.claim > ?4 OR cf.claim NOT GLOB 'c[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*'
-             OR strftime('%Y%m%d%H%M%S', substr(cf.claim, 2, 4) || '-' || substr(cf.claim, 6, 2) || '-' || substr(cf.claim, 8, 2) || ' ' ||
-                  substr(cf.claim, 10, 2) || ':' || substr(cf.claim, 12, 2) || ':' || substr(cf.claim, 14, 2)) IS NOT substr(cf.claim, 2, 14)))
+             OR ${claimTimeBad("cf.claim")}))
        ORDER BY q.retry_at, q.seq LIMIT ?3`,
     ).bind(nowIso, week, ORDER_HOLD_SCAN, "c" + nowIso.replace(/[-:T]/g, "").slice(0, 14) + "~").all<{ seq: number; submission: string; reason: string | null }>();
     const pick = new Map<number, { sub: string; reason: string }>();

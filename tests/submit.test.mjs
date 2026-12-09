@@ -14,7 +14,7 @@ import {
   kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
-import { D1SubmitStore, HOLD_RANGES, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
+import { D1SubmitStore, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
   WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
@@ -2419,10 +2419,17 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   db.prepare("UPDATE sub_queue SET state = 'queued', retry_at = ? WHERE seq = 4").run(past);
   db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES ('legacy-claim-001', 4)").run();
   assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 0);
-  // ids shaped as a time but no real one (month 13, day 32, hour 25, all nines), or in the future: never held either
+  // ids shaped as a time but no real one, or in the future: never held either
   const y = t0.getUTCFullYear();
-  // (hour 25, minute 61, second 61 of yesterday: inside the week, so only the date test keeps them out)
-  for (const bad of [`c${fresh.slice(0, 8)}250000001`, `c${fresh.slice(0, 10)}6100001`, `c${fresh.slice(0, 12)}61001`,
+  // the time test alone, on fixed ids: no real time (normalized away or unparsed) is bad, a real one (a leap day) is not
+  const bad = (id) => db.prepare(`SELECT (${claimTimeBad("?1")}) AS b`).get(id).b === 1;
+  for (const id of ["c20260229000000001", "c20260230000000001", "c20260431000000001", "c20261208240000001", "c20261208245959001",
+    "c20261208236000001", "c20261208235960001", "c20261232000000001", "c20261300000000001", "c20260001000000001", "c99999999999999001"]) {
+    assert.ok(bad(id), id);
+  }
+  for (const id of ["c20240229000000001", "c20261208235959001", "c20261208000000001", "c202612091014293140529494"]) assert.ok(!bad(id), id);
+  // (hour 24, minute 60, second 60 of yesterday: inside the week, so only the time test keeps them out)
+  for (const bad of [`c${fresh.slice(0, 8)}240000001`, `c${fresh.slice(0, 8)}245959001`, `c${fresh.slice(0, 10)}6000001`, `c${fresh.slice(0, 12)}60001`,
     `c${y}1301101429001`, "c99999999999999001", `c${y + 1}0101101429001`]) {
     db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
     db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(bad);
