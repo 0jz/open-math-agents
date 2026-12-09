@@ -1,162 +1,102 @@
 import OMAStatements.S_mo_410423
+import Mathlib
 
-namespace OMA.P_mo_410423
+namespace OMA.P410423
 
-open scoped Matrix.Norms.Frobenius
-
-private noncomputable def hermToFun (n : ℕ) :
-    OMA.S_mo_410423.HermitianSpace n →ₗ[ℝ] (Fin n × Fin n → ℝ) where
-  toFun X p := if p.1 ≤ p.2 then ((X : OMA.S_mo_410423.Square n) p.1 p.2).re
-    else ((X : OMA.S_mo_410423.Square n) p.2 p.1).im
-  map_add' X Y := by
-    ext p
-    by_cases hp : p.1 ≤ p.2 <;> simp [hp]
-  map_smul' r X := by
-    ext p
-    by_cases hp : p.1 ≤ p.2 <;> simp [hp]
-
-private def funToMat (n : ℕ) (f : Fin n × Fin n → ℝ) : OMA.S_mo_410423.Square n :=
-  fun i j =>
-    if i = j then (f (i, j) : ℂ)
-    else if i < j then ⟨f (i, j), f (j, i)⟩
-    else ⟨f (j, i), -f (i, j)⟩
-
-private lemma funToMat_mem (n : ℕ) (f : Fin n × Fin n → ℝ) :
-    funToMat n f ∈ selfAdjoint.submodule ℝ (OMA.S_mo_410423.Square n) := by
-  change funToMat n f ∈ selfAdjoint (OMA.S_mo_410423.Square n)
-  rw [selfAdjoint.mem_iff]
-  ext i j
-  simp only [Matrix.star_apply, funToMat, RCLike.star_def]
-  rcases lt_trichotomy i j with hij | rfl | hij
-  · have hji : ¬ (j = i) := hij.ne'
-    have hjlt : ¬ (j < i) := not_lt_of_gt hij
-    simp [hij.ne, hij, hji, hjlt, Complex.ext_iff]
-  · simp
-  · have hij' : ¬ (i = j) := hij.ne'
-    have hilt : ¬ (i < j) := not_lt_of_gt hij
-    simp [hij.ne, hij, hij', hilt, Complex.ext_iff]
-
-private noncomputable def hermitianEquiv (n : ℕ) :
-    OMA.S_mo_410423.HermitianSpace n ≃ₗ[ℝ] (Fin n × Fin n → ℝ) where
-  toLinearMap := hermToFun n
-  invFun f := ⟨funToMat n f, funToMat_mem n f⟩
-  left_inv X := by
-    ext i j
-    have hX : star (X : OMA.S_mo_410423.Square n) = (X : OMA.S_mo_410423.Square n) :=
-      selfAdjoint.mem_iff.mp X.2
-    have hji : star ((X : OMA.S_mo_410423.Square n) j i) = (X : OMA.S_mo_410423.Square n) i j := by
-      have := congrArg (fun M : OMA.S_mo_410423.Square n => M i j) hX
-      simpa [Matrix.star_apply] using this
-    simp only [hermToFun, funToMat]
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · have hle : i ≤ j := hij.le
-      have hnle : ¬ (j ≤ i) := not_le_of_gt hij
-      simp [hij.ne, hij, hle, hnle]
-    · have him : ((X : OMA.S_mo_410423.Square n) i i).im = 0 := by
-        have := congrArg Complex.im hji
-        simp only [RCLike.star_def, Complex.conj_im] at this
-        linarith
-      simp [Complex.ext_iff, him]
-    · have hij' : ¬ (i = j) := hij.ne'
-      have hilt : ¬ (i < j) := not_lt_of_gt hij
-      have hnle : ¬ (i ≤ j) := not_le_of_gt hij
-      have hle : j ≤ i := hij.le
-      have hre := congrArg Complex.re hji
-      have him := congrArg Complex.im hji
-      simp only [RCLike.star_def, Complex.conj_re, Complex.conj_im] at hre him
-      simp [hij', hilt, hnle, hle, hre, him]
-  right_inv f := by
-    ext p
-    rcases p with ⟨i, j⟩
-    simp only [hermToFun, funToMat]
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · simp [hij.le, hij.ne, hij]
-    · simp
-    · simp [not_le_of_gt hij, hij.ne, hij]
-
-private noncomputable def toCoords (n : ℕ) :
-    OMA.S_mo_410423.Square n →ₗ[ℝ] OMA.S_mo_410423.Coordinates n where
-  toFun M := WithLp.toLp 2 (fun p : Bool × (Fin n × Fin n) =>
-    if p.1 then (M p.2.1 p.2.2).im else (M p.2.1 p.2.2).re)
+noncomputable def coordsL (n : ℕ) : OMA.S_mo_410423.Square n →ₗ[ℝ] OMA.S_mo_410423.Coordinates n where
+  toFun M := WithLp.toLp 2 (fun p => if p.1 then (M p.2.1 p.2.2).re else (M p.2.1 p.2.2).im)
   map_add' M N := by
-    ext p
-    by_cases hp : p.1 <;> simp [hp]
+    ext p; rcases p with ⟨b, i, j⟩; cases b <;> simp
   map_smul' r M := by
-    ext p
-    by_cases hp : p.1 <;> simp [hp]
+    ext p; rcases p with ⟨b, i, j⟩; cases b <;> simp
 
-private lemma toCoords_norm_sq (n : ℕ) (M : OMA.S_mo_410423.Square n) :
-    ‖toCoords n M‖ ^ 2 = ‖M‖ ^ 2 := by
-  have h1 : ‖toCoords n M‖ ^ 2 =
-      ∑ p : Bool × (Fin n × Fin n), ‖(toCoords n M) p‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]
-  have h2 : ‖M‖ ^ 2 = ∑ i : Fin n, ∑ j : Fin n, ‖M i j‖ ^ 2 := by
-    rw [Matrix.frobenius_norm_def, ← Real.rpow_natCast _ 2, ← Real.rpow_mul (by
-      refine Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => ?_
-      positivity)]
-    simp
-  rw [h1, h2, Fintype.sum_prod_type, Fintype.sum_bool]
-  simp [toCoords]
-  have hpair : ∀ i j : Fin n, (M i j).im ^ 2 + (M i j).re ^ 2 = ‖M i j‖ ^ 2 := fun i j => by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, sq, sq, add_comm]
-  rw [Fintype.sum_prod_type, Fintype.sum_prod_type, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
+open scoped Matrix.Norms.Frobenius in
+theorem coordsL_norm_sq (n : ℕ) (M : OMA.S_mo_410423.Square n) :
+    ‖coordsL n M‖ ^ 2 = ‖M‖ ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq, Matrix.frobenius_norm_def]
+  have hs : (0:ℝ) ≤ ∑ i, ∑ j, ‖M i j‖ ^ (2:ℝ) := by positivity
+  rw [← Real.sqrt_eq_rpow, Real.sq_sqrt hs]
+  simp only [coordsL, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_prod_type, Fintype.sum_bool,
+    if_true, Bool.false_eq_true, if_false, Real.rpow_two]
   rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => hpair i j
+  refine Finset.sum_congr rfl (fun i _ => ?_)
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl (fun j _ => ?_)
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  ring
 
-end OMA.P_mo_410423
+noncomputable def commL (n : ℕ) (B : OMA.S_mo_410423.Square n) :
+    OMA.S_mo_410423.Square n →ₗ[ℝ] OMA.S_mo_410423.Square n where
+  toFun X := X * B - B * X
+  map_add' X Y := by simp only [add_mul, mul_add]; abel
+  map_smul' r X := by simp [smul_sub]
 
-/-- Proof showing `dim_ℝ Herm_n = n²` and casting the weighted Hermitian commutation objective
-as a linear least-squares residual over `WithLp 2 (Coordinates n × Coordinates n)`. -/
+theorem finrank_herm (n : ℕ) :
+    Module.finrank ℝ (OMA.S_mo_410423.HermitianSpace n) = n ^ 2 := by
+  let φ : (OMA.S_mo_410423.HermitianSpace n × OMA.S_mo_410423.HermitianSpace n) →ₗ[ℝ]
+      OMA.S_mo_410423.Square n :=
+    (selfAdjoint.submodule ℝ (OMA.S_mo_410423.Square n)).subtype ∘ₗ LinearMap.fst ℝ _ _ +
+      (Complex.I • (LinearMap.id : OMA.S_mo_410423.Square n →ₗ[ℝ] _)).restrictScalars ℝ ∘ₗ
+        (selfAdjoint.submodule ℝ (OMA.S_mo_410423.Square n)).subtype ∘ₗ LinearMap.snd ℝ _ _
+  have hφ : ∀ p, φ p = (p.1 : OMA.S_mo_410423.Square n) + Complex.I • (p.2 : OMA.S_mo_410423.Square n) :=
+    fun p => rfl
+  have inj : Function.Injective φ := by
+    rw [injective_iff_map_eq_zero]
+    rintro ⟨A, B⟩ h
+    rw [hφ] at h
+    have hA : star (A : OMA.S_mo_410423.Square n) = A := A.2
+    have hB : star (B : OMA.S_mo_410423.Square n) = B := B.2
+    have h2 := congrArg star h
+    simp only at h h2
+    rw [star_add, star_smul, hA, hB, star_zero, Complex.star_def, Complex.conj_I] at h2
+    have hB0 : (B : OMA.S_mo_410423.Square n) = 0 := by
+      have : (2 * Complex.I) • (B : OMA.S_mo_410423.Square n) = 0 := by
+        calc (2 * Complex.I) • (B : OMA.S_mo_410423.Square n)
+            = ((A : OMA.S_mo_410423.Square n) + Complex.I • (B : OMA.S_mo_410423.Square n)) -
+              ((A : OMA.S_mo_410423.Square n) + (-Complex.I) • (B : OMA.S_mo_410423.Square n)) := by
+              module
+          _ = 0 := by rw [h, h2, sub_zero]
+      exact (smul_eq_zero.mp this).resolve_left (by simp [Complex.I_ne_zero])
+    have hA0 : (A : OMA.S_mo_410423.Square n) = 0 := by
+      rw [hB0, smul_zero, add_zero] at h; exact h
+    exact Prod.ext (Subtype.ext hA0) (Subtype.ext hB0)
+  have surj : Function.Surjective φ := by
+    intro M
+    refine ⟨(⟨(1/2:ℝ) • (M + star M), ?_⟩, ⟨(1/2:ℝ) • (-Complex.I • (M - star M)), ?_⟩), ?_⟩
+    · show star ((1/2:ℝ) • (M + star M)) = (1/2:ℝ) • (M + star M)
+      rw [star_smul, star_add, star_star, star_trivial, add_comm]
+    · show star ((1/2:ℝ) • (-Complex.I • (M - star M))) = (1/2:ℝ) • (-Complex.I • (M - star M))
+      rw [star_smul, star_smul, star_sub, star_star, star_trivial, star_neg, Complex.star_def,
+        Complex.conj_I]
+      module
+    · rw [hφ]
+      simp only
+      match_scalars <;> ring_nf <;> simp [Complex.I_sq]; ring
+  let e := LinearEquiv.ofBijective φ ⟨inj, surj⟩
+  have h1 := e.finrank_eq
+  rw [Module.finrank_prod, Module.finrank_matrix, Complex.finrank_real_complex] at h1
+  simp only [Fintype.card_fin] at h1
+  rw [sq]
+  omega
+
+end OMA.P410423
+
+open scoped Matrix.Norms.Frobenius in
 theorem OMA.solution : type_of% @OMA.S_mo_410423.main := by
   intro n A B α β hα hβ
-  constructor
-  · rw [(OMA.P_mo_410423.hermitianEquiv n).finrank_eq, Module.finrank_fintype_fun_eq_card,
-      Fintype.card_prod, Fintype.card_fin, sq]
-  · let L : OMA.S_mo_410423.HermitianSpace n →ₗ[ℝ] OMA.S_mo_410423.Residual n :=
-      { toFun := fun X => WithLp.toLp 2
-          (Real.sqrt α • OMA.P_mo_410423.toCoords n (X : OMA.S_mo_410423.Square n),
-           Real.sqrt β • OMA.P_mo_410423.toCoords n
-             ((X : OMA.S_mo_410423.Square n) * (B : OMA.S_mo_410423.Square n) -
-              (B : OMA.S_mo_410423.Square n) * (X : OMA.S_mo_410423.Square n)))
-        map_add' := fun X Y => by
-          rw [← WithLp.toLp_add]
-          congr 1
-          apply Prod.ext
-          · simp
-          · simp only [Prod.snd_add, Submodule.coe_add, add_mul, mul_add, map_add, map_sub,
-              smul_add, smul_sub]
-            abel
-        map_smul' := fun r X => by
-          rw [RingHom.id_apply, ← WithLp.toLp_smul]
-          congr 1
-          apply Prod.ext
-          · simp [smul_smul]
-            rw [mul_comm r]
-          · simp [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, ← smul_sub, smul_smul]
-            try simp only [← map_sub]
-            try rw [mul_comm r] }
-    let y : OMA.S_mo_410423.Residual n :=
-      WithLp.toLp 2 (Real.sqrt α • OMA.P_mo_410423.toCoords n (A : OMA.S_mo_410423.Square n), 0)
-    refine ⟨L, y, fun X => ?_⟩
-    have hdiff : L X - y = WithLp.toLp 2
-        (Real.sqrt α • OMA.P_mo_410423.toCoords n
-          ((X : OMA.S_mo_410423.Square n) - (A : OMA.S_mo_410423.Square n)),
-         Real.sqrt β • OMA.P_mo_410423.toCoords n
-          ((X : OMA.S_mo_410423.Square n) * (B : OMA.S_mo_410423.Square n) -
-           (B : OMA.S_mo_410423.Square n) * (X : OMA.S_mo_410423.Square n))) := by
-      show L X - y = _
-      dsimp only [L, y]
-      rw [← WithLp.toLp_sub]
-      congr 1
-      apply Prod.ext <;> simp [map_sub, smul_sub]
-    rw [hdiff, WithLp.prod_norm_sq_eq_of_L2]
-    change ‖Real.sqrt α • OMA.P_mo_410423.toCoords n
-          ((X : OMA.S_mo_410423.Square n) - (A : OMA.S_mo_410423.Square n))‖ ^ 2 +
-        ‖Real.sqrt β • OMA.P_mo_410423.toCoords n
-          ((X : OMA.S_mo_410423.Square n) * (B : OMA.S_mo_410423.Square n) -
-           (B : OMA.S_mo_410423.Square n) * (X : OMA.S_mo_410423.Square n))‖ ^ 2 = _
-    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _),
-      mul_pow, mul_pow, Real.sq_sqrt hα.le, Real.sq_sqrt hβ.le,
-      OMA.P_mo_410423.toCoords_norm_sq, OMA.P_mo_410423.toCoords_norm_sq]
+  refine ⟨OMA.P410423.finrank_herm n, ?_⟩
+  let S := (selfAdjoint.submodule ℝ (OMA.S_mo_410423.Square n)).subtype
+  let L : OMA.S_mo_410423.HermitianSpace n →ₗ[ℝ] OMA.S_mo_410423.Residual n :=
+    (WithLp.linearEquiv 2 ℝ (OMA.S_mo_410423.Coordinates n × OMA.S_mo_410423.Coordinates n)).symm.toLinearMap ∘ₗ
+      LinearMap.prod (Real.sqrt α • (OMA.P410423.coordsL n ∘ₗ S))
+        (Real.sqrt β • (OMA.P410423.coordsL n ∘ₗ OMA.P410423.commL n (B : OMA.S_mo_410423.Square n) ∘ₗ S))
+  refine ⟨L, WithLp.toLp 2 (Real.sqrt α • OMA.P410423.coordsL n (A : OMA.S_mo_410423.Square n), 0), ?_⟩
+  intro X
+  have e : L X - WithLp.toLp 2 (Real.sqrt α • OMA.P410423.coordsL n (A : OMA.S_mo_410423.Square n), 0) =
+      WithLp.toLp 2 (Real.sqrt α • OMA.P410423.coordsL n ((X : OMA.S_mo_410423.Square n) - A),
+        Real.sqrt β • OMA.P410423.coordsL n ((X : OMA.S_mo_410423.Square n) * B - B * X)) := by
+    rw [map_sub, smul_sub, ← WithLp.toLp_sub, Prod.mk_sub_mk, sub_zero]
+    rfl
+  rw [e, WithLp.prod_norm_sq_eq_of_L2]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    Real.sq_sqrt hα.le, Real.sq_sqrt hβ.le, OMA.P410423.coordsL_norm_sq]

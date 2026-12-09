@@ -1,49 +1,34 @@
 import OMAStatements.S_mo_90460
+import Mathlib
 
--- Problem: mo-90460 (statement written in this run, statements/mo-90460.lean)
--- Credit: @julianibarz
-
-open MeasureTheory OMA.S_mo_90460
-
+open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_90460.main) := by
-  rintro ⟨X, m, ⟨x⟩, h⟩
-  let _ : MeasurableSpace X := m
+  rintro ⟨X, mX, ⟨x⟩, h⟩
   let δ : SignedMeasure X := (Measure.dirac x).toSignedMeasure
-  let t : O X := SymmetricAlgebra.ι ℝ (SignedMeasure X) δ
-  have hδ : δ Set.univ = 1 := by
-    dsimp only [δ]
-    rw [Measure.toSignedMeasure_apply_measurable MeasurableSet.univ, measureReal_def]
-    simp
-  have lift_at_t (f : SignedMeasure X →ₗ[ℝ] ℝ) :
-      (SymmetricAlgebra.lift f).toRingHom t = f δ :=
-    SymmetricAlgebra.lift_ι_apply f δ
-  have eval_zero_or_one (U : {U : Set X // MeasurableSet U}) :
-      e X U t = 0 ∨ e X U t = 1 := by
-    have eval_at_t : e X U t = δ U.1 := lift_at_t (evalLin X U.1)
-    rw [eval_at_t]
-    dsimp only [δ]
-    rw [Measure.toSignedMeasure_apply_measurable U.2, measureReal_def]
-    rcases Measure.dirac_apply_eq_zero_or_one (a := x) (s := U.1) with hU | hU <;> simp [hU]
-  let φ : O X →+* ℝ := (SymmetricAlgebra.lift ((2 : ℝ) • evalLin X Set.univ)).toRingHom
-  have hφ : φ t = 2 := by
-    dsimp only [φ]
-    rw [lift_at_t]
-    change (2 : ℝ) * δ Set.univ = 2
-    rw [hδ, mul_one]
-  rcases h with hSurj | hSep
-  · obtain ⟨U, hU⟩ := hSurj φ
-    have hval : e X U t = 2 := hU ▸ hφ
-    rcases eval_zero_or_one U with h0 | h1 <;> linarith
-  · have hp : t ^ 2 - t = 0 := by
-      apply hSep
+  have hδ : ∀ U : {U : Set X // MeasurableSet U}, δ U.1 = 0 ∨ δ U.1 = 1 := by
+    intro U
+    have : δ U.1 = ((Measure.dirac x) U.1).toReal := by
+      simp [δ, Measure.toSignedMeasure_apply_measurable U.2, Measure.real]
+    rw [this, Measure.dirac_apply' x U.2]
+    by_cases hx : x ∈ U.1 <;> simp [hx]
+  have hδu : δ Set.univ = 1 := by
+    simp [δ, Measure.toSignedMeasure_apply_measurable MeasurableSet.univ, Measure.real]
+  let g : OMA.S_mo_90460.O X →+* ℝ :=
+    (SymmetricAlgebra.lift ((2 : ℝ) • OMA.S_mo_90460.evalLin X Set.univ)).toRingHom
+  have hg : g (SymmetricAlgebra.ι ℝ _ δ) = 2 := by
+    simp [g, OMA.S_mo_90460.evalLin, hδu]
+  have he : ∀ U, OMA.S_mo_90460.e X U (SymmetricAlgebra.ι ℝ _ δ) = δ U.1 := by
+    intro U
+    simp [OMA.S_mo_90460.e, OMA.S_mo_90460.evalLin]
+  rcases h with h | h
+  · obtain ⟨U, hU⟩ := h g
+    have := he U
+    rw [hU, hg] at this
+    rcases hδ U with h0 | h0 <;> rw [h0] at this <;> norm_num at this
+  · have := h (SymmetricAlgebra.ι ℝ _ δ * SymmetricAlgebra.ι ℝ _ δ) (SymmetricAlgebra.ι ℝ _ δ) (by
       intro U
-      rw [map_sub, map_pow, map_zero]
-      rcases eval_zero_or_one U with h0 | h1
-      · rw [h0]
-        norm_num
-      · rw [h1]
-        norm_num
-    have hpφ := congrArg (fun p : O X => φ p) hp
-    change φ (t ^ 2 - t) = φ 0 at hpφ
-    rw [map_sub, map_pow, map_zero, hφ] at hpφ
-    norm_num at hpφ
+      rw [map_mul, he U]
+      rcases hδ U with h0 | h0 <;> rw [h0] <;> norm_num)
+    have h2 := congrArg g this
+    rw [map_mul, hg] at h2
+    norm_num at h2

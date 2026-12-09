@@ -1,61 +1,54 @@
 import OMAStatements.S_mo_428037
 import Mathlib
 
-/-!
-# Proof for MathOverflow 428037
+namespace OMA.P428037
 
-Proves that `lim_{k → ∞} (1 / k) * log₂(f σ k)` exists for every sign sequence `σ : ℕ → Bool`
-by submultiplicativity `f σ (a + b) ≤ f σ a * f σ b` (prefix/suffix splitting injection)
-and Fekete's subadditive lemma (`Subadditive.tendsto_lim`).
--/
+open OMA.S_mo_428037
 
-private lemma f_pos (σ : ℕ → Bool) (k : ℕ) : 0 < OMA.S_mo_428037.f σ k := by
-  unfold OMA.S_mo_428037.f
-  refine (Set.ncard_pos (s := {w : Fin k → Bool | ∃ n : ℕ, ∀ i : Fin k, w i = σ (n + i)})
-    (Set.toFinite _)).mpr ?_
-  exact ⟨fun i => σ i.val, 0, fun i => by simp⟩
+lemma f_pos (σ : ℕ → Bool) (k : ℕ) : 1 ≤ f σ k := by
+  unfold f
+  rw [Nat.one_le_iff_ne_zero]
+  intro h
+  rw [Set.ncard_eq_zero (Set.toFinite _)] at h
+  have : (fun i : Fin k => σ (0 + i)) ∈
+      {w : Fin k → Bool | ∃ n : ℕ, ∀ i : Fin k, w i = σ (n + i)} := ⟨0, fun i => rfl⟩
+  rw [h] at this
+  exact this
 
-private lemma f_submul (σ : ℕ → Bool) (a b : ℕ) :
-    OMA.S_mo_428037.f σ (a + b) ≤ OMA.S_mo_428037.f σ a * OMA.S_mo_428037.f σ b := by
-  let W : ∀ k : ℕ, Set (Fin k → Bool) := fun k =>
-    {w : Fin k → Bool | ∃ n : ℕ, ∀ i : Fin k, w i = σ (n + i)}
-  let split : (Fin (a + b) → Bool) → (Fin a → Bool) × (Fin b → Bool) := fun w =>
-    (fun i : Fin a => w ⟨i.val, by omega⟩, fun j : Fin b => w ⟨a + j.val, by omega⟩)
-  have h_inj : Function.Injective split := by
-    intro w₁ w₂ h
-    ext k
-    by_cases hk : k.val < a
-    · exact congrFun (congrArg Prod.fst h) ⟨k.val, hk⟩
-    · have hEq := congrFun (congrArg Prod.snd h) ⟨k.val - a, by omega⟩
-      simpa [split, show a + (k.val - a) = k.val by omega] using hEq
-  have h_sub : split '' W (a + b) ⊆ W a ×ˢ W b := by
-    rintro _ ⟨w, ⟨n, hw⟩, rfl⟩
-    refine ⟨⟨n, fun i => by simpa [split] using hw ⟨i.val, by omega⟩⟩,
-      ⟨n + a, fun j => ?_⟩⟩
-    simpa [split, add_assoc] using hw ⟨a + j.val, by omega⟩
-  unfold OMA.S_mo_428037.f
-  change (W (a + b)).ncard ≤ (W a).ncard * (W b).ncard
-  rw [← Set.ncard_image_of_injective (W (a + b)) h_inj, ← Set.ncard_prod]
-  exact Set.ncard_le_ncard h_sub (Set.toFinite _)
+lemma f_mul (σ : ℕ → Bool) (m n : ℕ) : f σ (m + n) ≤ f σ m * f σ n := by
+  unfold f
+  rw [← Set.ncard_prod]
+  refine Set.ncard_le_ncard_of_injOn
+    (fun w : Fin (m + n) → Bool => ((fun i : Fin m => w (Fin.castAdd n i)),
+      (fun j : Fin n => w (Fin.natAdd m j)))) ?_ ?_ (Set.toFinite _)
+  · rintro w ⟨n0, hn0⟩
+    refine ⟨⟨n0, fun i => ?_⟩, ⟨n0 + m, fun j => ?_⟩⟩
+    · simp [hn0]
+    · simp [hn0, Nat.add_assoc]
+  · intro w1 _ w2 _ h
+    simp only [Prod.mk.injEq] at h
+    funext k
+    refine Fin.addCases (fun i => ?_) (fun j => ?_) k
+    · exact congrFun h.1 i
+    · exact congrFun h.2 j
 
-/-- Existence of the topological complexity entropy limit via Fekete's subadditive lemma. -/
+end OMA.P428037
+
 theorem OMA.solution : type_of% @OMA.S_mo_428037.main := by
   intro σ
-  let u : ℕ → ℝ := fun k => Real.logb 2 (OMA.S_mo_428037.f σ k)
-  have hu_nonneg : ∀ k, 0 ≤ u k := fun k => by
-    have hf1 : (1 : ℝ) ≤ (OMA.S_mo_428037.f σ k : ℝ) := by exact_mod_cast f_pos σ k
-    simpa [u, Real.logb_one] using Real.logb_le_logb_of_le (by norm_num) (by norm_num) hf1
-  have hsub : Subadditive u := fun a b => by
-    have ha_pos : (0 : ℝ) < (OMA.S_mo_428037.f σ a : ℝ) := by exact_mod_cast f_pos σ a
-    have hb_pos : (0 : ℝ) < (OMA.S_mo_428037.f σ b : ℝ) := by exact_mod_cast f_pos σ b
-    have hab_pos : (0 : ℝ) < (OMA.S_mo_428037.f σ (a + b) : ℝ) := by exact_mod_cast f_pos σ (a + b)
-    have hle : (OMA.S_mo_428037.f σ (a + b) : ℝ) ≤
-        (OMA.S_mo_428037.f σ a : ℝ) * (OMA.S_mo_428037.f σ b : ℝ) := by
-      exact_mod_cast f_submul σ a b
-    calc u (a + b) = Real.logb 2 (OMA.S_mo_428037.f σ (a + b)) := rfl
-      _ ≤ Real.logb 2 ((OMA.S_mo_428037.f σ a : ℝ) * (OMA.S_mo_428037.f σ b : ℝ)) :=
-          Real.logb_le_logb_of_le (by norm_num) hab_pos hle
-      _ = u a + u b := Real.logb_mul ha_pos.ne' hb_pos.ne'
-  have hbdd : BddBelow (Set.range fun k => u k / k) :=
-    ⟨0, Set.forall_mem_range.mpr fun k => div_nonneg (hu_nonneg k) (Nat.cast_nonneg k)⟩
-  exact ⟨hsub.lim, hsub.tendsto_lim hbdd⟩
+  have hsub : Subadditive (fun k => Real.logb 2 (OMA.S_mo_428037.f σ k)) := by
+    intro m n
+    have h1 := OMA.P428037.f_pos σ m
+    have h2 := OMA.P428037.f_pos σ n
+    have h3 := OMA.P428037.f_pos σ (m + n)
+    have h4 := OMA.P428037.f_mul σ m n
+    simp only
+    rw [← Real.logb_mul (by positivity) (by positivity)]
+    apply Real.logb_le_logb_of_le (by norm_num) (by positivity)
+    exact_mod_cast h4
+  refine ⟨hsub.lim, hsub.tendsto_lim ⟨0, ?_⟩⟩
+  rintro _ ⟨k, rfl⟩
+  have h1 := OMA.P428037.f_pos σ k
+  apply div_nonneg _ (Nat.cast_nonneg _)
+  apply Real.logb_nonneg (by norm_num)
+  exact_mod_cast h1

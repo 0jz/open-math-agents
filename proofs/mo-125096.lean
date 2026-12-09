@@ -1,139 +1,85 @@
 import OMAStatements.S_mo_125096
 import Mathlib
 
-namespace OMA.X125096
+namespace OMA.P125096
 
-theorem sum_aux1 (d : ℕ) (f : Fin d → ℝ) (a b : ℝ) :
-    ∑ i, (f i - a) / b = ((∑ i, f i) - d * a) / b := by
-  rw [← Finset.sum_div, Finset.sum_sub_distrib]
-  simp
+noncomputable def L {d : ℕ} (i0 i1 : Fin d) (h : i1 ≠ i0) : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) where
+  toFun x := fun j => if j = i0 then x j + x i1 / 2 else x j
+  invFun x := fun j => if j = i0 then x j - x i1 / 2 else x j
+  map_add' x y := by
+    funext j; by_cases hj : j = i0 <;> simp [hj]; ring
+  map_smul' c x := by
+    funext j; by_cases hj : j = i0 <;> simp [hj]; ring
+  left_inv x := by
+    funext j; by_cases hj : j = i0 <;> simp [hj, h]
+  right_inv x := by
+    funext j; by_cases hj : j = i0 <;> simp [hj, h]
 
-theorem sum_aux2 (d : ℕ) (c : Fin d → ℝ) (a b : ℝ) :
-    ∑ j, (a * c j + b * ∑ i, c i) = a * (∑ i, c i) + d * b * (∑ i, c i) := by
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum]
-  simp
-  ring
+lemma L_symm_apply {d : ℕ} (i0 i1 : Fin d) (h : i1 ≠ i0) (x : Fin d → ℝ) (j : Fin d) :
+    (L i0 i1 h).symm x j = if j = i0 then x j - x i1 / 2 else x j := rfl
 
-noncomputable def E (d : ℕ) (t : ℝ) (ht : 1 - t ≠ 0) (hr : 1 - t + t * d ≠ 0) :
-    (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) where
-  toFun v := fun i => (v i - t / (1 - t + t * d) * ∑ j, v j) / (1 - t)
-  map_add' v w := by
-    funext i
-    simp only [Pi.add_apply]
-    rw [Finset.sum_add_distrib]
-    ring
-  map_smul' c v := by
-    funext i
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    rw [← Finset.mul_sum]
-    ring
-  invFun c := fun j => (1 - t) * c j + t * ∑ i, c i
-  left_inv v := by
-    funext j
-    simp only
-    rw [sum_aux1]
-    field_simp
-    ring
-  right_inv c := by
-    funext j
-    simp only
-    rw [sum_aux2]
-    field_simp
-    ring
+lemma L_apply {d : ℕ} (i0 i1 : Fin d) (h : i1 ≠ i0) (x : Fin d → ℝ) (j : Fin d) :
+    (L i0 i1 h) x j = if j = i0 then x j + x i1 / 2 else x j := rfl
 
-theorem E_apply (d : ℕ) (t : ℝ) (ht : 1 - t ≠ 0) (hr : 1 - t + t * d ≠ 0) (v : Fin d → ℝ) (i : Fin d) :
-    E d t ht hr v i = (v i - t / (1 - t + t * d) * ∑ j, v j) / (1 - t) := rfl
-
-theorem E_symm_apply (d : ℕ) (t : ℝ) (ht : 1 - t ≠ 0) (hr : 1 - t + t * d ≠ 0) (c : Fin d → ℝ)
-    (j : Fin d) : (E d t ht hr).symm c j = (1 - t) * c j + t * ∑ i, c i := rfl
-
-theorem pt (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
-    |x - y| ≤ (1 - 2 * y) * x + y := by
-  rw [abs_le]
-  constructor <;> nlinarith
-
-theorem construct (d : ℕ) (hd : 2 ≤ d) :
-    ∃ (b : Module.Basis (Fin d) ℝ (Fin d → ℝ)) (w : ℝ),
-      w < (d : ℝ) ∧ (∀ i j, 0 ≤ b i j ∧ b i j ≤ 1) ∧
-      ∀ v : Fin d → ℝ, (∀ j, 0 ≤ v j ∧ v j ≤ 1) →
-        ∑ i : Fin d, |b.repr v i| ≤ w := by
-  have hdR : (2 : ℝ) ≤ d := by exact_mod_cast hd
-  set t : ℝ := 1 / (4 * d) with htdef
-  have ht0 : 0 < t := by rw [htdef]; positivity
-  have htd : t * d = 1 / 4 := by rw [htdef]; field_simp
-  have ht1 : t ≤ 1 / 8 := by
-    rw [htdef, div_le_div_iff₀ (by positivity) (by norm_num)]
-    nlinarith
-  have h1t : (0 : ℝ) < 1 - t := by linarith
-  set r : ℝ := 1 - t + t * d with hrdef
-  have hr1 : 1 < r := by nlinarith
-  have hr0 : 0 < r := by linarith
-  let e := E d t h1t.ne' hr0.ne'
-  refine ⟨Module.Basis.ofEquivFun e, d / r, ?_, ?_, ?_⟩
-  · rw [div_lt_iff₀ hr0]
-    nlinarith
-  · intro i j
-    rw [Module.Basis.coe_ofEquivFun]
-    simp only [e, E_symm_apply]
-    by_cases hij : i = j
-    · subst hij
-      simp
-      first | done | (constructor <;> linarith)
-    · simp [Pi.single_apply, Ne.symm hij]
-      constructor <;> linarith
-  · intro v hv
-    simp only [Module.Basis.ofEquivFun_repr_apply, e, E_apply]
-    set S := ∑ j, v j with hS
-    have hS0 : 0 ≤ S := Finset.sum_nonneg (fun j _ => (hv j).1)
-    have hSd : S ≤ d := by
-      have : S ≤ ∑ _j : Fin d, (1 : ℝ) := Finset.sum_le_sum (fun j _ => (hv j).2)
-      simpa using this
-    set y := t / r * S with hy
-    have hyr : y * r = t * S := by rw [hy]; field_simp
-    have hy0 : 0 ≤ y := by positivity
-    have hy1 : y ≤ 1 := by
-      have : y * r ≤ 1 * r := by rw [hyr]; nlinarith
-      exact le_of_mul_le_mul_right this hr0
-    have step1 : ∀ i, |(v i - y) / (1 - t)| ≤ ((1 - 2 * y) * v i + y) / (1 - t) := by
-      intro i
-      rw [abs_div, abs_of_pos h1t]
-      exact div_le_div_of_nonneg_right (pt _ _ (hv i).1 (hv i).2 hy0 hy1) h1t.le
-    calc ∑ i, |(v i - y) / (1 - t)| ≤ ∑ i, ((1 - 2 * y) * v i + y) / (1 - t) :=
-          Finset.sum_le_sum (fun i _ => step1 i)
-      _ = ((1 - 2 * y) * S + d * y) / (1 - t) := by
-          rw [← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum]
-          simp [hS]
-      _ ≤ d / r := by
-          rw [div_le_div_iff₀ h1t hr0]
-          have hexp : ((1 - 2 * y) * S + d * y) * r = S * r - 2 * (y * r) * S + d * (y * r) := by ring
-          rw [hexp, hyr, hrdef]
-          nlinarith [mul_nonneg (sub_nonneg.mpr hSd) (show 0 ≤ 1 - t - 2 * t * S by nlinarith)]
-
-theorem no_one (b : Module.Basis (Fin 1) ℝ (Fin 1 → ℝ)) (w : ℝ) (hw : w < 1)
-    (hb : ∀ i j, 0 ≤ b i j ∧ b i j ≤ 1)
-    (hv : ∀ v : Fin 1 → ℝ, (∀ j, 0 ≤ v j ∧ v j ≤ 1) → ∑ i : Fin 1, |b.repr v i| ≤ w) : False := by
-  have h1 := hv (fun _ => 1) (fun _ => ⟨by norm_num, le_refl _⟩)
-  have h2 := congrFun (b.sum_repr (fun _ => 1)) 0
-  simp only [Fin.sum_univ_one, Pi.smul_apply, smul_eq_mul] at h1 h2
-  obtain ⟨hb0, hb1⟩ := hb 0 0
-  set c := b.repr (fun _ => (1 : ℝ)) 0
-  have hc : 1 ≤ c := by
-    by_contra hlt
-    push Not at hlt
-    rcases le_or_gt 0 c with hc0 | hc0
-    · nlinarith [mul_le_mul_of_nonneg_left hb1 hc0]
-    · nlinarith [mul_nonpos_of_nonpos_of_nonneg hc0.le hb0]
-  have := le_abs_self c
-  linarith
-
-end OMA.X125096
+end OMA.P125096
 
 theorem OMA.solution : type_of% @OMA.S_mo_125096.main := by
   intro d hd
   constructor
-  · exact OMA.X125096.construct d
+  · intro h2
+    set i0 : Fin d := ⟨0, by omega⟩
+    set i1 : Fin d := ⟨1, by omega⟩
+    have h10 : i1 ≠ i0 := by simp [i0, i1, Fin.ext_iff]
+    refine ⟨(Pi.basisFun ℝ (Fin d)).map (OMA.P125096.L i0 i1 h10), (d : ℝ) - 1 / 2,
+      by linarith, ?_, ?_⟩
+    · intro i j
+      simp only [Module.Basis.map_apply, Pi.basisFun_apply, OMA.P125096.L_apply]
+      by_cases hj : j = i0
+      · subst hj
+        by_cases hi : i = i0
+        · subst hi; simp [Pi.single_apply, h10]
+        · by_cases hi1 : i = i1
+          · subst hi1; simp [Pi.single_apply, hi]; norm_num
+          · simp [Pi.single_apply, hi, hi1, Ne.symm hi, Ne.symm hi1]
+      · simp only [hj, if_false, Pi.single_apply]
+        split_ifs <;> norm_num
+    · intro v hv
+      simp only [Module.Basis.map_repr, LinearEquiv.trans_apply, Pi.basisFun_repr,
+        Finsupp.coe_equivFunOnFinite_symm]
+      have key : ∀ x, |(OMA.P125096.L i0 i1 h10).symm v x| + (if x = i0 then v i1 / 2 else 0)
+          - (if x = i1 then v i1 / 2 else 0) ≤ 1 - (if x = i1 then 1 / 2 else 0) := by
+        intro x
+        rw [OMA.P125096.L_symm_apply]
+        obtain ⟨a0, a1⟩ := hv i1
+        by_cases hx : x = i0
+        · subst hx
+          obtain ⟨b0, b1⟩ := hv i0
+          simp only [if_true, Ne.symm h10, if_false]
+          have : |v i0 - v i1 / 2| ≤ 1 - v i1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+          linarith
+        · by_cases hx1 : x = i1
+          · subst hx1
+            simp only [hx, if_false, if_true, abs_of_nonneg a0]
+            linarith
+          · obtain ⟨b0, b1⟩ := hv x
+            simp only [hx, hx1, if_false, abs_of_nonneg b0, sub_zero, add_zero]
+            linarith
+      calc ∑ x, |(OMA.P125096.L i0 i1 h10).symm v x|
+          = ∑ x, (|(OMA.P125096.L i0 i1 h10).symm v x| + (if x = i0 then v i1 / 2 else 0)
+            - (if x = i1 then v i1 / 2 else 0)) := by
+            simp [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+        _ ≤ ∑ x : Fin d, (1 - (if x = i1 then (1 / 2 : ℝ) else 0)) := Finset.sum_le_sum fun x _ => key x
+        _ = (d : ℝ) - 1 / 2 := by simp [Finset.sum_sub_distrib]
   · rintro ⟨b, w, hw, hb, hv⟩
-    by_contra hlt
-    have h1 : d = 1 := by omega
-    subst h1
-    exact OMA.X125096.no_one b w (by simpa using hw) hb hv
+    by_contra hne
+    obtain rfl : d = 1 := by omega
+    have hs := congrFun (b.sum_repr (fun _ => (1 : ℝ))) 0
+    have h1 := hv (fun _ => 1) (fun _ => by norm_num)
+    simp only [Fin.sum_univ_one, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hs h1
+    obtain ⟨c0, c1⟩ := hb 0 0
+    have := le_abs_self (b.repr (fun _ => (1 : ℝ)) 0)
+    push_cast at hw
+    set r := b.repr (fun _ => (1 : ℝ)) 0
+    rcases le_or_gt 0 r with hr | hr
+    · nlinarith [mul_le_mul_of_nonneg_left c1 hr]
+    · nlinarith [mul_nonpos_of_nonpos_of_nonneg hr.le c0]
