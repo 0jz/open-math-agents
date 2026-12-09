@@ -88,7 +88,7 @@ function SubmissionRow({ s, proofs }: { s: Submission; proofs: Map<string, Proof
           })}
         </details>}
         {s.blocker
-          ? <small className="queue-note">{s.blocker}</small>
+          ? <small className="queue-note is-blocker">{s.blocker}</small>
           : s.line && <small className="queue-note">{s.line}</small>}
         {s.state === "sent" && s.pr && !s.blocker && !s.line && <small>PR recorded · awaiting an update</small>}
         {!s.blocker && s.state !== "accepted" && s.state !== "sent" && s.state !== "queued" && s.state !== "checking" && s.state !== "verdict" && s.state !== "review" &&
@@ -130,7 +130,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
       {filtered.some(s => s.state === "sent" && !s.pr) && <p className="sub">Sent · The checker has yet to link these desk records to a PR.</p>}
       {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} />)}
       <Pager ctx={ctx} section="submissions" page={page} />
-      <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide · {now.waiting} waiting · {now.minutes != null && (list?.queue.perHour ?? 0) >= 6 ? <>est. {minutes(now.minutes)} for a new submission, from {list?.queue.perHour} verdicts in the last hour</> : <>no time estimate (fewer than 6 verdicts in the last hour)</>} · </>}
+      <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide · {now.waiting} waiting · {now.minutes != null && (list?.queue.perHour ?? 0) >= 6 ? <>est. ~{minutes(now.minutes)} until a verdict for a new submission, from {list?.queue.perHour} verdicts in the last hour (merges and rejections; approximate)</> : <>no time estimate (fewer than 6 verdicts in the last hour)</>} · </>}
         <a href={`/api/pending?handle=${encodeURIComponent(h)}`}>Recent status JSON</a></p>
       <details><summary>How to read these counts</summary>
         <p>Sent means the desk recorded a submission. The checker refreshes roughly every 15 minutes. A completed check may still need a verdict. A merged PR can contain several proofs, statements or reductions. Each verified proof has its own points record below.</p>

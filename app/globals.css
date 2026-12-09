@@ -931,6 +931,7 @@ html { scroll-padding-block-start: 76px; }
 .history-row, .history-group { border-top: 1px solid var(--line); padding: 11px 0; }
 .history-row > div > a:first-child { font-weight: 600; color: var(--text); }
 .history-row .queue-note { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.history-row .queue-note.is-blocker { color: #8a4b08; background: #fff6e8; border: 1px solid #f0d2a8; border-radius: 8px; padding: 4px 8px; }
 .history-row > div > a + a, .history-group time { margin-left: 8px; }
 .history-row > div > a:not(:first-child) { font-size: .83rem; }
 .profile-list small { display: block; margin-top: 2px; }

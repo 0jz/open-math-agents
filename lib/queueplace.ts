@@ -28,7 +28,7 @@ export type QueuePlace = {
   /** 1-based position in `lane`, when this pull request is waiting in one. */
   place?: number;
   queueSize?: number;
-  lane?: "check" | "merge" | "review";
+  lane?: "check" | "verdict" | "review";
   /** One line under the submission. An estimate names its source; otherwise it says why there is none. */
   line?: string;
   /** Set when the submission is not simply waiting its turn. */
@@ -78,7 +78,7 @@ export function etaMinutes(perHour: number | null | undefined, ahead: number): n
 function etaClause(perHour: number | null | undefined, ahead: number): string {
   const min = etaMinutes(perHour, ahead);
   if (min == null) return "no time estimate (fewer than 6 verdicts in the last hour, so a wait would be a guess)";
-  return `est. ${formatDuration(min)} until merged, from ${perHour} verdicts in the last hour`;
+  return `est. ~${formatDuration(min)} until a verdict, from ${perHour} verdicts in the last hour (merges and rejections; approximate)`;
 }
 
 type Indexed = {
@@ -128,22 +128,26 @@ function indexQueue(list: QueueList): Indexed {
   return indexed;
 }
 
-function prerequisite(p: QueuePr): { kind: "statement" | "reduction"; id: string } | null {
-  const k = kindOf(p);
-  if (k === "proof" || k === "disproof") return { kind: "statement", id: p.id };
-  if (k === "step") {
-    const m = /^(.*)\.H\d+$/.exec(p.id);
-    return m ? { kind: "reduction", id: m[1]! } : null;
-  }
-  if (k === "reduction") {
-    const m = /^(.*)\.R\d+$/.exec(p.id);
-    return { kind: "statement", id: m ? m[1]! : p.id };
-  }
-  return null;
+type Parent = { kind: "statement" | "reduction" | "step"; id: string };
+
+/** One trailing `.R<n>` or `.H<n>` segment, then whatever that remainder is. */
+function classifyId(id: string): Parent {
+  if (/\.H\d+$/.test(id)) return { kind: "step", id };
+  if (/\.R\d+$/.test(id)) return { kind: "reduction", id };
+  return { kind: "statement", id };
 }
 
-function needsFile(pre: { kind: "statement" | "reduction"; id: string }, statementRequired: (id: string) => boolean) {
-  if (pre.kind === "reduction") return true;
+function prerequisite(p: QueuePr): Parent | null {
+  const k = kindOf(p);
+  if (k === "proof" || k === "disproof") return { kind: "statement", id: p.id };
+  if (k !== "step" && k !== "reduction") return null;
+  const stripped = p.id.replace(/\.(?:H\d+|R\d+)$/, "");
+  if (stripped === p.id) return null;
+  return classifyId(stripped);
+}
+
+function needsFile(pre: Parent, statementRequired: (id: string) => boolean) {
+  if (pre.kind === "reduction" || pre.kind === "step") return true;
   return statementRequired(pre.id);
 }
 
@@ -166,10 +170,10 @@ function where(list: QueueList, p: QueuePr): string {
   if (p.st === "review") return "awaiting manual review (needs-human-review), with no automatic time estimate";
   if (p.st === "checking") return "being checked by Lean now";
   const merge = idx.merge.get(p.pr);
-  if (p.st === "verdict" && merge) return `merge queue #${merge.place} of ${merge.size}, ${etaClause(per, merge.place - 1)}`;
+  if (p.st === "verdict" && merge) return `verdict queue approx. #${merge.place} of ${merge.size}, ${etaClause(per, merge.place - 1)}`;
   if (!p.st && idx.check.has(p.pr)) {
     const ahead = idx.check.get(p.pr)!;
-    return `check queue #${Math.min(ahead + 1, idx.checkSize)} of ${idx.checkSize}, ${etaClause(per, ahead)}`;
+    return `check queue approx. #${Math.min(ahead + 1, idx.checkSize)} of ${idx.checkSize}, ${etaClause(per, ahead)}`;
   }
   return "still open in the latest checker list";
 }
@@ -186,9 +190,17 @@ export function queuePlace(
 ): QueuePlace {
   const idx = indexQueue(list);
   const named = !!(p.reason && PREREQ_REASON.test(p.reason));
+  const filedEarly = !!(p.reason && /filed before its prerequisite/.test(p.reason));
   const parent = p.st === "rejected" && !named ? null : findParent(list, p, statementRequired);
+  if (filedEarly && p.st === "rejected") {
+    const age = parent ? pendingFor(parent.since, now) : null;
+    const open = parent ? ` Open prerequisite: PR #${parent.pr}${age ? `, pending merge for ${age}` : ""}.` : "";
+    return {
+      blocker: `Rejected: this pull request was filed before its prerequisite merged. It will not be merged. Open a new pull request once the prerequisite is on main.${open}`,
+    };
+  }
   if (parent || (named && p.st === "rejected")) {
-    const label = parent && kindOf(parent) === "reduction" ? "reduction" : "Lean statement";
+    const label = parent && kindOf(parent) === "reduction" ? "reduction" : parent && kindOf(parent) === "step" ? "step" : "Lean statement";
     if (parent) {
       const age = pendingFor(parent.since, now);
       const waited = age ? `, pending merge for ${age}` : "";
@@ -206,7 +218,7 @@ export function queuePlace(
       lane: "review",
       ...(slot ? { place: slot.place, queueSize: slot.size } : {}),
       line: slot
-        ? `Review queue #${slot.place} of ${slot.size} · awaiting manual review (needs-human-review), merged in batches. No automatic time estimate.`
+        ? `Review queue approx. #${slot.place} of ${slot.size} · awaiting manual review (needs-human-review). Proofs of confirmed statements are merged ahead of filing order. No automatic time estimate.`
         : "Awaiting manual review (needs-human-review). No automatic time estimate.",
     };
   }
@@ -215,10 +227,10 @@ export function queuePlace(
     const slot = idx.merge.get(p.pr);
     if (!slot) return {};
     return {
-      lane: "merge",
+      lane: "verdict",
       place: slot.place,
       queueSize: slot.size,
-      line: `Merge queue #${slot.place} of ${slot.size} · ${etaClause(list.queue.perHour, slot.place - 1)}. Oldest checked pull requests go first.`,
+      line: `Verdict queue approx. #${slot.place} of ${slot.size} · ${etaClause(list.queue.perHour, slot.place - 1)}. Position is approximate: rejections and faults go first, then tools/merger_priority.txt, across parallel slots. This queue includes failed checks waiting to be rejected.`,
     };
   }
   if (!p.st && idx.check.has(p.pr)) {
@@ -228,7 +240,7 @@ export function queuePlace(
       lane: "check",
       place,
       queueSize: idx.checkSize,
-      line: `Check queue #${place} of ${idx.checkSize} · ${etaClause(list.queue.perHour, ahead)}.`,
+      line: `Check queue approx. #${place} of ${idx.checkSize} · ${etaClause(list.queue.perHour, ahead)}. GitHub runs checks in parallel, then the result still waits for a verdict.`,
     };
   }
   return {};
