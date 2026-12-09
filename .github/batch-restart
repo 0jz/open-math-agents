@@ -59,3 +59,4 @@ watchdog restart 2026-12-09T03:36:33Z
 watchdog restart 2026-12-09T04:05:47Z
 restart 2026-12-09T09:24:10Z loop after #151 cancel (SITE_CLAIMS_PER_PASS=0)
 restart 2026-12-09T12:00:59Z loop on e70dc92b (merger-yield)
+watchdog restart 2026-12-09T17:27:16Z: no [batch] commit since 16:11Z
