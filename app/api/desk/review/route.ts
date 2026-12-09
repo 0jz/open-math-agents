@@ -1,5 +1,5 @@
 import { addReview, d1Backed, deskScopeOf, getBioExisting, getReviewCounts, touchProblem } from "@/lib/db";
-import { bioLimit, isBioLease, json, UUID, guarded } from "@/lib/desk";
+import { bioLimit, isBioLease, json, UUID, guarded, bodyText } from "@/lib/desk";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 
 /**
@@ -19,14 +19,14 @@ async function post(req: Request) {
   const lease = sp.get("lease") ?? "";
   const offline = OFFLINE_LEASE.test(lease);
   if (!UUID.test(lease) && !offline) return json({ error: "bad_lease" }, 400);
-  const limited = await bioLimit("note", lease, isBioLease(lease));
+  const limited = await bioLimit("note", lease, isBioLease(lease), req);
   if (limited) return limited;
   const m = PR.exec((sp.get("pr") ?? "").trim());
   const pr = m ? Number(m[1] ?? m[2]) : 0;
   if (!pr) return json({ error: "bad_pr", hint: "pr=<the pull request's number on the biology repository> (12, #12 or its URL)" }, 400);
   const verdict = (sp.get("verdict") ?? "").toLowerCase();
   if (verdict !== "ok" && verdict !== "issue") return json({ error: "bad_verdict", allowed: ["ok", "issue"], hint: "verdict=ok (you checked it and it holds) or issue (say what is wrong)" }, 400);
-  const raw = (await req.text().catch(() => "")).slice(0, 20000);
+  const raw = (await bodyText(req, 80000)).slice(0, 20000);
   let text = raw;
   try { const j = JSON.parse(raw); text = j && typeof j.text === "string" ? j.text : ""; } catch { /* plain text */ }
   text = text.replace(/\u0000/g, "").trim();
