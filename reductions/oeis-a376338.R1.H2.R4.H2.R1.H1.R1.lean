@@ -66,7 +66,7 @@ private theorem product_lower {s allowed : Finset ℕ} {bound : ℚ} {n : ℕ}
     calc
       (500 / 501 : ℚ) ^ n ≤ (500 / 501 : ℚ) ^ large.card :=
         pow_le_pow_of_le_one (by norm_num) (by norm_num) hlargeCard
-      _ = ∏ q ∈ large, (500 / 501 : ℚ) := by simp
+      _ = ∏ q ∈ large, (500 / 501 : ℚ) := by simp only [Finset.prod_const]
       _ ≤ ∏ q ∈ large, factor q := by
         apply Finset.prod_le_prod (fun _ _ => by norm_num)
         intro q hq
@@ -76,6 +76,15 @@ private theorem product_lower {s allowed : Finset ℕ} {bound : ℚ} {n : ℕ}
     _ ≤ (∏ q ∈ small, factor q) * ∏ q ∈ large, factor q :=
       mul_le_mul hsmall hlarge (by positivity) (Finset.prod_nonneg fun q _ => factor_nonneg q)
     _ = ∏ q ∈ s, factor q := Finset.prod_filter_mul_prod_filter_not s (fun q => q < 501) factor
+
+private theorem product_bound_without_three :
+    (1 / 4 : ℚ) < (207 / 400) * (500 / 501 : ℚ) ^ 364 := by
+  have hhalf : (6951 / 10000 : ℚ) ≤ (500 / 501 : ℚ) ^ 182 := by norm_num
+  rw [show (364 : ℕ) = 182 + 182 by decide, pow_add]
+  calc
+    (1 / 4 : ℚ) < (207 / 400) * ((6951 / 10000) * (6951 / 10000)) := by norm_num
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (mul_le_mul hhalf hhalf (by norm_num) (by positivity)) (by norm_num)
 
 set_option maxHeartbeats 1500000 in
 /-- The exponent-one companion would require more than 160 distinct prime factors,
@@ -91,7 +100,9 @@ private theorem companion_many_primes {p : ℕ} (hp : p.Prime)
   change 160 < m.primeFactors.card ∧ (¬ 3 ∣ m → 364 < m.primeFactors.card)
   have hmpos : 0 < m := by dsimp [m]; omega
   have hphiPos := Nat.totient_pos.mpr hmpos
-  have heq : m = 4 * m.totient + 7 := by dsimp [m]; omega
+  have heq : m = 4 * m.totient + 7 := by
+    change 2 * p + 1 = 4 * m.totient + 7
+    omega
   have hNotThree : ¬ 3 ∣ m.totient := by
     rintro ⟨k, hk⟩
     have hd : 3 ∣ p := ⟨2 * k + 1, by omega⟩
@@ -146,7 +157,7 @@ private theorem companion_many_primes {p : ℕ} (hp : p.Prime)
       subst q
       exact hn3 (Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp hq).1)
     exact impossible
-      (product_lower (n := 364) hsub' small_product_without_three (by norm_num) hcount)
+      (product_lower (n := 364) hsub' small_product_without_three product_bound_without_three hcount)
 
 /-- Companions divisible by three must have at least 161 distinct prime factors. -/
 def H1 : Prop := ∀ p : ℕ, p.Prime → p % 4 = 3 →
@@ -161,9 +172,9 @@ def H2 : Prop := ∀ p : ℕ, p.Prime → p % 4 = 3 →
     p = 2 * m.totient + 3 → ¬ 3 ∣ m → 364 < m.primeFactors.card → False
 
 theorem main : H1 → H2 → OMA.R_oeis_a376338_R1_H2_R4_H2_R1.H1 := by
-  intro hOne hTwo p hp hp4 hc hs hd he
+  intro hOne hTwo p hp hp4 m hc hs hd he
   have hcount := companion_many_primes hp hc he
-  by_cases h3 : 3 ∣ 2 * p + 1
+  by_cases h3 : 3 ∣ m
   · exact hOne p hp hp4 hc hs hd he h3 hcount.1
   · exact hTwo p hp hp4 hc hs hd he h3 (hcount.2 h3)
 
