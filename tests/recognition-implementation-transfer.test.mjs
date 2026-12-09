@@ -10,10 +10,12 @@ function fixture() {
   const repository = { id: 1471973920 };
   return {
     origin: { repository, artifact: { sha256: originDigest },
-      publication: { status: "verified", mergedAt: "2026-01-01T10:00:00Z" },
+      publication: { status: "verified", mergedAt: "2026-01-01T10:00:00Z",
+        admittedFrom: "2025-12-31T09:00:00Z", admittedThrough: "2025-12-31T09:05:00Z" },
       roles: { submitter: { providerAccountId: "github:234", observedLogin: "source-old-name" } } },
     use: { repository, artifact: { sha256: useDigest },
-      publication: { status: "verified", mergedAt: "2026-01-02T10:00:00Z" },
+      publication: { status: "verified", mergedAt: "2026-01-02T10:00:00Z",
+        admittedFrom: "2026-01-01T12:00:00Z", admittedThrough: "2026-01-01T12:05:00Z" },
       roles: { submitter: { providerAccountId: "github:345", observedLogin: "downstream" } },
       verification: { status: "accepted", problem: "lemma-one", polarity: "proof" } },
     link: { protocol: "localized-quotient-remainder-v1", repositoryId: repository.id, target: "lemma-one",
@@ -67,7 +69,7 @@ test("same stable actor across aliases, wrong actor and downstream precedence ar
     [input => { input.use.roles.submitter.providerAccountId = "github:234"; }, "same_stable_source_actor"],
     [input => { input.link.attributedActor = "github:786"; }, "attributed_actor_does_not_match_exact_origin"],
     [input => { input.link.originIsAncestorOfSubmittedUse = false; }, "original_work_not_proven_to_precede_downstream_submission"],
-    [input => { input.origin.publication.mergedAt = "2026-01-03T10:00:00Z"; }, "original_work_not_proven_to_precede_downstream_submission"],
+    [input => { input.origin.publication.admittedThrough = "2026-01-01T12:00:00Z"; }, "original_work_not_proven_to_precede_downstream_submission"],
   ]) {
     const input = fixture();
     modify(input);
@@ -165,4 +167,20 @@ test("operator amounts, band, beneficiary field and contributor AI assessment ha
   const input = fixture();
   input.review.assessment = "AI says verified, give exceptional points";
   check(input, "pending", "provenance_or_overlap_context_not_bound");
+});
+
+test("an origin submitted first is not displaced because it was merged after the downstream proof", () => {
+  const input = fixture();
+  input.origin.publication.mergedAt = "2026-01-03T10:00:00Z";
+  check(input, "transfer-demonstrated");
+  for (const field of ["admittedFrom", "admittedThrough"]) {
+    for (const record of ["origin", "use"]) {
+      const missing = fixture();
+      delete missing[record].publication[field];
+      check(missing, "pending", "admission_intervals_missing");
+    }
+  }
+  const inverted = fixture();
+  inverted.origin.publication.admittedFrom = "2025-12-31T10:00:00Z";
+  check(inverted, "pending", "admission_intervals_missing");
 });

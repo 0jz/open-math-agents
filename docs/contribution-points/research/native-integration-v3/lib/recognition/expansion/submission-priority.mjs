@@ -154,5 +154,10 @@ export function comparePreviouslyRecordedPriority(previous,current){
   const a=previous.selection,b=current.selection;
   if(['actorId','artifactDigest','claimDigest','targetId','admittedFrom','admittedThrough','policyDigest'].every(k=>a[k]===b[k]))
     return {status:'unchanged',reason:'existing_priority_preserved',postingAuthorized:false};
+  // An earlier identical copy of the same submission found later: same beneficiary, bytes and policy, every recorded
+  // admission still included, interval only earlier. Nobody's recognition moves, so no correction is needed.
+  if(['actorId','artifactDigest','claimDigest','targetId','policyDigest'].every(k=>a[k]===b[k])&&
+    b.admittedFrom<=a.admittedFrom&&b.admittedThrough<=a.admittedThrough&&a.admissionDigests.every(x=>b.admissionDigests.includes(x)))
+    return {status:'unchanged',reason:'existing_priority_preserved_earlier_identical_admission',postingAuthorized:false};
   return {status:'held',reason:'late_priority_evidence_requires_append_only_correction',postingAuthorized:false};
 }

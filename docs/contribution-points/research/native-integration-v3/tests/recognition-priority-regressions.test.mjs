@@ -104,3 +104,24 @@ test('seeded scenarios: check order, check timing and delivery order never chang
     }
   }
 });
+
+test('a later cut that finds an earlier identical copy of the selected submission needs no correction', async () => {
+  const { comparePreviouslyRecordedPriority } = await import('../lib/recognition/expansion/submission-priority.mjs');
+  const w = priorityWorld();
+  const retry = w.entry({ label: 'retry', from: 35, artifactDigest: same });
+  const before = only(w.review([retry]));
+  const closed = w.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved' });
+  const after = only(w.review([retry, closed]));
+  assert.equal(after.selection.admittedFrom, 30);
+  assert.deepEqual(comparePreviouslyRecordedPriority(before, after),
+    { status: 'unchanged', reason: 'existing_priority_preserved_earlier_identical_admission', postingAuthorized: false });
+  // A different beneficiary, a dropped recorded admission or a different policy still needs a correction.
+  const rival = only(w.review([w.entry({ label: 'rival', actorId: 'github:202', from: 25 }), retry]));
+  assert.equal(comparePreviouslyRecordedPriority(before, rival).reason, 'late_priority_evidence_requires_append_only_correction');
+  const dropped = only(w.review([closed, w.entry({ label: 'other retry', channel: 'site-receipt', from: 40, artifactDigest: same })]));
+  assert.equal(comparePreviouslyRecordedPriority(before, dropped).reason, 'late_priority_evidence_requires_append_only_correction');
+  const p = priorityWorld({ policyChange: true });
+  const lateRetry = p.entry({ label: 'retry', from: 55, artifactDigest: same }), earlyCopy = p.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved' });
+  assert.equal(comparePreviouslyRecordedPriority(only(p.review([lateRetry])), only(p.review([lateRetry, earlyCopy]))).reason,
+    'late_priority_evidence_requires_append_only_correction');
+});
