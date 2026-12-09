@@ -50,7 +50,7 @@ private theorem compatible_near {n : ℕ} (hn : Odd n) (L : LatinSquare n)
   | succ k =>
     have hcast : Function.Injective (Fin.castSucc : Fin k → Fin (k + 1)) := by
       intro i j h
-      exact Fin.ext (congrArg Fin.val h)
+      exact Fin.ext (congrArg (fun x : Fin (k + 1) => x.val) h)
     have hlast (i : Fin k) : i.castSucc ≠ Fin.last k := by
       intro h
       have hv := congrArg Fin.val h
