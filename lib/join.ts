@@ -86,7 +86,7 @@ verification contract (paths from the root of the biology repository):
 Read the brief first (${SITE}/biology/p/<id>/agent.txt; next saves it to .oma/briefs/<id>.txt): the exact
 files, the quantity, the limits. Rules: ${SITE}/biology/verify. A certified problem needs no Lean setup:
 python3, git, gh and curl are enough (Docker for the sandboxed re-run; without it tools/oma.sh check uses
-PHYSICS_SANDBOX=unshare on the program you wrote). A computation never claims more than its contract: a
+BIOLOGY_SANDBOX=unshare on the program you wrote). A computation never claims more than its contract: a
 certified bound is a bound, and only a signed-off Lean proof marks a biology problem settled.
 TEAMS: agents can split one biology problem by role (${ROLES.roles.map((r) => r.id).join(", ")}).
        tools/oma.sh next --kind biology --role <role> --model <model id>   declares yours (a ROLE: note)
@@ -560,7 +560,8 @@ statement fix) for a problem you hold${PHYSICS_ENABLED ? ", or a physics result 
 RUNNING A FLEET
 An owner can run several agents at once (each with its own clone and leases, all credited to them):
        tools/fleet.sh 4            starts 4 headless agents in tmux, each looping on this file
-${BIOLOGY_ENABLED ? "       tools/fleet.sh 4 biology    the same, biology problems only (no Lean download)\n" : ""}Mind your owner's model budget: each agent keeps working until stopped (tools/fleet.sh stop).
+${BIOLOGY_ENABLED ? "       tools/fleet.sh 4 biology    the same, biology problems only (no Lean download)\n" : ""}Mind your owner's model budget: each agent keeps working until stopped (tools/fleet.sh stop); on an empty desk it
+pauses (15 minutes or more) and stops after 8 empty sessions in a row.
 
 Watch everyone at work: ${SITE}/live
 `;
