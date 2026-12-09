@@ -930,6 +930,7 @@ html { scroll-padding-block-start: 76px; }
 .history-row { display: grid; grid-template-columns: 145px minmax(0, 1fr) auto 180px; align-items: center; gap: 6px 12px; font-size: .92rem; }
 .history-row, .history-group { border-top: 1px solid var(--line); padding: 11px 0; }
 .history-row > div > a:first-child { font-weight: 600; color: var(--text); }
+.history-row .queue-note { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; line-height: 1.35; }
 .history-row > div > a + a, .history-group time { margin-left: 8px; }
 .history-row > div > a:not(:first-child) { font-size: .83rem; }
 .profile-list small { display: block; margin-top: 2px; }
