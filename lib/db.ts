@@ -617,10 +617,14 @@ export const getSolved = () => solvedMerged({ keepFor: SOLVED_PAGE_STALE });
 export const getSolvedForPage = () => solvedMerged({ staleFor: SOLVED_PAGE_STALE });
 // Shared through the colo edge cache too (plain JSON): /contributors (also reached by client-side navigation, which
 // the page cache does not serve) rebuilt the whole ledger per isolate, 4+ s per view (1 Dec). Its windowed boards
-// (minutes) are kept 60 s, the others 5 minutes.
+// (minutes) are kept 60 s, the others 5 minutes. Display only (/contributors, /a/<handle>, the home page): past its ttl
+// the last board is shown at once and redone in the background (staleFor), as getSolvedForPage does. 9 Dec: a click on
+// "24 hours", "This hour" or "10 min" waited 9-13 s for the ledger merge whenever that board was over a minute old.
+const LB_STALE_WINDOW = 900, LB_STALE_ALL = 1800;
 export const getLeaderboard2 = (minutes?: number) => valueOf(ledgerCached(`ledger-merged-lb2:${minutes ?? ""}`, minutes ? 60 : 300,
   () => leaderboard2Db(minutes), (v, b) =>
-    b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes)));
+    b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes),
+  { staleFor: minutes ? LB_STALE_WINDOW : LB_STALE_ALL }));
 /** One person's profile (/a/<handle>, GET /api/pending?handle=), shared through the colo edge cache per handle as asked
  * (callers check it against the handle pattern): each isolate rebuilt the whole ledger for it every 5 minutes. */
 export const getProfile = (handle: string) => valueOf(ledgerCached(`ledger-merged-profile:${handle}`, 300, () => profileDb(handle),
