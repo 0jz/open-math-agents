@@ -155,6 +155,7 @@ private def board7 : Table :=
 
 end Side140Certificate
 
+-- Keep the exported theorem at the root and the certificate tables private.
 open Side140Certificate in
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
