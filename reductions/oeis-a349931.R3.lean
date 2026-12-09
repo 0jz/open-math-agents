@@ -1165,138 +1165,400 @@ private theorem wilf_zero_modular (m : ℕ)
     | succ j ih =>
       change step5 (state5 (k+j)) = step5 (Nat.rec (state5 k) (fun _ x => step5 x) j)
       exact congrArg step5 ih
-  have window128 : state5 128 = (3, 0, 2, 3, 2) := by
-    change state5 (0+128) = _
-    rw [iter5] <;> decide +kernel
-  have window256 : state5 256 = (3, 1, 1, 0, 1) := by
-    change state5 (128+128) = _
-    rw [iter5, window128] <;> decide +kernel
-  have window384 : state5 384 = (1, 0, 1, 4, 4) := by
-    change state5 (256+128) = _
-    rw [iter5, window256] <;> decide +kernel
-  have window512 : state5 512 = (2, 2, 4, 0, 1) := by
-    change state5 (384+128) = _
-    rw [iter5, window384] <;> decide +kernel
-  have window640 : state5 640 = (1, 2, 2, 0, 3) := by
-    change state5 (512+128) = _
-    rw [iter5, window512] <;> decide +kernel
-  have window768 : state5 768 = (3, 2, 2, 3, 4) := by
-    change state5 (640+128) = _
-    rw [iter5, window640] <;> decide +kernel
-  have window896 : state5 896 = (0, 2, 3, 1, 3) := by
-    change state5 (768+128) = _
-    rw [iter5, window768] <;> decide +kernel
-  have window1024 : state5 1024 = (0, 3, 0, 0, 3) := by
-    change state5 (896+128) = _
-    rw [iter5, window896] <;> decide +kernel
-  have window1152 : state5 1152 = (3, 4, 3, 4, 3) := by
-    change state5 (1024+128) = _
-    rw [iter5, window1024] <;> decide +kernel
-  have window1280 : state5 1280 = (1, 2, 1, 4, 1) := by
-    change state5 (1152+128) = _
-    rw [iter5, window1152] <;> decide +kernel
-  have window1408 : state5 1408 = (4, 3, 1, 1, 3) := by
-    change state5 (1280+128) = _
-    rw [iter5, window1280] <;> decide +kernel
-  have window1424 : state5 1424 = (0, 2, 4, 0, 2) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
+  let advance (j : ℕ) (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 :=
+    Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ x => step5 x) j
+  have window0 : state5 0 = (1, -1, 0, 1, 1) := rfl
+  have window32 : state5 32 = (3, 2, 4, 4, 4) := by
     calc
-      _ = advance (state5 1408) := iter5 1408 16
-      _ = advance (4, 3, 1, 1, 3) := congrArg advance window1408
+      _ = advance 32 (state5 0) := iter5 0 32
+      _ = advance 32 (1, -1, 0, 1, 1) := congrArg (advance 32) window0
       _ = _ := by
         change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (4, 3, 1, 1, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (0, 2, 4, 0, 2)
+          (1, -1, 0, 1, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 2, 4, 4, 4)
+        decide +kernel
+  have window64 : state5 64 = (0, 0, 3, 2, 4) := by
+    calc
+      _ = advance 32 (state5 32) := iter5 32 32
+      _ = advance 32 (3, 2, 4, 4, 4) := congrArg (advance 32) window32
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 2, 4, 4, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 0, 3, 2, 4)
+        decide +kernel
+  have window96 : state5 96 = (4, 2, 1, 0, 1) := by
+    calc
+      _ = advance 32 (state5 64) := iter5 64 32
+      _ = advance 32 (0, 0, 3, 2, 4) := congrArg (advance 32) window64
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 0, 3, 2, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 2, 1, 0, 1)
+        decide +kernel
+  have window128 : state5 128 = (3, 0, 2, 3, 2) := by
+    calc
+      _ = advance 32 (state5 96) := iter5 96 32
+      _ = advance 32 (4, 2, 1, 0, 1) := congrArg (advance 32) window96
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (4, 2, 1, 0, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 0, 2, 3, 2)
+        decide +kernel
+  have window160 : state5 160 = (2, 2, 0, 4, 0) := by
+    calc
+      _ = advance 32 (state5 128) := iter5 128 32
+      _ = advance 32 (3, 0, 2, 3, 2) := congrArg (advance 32) window128
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 0, 2, 3, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (2, 2, 0, 4, 0)
+        decide +kernel
+  have window192 : state5 192 = (3, 3, 3, 0, 0) := by
+    calc
+      _ = advance 32 (state5 160) := iter5 160 32
+      _ = advance 32 (2, 2, 0, 4, 0) := congrArg (advance 32) window160
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (2, 2, 0, 4, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 3, 3, 0, 0)
+        decide +kernel
+  have window224 : state5 224 = (1, 0, 0, 2, 4) := by
+    calc
+      _ = advance 32 (state5 192) := iter5 192 32
+      _ = advance 32 (3, 3, 3, 0, 0) := congrArg (advance 32) window192
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 3, 3, 0, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 0, 0, 2, 4)
+        decide +kernel
+  have window256 : state5 256 = (3, 1, 1, 0, 1) := by
+    calc
+      _ = advance 32 (state5 224) := iter5 224 32
+      _ = advance 32 (1, 0, 0, 2, 4) := congrArg (advance 32) window224
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 0, 0, 2, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 1, 1, 0, 1)
+        decide +kernel
+  have window288 : state5 288 = (3, 0, 3, 0, 4) := by
+    calc
+      _ = advance 32 (state5 256) := iter5 256 32
+      _ = advance 32 (3, 1, 1, 0, 1) := congrArg (advance 32) window256
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 1, 1, 0, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 0, 3, 0, 4)
+        decide +kernel
+  have window320 : state5 320 = (0, 0, 0, 2, 4) := by
+    calc
+      _ = advance 32 (state5 288) := iter5 288 32
+      _ = advance 32 (3, 0, 3, 0, 4) := congrArg (advance 32) window288
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 0, 3, 0, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 0, 0, 2, 4)
+        decide +kernel
+  have window352 : state5 352 = (3, 2, 3, 2, 1) := by
+    calc
+      _ = advance 32 (state5 320) := iter5 320 32
+      _ = advance 32 (0, 0, 0, 2, 4) := congrArg (advance 32) window320
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 0, 0, 2, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 2, 3, 2, 1)
+        decide +kernel
+  have window384 : state5 384 = (1, 0, 1, 4, 4) := by
+    calc
+      _ = advance 32 (state5 352) := iter5 352 32
+      _ = advance 32 (3, 2, 3, 2, 1) := congrArg (advance 32) window352
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 2, 3, 2, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 0, 1, 4, 4)
+        decide +kernel
+  have window416 : state5 416 = (4, 0, 2, 3, 3) := by
+    calc
+      _ = advance 32 (state5 384) := iter5 384 32
+      _ = advance 32 (1, 0, 1, 4, 4) := congrArg (advance 32) window384
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 0, 1, 4, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 0, 2, 3, 3)
+        decide +kernel
+  have window448 : state5 448 = (3, 3, 0, 2, 1) := by
+    calc
+      _ = advance 32 (state5 416) := iter5 416 32
+      _ = advance 32 (4, 0, 2, 3, 3) := congrArg (advance 32) window416
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (4, 0, 2, 3, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 3, 0, 2, 1)
+        decide +kernel
+  have window480 : state5 480 = (0, 1, 4, 1, 2) := by
+    calc
+      _ = advance 32 (state5 448) := iter5 448 32
+      _ = advance 32 (3, 3, 0, 2, 1) := congrArg (advance 32) window448
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 3, 0, 2, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 1, 4, 1, 2)
+        decide +kernel
+  have window512 : state5 512 = (2, 2, 4, 0, 1) := by
+    calc
+      _ = advance 32 (state5 480) := iter5 480 32
+      _ = advance 32 (0, 1, 4, 1, 2) := congrArg (advance 32) window480
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 1, 4, 1, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (2, 2, 4, 0, 1)
+        decide +kernel
+  have window544 : state5 544 = (4, 2, 4, 0, 2) := by
+    calc
+      _ = advance 32 (state5 512) := iter5 512 32
+      _ = advance 32 (2, 2, 4, 0, 1) := congrArg (advance 32) window512
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (2, 2, 4, 0, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 2, 4, 0, 2)
+        decide +kernel
+  have window576 : state5 576 = (0, 2, 2, 1, 3) := by
+    calc
+      _ = advance 32 (state5 544) := iter5 544 32
+      _ = advance 32 (4, 2, 4, 0, 2) := congrArg (advance 32) window544
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (4, 2, 4, 0, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 2, 2, 1, 3)
+        decide +kernel
+  have window608 : state5 608 = (4, 0, 0, 3, 0) := by
+    calc
+      _ = advance 32 (state5 576) := iter5 576 32
+      _ = advance 32 (0, 2, 2, 1, 3) := congrArg (advance 32) window576
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 2, 2, 1, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 0, 0, 3, 0)
+        decide +kernel
+  have window640 : state5 640 = (1, 2, 2, 0, 3) := by
+    calc
+      _ = advance 32 (state5 608) := iter5 608 32
+      _ = advance 32 (4, 0, 0, 3, 0) := congrArg (advance 32) window608
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (4, 0, 0, 3, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 2, 2, 0, 3)
+        decide +kernel
+  have window672 : state5 672 = (2, 2, 3, 0, 4) := by
+    calc
+      _ = advance 32 (state5 640) := iter5 640 32
+      _ = advance 32 (1, 2, 2, 0, 3) := congrArg (advance 32) window640
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 2, 2, 0, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (2, 2, 3, 0, 4)
+        decide +kernel
+  have window704 : state5 704 = (0, 3, 4, 4, 0) := by
+    calc
+      _ = advance 32 (state5 672) := iter5 672 32
+      _ = advance 32 (2, 2, 3, 0, 4) := congrArg (advance 32) window672
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (2, 2, 3, 0, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 3, 4, 4, 0)
+        decide +kernel
+  have window736 : state5 736 = (1, 1, 2, 3, 3) := by
+    calc
+      _ = advance 32 (state5 704) := iter5 704 32
+      _ = advance 32 (0, 3, 4, 4, 0) := congrArg (advance 32) window704
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 3, 4, 4, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 1, 2, 3, 3)
+        decide +kernel
+  have window768 : state5 768 = (3, 2, 2, 3, 4) := by
+    calc
+      _ = advance 32 (state5 736) := iter5 736 32
+      _ = advance 32 (1, 1, 2, 3, 3) := congrArg (advance 32) window736
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 1, 2, 3, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 2, 2, 3, 4)
+        decide +kernel
+  have window800 : state5 800 = (4, 3, 1, 4, 3) := by
+    calc
+      _ = advance 32 (state5 768) := iter5 768 32
+      _ = advance 32 (3, 2, 2, 3, 4) := congrArg (advance 32) window768
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 2, 2, 3, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 3, 1, 4, 3)
+        decide +kernel
+  have window832 : state5 832 = (3, 3, 2, 2, 1) := by
+    calc
+      _ = advance 32 (state5 800) := iter5 800 32
+      _ = advance 32 (4, 3, 1, 4, 3) := congrArg (advance 32) window800
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (4, 3, 1, 4, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 3, 2, 2, 1)
+        decide +kernel
+  have window864 : state5 864 = (4, 1, 1, 3, 2) := by
+    calc
+      _ = advance 32 (state5 832) := iter5 832 32
+      _ = advance 32 (3, 3, 2, 2, 1) := congrArg (advance 32) window832
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 3, 2, 2, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 1, 1, 3, 2)
+        decide +kernel
+  have window896 : state5 896 = (0, 2, 3, 1, 3) := by
+    calc
+      _ = advance 32 (state5 864) := iter5 864 32
+      _ = advance 32 (4, 1, 1, 3, 2) := congrArg (advance 32) window864
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (4, 1, 1, 3, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 2, 3, 1, 3)
+        decide +kernel
+  have window928 : state5 928 = (1, 0, 1, 4, 0) := by
+    calc
+      _ = advance 32 (state5 896) := iter5 896 32
+      _ = advance 32 (0, 2, 3, 1, 3) := congrArg (advance 32) window896
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 2, 3, 1, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 0, 1, 4, 0)
+        decide +kernel
+  have window960 : state5 960 = (0, 2, 4, 3, 4) := by
+    calc
+      _ = advance 32 (state5 928) := iter5 928 32
+      _ = advance 32 (1, 0, 1, 4, 0) := congrArg (advance 32) window928
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 0, 1, 4, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 2, 4, 3, 4)
+        decide +kernel
+  have window992 : state5 992 = (3, 1, 4, 2, 3) := by
+    calc
+      _ = advance 32 (state5 960) := iter5 960 32
+      _ = advance 32 (0, 2, 4, 3, 4) := congrArg (advance 32) window960
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 2, 4, 3, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 1, 4, 2, 3)
+        decide +kernel
+  have window1024 : state5 1024 = (0, 3, 0, 0, 3) := by
+    calc
+      _ = advance 32 (state5 992) := iter5 992 32
+      _ = advance 32 (3, 1, 4, 2, 3) := congrArg (advance 32) window992
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 1, 4, 2, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 3, 0, 0, 3)
+        decide +kernel
+  have window1056 : state5 1056 = (3, 4, 4, 0, 2) := by
+    calc
+      _ = advance 32 (state5 1024) := iter5 1024 32
+      _ = advance 32 (0, 3, 0, 0, 3) := congrArg (advance 32) window1024
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 3, 0, 0, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 4, 4, 0, 2)
+        decide +kernel
+  have window1088 : state5 1088 = (0, 0, 1, 3, 4) := by
+    calc
+      _ = advance 32 (state5 1056) := iter5 1056 32
+      _ = advance 32 (3, 4, 4, 0, 2) := congrArg (advance 32) window1056
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 4, 4, 0, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 0, 1, 3, 4)
+        decide +kernel
+  have window1120 : state5 1120 = (2, 4, 4, 4, 2) := by
+    calc
+      _ = advance 32 (state5 1088) := iter5 1088 32
+      _ = advance 32 (0, 0, 1, 3, 4) := congrArg (advance 32) window1088
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 0, 1, 3, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (2, 4, 4, 4, 2)
+        decide +kernel
+  have window1152 : state5 1152 = (3, 4, 3, 4, 3) := by
+    calc
+      _ = advance 32 (state5 1120) := iter5 1120 32
+      _ = advance 32 (2, 4, 4, 4, 2) := congrArg (advance 32) window1120
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (2, 4, 4, 4, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 4, 3, 4, 3)
+        decide +kernel
+  have window1184 : state5 1184 = (2, 0, 2, 1, 4) := by
+    calc
+      _ = advance 32 (state5 1152) := iter5 1152 32
+      _ = advance 32 (3, 4, 3, 4, 3) := congrArg (advance 32) window1152
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 4, 3, 4, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (2, 0, 2, 1, 4)
+        decide +kernel
+  have window1216 : state5 1216 = (0, 3, 1, 4, 0) := by
+    calc
+      _ = advance 32 (state5 1184) := iter5 1184 32
+      _ = advance 32 (2, 0, 2, 1, 4) := congrArg (advance 32) window1184
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (2, 0, 2, 1, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 3, 1, 4, 0)
+        decide +kernel
+  have window1248 : state5 1248 = (0, 1, 4, 0, 3) := by
+    calc
+      _ = advance 32 (state5 1216) := iter5 1216 32
+      _ = advance 32 (0, 3, 1, 4, 0) := congrArg (advance 32) window1216
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 3, 1, 4, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 1, 4, 0, 3)
+        decide +kernel
+  have window1280 : state5 1280 = (1, 2, 1, 4, 1) := by
+    calc
+      _ = advance 32 (state5 1248) := iter5 1248 32
+      _ = advance 32 (0, 1, 4, 0, 3) := congrArg (advance 32) window1248
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (0, 1, 4, 0, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 2, 1, 4, 1)
+        decide +kernel
+  have window1312 : state5 1312 = (1, 1, 3, 3, 1) := by
+    calc
+      _ = advance 32 (state5 1280) := iter5 1280 32
+      _ = advance 32 (1, 2, 1, 4, 1) := congrArg (advance 32) window1280
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 2, 1, 4, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (1, 1, 3, 3, 1)
+        decide +kernel
+  have window1344 : state5 1344 = (3, 3, 4, 4, 2) := by
+    calc
+      _ = advance 32 (state5 1312) := iter5 1312 32
+      _ = advance 32 (1, 1, 3, 3, 1) := congrArg (advance 32) window1312
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (1, 1, 3, 3, 1) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 3, 4, 4, 2)
+        decide +kernel
+  have window1376 : state5 1376 = (3, 2, 0, 2, 0) := by
+    calc
+      _ = advance 32 (state5 1344) := iter5 1344 32
+      _ = advance 32 (3, 3, 4, 4, 2) := congrArg (advance 32) window1344
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 3, 4, 4, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (3, 2, 0, 2, 0)
+        decide +kernel
+  have window1408 : state5 1408 = (4, 3, 1, 1, 3) := by
+    calc
+      _ = advance 32 (state5 1376) := iter5 1376 32
+      _ = advance 32 (3, 2, 0, 2, 0) := congrArg (advance 32) window1376
+      _ = _ := by
+        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
+          (3, 2, 0, 2, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 3, 1, 1, 3)
         decide +kernel
   have window1440 : state5 1440 = (2, 2, 2, 4, 3) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
     calc
-      _ = advance (state5 1424) := iter5 1424 16
-      _ = advance (0, 2, 4, 0, 2) := congrArg advance window1424
+      _ = advance 32 (state5 1408) := iter5 1408 32
+      _ = advance 32 (4, 3, 1, 1, 3) := congrArg (advance 32) window1408
       _ = _ := by
         change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (0, 2, 4, 0, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (2, 2, 2, 4, 3)
-        decide +kernel
-  have window1456 : state5 1456 = (0, 1, 0, 4, 3) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
-    calc
-      _ = advance (state5 1440) := iter5 1440 16
-      _ = advance (2, 2, 2, 4, 3) := congrArg advance window1440
-      _ = _ := by
-        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (2, 2, 2, 4, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (0, 1, 0, 4, 3)
+          (4, 3, 1, 1, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (2, 2, 2, 4, 3)
         decide +kernel
   have window1472 : state5 1472 = (0, 4, 1, 2, 3) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
     calc
-      _ = advance (state5 1456) := iter5 1456 16
-      _ = advance (0, 1, 0, 4, 3) := congrArg advance window1456
+      _ = advance 32 (state5 1440) := iter5 1440 32
+      _ = advance 32 (2, 2, 2, 4, 3) := congrArg (advance 32) window1440
       _ = _ := by
         change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (0, 1, 0, 4, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (0, 4, 1, 2, 3)
-        decide +kernel
-  have window1488 : state5 1488 = (1, 0, 2, 4, 0) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
-    calc
-      _ = advance (state5 1472) := iter5 1472 16
-      _ = advance (0, 4, 1, 2, 3) := congrArg advance window1472
-      _ = _ := by
-        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (0, 4, 1, 2, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (1, 0, 2, 4, 0)
+          (2, 2, 2, 4, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 4, 1, 2, 3)
         decide +kernel
   have window1504 : state5 1504 = (4, 4, 1, 3, 2) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
     calc
-      _ = advance (state5 1488) := iter5 1488 16
-      _ = advance (1, 0, 2, 4, 0) := congrArg advance window1488
+      _ = advance 32 (state5 1472) := iter5 1472 32
+      _ = advance 32 (0, 4, 1, 2, 3) := congrArg (advance 32) window1472
       _ = _ := by
         change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (1, 0, 2, 4, 0) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (4, 4, 1, 3, 2)
-        decide +kernel
-  have window1520 : state5 1520 = (2, 2, 0, 4, 4) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
-    calc
-      _ = advance (state5 1504) := iter5 1504 16
-      _ = advance (4, 4, 1, 3, 2) := congrArg advance window1504
-      _ = _ := by
-        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (4, 4, 1, 3, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (2, 2, 0, 4, 4)
+          (0, 4, 1, 2, 3) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (4, 4, 1, 3, 2)
         decide +kernel
   have window1536 : state5 1536 = (0, 0, 1, 1, 2) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
     calc
-      _ = advance (state5 1520) := iter5 1520 16
-      _ = advance (2, 2, 0, 4, 4) := congrArg advance window1520
+      _ = advance 32 (state5 1504) := iter5 1504 32
+      _ = advance 32 (4, 4, 1, 3, 2) := congrArg (advance 32) window1504
       _ = _ := by
         change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (2, 2, 0, 4, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (0, 0, 1, 1, 2)
-        decide +kernel
-  have window1552 : state5 1552 = (2, 1, 1, 0, 4) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 16
-    calc
-      _ = advance (state5 1536) := iter5 1536 16
-      _ = advance (0, 0, 1, 1, 2) := congrArg advance window1536
-      _ = _ := by
-        change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (0, 0, 1, 1, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 16 = (2, 1, 1, 0, 4)
+          (4, 4, 1, 3, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 32 = (0, 0, 1, 1, 2)
         decide +kernel
   have window1562 : state5 1562 = (1, 4, 0, 1, 1) := by
-    let advance (s : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) :=
-      Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) s (fun _ y => step5 y) 10
     calc
-      _ = advance (state5 1552) := iter5 1552 10
-      _ = advance (2, 1, 1, 0, 4) := congrArg advance window1552
+      _ = advance 26 (state5 1536) := iter5 1536 26
+      _ = advance 26 (0, 0, 1, 1, 2) := congrArg (advance 26) window1536
       _ = _ := by
         change Nat.rec (motive := fun _ => ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5)
-          (2, 1, 1, 0, 4) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 10 = (1, 4, 0, 1, 1)
+          (0, 0, 1, 1, 2) (fun _ y => match y with | (a, b, c, d, e) => (b, c, d, e, b - a)) 26 = (1, 4, 0, 1, 1)
         decide +kernel
   have initial5 : state5 1562 = state5 0 :=
     window1562.trans (show (1, 4, 0, 1, 1) = state5 0 by
