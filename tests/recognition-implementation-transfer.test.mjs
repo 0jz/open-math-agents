@@ -184,3 +184,43 @@ test("an origin submitted first is not displaced because it was merged after the
   inverted.origin.publication.admittedFrom = "2025-12-31T10:00:00Z";
   check(inverted, "pending", "admission_intervals_missing");
 });
+
+test("seeded transfer streams: arrival order never changes credited work, actor or any entry's outcome", () => {
+  let seed = 228017;
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = a => a[Math.floor(random() * a.length)];
+  const captured = s => s === "duplicate" ? "transfer-demonstrated" : s; // which replay is the representative is positional
+  let credited = 0, held = 0;
+  for (let scenario = 0; scenario < 120; scenario++) {
+    const inputs = Array.from({ length: 2 + Math.floor(random() * 3) }, (_, i) => {
+      const input = fixture(), originActor = pick(["github:234", "github:456"]);
+      input.use.artifact.sha256 = input.link.useDigest = sha(`use ${scenario} ${i}`);
+      input.origin.roles.submitter.providerAccountId = input.link.attributedActor = originActor;
+      input.link.effect = sha(`effect ${scenario} ${pick(["e1", "e2"])}`);
+      input.use.verification.problem = input.link.target = pick(["lemma-one", "lemma-two"]);
+      if (random() < 0.15) { input.review.historicalOverlap = "equivalent"; input.review.conflictEvidenceDigest = sha("equivalent " + scenario); }
+      return input;
+    });
+    const outcomeOf = order => new Map(captureTransferStream(order).map((o, i) => [order[i], [captured(o.status), captured(o.status) === "transfer-demonstrated" ? "" : o.reasons.join(), o.workId, o.sourceActor]]));
+    const expected = outcomeOf(inputs), expectedCredit = creditedBy(captureTransferStream(inputs));
+    for (const order of permutations(inputs)) {
+      const got = outcomeOf(order);
+      for (const input of inputs) assert.deepEqual(got.get(input), expected.get(input), `scenario ${scenario}`);
+      assert.equal(creditedBy(captureTransferStream(order)), expectedCredit, `scenario ${scenario}`);
+    }
+    for (const [status] of expected.values()) status === "held" ? held++ : status === "transfer-demonstrated" && credited++;
+  }
+  assert.ok(credited >= 20 && held >= 20, `credited ${credited}, held ${held}`);
+});
+
+test("admission intervals: touching or overlapping windows are not proof of precedence", () => {
+  for (const [originThrough, useFrom] of [["2026-01-01T12:00:00Z", "2026-01-01T12:00:00Z"], ["2026-01-01T12:03:00Z", "2026-01-01T12:00:00Z"]]) {
+    const input = fixture();
+    input.origin.publication.admittedThrough = originThrough;
+    input.use.publication.admittedFrom = useFrom;
+    check(input, "held", "original_work_not_proven_to_precede_downstream_submission");
+  }
+  const garbage = fixture();
+  garbage.use.publication.admittedFrom = "not a time";
+  check(garbage, "pending", "admission_intervals_missing");
+});

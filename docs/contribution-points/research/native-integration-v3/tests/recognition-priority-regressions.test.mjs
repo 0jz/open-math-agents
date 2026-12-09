@@ -81,21 +81,26 @@ const summary = r => r.status !== 'complete-priority-review' ? r.reason :
 test('seeded scenarios: check order, check timing and delivery order never change attribution', () => {
   const random = rng(228017), pick = a => a[Math.floor(random() * a.length)];
   const channels = ['github-pr', 'registered-branch', 'site-receipt'];
-  for (let scenario = 0; scenario < 150; scenario++) {
+  const seen = new Map(), count = k => seen.set(k, (seen.get(k) ?? 0) + 1);
+  for (let scenario = 0; scenario < 200; scenario++) {
     const w = priorityWorld({ policyChange: random() < 0.3 });
-    const verdictOf = { x: pick(['verified', 'verified', 'invalid']), y: pick(['verified', 'invalid']) };
+    // Bytes have an author, a verdict and an effect; any actor may submit (or copy) them.
+    const bytes = ['x', 'y', 'z'].map(b => ({ b, author: pick(['101', '202']), verdict: pick(['verified', 'verified', 'invalid']), effect: pick(['e1', 'e2']) }));
     const specs = Array.from({ length: 2 + Math.floor(random() * 3) }, (_, i) => {
-      const actor = pick(['101', '202', '303']), art = pick(['x', 'y']), from = 21 + Math.floor(random() * 50);
+      const art = pick(bytes), actor = random() < 0.7 ? art.author : pick(['101', '202', '303']), from = 21 + Math.floor(random() * 50);
       return { label: `s${scenario}-${i}`, channel: pick(channels), actorId: 'github:' + actor,
-        artifactDigest: h(`${scenario} ${actor} ${art}`), art, from, to: Math.min(80, from + Math.floor(random() * 9)),
+        artifactDigest: h(`${scenario} ${art.b}`), effectDigest: h(`${scenario} ${art.effect}`), art, from, to: Math.min(80, from + Math.floor(random() * 9)),
         claimant: random() < 0.1 ? 'unresolved' : random() < 0.05 ? 'ineligible' : 'eligible',
-        relationship: random() < 0.1 ? 'possible' : 'established', neverChecked: random() < 0.25 };
+        relationship: random() < 0.1 ? 'possible' : 'established', neverChecked: random() < 0.2,
+        contextDigest: random() < 0.15 ? h('stale toolchain') : undefined };
     });
     const build = (checked, timing = s => s.from + 5) => specs.map(s => {
       const { art, neverChecked, ...opts } = s;
-      return w.entry(checked(s) && !neverChecked ? { ...opts, verification: verdictOf[art], checkedAt: Math.min(100, timing(s)) } : { ...opts, verification: 'unresolved' });
+      return w.entry(checked(s) && !neverChecked ? { ...opts, verification: art.verdict, checkedAt: Math.min(100, timing(s)) } : { ...opts, verification: 'unresolved' });
     });
     const finalEntries = build(() => true), final = w.review(finalEntries), finalSel = selections(final);
+    if (final.status !== 'complete-priority-review') count('cut:' + final.reason);
+    else for (const d of final.decisions) count(d.status);
     for (const p of permutations(finalEntries)) assert.equal(summary(w.review(p)), summary(final), `scenario ${scenario}: delivery order`);
     assert.equal(summary(w.review(build(() => true, s => s.to + Math.floor(random() * 20)))), summary(final), `scenario ${scenario}: check timing`);
     for (let mask = 0; mask < 1 << specs.length; mask++) {
@@ -104,6 +109,9 @@ test('seeded scenarios: check order, check timing and delivery order never chang
         assert.equal(finalSel.get(effect), actor, `scenario ${scenario} mask ${mask}: provisional selection differs from final`);
     }
   }
+  // The model must actually reach selections, holds and pending outcomes, not just fail closed everywhere.
+  for (const k of ['priority-selected', 'held', 'pending']) assert.ok((seen.get(k) ?? 0) >= 10, `${k}: ${JSON.stringify([...seen])}`);
+  console.log('priority fuzz outcomes', JSON.stringify(Object.fromEntries(seen)));
 });
 
 test('a later cut that finds an earlier identical copy of the selected submission needs no correction', async () => {
@@ -158,4 +166,14 @@ test('verification context: accepted contexts must agree, and the binding is req
     const i = w.input([w.entry()]);
     assert.equal(resolveSubmissionPriority(i.priorityInput, { ...i.priorityConfig, verificationContexts }).reason, 'priority_authority_unresolved');
   }
+});
+
+test('a copier who resubmits the original bytes between the first copy and the retry does not take the award', () => {
+  const w = priorityWorld();
+  const closed = w.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved' });
+  const copy = w.entry({ label: 'copy', channel: 'site-receipt', actorId: 'github:202', from: 32, artifactDigest: same, checkedAt: 33 });
+  const retry = w.entry({ label: 'retry', from: 35, artifactDigest: same, checkedAt: 99 });
+  for (const p of permutations([closed, copy, retry])) assert.equal(only(w.review(p)).selection.actorId, 'github:101');
+  // Before the retry is checked the copier is held, not provisionally selected.
+  assert.equal(only(w.review([closed, copy])).reason, 'earlier_or_tied_submission_unresolved');
 });
