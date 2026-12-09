@@ -548,3 +548,75 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | Shown | Source | Quoted support |
 | --- | --- | --- |
 | n² + 1. The factor 0.68640 is conditional on Bateman–Horn. | arXiv:1807.08899. https://arxiv.org/pdf/1807.08899 | Landau’s conjecture follows from Bateman–Horn. For t^2 + 1, Q(f; x) ∼ (0.68640…) Li(x), so the count up to x is that constant times Li(√(x−1)), under the conjecture. |
+
+## Separating words
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| n^{1/3}. O(n^{1/3} log^7 n) states suffice. Ω(log n) is the lower bound. | Chase. https://arxiv.org/pdf/2007.12097 | Theorem 1. Improves Robson’s Õ(n^{2/5}). The problem is the asymptotic of f(n). |
+
+## X + Y sorting
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| o(n² log n). Fredman: O(n²) comparisons. RAM algorithm open. | arXiv:1212.4771. https://arxiv.org/pdf/1212.4771 | “A classic unsolved problem is whether the entries of X + Y can be sorted in o(n² log n) time.” Fredman’s comparison bound has not been turned into an O(n²) real-RAM algorithm. |
+
+## 2×2 mortality
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 2×2. Decidable with at most one invertible matrix. Undecidable for 3×3. | Heckman. https://arxiv.org/pdf/1912.09991 | Decidability when at most one matrix is invertible. Undecidability for n = 3. The page asks for an arbitrary finite 2×2 set. |
+
+## Final state
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| small spin. Stability of Kerr for small angular momentum is proved. The page asks for generic data. | Klainerman and Szeftel. https://arxiv.org/pdf/2104.11857 | Title: “Kerr stability for small angular momentum.” The final-state conjecture on the page is generic vacuum data evolving to finitely many Kerr black holes plus radiation. |
+
+## Hall
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| > 46.6. Ratios √x / k_x are conjectured bounded. | D’Mello. https://arxiv.org/pdf/1410.0078 | Hall: the ratios are bounded above. Elkies: any such bound exceeds 46.6. |
+
+## Stokes steepness
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 0.14106…. Quoted numerical limit, not a proved enclosure. | arXiv:2211.05473. https://arxiv.org/pdf/2211.05473 | “The steepness of the extreme Stokes wave is reached at s_lim = 0.14106348398… .” |
+
+## Critical nuclear charge
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Zc. Numerical value 0.91102822407725573(4). | Burton. https://arxiv.org/pdf/2101.02445 | Calculations “have recently converged on” that critical charge. The page asks for a proved enclosure. |
+
+## XY temperature
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Tc. A low-temperature power-law bound shows the transition. The value is not given. | van Engelenburg and Lis. https://arxiv.org/pdf/2110.09465 | Power-law lower bound at low temperature, the BKT transition first proved by Fröhlich and Spencer. No critical temperature is evaluated. |
+
+## Lorenz exponent
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| SRB. Their bounds are the maximum over trajectories, sharp to five digits. | Oeri and Goluskin. https://arxiv.org/pdf/2212.07565 | Upper bounds on the maximal Lyapunov exponent among all trajectories. Lorenz bounds sharp to at least five digits, matched by trajectories. The page asks for the physical-measure exponent. |
+
+## Honeycomb monomer-dimer
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| no formula. Called an unsolved lattice model. | arXiv:2609.07899. https://arxiv.org/pdf/2609.07899 | “The monomer-dimer model is one of the most well-known unsolved lattice models.” They study activities 1 on the honeycomb lattice by a tensor network. |
+
+## Pythagorean three-body problem
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| escape. Converged numerical solutions are not a proof of permanent escape. | arXiv:2109.07013. https://arxiv.org/pdf/2109.07013 | Time-reversible converged integrations of a relativistic variant. For unit mass at most 10 solar masses, the behavior is indistinguishable from Newton. The page asks for a proof of permanent escape. |
+
+## Mumford–Tate
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| equivalent. Generalised Mumford–Tate, isogeny, and Shafarevich conjectures stand together. | Ullmo and Yafaev. https://arxiv.org/pdf/1209.0947 | They formulate the three generalised conjectures and prove they are equivalent. |

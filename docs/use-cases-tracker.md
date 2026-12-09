@@ -99,11 +99,25 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | Bunyakovsky.bunyakovsky_conjecture | Bunyakovsky conjecture | /p/Bunyakovsky.bunyakovsky_conjecture | done | 1 | degree > 1 | yes | 2026-12-09 | Only linear polynomials are settled. |
 | PrimesAndPerfectSquares.infinite_prime_sq_add_one | Primes of the form n² + 1 | /p/PrimesAndPerfectSquares.infinite_prime_sq_add_one | done | 1 | n² + 1 | yes | 2026-12-09 | Landau. The factor 0.68640 is conditional on Bateman–Horn. |
 
-Total entries: 88.
+| wpc-separating-words | Separating words | /p/wpc-separating-words | done | 1 | n^{1/3} | yes | 2026-12-09 | Chase. Ω(log n) remains the lower bound. No system named. |
+| wpc-x-plus-y-sorting | X + Y sorting | /p/wpc-x-plus-y-sorting | done | 1 | o(n² log n) | yes | 2026-12-09 | Fredman’s O(n²) comparisons are not a RAM algorithm. |
+| wpc-mortality-2x2 | 2×2 matrix mortality | /p/wpc-mortality-2x2 | done | 1 | 2×2 | yes | 2026-12-09 | Decidable with at most one invertible matrix. 3×3 is undecidable. |
+| wpc-final-state-conjecture | Final state conjecture | /p/wpc-final-state-conjecture | done | 1 | small spin | yes | 2026-12-09 | Kerr stability for small angular momentum is proved. Generic data remain the conjecture. Nivat was removed: the built catalog lists it as known. |
+| Hall.hall_conjecture | Hall’s conjecture | /p/Hall.hall_conjecture | done | 1 | > 46.6 | yes | 2026-12-09 | Elkies’s constraint on any bound. Not a proof of abc. |
+| deep-water-stokes-wave-limiting-steepness | Extreme Stokes steepness | /physics/p/deep-water-stokes-wave-limiting-steepness | done | 1 | 0.14106… | yes | 2026-12-09 | Quoted numerical limit. The 120° corner is a different theorem. |
+| two-electron-atom-critical-nuclear-charge | Critical nuclear charge | /physics/p/two-electron-atom-critical-nuclear-charge | done | 1 | Zc | yes | 2026-12-09 | Burton’s digits are numerical. The page asks for an enclosure. |
+| planar-xy-model-bkt-temperature | XY critical temperature | /physics/p/planar-xy-model-bkt-temperature | done | 1 | Tc | yes | 2026-12-09 | Transition proved. The temperature is not evaluated. |
+| lorenz-attractor-largest-lyapunov-exponent | Lorenz Lyapunov exponent | /physics/p/lorenz-attractor-largest-lyapunov-exponent | done | 1 | SRB | yes | 2026-12-09 | Oeri–Goluskin bound the maximum over trajectories, not the SRB average. |
+| honeycomb-lattice-monomer-dimer-entropy | Honeycomb monomer-dimer entropy | /physics/p/honeycomb-lattice-monomer-dimer-entropy | done | 1 | no formula | yes | 2026-12-09 | Called unsolved. Tensor network is not a closed form. |
+| pythagorean-three-body-problem-escape-proof | Pythagorean three-body problem | /physics/p/pythagorean-three-body-problem-escape-proof | done | 1 | escape | yes | 2026-12-09 | Converged integrations are not a proof of permanent escape. |
+| wpc-mumford-tate-conjecture | Mumford–Tate conjecture | /p/wpc-mumford-tate-conjecture | done | 1 | equivalent | yes | 2026-12-09 | Ullmo–Yafaev: three generalised conjectures are equivalent. None is proved there. |
+
+Total entries: 100.
 
 The k-server conjecture was not added. A 2026 preprint (arXiv:2609.15979) claims the work-function algorithm is k-competitive.
 
 
+The sausage conjecture was not added. A December 2026 preprint (arXiv:2612.12173) claims a proof for every dimension at least 5.
 Kaplansky’s idempotent conjecture was not added. The page states it for a general coefficient ring, and the statement fails in positive characteristic.
 Resolution of singularities in positive characteristic was not added. On 6 December 2026 Bhatt and Kollár posted an anonymous Lean development that claims a proof.
 The Hilbert-space invariant subspace problem was not added. A December 2026 note claims a bounded operator on ℓ² with no nontrivial closed invariant subspace.

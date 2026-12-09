@@ -5051,5 +5051,653 @@
         ]
       }
     ]
+  },
+  "wpc-separating-words": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n^{1/3}",
+      "caption": [
+        "The page asks for the smallest deterministic automaton that accepts one of two distinct binary words of length n and rejects the other. Chase proves an automaton with O(n^{1/3} log^7 n) states always exists, improving Robson’s Õ(n^{2/5}) bound. The best lower bound he records is Ω(log n). Whether O(log n) states suffice is open. ",
+        {
+          "link": "arXiv:2007.12097",
+          "href": "https://arxiv.org/pdf/2007.12097"
+        }
+      ],
+      "headline": "A proof of O(log n) states would match the known lower bound.",
+      "sentence": "The theorem is an upper bound. It does not say the cube-root automaton is optimal, and the paper names no compiler or protocol that would change."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "Õ(n^{1/3})",
+        "title": "Automata",
+        "sentence": "Two binary words of length n can be separated by O(n^{1/3} log^7 n) states. The open question on the page is whether O(log n) states are enough.",
+        "sourceLabel": "Chase, 2022 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2007.12097"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The separating-word function f(n) would be pinned between Ω(log n) and whatever upper bound a proof supplies. The page asks whether the upper bound is O(log n)."
+          ],
+          [
+            "Chase’s cube-root bound would remain a theorem until a stronger argument replaces it."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Zachary Chase, “A new upper bound for separating words”, arXiv:2007.12097 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2007.12097"
+            },
+            ". Theorem 1: any two distinct binary words of length n are separated by a deterministic automaton with O(n^{1/3} log^7 n) states. He records Ω(log n) as the best lower bound and Robson’s Õ(n^{2/5}) as the previous upper bound."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-x-plus-y-sorting": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "o(n² log n)",
+      "caption": [
+        "The page asks whether the n² sums x + y, from two lists of n numbers, can be sorted in o(n² log n) time. Bremner, Chan, Demaine, Erickson, Hurtado, Iacono, Langerman, Pătraşcu, and Taslakian call this a classic unsolved problem. Fredman showed that O(n²) comparisons suffice in the linear decision-tree model. An O(n²)-time algorithm in the real RAM model is still open. ",
+        {
+          "link": "arXiv:1212.4771",
+          "href": "https://arxiv.org/pdf/1212.4771"
+        }
+      ],
+      "headline": "A faster algorithm would sort the sums without a full n² log n sort.",
+      "sentence": "Fredman’s bound counts comparisons, not RAM operations. The paper’s own algorithms sort related necklace problems in o(n²) time and do not sort X + Y."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "O(n²)",
+        "title": "Comparisons",
+        "sentence": "O(n²) comparisons are known to suffice. The open question is an algorithm of that speed, or even o(n² log n), in the real RAM model.",
+        "sourceLabel": "Bremner et al. ↗",
+        "sourceHref": "https://arxiv.org/pdf/1212.4771"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Either the n² sums can be sorted in o(n² log n) time, or they cannot."
+          ],
+          [
+            "The comparison bound does not by itself give the RAM algorithm. The paper does not claim a change to a named database sort."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Bremner, Chan, Demaine, Erickson, Hurtado, Iacono, Langerman, Pătraşcu, and Taslakian, “Necklaces, convolutions, and X + Y”, arXiv:1212.4771 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1212.4771"
+            },
+            ". “A classic unsolved problem is whether the entries of X + Y can be sorted in o(n² log n) time. Fredman showed that O(n²) comparisons suffice in the nonuniform linear decision tree model, but it remains open whether this can be converted into an O(n²)-time algorithm in the real RAM model.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-mortality-2x2": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2×2",
+      "caption": [
+        "The page asks whether it is decidable that a finite set of 2×2 integer matrices has a product equal to zero. Heckman proves decidability when at most one matrix is invertible, and records that the problem is undecidable for 3×3 matrices. The general 2×2 set, with several invertible matrices, is the open case on the page. ",
+        {
+          "link": "arXiv:1912.09991",
+          "href": "https://arxiv.org/pdf/1912.09991"
+        }
+      ],
+      "headline": "A decision procedure would cover every finite set of 2×2 integer matrices.",
+      "sentence": "Undecidability starts at 3×3 in the results he cites. A 2×2 algorithm would not decide those larger cases."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "2×2",
+        "title": "Mortality",
+        "sentence": "At most one invertible matrix is a decidable case. The page asks for an arbitrary finite set of 2×2 integer matrices.",
+        "sourceLabel": "Heckman, 2019 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1912.09991"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be an algorithm that, given any finite set of 2×2 integer matrices, says whether some product is the zero matrix."
+          ],
+          [
+            "The 3×3 problem he cites is undecidable. A 2×2 procedure would not remove that undecidability."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Christopher Carl Heckman, “The 2×2 matrix mortality problem and invertible matrices”, arXiv:1912.09991 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1912.09991"
+            },
+            ". The mortality problem is decidable for any finite set of 2×2 matrices with at most one invertible matrix. He records undecidability for n = 3."
+          ]
+        ]
+      }
+    ]
+  },
+  "Hall.hall_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "> 46.6",
+      "caption": [
+        "The page asks for Hall’s conjecture in the square-root form. D’Mello states it as: the ratio of √x to the distance from x³ to the nearest square stays bounded, for non-square positive integers x. Elkies showed that any such bound must exceed 46.6. A proof would cap the ratios. It would not prove the abc conjecture. ",
+        {
+          "link": "arXiv:1410.0078",
+          "href": "https://arxiv.org/pdf/1410.0078"
+        }
+      ],
+      "headline": "A proof would put a finite cap on those ratios.",
+      "sentence": "The number 46.6 is a constraint on any future cap, not a cap itself. The note does not attach the ratios to a cryptographic system."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "> 46.6",
+        "title": "Hall’s ratios",
+        "sentence": "The conjecture says √x / k_x is bounded, where k_x is the distance from x³ to the nearest square. Elkies: the bound, if it exists, exceeds 46.6.",
+        "sourceLabel": "D’Mello, 2014 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1410.0078"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be a finite C such that every non-square positive integer x has a square within C⁻¹ √x of x³."
+          ],
+          [
+            "Elkies’s 46.6 is a lower constraint on that C. It is not an upper bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Ryan D’Mello, “On Marshall Hall’s conjecture and gaps between integer points on Mordell elliptic curves”, arXiv:1410.0078 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1410.0078"
+            },
+            ". Hall’s conjecture: the ratios r_x = √x / k_x are bounded above, where k_x is the distance from x³ to the nearest square. “Elkies has shown that any such bound must exceed 46.6.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "deep-water-stokes-wave-limiting-steepness": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.14106…",
+      "caption": [
+        "The page asks for a rigorous enclosure of the steepness of the extreme deep-water Stokes wave, crest-to-trough height divided by wavelength. Deconinck, Dyachenko, Lushnikov, and Semenova quote the numerical value 0.14106348398… and use it as the end of the wave family they perturb. They do not prove that digits. The 120° crest angle is a different, settled statement. ",
+        {
+          "link": "arXiv:2211.05473",
+          "href": "https://arxiv.org/pdf/2211.05473"
+        }
+      ],
+      "headline": "A validated enclosure would replace that quoted numerical steepness.",
+      "sentence": "The paper studies instabilities of near-extreme waves. An enclosure of the extreme steepness would pin the end state of that family. It would not by itself rewrite a wave-forecast code."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "0.14106…",
+        "title": "Extreme wave",
+        "sentence": "The quoted steepness is a numerical limit of the Stokes family. The page asks for a proved enclosure. The corner angle of the crest is already a theorem and is not this number.",
+        "sourceLabel": "Deconinck et al. ↗",
+        "sourceHref": "https://arxiv.org/pdf/2211.05473"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The steepness H/λ of the extreme deep-water Stokes wave would sit in a proved interval."
+          ],
+          [
+            "The digits 0.14106348398… are quoted from earlier computation. They are not a certified enclosure in this paper."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Deconinck, Dyachenko, Lushnikov, and Semenova, “The instability of near-extreme Stokes waves”, arXiv:2211.05473 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2211.05473"
+            },
+            ". “The steepness of the extreme Stokes wave is reached at s_lim = 0.14106348398… .” They cite that value and study waves approaching it. The page’s 120° corner is a separate, settled theorem."
+          ]
+        ]
+      }
+    ]
+  },
+  "two-electron-atom-critical-nuclear-charge": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Zc",
+      "caption": [
+        "The page asks for the smallest nuclear charge that binds two electrons. Burton quotes a converged numerical value Zc = 0.91102822407725573(4) and treats electron correlation as what stabilizes the atom near that charge. The digits are a variational estimate, not a proved enclosure. ",
+        {
+          "link": "arXiv:2101.02445",
+          "href": "https://arxiv.org/pdf/2101.02445"
+        }
+      ],
+      "headline": "A proved enclosure would replace the quoted digits.",
+      "sentence": "An upper bound is a trial function whose energy lies below the ionization threshold. A matching lower bound has to rule out a bound state. The paper does not supply that pair of bounds."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "0.911…",
+        "title": "Two electrons",
+        "sentence": "The quoted critical charge is a high-precision numerical value. The page asks for a rigorous interval around it. Correlation is why the number sits near 0.91 rather than at a one-electron threshold.",
+        "sourceLabel": "Burton, 2021 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2101.02445"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Zc would be trapped between two proved rationals."
+          ],
+          [
+            "The 17-digit figure is the value the literature has converged on numerically. It is not a theorem that Zc equals that expansion."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Hugh G. A. Burton, “Hartree–Fock critical nuclear charge in two-electron atoms”, arXiv:2101.02445 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2101.02445"
+            },
+            ". “Calculations have recently converged on a critical nuclear charge for binding two electrons of Zc = 0.91102822407725573(4).” He discusses correlation near that charge. The page asks for a proved enclosure."
+          ]
+        ]
+      }
+    ]
+  },
+  "planar-xy-model-bkt-temperature": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Tc",
+      "caption": [
+        "The page asks for the Berezinskii–Kosterlitz–Thouless temperature of the square-lattice XY model. Van Engelenburg and Lis prove a power-law lower bound on correlations at low temperature, the transition Fröhlich and Spencer first proved. Their argument does not name the critical temperature. ",
+        {
+          "link": "arXiv:2110.09465",
+          "href": "https://arxiv.org/pdf/2110.09465"
+        }
+      ],
+      "headline": "A determination would name the temperature at which the transition occurs.",
+      "sentence": "Existence of a low-temperature phase with slow decay is a theorem. The value of Tc is the open number. The paper does not quote a device specification that would change."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "Tc",
+        "title": "XY model",
+        "sentence": "A power-law lower bound at low temperature shows the transition exists. It does not evaluate Tc. The page asks for that temperature.",
+        "sourceLabel": "van Engelenburg and Lis ↗",
+        "sourceHref": "https://arxiv.org/pdf/2110.09465"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The critical temperature of the square-lattice XY model would be a specific number."
+          ],
+          [
+            "The existence proof does not provide it. Numerical estimates are not the missing theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Diederik van Engelenburg and Marcin Lis, “An elementary proof of phase transition in the planar XY model”, arXiv:2110.09465 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2110.09465"
+            },
+            ". They obtain a power-law lower bound on the two-point function at low temperature, first proved by Fröhlich and Spencer, and thus a BKT transition. The argument does not evaluate the critical temperature."
+          ]
+        ]
+      }
+    ]
+  },
+  "lorenz-attractor-largest-lyapunov-exponent": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "SRB",
+      "caption": [
+        "The page asks for the largest Lyapunov exponent of the classical Lorenz attractor, the average growth rate of perturbations under its physical measure. Oeri and Goluskin bound a different quantity: the largest exponent among all trajectories in a region. For the Lorenz system their upper bounds match some trajectory to five digits. That trajectory is not identified with the attractor average. ",
+        {
+          "link": "arXiv:2212.07565",
+          "href": "https://arxiv.org/pdf/2212.07565"
+        }
+      ],
+      "headline": "An enclosure would pin the attractor’s exponent, not the maximum over all orbits.",
+      "sentence": "Their method is sharp for the maximal exponent. The page asks for the SRB exponent. Closing one does not automatically close the other."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "SRB",
+        "title": "Lorenz",
+        "sentence": "The maximal Lyapunov exponent over trajectories has certified upper bounds in their computations. The attractor’s almost-everywhere exponent is the number the page asks to enclose.",
+        "sourceLabel": "Oeri and Goluskin ↗",
+        "sourceHref": "https://arxiv.org/pdf/2212.07565"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The SRB Lyapunov exponent of the classical Lorenz parameters would sit in a proved interval."
+          ],
+          [
+            "A bound on the largest exponent over every trajectory is a different theorem. Their five-digit sharpness is for that maximum."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Hans Oeri and David Goluskin, “Convex computation of maximal Lyapunov exponents”, arXiv:2212.07565 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2212.07565"
+            },
+            ". They compute upper bounds on the maximal Lyapunov exponent among all trajectories. For the Lorenz system the bounds are sharp to at least five digits, matched by trajectories that nearly attain them. The page asks for the physical-measure exponent on the attractor."
+          ]
+        ]
+      }
+    ]
+  },
+  "honeycomb-lattice-monomer-dimer-entropy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no formula",
+      "caption": [
+        "The page asks for the entropy of monomer-dimer coverings of the honeycomb lattice at monomer activity 1. Li, Liu, and Wang call the monomer-dimer model one of the most well-known unsolved lattice models and study this case by a tensor-network approximation. They do not give a closed form. ",
+        {
+          "link": "arXiv:2609.07899",
+          "href": "https://arxiv.org/pdf/2609.07899"
+        }
+      ],
+      "headline": "An exact value would replace the numerical tensor-network estimate.",
+      "sentence": "Pure dimers on the honeycomb lattice are a different, solved count. This page is the monomer-dimer mixture. A formula would not by itself change a materials process."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "no formula",
+        "title": "Honeycomb",
+        "sentence": "The monomer-dimer model at equal activities has no closed form in their account. Their tensor network is a numerical study of that unsolved model.",
+        "sourceLabel": "Li, Liu, and Wang ↗",
+        "sourceHref": "https://arxiv.org/pdf/2609.07899"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The growth rate of monomer-dimer configurations on the honeycomb lattice would be an exact number or a closed form."
+          ],
+          [
+            "The 2026 paper studies the model numerically. It presents the model as unsolved."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Li, Liu, and Wang, “Tensor network investigation of the monomer-dimer model on the honeycomb lattice”, arXiv:2609.07899 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2609.07899"
+            },
+            ". “The monomer-dimer model is one of the most well-known unsolved lattice models.” They treat dimer and monomer activities equal to 1 on the honeycomb lattice by a tensor network, not by an exact solution."
+          ]
+        ]
+      }
+    ]
+  },
+  "pythagorean-three-body-problem-escape-proof": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "escape",
+      "caption": [
+        "The page asks for a proof that, in Burrau’s Newtonian Pythagorean problem, the mass-3 body escapes forever while the masses 4 and 5 stay bound, with no collision. Boekholt, Moerman, and Portegies Zwart obtain converged numerical solutions of a relativistic variant. At low total mass the motion matches Newton in their runs. Convergence of a code is not a proof for all future time. ",
+        {
+          "link": "arXiv:2109.07013",
+          "href": "https://arxiv.org/pdf/2109.07013"
+        }
+      ],
+      "headline": "A proof would certify permanent escape, not another converged integration.",
+      "sentence": "Their reversibility test checks a numerical trajectory. The page asks for an enclosure up to some time and a theorem that the enclosure implies escape thereafter."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "escape",
+        "title": "Three bodies",
+        "sentence": "The Newtonian initial data are the 3–4–5 triangle at rest. The 2021 paper reports definitive numerical outcomes for a relativistic scaling of that problem. The escape statement on the page is still a proof question.",
+        "sourceLabel": "Boekholt, Moerman, Portegies Zwart ↗",
+        "sourceHref": "https://arxiv.org/pdf/2109.07013"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The Newtonian solution would be shown collision-free, with the lightest body going to infinity and the other two staying a bounded distance apart."
+          ],
+          [
+            "A converged floating-point integration, even one that reverses, is not that theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Boekholt, Moerman, and Portegies Zwart, “The relativistic Pythagorean three-body problem”, arXiv:2109.07013 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2109.07013"
+            },
+            ". They extend an arbitrary-precision N-body code with post-Newtonian terms and obtain solutions that pass a time-reversibility test. For a unit mass at most 10 solar masses, “the system behavior is indistinguishable from Newton’s equations of motion.” The page asks for a proof of permanent escape in the Newtonian problem."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-mumford-tate-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "equivalent",
+      "caption": [
+        "The page asks whether, for an abelian variety over a number field, the identity component of the Zariski closure of the ℓ-adic Galois image equals the Mumford–Tate group. Ullmo and Yafaev formulate generalised Mumford–Tate, isogeny, and Shafarevich conjectures and prove the three are equivalent. A proof of one is a proof of the other two. ",
+        {
+          "link": "arXiv:1209.0947",
+          "href": "https://arxiv.org/pdf/1209.0947"
+        }
+      ],
+      "headline": "A proof of their Mumford–Tate form would prove the two equivalent conjectures.",
+      "sentence": "The equivalence is the concrete consequence in the paper. It does not evaluate a Galois representation for a named curve, and it is not an engineering saving."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "equivalent",
+        "title": "Three conjectures",
+        "sentence": "Ullmo and Yafaev prove that their generalised Mumford–Tate, isogeny, and Shafarevich conjectures are equivalent. The page is the Mumford–Tate comparison for abelian varieties.",
+        "sourceLabel": "Ullmo and Yafaev ↗",
+        "sourceHref": "https://arxiv.org/pdf/1209.0947"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof of the Mumford–Tate comparison, in the generalised form they study, would also prove the generalised isogeny and Shafarevich conjectures."
+          ],
+          [
+            "The paper proves the equivalence. It does not prove any one of the three."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Emmanuel Ullmo and Andrei Yafaev, “Mumford-Tate and generalised Shafarevich conjectures”, arXiv:1209.0947 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1209.0947"
+            },
+            ". Abstract: they formulate generalised isogeny, Mumford–Tate, and Shafarevich conjectures and prove that they are equivalent."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-final-state-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "small spin",
+      "caption": [
+        "The page asks whether generic asymptotically flat vacuum data evolve into finitely many Kerr black holes plus radiation. Klainerman and Szeftel, arXiv:2104.11857, prove nonlinear stability of Kerr for small angular momentum. That is one Kerr black hole with slow rotation, not the general final state. ",
+        {
+          "link": "arXiv:2104.11857",
+          "href": "https://arxiv.org/pdf/2104.11857"
+        }
+      ],
+      "headline": "A proof would describe the end state of generic vacuum collapse.",
+      "sentence": "Small-spin stability of a single Kerr black hole is a theorem. The page asks for generic data and any finite number of black holes. It would not change a measured waveform by itself."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "small spin",
+        "title": "Kerr",
+        "sentence": "Stability is proved when the angular momentum is small. The final-state conjecture on the page allows any finite collection of Kerr black holes moving apart, plus radiation.",
+        "sourceLabel": "Klainerman and Szeftel ↗",
+        "sourceHref": "https://arxiv.org/pdf/2104.11857"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Generic asymptotically flat vacuum data would evolve to finitely many Kerr black holes plus gravitational radiation."
+          ],
+          [
+            "The small-angular-momentum theorem would remain the proved special case of one slowly rotating black hole."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Sergiu Klainerman and Jérémie Szeftel, “Kerr stability for small angular momentum”, arXiv:2104.11857 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2104.11857"
+            },
+            ". The title states the proved range: small angular momentum. The page’s final-state conjecture is the evolution of generic data, not only that range."
+          ]
+        ]
+      }
+    ]
   }
 }
