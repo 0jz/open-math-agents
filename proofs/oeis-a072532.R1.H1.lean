@@ -730,3 +730,5 @@ theorem OMA.solution : OMA.R_oeis_a072532_R1.H1 := by
     rw [a_20, hprev] at hk
     have hmul : k * 4127018467511827 = 107302480155307501 + 1 := mul_eq_of_pred hk (by decide)
     omega
+
+-- retrigger check-proof
