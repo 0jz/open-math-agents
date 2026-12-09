@@ -218,10 +218,16 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
     obtain ⟨hf,hi,_,hpa⟩ := inv l.val l.property.1
     have hne : f (f l.val) ≠ f l.val := by rw [hi]; exact Ne.symm l.property.2.1
     exact ⟨hf,hne,((hpa l.property.2.1).1).2 l.property.2.2⟩⟩
+  have inverseE (l : E) : toE (toO l) = l := by
+    apply Subtype.ext
+    change f (f l.val) = l.val
+    exact (inv l.val l.property.1).2.1
+  have inverseO (l : O) : toO (toE l) = l := by
+    apply Subtype.ext
+    change f (f l.val) = l.val
+    exact (inv l.val l.property.1).2.1
   have same : E.ncard = O.ncard :=
-    Set.ncard_congr' { toFun := toO, invFun := toE
-      left_inv := fun l => Subtype.ext (inv l.val l.property.1).2.1
-      right_inv := fun l => Subtype.ext (inv l.val l.property.1).2.1 }
+    Set.ncard_congr' (S := E) (T := O) ⟨toO, toE, inverseE, inverseO⟩
   have fixE : fix.ncard = rest.ncard := by
     symm
     let app : List ℕ → List ℕ := fun l => l ++ [p]
@@ -279,9 +285,12 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
         · exact Or.inr ⟨hl,hx,Nat.not_even_iff_odd.mp he⟩
     · rintro ((h | h) | h) <;> exact h.1
   change allF.ncard % 2 = rest.ncard % 2
-  have hcard := congrArg (fun s : Set (List ℕ) => s.ncard) heq
-  have hdis1 := Set.ncard_union_eq disFix (hE.union hO) hF
-  have hdis2 := Set.ncard_union_eq disEO hE hO
+  have count : allF.ncard = E.ncard + O.ncard + fix.ncard := calc
+    allF.ncard = ((E ∪ O) ∪ fix).ncard :=
+      congrArg (fun s : Set (List ℕ) => s.ncard) heq
+    _ = (E ∪ O).ncard + fix.ncard := Set.ncard_union_eq disFix (hE.union hO) hF
+    _ = E.ncard + O.ncard + fix.ncard := by rw [Set.ncard_union_eq disEO hE hO]
+  rw [count, same, fixE]
   omega
 
 private theorem factor_count_odd (n : ℕ) (hn : Squarefree n) :
@@ -476,11 +485,15 @@ private theorem repeated_prime_balance (n p : ℕ) (hp : p.Prime) (hd : p*p ∣ 
     obtain ⟨hg, hp', _, he, _⟩ := par l.val l.property.1 l.property.2.1
     exact ⟨hg, hp', he.mpr l.property.2.2⟩⟩
   change E.ncard = O.ncard
-  apply Set.ncard_congr'
-  exact { toFun := toO
-          invFun := toE
-          left_inv := fun l => Subtype.ext (par l.val l.property.1 l.property.2.1).2.2.1
-          right_inv := fun l => Subtype.ext (par l.val l.property.1 l.property.2.1).2.2.1 }
+  refine Set.ncard_congr' (S := E) (T := O) ⟨toO, toE, ?_, ?_⟩
+  · intro l
+    apply Subtype.ext
+    change f (f l.val) = l.val
+    exact (par l.val l.property.1 l.property.2.1).2.2.1
+  · intro l
+    apply Subtype.ext
+    change f (f l.val) = l.val
+    exact (par l.val l.property.1 l.property.2.1).2.2.1
 
 private theorem ordered_balance_of_not_squarefree (n : ℕ) (hn : ¬Squarefree n) :
     {l : List ℕ | (∀ z ∈ l, 2 ≤ z) ∧ l.prod = n ∧ Even l.length}.ncard =
