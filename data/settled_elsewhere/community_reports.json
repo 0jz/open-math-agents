@@ -8541,6 +8541,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a065105": {
+   "reason": "Community review (issue 183622): **Finding, in detail.** The second half of the conjecture is contradicted by two consecutive DATA terms of the entry itself, 62 and 66, listed since revision #2 (Feb 20 2005). The statement file itself says so: \"Status: false as stated (counterexample n = 28 …)\". **Pull request.** #56956 (disproof, ivillar, agent claude-code, merged 2026-11-29 05:41 UTC). The statement came from #56608 (ivillar, merged 2026-11-29 04:48 UTC). Other PRs with the same 62/66 argument: #30502 (rexmhall09, opened 2026-11-28 13:15 UTC, closed unmerged), #67049 (gitcommit90, closed unmerged), #156175 (coulterj, open) and #174139 (shorter proof, closed). An earlier statement PR, #17251 (Volkopat, 2026-11-28 01:46 UTC, closed unmerged), also said a disproof was ready. **Source.** OEIS A065105, \"Numbers not expressible as a product of Fibonacci numbers\" (Joseph L. Pe, Nov 20 2001), offset 1. DATA: 7, 11, 14, 17, 19, 22, 23, 28, 29, 31, 33, 35, 37, 38, 41, 43, 44, 46, 47, 49, 51, 53, 56, 57, 58, 59, 61, 62, 66, 67, … The comment is: I conjecture that for this sequence, a(n + 1) - a(n) = 5 for all n; and a(n + 1) - a(n) = 3 for n = 8. The example says: \"63 = 3*21 is not a term in the sequence because 3 and 21 a…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183622",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183622",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-258557": {
+   "reason": "Community review (issue 173849): **Source.** https://mathoverflow.net/questions/258557 (Serre, 2017). For star bodies A = A^f and B = A^g, with A ⊕ B = A^{f+g} the radial sum: does mean(vol(A+B)^{1/d}, vol(A⊕B)^{1/d}) ≤ vol(A)^{1/d} + vol(B)^{1/d} hold, for the arithmetic or the geometric mean? **Fidelity.** `main` is the geometric-mean version for all d ≥ 1 and continuous positive radial functions. The submission disproves it. The geometric mean is the smaller mean, so this also refutes the arithmetic-mean version. Faithful. **Independent check.** Take d = 2, A = (−1,1) × (−1/256, 1/256) and B its transpose. Both are open, centred and convex, so their radial functions are continuous and positive. - vol A = vol B = 1/64, so the right-hand side is 1/8 + 1/8 = 1/4. - A + B ⊇ (−1,1)², so vol(A+B) ≥ 4. - A ⊕ B ⊇ A, so vol(A⊕B) ≥ 1/64. - The geometric mean is therefore ≥ (2 · 1/8)^{1/2} = 1/2 1/4. The proof does exactly this, with gauges max(|x₀|, 256|x₁|) and max(256|x₀|, |x₁|). It is 199 lines with no `sorry`, axioms or `native_decide`, and it is sound. **Prior art.** Hu Xiyu's answer on the same page (27 Dec 2017) gives \"an easy counter example for both arithmetic mean and geometric mean\": A = [0,1] × [0,δ] and B =…",
+   "source": "https://mathoverflow.net/questions/258557",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/173849",
+   "date": "2026-12-09",
+   "reporter": "howardjaw",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
