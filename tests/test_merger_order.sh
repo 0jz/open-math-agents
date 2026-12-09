@@ -338,6 +338,15 @@ done
   [[ $rc == 75 ]] && (( SECONDS - start <= 4 ))
   rc=0; MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" settle "$later" proofs/x.lean 2>/dev/null || rc=$?
   [[ $rc == 75 ]]
+  # Staggered give-up (review 1): B (#20, x) gave up its turn and its lease went; the earlier blocker clears; a younger
+  # C (#30, x) must still wait for B's saved file turn, while an unrelated path and B itself go ahead.
+  mkdir -p "$D/writer-turns"; printf '20\tproofs/x.lean\n' > "$D/writer-turns/20.1"
+  ! python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/x.lean
+  python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/y.lean
+  python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 20 proofs/x.lean
+  # verdict_one.sh saves that file turn where it gives the turn up
+  awk '/tick orderstop; exit 1/{f=1} END{exit !f}' "$root/tools/verdict_one.sh"
+  grep -B4 'tick orderstop; exit 1' "$root/tools/verdict_one.sh" | grep -q 'mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN"'
   # observe never waits; 0 keeps the old unbounded wait
   [[ $(MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" observe "$later" proofs/x.lean) == unknown ]]
   MERGER_ORDER_WAIT=0 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean & waiter=$!

@@ -473,7 +473,14 @@ case "$VERDICT" in
           fi
         fi
       elif [[ "$OMA_ORDER_MODE" = observe ]]; then tick orderunavailable
-      else tick orderstop; exit 1
+      else
+        # Gave up the turn (MERGER_ORDER_WAIT): its live lease goes, so keep its file turn until this row's retry
+        # settles (tools/merger_order.sh finish_ordered_review), or a younger review of the same path could merge first.
+        if [[ -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ && -n $FPATH ]]; then
+          mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
+            mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
+        fi
+        tick orderstop; exit 1
       fi
     fi
     # A timed-out older writer may have released its live lease. Its saved

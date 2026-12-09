@@ -163,6 +163,12 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     "${failure/$'\t3\t'/$'\t1\t'}" "${failure/failure/cancelled}" "$failure"$'\textra' "$check" "$retry"; do
     reaches_worker "$candidate" || { echo "row retired without its own receipt: $candidate"; exit 1; }
   done
+  # A saved file turn (a given-up filing-order turn) or review row sends the settled row to a worker, which retires it.
+  for saved in "$ROOT/writer-turns" "$ROOT/review-rows"; do
+    mkdir -p "$saved"; : > "$saved/b10-aaaaaaaaaaaa.3"
+    reaches_worker "$failure" || { echo "row retired with a saved ${saved##*/} entry"; exit 1; }
+    [[ ! -e done/b10-aaaaaaaaaaaa.3 ]]; rm -f "$saved/b10-aaaaaaaaaaaa.3"
+  done
   # If the run receipt cannot be saved the dispatcher restores the cursor.
   IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$failure"
   i=1; QI=1
