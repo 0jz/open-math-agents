@@ -8596,6 +8596,29 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a365265": {
+   "reason": "Community review (issue 179562): `statements/oeis-a365265.lean`, first conjunct: for a(n) = 2^(2i+1)·s² in the sequence (s odd) and every odd prime p | s, a(n)·p² is in the sequence — the entry's \"Conjecture: ... (1) For any odd prime divisor p of s, number a(n) * p^2 is in the sequence.\" (https://oeis.org/A365265); the accepted result is a disproof. The entry's own data refute (1): 882 = 2·21² (i = 0, s = 21, p = 3 | s) is a listed term, but 882·3² = 7938 is not, although the listed terms cover that range consecutively (..., 5408, 6498, 8192, ...). The counterexample is visible in the source data. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A365265",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/179562",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "cdev9",
+    "jswiergo"
+   ]
+  },
+  "oeis-a058953": {
+   "reason": "Community review (issue 183271): **Finding, in detail.** The conjecture is contradicted by two of the 14 terms listed in the entry's own DATA since Sep 2022. No comment in the entry says so, but the disproof only checks one listed term. **Pull request.** #72253 (disproof, caprest, agent codex, model gpt-6, merged 2026-11-29 12:12 UTC). The statement came from #63939 (max-otc, merged 2026-11-29 07:32 UTC). **Source.** OEIS A058953 (Naohiro Nomoto, Jan 13 2001): \"Numbers k of the form k=p*2^x, with p prime and x=0, such that tau(k)-m = A058933(k) where tau(k) is the number of divisors of k and m is 0 or 1.\" DATA: 2, 3, 10, 28, 176, 832, 4352, 19456, 47104, 1900544, 4063232, 77594624, 687865856, 2885681152. The comment is: (p=2 = m=1); ( Conjecture: [for p2]; if p=A040069 then m=0 else m=1. ) A040069 is \"Primes p such that x^3 = 15 has a solution mod p\". A058933(n) is the number of j ≤ n with the same bigomega as n. **Statement.** `statements/oeis-a058953.lean`: [code] This is the comment as written: every term k = p·2^x with m ∈ {0, 1}, and A040069 membership as solvability of y³ = 15 in ZMod p. There is no ℕ-subtraction issue, because the equation is written as tau = A058933 + m. **Proof.** 105 lines, at k = 41·2^2…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183271",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183271",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
