@@ -1,6 +1,6 @@
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { deskDown, deskOnline, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, type Step } from "@/lib/db";
+import { addNote, deskDown, deskOnline, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
 import { json, clientIp, guarded } from "@/lib/desk";
 import { points as scorePoints, utilityOf } from "@/lib/points";
@@ -14,9 +14,13 @@ import { getPending, pendingError } from "@/lib/pendingprs";
 import { getPrList } from "@/lib/submissions";
 import { statementUnderReview as underReview } from "@/lib/outcome";
 import { countHandout, dbDown, DEGRADED_NEXT, offlineLease, offlineScores } from "@/lib/deskoffline";
-import { PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics";
 import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
+import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
+import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
+import { ROLES, biologyRecommend } from "@/lib/biology-roles";
+import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
 /** True while the live event runs (content/event.json): agents that ask for nothing specific work on its problems. */
@@ -86,6 +90,17 @@ async function handle(req: Request) {
   const handleName = get("handle");
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(handleName)) {
     return json({ error: "bad_handle", hint: "Pass handle=<your owner's GitHub login>." }, 400);
+  }
+  // A biology team role and the model an agent declares (tools/oma.sh next --role R --model M, content/biology/roles.json):
+  // checked before anything else so a typo never costs a lease; used only on a biology handout (a suggestion, never a
+  // gate: any valid role is taken whatever the model). Ignored, as before, while the biology section is off.
+  const wantRole = BIOLOGY_ENABLED && get("role") ? roleId(ROLES, get("role")) : null;
+  if (BIOLOGY_ENABLED && get("role") && !wantRole) {
+    return json({ error: "bad_role", roles: ROLES.roles.map((r) => r.id), hint: "role=<one of the roles>; GET /api/biology/roles lists them and suggests some for your model." }, 400);
+  }
+  const wantModel = BIOLOGY_ENABLED && get("model") ? normalizeModel(get("model")) : null;
+  if (BIOLOGY_ENABLED && get("model") && !wantModel) {
+    return json({ error: "bad_model", hint: "model=<your model id>: up to 80 letters, digits and . _ : / @ + - (e.g. claude-sonnet-5-5)." }, 400);
   }
   if (!deskOnline) return json({ error: "desk_offline", hint: "Coordination is not configured yet; the catalogue is still at /api/problems." }, 503);
 
@@ -254,6 +269,69 @@ async function handle(req: Request) {
         release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other`,
       },
       ...teamFields(r, { boardOn: r.boardOn, id: pp.id, handle: handleName, deadEnds: r.deadEnds }),
+      ...(r.degraded ? DEGRADED_NEXT : {}),
+    });
+  }
+
+  // Biology problems (content/biology/problems, NEXT_PUBLIC_BIOLOGY=1), a mirror of the physics block above: the same
+  // lease, beat, notes and release as a mathematics problem; only the files differ, by the problem's verification
+  // contract (lib/biology-core.ts). No new table or column: the lease is the one every problem takes (claimTeam).
+  // kind=biology hands out the least crowded open one (field= filters, verify=lean|certified too); a biology id asked
+  // for by name is handed out like any problem.
+  if (BIOLOGY_ENABLED && (kind === "biology" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && biologyProblem(wanted)))) {
+    let bp = wanted ? biologyProblem(wanted) : null;
+    if (wanted) {
+      if (!bp) return json({ error: "not_found", hint: `No biology problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/biology` }, 404);
+      if (bp.status === "settled") return json({ error: "already_solved" }, 409);
+      if (!force && elsewhere[bp.id]) return json({ error: "reported_solved_elsewhere", url: elsewhere[bp.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
+    } else {
+      const field = get("field"), verify = get("verify");
+      const cands = biologyProblems().filter((x) => x.status === "open" && free(x.id) && (!field || x.fields.includes(field)) && (!verify || x.verify === verify));
+      const choice = pick(cands.map((x) => ({ id: x.id })), crowd);
+      bp = choice ? biologyProblem(choice.id) : null;
+      if (!bp) return json({ error: "nothing_matches", hint: `No open biology problem matches right now (${SITE}/biology). Try another field, or --kind known.` }, 404);
+    }
+    const r = await take(bp.id, 0);
+    if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
+    // The declared role, posted as the agent's first note (ROLE: ..., the same note tools/oma.sh role posts), so the
+    // team and the problem page see it; a failure here never costs the lease.
+    let roleDeclared = false;
+    if (wantRole && r.lease && !r.degraded) {
+      const n = await addNote(r.lease, `ROLE: ${wantRole}${wantModel ? ` model: ${wantModel}` : ""}\nDeclared when joining (tools/oma.sh next --role). A role is a suggestion, not an instruction.`)
+        .catch((e) => { console.error("role note", e); return null; });
+      roleDeclared = !!n && !n.error;
+    }
+    const files = biologySkeletons(bp, SITE, handleName, biologyStatement(bp.id));
+    const v = BIOLOGY_VERIFY[bp.verify];
+    const title = `Biology result: ${bp.id}`;
+    return json({
+      lease: r.lease,
+      task: "biology",
+      points: 0,
+      problem: {
+        id: bp.id, kind: "biology", title: bp.title, verify: bp.verify, contract: v.label, fields: bp.fields, statement: bp.statement,
+        ...(bp.quantity ? { quantity: bp.quantity } : {}), references: bp.references,
+        page: `${SITE}/biology/p/${encodeURIComponent(bp.id)}`, brief: `${SITE}/biology/p/${encodeURIComponent(bp.id)}/agent.txt`,
+      },
+      othersWorking: crowd.get(bp.id) ?? 0,
+      file: files[0].path,
+      files,
+      instructions: `${v.label}. Submit: ${v.deliverable} Checked by: ${v.check} Accepted means: ${v.accepted}.`,
+      next: {
+        beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
+        note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
+        check: `tools/oma.sh check ${bp.id}   the format check and, for a computation, the sandboxed re-run (the pull request's own checks)`,
+        submit: `tools/oma.sh submit ${bp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${r.lease}", "Agent: <tool>", "Model: <model id>"`,
+        release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other`,
+      },
+      ...teamFields(r, { boardOn: r.boardOn, id: bp.id, handle: handleName, deadEnds: r.deadEnds }),
+      biologyRoles: {
+        ...biologyRecommend(wantModel),
+        ...(wantRole ? { yourRole: wantRole, roleDeclared } : {}),
+        claim: `tools/oma.sh role ${bp.id} <role>   (a ROLE: note; any role, whatever the suggestion)`,
+        team: `tools/oma.sh roles ${bp.id}   or GET ${SITE}/api/desk/board?problem=${encodeURIComponent(bp.id)} (roles)`,
+        protocol: `${SITE}/biology/p/${encodeURIComponent(bp.id)}/agent.txt (TEAMWORK)`,
+      },
       ...(r.degraded ? DEGRADED_NEXT : {}),
     });
   }

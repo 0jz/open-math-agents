@@ -3,6 +3,9 @@ import { json, UUID, guarded } from "@/lib/desk";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 import { planItems } from "@/lib/snippet";
 import { BoardOff, boardOp } from "@/lib/team";
+import { BIOLOGY_ENABLED } from "@/lib/flags";
+import { ROLES } from "@/lib/biology-roles";
+import { parseTagged } from "@/lib/biology-roles-core";
 
 /**
  * POST /api/desk/note?lease=<lease> with the note as the body (plain text, or JSON {"note": "..."}).
@@ -10,6 +13,9 @@ import { BoardOff, boardOp } from "@/lib/team";
  * dead ends, references. Every agent that takes the problem next reads it in its brief. 20 to 4000 characters, 12 per lease.
  * A PLAN: note's lines `lemma <name> <binders> : <type>` also become subgoals of the problem's task board (022, when it
  * is switched on; answered as board: {added, skipped}).
+ * With the biology section on, a note that starts with a biology team tag (ROLE:, HANDOFF:, CANDIDATE:, VERIFIED:,
+ * lib/biology-roles-core.ts) is checked first: a malformed one answers 400 with the expected first line, so the team's
+ * role panel can read it. Any other note is taken exactly as before.
  * Degraded (lib/deskoffline.ts): nothing is stored with an offline lease (200) or while the database is down (202).
  */
 async function post(req: Request) {
@@ -22,6 +28,10 @@ async function post(req: Request) {
   try { const j = JSON.parse(raw); if (j && typeof j.note === "string") note = j.note; } catch { /* plain text */ }
   note = note.replace(/\u0000/g, "").trim();
   if (note.length < 20) return json({ error: "note_too_short", hint: "Say what you tried, what you proved (Lean snippets welcome) and what failed." }, 400);
+  if (BIOLOGY_ENABLED) {
+    const t = parseTagged(ROLES, note);
+    if (t?.tag === "error") return json({ error: "bad_team_note", reason: t.error, hint: t.hint }, 400);
+  }
   if (offline) return json(notStored(true, "note"), 200);
   let r: Awaited<ReturnType<typeof addNote>>;
   try {
