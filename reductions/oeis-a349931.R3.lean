@@ -114,7 +114,7 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
         · subst a
           cases l with
           | nil =>
-            have hf : f [p] = [p] := by rw [fcons]; simp
+            have hf : f [p] = [p] := (fcons p []).trans (by simp)
             rw [hf]
             exact ⟨hs, rfl, hf, ⟨fun _ => (terminal_cons p []).2 (Or.inl ⟨rfl,rfl⟩),
               fun _ => rfl⟩, fun h => (h rfl).elim⟩
@@ -174,7 +174,6 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
               fun h => (hnot h).elim⟩
           · intro _
             simp only [List.length_cons]
-            omega
       · have hprod : p ∣ l.prod := (hp.dvd_mul.mp (by simpa using hn)).resolve_left ha
         obtain ⟨hg,hp',hi,hterm,hpar⟩ := ih htail hprod
         have heq : f (a :: l) = a :: f l := by rw [fcons, if_neg ha]
@@ -274,15 +273,19 @@ private theorem factor_count_step (n p m : ℕ) (hp : p.Prime)
     intro l he hf
     exact he.elim (fun h => h.2.1 hf.2) (fun h => h.2.1 hf.2)
   have heq : allF = (E ∪ O) ∪ fix := by
-    ext l
+    apply Set.ext
+    intro l
+    change l ∈ allF ↔ (l ∈ E ∨ l ∈ O) ∨ l ∈ fix
     constructor
     · intro hl
       by_cases hx : f l = l
-      · exact Or.inr ⟨hl,hx⟩
-      · apply Or.inl
-        by_cases he : Even l.length
-        · exact Or.inl ⟨hl,hx,he⟩
-        · exact Or.inr ⟨hl,hx,Nat.not_even_iff_odd.mp he⟩
+      · have hf : l ∈ fix := ⟨hl, hx⟩
+        exact Or.inr hf
+      · by_cases he : Even l.length
+        · have hm : l ∈ E := ⟨hl, hx, he⟩
+          exact Or.inl (Or.inl hm)
+        · have hm : l ∈ O := ⟨hl, hx, Nat.not_even_iff_odd.mp he⟩
+          exact Or.inl (Or.inr hm)
     · rintro ((h | h) | h) <;> exact h.1
   change allF.ncard % 2 = rest.ncard % 2
   have count : allF.ncard = E.ncard + O.ncard + fix.ncard := calc
