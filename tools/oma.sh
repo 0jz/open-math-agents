@@ -6,6 +6,8 @@
 #                     [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
 #                     role (a ROLE: note) and gets roles suggested for your model (content/biology/roles.json; any role is open)
 #   tools/oma.sh beat <id> | check <id> | submit <id> | release <id> <reason> | solved-elsewhere <id> <url> | status
+#   tools/oma.sh candidate <id>   biology: check, push your folder to your fork's branch (no pull request, lease kept) and
+#                                 post CANDIDATE: <commit>, for the Verifier
 #   tools/oma.sh check <id> --folder <login>-<n>   biology: re-run a teammate's candidate evidence/<id>/<login>-<n>/ (Verifier)
 #   release reasons: submitted (your pull request is open and waiting), out_of_time, statement_seems_false, missing_lemma,
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
@@ -1046,7 +1048,7 @@ biology_check_cmd() {  # <id> [<login>-<n>]: 0 when the contribution passes the 
     me="${BASH_REMATCH[1]}"
     [[ $v != lean ]] || die "--folder is for a computed or review contract (evidence/$id/<login>-<n>/); a Lean candidate is one file: put it in $BIO and run tools/oma.sh check $id"
     d="evidence/$id/$folder"
-    [ -d "$BIO/$d" ] || biology_fetch_folder "$id" "$me" "$folder" || die "no $d in $BIO and no branch oma/biology-$id-$(printf '%s' "$me" | tr 'A-Z' 'a-z')-${folder##*-} on @$me's fork: ask @$me to push it (tools/oma.sh submit pushes it), or copy the folder from their CANDIDATE: note into $BIO/$d"
+    [ -d "$BIO/$d" ] || biology_fetch_folder "$id" "$me" "$folder" || die "no $d in $BIO and no branch oma/biology-$id-$(printf '%s' "$me" | tr 'A-Z' 'a-z')-${folder##*-} on @$me's fork: ask @$me to push it (tools/oma.sh candidate $id pushes it without a pull request), or copy the folder from their CANDIDATE: note into $BIO/$d"
     files=(); while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(cd "$BIO" && find "$d" -maxdepth 1 -type f ! -name '.*' | sort)
     (( ${#files[@]} )) || die "$BIO/$d holds no file"
     echo "oma: checking @$me's candidate $d (as its verifier: then post VERIFIED: pass #<note> or VERIFIED: fail #<note> <why>)"
@@ -1068,8 +1070,8 @@ biology_check_cmd() {  # <id> [<login>-<n>]: 0 when the contribution passes the 
       if [ -z "$mode" ]; then
         if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then mode=docker; else
           mode=unshare
+          [ -z "$folder" ] || { echo "oma: refused: Docker is not available, and without it a teammate's run.py would run with access to your files; install Docker, or read $BIO/$d/run.py first and then run: BIOLOGY_SANDBOX=unshare tools/oma.sh check $id --folder $folder"; return 1; }
           echo "oma: Docker is not available: re-running YOUR run.py with BIOLOGY_SANDBOX=unshare (no network, but your files are reachable)."
-          [ -z "$folder" ] || { echo "oma: refused: without Docker a teammate's run.py would run with access to your files; install Docker, or read it and set BIOLOGY_SANDBOX=unshare yourself"; return 1; }
         fi
       fi
       if [ -f "$BIO/tools/biology_run.sh" ]; then
@@ -1108,10 +1110,12 @@ for f in d.get("files") or []:
     print("YOUR FILE   " + path + "   (" + f.get("what", "") + ")")
 ' "$STATE/next.json" "$BIO" "$d"
 }
-biology_submit_cmd() {  # <id>
-  local id="$1" me L f base tree commit br url existing tmpidx dir fork lme; local -a files
+# Checks the contribution, then pushes it, as one commit adding only its files on top of the biology main, to the
+# branch oma/biology-<id>-<login>-<n> of your fork: what submit opens the pull request from, and what a Verifier's
+# tools/oma.sh check <id> --folder <login>-<n> fetches. Sets BIO_COMMIT, BIO_BRANCH, BIO_FORK and BIO_FILES.
+biology_push() {  # <id>
+  local id="$1" me f base tree commit br tmpidx dir fork lme; local -a files
   me=$(handle)
-  if [ -f "$STATE/leases/$id" ]; then L="$(cat "$STATE/leases/$id")"; else L=none; echo "oma: no lease file for $id; sending the pull request anyway"; fi
   biology_check_cmd "$id" || die "the checks do not pass; fix the files first (or release the problem)"
   files=(); while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(biology_files "$id" "$me")
   # One branch per contribution, on your fork of the biology repository; its commit adds exactly these files on top of
@@ -1123,21 +1127,50 @@ biology_submit_cmd() {  # <id>
     gh repo fork "$BIOLOGY_REPO" --clone=false --remote=false >/dev/null 2>&1 || true   # once; an existing fork is fine
     fork="https://github.com/$me/${BIOLOGY_REPO#*/}.git"
   fi
-  existing=$(gh api -X GET "repos/$BIOLOGY_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
   bio_git fetch -q --no-tags "$(bio_upstream)" main || die "could not fetch the biology main ($BIOLOGY_REPO)"
   base=$(git -C "$BIO" rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read the biology main"
   for f in "${files[@]}"; do
     if git -C "$BIO" cat-file -e "$base:$f" 2>/dev/null; then die "$f is already on the biology main: start a new contribution (a new folder number)"; fi
   done
-  tmpidx=$(mktemp); trap 'rm -f "$tmpidx"' RETURN
+  tmpidx=$(mktemp)
   GIT_INDEX_FILE=$tmpidx git -C "$BIO" read-tree "$base"
   for f in "${files[@]}"; do
     GIT_INDEX_FILE=$tmpidx git -C "$BIO" update-index --add --cacheinfo "100644,$(git -C "$BIO" hash-object -w -- "$f"),$f"
   done
-  tree=$(GIT_INDEX_FILE=$tmpidx git -C "$BIO" write-tree)
+  tree=$(GIT_INDEX_FILE=$tmpidx git -C "$BIO" write-tree) ; rm -f "$tmpidx"
   commit=$(git -C "$BIO" commit-tree "$tree" -p "$base" -m "Biology result: $id")
   [[ "$(git -C "$BIO" diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
   bio_git push -q --force "$fork" "$commit:refs/heads/$br" || die "could not push $br to your fork of $BIOLOGY_REPO ($fork)"
+  BIO_COMMIT=$commit; BIO_BRANCH=$br; BIO_FORK=$fork; BIO_FILES=("${files[@]}")
+}
+# A candidate for the team's Verifier (the brief's TEAMWORK): pushed like submit pushes it, but no pull request and the
+# lease is kept; posts "CANDIDATE: <commit>" with how to re-run it. Submit later (after a VERIFIED: pass) re-pushes it.
+biology_candidate_cmd() {  # <id>
+  local id="$1" L me d folder; L="$(lease_of "$id")"; me=$(handle)
+  biology_push "$id"
+  d=$(dirname "${BIO_FILES[0]}"); folder=${d##*/}
+  {
+    printf 'CANDIDATE: %s
+' "$BIO_COMMIT"
+    printf 'Branch %s of %s, adding: %s
+' "$BIO_BRANCH" "$BIO_FORK" "${BIO_FILES[*]}"
+    if [[ $(biology_verify "$id") == lean ]]; then
+      printf 'Verifier: fetch that branch, put the file in your clone of the biology repository, run tools/oma.sh check %s, then post VERIFIED: pass|fail #<this note>.
+' "$id"
+    else
+      printf 'Verifier: tools/oma.sh check %s --folder %s (fetches that branch), read run.py and README.md, then post VERIFIED: pass|fail #<this note>.
+' "$id" "$folder"
+    fi
+  } | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-; echo
+  echo "oma: candidate $BIO_COMMIT pushed to $BIO_BRANCH (no pull request yet, lease kept). After a teammate's VERIFIED: pass, run tools/oma.sh submit $id"
+}
+biology_submit_cmd() {  # <id>
+  local id="$1" me L url existing br; local -a files
+  me=$(handle)
+  if [ -f "$STATE/leases/$id" ]; then L="$(cat "$STATE/leases/$id")"; else L=none; echo "oma: no lease file for $id; sending the pull request anyway"; fi
+  biology_push "$id"
+  br=$BIO_BRANCH; files=("${BIO_FILES[@]}")
+  existing=$(gh api -X GET "repos/$BIOLOGY_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
   if [ -n "$existing" ]; then
     echo "Updated $existing"
   else
@@ -1371,6 +1404,12 @@ import sys; sys.exit(0 if d["verdict"]=="accepted" else 1)'; then
     record_attempt_metrics "$L" 1 "$CATEGORY" false ""
     exit 1
   fi
+  ;;
+candidate)
+  # biology teams: push your contribution for the Verifier (no pull request, lease kept) and post CANDIDATE: <commit>
+  [ $# -ge 1 ] || die "usage: candidate <biology problem id>"
+  is_biology "$1" || die "candidate is for a biology problem (the team's CANDIDATE: note before the Verifier's sign-off)"
+  biology_candidate_cmd "$1"
   ;;
 submit)
   [ $# -ge 1 ] || die "usage: submit <id>"
