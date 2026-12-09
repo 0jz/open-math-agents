@@ -58,8 +58,8 @@ private theorem cdsOfTwoCliques {V : Type} [Fintype V] (G : SimpleGraph V)
     (hCR : ∀ i, C (right i) = i.val) : G.CDSColorable := by
   classical
   refine ⟨C, fun k => ?_⟩
-  let prefix : Set V := ⋃ i : Fin k, C.colorClass i.val
-  have hprefix : prefix = {x : V | C x < k} := by
+  let earlyClasses : Set V := ⋃ i : Fin k, C.colorClass i.val
+  have hEarlyClasses : earlyClasses = {x : V | C x < k} := by
     ext x
     constructor
     · intro hx
@@ -86,15 +86,15 @@ private theorem cdsOfTwoCliques {V : Type} [Fintype V] (G : SimpleGraph V)
       · change C (right j) < k
         rw [hCR]
         exact hj
-  have hcard : prefix.ncard = min k s + min k t := by
+  have hcard : earlyClasses.ncard = min k s + min k t := by
     have hd : Disjoint (left '' {i | i.val < k}) (right '' {i | i.val < k}) := by
       refine Set.disjoint_left.mpr ?_
       rintro x ⟨i, _, rfl⟩ ⟨j, _, hj⟩
       exact Set.disjoint_left.mp hdisj ⟨i, rfl⟩ ⟨j, hj⟩
-    rw [hprefix, hparts, Set.ncard_union_eq hd,
+    rw [hEarlyClasses, hparts, Set.ncard_union_eq hd,
       Set.ncard_image_of_injective _ left.injective,
       Set.ncard_image_of_injective _ right.injective, ncardFinBelow, ncardFinBelow]
-  have hsum : prefix.ncard = ∑ i < k, (C.colorClass i).ncard := by
+  have hsum : earlyClasses.ncard = ∑ i < k, (C.colorClass i).ncard := by
     change (⋃ i : Fin k, C.colorClass i.val).ncard = _
     rw [Set.ncard_iUnion_of_finite (fun _ => Set.toFinite _) (by
       intro i j hij
