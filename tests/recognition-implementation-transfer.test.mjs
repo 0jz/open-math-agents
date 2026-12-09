@@ -95,12 +95,49 @@ test("a new route, publication or target use cannot multiply the same effect", (
   second.use.artifact.sha256 = second.link.useDigest = sha("later edition");
   third.use.verification.problem = third.link.target = "lemma-in-another-proof";
   alternative.link.effect = sha("possibly different effect for same target");
+  const sameEffect = captureTransferStream([first, second, third]);
+  assert.deepEqual(sameEffect, captureTransferStream(structuredClone([first, second, third])));
+  assert.deepEqual(sameEffect.map(outcome => outcome.status), ["transfer-demonstrated", "duplicate", "duplicate"]);
+  assert.equal(sameEffect[0].workId, sameEffect[2].workId);
+  // A colliding effect on the same target holds every entry on that target, whichever arrives first.
+  for (const colliding of [[first, alternative], [alternative, first]]) {
+    const outcomes = captureTransferStream(colliding);
+    assert.deepEqual(outcomes.map(outcome => outcome.status), ["held", "held"]);
+    assert.ok(outcomes.every(outcome => outcome.reasons.includes("distinct_effects_in_same_target_need_canonical_overlap_mapping")));
+  }
+});
+
+const permutations = a => a.length < 2 ? [a] : a.flatMap((x, i) => permutations(a.filter((_, j) => j !== i)).map(p => [x, ...p]));
+const creditedBy = outcomes => outcomes.filter(o => o.status === "transfer-demonstrated").map(o => [o.workId, o.sourceActor]).sort().join("|");
+
+test("arrival order never changes which work, actor or target is credited", () => {
+  const first = fixture(), second = fixture(), third = fixture(), alternative = fixture();
+  second.use.artifact.sha256 = second.link.useDigest = sha("later edition");
+  third.use.verification.problem = third.link.target = "lemma-in-another-proof";
+  alternative.link.effect = sha("possibly different effect for same target");
   const inputs = [first, second, third, alternative];
-  const outcomes = captureTransferStream(inputs);
-  assert.deepEqual(outcomes, captureTransferStream(structuredClone(inputs)));
-  assert.deepEqual(outcomes.map(outcome => outcome.status), ["transfer-demonstrated", "duplicate", "duplicate", "held"]);
-  assert.equal(outcomes[0].workId, outcomes[2].workId);
-  assert.ok(outcomes[3].reasons.includes("distinct_effects_in_same_target_need_canonical_overlap_mapping"));
+  const expected = creditedBy(captureTransferStream(inputs));
+  for (const order of permutations(inputs)) {
+    const outcomes = captureTransferStream(order);
+    assert.equal(creditedBy(outcomes), expected);
+    // first, second and alternative share the colliding target; third reaches the same work on another target.
+    const expectedStatus = new Map([[first, "held"], [second, "held"], [third, "transfer-demonstrated"], [alternative, "held"]]);
+    assert.deepEqual(outcomes.map(o => o.status), order.map(input => expectedStatus.get(input)));
+  }
+});
+
+test("the same effect claimed for two origin actors is held instead of crediting the first to arrive", () => {
+  const a = fixture(), b = fixture();
+  b.origin.artifact.sha256 = b.link.originDigest = sha("another origin with the same effect");
+  b.origin.roles.submitter = { providerAccountId: "github:456", observedLogin: "another-source" };
+  b.link.attributedActor = "github:456";
+  b.use.artifact.sha256 = b.link.useDigest = sha("another downstream use");
+  for (const order of [[a, b], [b, a]]) {
+    const outcomes = captureTransferStream(order);
+    assert.equal(outcomes[0].workId, outcomes[1].workId);
+    assert.deepEqual(outcomes.map(o => o.status), ["held", "held"]);
+    assert.ok(outcomes.every(o => o.reasons.includes("same_effect_attributed_to_distinct_origin_actors")));
+  }
 });
 
 test("verified same-purpose recognition survives alternate views and arrival order", () => {

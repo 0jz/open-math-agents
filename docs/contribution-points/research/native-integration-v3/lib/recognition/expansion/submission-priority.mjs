@@ -44,7 +44,7 @@ function checkEntry(entry,cut,schedule,config){
     v.admissionDigest!==admissionDigest||v.artifactDigest!==a.artifactDigest||v.claimDigest!==a.claimDigest||
     !['verified','invalid','unresolved'].includes(v.status)||
     (v.status==='unresolved'?(v.checkedAt!==null||v.verificationDigest!==null):
-      (!positive(v.checkedAt)||v.checkedAt<a.admittedThrough||v.checkedAt>asOf||!digest(v.verificationDigest)))||
+      (!positive(v.checkedAt)||v.checkedAt<a.admittedFrom||v.checkedAt>asOf||!digest(v.verificationDigest)))||
     !trusted(verdict,PRIORITY_KINDS.verdict,trust,asOf))return null;
   if(!shape(e,['admissionDigest','verdictDigest','effectDigest','relationship','claimant','witnessDigest'])||
     e.admissionDigest!==admissionDigest||e.verdictDigest!==factDigest(verdict)||
@@ -57,7 +57,8 @@ function checkEntry(entry,cut,schedule,config){
   return {admissionDigest,entryDigest:priorityEntryDigest(entry),sourceId:a.sourceId,channel:a.channel,
     revisionDigest:a.revisionDigest,artifactDigest:a.artifactDigest,claimDigest:a.claimDigest,targetId:a.targetId,
     actorId:a.actorId,from:a.admittedFrom,through:a.admittedThrough,checkedAt:v.checkedAt,
-    verificationDigest:v.verificationDigest,effectDigest:e.effectDigest,identity:exactIdentity(a),claimArtifact:exactClaimArtifact(a),verdictStatus:v.status,status};
+    verificationDigest:v.verificationDigest,effectDigest:e.effectDigest,identity:exactIdentity(a),claimArtifact:exactClaimArtifact(a),verdictStatus:v.status,status,
+    retryAlias:v.status==='unresolved'&&e.relationship==='established'&&e.claimant==='eligible'};
 }
 
 /** An authenticated complete cut, not file arrival, supplies priority. Returns no points or beneficiaries.
@@ -88,7 +89,7 @@ export function resolveSubmissionPriority({entries,cut,schedule}={},config={}){
       const prior=byAdmission.get(row.admissionDigest);
       if(prior&&prior.entryDigest!==row.entryDigest)return held('conflicting_exact_submission_assessments');
       if(prior)continue;
-      const coordinate=canonical([row.channel,row.sourceId,row.revisionDigest]);
+      const coordinate=canonical([row.channel,row.sourceId,row.revisionDigest,row.targetId,row.claimDigest]);
       if(byCoordinate.has(coordinate)&&byCoordinate.get(coordinate)!==row.admissionDigest)return held('conflicting_source_revision_receipts');
       byAdmission.set(row.admissionDigest,row);byCoordinate.set(coordinate,row.admissionDigest);observations.push(row);
     }
@@ -112,14 +113,18 @@ export function resolveSubmissionPriority({entries,cut,schedule}={},config={}){
     for(const r of observations){if(!r.effectDigest)continue;const group=groups.get(r.effectDigest)??[];group.push(r);groups.set(r.effectDigest,group);}
     const decisions=[];
     for(const [effectDigest,rows] of [...groups].sort(([a],[b])=>cmp(a,b))){
-      const valid=rows.filter(r=>r.status==='eligible'),pending=rows.filter(r=>r.status==='unresolved');
+      const valid=rows.filter(r=>r.status==='eligible'),proven=new Set(valid.map(r=>r.identity));
+      // An unchecked admission of bytes this actor later proved is the same submission, not a rival:
+      // identical retries keep original priority. Unsettled claimant or effect link still holds.
+      const isAlias=r=>r.status==='unresolved'&&r.retryAlias&&proven.has(r.identity);
+      const aliases=rows.filter(isAlias),pending=rows.filter(r=>r.status==='unresolved'&&!isAlias(r));
       const base={effectDigest,observations:rows.map(r=>r.admissionDigest).sort(),earned:false,issuanceEnabled:false,postingAuthorized:false};
       const block=reason=>({...base,status:'held',reason,selection:null});
       if(!valid.length){decisions.push({...base,status:pending.length?'pending':'ineligible',reason:pending.length?'verification_or_entitlement_pending':'no_verified_eligible_submission',selection:null});continue;}
       // Coalesce exact artifact + actor aliases only. Alternative actors or versions
       // require an unambiguous earlier interval; never resolve a clock tie by lane or hash.
       const identities=new Map();
-      for(const r of valid){const g=identities.get(r.identity)??[];g.push(r);identities.set(r.identity,g);}
+      for(const r of [...valid,...aliases]){const g=identities.get(r.identity)??[];g.push(r);identities.set(r.identity,g);}
       const candidates=[...identities.values()].map(g=>({g,from:Math.min(...g.map(x=>x.from)),through:Math.min(...g.map(x=>x.through))}));
       const first=candidates.filter(x=>candidates.every(y=>x===y||x.through<y.from));
       if(first.length!==1){decisions.push(block('submission_order_ambiguous'));continue;}
@@ -132,9 +137,9 @@ export function resolveSubmissionPriority({entries,cut,schedule}={},config={}){
       const representative=[...win.g].sort((a,b)=>a.through-b.through||a.from-b.from||cmp(a.admissionDigest,b.admissionDigest))[0];
       const selection={actorId:representative.actorId,artifactDigest:representative.artifactDigest,claimDigest:representative.claimDigest,
         targetId:representative.targetId,admittedFrom:win.from,admittedThrough:win.through,policyDigest,
-        admissionDigests:win.g.map(r=>r.admissionDigest).sort(),verificationDigests:[...new Set(win.g.map(r=>r.verificationDigest))].sort(),
+        admissionDigests:win.g.map(r=>r.admissionDigest).sort(),verificationDigests:[...new Set(win.g.map(r=>r.verificationDigest).filter(Boolean))].sort(),
         // Verification is still necessary, but its time is deliberately not a priority key.
-        verificationTimes:win.g.map(r=>r.checkedAt).sort((a,b)=>a-b)};
+        verificationTimes:win.g.map(r=>r.checkedAt).filter(x=>x!==null).sort((a,b)=>a-b)};
       decisions.push({...base,status:'priority-selected',reason:'earliest_verified_eligible_exact_submission',selection});
     }
     return {status:'complete-priority-review',cutDigest:expectedCutDigest,scopeDigest,decisions,earned:false,issuanceEnabled:false,postingAuthorized:false};

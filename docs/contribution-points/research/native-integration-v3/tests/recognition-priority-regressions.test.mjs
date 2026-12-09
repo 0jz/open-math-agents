@@ -1,0 +1,106 @@
+// Regressions for: identical retries, receipt-interval uncertainty, batch submission identity,
+// and attribution that must not depend on which submission is checked first or when.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { priorityWorld, h } from './fixtures/recognition-submission-priority-fixtures.mjs';
+
+const only = r => { assert.equal(r.status, 'complete-priority-review', r.reason); assert.equal(r.decisions.length, 1); return r.decisions[0]; };
+const permutations = a => a.length < 2 ? [a] : a.flatMap((x, i) => permutations(a.filter((_, j) => i !== j)).map(p => [x, ...p]));
+const same = h('same bytes');
+
+test('identical retry keeps the original admission when the first copy was closed without a check', () => {
+  const w = priorityWorld();
+  const closed = w.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved' });
+  const retry = w.entry({ label: 'retry', channel: 'site-receipt', from: 35, artifactDigest: same, checkedAt: 60 });
+  for (const p of permutations([closed, retry])) {
+    const d = only(w.review(p));
+    assert.equal(d.status, 'priority-selected');
+    assert.equal(d.selection.actorId, 'github:101');
+    assert.equal(d.selection.admittedFrom, 30);
+    assert.deepEqual(d.selection.verificationTimes, [60]);
+    assert.equal(d.selection.admissionDigests.length, 2);
+  }
+});
+
+test('a rival admitted between the original and the retry does not take the award', () => {
+  const w = priorityWorld();
+  const closed = w.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved' });
+  const retry = w.entry({ label: 'retry', from: 35, artifactDigest: same, checkedAt: 90 });
+  const rival = w.entry({ label: 'rival', channel: 'registered-branch', actorId: 'github:202', from: 32, checkedAt: 40 });
+  // Before the retry is checked the rival is held, never provisionally selected.
+  const early = w.entry({ label: 'retry', from: 35, artifactDigest: same, verification: 'unresolved' });
+  assert.equal(only(w.review([closed, early, rival])).reason, 'earlier_or_tied_submission_unresolved');
+  for (const p of permutations([closed, retry, rival])) assert.equal(only(w.review(p)).selection.actorId, 'github:101');
+});
+
+test('retry aliasing is limited to a missing check; unsettled entitlement, effect or a different actor still holds', () => {
+  const w = priorityWorld();
+  const retry = w.entry({ label: 'retry', from: 35, artifactDigest: same });
+  for (const opts of [{ claimant: 'unresolved' }, { relationship: 'possible' }, { actorId: 'github:202' }]) {
+    const closed = w.entry({ label: 'closed', from: 30, artifactDigest: same, verification: 'unresolved', ...opts });
+    assert.equal(only(w.review([closed, retry])).reason, 'earlier_or_tied_submission_unresolved', JSON.stringify(opts));
+  }
+});
+
+test('a check inside the receipt uncertainty interval is accepted and does not narrow the interval', () => {
+  const w = priorityWorld();
+  const d = only(w.review([w.entry({ from: 20, to: 50, checkedAt: 30 })]));
+  assert.equal(d.status, 'priority-selected');
+  assert.deepEqual([d.selection.admittedFrom, d.selection.admittedThrough], [20, 50]);
+  assert.equal(w.review([w.entry({ from: 21, to: 50, checkedAt: 20 })]).reason, 'unbound_admission_or_verdict');
+});
+
+test('an uncertain receipt competes the same way whether it is checked early or late', () => {
+  const w = priorityWorld();
+  const rival = w.entry({ label: 'rival', actorId: 'github:202', from: 35, checkedAt: 36 });
+  const outcomes = [30, 45, 90].map(checkedAt => only(w.review([w.entry({ label: 'wide', from: 20, to: 50, checkedAt }), rival])));
+  for (const d of outcomes) assert.equal(d.reason, 'submission_order_ambiguous');
+});
+
+test('one batch revision may carry several targets; a conflicting receipt for one target still fails closed', () => {
+  const w = priorityWorld();
+  const batch = { sourceId: 'pr/180935', revisionDigest: h('batch revision') };
+  const a = w.entry({ label: 'file a', ...batch, targetId: 'target-a', effectDigest: h('effect a') });
+  const b = w.entry({ label: 'file b', ...batch, targetId: 'target-b', effectDigest: h('effect b') });
+  const r = w.review([a, b]);
+  assert.equal(r.status, 'complete-priority-review');
+  assert.deepEqual(r.decisions.map(d => d.status), ['priority-selected', 'priority-selected']);
+  const clash = w.entry({ label: 'file a again', ...batch, targetId: 'target-a', effectDigest: h('effect a') });
+  assert.equal(w.review([a, clash]).reason, 'conflicting_source_revision_receipts');
+});
+
+// Seeded model of the requirement: nobody loses recognition because their work was checked later,
+// needed a retry, or arrived through another channel.
+const rng = seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
+const selections = r => r.status !== 'complete-priority-review' ? new Map() :
+  new Map(r.decisions.filter(d => d.status === 'priority-selected').map(d => [d.effectDigest, d.selection.actorId]));
+const summary = r => r.status !== 'complete-priority-review' ? r.reason :
+  JSON.stringify(r.decisions.map(d => [d.effectDigest, d.status, d.reason, d.selection && [d.selection.actorId, d.selection.admittedFrom, d.selection.admittedThrough, d.selection.policyDigest]]));
+
+test('seeded scenarios: check order, check timing and delivery order never change attribution', () => {
+  const random = rng(228017), pick = a => a[Math.floor(random() * a.length)];
+  const channels = ['github-pr', 'registered-branch', 'site-receipt'];
+  for (let scenario = 0; scenario < 150; scenario++) {
+    const w = priorityWorld({ policyChange: random() < 0.3 });
+    const verdictOf = { x: pick(['verified', 'verified', 'invalid']), y: pick(['verified', 'invalid']) };
+    const specs = Array.from({ length: 2 + Math.floor(random() * 3) }, (_, i) => {
+      const actor = pick(['101', '202', '303']), art = pick(['x', 'y']), from = 21 + Math.floor(random() * 50);
+      return { label: `s${scenario}-${i}`, channel: pick(channels), actorId: 'github:' + actor,
+        artifactDigest: h(`${scenario} ${actor} ${art}`), art, from, to: Math.min(80, from + Math.floor(random() * 9)),
+        claimant: random() < 0.1 ? 'unresolved' : random() < 0.05 ? 'ineligible' : 'eligible',
+        relationship: random() < 0.1 ? 'possible' : 'established', neverChecked: random() < 0.25 };
+    });
+    const build = (checked, timing = s => s.from + 5) => specs.map(s => {
+      const { art, neverChecked, ...opts } = s;
+      return w.entry(checked(s) && !neverChecked ? { ...opts, verification: verdictOf[art], checkedAt: Math.min(100, timing(s)) } : { ...opts, verification: 'unresolved' });
+    });
+    const finalEntries = build(() => true), final = w.review(finalEntries), finalSel = selections(final);
+    for (const p of permutations(finalEntries)) assert.equal(summary(w.review(p)), summary(final), `scenario ${scenario}: delivery order`);
+    assert.equal(summary(w.review(build(() => true, s => s.to + Math.floor(random() * 20)))), summary(final), `scenario ${scenario}: check timing`);
+    for (let mask = 0; mask < 1 << specs.length; mask++) {
+      const partial = w.review(build(s => mask & (1 << specs.indexOf(s))));
+      for (const [effect, actor] of selections(partial))
+        assert.equal(finalSel.get(effect), actor, `scenario ${scenario} mask ${mask}: provisional selection differs from final`);
+    }
+  }
+});
