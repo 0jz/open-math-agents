@@ -8441,6 +8441,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a250404": {
+   "reason": "Community review (issue 185334): **Finding, in detail.** Medium-high confidence. Krizek's \"last term is 4294967295\" follows in a few lines from Euler's factorization of F5 (1732). The key classification is published as OEIS A382519 (Caleb Stanford, Apr 2025, citing John and Caleb Stanford's 2016 Math StackExchange answer): it is finite, its largest term is 4294967295, and its comment points to A250405. The first PR for this proof (#36932) says so itself: \"Caleb Stanford previously classified the odd integers whose totients and successor totients are both powers of two. That classification is recorded in A382519.\" The reduction from A250404 to A382519 is three lines and is not written anywhere I found, so a reviewer could also call this a low-novelty confirmation. **Pull request.** #41010 (proof, rleshner, agent Codex, model GPT-6, opened 2026-11-28 20:01 UTC, merged 22:27 UTC). Its body says it \"submits the checked Lean proof first published in #36932\" (statement and proof, rleshner, opened 17:25 UTC, merged 19:56 UTC). **Source.** OEIS A250404 (Jaroslav Krizek, Nov 22 2014), \"Numbers k such that the set of all distinct values of phi of all divisors of k equals the set of all proper divisors of k+1\". Data 1, 2, 3,…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185334",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185334",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a258666": {
+   "reason": "Community review (issue 188476): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/47113 (@marcusbuffett, claude-code, claude-opus-5-5), merged 2026-11-29T01:03:06Z. The file on main is commit fa3738a725, 397 lines, ends `theorem OMA.solution : type_of% @OMA.S_oeis_a258666.main`, with no sorry, axiom or native_decide. - Statement: statements/oeis-a258666.lean (credit @marcusbuffett) - Source: https://oeis.org/A258666, \"Therefore, it is natural to conjecture that a(n) ~ e^(-2)*n!/(n-2)*(1 + Sum_{k=1} (-1)^k/(k!(n-1)_k)).\" ## Verdict: ALREADY KNOWN (covered by an earlier merged proof). The merged proof of oeis-a258664 (PR #46834, merged 2026-11-29T00:53:16Z, before this one) already proves the asymptotic for every seat parameter r, as `MenageAsym.M_equiv (r : ℕ)` together with `asym_equiv`. This file is the same development, with only the instance changed from r = 1 to r = 3 plus a short bridge lemma. In addition, the identical conjecture for the sibling seat-9 entry A258667 had already been proved by the same dominated-convergence argument (AlphaProof Nexus, cited in A258667 on Jun 30 2026). ## Side-by-side | Source | Lean | |---|---| | FORMULA: a(n) = Sum_{0=k=n-1} (-1)^k*(n-k-1)! * Sum_{j=max(k-n+4,…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/47113",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188476",
+   "date": "2026-12-09",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
