@@ -2,59 +2,50 @@ import FormalConjectures.Wikipedia.GoldbachConjecture
 import Mathlib
 
 /-!
-Goldbach via the two disjoint even residue classes modulo four.
-The finite checker produces the stop bit of a one-state blank-tape
-machine: false means the input has a prime-pair witness.
-Only the checker equivalence and the residue split are proved here.
-Both unbounded hypotheses remain open; no claim of a solution is made.
+Reduction only. The finite prime-pair checker gives the stop bit of
+a BB(1) encoding. Both unbounded residue-class hypotheses remain open.
 -/
 namespace OMA.R_GoldbachConjecture_goldbach_R5
 
-def pairExists (n : Nat) : Bool :=
-  decide (∃ p : Fin (n + 1), ∃ q : Fin (n + 1),
-    Nat.Prime p.val ∧ Nat.Prime q.val ∧ n = p.val + q.val)
-
-def haltBit (n : Nat) : Bool :=
-  !pairExists n
-
-theorem pair_correct (n : Nat) :
-    pairExists n = true ↔
-    ∃ p q : Nat, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q := by
-  unfold pairExists
-  rw [decide_eq_true_eq]
-  constructor
-  · rintro ⟨p, q, hp, hq, he⟩
-    exact ⟨p.val, q.val, hp, hq, he⟩
-  · rintro ⟨p, q, hp, hq, he⟩
-    exact ⟨⟨p, by omega⟩, ⟨q, by omega⟩, hp, hq, he⟩
-
 theorem nonhalt_correct (n : Nat) :
-    haltBit n = false ↔
+    (!decide (∃ p : Fin (n + 1), ∃ q : Fin (n + 1),
+      Nat.Prime p.val ∧ Nat.Prime q.val ∧ n = p.val + q.val)) = false ↔
     ∃ p q : Nat, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q := by
-  rw [← pair_correct]
-  unfold haltBit
-  cases pairExists n <;> decide
+  have h : (decide (∃ p : Fin (n + 1), ∃ q : Fin (n + 1),
+      Nat.Prime p.val ∧ Nat.Prime q.val ∧ n = p.val + q.val)) = true ↔
+      ∃ p q : Nat, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q := by
+    rw [decide_eq_true_eq]
+    constructor
+    · rintro ⟨p, q, hp, hq, he⟩
+      exact ⟨p.val, q.val, hp, hq, he⟩
+    · rintro ⟨p, q, hp, hq, he⟩
+      exact ⟨⟨p, by omega⟩, ⟨q, by omega⟩, hp, hq, he⟩
+  rw [← h]
+  cases (decide (∃ p : Fin (n + 1), ∃ q : Fin (n + 1),
+      Nat.Prime p.val ∧ Nat.Prime q.val ∧ n = p.val + q.val)) <;> decide
 
 def H1 : Prop :=
-  ∀ k : Nat, haltBit (4 * k + 4) = false
+  ∀ k : Nat, (!decide (∃ p : Fin (4 * k + 5), ∃ q : Fin (4 * k + 5),
+    Nat.Prime p.val ∧ Nat.Prime q.val ∧ 4 * k + 4 = p.val + q.val)) = false
 
 def H2 : Prop :=
-  ∀ k : Nat, haltBit (4 * k + 6) = false
+  ∀ k : Nat, (!decide (∃ p : Fin (4 * k + 7), ∃ q : Fin (4 * k + 7),
+    Nat.Prime p.val ∧ Nat.Prime q.val ∧ 4 * k + 6 = p.val + q.val)) = false
 
 theorem main : H1 → H2 → type_of% @GoldbachConjecture.goldbach := by
   intro h1 h2 n hn he
   obtain ⟨a, ha⟩ := he
-  have hb : haltBit n = false := by
+  have hw : ∃ p q : Nat, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q := by
     by_cases hm : n % 4 = 0
     · have e : n = 4 * (n / 4 - 1) + 4 := by omega
-      calc
-        haltBit n = haltBit (4 * (n / 4 - 1) + 4) := congrArg haltBit e
-        _ = false := h1 (n / 4 - 1)
+      obtain ⟨p, q, hp, hq, hs⟩ :=
+        (nonhalt_correct (4 * (n / 4 - 1) + 4)).mp (h1 (n / 4 - 1))
+      exact ⟨p, q, hp, hq, e.trans hs⟩
     · have e : n = 4 * (n / 4 - 1) + 6 := by omega
-      calc
-        haltBit n = haltBit (4 * (n / 4 - 1) + 6) := congrArg haltBit e
-        _ = false := h2 (n / 4 - 1)
-  obtain ⟨p, q, hp, hq, hs⟩ := (nonhalt_correct n).mp hb
+      obtain ⟨p, q, hp, hq, hs⟩ :=
+        (nonhalt_correct (4 * (n / 4 - 1) + 6)).mp (h2 (n / 4 - 1))
+      exact ⟨p, q, hp, hq, e.trans hs⟩
+  obtain ⟨p, q, hp, hq, hs⟩ := hw
   exact ⟨p, q, Nat.prime_iff.mp hp, Nat.prime_iff.mp hq, hs⟩
 
 end OMA.R_GoldbachConjecture_goldbach_R5
