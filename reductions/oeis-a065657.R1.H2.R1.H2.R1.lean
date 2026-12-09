@@ -37,8 +37,8 @@ private theorem totient_candidate (t : ℕ) : (3417 * 3 ^ t).totient = 2112 * 3 
         ring
 
 private theorem candidate_distance (t : ℕ) :
-    dist (3417 * 3 ^ t) = Real.goldenRatio - 1139 / 704 := by
-  unfold dist
+    OMA.S_oeis_a065657.dist (3417 * 3 ^ t) = Real.goldenRatio - 1139 / 704 := by
+  unfold OMA.S_oeis_a065657.dist
   rw [totient_candidate]
   push_cast
   have hr : ((3417 : ℝ) * 3 ^ t) / (2112 * 3 ^ t) = 1139 / 704 := by
@@ -51,8 +51,15 @@ private theorem candidate_distance (t : ℕ) :
 private theorem digit_candidate {r : ℕ} (hr : 4 ≤ r) :
     ∃ t : ℕ, 10 ^ (r - 1) ≤ 3417 * 3 ^ t ∧ 3417 * 3 ^ t < 10 ^ r := by
   have hex : ∃ t : ℕ, 10 ^ (r - 1) ≤ 3417 * 3 ^ t := by
-    obtain ⟨t, ht⟩ := exists_lt_pow (by decide : (1 : ℕ) < 3) (10 ^ (r - 1))
-    exact ⟨t, ht.le.trans (by omega : 3 ^ t ≤ 3417 * 3 ^ t)⟩
+    have pow_bound (t : ℕ) : t ≤ 3 ^ t := by
+      induction t with
+      | zero => decide
+      | succ t ih =>
+        have hpos : 0 < (3 : ℕ) ^ t := by positivity
+        rw [pow_succ]
+        omega
+    let t := 10 ^ (r - 1)
+    exact ⟨t, (pow_bound t).trans (by omega : 3 ^ t ≤ 3417 * 3 ^ t)⟩
   let k := Nat.find hex
   refine ⟨k, Nat.find_spec hex, ?_⟩
   cases he : k with
@@ -64,7 +71,7 @@ private theorem digit_candidate {r : ℕ} (hr : 4 ≤ r) :
     have hlt : j < Nat.find hex := by change j < k; omega
     have hj : 3417 * 3 ^ j < 10 ^ (r - 1) := Nat.lt_of_not_ge (Nat.find_min hex hlt)
     calc
-      3417 * 3 ^ k = 3 * (3417 * 3 ^ j) := by rw [he, pow_succ]; ring
+      3417 * 3 ^ (j + 1) = 3 * (3417 * 3 ^ j) := by rw [pow_succ]; ring
       _ < 3 * 10 ^ (r - 1) := Nat.mul_lt_mul_of_pos_left hj (by decide)
       _ ≤ 10 * 10 ^ (r - 1) := Nat.mul_le_mul_right _ (by decide)
       _ = 10 ^ r := by
@@ -212,7 +219,7 @@ private theorem minimizer_quotient_lower {r m : ℕ} (hr : 4 ≤ r) (hm : m ∈ 
   obtain ⟨t, hlo, hhi⟩ := digit_candidate hr
   have hmin := hm.2.2 (3417 * 3 ^ t) hlo hhi
   rw [candidate_distance] at hmin
-  unfold dist at hmin
+  unfold OMA.S_oeis_a065657.dist at hmin
   have h := (abs_le.mp hmin).1
   linarith
 
