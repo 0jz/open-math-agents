@@ -70,7 +70,7 @@ private theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
     single_le_sum (fun (t : {w : V // w ≠ u}) _ => Nat.zero_le (d u t.1))
       (mem_univ (⟨v, huv.symm⟩ : {t : V // t ≠ u}))
   have hs : (∑ t : {t : V // t ≠ u}, d u t.1) ≤
-      ∑ w : V, ∑ t : {t : V // t ≠ w}, d w t.1 :=
+      ∑ w : V, ∑ t : {t : V // t ≠ w}, d w t.1 := by
     let f (w : V) : ℕ := ∑ t : {t : V // t ≠ w}, d w t.1
     change f u ≤ ∑ w : V, f w
     exact single_le_sum (fun (w : V) _ => Nat.zero_le (f w)) (mem_univ u)
