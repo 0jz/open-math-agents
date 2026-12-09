@@ -797,6 +797,55 @@ flagged_on() {  # $1 commit, $2 statement id: 0 flagged, 1 not flagged, 2 unknow
   return 1
 }
 
+# (tools/batch_pr.sh --land-group: its planned chain, $chainf, members ("<pr>:<commit>"), tip)
+# group_rebase <plan's main> <main now>: the planned group's chain made again on <main now>, in seconds, when main's change
+# since the plan touches none of what the plan read: the files the chain lands ($chainf), their prerequisites (their
+# statements or reductions: whether they are on main, unchanged), and the review files (the flags). Each member's commit
+# again with the same files, the same pull request head as second parent and the same message, on the one before
+# (members, tip updated). 1: planned again (main touched one of them, or a git step failed)
+group_rebase() {
+  local from=$1 to=$2 ch watch p pre m n c prev idx tree msg st mode blob path out=()
+  git -C "$WS" merge-base --is-ancestor "$from" "$to" 2>/dev/null || return 1
+  ch=$(git -C "$WS" diff --name-only --no-renames "$from" "$to" 2>/dev/null) || return 1
+  watch=$'content/open_review.json\ncontent/community_review.json'
+  while read -r p; do
+    [[ -n $p ]] || continue; watch+=$'\n'"$p"
+    while pre=$(prerequisite_of "$p"); do watch+=$'\n'"$pre"; p=$pre; done
+  done < "$chainf"
+  [[ -z $ch ]] || ! grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch" || return 1
+  prev=$to
+  for m in "${members[@]}"; do
+    n=${m%%:*}; c=${m#*:}
+    idx=$(mktemp "${BC}.idx.XXXXXX") || return 1
+    GIT_INDEX_FILE=$idx git -C "$WS" read-tree "$prev" || { rm -f "$idx"; return 1; }
+    while IFS=$'\t' read -r st path; do
+      read -r _ mode _ blob st <<< "$st"
+      case $st in
+        A|M) GIT_INDEX_FILE=$idx git -C "$WS" update-index --add --cacheinfo "$mode,$blob,$path" || { rm -f "$idx"; return 1; } ;;
+        D) GIT_INDEX_FILE=$idx git -C "$WS" update-index --force-remove -- "$path" || { rm -f "$idx"; return 1; } ;;
+        *) rm -f "$idx"; return 1 ;;
+      esac
+    done < <(git -C "$WS" diff-tree -r --no-renames --no-commit-id "$c^1" "$c")
+    tree=$(GIT_INDEX_FILE=$idx git -C "$WS" write-tree) || { rm -f "$idx"; return 1; }
+    rm -f "$idx"
+    msg=$(git -C "$WS" log -1 --format=%B "$c") || return 1
+    c=$(git -C "$WS" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+      commit-tree "$tree" -p "$prev" -p "$(git -C "$WS" rev-parse "$c^2")" -m "$msg") || return 1
+    out+=("$n:$c"); prev=$c
+  done
+  members=("${out[@]}"); tip=$prev
+  echo "$(date -u +%H:%M:%S) main moved since the plan (${from:0:10}..${to:0:10}, nothing the plan read): the chain made again on it" >&2
+}
+# group_heads_same: 0 when every member's pull request head is still the head it was checked at (one ls-remote)
+group_heads_same() {
+  local m n want refs=() got
+  for m in "${members[@]}"; do refs+=("refs/pull/${m%%:*}/head"); done
+  got=$(timeout 30 git -C "$WS" ls-remote origin "${refs[@]}" 2>/dev/null) || return 1
+  for m in "${members[@]}"; do
+    n=${m%%:*}; want=$(git -C "$WS" rev-parse "${m#*:}^2" 2>/dev/null) || return 1
+    grep -qE "^$want[[:space:]]+refs/pull/$n/head\$" <<< "$got" || return 1
+  done
+}
 prerequisite_of() {  # the statement or reduction a submission is checked against (none for a statement)
   local p=$1 id target
   id=$(basename "$p" .lean)
