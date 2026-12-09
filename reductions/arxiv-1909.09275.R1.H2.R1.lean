@@ -23,7 +23,8 @@ private lemma boundary_nonempty {p : ℕ} (x : Pt p) : Nonempty (bdry p) := by
       exact Set.mem_univ _
     have h := hsub htwo
     norm_num [Metric.mem_closedBall, dist_zero_right] at h
-  obtain ⟨b, hb⟩ := nonempty_frontier_iff.mpr ⟨⟨x.1, x.1.2⟩, hproper⟩
+  obtain ⟨b, hb⟩ := (nonempty_frontier_iff (s := poly p)).mpr
+    ⟨⟨(x.1 : ℂ), x.1.2⟩, hproper⟩
   exact ⟨⟨b, hb⟩⟩
 
 private lemma projected_le {p : ℕ} [Nonempty (bdry p)] (x y : Pt p) :
@@ -151,7 +152,7 @@ def H2 : Prop :=
 
 theorem main : H1 → H2 → OMA.R_arxiv_1909_09275_R1.H2 := by
   intro htriangle hprime p hp hp₂ γ L hL hLperiod ⟨r, hr, hloc⟩
-  letI : Nonempty (bdry p) := boundary_nonempty (γ 0)
+  let : Nonempty (bdry p) := boundary_nonempty (γ 0)
   obtain ⟨T, hT, hTperiod, hTleast⟩ := least_period γ hL hr hLperiod hloc
   have hTL := hTleast L hL hLperiod
   have hloc' : ∃ r : ℝ, 0 < r ∧ ∀ s t : ℝ, |s - t| ≤ r → D p (γ s) (γ t) = |s - t| :=
@@ -167,7 +168,7 @@ theorem main : H1 → H2 → OMA.R_arxiv_1909_09275_R1.H2 := by
   have hdL : d ≤ L / (2 * p - 1 : ℕ) :=
     hdt.trans (div_le_div_of_nonneg_right hTL (by positivity))
   have hbound := dist_le_time γ hr hloc (t + d) (t + L / (2 * p - 1 : ℕ))
-    (add_le_add_left hdL t)
+    (by linarith only [hdL])
   refine ⟨t, (doubled_triangle (γ (t + L / (2 * p - 1 : ℕ))) (γ (t + d)) (γ t)).trans_lt ?_⟩
   linarith only [hbound, hshort]
 
