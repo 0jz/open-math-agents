@@ -28,9 +28,8 @@ def H2 : Prop :=
       (∀ x ∈ E.tateShafarevich, resH x ∈ (E.baseChange K).tateShafarevich) →
       ∀ y ∈ (E.baseChange K).tateShafarevich, corH y ∈ E.tateShafarevich
 
-theorem main (h1 : H1) (h2 : H2) :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R1_H2_R2.H2 := by
-  intro K _ hdeg E _ resH corH hcomp hres y hy
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R1_H2_R2.H2 := by
+  intro h1 h2 K _ hdeg E _ resH corH hcomp hres y hy
   rcases hdeg with h1d | h3d
   · exact h1 K h1d E resH corH hcomp hres y hy
   · exact h2 K h3d E resH corH hcomp hres y hy
