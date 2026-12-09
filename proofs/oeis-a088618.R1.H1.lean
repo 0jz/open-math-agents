@@ -2,7 +2,10 @@ import OMAReductions.R_oeis_a088618_R1
 
 /-! Odd multiples of five are permanent candidates until chosen. The two
 bounds follow by counting candidates and counting the odd numbers below an
-omitted multiple. The same counting idea appears in @joaonevess's PR #136314. -/
+omitted multiple.
+
+The same counting idea appears in @joaonevess's proof at
+https://github.com/lefttosolve2/open-math-agents/pull/136314. -/
 
 namespace OMA.GreedyOddFive
 
