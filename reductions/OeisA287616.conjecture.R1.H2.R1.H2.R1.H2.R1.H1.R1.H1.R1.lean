@@ -8,7 +8,7 @@ open private OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt OMA.R_OeisA287
 namespace OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1
 open OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1
 
-/-! Three ternary reflections and one planar rotation remove regions of the strict cone.
+/- Three ternary reflections and one planar rotation remove regions of the strict cone.
 The remaining hypotheses distinguish the aligned and unaligned residues modulo three. -/
 
 private theorem reflect72 {n u v w : ℕ}
@@ -191,7 +191,7 @@ private theorem reflect23 {n u v w : ℕ}
             _ = _ := by
               rw [← ha', ← hb', ← hc']
               exact hQ'
-        exact hp (Nat.mod_eq_zero_of_dvd ⟨_, h.symm⟩)
+        exact (hp (Nat.mod_eq_zero_of_dvd ⟨_, h.symm⟩)).elim
   · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
     rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao hbo hco, OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu hvo hwo]
     simp [hc10, hb6, hv, hw, hr]
