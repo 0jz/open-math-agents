@@ -320,3 +320,75 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | Shown | Source | Quoted support |
 | --- | --- | --- |
 | prime power. | Wocjan and Beth. https://arxiv.org/abs/quant-ph/0407081 | Same sentences as the dimension-6 entry: cardinality at most d+1, tomography, quantum key distribution, equality when d is a prime power, and the non-prime-power case open. |
+
+## NP ≠ coNP
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| P ≠ NP. A proof of NP ≠ coNP would separate P from NP. | Arora and Barak, web draft 2007. https://theory.cs.princeton.edu/complexity/book.pdf | “if we can show that NP ≠ coNP then we have shown P ≠ NP.” Theorem 5.6: if Σ^p_i = Π^p_i then PH = Σ^p_i. The chapter sets Σ^p_1 = NP and Π^p_i = co Σ^p_i. |
+
+## Elliott–Halberstam
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| ≤ 12. EH makes Maynard’s gap bound unconditional. It does not prove twin primes. | Maynard, Annals 2015. https://annals.math.princeton.edu/wp-content/uploads/annals-v181-n1-p07-p.pdf Polymath. https://arxiv.org/pdf/1407.4897 | Maynard: under Elliott–Halberstam, lim inf (p_{n+1} − p_n) ≤ 12. Polymath: H_1 ≤ 246 unconditionally, H_1 ≤ 6 under generalized Elliott–Halberstam, and under the ordinary conjecture “we were unable to improve upon Maynard’s bound H_1 ≤ 12.” Parity stops the sieve at 6. |
+
+## Schanuel
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| e and π. Algebraic independence, plus the list beginning e + π, eπ, π^e. | Waldschmidt, CIMPA notes, 2021. https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf | n = 1 is Hermite–Lindemann. For n = 2, “With x_1 = 1, x_2 = iπ: algebraic independence of e and π.” Next page: algebraic independence of “e + π, eπ, π^e, …”. |
+
+## R(5,5)
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 43–46. | Angeltveit and McKay. https://arxiv.org/pdf/2409.15709 | Theorem 1.1: R(5,5) ≤ 46. “The lower bound of 43, which was established by Exoo in 1989, is still the best.” |
+
+## Online matrix–vector
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| n^{3−ε}. No truly subcubic OMv algorithm. Conditional dynamic-graph bounds. | Henzinger, Krinninger, Nanongkai, Saranurak. https://arxiv.org/pdf/1511.06773 | Conjecture 1.1: no O(n^{3−ε}) algorithm with error at most 1/3. Williams: O(n^3 / log^2 n). The conjecture implies tight hardness for decremental shortest paths, decremental transitive closure, subgraph connectivity, and d-failure connectivity. |
+
+## Jacobian, two variables
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| n = 2. Dimension 3 and higher have a 2026 counterexample. Degree ≤ 100 in the plane is known. | https://www.ulam.ai/research/jacobian.pdf and https://www.math.purdue.edu/~ttm/jacobian.html | The note: det Jac F = −2 and three points in one fiber, “disproving the Jacobian conjecture in dimension three and, by stabilization, in every dimension at least three.” Moh: the two-variable statement “has been open since 1939,” and it “is true for polynomials of degrees less than or equal to one hundred.” |
+
+## Inscribed square
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Jordan curve. Continuous case open; smooth case settled. | Greene and Lobb. https://arxiv.org/pdf/2404.05179 | Toeplitz, 1911. Schnirelmann, 1929, for smooth curves. “the general case of continuous curves remains open.” A rectifiable curve inscribes a square when its area is more than half that of a circle of equal diameter. |
+
+## Weak cosmic censorship
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| generic data. Complete null infinity. Spherical scalar field is proved. | Dafermos. https://arxiv.org/pdf/gr-qc/0403032 | “for generic asymptotically flat initial data, solutions to appropriate Einstein-matter systems possess a complete null infinity.” “Christodoulou proves weak cosmic censorship for the collapse of a spherically symmetric self-gravitating scalar field.” |
+
+## Odd perfect numbers
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 10^1500. The conjecture is that every perfect number is even. | Ochem and Rao, author copy. https://www.lirmm.fr/~ochem/opn/opn.pdf | Theorem 1: an odd perfect number is greater than 10^{1500}. At least 101 prime factors with multiplicity, largest component above 10^{62}. Even perfect numbers are 2^{k−1}(2^k − 1) with 2^k − 1 Mersenne. |
+
+## Artin’s primitive roots
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| density > 0. Hooley under a Riemann hypothesis. Heath-Brown: at most two exceptional primes for infinitude. | Moree. https://arxiv.org/pdf/math/0412262 | Qualitative conjecture: P(g) infinite if g is not a square. Quantitative form: a positive multiple of the Artin constant. Hooley, 1967, under RH for Q(ζ_k, g^{1/k}). Heath-Brown: at most two primes q with P(q) finite. |
+
+## Mandelbrot local connectivity
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| locally connected. Implies density of hyperbolicity for z^2 + c. | Benini. https://arxiv.org/pdf/1709.09869 | “The MLC Conjecture states that the Mandelbrot set is locally connected … it implies density of hyperbolicity in the quadratic family {z^2 + c}.” Yoccoz: local connectivity at parameters that are at most finitely renormalizable. |
+
+## Inverse Galois
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| every group. Solvable groups are known. PSL_2(F_27) is still open over Q. | Wittenberg, 28 July 2022. https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf | “do all finite groups appear as quotients of Gal(Q̄/Q)?” Solvable groups: Shafarevich. Symmetric and alternating groups: Hilbert. “open over Q even for such a small group as PSL_2(F_27).” |

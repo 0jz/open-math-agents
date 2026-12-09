@@ -2951,5 +2951,669 @@
         ]
       }
     ]
+  },
+  "ComplexityTheory.NP_ne_coNP": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "P ≠ NP",
+      "caption": [
+        "Arora and Barak: if NP ≠ coNP, then P ≠ NP. They also write that most researchers believe NP ≠ coNP, because a short certificate that a Boolean formula is a tautology — true under every assignment — looks as unlikely as a short certificate for satisfiability. A proof of the inequality on this page would separate P from NP. It would not set a key length. ",
+        {
+          "link": "Arora and Barak",
+          "href": "https://theory.cs.princeton.edu/complexity/book.pdf"
+        }
+      ],
+      "headline": "A proof would separate P from NP.",
+      "sentence": "They set the first level Σ^p_1 equal to NP, and each complementary class Π^p_i equal to the complement of Σ^p_i, so the i = 1 case of their collapse theorem is NP versus coNP."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "P ≠ NP",
+        "title": "The first separation",
+        "sentence": "Showing NP ≠ coNP would show P ≠ NP. If a level of the polynomial hierarchy equals its complement, their Theorem 5.6 collapses the hierarchy to that level.",
+        "sourceLabel": "Arora and Barak ↗",
+        "sourceHref": "https://theory.cs.princeton.edu/complexity/book.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof of NP ≠ coNP would prove P ≠ NP, and would say that tautologies have no polynomial-time certificate of the NP kind."
+          ],
+          [
+            "It would not, by itself, choose a modulus or a signature size. Those stakes are on the factoring and discrete-logarithm pages."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Arora and Barak, Computational Complexity: A Modern Approach, web draft, 2007 ",
+            {
+              "link": "source",
+              "href": "https://theory.cs.princeton.edu/complexity/book.pdf"
+            },
+            ". “If we can show that NP ≠ coNP then we have shown P ≠ NP.” Theorem 5.6: for every i ≥ 1, if Σ^p_i = Π^p_i then PH = Σ^p_i. The same chapter sets Σ^p_1 = NP and Π^p_i = co Σ^p_i."
+          ]
+        ]
+      }
+    ]
+  },
+  "ElliottHalberstamConjecture.elliott_halberstam": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 12",
+      "caption": [
+        "Maynard, Annals of Mathematics, 2015: the Elliott–Halberstam conjecture is a level of distribution θ for every θ < 1, past the Bombieri–Vinogradov range θ < 1/2. Under that conjecture he proves lim inf (p_{n+1} − p_n) ≤ 12. The Polymath project later reached 246 with no such conjecture, and could not push the ordinary Elliott–Halberstam bound below 12. ",
+        {
+          "link": "Maynard, 2015",
+          "href": "https://annals.math.princeton.edu/wp-content/uploads/annals-v181-n1-p07-p.pdf"
+        }
+      ],
+      "headline": "A proof would make the gap bound 12 unconditional.",
+      "sentence": "The twin-prime conjecture is the stronger claim that the same lim inf equals 2. Elliott–Halberstam, as used here, does not reach 2."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "≤ 12",
+        "title": "Prime gaps",
+        "sentence": "Under the conjecture on this page, Maynard’s bound is 12. Polymath’s unconditional bound is 246, and their generalized Elliott–Halberstam bound is 6, which their parity argument says a sieve of this type cannot beat.",
+        "sourceLabel": "Polymath, 2014 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1407.4897"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof would supply the distribution of primes in arithmetic progressions that Maynard assumes, and would turn his bound of 12 into a theorem."
+          ],
+          [
+            "It would not prove the twin-prime conjecture. Polymath note that sieve parity stops this method at 6, and that 6 needs a generalized form of the conjecture, not the statement on this page."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Maynard, “Small gaps between primes”, Annals of Mathematics 181 (2015), 383–413 ",
+            {
+              "link": "source",
+              "href": "https://annals.math.princeton.edu/wp-content/uploads/annals-v181-n1-p07-p.pdf"
+            },
+            ". Abstract: “if we assume the Elliott-Halberstam conjecture, that lim inf_n (p_{n+1} − p_n) ≤ 12.” He records that the conjecture extends the level of distribution from every θ < 1/2 to every θ < 1, and that Friedlander and Granville showed a still stronger range is impossible."
+          ],
+          [
+            "DHJ Polymath, “Variants of the Selberg sieve, and bounded intervals containing many primes”, Research in the Mathematical Sciences, 2014 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1407.4897"
+            },
+            ". Abstract: “H_1 ≤ 246 unconditionally, and H_1 ≤ 6 under the assumption of the generalized Elliott-Halberstam conjecture.” They write that under the ordinary conjecture “we were unable to improve upon Maynard’s bound H_1 ≤ 12,” and that a parity argument shows 6 is the best bound this sieve method can give."
+          ]
+        ]
+      }
+    ]
+  },
+  "Schanuel.schanuel_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e and π",
+      "caption": [
+        "Waldschmidt: Schanuel’s conjecture says that Q-linearly independent complex numbers z_1, …, z_n give transcendence degree at least n for Q(z_1, …, z_n, e^{z_1}, …, e^{z_n}). For n = 1 this is the Hermite–Lindemann theorem. For n = 2 it is open, and the case z_1 = 1, z_2 = iπ is the algebraic independence of e and π. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would make e and π algebraically independent.",
+      "sentence": "He lists e + π, eπ, and π^e among further numbers whose algebraic independence would follow. No numerical constant in an engineering formula changes."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "e and π",
+        "title": "Transcendence",
+        "sentence": "The n = 2 case is open. One consequence Waldschmidt names is the algebraic independence of e and π; another is the algebraic independence of the list that begins e + π, eπ, π^e.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof would give the algebraic independence of e and π, and the further list he derives from the same conjecture."
+          ],
+          [
+            "Transcendence of e and of π separately is already the Hermite–Lindemann theorem, which is the n = 1 case. The open content starts at n = 2."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Conjectures. Algebraic independence of transcendental numbers”, CIMPA notes, updated 24 March 2021 ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". For n = 2: “With x_1 = 1, x_2 = iπ: algebraic independence of e and π.” Next page: “A consequence of Schanuel’s Conjecture is that the following numbers are algebraically independent: e + π, eπ, π^e, …” He records that the n = 1 case is the Hermite–Lindemann theorem."
+          ]
+        ]
+      }
+    ]
+  },
+  "RamseyNumbers.ramsey_number_five_five": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "43–46",
+      "caption": [
+        "Angeltveit and McKay, Journal of Graph Theory, 2026: R(5,5) ≤ 46. They record that Exoo’s 1989 lower bound R(5,5) ≥ 43 is still the best. R(5,5) is the smallest n such that every graph on n vertices has a clique of size 5 or an independent set of size 5. Determining the number would replace that interval. ",
+        {
+          "link": "arXiv:2409.15709",
+          "href": "https://arxiv.org/pdf/2409.15709"
+        }
+      ],
+      "headline": "A determination would replace the interval 43 to 46 with one integer.",
+      "sentence": "The proof of the upper bound is linear programming plus a computer case check, implemented independently by both authors. No scheduling or network figure is in the paper."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "43–46",
+        "title": "One integer",
+        "sentence": "The proved range is 43 ≤ R(5,5) ≤ 46. A solution of the problem on this page would name the integer inside that range.",
+        "sourceLabel": "Angeltveit and McKay, 2026 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2409.15709"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The value of R(5,5) would be a single integer in {43, 44, 45, 46}."
+          ],
+          [
+            "The paper does not attach that integer to a named code, network, or scheduling system."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Angeltveit and McKay, “R(5,5) ≤ 46”, arXiv:2409.15709, Journal of Graph Theory 112 (2026) ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2409.15709"
+            },
+            ". Theorem 1.1: “The Ramsey number R(5,5) is less than or equal to 46.” “The lower bound of 43, which was established by Exoo in 1989, is still the best.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-omv-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n^{3−ε}",
+      "caption": [
+        "Henzinger, Krinninger, Nanongkai, and Saranurak: after an n×n Boolean matrix is preprocessed, n vectors arrive one at a time and each product must be output before the next vector. A naive algorithm is O(n^3); Williams reaches O(n^3 / log^2 n). Their conjecture says there is no O(n^{3−ε}) algorithm, for any ε > 0, even with error probability 1/3. ",
+        {
+          "link": "arXiv:1511.06773",
+          "href": "https://arxiv.org/pdf/1511.06773"
+        }
+      ],
+      "headline": "A proof would turn their conditional graph lower bounds into theorems.",
+      "sentence": "A disproof would be an algorithm faster than n^3 by a polynomial factor, which they say would be a breakthrough for combinatorial Boolean matrix multiplication under their reading of that term."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "n^{3−ε}",
+        "title": "Dynamic graphs",
+        "sentence": "Under the conjecture, decremental single-source shortest paths and decremental transitive closure have the tight update bounds they prove. A proof of the conjecture would remove the hypothesis.",
+        "sourceLabel": "Henzinger, Krinninger, Nanongkai, Saranurak ↗",
+        "sourceHref": "https://arxiv.org/pdf/1511.06773"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof of the conjecture would make their conditional lower bounds for subgraph connectivity, d-failure connectivity, decremental shortest paths, and decremental transitive closure unconditional."
+          ],
+          [
+            "The best algorithm they cite is still Williams’s O(n^3 / log^2 n), which is not truly subcubic. The conjecture is that the log factor cannot be replaced by n^ε."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Henzinger, Krinninger, Nanongkai, and Saranurak, arXiv:1511.06773 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1511.06773"
+            },
+            ". Conjecture 1.1: for any constant ε > 0, there is no O(n^{3−ε})-time algorithm for OMv with error probability at most 1/3. They record Williams’s O(n^3 / log^2 n) algorithm, and write that the conjecture implies tight hardness for subgraph connectivity, Pagh’s problem, d-failure connectivity, decremental single-source shortest paths, and decremental transitive closure."
+          ]
+        ]
+      }
+    ]
+  },
+  "JacobianConjecture.jacobian_conjecture_two_variables": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n = 2",
+      "caption": [
+        "This page asks the two-variable case: a polynomial map of the plane, over a field of characteristic zero, whose Jacobian determinant is a nonzero constant, should satisfy k[x, y] = k[f, g]. A 2026 verification gives an explicit counterexample in three variables, with constant Jacobian determinant −2 and three points in one fiber, and the same counterexample works in every dimension at least 3. ",
+        {
+          "link": "ulam.ai",
+          "href": "https://www.ulam.ai/research/jacobian.pdf"
+        }
+      ],
+      "headline": "A proof would settle the only dimension the 2026 counterexample leaves open.",
+      "sentence": "Moh records that the two-variable statement is true when both degrees are at most 100, and that the general two-variable statement has been open since 1939."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "degree 100",
+        "title": "The plane",
+        "sentence": "Degrees at most 100 in two variables are settled. The open statement is every degree. A proof would give a polynomial inverse in the plane; the three-variable counterexample already shows there is none in higher dimension.",
+        "sourceLabel": "Moh ↗",
+        "sourceHref": "https://www.math.purdue.edu/~ttm/jacobian.html"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A positive answer would say every two-variable Keller map is a polynomial automorphism."
+          ],
+          [
+            "It would not restore the conjecture in dimension 3 or higher. The map checked in the 2026 note is not injective there."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“A counterexample to the Jacobian conjecture”, verification note ",
+            {
+              "link": "source",
+              "href": "https://www.ulam.ai/research/jacobian.pdf"
+            },
+            ". Abstract: an explicit polynomial map F: C^3 → C^3 with constant Jacobian determinant −2 and a fiber of three points, “disproving the Jacobian conjecture in dimension three and, by stabilization, in every dimension at least three.” Theorem 3.1 records det Jac F = −2 and three rational points with the same image."
+          ],
+          [
+            "T. T. Moh, “Jacobian conjecture” ",
+            {
+              "link": "source",
+              "href": "https://www.math.purdue.edu/~ttm/jacobian.html"
+            },
+            ". The two-variable statement: if the Jacobian determinant is a nonzero constant, then k[x, y] = k[f, g]. “The above mentioned Jacobian conjecture has been open since 1939.” He writes that the conjecture “is true for polynomials of degrees less than or equal to one hundred.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "InscribedSquare.inscribed_square_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Jordan curve",
+      "caption": [
+        "Greene and Lobb, 2024: Toeplitz asked in 1911 whether every Jordan curve in the plane contains the four vertices of a square. Schnirelmann settled the smooth case in 1929. They write that the general continuous case remains open, because a sequence of inscribed squares on smooth approximations can shrink to a point. ",
+        {
+          "link": "arXiv:2404.05179",
+          "href": "https://arxiv.org/pdf/2404.05179"
+        }
+      ],
+      "headline": "A proof would cover continuous curves, not only smooth ones.",
+      "sentence": "Their own theorem is narrower: a rectifiable curve inscribes an interval of rectangles, and a square when the enclosed area is more than half the area of a circle with the same diameter."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "continuous",
+        "title": "Square peg",
+        "sentence": "Smooth curves are settled. The problem on this page is every Jordan curve. Their area condition covers some rectifiable curves and does not cover every continuous one.",
+        "sourceLabel": "Greene and Lobb, 2024 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2404.05179"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof would answer Toeplitz’s question for every continuous simple closed curve."
+          ],
+          [
+            "The paper does not name a manufacturing, graphics, or mesh-generation system that would change."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Greene and Lobb, “Floer homology and square pegs”, arXiv:2404.05179 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2404.05179"
+            },
+            ". “Does every Jordan curve in the plane inscribe a square?” “It was affirmatively solved for smooth curves by Schnirelmann in 1929 … the general case of continuous curves remains open to this day.” Abstract: a rectifiable Jordan curve “inscribes a square if the area it encloses is more than half that of a circle of equal diameter.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-weak-cosmic-censorship": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "generic data",
+      "caption": [
+        "Dafermos: weak cosmic censorship says that for generic asymptotically flat initial data, the solution of an appropriate Einstein-matter system has a complete null infinity. Christodoulou proved that statement for the spherically symmetric self-gravitating scalar field. The page asks for the generic case beyond that model. ",
+        {
+          "link": "arXiv:gr-qc/0403032",
+          "href": "https://arxiv.org/pdf/gr-qc/0403032"
+        }
+      ],
+      "headline": "A proof would extend completeness of null infinity past the spherical scalar model.",
+      "sentence": "A proof is a theorem about generic solutions of the Einstein equations. It would not replace a measured mass, a waveform template, or a detector threshold."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "I⁺ complete",
+        "title": "Collapse",
+        "sentence": "Christodoulou’s theorem is the spherical scalar field. Dafermos shows that, in a spherical class, one trapped surface already makes future null infinity complete. The conjecture on this page drops the symmetry.",
+        "sourceLabel": "Dafermos, 2004 ↗",
+        "sourceHref": "https://arxiv.org/pdf/gr-qc/0403032"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof would say generic asymptotically flat data produce a complete future null infinity, so singularities that form are not visible from infinity."
+          ],
+          [
+            "Christodoulou’s spherical scalar theorem and Dafermos’s trapped-surface theorem would remain the proved special cases. Neither paper quotes an observational number that a proof would update."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Dafermos, “Spherically symmetric spacetimes with a trapped surface”, arXiv:gr-qc/0403032 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/gr-qc/0403032"
+            },
+            ". “the weak cosmic censorship conjecture … is the statement that, for generic asymptotically flat initial data, solutions to appropriate Einstein-matter systems possess a complete null infinity.” “Christodoulou proves weak cosmic censorship for the collapse of a spherically symmetric self-gravitating scalar field.” Theorem 1: if the trapped set is nonempty, future null infinity is complete, under his spherical assumptions."
+          ]
+        ]
+      }
+    ]
+  },
+  "PerfectNumbers.odd_perfect_number_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "10^1500",
+      "caption": [
+        "The conjecture on this page says every perfect number is even. Ochem and Rao, Mathematics of Computation, 2012: if an odd perfect number N exists, then N > 10^1500. They also prove it has at least 101 prime factors, counted with multiplicity, and a prime-power component larger than 10^62. Even perfect numbers already have the Euclid–Euler form. ",
+        {
+          "link": "Ochem and Rao",
+          "href": "https://www.lirmm.fr/~ochem/opn/opn.pdf"
+        }
+      ],
+      "headline": "A proof would rule out an odd perfect number, not a larger search bound.",
+      "sentence": "The 10^1500 bound is a theorem about a hypothetical example. A proof of the conjecture removes the example. It does not change the even classification."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "10^1500",
+        "title": "Odd case",
+        "sentence": "Any odd perfect number exceeds 10^1500. The conjecture says there is no such number. The even ones remain the numbers 2^{k−1}(2^k − 1) with 2^k − 1 prime.",
+        "sourceLabel": "Ochem and Rao, 2012 ↗",
+        "sourceHref": "https://www.lirmm.fr/~ochem/opn/opn.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof would show there is no odd N with σ(N) = 2N."
+          ],
+          [
+            "The published size bound used here is 10^1500. Later computations mentioned on the authors’ project page are not used as a published theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Ochem and Rao, “Odd perfect numbers are greater than 10^1500”, Mathematics of Computation 81 (2012), author copy ",
+            {
+              "link": "source",
+              "href": "https://www.lirmm.fr/~ochem/opn/opn.pdf"
+            },
+            ". Theorem 1: “An odd perfect number is greater than 10^{1500}.” Abstract: at least 101 prime factors counting multiplicity, and largest component greater than 10^{62}. Introduction: an even perfect number has the form 2^{k−1}(2^k − 1) with 2^k − 1 a Mersenne prime, and whether an odd perfect number exists is open."
+          ]
+        ]
+      }
+    ]
+  },
+  "ArtinPrimitiveRootsConjecture.artin_primitive_roots.parts.i": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "density > 0",
+      "caption": [
+        "This page asks for a positive density: if the integer a is not −1 and not a square, the primes for which a is a primitive root should have positive asymptotic density, and in particular be infinite. Moree records Artin’s quantitative guess, a positive rational multiple of the Artin constant, and Hooley’s 1967 theorem that the density holds if a Riemann hypothesis is true for the fields Q(ζ_k, a^{1/k}). ",
+        {
+          "link": "arXiv:math/0412262",
+          "href": "https://arxiv.org/pdf/math/0412262"
+        }
+      ],
+      "headline": "A proof would give the density with no Riemann hypothesis.",
+      "sentence": "Heath-Brown already gives infinitude for all but at most two prime bases. That theorem does not give the density the page asks for."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "density > 0",
+        "title": "Primitive roots",
+        "sentence": "Hooley proved the density under his Riemann hypothesis. Heath-Brown proved that P(q) is finite for at most two primes q. The open statement is a positive density for every allowed base.",
+        "sourceLabel": "Moree ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0412262"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof of the statement on this page would give a positive density of primes for every integer that is not −1 and not a square."
+          ],
+          [
+            "Infinitude for prime bases is almost known: at most two exceptions. The density, and the case of composite bases, stay conditional on Hooley’s hypothesis."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Moree, “Artin’s primitive root conjecture — a survey”, arXiv:math/0412262 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/math/0412262"
+            },
+            ". Conjecture 1, qualitative form: P(g) is infinite if g is not a square in Q, for g not in {−1, 0, 1}. The quantitative form gives a density equal to a positive rational multiple of the Artin constant. Hooley (1967): the asymptotic holds if the Riemann hypothesis is true for Q(ζ_k, g^{1/k}), k squarefree. Heath-Brown: at most two primes q for which P(q) is finite."
+          ]
+        ]
+      }
+    ]
+  },
+  "Mandelbrot.MLC": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "locally connected",
+      "caption": [
+        "Benini: the MLC conjecture says the Mandelbrot set is locally connected. She calls it the central conjecture in one-dimensional complex dynamics, and writes that it implies density of hyperbolicity in the quadratic family z^2 + c. Yoccoz proved local connectivity at parameters that are at most finitely renormalizable. ",
+        {
+          "link": "arXiv:1709.09869",
+          "href": "https://arxiv.org/pdf/1709.09869"
+        }
+      ],
+      "headline": "A proof would make hyperbolic quadratics dense.",
+      "sentence": "That density is a theorem inside the family z^2 + c. The survey does not claim a change to a numerical algorithm’s running time."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "hyperbolic",
+        "title": "Quadratics",
+        "sentence": "Douady and Hubbard showed that local connectivity of the Mandelbrot set implies every interior component is hyperbolic, so hyperbolic parameters are dense. That implication is still conditional.",
+        "sourceLabel": "Benini, 2018 ↗",
+        "sourceHref": "https://arxiv.org/pdf/1709.09869"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof of MLC would prove density of hyperbolicity for z^2 + c."
+          ],
+          [
+            "Local connectivity is already known at the parameters Yoccoz treated. The open statement is the whole set."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Benini, “A survey on MLC, rigidity and related topics”, arXiv:1709.09869 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1709.09869"
+            },
+            ". Abstract: “The MLC Conjecture states that the Mandelbrot set is locally connected … it implies density of hyperbolicity in the quadratic family {z^2 + c}.” She attributes the implication to Douady–Hubbard and records Yoccoz’s theorem for at most finitely renormalizable parameters."
+          ]
+        ]
+      }
+    ]
+  },
+  "InverseGalois.inverse_galois_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "every group",
+      "caption": [
+        "Wittenberg: the inverse Galois problem asks whether every finite group appears as a quotient of Gal(Q̄/Q). Solvable groups do, by Shafarevich. Symmetric and alternating groups do, by Hilbert. The problem remains open over Q even for PSL_2(F_27). ",
+        {
+          "link": "Wittenberg",
+          "href": "https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf"
+        }
+      ],
+      "headline": "A proof would realize every finite group over the rationals.",
+      "sentence": "The groups he lists as known would stay known. The new content is the groups still missing, of which PSL_2(F_27) is the small example he names."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "PSL(2, 27)",
+        "title": "One missing group",
+        "sentence": "A proof of the problem on this page would include PSL_2(F_27), which Wittenberg names as still open over Q, and every other finite group.",
+        "sourceLabel": "Wittenberg, 2022 ↗",
+        "sourceHref": "https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every finite group would occur as Gal(K/Q) for some Galois extension K."
+          ],
+          [
+            "Solvable, symmetric, and alternating groups are already realized. The notes do not claim an algorithm that writes down a polynomial for an arbitrary group."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Olivier Wittenberg, “Around the inverse Galois problem”, Park City notes, 28 July 2022 ",
+            {
+              "link": "source",
+              "href": "https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf"
+            },
+            ". “do all finite groups appear as quotients of Gal(Q̄/Q)? This is the so-called inverse Galois problem.” A positive answer is known for solvable groups (Shafarevich) and for symmetric and alternating groups (Hilbert). “the problem remains open over Q even for such a small group as PSL_2(F_27).”"
+          ]
+        ]
+      }
+    ]
   }
 }

@@ -58,6 +58,23 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | wp-do-siegel-zeros-exist | Siegel zeros | /p/wp-do-siegel-zeros-exist | done | 1 | no Siegel zero | yes | 2026-12-08 | Audit: same Notices link swap as the abc entry. The q ≡ 3 (mod 4) sentence is in that PDF. |
 | OpenQuantumProblem13.mutuallyUnbiasedBases | Mutually unbiased bases | /p/OpenQuantumProblem13.mutuallyUnbiasedBases | done | 1 | prime power | yes | 2026-12-08 | Wocjan–Beth. Prime powers are settled; other dimensions are open. Dimension 6 has its own page. |
 
-Total entries: 50.
+| ComplexityTheory.NP_ne_coNP | NP ≠ coNP | /p/ComplexityTheory.NP_ne_coNP | done | 1 | P ≠ NP | yes | 2026-12-09 | Arora–Barak: the inequality implies P ≠ NP. No key length. |
+| ElliottHalberstamConjecture.elliott_halberstam | Elliott–Halberstam conjecture | /p/ElliottHalberstamConjecture.elliott_halberstam | done | 1 | ≤ 12 | yes | 2026-12-09 | Maynard’s EH bound. Polymath: 246 unconditional, 6 only under generalized EH. Not twin primes. |
+| Schanuel.schanuel_conjecture | Schanuel’s conjecture | /p/Schanuel.schanuel_conjecture | done | 1 | e and π | yes | 2026-12-09 | Waldschmidt: n = 2 gives algebraic independence of e and π. n = 1 is Hermite–Lindemann. |
+| RamseyNumbers.ramsey_number_five_five | R(5,5) | /p/RamseyNumbers.ramsey_number_five_five | done | 1 | 43–46 | yes | 2026-12-09 | Angeltveit–McKay 2026 upper bound 46. Exoo 1989 lower bound 43. |
+| wpc-omv-conjecture | Online Boolean matrix–vector conjecture | /p/wpc-omv-conjecture | done | 1 | n^{3−ε} | yes | 2026-12-09 | Henzinger–Krinninger–Nanongkai–Saranurak. Williams’s algorithm is only a log factor faster. |
+| JacobianConjecture.jacobian_conjecture_two_variables | Jacobian conjecture, two variables | /p/JacobianConjecture.jacobian_conjecture_two_variables | done | 1 | n = 2 | yes | 2026-12-09 | 2026 counterexample is dimension ≥ 3. Moh: degrees ≤ 100 in the plane are known. |
+| InscribedSquare.inscribed_square_problem | Inscribed square problem | /p/InscribedSquare.inscribed_square_problem | done | 1 | Jordan curve | yes | 2026-12-09 | Greene–Lobb: smooth case settled, continuous case open. No engineering system named. |
+| wpc-weak-cosmic-censorship | Weak cosmic censorship | /p/wpc-weak-cosmic-censorship | done | 1 | generic data | yes | 2026-12-09 | Dafermos. Christodoulou’s theorem is the spherical scalar field. No detector number. |
+| PerfectNumbers.odd_perfect_number_conjecture | Odd perfect numbers | /p/PerfectNumbers.odd_perfect_number_conjecture | done | 1 | 10^1500 | yes | 2026-12-09 | Ochem–Rao published bound. Unpublished later computations are not shown. |
+| ArtinPrimitiveRootsConjecture.artin_primitive_roots.parts.i | Artin’s primitive root conjecture | /p/ArtinPrimitiveRootsConjecture.artin_primitive_roots.parts.i | done | 1 | density > 0 | yes | 2026-12-09 | Hooley under RH. Heath-Brown: infinitude fails for at most two primes. |
+| Mandelbrot.MLC | Mandelbrot local connectivity | /p/Mandelbrot.MLC | done | 1 | locally connected | yes | 2026-12-09 | Benini: MLC implies density of hyperbolicity for z^2 + c. |
+| InverseGalois.inverse_galois_problem | Inverse Galois problem | /p/InverseGalois.inverse_galois_problem | done | 1 | every group | yes | 2026-12-09 | Wittenberg: solvable groups known; PSL_2(F_27) still open over Q. |
+
+Total entries: 62.
 
 The k-server conjecture was not added. A 2026 preprint (arXiv:2609.15979) claims the work-function algorithm is k-competitive.
+
+The Hilbert-space invariant subspace problem was not added. A December 2026 note claims a bounded operator on ℓ² with no nontrivial closed invariant subspace.
+
+Planned candidates for entries 63–100, not written in this batch: weak BSD over Q; BSD over number fields; resolution of singularities in positive characteristic; Hardy–Littlewood prime tuples; Bateman–Horn; Schinzel’s hypothesis H; Dickson’s conjecture; Bunyakovsky; Beal; Littlewood’s conjecture on Diophantine approximation; the reconstruction conjecture; Vizing’s conjecture; the total coloring conjecture; the graceful tree conjecture; unbounded ranks of elliptic curves; Hall’s conjecture; the Kaplansky idempotent conjecture; Rule 30 equal frequency; the Bloch–Kato conjecture; local Langlands for general reductive groups; finiteness of Sha; the generalized Ramanujan conjecture; strong cosmic censorship; homological mirror symmetry; the SYZ conjecture; the Mumford–Tate conjecture; the Berman–Hartmanis conjecture; the evasiveness conjecture; the entropy–influence conjecture; the list edge-coloring conjecture; Heesch’s problem; the separating words problem; the four exponentials conjecture; irrationality of e + π; cubic-lattice bond percolation; the connective constant of self-avoiding walks on the square lattice; the Lieb–Oxford constant; the Klarner constant for polyominoes. Mahler’s conjecture and the restriction conjecture stay off the list because 2026 manuscripts claim them.
