@@ -270,7 +270,7 @@ theorem dividing_prime_residual {p n : ℕ} [Fact p.Prime] (hn : 0 < n) (hpn : p
   rw [row, coeff_mul]
   apply sum_bound
   rintro ⟨i, j⟩ hij
-  simp only [Finset.mem_antidiagonal] at hij
+  have hsum : i + j = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
   rw [coeff_geometric n j hn]
   have hc : valBound p 0 ((↑((n - 1 + j).choose (n - 1)) : ℚ)) := Or.inr (by simp)
   have hg (b : ℤ) (hb : b ≤ j * (padicValNat p n : ℤ)) :
@@ -301,7 +301,7 @@ private theorem coeff_pow_agree {n : ℕ} {A B : PowerSeries ℚ}
     rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
     apply Finset.sum_congr rfl
     rintro ⟨j, l⟩ hmem
-    have hsum := Finset.mem_antidiagonal.mp hmem
+    have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hmem
     simp only [ih (by omega : j < n), h l (by omega)]
 
 private theorem coeff_higher_pow_agree {n : ℕ} {A B : PowerSeries ℚ}
@@ -312,7 +312,7 @@ private theorem coeff_higher_pow_agree {n : ℕ} {A B : PowerSeries ℚ}
   rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
   apply Finset.sum_congr rfl
   rintro ⟨j, l⟩ hm
-  have hsum := Finset.mem_antidiagonal.mp hm
+  have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hm
   have hz : k ≠ 0 := by omega
   by_cases hj : j = 0
   · subst j
@@ -329,7 +329,7 @@ theorem row_agree {n t : ℕ} {A B : PowerSeries ℚ}
   rw [row, row, coeff_mul, coeff_mul]
   apply Finset.sum_congr rfl
   rintro ⟨j, l⟩ hm
-  have hsum := Finset.mem_antidiagonal.mp hm
+  have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hm
   rw [coeff_exp_eq_sum _ _ _ hA, coeff_exp_eq_sum _ _ _ hB]
   simp_rw [fun k ↦ coeff_pow_agree h k (by omega : j < n)]
 
@@ -353,7 +353,7 @@ theorem leading_residual {n : ℕ} (hn : 0 < n) {A B : PowerSeries ℚ}
   · have hg : coeff 0 (geoFactor n) = 1 := by simp [geoFactor]
     simpa [hg] using hm
   · rintro ⟨i, j⟩ hij hne
-    have hsum := Finset.mem_antidiagonal.mp hij
+    have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
     have hi : i < n := by
       by_contra! hi
       have he : i = n ∧ j = 0 := by omega
