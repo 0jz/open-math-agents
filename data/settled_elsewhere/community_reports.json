@@ -8463,6 +8463,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "wp-mckay-conjecture": {
+   "reason": "Community review (issue 225806): `statements/wp-mckay-conjecture.lean` (lines 6–10) explicitly notes in its own docstring: `Source: https://en.wikipedia.org/wiki/McKay_conjecture` `For a finite group `G` and a prime `p`, the number of irreducible complex characters of `G` of degree not divisible by `p` equals the same number for the normaliser `N_G(P)` of a Sylow `p`-subgroup `P`. (A proof by Cabanes and Späth was announced in 2024; the source list records the problem.)` The McKay conjecture has been completely proved for all finite groups and all primes `p` by Marc Cabanes and Britta Späth, *\"The McKay Conjecture on character degrees\"*, https://arxiv.org/abs/2410.20392 (Oct 2024). Per `VERIFY.md`, since this problem is already settled in the literature, `wp-mckay-conjecture` should be classified as `known` rather than an open problem.",
+   "source": "https://en.wikipedia.org/wiki/McKay_conjecture",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/225806",
+   "date": "2026-12-09",
+   "reporter": "0thernes",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
