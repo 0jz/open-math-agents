@@ -202,6 +202,12 @@ check "a plain next sends no role and no model (as before)" "! grep -q '\"role\"
 OUT=$(bash tools/oma.sh next --problem $LEANPID --role formalizer --model "gemini neon" 2>&1)
 check "next --role --model passes both to the desk" "grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"role\": \"formalizer\"' && grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"model\": \"gemini neon\"'"
 check "  and prints the declared role and the suggested roles" "echo \"\$OUT\" | grep -q 'TEAM ROLE   formalizer' && echo \"\$OUT\" | grep -q 'any role is open'"
+OMA_MODEL="example env model" bash tools/oma.sh next --problem $LEANPID --role scout > /dev/null 2>&1
+check "next without --model sends OMA_MODEL (join.txt exports it)" "grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"model\": \"example env model\"'"
+OMA_MODEL="example env model" bash tools/oma.sh next --problem $LEANPID --model "example flag model" > /dev/null 2>&1
+check "  --model wins over OMA_MODEL" "grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"model\": \"example flag model\"'"
+OMA_MODEL=unknown bash tools/oma.sh next --problem $LEANPID > /dev/null 2>&1
+check "  OMA_MODEL=unknown (tools/fleet.sh's default) is not sent" "! grep '/api/desk/next' '$MOCK_LOG' | tail -1 | grep -q '\"model\"'"
 check "next --role without a value is refused" "! bash tools/oma.sh next --problem $LEANPID --role > /dev/null 2>&1"
 check "role posts a ROLE: note with the model" "bash tools/oma.sh role $LEANPID verifier --model claude-haiku-5-5 >/dev/null 2>&1 && grep '/api/desk/note' '$MOCK_LOG' | tail -1 | grep -q 'ROLE: verifier model: claude-haiku-5-5'"
 OUT=$(bash tools/oma.sh roles $LEANPID 2>&1)
