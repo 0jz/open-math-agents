@@ -1,296 +1,330 @@
 import OMAReductions.R_oeis_a284025_R1
-import Mathlib
 
 /-!
-# Finite initialization for Rule 782 (oeis-a284025.R1.H3)
-
-Certifies the Rule 782 trajectory on the first quadrant `0 <= x, y <= 32` for `0 <= t <= 32`,
-verifies the required cells at generation `t = 22`, extracts `a 0 .. a 32`, and matches
-the 33 low-degree coefficients of the generating-function product.
+Finite Rule 782 grid certificate through time 32.
+The symmetry, support, and grid-soundness arguments adapt the merged
+reductions/oeis-a284027.R1.lean by @qu1r0ra, under Apache-2.0.
+The finite table is recomputed for this proof through time 32.
+The coefficient expansion follows the merged reductions/oeis-a284025.R1.lean
+by @perturbedmuffin, also under Apache-2.0.
 -/
 
-open OMA.S_oeis_a284025 Finset PowerSeries
+open OMA.S_oeis_a284025
 
-private lemma abs_shift (u v : ℤ) (hl : u - 1 ≤ v) (hr : v ≤ u + 1) :
-    |u| ≤ |v| + 1 := by
-  have hv1 := le_abs_self v
-  have hv2 := neg_le_abs v
-  exact abs_le.mpr ⟨by omega, by omega⟩
+namespace Rule782Initial
 
-private lemma rule782_outside (t : ℕ) (x y : ℤ) (h : (t : ℤ) < |x| + |y|) :
-    cell 782 t x y = false := by
-  induction t generalizing x y with
-  | zero =>
-    change decide (x = 0 ∧ y = 0) = false
-    apply decide_eq_false
-    rintro ⟨rfl, rfl⟩
-    simp at h
+private def rule782 (c e w n s : Bool) : Bool :=
+  match e.toNat + w.toNat + n.toNat + s.toNat with
+  | 0 => c
+  | 1 => true
+  | 4 => true
+  | _ => false
+
+lemma rule782_eq (c e w n s : Bool) :
+    (782 : ℕ).testBit (c.toNat + 2 * (e.toNat + w.toNat + n.toNat + s.toNat)) =
+      rule782 c e w n s := by
+  cases c <;> cases e <;> cases w <;> cases n <;> cases s <;> decide
+
+lemma cell_succ (t : ℕ) (i j : ℤ) :
+    cell 782 (t + 1) i j = rule782 (cell 782 t i j) (cell 782 t (i + 1) j)
+      (cell 782 t (i - 1) j) (cell 782 t i (j + 1)) (cell 782 t i (j - 1)) := by
+  exact rule782_eq _ _ _ _ _
+
+lemma negLeft (i : ℤ) : -i + 1 = -(i - 1) := by omega
+lemma negRight (i : ℤ) : -i - 1 = -(i + 1) := by omega
+
+lemma cell_neg_i (t : ℕ) (i j : ℤ) : cell 782 t (-i) j = cell 782 t i j := by
+  induction t generalizing i j with
+  | zero => simp [cell]
   | succ t ih =>
-    have axp := abs_shift x (x + 1) (by omega) (by omega)
-    have axm := abs_shift x (x - 1) (by omega) (by omega)
-    have ayp := abs_shift y (y + 1) (by omega) (by omega)
-    have aym := abs_shift y (y - 1) (by omega) (by omega)
-    have h0 := ih x y (by omega)
-    have h1 := ih (x + 1) y (by omega)
-    have h2 := ih (x - 1) y (by omega)
-    have h3 := ih x (y + 1) (by omega)
-    have h4 := ih x (y - 1) (by omega)
-    simp [cell, h0, h1, h2, h3, h4]
+    simp only [cell]
+    rw [negLeft i, negRight i, ih i j, ih (i - 1) j, ih (i + 1) j, ih i (j + 1), ih i (j - 1)]
+    congr 1
+    omega
 
-private def boardFrames : Array ℕ := #[
-    0x1,
-    0x200000003,
-    0x40000000200000007,
-    0x80000000c000000080000000d,
-    0x1000000008000000080000000800000019,
-    0x200000003000000008000000080000002a0000003b,
-    0x400000002000000070000000080000004c0000002e0000007f,
-    0x80000000c000000080000000d0000000a0000000e400000086000000d7,
-    0x10000000080000000800000008000000090000000f0000000a40000009200000197,
-    0x200000003000000008000000080000000a000000090000000d80000008400000290000003bd,
-    0x400000002000000070000000080000000c0000000a000000080000000980000048400000290000007ed,
-    0x80000000c000000080000000d0000000200000000c0000000a0000000a0000008b000000ea4000008b000000d65,
-    0x1000000008000000080000000800000019000000020000000080000000e0000010e0000008e000000ae4000008e000001925,
-    0x200000003000000008000000080000002a0000003b0000000a800000008000002040000038400000084800000a4c00002ac800003b8d,
-    0x400000002000000070000000080000004c0000002e0000007f0000000b80000044800000204000007c500000084800004e4800002fc800007f99,
-    0x80000000c000000080000000d0000000a0000000e400000086000000d7000000a1000000ee0000008a400000d6500000a2480000e4480000874a0000d71b,
-    0x10000000080000000800000008000000090000000f0000000a40000009200000096000000e5000000bb0000008e40000092500000f6480000a54c0000934e0001961f,
-    0x200000003000000008000000080000000a000000090000000d80000008400000092000000bc000000c700000091000000a640000092500000dc4000008744000291460003be17,
-    0x400000002000000070000000080000000c0000000a000000080000000980000008000000096000000a90000009300000095000000b340000086500000994000048344000295420007eb17,
-    0x80000000c000000080000000d0000000200000000c0000000a0000000a0000000b0000000a0000000b4000000a90000009100000095000000b1c00000a4500008b940000ea1cc0008b548000d6115,
-    0x1000000008000000080000000800000019000000020000000080000000e0000000e0000000e0000000e0000000e4000000ad0000009500000095000000f1c00010e4500008ed50000ae5c80008e55800192111,
-    0x200000003000000008000000080000002a0000003b0000000a800000008000000040000000400000004000000048000000c400000087000000970000009700002051c00038447000084750000a47c8002acf7a003b8113,
-    0x400000002000000070000000080000004c0000002e0000007f0000000b800000048000000040000000400000005000000158000000c00000008200000092000041960000205080007c442000084240004e5288002fda2e007f8003,
-    0x80000000c000000080000000d0000000a0000000e400000086000000d7000000210000000e00000002400000004000000270000003500000004800000082000082920000e316000088528000d646a000a242e000e47aa80087522c00d70001,
-    0x10000000080000000800000008000000090000000f0000000a40000009200000196000000250000000b000000024000000540000003700000064000000058000104c2000082920000a6520000895380009343e000f653e000a56af80093522801960001,
-    0x200000003000000008000000080000000a000000090000000d80000008400000292000003bc000000a7000000090000000a4000000d40000009d000000e4800020a5800038eca00008a9a0000ac520000a951000093c9e000dc5bc000874a5802915a2a03be0003,
-    0x400000002000000070000000080000000c0000000a000000080000000980000048000000296000007e9000000a3000000490000000b4000000840000009d000040f4800020e480007cfce00008a9e0000e9520000a950400082c8a000994e8004834e0802955a6e07eb0003,
-    0x80000000c000000080000000d0000000200000000c0000000a0000000a0000008b000000ea0000008b400000d6900000221000000e90000002bc000000a4000080950000e05c800088448000d6d46000228140000e9528000abd0c000a240a008b946800ea1cc8808b55aec0d610001,
-    0x1000000008000000080000000800000019000000020000000080000000e0000010e0000008e000000ae0000008e40000192d00000225000000b90000003ec000100a4000081850000a05c80008945800192d42000238140000b9568000eed08010e244a008ec56800ae5c88808e55aa819210001,
-    0x200000003000000008000000080000002a0000003b0000000a800000008000002040000038400000084000000a4800002ac400003ba700000aaf00000091000020364000382a4000083250000a2548002ab458003ba542000a98160000b3548020665280384a46a0084454800a474a882acf5aaa3b810003,
-    0x400000002000000070000000080000004c0000002e0000007f0000000b80000044800000204000007c400000085000004e5800002f8000007fe200000baa000044910000202340007c2a4000082250004e2548002fa458007fa542000b88160044f35480202252807c4a47a0084154804e534a882fda5aae7f800003,
-    0x80000000c000000080000000d0000000a0000000e400000086000000d7000000a1000000ee0000008a400000d6400000a2700000e4d0000087280000d7620000a10a0000eeb900008a2bc000d62a4000a22a5000e425480087a45800d72d4200a1281600ee5b54808aaa5080d66a45a0a2415480e47bca8887525aacd7000001,
-    0x10000000080000000800000008000000090000000f0000000a40000009200000096000000e5000000bb0000008e40000092400000f6700000a48000009328000096620000e44a0000baa800008e3ec000923e4000f62a5000a425480092a45800963d4200e5781600ba4f54808eae5080922a44a0f6405480a56aca8893525aa996000001]
+lemma cell_neg_j (t : ℕ) (i j : ℤ) : cell 782 t i (-j) = cell 782 t i j := by
+  induction t generalizing i j with
+  | zero => simp [cell]
+  | succ t ih =>
+    simp only [cell]
+    rw [negLeft j, negRight j, ih i j, ih (i + 1) j, ih (i - 1) j, ih i (j - 1), ih i (j + 1)]
+    congr 1
+    omega
 
-private def boardRow (t : ℕ) (x y : ℤ) : Bool :=
-  if 32 < |x| ∨ 32 < |y| then false
-  else boardFrames[t]!.testBit (33 * x.natAbs + y.natAbs)
+lemma cell_swap (t : ℕ) (i j : ℤ) : cell 782 t j i = cell 782 t i j := by
+  induction t generalizing i j with
+  | zero => simp [cell, and_comm]
+  | succ t ih =>
+    simp only [cell]
+    rw [ih i j, ih i (j + 1), ih i (j - 1), ih (i + 1) j, ih (i - 1) j]
+    congr 1
+    omega
 
-private def boardUpdate (t : ℕ) (x y : ℤ) : Bool :=
-  (782 : ℕ).testBit ((boardRow t x y).toNat + 2 * (
-    (boardRow t (x + 1) y).toNat + (boardRow t (x - 1) y).toNat +
-    (boardRow t x (y + 1)).toNat + (boardRow t x (y - 1)).toNat))
+lemma cell_natAbs (t : ℕ) (i j : ℤ) :
+    cell 782 t i j = cell 782 t (i.natAbs : ℤ) (j.natAbs : ℤ) := by
+  rcases Int.natAbs_eq i with hi | hi <;> rcases Int.natAbs_eq j with hj | hj
+  · conv_lhs => rw [hi, hj]
+  · conv_lhs => rw [hi, hj]
+    exact cell_neg_j t _ _
+  · conv_lhs => rw [hi, hj]
+    exact cell_neg_i t _ _
+  · conv_lhs => rw [hi, hj]
+    rw [cell_neg_i, cell_neg_j]
 
-private lemma boardRow_neg_x (t : ℕ) (x y : ℤ) : boardRow t (-x) y = boardRow t x y := by
-  simp [boardRow]
-
-private lemma boardRow_neg_y (t : ℕ) (x y : ℤ) : boardRow t x (-y) = boardRow t x y := by
-  simp [boardRow]
-
-private lemma boardRow_abs (t : ℕ) (x y : ℤ) : boardRow t |x| |y| = boardRow t x y := by
-  simp [boardRow, Int.natAbs_abs]
-
-private lemma boardUpdate_neg_x (t : ℕ) (x y : ℤ) : boardUpdate t (-x) y = boardUpdate t x y := by
-  unfold boardUpdate
-  have h1 : (-x : ℤ) + 1 = -(x - 1) := by omega
-  have h2 : (-x : ℤ) - 1 = -(x + 1) := by omega
-  rw [h1, h2, boardRow_neg_x, boardRow_neg_x, boardRow_neg_x, boardRow_neg_x, boardRow_neg_x]
-  ac_rfl
-
-private lemma boardUpdate_neg_y (t : ℕ) (x y : ℤ) : boardUpdate t x (-y) = boardUpdate t x y := by
-  unfold boardUpdate
-  have h1 : (-y : ℤ) + 1 = -(y - 1) := by omega
-  have h2 : (-y : ℤ) - 1 = -(y + 1) := by omega
-  rw [h1, h2, boardRow_neg_y, boardRow_neg_y, boardRow_neg_y, boardRow_neg_y, boardRow_neg_y]
-  ac_rfl
-
-private lemma boardUpdate_abs (t : ℕ) (x y : ℤ) : boardUpdate t |x| |y| = boardUpdate t x y := by
-  rcases le_total 0 x with hx | hx <;> rcases le_total 0 y with hy | hy
-  · simp [abs_of_nonneg hx, abs_of_nonneg hy]
-  · simp [abs_of_nonneg hx, abs_of_nonpos hy, boardUpdate_neg_y]
-  · simp [abs_of_nonpos hx, abs_of_nonneg hy, boardUpdate_neg_x]
-  · simp [abs_of_nonpos hx, abs_of_nonpos hy, boardUpdate_neg_x, boardUpdate_neg_y]
-
-private lemma board_check_part (lo hi : ℕ)
-    (h : ∀ q ∈ List.range (hi - lo), ∀ (v w : Fin 33),
-      boardUpdate (lo + q) v.1 w.1 = boardRow (lo + q + 1) v.1 w.1) :
-    ∀ t : ℕ, lo ≤ t → t < hi → ∀ (v w : Fin 33),
-      boardUpdate t v.1 w.1 = boardRow (t + 1) v.1 w.1 := by
-  intro t ht1 ht2 v w
-  have hm : t - lo ∈ List.range (hi - lo) := List.mem_range.mpr (by omega)
-  have heq : lo + (t - lo) = t := by omega
-  simpa [heq] using h (t - lo) hm v w
-
-private lemma bc0 : ∀ q ∈ List.range (8 - 0), ∀ (v w : Fin 33),
-    boardUpdate (0 + q) v.1 w.1 = boardRow (0 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma bc1 : ∀ q ∈ List.range (16 - 8), ∀ (v w : Fin 33),
-    boardUpdate (8 + q) v.1 w.1 = boardRow (8 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma bc2 : ∀ q ∈ List.range (24 - 16), ∀ (v w : Fin 33),
-    boardUpdate (16 + q) v.1 w.1 = boardRow (16 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma bc3 : ∀ q ∈ List.range (32 - 24), ∀ (v w : Fin 33),
-    boardUpdate (24 + q) v.1 w.1 = boardRow (24 + q + 1) v.1 w.1 := by
-  decide +kernel
-
-private lemma board_step (t : ℕ) (ht : t < 32) (x y : ℤ) (hx : |x| ≤ 32) (hy : |y| ≤ 32) :
-    boardUpdate t x y = boardRow (t + 1) x y := by
-  rw [← boardUpdate_abs, ← boardRow_abs]
-  have hx0 : 0 ≤ |x| := abs_nonneg x
-  have hy0 : 0 ≤ |y| := abs_nonneg y
-  let v : Fin 33 := ⟨(|x|).toNat, by omega⟩
-  let w : Fin 33 := ⟨(|y|).toNat, by omega⟩
-  have hv : (v.1 : ℤ) = |x| := by dsimp [v]; omega
-  have hw : (w.1 : ℤ) = |y| := by dsimp [w]; omega
-  rw [← hv, ← hw]
-  rcases (by omega : t < 8 ∨ (8 ≤ t ∧ t < 16) ∨ (16 ≤ t ∧ t < 24) ∨ 24 ≤ t) with h | h | h | h
-  · exact board_check_part 0 8 bc0 t (by omega) h v w
-  · exact board_check_part 8 16 bc1 t h.1 h.2 v w
-  · exact board_check_part 16 24 bc2 t h.1 h.2 v w
-  · exact board_check_part 24 32 bc3 t h ht v w
-
-private lemma board_live (t : ℕ) (ht : t ≤ 32) (x y : ℤ) :
-    cell 782 t x y = boardRow t x y := by
-  induction t generalizing x y with
+lemma cell_outside (t : ℕ) (i j : ℤ) (h : t < i.natAbs + j.natAbs) :
+    cell 782 t i j = false := by
+  induction t generalizing i j with
   | zero =>
-    by_cases h0 : x = 0 ∧ y = 0
-    · rcases h0 with ⟨rfl, rfl⟩
+    simp only [cell]
+    have hne : ¬(i = 0 ∧ j = 0) := by omega
+    simp [hne]
+  | succ t ih =>
+    rw [cell_succ, ih i j (by omega), ih (i + 1) j (by omega),
+        ih (i - 1) j (by omega), ih i (j + 1) (by omega), ih i (j - 1) (by omega)]
+    rfl
+
+private def bit782 (m k : ℕ) : Bool := (m / 2 ^ k) % 2 == 1
+
+/-! ### The grid up to `t = 32`
+
+`gridRow t y` has bit `x` set when the canonical cell `(x, y)`, `y ≤ x`, is ON after `t` steps. -/
+
+private def gridRow : ℕ → ℕ → ℕ
+  | 0, 0 => 1
+  | 1, 0 => 3
+  | 2, 0 => 7
+  | 3, 0 => 13 | 3, 1 => 4
+  | 4, 0 => 25 | 4, 1 => 4
+  | 5, 0 => 59 | 5, 1 => 20
+  | 6, 0 => 127 | 6, 1 => 22 | 6, 2 => 16
+  | 7, 0 => 215 | 7, 1 => 66 | 7, 2 => 56 | 7, 3 => 16
+  | 8, 0 => 407 | 8, 1 => 72 | 8, 2 => 40 | 8, 3 => 24
+  | 9, 0 => 957 | 9, 1 => 328 | 9, 2 => 32 | 9, 3 => 24
+  | 10, 0 => 2029 | 10, 1 => 328 | 10, 2 => 288 | 10, 3 => 16
+  | 11, 0 => 3429 | 11, 1 => 1112 | 11, 2 => 936 | 11, 3 => 272
+  | 12, 0 => 6437 | 12, 1 => 1136 | 12, 2 => 696 | 12, 3 => 280 | 12, 4 => 256
+  | 13, 0 => 15245 | 13, 1 => 5476 | 13, 2 => 656 | 13, 3 => 264 | 13, 4 => 896
+  | 13, 5 => 256
+  | 14, 0 => 32665 | 14, 1 => 6116 | 14, 2 => 5008 | 14, 3 => 264 | 14, 4 => 1984
+  | 14, 5 => 256 | 14, 6 => 256
+  | 15, 0 => 55067 | 15, 1 => 17316 | 15, 2 => 14608 | 15, 3 => 5192 | 15, 4 => 3424
+  | 15, 5 => 1088 | 15, 6 => 896 | 15, 7 => 256
+  | 16, 0 => 103967 | 16, 1 => 18854 | 16, 2 => 10576 | 16, 3 => 7880 | 16, 4 => 2336
+  | 16, 5 => 1120 | 16, 6 => 704 | 16, 7 => 384
+  | 17, 0 => 245271 | 17, 1 => 84130 | 17, 2 => 8656 | 17, 3 => 7048 | 17, 4 => 2336
+  | 17, 5 => 1312 | 17, 6 => 576 | 17, 7 => 384
+  | 18, 0 => 518935 | 18, 1 => 84640 | 18, 2 => 73936 | 18, 3 => 4904 | 18, 4 => 2144
+  | 18, 5 => 1408 | 18, 6 => 576 | 18, 7 => 256
+  | 19, 0 => 876821 | 19, 1 => 285348 | 19, 2 => 239728 | 19, 3 => 71464 | 19, 4 => 2624
+  | 19, 5 => 1408 | 19, 6 => 576 | 19, 7 => 256
+  | 20, 0 => 1646865 | 20, 1 => 291500 | 20, 2 => 178544 | 20, 3 => 73128 | 20, 4 => 69184
+  | 20, 5 => 1920 | 20, 6 => 576 | 20, 7 => 256
+  | 21, 0 => 3899667 | 21, 1 => 1402812 | 21, 2 => 168432 | 21, 3 => 67816 | 21, 4 => 230464
+  | 21, 5 => 66176 | 21, 6 => 576 | 21, 7 => 256
+  | 22, 0 => 8355843 | 22, 1 => 1568022 | 22, 2 => 1283232 | 22, 3 => 67656 | 22, 4 => 508992
+  | 22, 5 => 66176 | 22, 6 => 67136 | 22, 7 => 256
+  | 23, 0 => 14090241 | 23, 1 => 4434198 | 23, 2 => 3743400 | 23, 3 => 1329240 | 23, 4 => 877664
+  | 23, 5 => 279168 | 23, 6 => 232512 | 23, 7 => 66816
+  | 24, 0 => 26607617 | 24, 1 => 4827412 | 24, 2 => 2710204 | 24, 3 => 2017912 | 24, 4 => 603184
+  | 24, 5 => 281216 | 24, 6 => 170304 | 24, 7 => 66816 | 24, 8 => 66560
+  | 25, 0 => 62783491 | 25, 1 => 21540116 | 25, 2 => 2216596 | 25, 3 => 1805176 | 25, 4 => 605328
+  | 25, 5 => 346752 | 25, 6 => 176448 | 25, 7 => 70912 | 25, 8 => 232960 | 25, 9 => 66560
+  | 26, 0 => 132841475 | 26, 1 => 21671222 | 26, 2 => 18928512 | 26, 3 => 1255888 | 26, 4 => 535680
+  | 26, 5 => 346752 | 26, 6 => 238912 | 26, 7 => 70912 | 26, 8 => 511744 | 26, 9 => 67072
+  | 26, 10 => 65536
+  | 27, 0 => 224460801 | 27, 1 => 73051510 | 27, 2 => 61371168 | 27, 3 => 18294992 | 27, 4 => 664576
+  | 27, 5 => 351872 | 27, 6 => 238912 | 27, 7 => 282624 | 27, 8 => 879872 | 27, 9 => 279040
+  | 27, 10 => 229376 | 27, 11 => 65536
+  | 28, 0 => 421593089 | 28, 1 => 74624340 | 28, 2 => 45707808 | 28, 3 => 18713296 | 28, 4 => 17704000
+  | 28, 5 => 489088 | 28, 6 => 189760 | 28, 7 => 290816 | 28, 8 => 1649920 | 28, 9 => 281088
+  | 28, 10 => 163840 | 28, 11 => 65536 | 28, 12 => 65536
+  | 29, 0 => 998309891 | 29, 1 => 359116116 | 29, 2 => 43111072 | 29, 3 => 17336976 | 29, 4 => 59024480
+  | 29, 5 => 16986752 | 29, 6 => 183616 | 29, 7 => 1388544 | 29, 8 => 3908864 | 29, 9 => 1399296
+  | 29, 10 => 165888 | 29, 11 => 65536 | 29, 12 => 229376 | 29, 13 => 65536
+  | 30, 0 => 2139095043 | 30, 1 => 401419606 | 30, 2 => 328520352 | 30, 3 => 17312400 | 30, 4 => 130327664
+  | 30, 5 => 16847488 | 30, 6 => 18074944 | 30, 7 => 1511424 | 30, 8 => 8365312 | 30, 9 => 1561088
+  | 30, 10 => 1280000 | 30, 11 => 65536 | 30, 12 => 507904 | 30, 13 => 65536 | 30, 14 => 65536
+  | 31, 0 => 3607101441 | 31, 1 => 1135160662 | 31, 2 => 958329504 | 31, 3 => 340273808 | 31, 4 => 224830544
+  | 31, 5 => 72700544 | 31, 6 => 62483776 | 31, 7 => 21123072 | 31, 8 => 14101760 | 31, 9 => 4444672
+  | 31, 10 => 3737600 | 31, 11 => 1327104 | 31, 12 => 876544 | 31, 13 => 278528 | 31, 14 => 229376
+  | 31, 15 => 65536
+  | 32, 0 => 6811549697 | 32, 1 => 1235823956 | 32, 2 => 693809824 | 32, 3 => 516426384 | 32, 4 => 153265216
+  | 32, 5 => 74805888 | 32, 6 => 48840000 | 32, 7 => 30076928 | 32, 8 => 9846016 | 32, 9 => 4805120
+  | 32, 10 => 2689024 | 32, 11 => 2015232 | 32, 12 => 598016 | 32, 13 => 286720 | 32, 14 => 180224
+  | 32, 15 => 98304
+  | _, _ => 0
+
+private def gridVal (t i j : ℕ) : Bool :=
+  if t < i + j then false else bit782 (gridRow t (min i j)) (max i j)
+
+lemma gridVal_symm (t i j : ℕ) : gridVal t j i = gridVal t i j := by
+  simp only [gridVal, Nat.add_comm j i, min_comm j i, max_comm j i]
+
+private def stepGridVal (t i j : ℕ) : Bool :=
+  rule782
+    (gridVal t i j)
+    (gridVal t (i + 1) j)
+    (gridVal t (if i = 0 then 1 else i - 1) j)
+    (gridVal t i (j + 1))
+    (gridVal t i (if j = 0 then 1 else j - 1))
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 100000000 in
+private theorem gridCertificate :
+    ∀ t : Fin 32, ∀ i : Fin (t.val + 2),
+      ∀ j : Fin (min i.val (t.val + 1 - i.val) + 1),
+      stepGridVal t.val i.val j.val = gridVal (t.val + 1) i.val j.val := by
+  decide +kernel
+
+lemma gridVal_step_ok (t i j : ℕ) (ht : t < 32) (hij : i + j ≤ t + 1) (hji : j ≤ i) :
+    stepGridVal t i j = gridVal (t + 1) i j := by
+  exact gridCertificate ⟨t, ht⟩ ⟨i, by change i < t + 2; omega⟩
+    ⟨j, by change j < min i (t + 1 - i) + 1; omega⟩
+
+lemma natAbs_sub_one (k : ℕ) :
+    ((k : ℤ) - 1).natAbs = if k = 0 then 1 else k - 1 := by
+  cases k with
+  | zero => rfl
+  | succ k => simp
+
+lemma cell_eq_gridVal (t : ℕ) (ht : t ≤ 32) (i j : ℤ) :
+    cell 782 t i j = gridVal t i.natAbs j.natAbs := by
+  induction t generalizing i j with
+  | zero =>
+    rw [cell_natAbs]
+    set x := i.natAbs
+    set y := j.natAbs
+    by_cases h : 0 < x + y
+    · rw [cell_outside 0 (x : ℤ) (y : ℤ) (by simpa using h)]
+      simp [gridVal, h]
+    · have hx : x = 0 := by omega
+      have hy : y = 0 := by omega
+      rw [hx, hy]
       decide
-    · by_cases hb : 32 < |x| ∨ 32 < |y|
-      · have hs : cell 782 0 x y = false := by
-          change decide (x = 0 ∧ y = 0) = false
-          exact decide_eq_false h0
-        rw [hs, boardRow, if_pos hb]
-      · have hx0 : 0 ≤ |x| := abs_nonneg x
-        have hy0 : 0 ≤ |y| := abs_nonneg y
-        have hxy : |x| ≤ 32 ∧ |y| ≤ 32 := ⟨by omega, by omega⟩
-        have hs : cell 782 0 x y = false := by
-          change decide (x = 0 ∧ y = 0) = false
-          exact decide_eq_false h0
-        have hb0 : boardRow 0 x y = false := by
-          rw [← boardRow_abs]
-          let v : Fin 33 := ⟨(|x|).toNat, by omega⟩
-          let w : Fin 33 := ⟨(|y|).toNat, by omega⟩
-          have hv : (v.1 : ℤ) = |x| := by dsimp [v]; omega
-          have hw : (w.1 : ℤ) = |y| := by dsimp [w]; omega
-          have hne : v.1 ≠ 0 ∨ w.1 ≠ 0 := by
-            rcases eq_or_ne x 0 with rfl | hnx
-            · rcases eq_or_ne y 0 with rfl | hny
-              · exact (h0 ⟨rfl, rfl⟩).elim
-              · right; have : |y| ≠ 0 := abs_ne_zero.mpr hny; omega
-            · left; have : |x| ≠ 0 := abs_ne_zero.mpr hnx; omega
-          have cert : ∀ (v w : Fin 33), v.1 ≠ 0 ∨ w.1 ≠ 0 → boardRow 0 v.1 w.1 = false := by
-            decide +kernel
-          simpa [hv, hw] using cert v w hne
-        rw [hs, hb0]
   | succ t ih =>
-    by_cases hb : 32 < |x| ∨ 32 < |y|
-    · have hx0 : 0 ≤ |x| := abs_nonneg x
-      have hy0 : 0 ≤ |y| := abs_nonneg y
-      have hout : ((t + 1 : ℕ) : ℤ) < |x| + |y| := by omega
-      rw [rule782_outside (t + 1) x y hout, boardRow, if_pos hb]
-    · have hx : |x| ≤ 32 := by omega
-      have hy : |y| ≤ 32 := by omega
-      have htl : t ≤ 32 := by omega
-      change (782 : ℕ).testBit ((cell 782 t x y).toNat + 2 * (
-        (cell 782 t (x + 1) y).toNat + (cell 782 t (x - 1) y).toNat +
-        (cell 782 t x (y + 1)).toNat + (cell 782 t x (y - 1)).toNat)) = boardRow (t + 1) x y
-      rw [ih htl x y, ih htl (x + 1) y, ih htl (x - 1) y, ih htl x (y + 1), ih htl x (y - 1)]
-      exact board_step t (by omega) x y hx hy
+    rw [cell_natAbs]
+    set x := i.natAbs
+    set y := j.natAbs
+    by_cases hout : t + 1 < x + y
+    · rw [cell_outside (t + 1) (x : ℤ) (y : ℤ) (by simpa using hout)]
+      simp [gridVal, hout]
+    · have hle : x + y ≤ t + 1 := by omega
+      suffices step : ∀ u v : ℕ, u + v ≤ t + 1 → v ≤ u →
+          cell 782 (t + 1) (u : ℤ) (v : ℤ) = gridVal (t + 1) u v by
+        rcases le_total y x with hyx | hxy
+        · exact step x y hle hyx
+        · rw [← cell_swap, ← gridVal_symm]
+          exact step y x (by omega) hxy
+      intro u v huv hvu
+      rw [cell_succ, ih (by omega), ih (by omega), ih (by omega), ih (by omega), ih (by omega)]
+      have hu1 : ((u : ℤ) + 1).natAbs = u + 1 := by omega
+      have hv1 : ((v : ℤ) + 1).natAbs = v + 1 := by omega
+      simp only [Int.natAbs_natCast, hu1, hv1, natAbs_sub_one]
+      exact gridVal_step_ok t u v (by omega) huv hvu
 
-private def aTable : Array ℤ := #[1, 11, 111, 1011, 10011, 110111, 1111111, 11101011, 111010011, 1011110111, 10110111111, 101001101011, 1010010010011, 10110001110111, 100110011111111, 1101100011101011, 11111000011010011, 111010000111110111, 1110100011010111111, 10101000100001101011, 100010001000010010011, 1100100010000001110111, 11000000000000011111111, 100000000000000011101011, 1000000000000000011010011, 11000000000000000111110111, 110000000000000011010111111, 1000000000000000100001101011, 10000000000000001000010010011, 110000000000000010000001110111, 1100000000000000000000011111111, 10000000000000000000000011101011, 100000000000000000000000011010011]
+def initialA : ℕ → ℤ
+  | 0 => 1
+  | 1 => 11
+  | 2 => 111
+  | 3 => 1011
+  | 4 => 10011
+  | 5 => 110111
+  | 6 => 1111111
+  | 7 => 11101011
+  | 8 => 111010011
+  | 9 => 1011110111
+  | 10 => 10110111111
+  | 11 => 101001101011
+  | 12 => 1010010010011
+  | 13 => 10110001110111
+  | 14 => 100110011111111
+  | 15 => 1101100011101011
+  | 16 => 11111000011010011
+  | 17 => 111010000111110111
+  | 18 => 1110100011010111111
+  | 19 => 10101000100001101011
+  | 20 => 100010001000010010011
+  | 21 => 1100100010000001110111
+  | 22 => 11000000000000011111111
+  | 23 => 100000000000000011101011
+  | 24 => 1000000000000000011010011
+  | 25 => 11000000000000000111110111
+  | 26 => 110000000000000011010111111
+  | 27 => 1000000000000000100001101011
+  | 28 => 10000000000000001000010010011
+  | 29 => 110000000000000010000001110111
+  | 30 => 1100000000000000000000011111111
+  | 31 => 10000000000000000000000011101011
+  | 32 => 100000000000000000000000011010011
+  | _ => 0
 
-private def numList : List ℤ := [1, 1, 101, 1, 1, 101, 101, 990001, 1000000, -99999900, -1000000, -9999010000, -100000000, -100000000, -990100000000, 100990000000000, 999900000000, 9899990100000000, 9999999900000000, -1010000000000000000, -999999010000000000, -1010000000000, -101000099010000000000, -101000000000000, -100010001000000000000, -9900000000000000, -10000000000000000, 1010000000000000000, 1000000000000000000, 0, 101000000000000000000, 0, 100000000000000000000]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private theorem axisCertificate :
+    ∀ t : Fin 33,
+      (∑ k ∈ Finset.range (t.val + 1), if gridVal t.val k 0 then (10 : ℤ) ^ (t.val - k) else 0) =
+        initialA t.val := by
+  decide +kernel
 
-private def aList : List ℤ := [1, 11, 111, 1011, 10011, 110111, 1111111, 11101011, 111010011, 1011110111, 10110111111, 101001101011, 1010010010011, 10110001110111, 100110011111111, 1101100011101011, 11111000011010011, 111010000111110111, 1110100011010111111, 10101000100001101011, 100010001000010010011, 1100100010000001110111, 11000000000000011111111, 100000000000000011101011, 1000000000000000011010011, 11000000000000000111110111, 110000000000000011010111111, 1000000000000000100001101011, 10000000000000001000010010011, 110000000000000010000001110111, 1100000000000000000000011111111, 10000000000000000000000011101011, 100000000000000000000000011010011]
-
-private lemma a_board (n : Fin 33) :
-    a n.1 = ∑ k ∈ Finset.range (n.1 + 1), if boardRow n.1 (k : ℤ) 0 then (10 : ℤ) ^ (n.1 - k) else 0 := by
+lemma a_initial (n : ℕ) (hn : n ≤ 32) : a n = initialA n := by
   unfold a
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [board_live n.1 (by omega) (k : ℤ) 0]
+  simp only [cell_eq_gridVal n hn, Int.natAbs_natCast, Int.natAbs_zero]
+  exact axisCertificate ⟨n, by omega⟩
 
-private lemma board_a_eq : ∀ n : Fin 33,
-    (∑ k ∈ Finset.range (n.1 + 1), if boardRow n.1 (k : ℤ) 0 then (10 : ℤ) ^ (n.1 - k) else 0) = aTable[n.1]! := by
-  decide +kernel
+lemma initAdjacent : cell 782 22 1 0 = true := by
+  rw [cell_eq_gridVal 22 (by omega)]
+  decide
 
-private lemma a_eq_table (n : ℕ) (hn : n ≤ 32) : a n = aTable[n]! := by
-  let m : Fin 33 := ⟨n, by omega⟩
-  exact (a_board m).trans (board_a_eq m)
+lemma initDiagonal : cell 782 22 1 1 = true := by
+  rw [cell_eq_gridVal 22 (by omega)]
+  decide
 
-private lemma a_eq_list (n : ℕ) (hn : n ≤ 32) : a n = aList.getD n 0 := by
-  have h1 := a_eq_table n hn
-  have h2 : ∀ m : Fin 33, aTable[m.1]! = aList.getD m.1 0 := by decide +kernel
-  exact h1.trans (h2 ⟨n, by omega⟩)
+lemma initGap : ∀ k : ℕ, 2 ≤ k → k + 14 ≤ 22 → cell 782 22 (k : ℤ) 0 = false := by
+  intro k hk hkn
+  rw [cell_eq_gridVal 22 (by omega)]
+  have h8 : k ≤ 8 := by omega
+  interval_cases k <;> decide
 
-private lemma gf_int_check : ∀ n : Fin 33,
-    aList.getD n.1 0 - 10 * (if 1 ≤ n.1 then aList.getD (n.1 - 1) 0 else 0) +
-      100 * (if 2 ≤ n.1 then aList.getD (n.1 - 2) 0 else 0) -
-      1000 * (if 3 ≤ n.1 then aList.getD (n.1 - 3) 0 else 0) -
-      (if 8 ≤ n.1 then aList.getD (n.1 - 8) 0 else 0) +
-      10 * (if 9 ≤ n.1 then aList.getD (n.1 - 9) 0 else 0) -
-      100 * (if 10 ≤ n.1 then aList.getD (n.1 - 10) 0 else 0) +
-      1000 * (if 11 ≤ n.1 then aList.getD (n.1 - 11) 0 else 0) = numList.getD n.1 0 := by
-  decide +kernel
 
-private lemma gap22_check : ∀ k : Fin 9, 2 ≤ k.1 → boardRow 22 k.1 0 = false := by
-  decide +kernel
+open PowerSeries
 
-private lemma cell22_1_0 : boardRow 22 1 0 = true := by decide
-private lemma cell22_1_1 : boardRow 22 1 1 = true := by decide
+set_option maxHeartbeats 8000000 in
+lemma coefficients_initial (b : ℕ → ℤ)
+    (hinit : ∀ n : ℕ, n ≤ 32 → b n = initialA n) :
+    let denominator : PowerSeries ℚ :=
+      (X - 1) * (X + 1) * (10 * X - 1) * (X ^ 2 + 1) * (100 * X ^ 2 + 1) * (X ^ 4 + 1)
+    let numerator : PowerSeries ℚ :=
+      100000000000000000000 * X ^ 32 + 101000000000000000000 * X ^ 30 + 1000000000000000000 * X ^ 28 +
+      1010000000000000000 * X ^ 27 - 10000000000000000 * X ^ 26 - 9900000000000000 * X ^ 25 -
+      100010001000000000000 * X ^ 24 - 101000000000000 * X ^ 23 - 101000099010000000000 * X ^ 22 -
+      1010000000000 * X ^ 21 - 999999010000000000 * X ^ 20 - 1010000000000000000 * X ^ 19 +
+      9999999900000000 * X ^ 18 + 9899990100000000 * X ^ 17 + 999900000000 * X ^ 16 +
+      100990000000000 * X ^ 15 - 990100000000 * X ^ 14 - 100000000 * X ^ 13 -
+      100000000 * X ^ 12 - 9999010000 * X ^ 11 - 1000000 * X ^ 10 - 99999900 * X ^ 9 +
+      1000000 * X ^ 8 + 990001 * X ^ 7 + 101 * X ^ 6 + 101 * X ^ 5 + X ^ 4 + X ^ 3 +
+      101 * X ^ 2 + X + 1
+    ∀ n : ℕ, n ≤ 32 → coeff n (mk (fun j => (b j : ℚ)) * denominator) = coeff n numerator := by
+  dsimp only
+  intro n hn
+  have hden : ((X - 1) * (X + 1) * (10 * X - 1) * (X ^ 2 + 1) *
+        (100 * X ^ 2 + 1) * (X ^ 4 + 1) : PowerSeries ℚ) =
+      1 - C (10 : ℚ) * X ^ 1 + C (100 : ℚ) * X ^ 2 - C (1000 : ℚ) * X ^ 3 - X ^ 8 +
+        C (10 : ℚ) * X ^ 9 - C (100 : ℚ) * X ^ 10 + C (1000 : ℚ) * X ^ 11 := by
+    simp only [map_ofNat]
+    ring
+  rw [hden]
+  conv_rhs => simp only [← map_ofNat (C : ℚ →+* PowerSeries ℚ)]
+  simp only [mul_add, mul_sub, mul_one, ← mul_assoc, map_add, map_sub,
+    coeff_mul_X_pow', coeff_mul_C, coeff_mk, coeff_C, coeff_X_pow, coeff_X,
+    coeff_one]
+  rw [hinit n hn, hinit (n - 1) (by omega), hinit (n - 2) (by omega),
+    hinit (n - 3) (by omega), hinit (n - 8) (by omega), hinit (n - 9) (by omega),
+    hinit (n - 10) (by omega), hinit (n - 11) (by omega)]
+  interval_cases n <;> decide +kernel
 
-private lemma num_eq_sum : (
-    100000000000000000000 * X ^ 32 + 101000000000000000000 * X ^ 30 + 1000000000000000000 * X ^ 28 +
-    1010000000000000000 * X ^ 27 - 10000000000000000 * X ^ 26 - 9900000000000000 * X ^ 25 -
-    100010001000000000000 * X ^ 24 - 101000000000000 * X ^ 23 - 101000099010000000000 * X ^ 22 -
-    1010000000000 * X ^ 21 - 999999010000000000 * X ^ 20 - 1010000000000000000 * X ^ 19 +
-    9999999900000000 * X ^ 18 + 9899990100000000 * X ^ 17 + 999900000000 * X ^ 16 +
-    100990000000000 * X ^ 15 - 990100000000 * X ^ 14 - 100000000 * X ^ 13 -
-    100000000 * X ^ 12 - 9999010000 * X ^ 11 - 1000000 * X ^ 10 - 99999900 * X ^ 9 +
-    1000000 * X ^ 8 + 990001 * X ^ 7 + 101 * X ^ 6 + 101 * X ^ 5 + X ^ 4 + X ^ 3 +
-    101 * X ^ 2 + X + 1 : PowerSeries ℚ) =
-    ∑ k ∈ Finset.range 33, C ((numList.getD k 0 : ℤ) : ℚ) * X ^ k := by
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-    numList, List.getD_cons_zero, List.getD_cons_succ]
-  simp only [Int.cast_ofNat, Int.cast_neg, Int.cast_zero, Int.cast_one,
-    ← map_ofNat (C : ℚ →+* PowerSeries ℚ), map_neg, map_zero, map_one, zero_mul, add_zero]
-  ring
-
-private lemma coeff_a_mul_X_pow_mul_C (k n : ℕ) (hn : n ≤ 32) (d : ℤ) :
-    coeff n (mk (fun j => (a j : ℚ)) * (X ^ k * C (d : ℚ))) =
-      ((if k ≤ n then aList.getD (n - k) 0 else 0 : ℤ) : ℚ) * (d : ℚ) := by
-  rw [← mul_assoc, coeff_mul_C, coeff_mul_X_pow', coeff_mk]
-  split_ifs with h
-  · rw [a_eq_list (n - k) (by omega)]
-  · simp
+end Rule782Initial
 
 theorem OMA.solution : OMA.R_oeis_a284025_R1.H3 := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [board_live 22 (by omega) 1 0]; exact cell22_1_0
-  · rw [board_live 22 (by omega) 1 1]; exact cell22_1_1
-  · intro k hk1 hk2
-    rw [board_live 22 (by omega) (k : ℤ) 0]
-    exact gap22_check ⟨k, by omega⟩ hk1
-  · dsimp only
-    intro n hn
-    have hden : ((X - 1 : PowerSeries ℚ) * (X + 1) * (10 * X - 1) * (X ^ 2 + 1) * (100 * X ^ 2 + 1) * (X ^ 4 + 1)) =
-        1 - X ^ 1 * C ((10 : ℤ) : ℚ) + X ^ 2 * C ((100 : ℤ) : ℚ) - X ^ 3 * C ((1000 : ℤ) : ℚ) -
-        X ^ 8 * C ((1 : ℤ) : ℚ) + X ^ 9 * C ((10 : ℤ) : ℚ) - X ^ 10 * C ((100 : ℤ) : ℚ) + X ^ 11 * C ((1000 : ℤ) : ℚ) := by
-      simp only [Int.cast_ofNat, Int.cast_one, map_ofNat, map_one]
-      ring
-    rw [hden, num_eq_sum]
-    simp only [mul_add, mul_sub, mul_one, map_add, map_sub, map_sum, coeff_C_mul, coeff_X_pow]
-    simp only [Finset.sum_ite_eq, Finset.mem_range, show n < 33 by omega, if_true, mul_ite, mul_one, mul_zero]
-    rw [coeff_mk, a_eq_list n hn]
-    rw [coeff_a_mul_X_pow_mul_C 1 n hn 10, coeff_a_mul_X_pow_mul_C 2 n hn 100,
-      coeff_a_mul_X_pow_mul_C 3 n hn 1000, coeff_a_mul_X_pow_mul_C 8 n hn 1,
-      coeff_a_mul_X_pow_mul_C 9 n hn 10, coeff_a_mul_X_pow_mul_C 10 n hn 100,
-      coeff_a_mul_X_pow_mul_C 11 n hn 1000]
-    have h0 := congrArg (fun z : ℤ => (z : ℚ)) (gf_int_check ⟨n, by omega⟩)
-    push_cast at h0 ⊢
-    linarith
+  exact ⟨Rule782Initial.initAdjacent, Rule782Initial.initDiagonal,
+    Rule782Initial.initGap,
+    Rule782Initial.coefficients_initial a Rule782Initial.a_initial⟩
