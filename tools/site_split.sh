@@ -439,12 +439,15 @@ split_report_decided() {
       log "claim: reported $(jq length <<< "$r") files decided here, before the handoff"
       # (each one, and how many per reason: the rented run only gets what is left; 9 Dec run 48278015010 reported 46 of
       # 49 with no file named)
+      # (paths and reasons with control characters made spaces, and cut: a path the site sent need not be a valid one)
+      split_dseq=" $(jq -r '.[].seq' <<< "$r" 2>/dev/null | tr '\n' ' ') "
       for (( k = 0; k < N; k++ )); do
-        jq -e --argjson s "${SEQ[$k]}" 'any(.[]; .seq == $s)' <<< "$r" > /dev/null 2>&1 || continue
-        log "claim: decided here: ${SEQ[$k]} ${PATHS[$k]:-?}: ${VERDICT[$k]}${LANDED_AT[$k]:+ landed ${LANDED_AT[$k]:0:10}}: ${REASON[$k]:0:160}"
+        [[ $split_dseq == *" ${SEQ[$k]} "* ]] || continue
+        split_lp=${PATHS[$k]:-?}; split_lp=${split_lp//[[:cntrl:]]/ }; split_lr=${REASON[$k]:-}; split_lr=${split_lr//[[:cntrl:]]/ }
+        log "claim: decided here: ${SEQ[$k]} ${split_lp:0:200}: ${VERDICT[$k]}${LANDED_AT[$k]:+ landed ${LANDED_AT[$k]:0:10}}: ${split_lr:0:160}"
       done
-      jq -r '.[] | "\(.outcome): \((.reason // "") | sub(" \\(#[0-9]+\\).*"; " (#N)") | .[0:80])"' <<< "$r" 2>/dev/null | sort | uniq -c | sort -rn |
-        while read -r c rest; do log "claim: decided here, by reason: $c x $rest"; done
+      jq -r '.[] | "\(.outcome): \(.reason // "" | tostring | gsub("[[:cntrl:]]"; " ") | gsub("\\(#[0-9]+\\)"; "(#N)") | .[0:100])"' <<< "$r" 2>/dev/null |
+        sort | uniq -c | sort -rn | while read -r c rest; do log "claim: decided here, by reason: $c x $rest"; done || true
     else log "claim: the report of what was decided here failed (try $try)"; fi
     split_held_back || return 0
     (( try == 2 )) || sleep "${SITE_SPLIT_REPORT_PAUSE:-10}"
