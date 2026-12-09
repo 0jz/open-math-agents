@@ -229,9 +229,12 @@ def checkpoint(directory, destination):
 
 
 # A review that keeps failing before a decision (9 Dec: 9 pull requests, about 9% of slot time, each retried every
-# ~2 minutes for hours) backs off: the first MERGER_RETRY_FREE retries keep the usual 120 s, then the wait doubles up
-# to MERGER_RETRY_MAX seconds. Never dropped: a long GitHub outage must not lose a verdict. Batch rows waiting for
-# their verdict file are not failures and keep the 120 s. The count lives next to the row (.fails/<row>) and goes with it.
+# ~2 minutes for hours) backs off. The merger counts a failure when it reaps a worker that failed on its own account
+# (tools/merger_loop.sh note_review_failure: not a filing-order or writer-turn deferral, not a deferred group push) and
+# writes "<count> <epoch>" to review-rows/.fails/<row>. The first MERGER_RETRY_FREE (3) retries keep the usual 120 s,
+# then the wait after that failure doubles up to MERGER_RETRY_MAX seconds. Never dropped: a long GitHub outage must
+# not lose a verdict. A row that holds a writer turn (writer-turns/<row>) keeps 120 s: younger reviews of its file
+# wait behind it. The count goes with the row.
 def _env_int(name, default, low, high):
     try:
         value = int(os.environ.get(name, default))
@@ -247,30 +250,21 @@ def batch(row):
 
 def failures(directory, name):
     try:
-        return int((directory / ".fails" / name).read_text().strip() or 0)
+        count, at = (directory / ".fails" / name).read_text().split()
+        return int(count), int(at)
     except (FileNotFoundError, ValueError):
-        return 0
+        return 0, 0
 
 
-def note_failure(directory, name):
-    path = directory / ".fails" / name
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        staged = path.with_name("." + name + ".tmp")
-        staged.write_text(f"{failures(directory, name) + 1}\n")
-        os.replace(staged, path)
-    except OSError:
-        pass
-
-
-def retry_delay(row, count):
-    if batch(row):
-        return 120
+def backoff_ready(root, directory, name, row, now):
+    if batch(row) or (root / "writer-turns" / name).exists():
+        return True
+    count, at = failures(directory, name)
     free = _env_int("MERGER_RETRY_FREE", 3, 0, 100)
-    cap = _env_int("MERGER_RETRY_MAX", 3600, 120, 86400)
     if count < free:
-        return 120
-    return min(120 * 2 ** min(count - free + 1, 16), cap)
+        return True
+    cap = _env_int("MERGER_RETRY_MAX", 3600, 120, 86400)
+    return now - at >= min(120 * 2 ** min(count - free + 1, 16), cap)
 
 
 def prune_failures(directory):
@@ -301,7 +295,7 @@ def recover(root, now, active):
             modified = item.stat().st_mtime
         except FileNotFoundError:
             continue
-        if now - modified >= retry_delay(row, failures(directory, name)):
+        if now - modified >= 120 and backoff_ready(root, directory, name, row, now):
             eligible.append((modified, name, row))
     prune_failures(directory)
 
@@ -310,8 +304,6 @@ def recover(root, now, active):
             os.utime(directory / name, None)
         except FileNotFoundError:
             return False
-        if not batch(row):
-            note_failure(directory, name)
         with tempfile.NamedTemporaryFile(dir=root / "spool", prefix=".retry-", delete=False) as staged:
             staged.write(row + b"\n")
         (root / "done" / name).unlink(missing_ok=True)
