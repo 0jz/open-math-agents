@@ -278,3 +278,5 @@ theorem OMA.solution : OMA.R_oeis_a131617_R1_H2_R2_H1_R1.H1 := by
     dsimp [b]
     omega
   simpa only [eq] using h
+
+-- retrigger check-proof
