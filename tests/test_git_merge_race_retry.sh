@@ -48,7 +48,10 @@ git -C "$fixture/seed" push -q "file://$fixture/origin.git" "HEAD:refs/pull/11/h
 mkdir -p "$fixture/work_1"
 git clone -q "file://$fixture/origin.git" "$fixture/work_1/base"
 : > "$fixture/work_1/merger_out.txt"
-echo "$(( $(date +%s) - 1000 ))" > "$fixture/clock"
+# The last group push ran 200-150 s ago: an ordinary turn may start 180 s
+# after its start, but not yet 180 s after its end. The retry must keep that.
+now=$(date +%s)
+echo "$((now - 150))" > "$fixture/clock"; echo "$((now - 200)) $((now - 150))" > "$fixture/clock.ordinary"
 
 head=$(git -C "$fixture/seed" rev-parse pr11)
 start=$(date +%s)
@@ -62,7 +65,7 @@ git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean
 git --git-dir="$fixture/origin.git" cat-file -e main:proofs/other.lean
 grep -q 'writer race: main moved under the push, rebuilding at once (try 1)' "$fixture/work_1/merger_out.txt" ||
   { echo "no race retry logged" >&2; cat "$fixture/gm.log" "$fixture/work_1/merger_out.txt" >&2; exit 1; }
-(( took < 60 )) || { echo "merge took ${took}s after a refused push" >&2; exit 1; }
+(( took < 15 )) || { echo "merge took ${took}s after a refused push" >&2; exit 1; }
 # The landed push owns the clock again: the next group waits the full gap.
 stamp=$(cat "$fixture/clock")
 (( stamp >= start )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }

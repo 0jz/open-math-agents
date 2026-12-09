@@ -132,6 +132,24 @@ if writer_transport false; then exit 1; fi
 echo garbage > "$OMA_WRITER_CLOCK.before"
 if writer_clock_restore; then exit 1; fi
 [[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 100))" ]]
+# The ordinary start record comes back too, so an ordinary turn is ready
+# exactly when it was before the refused attempt (review: a 90 s wait).
+start=$((fixture_now - 200)); end=$((start + 58))
+echo "$end" > "$OMA_WRITER_CLOCK"; echo "$start $end" > "$OMA_WRITER_CLOCK.ordinary"
+OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready   # start + 180 has passed, end + 180 has not
+if OMA_ORDINARY_GROUP_TURN=1 writer_transport false; then exit 1; fi
+[[ ! -e $OMA_WRITER_CLOCK.ordinary ]]
+if OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$end" && $(cat "$OMA_WRITER_CLOCK.ordinary") == "$start $end" ]]
+OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready
+if writer_pacing_ready; then exit 1; fi
+# A damaged ordinary record is not saved, and nothing restores one.
+rm -f "$OMA_WRITER_CLOCK.ordinary"
+echo "$prior" > "$OMA_WRITER_CLOCK"; echo "x $end" > "$OMA_WRITER_CLOCK.ordinary"
+if writer_transport false; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$prior" && ! -e $OMA_WRITER_CLOCK.ordinary ]]
 push_refused_clean ' ! [rejected]        abc -> main (fetch first)'
 push_refused_clean ' ! [rejected]        abc -> main (non-fast-forward)'
 if push_refused_clean ' ! [remote rejected] abc -> main (cannot lock ref)'; then exit 1; fi
