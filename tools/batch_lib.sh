@@ -848,22 +848,24 @@ group_rebase() {
 # one could not be read (the plan kept, tried again). The members are read at once, each read cut at BATCH_OPEN_READ_S
 # (15 s): eight one after another outlast the merger's opening (45 s).
 group_open_same() {
-  local m n want t=${BATCH_OPEN_READ_S:-15} rc=0 pids=() ns=() wants=() i
+  local m t=${BATCH_OPEN_READ_S:-15} rc=0 pids=() ns=() wants=() st=() i dir
   (( ${#members[@]} )) || return 1
   [[ $t =~ ^[0-9]{1,3}$ ]] && (( 10#$t > 0 )) || t=15
-  for m in "${members[@]}"; do
-    n=${m%%:*}; want=$(git -C "$WS" rev-parse "${m#*:}^2" 2>/dev/null) || return 2
-    rm -f -- "$BC.open.$n.json"
-    ( timeout -k 1 "$(( 10#$t ))" bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$n" > "$BC.open.$n.part" 2> /dev/null &&
-      mv -f -- "$BC.open.$n.part" "$BC.open.$n.json" ) &
-    pids+=("$!"); ns+=("$n"); wants+=("$want")
+  for m in "${members[@]}"; do   # every head first (a member that cannot be read here: planned again)
+    ns+=("${m%%:*}"); wants+=("$(git -C "$WS" rev-parse --verify -q "${m#*:}^2" 2>/dev/null)") || return 1
   done
-  for i in "${!pids[@]}"; do wait "${pids[$i]}" || true; done
+  dir=$(mktemp -d "$BC.open.XXXXXX") || return 2   # this call's own answers only
   for i in "${!ns[@]}"; do
-    n=${ns[$i]}; rm -f -- "$BC.open.$n.part"
-    jq -e 'type == "object" and (.head.sha | type == "string")' "$BC.open.$n.json" > /dev/null 2>&1 || { rc=2; continue; }
-    jq -e --arg h "${wants[$i]}" '.state == "open" and .head.sha == $h and .base.ref == "main"' "$BC.open.$n.json" > /dev/null || return 1
+    ( timeout -k 1 "$(( 10#$t ))" bash -c 'gh "$@"' _ api "repos/$REPO/pulls/${ns[$i]}" > "$dir/$i.part" 2> /dev/null &&
+      mv -f -- "$dir/$i.part" "$dir/$i.json" ) &
+    pids+=("$!")
   done
+  for i in "${!pids[@]}"; do st[$i]=0; wait "${pids[$i]}" || st[$i]=$?; done
+  for i in "${!ns[@]}"; do
+    if (( st[i] )) || ! jq -e 'type == "object" and (.head.sha | type == "string")' "$dir/$i.json" > /dev/null 2>&1; then rc=2; continue; fi
+    jq -e --arg h "${wants[$i]}" '.state == "open" and .head.sha == $h and .base.ref == "main"' "$dir/$i.json" > /dev/null || { rc=1; break; }
+  done
+  rm -rf -- "$dir"
   return "$rc"
 }
 # group_tried <tip>: notes a push about to be tried (tried+=, with the members and each member's land.try.sh as they are

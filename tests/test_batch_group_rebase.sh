@@ -58,7 +58,7 @@ done
 # (3) main went back (not a descendant): planned again
 plan "$m1"; group_rebase "$m1" "$m0" 2> /dev/null && fail "3: made again on an older main"
 # (4) group_open_same: every member open, on main, at the head it was checked at (GitHub's API, here a fake gh); one
-# closed, moved, retargeted or unreadable: 1
+# closed, moved or retargeted: 1 (planned again); unreadable: 2 (the plan kept)
 mkdir -p "$fx/bin"; cat > "$fx/bin/gh" <<'GH'
 #!/usr/bin/env bash
 [[ -n ${FX_SLEEP:-} ]] && sleep "$FX_SLEEP"
@@ -80,6 +80,10 @@ pr 8 "$h8"; t0=$(date +%s); FX_SLEEP=2 group_open_same || fail "4: slow reads, b
 (( $(date +%s) - t0 < 4 )) || fail "4: reads one after another ($(( $(date +%s) - t0 ))s for two 2 s reads)"
 t0=$(date +%s); rc=0; FX_SLEEP=5 BATCH_OPEN_READ_S=1 group_open_same || rc=$?
 (( rc == 2 && $(date +%s) - t0 < 4 )) || fail "4: a read past BATCH_OPEN_READ_S not cut (rc $rc, $(( $(date +%s) - t0 ))s)"
+pr 7 "$h7" closed; rm -f "$fx/pr8.json"; [[ $(gos) == 1 ]] || fail "4: #7 closed, #8 unreadable: not 1"
+pr 7 "$h7"; pr 8 "$h8"; m_keep=("${members[@]}"); members=("${members[0]}" "8:0000000000000000000000000000000000000001")
+[[ $(gos) == 1 ]] || fail "4: a member's head not readable here: not 1"; members=("${m_keep[@]}")
+ls -d "$BC".open.* > /dev/null 2>&1 && fail "4: answers left behind"
 members=(); group_open_same && fail "4: no members, but 0"
 # (5) a member's change that cannot be read: planned again, nothing changed
 plan "$m1"; m3=$(move proofs/unrelated.lean u); members=("7:${members[0]#*:}" "8:0000000000000000000000000000000000000001")
@@ -100,7 +104,6 @@ group_took_late "$t_old" 2> /dev/null || fail "6: the tried push on main not fou
 plan "$m3"; tried=(); rm -f "$BC.8/land.try.sh"; t_b=$tip; m_b=("${members[@]}"); group_tried "$tip" || fail "6: note not written"
 [[ -f $BC.tried.0/none.8 && -f $BC.tried.0/whole ]] || fail "6: no 'none' note for a member without records"
 echo 'VERDICT=(newer)' > "$BC.8/land.try.sh"
-git -C "$WS" push -q "file://$fx/o.git" "$t_b:refs/heads/main" 2>/dev/null || fail "6: setup push 2"
 group_took_late "$t_b" 2> /dev/null || fail "6: second tried push not found"
 [[ ! -e $BC.8/land.try.sh && "${members[*]}" == "${m_b[*]}" ]] || fail "6: a newer plan's records kept for a member that had none"
 # a note not whole (its writing failed): not restored, 2, nothing changed

@@ -216,7 +216,7 @@ case "${1:-}" in
   --land-group)  # batches the loop checked (their saved state in $BC.<n>) land in ONE push: each one's commit (the head
                  # as second parent, as alone) on top of the one before; then each is credited and reported as alone
     shift; (( $# )) || exit 0
-    members=(); merged=0; attempts=0; gap_waits=0; yield_waits=0; nothing=0; plan_base=""; tip=""; plans=0
+    members=(); merged=0; attempts=0; gap_waits=0; yield_waits=0; nothing=0; plan_base=""; tip=""; plans=0; lost=0
     tried=()   # (each push tried: its tip; its members and records kept in $BC.tried.<k>: a push whose answer was lost is
                # found on main later, and what it pushed is what is credited, whatever was planned since)
     chainf="$BC.group.paths"
@@ -233,7 +233,7 @@ case "${1:-}" in
       # a push GitHub took without answering: that attempt's chain is on main already
       late=0; group_took_late "$live" || late=$?
       (( late == 0 )) && { merged=1; break; }
-      (( late == 2 )) && { members=(); break; }   # on main, its records lost: left for a later pass (files on main then)
+      (( late == 2 )) && { members=(); lost=1; break; }   # on main, its records lost: left for a later pass (files on main then)
       if [[ -n $plan_base && $plan_base != "$live" ]]; then
         if group_rebase "$plan_base" "$live"; then plan_base=$live
         else echo "$(date -u +%H:%M:%S) main moved since the plan, touching what it read: planned again" >&2; plan_base=""; members=(); fi
@@ -286,7 +286,7 @@ case "${1:-}" in
       fi
     done
     # (a last look for a push whose answer was lost, after the last attempt)
-    if (( ! merged && ${#tried[@]} )) && git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
+    if (( ! merged && ! lost && ${#tried[@]} )) && git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
       late=0; group_took_late "$(git -C "$WS" rev-parse refs/batch/main)" || late=$?
       if (( late == 0 )); then merged=1; nothing=0; elif (( late == 2 )); then members=(); nothing=0; fi
     fi
