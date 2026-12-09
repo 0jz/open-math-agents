@@ -1995,9 +1995,47 @@ lu_over() { (( land_until > 0 && $(date +%s) >= land_until )); }
 lu_sleep() { local w; w=$(lu_cap "$1"); (( w > 0 )) && sleep "$w"; return 0; }
 lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: as before, no limit of its own)
   local w
+  merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
     timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"
   else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; fi
+}
+# retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
+# flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
+# a commit on the main fetched before them was refused as a race, attempt after attempt: 8 Dec, site-0 run 48232095370,
+# 16 files, 7 pushes refused in 15 minutes, none landed). Main fetched again; when it only moved forward, and none of
+# the paths that changed is a file landing, one of their prerequisites (their chain), or a review file (the flags plan()
+# read), the same landing is made on main as it is now (LIVE and C replaced; SITE_SPLIT=land: its diff checked again).
+# 0: push C (main has not moved, or C was made again on it). 1: main could not be read again (fetch failed or cut): the
+# push goes as planned. 2: main moved and C was not made again (main went back, one of those paths changed, another
+# landing within BATCH_PUSH_GAP, or a diff/build that failed): never pushed (a commit known to be stale is never pushed:
+# on a main that went back it would bring back what was removed), the caller plans again.
+retip() {
+  local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
+  if (( land_until > 0 )); then lu_fetch 2> /dev/null || return 1
+  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || return 1; fi
+  new=$("${G[@]}" rev-parse -q --verify refs/batch/main) || return 1
+  [[ $new != "$LIVE" ]] || return 0
+  if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$LIVE" "$new" 2> /dev/null; then
+    log "main went back (or was rewritten) since the plan: planned again"; return 2
+  fi
+  # (another landing in between: the push gap counts from it, as for any landing)
+  w=$(gap_wait_for "$new"); [[ $w =~ ^[0-9]+$ ]] || w=1
+  if (( w > 0 && ${gap_waits:-0} < 40 )); then log "main moved since the plan, with another landing: planned again after the push gap"; return 2; fi
+  ch=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --name-only "$LIVE" "$new" 2> /dev/null) || return 2
+  for i in "${LANDED[@]}"; do
+    p=${PATHS[$i]}; watch+=$'\n'"$p"
+    while pre=$(prerequisite_of "$p"); do watch+=$'\n'"$pre"; p=$pre; done
+  done
+  rc=0; grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch" || rc=$?
+  if (( rc == 0 )); then log "main moved since the plan, on a path of this landing: planned again"; return 2; fi
+  (( rc == 1 )) || { log "main moved since the plan, its paths could not be compared: planned again"; return 2; }
+  t=$(with_files "$new" "${LANDED[@]}") || return 2
+  c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
+       "${G[@]}" commit-tree "$t" -p "$new" -m "$(message)") || return 2
+  [[ $SPLIT != land ]] || split_diff_ok "$new" "$c" "${LANDED[@]}" || return 2
+  log "main moved since the plan ($(grep -c . <<< "$ch") paths, none of this landing's): the landing made on ${new:0:12}"
+  LIVE=$new; C=$c
 }
 lu_flags() {  # under land_until: the review flags at $1 read (and cached: flags_of) within it, so plan() reads them here
   # (from the cache only: FLAGS_CACHE_ONLY). 0 once they are cached (or no land_until: plan() reads them as before);
@@ -2021,7 +2059,7 @@ land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
 if (( has_accepted )); then
-  ttries=0; races=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=()
+  ttries=0; races=0; yield_waits=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=()
   g0=""
   for (( i = 0; i < N; i++ )); do
     [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] || continue
@@ -2044,6 +2082,13 @@ if (( has_accepted )); then
     if ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); lu_sleep 5; continue; fi
     LIVE=$("${G[@]}" rev-parse refs/batch/main)
     if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then continue; fi   # a push whose answer was lost, on main after all
+    # the merger's turn (tools/batch_lib.sh merger_yield_for): waits of their own, in slices
+    w=$(merger_yield_for "$LIVE")
+    if (( w > 0 && ${yield_waits:-0} < 90 )); then
+      if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the merger's turn runs into the time kept for the checks here: the rest lands after them"; return 0; fi
+      (( ${yield_waits:-0} % 6 )) || log "the merger's turn: no opening after its newest group on main: waiting for its next"
+      yield_waits=$(( ${yield_waits:-0} + 1 )); sleep "$w"; continue
+    fi
     w=$(gap_wait_for "$LIVE")
     if (( w > 0 && gap_waits < 40 )); then
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the push gap (${w}s) runs into the time kept for the checks here: the rest lands after them"; return 0; fi
@@ -2074,7 +2119,16 @@ if (( has_accepted )); then
     # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added (a replacing
     # proof: modified), nothing else)
     [[ $SPLIT != land ]] || split_diff_ok "$LIVE" "$C" "${LANDED[@]}" || die "the landing commit is not exactly the gated files: nothing pushed"
+    # (main as it is now, when it moved only elsewhere: the push not refused as a race; moved otherwise: planned again,
+    # nothing pushed, no push counted; the loop's iters bound it)
+    rt=0; retip || rt=$?
+    if (( rt == 2 )); then lu_sleep 1; continue; fi
+    if ! time_left 0; then stop=deadline; log "the run's deadline: no more pushes"; break; fi
     w=$(lu_cap 150); (( w >= 1 )) || { lu_stop "no time for a push"; return 0; }
+    # (the merger's turn, again after the push was prepared: its opening may have passed meanwhile)
+    merger_push_s=150
+    if (( ${yield_waits:-0} < 90 )) && ! merger_push_ok "$LIVE"; then yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
+    (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
     pushes=$(( pushes + 1 ))
     out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); rc=$?
     if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
