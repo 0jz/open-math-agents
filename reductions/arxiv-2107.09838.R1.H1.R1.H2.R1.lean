@@ -169,7 +169,7 @@ private lemma indicator_antichain_reduction (d : ℕ)
       exact ⟨some a, orbit_insert_some σ i a⟩
 
   have optionCongr_same_cycle_some {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) [Nonempty α] (a b : α) :
-      σ.optionCongr.SameCycle (some a) (some b) ↔ σ.SameCycle a b := by
+      Perm.SameCycle σ.optionCongr (some a) (some b) ↔ σ.SameCycle a b := by
     let project : Option α → α := fun a => a.getD (Classical.choice ‹Nonempty α›)
     constructor
     · intro h
@@ -190,7 +190,7 @@ private lemma indicator_antichain_reduction (d : ℕ)
     ext x
     cases x with
     | none =>
-      have h : ¬ σ.optionCongr.SameCycle (some a) none := fun h =>
+      have h : ¬ Perm.SameCycle σ.optionCongr (some a) none := fun h =>
         Option.some_ne_none a (h.eq_of_right (by simp))
       rw [mem_orbit]
       exact iff_of_false h (no_none (orbit σ a))
@@ -368,8 +368,9 @@ private lemma indicator_antichain_reduction (d : ℕ)
         (fun k b => indic A (some k) b * (if k = j then indic A none b else 1)) = indic (G j) := by
       funext k b
       by_cases h : k = j
-      · by_cases h₁ : b ∈ A (some k) <;> by_cases h₂ : b ∈ A none <;>
-          simp [G, indic, B, h, h₁, h₂]
+      · subst k
+        by_cases h₁ : b ∈ A (some j) <;> by_cases h₂ : b ∈ A none <;>
+          simp [G, indic, B, Set.indicator_apply, h₁, h₂]
       · simp [G, B, indic, h]
     have hB : 0 ≤ correlation M (indic B) := ih B (fun j => hA (some j))
     have hsum : correlation M (indic B) ≤ ∑ j : α, correlation M (indic (G j)) := by
@@ -404,10 +405,14 @@ private lemma indicator_antichain_reduction (d : ℕ)
         have hn' : 0 < n := by
           by_contra hn'
           obtain rfl : n = 0 := by omega
-          exact hne (Subsingleton.elim _ _)
-        letI : Nonempty (Fin n) := ⟨⟨0, hn'⟩⟩
-        let e := Fin.finSuccEquiv' j
-        have he : e j = none := Fin.finSuccEquiv'_at j
+          apply hne
+          apply Fin.ext
+          have hi := i.isLt
+          have hj := j.isLt
+          omega
+        let : Nonempty (Fin n) := ⟨⟨0, hn'⟩⟩
+        let e := finSuccEquiv' j
+        have he : e j = none := finSuccEquiv'_at j
         have hsome : e i ≠ none := fun h => hne (e.injective (h.trans he.symm))
         obtain ⟨k, hk⟩ : ∃ k, e i = some k := by
           cases h : e i with
@@ -436,7 +441,7 @@ private lemma indicator_antichain_reduction (d : ℕ)
     simp only [correlation, term, indic, hc]
   intro n A hn hA
   rw [← compare_score]
-  have hmass : (Fintype.card (Fin d → Bool) : ℝ) ≤ (2 : ℝ)^d := by simp [Fintype.card_fun]
+  have hmass : (Fintype.card (Fin d → Bool) : ℝ) ≤ (2 : ℝ)^d := by simp
   refine from_incomparable ((2 : ℝ)^d) (by positivity) hmass ?_ n A (by omega) hA
   intro k B hk hB hcmp
   rw [compare_score]
