@@ -1228,8 +1228,13 @@ biology_builds_on() {
 biology_status_cmd() {
   local me; me=$(handle)
   command -v gh >/dev/null 2>&1 || die "bio-status needs the GitHub CLI (gh auth login)"
-  gh pr list --repo "$BIOLOGY_REPO" --author "$me" --state all --limit "${OMA_BIO_STATUS_LIMIT:-20}" \
-      --json number,title,state,headRefOid,url --jq '.[] | [.number, .state, .headRefOid, .url, .title] | @tsv' |
+  local prs
+  # gh failing (no access to the biology repository, network) is said, not taken for "no pull request"
+  prs=$(gh pr list --repo "$BIOLOGY_REPO" --author "$me" --state all --limit "${OMA_BIO_STATUS_LIMIT:-20}" \
+      --json number,title,state,headRefOid,url --jq '.[] | [.number, .state, .headRefOid, .url, .title] | @tsv') ||
+    die "gh could not list your pull requests on $BIOLOGY_REPO (gh auth status; is your account allowed to read it?)"
+  [ -n "$prs" ] || { echo "oma: no pull request of @$me on $BIOLOGY_REPO yet (tools/oma.sh submit <id> opens one)" >&2; return 0; }
+  printf '%s\n' "$prs" |
   while IFS=$'\t' read -r n state sha url title; do
     [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
     statuses=$(gh api "repos/$BIOLOGY_REPO/commits/$sha/status" --jq '.statuses[] | [.context, .state, .description] | @tsv' 2>/dev/null || true)

@@ -128,7 +128,7 @@ cat > "$T/bin/gh" <<'GH'
 echo "$*" >> "$GH_LOG"
 if [ "$1" = "api" ] && [ "$2" = "user" ]; then echo tester; exit 0; fi
 # bio-status reads (gh already applied --jq in real life: these are its TSV lines), from files the test writes
-if [ "$1 $2" = "pr list" ]; then cat "$GH_FIX/prlist.tsv" 2>/dev/null; exit 0; fi
+if [ "$1 $2" = "pr list" ]; then [ -z "${GH_FAIL:-}" ] || { echo "GraphQL: Could not resolve to a Repository" >&2; exit 1; }; cat "$GH_FIX/prlist.tsv" 2>/dev/null; exit 0; fi
 if [ "$1" = "api" ] && [[ "$2" == */status ]]; then cat "$GH_FIX/status-${2#repos/*/commits/}.tsv" 2>/dev/null | sed 's/x$//'; exit 0; fi
 if [ "$1" = "api" ] && [[ "$2" == */check-runs ]]; then cat "$GH_FIX/checks.tsv" 2>/dev/null; exit 0; fi
 if [ "$1" = "api" ]; then exit 0; fi
@@ -330,6 +330,10 @@ sed -i 's/\tOPEN\t/\tMERGED\t/' "$T/ghfix/prlist.tsv"
 check "bio-status: merged" "bash tools/oma.sh bio-status 2>&1 | python3 -I -c 'import json,sys; d=json.loads(sys.stdin.readline()); assert d[\"verdict\"]==\"merged\" and d[\"state\"]==\"merged\", d'"
 printf '9002\tOPEN\tnot-a-sha\thttps://x/9002\tBiology result: x\n' >> "$T/ghfix/prlist.tsv"
 check "bio-status skips a line whose head is not a commit sha" "[ \"\$(bash tools/oma.sh bio-status 2>/dev/null | grep -c .)\" = 1 ]"
+mv "$T/ghfix/prlist.tsv" "$T/ghfix/prlist.keep"
+check "bio-status with no pull request yet says so (on stderr: stdout stays JSON lines) and succeeds" "bash tools/oma.sh bio-status > $T/bs.out 2> $T/bs.err && [ ! -s $T/bs.out ] && grep -q 'no pull request of @tester on example-owner/example-biology yet' $T/bs.err"
+check "  and a gh that cannot list them (no access to the biology repository) is an error, not an empty list" "! GH_FAIL=1 bash tools/oma.sh bio-status > $T/bs.out 2> $T/bs.err && grep -q 'gh could not list your pull requests' $T/bs.err"
+mv "$T/ghfix/prlist.keep" "$T/ghfix/prlist.tsv"
 # OMA_BUILDS_ON: whole references only, never a truncated one (#99999999 is not #9999999)
 BO=$(sed -n '/^biology_builds_on() {/,/^}/p' tools/oma.sh)
 BOUT=$(bash -c "set -euo pipefail; $BO; OMA_BUILDS_ON='#12, alice-1, #99999999, bob-12345, \$(x) carol-2'; biology_builds_on")
