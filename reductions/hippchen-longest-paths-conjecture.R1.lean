@@ -56,8 +56,12 @@ private theorem connected (hk : 1 ≤ k) (hG : IsKConnected G k) : G.Connected :
   have he : (∅ : Finset (Fin n)).card < k := by
     rw [Finset.card_empty]
     omega
-  have hu : (G.induce Set.univ).Connected := by
-    simpa using hG.2 ∅ he
+  have heq : (((∅ : Finset (Fin n)) : Set (Fin n))ᶜ) = Set.univ := by
+    ext v
+    change (¬ v ∈ (∅ : Finset (Fin n))) ↔ v ∈ (Set.univ : Set (Fin n))
+    exact ⟨fun _ => Set.mem_univ v, fun _ => Finset.notMem_empty v⟩
+  have hu := hG.2 ∅ he
+  rw [heq] at hu
   exact G.induceUnivIso.connected_iff.mp hu
 
 private theorem path_meeting (hG : G.Connected) {p : G.Walk a b} {q : G.Walk c d}
