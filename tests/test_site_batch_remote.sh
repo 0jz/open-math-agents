@@ -38,7 +38,7 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
@@ -349,6 +349,12 @@ SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run || fail "statement+proof: $(tai
 (( $(wc -l < "$MOCK_LF/posts.log") == 2 )) || fail "statement+proof: $(wc -l < "$MOCK_LF/posts.log") POSTs"
 st=$(jq -r 'select(.files[0].path == "statements/n6.lean") | .oma_commit' "$MOCK_LF/posts.log"); pr=$(jq -r 'select(.files[0].path == "proofs/n6.lean") | .oma_commit' "$MOCK_LF/posts.log")
 [[ $st == "$main0" && $pr == "$(reported 61 | cut -d' ' -f2)" ]] || fail "statement+proof: the proof sent on $pr (the statement landed in $(reported 61))"
+# (6b) with SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS far off: the proof waits for its statement, so the wave that
+# lands the statement is not held back (r_depwait): both land in this run
+setup
+printf '%s\n' "63 statements/n6.lean alice n6" "64/s63 proofs/n6.lean alice p-n6" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 run || fail "6b: $(tail -5 "$fx/err")"
+[[ $(reported 63) == landed* && $(reported 64) == landed* ]] || fail "6b: the proof did not follow its statement: $(reported 63) / $(reported 64)"
 
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the

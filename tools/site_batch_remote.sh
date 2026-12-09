@@ -33,8 +33,9 @@
 # Waves (land): every BATCH_WAVE_SECONDS (150), and at once when nothing is in flight and files were accepted since the
 # last wave (once SITE_WAVE_MIN_SECONDS, 0, passed since it: 9 Dec, with 5 s checks the server drained often and a
 # claim pushed 1-3 files every ~150 s, 12 pushes in an hour, taking most of the shared push gap's slots; batch-pr.yml
-# passes both from the repository variables SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS; not due: they land at the end), the files accepted so far land (land_accepted: the same plan, push and refusal rules) and the decided files
-# are reported (report_wave: a row the site did not acknowledge is sent again). Once the claim lapsed or its landing
+# passes both from the repository variables SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS; not due: they land at the end;
+# never held back while a file waits for a prerequisite accepted in this claim: r_depwait), the files accepted so far
+# land (land_accepted: the same plan, push and refusal rules) and the decided files are reported (report_wave: a row the site did not acknowledge is sent again). Once the claim lapsed or its landing
 # stopped, nothing more is sent and nothing is checked here: the files not decided go back, keeping their place.
 # Verdicts (each needs env_commit, the main the server checked against, to be a commit of main (refs/batch/main) that
 # contains the commit the file was sent on: else it is the server's doing, r_infra):
@@ -196,6 +197,19 @@ r_rejdep() {
   j=$(index_of "$pre") || return 0
   [[ $j != "$i" && ${VERDICT[$j]} == rejected ]] || return 0
   unset "LOCAL[$i]"; VERDICT[$i]=rejected; REASON[$i]="its prerequisite $pre in this claim was not merged"
+}
+# r_depwait: how many files wait to be sent for a prerequisite in this claim that was accepted and has not landed yet
+# (a wave lands it, then they go in the next round): with any, the "nothing in flight" wave is never held back by
+# SITE_WAVE_MIN_SECONDS (else the loop ends with nothing in flight and they would go back unchecked)
+r_depwait() {
+  local k pre j n=0
+  for (( k = 0; k < N; k++ )); do
+    [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} && -z ${RSTATE[$k]:-} && -z ${LOCAL[$k]:-} ]] || continue
+    pre=$(prerequisite_of "${PATHS[$k]}") || continue
+    j=$(index_of "$pre") || continue
+    [[ $j != "$k" && ${VERDICT[$j]} == accepted && -z ${LANDED_AT[$j]:-} ]] && n=$(( n + 1 ))
+  done
+  echo "$n"
 }
 r_inflight() { local k n=0; for (( k = 0; k < N; k++ )); do [[ ${RSTATE[$k]:-} == sent && -z ${VERDICT[$k]} ]] && n=$(( n + 1 )); done; echo "$n"; }
 r_unlanded() { local k n=0; for (( k = 0; k < N; k++ )); do [[ ${VERDICT[$k]} == accepted && -z ${LANDED_AT[$k]:-} ]] && n=$(( n + 1 )); done; echo "$n"; }
@@ -823,7 +837,9 @@ r_nap() {
   d=$(r_budget 86400); (( d >= 1 )) || return 0
   (( r_hold > now )) && s=$(( r_hold - now ))
   (( d < s )) && s=$d
-  if [[ $r_acc == land ]] && (( $(r_unlanded) > 0 )); then d=$(( r_last_wave + r_wave_s - now )); (( d < s )) && s=$d; fi
+  if [[ $r_acc == land ]] && (( $(r_unlanded) > 0 )); then d=$(( r_last_wave + r_wave_s - now )); (( d < s )) && s=$d
+    # (and the "nothing in flight" wave's minimum, SITE_WAVE_MIN_SECONDS: a nap for room never sleeps past it)
+    d=$(( r_last_wave + r_wave_min - now )); (( d > 0 && d < s )) && s=$d; fi
   (( s < 1 )) && s=1
   sleep "$s"
 }
@@ -966,7 +982,7 @@ remote_checks() {
     # (resv: no wave within 30 s of the wait's end, and none lands past it (land_until): the time kept for the checks
     # here is never spent on pushes; what was accepted lands after those checks)
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
-    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl && now - r_last_wave >= r_wave_min )) || (( now - r_last_wave >= r_wave_s )); } &&
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || (( $(r_depwait) > 0 )); } || (( now - r_last_wave >= r_wave_s )); } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; continue
