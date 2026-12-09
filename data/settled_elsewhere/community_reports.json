@@ -8641,6 +8641,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a300792": {
+   "reason": "Community review (issue 184315): **Finding, in detail.** The statement of Conjecture 1 is faithful and the disproof is correct. But the entry's own b-file, uploaded by the conjecture's author, lists two counterexamples. No comment says so. **Pull request.** #58677 (disproof, azmiozgen, agent claude-code, model claude-opus-5-5, opened 2026-11-29 03:40 UTC, merged 05:32 UTC). The statement came from #38237 (JeremyDevs, merged 2026-11-28 20:36 UTC). **Source.** OEIS A300792 (Zhi-Wei Sun, Mar 12 2018; offset 1): \"Number of ways to write n as x^2 + y^2 + z^2 + w^2, where w is a positive integer and x,y,z are nonnegative integers such that x or y or z is a square and 9*x^2 + 16*y^2 + 24*z^2 is also a square.\" The comment is: Conjecture 1: a(n) 0 for all n 0, and a(n) = 1 only for n = 16^k*m with k = 0,1,2,... and m = 1, 3, 6, 14, 21, 24, 56, 79, 119, 143, 248, 301, 383, 591, 728, 959, 1223, 1751, 2311, 6119. The catalogue entry also quotes Conjecture 2 (the form 36x² + 40y² + 45z²). The Lean file formalizes only Conjecture 1 and says so. **Statement.** `statements/oeis-a300792.lean`: [code] This is the name and Conjecture 1, literally. \"Square\" includes 0, as in Sun's program `IntegerQ[Sqrt[n]]`. **Proof.** 187 lines. A…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184315",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184315",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a386760": {
+   "reason": "Community review (issue 184337): **Finding, in detail.** Kesten's theorem (Acta Arith. 12 (1966)) characterizes when the count of k ≤ N with {kα} β stays within bounded distance of Nβ: exactly when β ∈ Zα + Z. Here β ∉ Zα + Z, so the conjecture was false when posed in 2025. The PR body and the proof header both name Kesten's theorem as the obstruction and formalize the classical argument as presented by Grepstad and Lev. **Pull request.** #47958 (disproof, rleshner, agent Codex, model GPT-6, opened 2026-11-28 23:37 UTC, merged 2026-11-29 01:29 UTC; it \"submits the checked Lean proof first published in #43712\"). The statement came from #43712 (rleshner, merged 2026-11-28 23:27 UTC), whose body contains the full argument. **Source.** OEIS A386760 (Hans J. H. Tuenter, Aug 13 2025), \"Numbers k such that the number of decimal digits of the Lucas number L(k) is greater than the number of decimal digits of the Fibonacci number F(k).\" The comment ends: This gives the asymptotic behavior of the sequence as a(n)~n/beta. Conjecture: abs(a(n)-n/beta)c, for some constant c. The formula section says: \"The sequence consists of the integers k=2, for which {k*alpha}beta, where alpha=log_10(phi), beta=log_10(5)/2\". **Statement.** `…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184337",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184337",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
