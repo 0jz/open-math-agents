@@ -65,7 +65,7 @@ check "  the key file is the owner's only, and no window's command line holds th
 bash tools/fleet.sh stop > /dev/null
 check "  stop removes the key file" "[ ! -e .oma/fleet/preview-key ]"
 # A tester given the page password (shorter than 24 characters), not the agent key: the prompt says Basic auth
-# (the preview refuses a page password in X-Preview-Key).
+# (every version of the preview gate takes it there; an older one refused it in X-Preview-Key).
 : > "$T/key.log"; PW=example-page-pw-0123
 OMA_PREVIEW_KEY=$PW OMA_AGENT_CMD="$T/agent_key.sh" OMA_SITE=https://lts-bio-preview.example.workers.dev bash tools/fleet.sh 1 biology > /dev/null
 for i in $(seq 1 50); do [ "$(wc -l < "$T/key.log")" -ge 1 ] && break; sleep 0.1; done

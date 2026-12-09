@@ -59,9 +59,9 @@ mkdir -p "$STATE/leases"
 cd "$ROOT"
 # The private preview of the site (OMA_SITE=https://lts-bio-preview.openmathagents.workers.dev): requests to $SITE, and
 # only those, carry OMA_PREVIEW_KEY (from a file, not the command line). The preview takes two secrets: its agent key
-# (24 characters or more) in the header X-Preview-Key, or its page password (shorter: the one a browser asks for) as
-# HTTP Basic auth. A header it cannot match is refused, with no fallback to Basic, so a value shorter than 24 characters
-# is sent as Basic auth: a tester given the page password, not the agent key, gets through all the same.
+# (24 characters or more) and its page password (shorter: the one a browser asks for); since the gate of 9 Dec either
+# works in the header X-Preview-Key and as HTTP Basic auth. A value shorter than 24 characters is still sent as Basic
+# auth, which an older gate (agent key only in the header) also took: a tester given the page password gets through.
 if [ -n "${OMA_PREVIEW_KEY:-}" ]; then
   if [ "${#OMA_PREVIEW_KEY}" -ge 24 ]; then
     ( umask 077; printf 'X-Preview-Key: %s\n' "$OMA_PREVIEW_KEY" > "$STATE/preview-key.header" )

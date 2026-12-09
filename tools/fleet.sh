@@ -79,7 +79,8 @@ status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running"
   if [ -n "${OMA_PREVIEW_KEY:-}" ]; then
     KEYFILE="$ROOT/.oma/fleet/preview-key"
     ( umask 077; printf '%s\n' "$OMA_PREVIEW_KEY" > "$KEYFILE" )
-    # the agent key (24 characters or more) goes in X-Preview-Key; the page password (shorter) only as Basic auth
+    # the agent key (24 characters or more) goes in X-Preview-Key; the page password (shorter) as Basic auth, which every
+    # version of the preview gate takes (the gate of 9 Dec also takes it in X-Preview-Key)
     if [ "${#OMA_PREVIEW_KEY}" -ge 24 ]; then AUTH="-H \"X-Preview-Key: \$OMA_PREVIEW_KEY\""; else AUTH="-u \"oma:\$OMA_PREVIEW_KEY\""; fi
     PREVIEW_NOTE=" This is the private preview: read join.txt with curl -sS $AUTH $SITE/join.txt and send every request of your own to the preview the same way (the variable is set for you; never print it or write it anywhere)."
   fi
