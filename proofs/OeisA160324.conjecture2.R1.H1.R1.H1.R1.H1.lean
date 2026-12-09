@@ -2373,3 +2373,5 @@ theorem OMA.solution : OMA.R_OeisA160324_conjecture2_R1_H1_R1_H1_R1.H1 := by
     exact cover_975_1000 n hlo hhi
   | _ + 40, hlt =>
     exact False.elim (Nat.not_lt_of_ge (Nat.le_add_left 40 _) hlt)
+
+-- retrigger check-proof
