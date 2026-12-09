@@ -37,3 +37,5 @@ theorem main : H1 → H2 → OMA.R_oeis_a182049_R1_H2_R1.H2 := by
   · exact hHard m hgt d hd
 
 end OMA.R_oeis_a182049_R1_H2_R1_H2_R1
+
+-- retrigger check-proof
