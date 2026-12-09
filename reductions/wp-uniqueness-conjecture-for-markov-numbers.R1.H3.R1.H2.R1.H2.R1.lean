@@ -59,7 +59,8 @@ private theorem odd_entry_mod_four {n r s : ℕ} (hn : 0 < n) (ho : Odd n) (hcop
       intro q hq
       rw [← ZMod.natCast_mod q 4, hEach q hq, Nat.cast_one, one_pow]
   have hVal := congrArg ZMod.val hC
-  simpa [ZMod.val_natCast] using hVal
+  have hOne : (1 : ZMod 4).val = 1 := by decide
+  simpa only [ZMod.val_natCast, hOne] using hVal
 
 private theorem odd_of_coprime_even {n c : ℕ} (h : n.Coprime c) (hc : 2 ∣ c) : Odd n := by
   apply Nat.odd_iff.mpr
@@ -164,8 +165,9 @@ private theorem shifted_prime_classes {m n : ℕ} {x v : ℤ} (ho : Odd n)
   have hd := Nat.dvd_of_mem_primeFactors hq
   have hne : q ≠ 2 := fun h => ho.not_two_dvd_nat (h ▸ hd)
   have hqm := hcop q hp hd
+  have hqMZ : ¬ (q : ℤ) ∣ (m : ℤ) := by exact_mod_cast hqm
   have hz : (q : ℤ) ∣ (n : ℤ) := by exact_mod_cast hd
-  exact sum_square_prime_mod_four hp hne (by exact_mod_cast hqm)
+  exact sum_square_prime_mod_four hp hne hqMZ
     (by rw [hSquare]; exact dvd_mul_of_dvd_left hz v)
 
 private theorem shifted_support {a b c t : ℕ} (ht : IsNormalizedMarkovTriple a b c)
