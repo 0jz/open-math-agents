@@ -15,7 +15,7 @@ import {
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
 import { D1SubmitStore, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
-  WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste } from "../lib/submitstore.ts";
+  WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -2305,6 +2305,41 @@ test("the door checks replays and the handle's limits before it reads or hashes 
   const day = spy(await body("alice", { "proofs/r.lean": big }));
   const d = await acceptSubmission(s2, lookup, day.req);
   assert.deepEqual([d.status, d.error, day.hashed], [429, "rate_limited", false]);
+});
+
+test("blocking batches: the open batches queued receipts wait behind, from their filing-order reasons, most first", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date();
+  for (let i = 0; i < 7; i++) {
+    assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/b${i}.lean`]: `b${i}` }), t0, { live: true })).ok);
+  }
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const unread = (n) => `an open batch from another author opened before this file was received (#${n}) could not be read yet (filing order)`;
+  const set = (seq, state, reason) => db.prepare("UPDATE sub_queue SET state = ?, reason = ? WHERE seq = ?").run(state, reason, seq);
+  set(1, "queued", has(178733)); set(2, "queued", has(178733)); set(3, "claimed", unread(179075));
+  set(4, "queued", "an earlier open pull request from another author (#5000) is waiting with this problem: it goes first");
+  set(5, "rejected", has(42));   // decided: holds nothing back
+  set(6, "queued", has(179075)); set(7, "queued", "second try: no verdict");
+  // 178733: alice twice (2 receipts, 1 author); 179075: alice under both reasons, one claimed "unread" + one queued
+  // "has" (2 receipts, still 1 author: counted once across the two reasons)
+  assert.deepEqual(await s.blockingBatches(10), [{ pr: 178733, files: 2, authors: 1 }, { pr: 179075, files: 2, authors: 1 }]);
+  // more authors rank first, then more receipts
+  for (const [h, k] of [["bob", OTHER], ["carol", OTHER]]) {
+    assert.ok((await acceptSubmission(s, lookup, await body(h, { [`proofs/c${h}.lean`]: h }, k.key), t0, { live: true })).ok);
+  }
+  db.prepare("UPDATE sub_queue SET state = 'queued', reason = ? WHERE seq IN (8, 9)").run(has(5));
+  // (bob and carol behind #5 outrank alice behind #179075 under both reasons: 2 authors against 1, the same receipts)
+  assert.deepEqual((await s.blockingBatches(10)).map((x) => [x.pr, x.files, x.authors]), [[5, 2, 2], [178733, 2, 1], [179075, 2, 1]]);
+  assert.deepEqual((await s.blockingBatches(1)).map((x) => x.pr), [5]);
+  // anchored: only the two filing-order reasons, the number right after them
+  assert.equal(BLOCKER_RE.exec("an earlier open pull request from another author (#7) is waiting"), null);
+  assert.equal(BLOCKER_RE.exec("second try: " + has(7)), null);
+  assert.equal(BLOCKER_RE.exec(has(12))[1], "12");
+  assert.equal(BLOCKER_RE.exec(unread(13))[1], "13");
+  // the read uses the partial index (no scan of every queued row)
+  const plan = db.prepare("EXPLAIN QUERY PLAN SELECT q.reason FROM sub_queue q INDEXED BY sub_queue_waiting_reason WHERE q.state IN ('queued', 'claimed') AND q.reason >= ? AND q.reason < ?").all("a", "b");
+  assert.ok(plan.some((r) => /sub_queue_waiting_reason/.test(String(r.detail))), JSON.stringify(plan));
 });
 
 test("the earliest view without an author: per path the earliest receipt and the earliest from another handle, one read for every author", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
