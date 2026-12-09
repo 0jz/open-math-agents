@@ -1,28 +1,19 @@
 import OMAStatements.S_mo_68908
 
 -- Credit: @i-kacba
--- Uses Marcel Bischoff's orthogonality argument from the MathOverflow discussion.
+-- Uses Marcel Bischoff's orthogonality argument from the MathOverflow discussion; the empty set
+-- already gives a counterexample, since then every generator vanishes.
 
 open OMA.S_mo_68908 MeasureTheory Set
 open scoped FourierTransform InnerProductSpace ENNReal
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_68908.main) := by
   intro h
-  let z : Plane := EuclideanSpace.single 0 (3 : ℝ)
-  let D : Set Plane := Metric.ball z 1
+  let D : Set Plane := ∅
   let B : Set Space := Metric.ball 0 1
   have hB : MeasurableSet B := Metric.isOpen_ball.measurableSet
   have hBpos : 0 < (volume : Measure Space) B := Metric.measure_ball_pos _ _ zero_lt_one
   have hBfin : (volume : Measure Space) B ≠ ∞ := measure_ball_lt_top.ne
-  have hz : ‖z‖ = 3 := by simp [z]
-  have hdisjoint (x : Space) (hx : x ∈ B) : x.snd ∉ D := by
-    intro hxd
-    have hxnorm : ‖x‖ < 1 := by simpa [B, Metric.mem_ball, dist_zero_right] using hx
-    have hxsnd : ‖x.snd‖ < 1 := (WithLp.norm_snd_le (p := 2) (α := Plane) (β := Plane) x).trans_lt hxnorm
-    have hdist : dist x.snd z < 1 := hxd
-    have htri : ‖z‖ ≤ dist x.snd z + ‖x.snd‖ := by
-      simpa [dist_comm z x.snd] using dist_triangle z x.snd 0
-    linarith
   let v : L2Space := indicatorConstLp 2 hB hBfin (1 : ℂ)
   have hv_pos : 0 < ‖v‖ := by
     dsimp only [v]
@@ -35,8 +26,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_68908.main) := by
     dsimp only [v]
     rw [L2.inner_indicatorConstLp_one hB hBfin]
     have heq : (f : Space → ℂ) =ᵐ[(volume : Measure Space).restrict B] (fun _ => 0) := by
-      filter_upwards [ae_restrict_of_ae hab, ae_restrict_mem hB] with x hx hxB
-      have hb0 := image_eq_zero_of_notMem_tsupport (fun h => hdisjoint x hxB (hb h))
+      filter_upwards [ae_restrict_of_ae hab] with x hx
+      have hb0 : b x.snd = 0 := image_eq_zero_of_notMem_tsupport fun h => hb h
       simp [hx, hb0]
     rw [integral_congr_ae heq, integral_zero]
   let L := (innerSL ℂ (𝓕 v)).toLinearMap
@@ -49,7 +40,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_68908.main) := by
     apply (Submodule.mem_orthogonal' _ _).mpr
     intro f hf
     exact hle hf
-  have hvanish := (h D Metric.isBounded_ball).eq_zero_of_mem_orthogonal horth
+  have hvanish := (h D Bornology.isBounded_empty).eq_zero_of_mem_orthogonal horth
   have hv_fourier : 0 < ‖𝓕 v‖ := by rwa [Lp.norm_fourier_eq]
   rw [hvanish, norm_zero] at hv_fourier
   exact (lt_irrefl 0) hv_fourier
