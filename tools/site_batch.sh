@@ -1988,6 +1988,33 @@ lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: 
     timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"
   else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; fi
 }
+# retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
+# flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
+# a commit on the main fetched before them was refused as a race, attempt after attempt: 8 Dec, site-0 run 48232095370,
+# 16 files, 7 pushes refused in 15 minutes, none landed). Main fetched again; when it only moved forward, and none of
+# the paths that changed is a file landing, one of their prerequisites (their chain), or a review file (the flags plan()
+# read), the same landing is made on main as it is now (LIVE and C replaced; SITE_SPLIT=land: its diff checked again).
+# Anything else (main rewound, one of those paths changed, a fetch or build that fails): nothing replaced, and the push
+# goes as planned (refused as a race if main moved: planned again, as before).
+retip() {
+  local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c
+  lu_fetch 2> /dev/null || return 1
+  new=$("${G[@]}" rev-parse -q --verify refs/batch/main) || return 1
+  [[ $new != "$LIVE" ]] || return 0
+  GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$LIVE" "$new" 2> /dev/null || return 1
+  ch=$("${G[@]}" diff --no-renames --name-only "$LIVE" "$new") || return 1
+  for i in "${LANDED[@]}"; do
+    p=${PATHS[$i]}; watch+=$'\n'"$p"
+    while pre=$(prerequisite_of "$p"); do watch+=$'\n'"$pre"; p=$pre; done
+  done
+  if grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch"; then log "main moved since the plan, on a path of this landing: planned again"; return 1; fi
+  t=$(with_files "$new" "${LANDED[@]}") || return 1
+  c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
+       "${G[@]}" commit-tree "$t" -p "$new" -m "$(message)") || return 1
+  [[ $SPLIT != land ]] || split_diff_ok "$new" "$c" "${LANDED[@]}" || return 1
+  log "main moved since the plan ($(grep -c . <<< "$ch") paths, none of this landing's): the landing made on ${new:0:12}"
+  LIVE=$new; C=$c
+}
 lu_flags() {  # under land_until: the review flags at $1 read (and cached: flags_of) within it, so plan() reads them here
   # (from the cache only: FLAGS_CACHE_ONLY). 0 once they are cached (or no land_until: plan() reads them as before);
   # 1 when they are not (the read cut at land_until or at 60 s, or failed): the wave then does not reach plan()
@@ -2062,6 +2089,7 @@ if (( has_accepted )); then
          "${G[@]}" commit-tree "$tree" -p "$LIVE" -m "$(message)") || die "cannot commit"
     # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added, nothing else)
     [[ $SPLIT != land ]] || split_diff_ok "$LIVE" "$C" "${LANDED[@]}" || die "the landing commit is not exactly the gated files: nothing pushed"
+    retip || true   # (main as it is now, when it moved only elsewhere: the push not refused as a race)
     w=$(lu_cap 150); (( w >= 1 )) || { lu_stop "no time for a push"; return 0; }
     pushes=$(( pushes + 1 ))
     out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); rc=$?

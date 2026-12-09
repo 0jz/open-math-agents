@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:11 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73"
+85:64 86:83 87:3 88:73 90:40"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1692,6 +1692,31 @@ SITE_DEADLINE=$(( $(date +%s) + 150 )) SITE_CHECK_MAX=20 SITE_REMOTE_TRY_TIMEOUT
   SITE_REMOTE_ACCEPT=land run || fail "real lapse: $(tail -5 "$fx/err")"
 grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ $(local_checks) == 0 && $(site_commits) == 0 ]] ||
   fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
+
+fi
+# 90. (8 Dec, site-0 run 48232095370: 16 files, every push refused as a race for 15 minutes) Main moves between the
+# landing's plan and its push (here: when its commit is made). (a) On a path none of the landing's: the landing is made
+# again on main as it is now (retip) and lands at its first push, beside the other commit. (b) On its prerequisite: not
+# re-tipped (planned again).
+if want 90; then
+mkdir -p "$fx/bin-git"; real_git=$(command -v git)
+printf '%s\n' '#!/usr/bin/env bash' \
+  'if [[ " $* " == *" commit-tree "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
+  "exec '$real_git' \"\$@\"" > "$fx/bin-git/git"; chmod +x "$fx/bin-git/git"
+move() {   # move <path> <content>: a script that commits it on main, as another lander would
+  printf '%s\n' "cd '$fx/seed' && printf '%s' '$2' > '$1' && '$real_git' add -A && '$real_git' commit -qm other && '$real_git' push -q 'file://$fx/origin.git' main" > "$fx/move.sh"
+  : > "$fx/move.once"
+}
+setup; echo "901 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90: $(tail -5 "$fx/err")"
+[[ ! -e $fx/move.once && $(reported 901) == landed* ]] || fail "90: $(reported 901), moved: $([[ -e $fx/move.once ]] && echo no || echo yes)"
+grep -q "main moved since the plan (1 paths, none of this landing's): the landing made on" "$fx/err" && ! grep -q "push 1 refused" "$fx/err" ||
+  fail "90: not re-tipped: $(grep -E 'push|moved' "$fx/err" | tail -4)"
+[[ $(git --git-dir="$fx/origin.git" show main:statements/zz.lean) == zz && $(git --git-dir="$fx/origin.git" show main:statements/n9.lean) == fine-n9 ]] || fail "90: main"
+setup; echo "902/s902 proofs/s2.lean alice p-s2" | claim; move statements/s2.lean "s2, restated"
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90b: $(tail -5 "$fx/err")"
+[[ ! -e $fx/move.once ]] && grep -q "main moved since the plan, on a path of this landing: planned again" "$fx/err" || fail "90b: $(grep -E 'push|moved' "$fx/err" | tail -4)"
+[[ $(reported 902) != landed* ]] || fail "90b: landed on a statement it was not checked against: $(reported 902)"
 
 fi
 case_done
