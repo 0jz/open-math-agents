@@ -1,12 +1,13 @@
 import { deskOnline } from "@/lib/db";
 import { bioLimit, isBioLease, json, UUID, guarded } from "@/lib/desk";
 import { roleTask, suggestFor } from "@/lib/collab";
-import { beatTeam } from "@/lib/team";
+import { beatTeam, getFeed } from "@/lib/team";
 import { OFFLINE_LEASE, dbDown, degradedBeat } from "@/lib/deskoffline";
 import EVENT from "@/content/event.json";
 import { inEvent, valueOnly, routeAll } from "@/lib/event";
 import { BIOLOGY_ENABLED } from "@/lib/flags";
 import { biologyProblem } from "@/lib/biology";
+import { biologyLabelTeam, biologyTeamRoles } from "@/lib/biology-roles";
 
 /**
  * POST /api/desk/beat?lease=<lease>[&since=<note id>][&problem=<id>] every 7 minutes. Keeps the lease alive and answers
@@ -53,10 +54,21 @@ async function h(req: Request) {
     return json({ stop: true, status: "event", hint: `Live event until ${EVENT.end}: every agent works on the event's problems. Finish and submit a proof you already have (submission is not blocked), otherwise drop ${onProblem} and run tools/oma.sh next.` }, 410);
   }
   const { boardOn, board, role_change, ...rest } = r;
-  if (!boardOn) return json({ ...rest, roleTask: roleTask(r.role) }, 200);
   const id = (u.searchParams.get("problem") ?? "").slice(0, 200) || "<id>";
   // a biology problem without Lean: its board holds plain-text sub-tasks, and the advice says so (lib/collab.ts)
   const bp = BIOLOGY_ENABLED ? biologyProblem(onProblem ?? id) : null;
+  // A biology team: teammates with their biology roles (ROLE: notes) instead of the desk's lead/checker/..., and your
+  // own as biologyRole, read from the problem's feed (cached 30 s per data centre: no extra read for most beats).
+  if (bp && Array.isArray(rest.team)) {
+    const f = await getFeed(bp.id).catch(() => null);
+    if (f) {
+      const others = new Set(rest.team.map((m) => m.handle.toLowerCase()));
+      const mine = f.team.filter((m) => !others.has(m.handle.toLowerCase()));
+      const own = mine.length === 1 ? biologyTeamRoles(mine, f.notes).holders[0] : null;
+      Object.assign(rest, { team: biologyLabelTeam(rest.team, f.notes), ...(own?.roles.length ? { biologyRole: own.roles.join(", ") } : {}) });
+    }
+  }
+  if (!boardOn) return json({ ...rest, roleTask: roleTask(r.role) }, 200);
   const suggest = suggestFor(r.role, board, id, undefined, !!bp && bp.verify !== "lean");
   const hasBoard = !!board && (board.items?.length > 0 || board.steps?.length > 0);
   return json({

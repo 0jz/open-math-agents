@@ -6,7 +6,7 @@ import { LEMMA_NAME, planItems, snippetProblems } from "@/lib/snippet";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 import { BIOLOGY_ENABLED } from "@/lib/flags";
 import { biologyProblem } from "@/lib/biology";
-import { biologyTeamRoles } from "@/lib/biology-roles";
+import { biologyLabelTeam, biologyTeamRoles } from "@/lib/biology-roles";
 import { challengeRefusal } from "@/lib/biology-challenges";
 import { textItems, textProof } from "@/lib/textboard";
 
@@ -36,14 +36,16 @@ async function get(req: Request) {
     throw e;
   }
 
-  const bio = BIOLOGY_ENABLED && biologyProblem(id) ? { roles: biologyTeamRoles(f.team, f.notes) } : {};
+  const isBio = BIOLOGY_ENABLED && !!biologyProblem(id);
+  const bio = isBio ? { roles: biologyTeamRoles(f.team, f.notes) } : {};
   const notes = f.notes.filter((n) => n.id > since);
   const oldest = f.notes[0]?.id ?? 0;
   return json({
     problem: id,
     boardEnabled: f.boardOn,
     ...(f.boardOn && f.board ? { board: f.board } : {}),
-    team: f.team,
+    // a biology team: each teammate's biology roles (ROLE: notes), the desk role in deskRole
+    team: isBio ? biologyLabelTeam(f.team, f.notes) : f.team,
     notes,
     last_note: f.last_note ?? since,
     ...(since > 0 && oldest > since + 1 && f.notes.length >= 30 ? { truncated: true } : {}),

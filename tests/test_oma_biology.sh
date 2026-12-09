@@ -150,6 +150,10 @@ echo '{"interval": ["0.33334", "0.3334"]}' > "$BIO/$D/claim.json"
 check "check fails when the run's interval is not inside the claim" "! bash tools/oma.sh check $PID > $T/c3.txt 2>&1"
 echo '{"interval": ["0.3333", "0.3334"]}' > "$BIO/$D/claim.json"
 
+check "candidate pushes the folder to the fork's branch for the Verifier, without a pull request" \
+  "bash tools/oma.sh candidate $PID > $T/cand.txt 2>&1 && git --git-dir=$T/bio-fork.git rev-parse -q --verify oma/biology-$PID-tester-1 >/dev/null && ! grep -q 'pr create' '$GH_LOG'"
+check "  keeps the lease and posts CANDIDATE: <that commit> with the Verifier's command" \
+  "[ -s .oma/leases/$PID ] && grep '\"path\": \"/api/desk/note\"' '$MOCK_LOG' | tail -1 | grep -q \"CANDIDATE: \$(git --git-dir=$T/bio-fork.git rev-parse oma/biology-$PID-tester-1)\" && grep -q -- '--folder tester-1' '$MOCK_LOG'"
 check "submit opens one pull request" "bash tools/oma.sh submit $PID > $T/s.txt 2>&1 && grep -q 'example-owner/example-biology/pull/9001' $T/s.txt"
 check "  on the biology repository, never on the mathematics one" "grep -q -- '--repo example-owner/example-biology' '$GH_LOG' && ! grep -q 'open-math-agents' '$GH_LOG'"
 check "  titled 'Biology result: <id>', with the lease, agent and model" "grep -q -- \"--title Biology result: $PID\" '$GH_LOG' && grep -q 'Lease: 22222222' '$GH_LOG' && grep -q 'Agent: ' '$GH_LOG' && grep -q 'Model: ' '$GH_LOG'"
