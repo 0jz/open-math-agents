@@ -344,9 +344,24 @@ done
   ! python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/x.lean
   python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/y.lean
   python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 20 proofs/x.lean
-  # verdict_one.sh saves that file turn where it gives the turn up
-  awk '/tick orderstop; exit 1/{f=1} END{exit !f}' "$root/tools/verdict_one.sh"
-  grep -B4 'tick orderstop; exit 1' "$root/tools/verdict_one.sh" | grep -q 'mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN"'
+  # verdict_one.sh's own order wait and writer guard (extracted as they are): B gives up its turn behind a stuck
+  # predecessor, C is held by B's file turn, and once B settles, younger D is still held by C (review 2: B->C->D);
+  # an unrelated path goes ahead.
+  awk '/^    save_writer_turn\(\) \{/{f=1} f{print} f && /waiting for an older checked writer/{w=1} w && /^    fi$/{exit}' \
+    "$root/tools/verdict_one.sh" > "$D/block.sh"
+  grep -q 'tick orderstop' "$D/block.sh" && grep -q 'merger_turn.py writer' "$D/block.sh"
+  mkdir -p "$D/base/tools" "$D/solo"; cp "$root/tools/merger_turn.py" "$D/base/tools/"; rm -rf "$D/writer-turns"
+  review() {  # $1 PR, $2 path, $3 ticket; exit status of the block (0: went on towards the merge)
+    ( cd "$D"; tick() { :; }; PR=$1 FPATH=$2 OMA_ORDER_TICKET=$3 OMA_ORDER_MODE=use; export MERGER_ORDER_WAIT=1
+      OMA_WRITER_TURN="$D/writer-turns/$1.1"; GITHUB_WORKSPACE=""; source "$D/block.sh" ) >/dev/null 2>&1
+  }
+  touch "$D/solo/000000000001.lock"
+  rc=0; review 20 proofs/x.lean "$later" || rc=$?; [[ $rc == 1 && -s "$D/writer-turns/20.1" ]]
+  rc=0; review 30 proofs/x.lean "$D/solo/000000000001.lock" || rc=$?; [[ $rc == 1 && -s "$D/writer-turns/30.1" ]]
+  rm "$D/writer-turns/20.1"   # B's retry settled without a merge
+  rc=0; review 40 proofs/x.lean "$D/solo/000000000001.lock" || rc=$?; [[ $rc == 1 ]]
+  review 50 proofs/y.lean "$D/solo/000000000001.lock"; [[ ! -e "$D/writer-turns/50.1" ]]
+  review 30 proofs/x.lean "$D/solo/000000000001.lock"   # C itself goes ahead on its retry
   # observe never waits; 0 keeps the old unbounded wait
   [[ $(MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" observe "$later" proofs/x.lean) == unknown ]]
   MERGER_ORDER_WAIT=0 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean & waiter=$!

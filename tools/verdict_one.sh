@@ -462,6 +462,13 @@ case "$VERDICT" in
         touch order_hold.flag; echo "$SITE_HOLD"; exit 0
       fi
     fi
+    # A review that leaves without a decision after its path is known keeps its file turn (tools/merger_turn.py
+    # writer), so no younger review of the same path passes it before its retry settles (finish_ordered_review).
+    save_writer_turn() {
+      [[ -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ && -n $FPATH ]] || return 0
+      mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
+        mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
+    }
     if [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]]; then
       tick orderstart
       if ORDER_RESULT=$(python3 -I base/tools/merger_turn.py "$OMA_ORDER_MODE" "$OMA_ORDER_TICKET" "$FPATH"); then
@@ -476,10 +483,7 @@ case "$VERDICT" in
       else
         # Gave up the turn (MERGER_ORDER_WAIT): its live lease goes, so keep its file turn until this row's retry
         # settles (tools/merger_order.sh finish_ordered_review), or a younger review of the same path could merge first.
-        if [[ -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ && -n $FPATH ]]; then
-          mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
-            mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
-        fi
+        save_writer_turn
         tick orderstop; exit 1
       fi
     fi
@@ -488,6 +492,7 @@ case "$VERDICT" in
     if [[ -n ${OMA_WRITER_TURN:-} && -d ${OMA_WRITER_TURN%/*} ]] &&
        ! python3 -I base/tools/merger_turn.py writer "${OMA_WRITER_TURN%/*}" "$PR" "$FPATH"; then
       echo "waiting for an older checked writer on $FPATH"
+      save_writer_turn   # keep this review's place too, or a younger one could pass it while it waits for a retry
       exit 1
     fi
     if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 &&

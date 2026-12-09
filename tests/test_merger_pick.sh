@@ -48,6 +48,14 @@ unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
   : > next.tsv; touch spool/c.new
   load_sorted_merger_queue
   [[ $QI == 0 && ${#QL[@]} == 0 && ! -e spool/c.new ]]
+  # A run that owns a saved review row or file turn (a cold restore) is never dropped as a duplicate.
+  for saved in writer-turns review-rows; do
+    rm -f done/1099.1; mkdir -p "$saved"; : > "$saved/1099.1"; touch spool/c.new; DROPPED=0
+    printf '1\t10\t%s\n' "$check" "$batch" "$revised" "$duplicate" > next.tsv
+    load_sorted_merger_queue
+    [[ ${#QL[@]} == 4 && ! -e done/1099.1 && $DROPPED == 0 ]] || { echo "duplicate with a saved $saved entry dropped"; exit 1; }
+    rm -f "$saved/1099.1"
+  done
 )
 
 expect() {
