@@ -2415,6 +2415,17 @@ test("filing-order hold: the open list ([batch] included, rejected not), sibling
   // the claim takes the submission of 1 and 2 whole, and 3 (for the job's week rule), none of 4..123
   const got = (await s.claim(200, 8e6, "claimhold010", 3600, t0, FAR, { openPrs: new Set([100]) })).map((f) => f.seq).sort((a, b) => a - b);
   assert.deepEqual(got, [1, 2, 3]);
+  // a receipt a claim of another id held (its first try unreadable here): never held
+  db.prepare("UPDATE sub_queue SET state = 'queued', retry_at = ? WHERE seq = 4").run(past);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES ('legacy-claim-001', 4)").run();
+  assert.equal(await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000)), 0);
+  // the plans: the sibling read driven by the candidates (sub_queue_submission), the write by primary key
+  const sib = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM json_each(?) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
+    WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?)) OR (q.state = 'claimed' AND q.claim_until < ?)`).all("[]", "x", "x");
+  assert.ok(sib.some((r) => /SEARCH q USING INDEX sub_queue_submission/.test(String(r.detail))), JSON.stringify(sib));
+  const upd = db.prepare(`EXPLAIN QUERY PLAN WITH j(seq, reason) AS MATERIALIZED (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))
+    UPDATE sub_queue SET retry_at = ? FROM j WHERE sub_queue.seq = j.seq AND sub_queue.reason = j.reason AND sub_queue.state = 'queued' AND sub_queue.retry_at <= ?`).all("[]", "x", "x");
+  assert.ok(upd.some((r) => /SEARCH sub_queue USING INTEGER PRIMARY KEY/.test(String(r.detail))) && !upd.some((r) => /CORRELATED/.test(String(r.detail))), JSON.stringify(upd));
 });
 
 
