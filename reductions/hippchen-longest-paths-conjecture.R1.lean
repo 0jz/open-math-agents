@@ -53,8 +53,11 @@ private theorem longHalf {V : Type} [DecidableEq V] {G : SimpleGraph V} {a b x :
 variable {n k : ℕ} {G : SimpleGraph (Fin n)} {a b c d : Fin n}
 
 private theorem connected (hk : 1 ≤ k) (hG : IsKConnected G k) : G.Connected := by
+  have he : (∅ : Finset (Fin n)).card < k := by
+    rw [Finset.card_empty]
+    omega
   have hu : (G.induce Set.univ).Connected := by
-    simpa using hG.2 ∅ (by simpa using hk)
+    simpa using hG.2 ∅ he
   exact G.induceUnivIso.connected_iff.mp hu
 
 private theorem path_meeting (hG : G.Connected) {p : G.Walk a b} {q : G.Walk c d}
