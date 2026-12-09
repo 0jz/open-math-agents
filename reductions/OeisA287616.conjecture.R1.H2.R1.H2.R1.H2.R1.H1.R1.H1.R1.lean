@@ -1,6 +1,8 @@
 import OMAReductions.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1
 import Mathlib.Tactic
 
+/-! Explicit norm-preserving descent windows for the strict primitive cone. -/
+
 open private OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of from OMAReductions.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1
 
 namespace OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1
@@ -180,13 +182,15 @@ private theorem reflect23 {n u v w : ℕ}
       rcases (Nat.dvd_prime (by decide : Nat.Prime 23)).mp dk with h | h
       · exact h
       · subst d
-        obtain ⟨a', rfl⟩ := da
-        obtain ⟨b', rfl⟩ := db
-        obtain ⟨c', rfl⟩ := dc
+        obtain ⟨a', ha'⟩ := da
+        obtain ⟨b', hb'⟩ := db
+        obtain ⟨c', hc'⟩ := dc
         have h : 529 * (15*a'^2+5*b'^2+3*c'^2) = 120*n+23 := by
           calc
             _ = 15*(23*a')^2+5*(23*b')^2+3*(23*c')^2 := by ring
-            _ = _ := hQ'
+            _ = _ := by
+              rw [← ha', ← hb', ← hc']
+              exact hQ'
         exact hp (Nat.mod_eq_zero_of_dvd ⟨_, h.symm⟩)
   · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
     rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao hbo hco, OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu hvo hwo]
