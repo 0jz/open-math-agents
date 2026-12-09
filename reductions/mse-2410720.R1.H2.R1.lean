@@ -2,6 +2,7 @@ import OMAReductions.R_mse_2410720_R1
 
 -- Reduction mse-2410720.R1.H2.R1 of step mse-2410720.R1.H2
 -- Credit: @AaronChapman
+-- check-proof
 
 /-!
 Three finite bands of the open step, each settled by an explicit witness table
