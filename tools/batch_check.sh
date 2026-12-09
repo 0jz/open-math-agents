@@ -712,7 +712,27 @@ describe() {
        END {if (report) print "batch: left " skipped+0 " verified merge refs to their owning shards" > "/dev/stderr"}' \
     "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$BC/open.txt" > "$BC/new.txt"
   if [[ -n "$report" ]]; then touch "$BC/routes.logged"; fi
+  describe_window
   describe_pending
+}
+
+# At most BATCH_DESCRIBE_MAX rows a pass, oldest pull requests first (open.txt is sorted by number), so a shard starts
+# checking minutes after it starts instead of after describing every open pull request (9 Dec, run 48288171286: ~22,600
+# merge refs per shard, the describe pass reached the job deadline 47 min in, one check per shard). The next pass (every
+# 10 minutes, read_open_refs) takes the next rows; rows tried once wait until every row has had its turn, so rows that
+# cannot be fetched never hold the window. 0: everything at once, as before.
+describe_window() {
+  local max=${BATCH_DESCRIBE_MAX:-1500} tried="$BC/describe_tried.txt"
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=1500
+  (( max > 0 )) && [[ -s $BC/new.txt ]] && (( $(wc -l < "$BC/new.txt") > max )) || return 0
+  touch "$tried" || return 0
+  awk 'FILENAME == ARGV[1] {t[$0] = 1; next} !(($1 " " $3) in t)' "$tried" "$BC/new.txt" > "$BC/new_window.txt" || return 0
+  if [[ ! -s $BC/new_window.txt ]]; then   # every row had its turn: start the round again
+    : > "$tried"; cp "$BC/new.txt" "$BC/new_window.txt" || return 0
+  fi
+  log "batch: describing the oldest $max of $(wc -l < "$BC/new_window.txt") open merge refs not tried yet this round"
+  head -n "$max" "$BC/new_window.txt" > "$BC/new.txt.w" && mv "$BC/new.txt.w" "$BC/new.txt" &&
+    awk '{print $1 " " $3}' "$BC/new.txt" >> "$tried"
 }
 
 describe_pending() {
