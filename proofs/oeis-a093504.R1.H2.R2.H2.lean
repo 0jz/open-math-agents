@@ -69,12 +69,44 @@ private def witnessAt (k : ℕ) : ℕ :=
 
 private def q (k : ℕ) : ℕ := witnessAt (k - 501)
 
+/-- Only prime trial divisors below 720 are needed for these certificate entries. -/
+private def primeDivisors : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719]
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem primeDivisors_complete :
+    ∀ i : Fin 720, (i.val).Prime → i.val ∈ primeDivisors := by
+  decide +kernel
+
+private def quickPrime (p : ℕ) : Bool :=
+  decide (2 ≤ p) && decide (p < 720 * 720) &&
+    primeDivisors.all (fun d => decide (p < d * d ∨ p % d ≠ 0))
+
+private theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime := by
+  simp only [quickPrime, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hp2, hpmax⟩, hall⟩ := h
+  rw [Nat.prime_def_minFac]
+  refine ⟨hp2, ?_⟩
+  by_contra hne
+  have hn : ¬ p.Prime := fun hp => hne hp.minFac_eq
+  have hs : p.minFac ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hn
+  have hr : p.minFac < 720 := by
+    by_contra! hbig
+    have hh := Nat.mul_le_mul hbig hbig
+    nlinarith
+  have hm := primeDivisors_complete ⟨p.minFac, hr⟩ (Nat.minFac_prime (by omega))
+  have hz := List.all_eq_true.mp hall _ hm
+  have hc : p < p.minFac * p.minFac ∨ p % p.minFac ≠ 0 := of_decide_eq_true hz
+  rcases hc with hlt | hmod
+  · nlinarith
+  · exact hmod (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd p))
+
 private abbrev Step (k : ℕ) : Prop :=
-  (t (k + 1)).Prime ∧ t k + (k + 1) ≤ t (k + 1) ∧
+  quickPrime (t (k + 1)) = true ∧ t k + (k + 1) ≤ t (k + 1) ∧
   ∀ d : Fin (t (k + 1) - (t k + (k + 1))), ¬ (t k + (k + 1) + d.val).Prime
 
 private abbrev Witness (k : ℕ) : Prop :=
-  (q k).Prime ∧ t k < q k ∧ q k ≤ t k + k
+  quickPrime (q k) = true ∧ t k < q k ∧ q k ≤ t k + k
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1500000 in
@@ -855,7 +887,7 @@ private theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
     rw [hprev]
     let S : Set ℕ := {p : ℕ | p.Prime ∧ t k + (k + 1) ≤ p}
     change sInf S = t (k + 1)
-    have hmem : t (k + 1) ∈ S := ⟨hp, ht⟩
+    have hmem : t (k + 1) ∈ S := ⟨quickPrime_sound hp, ht⟩
     refine le_antisymm (Nat.sInf_le hmem) ?_
     have hmin : sInf S ∈ S := Nat.sInf_mem ⟨_, hmem⟩
     change (sInf S).Prime ∧ t k + (k + 1) ≤ sInf S at hmin
@@ -871,7 +903,7 @@ theorem proof : OMA.R_oeis_a093504_R1_H2_R2.H2 := by
   intro k hk hk'
   obtain ⟨h1,h2,h3⟩ := witAll k (by omega) (by omega)
   rw [eq_t k hk']
-  exact ⟨q k,h1,h2,h3⟩
+  exact ⟨q k,quickPrime_sound h1,h2,h3⟩
 
 end A093504Bridge
 
