@@ -102,7 +102,9 @@ private theorem nonzero_residue_bound (A : Finset ℤ) (hA : 2 ≤ A.card) (p : 
   refine ⟨B, hBloc, hsize, ?_⟩
   intro T hT S hS _ heq
   have hcast : (∑ a ∈ T, (a : ZMod p)) = ∑ b ∈ S, (b : ZMod p) := by
-    simpa only [map_sum, Int.castRingHom_apply] using congrArg (Int.castRingHom (ZMod p)) heq
+    have h := congrArg (Int.castRingHom (ZMod p)) heq
+    simp only [map_sum] at h
+    simpa only [Int.coe_castRingHom] using h
   rw [hconst T hT, hconst S hS] at hcast
   have hcards : (T.card : ZMod p) = (S.card : ZMod p) := mul_right_cancel₀ hr0 hcast
   simpa only [ZMod.val_natCast_of_lt ((Finset.card_le_card hT).trans_lt hBlt),
