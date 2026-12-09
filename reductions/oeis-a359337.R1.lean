@@ -17,10 +17,10 @@ private theorem strict_max_of_adjacent_parity_maxima (b : ℕ[X]) (m : ℕ)
       b.coeff j ≤ b.coeff (m+1) ∧ (b.coeff j = b.coeff (m+1) → j = m+1)) :
     ∀ j : ℕ, j ≠ m+1 → ((1+X)*b).coeff j < ((1+X)*b).coeff (m+1) := by
   have hzero : ((1+X)*b).coeff 0 = b.coeff 0 := by
-    rw [add_mul, one_mul, map_add, coeff_X_mul_zero, add_zero]
+    rw [add_mul, one_mul, Polynomial.coeff_add, coeff_X_mul_zero, add_zero]
   have hsucc (k : ℕ) :
       ((1+X)*b).coeff (k+1) = b.coeff (k+1) + b.coeff k := by
-    rw [add_mul, one_mul, map_add, coeff_X_mul]
+    rw [add_mul, one_mul, Polynomial.coeff_add, coeff_X_mul]
   intro j hj
   rw [hsucc]
   cases j with
@@ -82,7 +82,7 @@ private theorem small0 :
     by_cases hj : j ≤ 0
     · interval_cases j <;> norm_num [Polynomial.coeff_C_mul_X_pow]
     · have h0 : j ≠ 0 := by omega
-      norm_num [Polynomial.coeff_C_mul_X_pow, h0]
+      simp [Polynomial.coeff_one, h0]
   have he := (aux 0).2.mpr rfl
   exact ⟨0, fun j => (aux j).1.trans (Nat.le_of_eq he.symm), fun j hj => (aux j).2.mp (hj.trans he)⟩
 
