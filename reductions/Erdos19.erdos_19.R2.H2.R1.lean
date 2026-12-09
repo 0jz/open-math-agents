@@ -11,7 +11,9 @@ This reduction reuses the accepted small-block coloring machinery developed for
 completion, subcubic edge-list coloring, Theorem C-Sharp-2, high-slack extension,
 and descending greedy coloring of very large blocks.
 
-The dense root step is split into the two genuinely remaining regimes:
+The dense root step first reuses the maximum-block closures already present in
+`Erdos19.erdos_19.R2`: the wide-block matching-completion theorem and the
+few-large-blocks-outside theorem. It then splits the two genuinely remaining regimes:
 
 * `H1`: at most `n` large blocks, but none of the subcubic, high-slack, or
   Theorem-C closures applies;
@@ -3912,12 +3914,14 @@ open Finset
 
 /-- Sparse-large-block residual: at most `n` large blocks, with a degree-four
 2-edge vertex, a low-slack 2-edge, and outside every instance of Theorem C-Sharp-2. -/
-def H1 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))),
+def H1 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))) (b : Finset (Fin n)),
   (∀ a ∈ L, 2 ≤ a.card) →
-  (∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1) →
+  (∀ a ∈ L, ∀ c ∈ L, a ≠ c → (a ∩ c).card ≤ 1) →
   (∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e) →
   (L.filter fun a => 3 ≤ a.card).card = k →
   6 ≤ k → n ≤ 4*k+(k-1)/2 →
+  b ∈ L → 3 ≤ b.card → (∀ a ∈ L, 3 ≤ a.card → a.card ≤ b.card) →
+  n < 2*k+b.card+1 → b.card < n-b.card+k →
   k ≤ n →
   (∃ v : Fin n, 4 ≤ (L.filter fun a => a.card = 2 ∧ v ∈ a).card) →
   (∃ e ∈ L, e.card = 2 ∧ ∃ u ∈ e, ∃ v ∈ e, u ≠ v ∧
@@ -3938,12 +3942,14 @@ def H1 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))),
 
 /-- Dense-large-block residual: more than `n` large blocks, excluding the case
 where every large block exceeds `√n` and either subcubic or high-slack extension applies. -/
-def H2 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))),
+def H2 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))) (b : Finset (Fin n)),
   (∀ a ∈ L, 2 ≤ a.card) →
-  (∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1) →
+  (∀ a ∈ L, ∀ c ∈ L, a ≠ c → (a ∩ c).card ≤ 1) →
   (∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e) →
   (L.filter fun a => 3 ≤ a.card).card = k →
   6 ≤ k → n ≤ 4*k+(k-1)/2 →
+  b ∈ L → 3 ≤ b.card → (∀ a ∈ L, 3 ≤ a.card → a.card ≤ b.card) →
+  n < 2*k+b.card+1 → b.card < n-b.card+k →
   n < k →
   ¬ ((∀ a ∈ L, 3 ≤ a.card → n < a.card * a.card) ∧
     ((∀ v : Fin n, (L.filter fun a => a.card = 2 ∧ v ∈ a).card ≤ 3) ∨
@@ -3965,67 +3971,92 @@ theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R2.H2 := by
       calc b.card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_le_univ _
         _ = n := by simp
     omega
-  by_cases hsparse : k ≤ n
-  · have hcol3 : ∃ c3 : Finset (Fin n) → Fin n,
-        ∀ a ∈ L, 3 ≤ a.card → ∀ b ∈ L, 3 ≤ b.card → a ≠ b → (a ∩ b).Nonempty → c3 a ≠ c3 b := by
-      set L3 := L.filter fun a => 3 ≤ a.card
-      let eL3 := L3.equivFin
-      have hL3eq : L3.card = k := hkcount
-      have hmle : L3.card ≤ n := by omega
-      refine ⟨fun a => if h : a ∈ L3 then ⟨(eL3 ⟨a, h⟩).val, by have := (eL3 ⟨a, h⟩).isLt; omega⟩ else ⟨0, hn_pos⟩,
-        fun a haL ha3 b hbL hb3 hne _ hceq => ?_⟩
-      have ha : a ∈ L3 := Finset.mem_filter.mpr ⟨haL, ha3⟩
-      have hb : b ∈ L3 := Finset.mem_filter.mpr ⟨hbL, hb3⟩
-      dsimp only at hceq
-      rw [dif_pos ha, dif_pos hb] at hceq
-      have hval : (eL3 ⟨a, ha⟩).val = (eL3 ⟨b, hb⟩).val := Fin.mk.inj hceq
-      have heq : (⟨a, ha⟩ : L3) = ⟨b, hb⟩ := eL3.injective (Fin.ext hval)
-      exact hne (Subtype.mk.inj heq)
-    by_cases hdeg3 : ∀ v : Fin n, (L.filter fun a => a.card = 2 ∧ v ∈ a).card ≤ 3
-    · exact E19Agent9.extend_of_deg2_le_three n L hsize hlin hcov hdeg3 hcol3
-    · have hdeg4 : ∃ v : Fin n, 4 ≤ (L.filter fun a => a.card = 2 ∧ v ∈ a).card := by
-        push Not at hdeg3
-        obtain ⟨v, hv⟩ := hdeg3
-        exact ⟨v, by omega⟩
-      by_cases hslack : ∀ e ∈ L, e.card = 2 → ∀ u ∈ e, ∀ v ∈ e, u ≠ v →
-          (L.filter fun a => a.card = 2 ∧ u ∈ a).card +
-          (L.filter fun a => a.card = 2 ∧ v ∈ a).card +
-          (L.filter fun a => 3 ≤ a.card ∧ u ∈ a).card +
-          (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card ≤ n + 1
-      · exact E19Agent9.extend_of_high_slack n L hsize hslack hcol3
-      · have hnot_slack : ∃ e ∈ L, e.card = 2 ∧ ∃ u ∈ e, ∃ v ∈ e, u ≠ v ∧
-            n + 2 ≤ (L.filter fun a => a.card = 2 ∧ u ∈ a).card +
+  let large := L.filter fun a => 3 ≤ a.card
+  have hpos_large : large.Nonempty := Finset.card_pos.mp (by change 0 < (L.filter fun a => 3 ≤ a.card).card; omega)
+  obtain ⟨b, hbarge, hmax⟩ := large.exists_max_image Finset.card hpos_large
+  obtain ⟨hbL, hb3⟩ := Finset.mem_filter.mp hbarge
+  have hbmax : ∀ a ∈ L, 3 ≤ a.card → a.card ≤ b.card :=
+    fun a haL ha3 => hmax a (Finset.mem_filter.mpr ⟨haL, ha3⟩)
+  by_cases wide : ∀ a ∈ L, 3 ≤ a.card → 2*k+a.card+1 ≤ n
+  · apply OptMCVC.hypergraph_efl_of_card_large_half L hsize hlin hm2
+    intro B hB
+    obtain ⟨hBL, hB3⟩ := Finset.mem_filter.mp hB
+    have hw := wide B hBL hB3
+    change 2 * (L.filter fun a => 3 ≤ a.card).card + B.card + 1 ≤ n
+    omega
+  · have hbwide : n < 2*k+b.card+1 := by
+      push Not at wide
+      obtain ⟨a, haL, ha3, hgt⟩ := wide
+      have hle := hbmax a haL ha3
+      omega
+    by_cases room : n-b.card+k ≤ b.card
+    · apply E19FixedBlocks.color_of_few_large_outside L b hbL hb3 hsize hlin hcov
+      have huEq : (Finset.univ \ b).card = n-b.card := by
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ b), Finset.card_univ, Fintype.card_fin]
+      rw [huEq]
+      omega
+    · have hbshort : b.card < n-b.card+k := by omega
+      by_cases hsparse : k ≤ n
+      · have hcol3 : ∃ c3 : Finset (Fin n) → Fin n,
+            ∀ a ∈ L, 3 ≤ a.card → ∀ b ∈ L, 3 ≤ b.card → a ≠ b → (a ∩ b).Nonempty → c3 a ≠ c3 b := by
+          set L3 := L.filter fun a => 3 ≤ a.card
+          let eL3 := L3.equivFin
+          have hL3eq : L3.card = k := hkcount
+          have hmle : L3.card ≤ n := by omega
+          refine ⟨fun a => if h : a ∈ L3 then ⟨(eL3 ⟨a, h⟩).val, by have := (eL3 ⟨a, h⟩).isLt; omega⟩ else ⟨0, hn_pos⟩,
+            fun a haL ha3 b hbL hb3 hne _ hceq => ?_⟩
+          have ha : a ∈ L3 := Finset.mem_filter.mpr ⟨haL, ha3⟩
+          have hb : b ∈ L3 := Finset.mem_filter.mpr ⟨hbL, hb3⟩
+          dsimp only at hceq
+          rw [dif_pos ha, dif_pos hb] at hceq
+          have hval : (eL3 ⟨a, ha⟩).val = (eL3 ⟨b, hb⟩).val := Fin.mk.inj hceq
+          have heq : (⟨a, ha⟩ : L3) = ⟨b, hb⟩ := eL3.injective (Fin.ext hval)
+          exact hne (Subtype.mk.inj heq)
+        by_cases hdeg3 : ∀ v : Fin n, (L.filter fun a => a.card = 2 ∧ v ∈ a).card ≤ 3
+        · exact E19Agent9.extend_of_deg2_le_three n L hsize hlin hcov hdeg3 hcol3
+        · have hdeg4 : ∃ v : Fin n, 4 ≤ (L.filter fun a => a.card = 2 ∧ v ∈ a).card := by
+            push Not at hdeg3
+            obtain ⟨v, hv⟩ := hdeg3
+            exact ⟨v, by omega⟩
+          by_cases hslack : ∀ e ∈ L, e.card = 2 → ∀ u ∈ e, ∀ v ∈ e, u ≠ v →
+              (L.filter fun a => a.card = 2 ∧ u ∈ a).card +
               (L.filter fun a => a.card = 2 ∧ v ∈ a).card +
               (L.filter fun a => 3 ≤ a.card ∧ u ∈ a).card +
-              (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card := by
-          push Not at hslack
-          obtain ⟨e, heL, he2, u, hu, v, hv, huv, hgt⟩ := hslack
-          exact ⟨e, heL, he2, u, hu, v, hv, huv, by omega⟩
-        by_cases hThmC : ∃ K bmax : ℕ, 1 ≤ K ∧ 3 ≤ bmax ∧ (∀ a ∈ L, 3 ≤ a.card → a.card ≤ bmax) ∧
-            ((L.filter fun a => 3 ≤ a.card).card ≤ K * (2 * K + 1) ∨
-              ∀ v : Fin n, (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card ≤ K) ∧
-            (∀ b ∈ L, 3 ≤ b.card → 2 * (L.filter fun a => 3 ≤ a.card).card + 2 * K ≤ n - b.card + 1) ∧
-            (∀ b ∈ L, 3 ≤ b.card →
-              (3 * bmax - 4) * ((L.filter fun a => 3 ≤ a.card).card - 1) < (bmax - 1) * (n - b.card) ∨
-              ∀ v : Fin n, v ∉ b →
-                2 * (L.filter fun a => 3 ≤ a.card).card +
-                  ∑ a ∈ L.filter (fun a => 3 ≤ a.card ∧ v ∈ a), (a.card - 1) ≤ n - b.card + 1)
-        · obtain ⟨K, bmax, hK1, hbmax3, hbmax, hK, hC1, hC2⟩ := hThmC
-          exact E19Agent9.color_of_theorem_c n L hsize hlin hcov hm2 K bmax hK1 hbmax3 hbmax hK hC1 hC2
-        · exact h1 n k L hsize hlin hcov hkcount hk6 hdense hsparse hdeg4 hnot_slack hThmC
-  · have hdensek : n < k := by omega
-    by_cases hgt : (∀ a ∈ L, 3 ≤ a.card → n < a.card * a.card) ∧
-        ((∀ v : Fin n, (L.filter fun a => a.card = 2 ∧ v ∈ a).card ≤ 3) ∨
-         (∀ e ∈ L, e.card = 2 → ∀ u ∈ e, ∀ v ∈ e, u ≠ v →
-           (L.filter fun a => a.card = 2 ∧ u ∈ a).card +
-           (L.filter fun a => a.card = 2 ∧ v ∈ a).card +
-           (L.filter fun a => 3 ≤ a.card ∧ u ∈ a).card +
-           (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card ≤ n + 1))
-    · obtain ⟨hbig, hdeg_or_slack⟩ := hgt
-      have hcol3 := E19Agent9.color_large_of_gt_sqrt n hn_pos L hlin hcov hbig
-      rcases hdeg_or_slack with hdeg3 | hslack
-      · exact E19Agent9.extend_of_deg2_le_three n L hsize hlin hcov hdeg3 hcol3
-      · exact E19Agent9.extend_of_high_slack n L hsize hslack hcol3
-    · exact h2 n k L hsize hlin hcov hkcount hk6 hdense hdensek hgt
+              (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card ≤ n + 1
+          · exact E19Agent9.extend_of_high_slack n L hsize hslack hcol3
+          · have hnot_slack : ∃ e ∈ L, e.card = 2 ∧ ∃ u ∈ e, ∃ v ∈ e, u ≠ v ∧
+                n + 2 ≤ (L.filter fun a => a.card = 2 ∧ u ∈ a).card +
+                  (L.filter fun a => a.card = 2 ∧ v ∈ a).card +
+                  (L.filter fun a => 3 ≤ a.card ∧ u ∈ a).card +
+                  (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card := by
+              push Not at hslack
+              obtain ⟨e, heL, he2, u, hu, v, hv, huv, hgt⟩ := hslack
+              exact ⟨e, heL, he2, u, hu, v, hv, huv, by omega⟩
+            by_cases hThmC : ∃ K bmax : ℕ, 1 ≤ K ∧ 3 ≤ bmax ∧ (∀ a ∈ L, 3 ≤ a.card → a.card ≤ bmax) ∧
+                ((L.filter fun a => 3 ≤ a.card).card ≤ K * (2 * K + 1) ∨
+                  ∀ v : Fin n, (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card ≤ K) ∧
+                (∀ b ∈ L, 3 ≤ b.card → 2 * (L.filter fun a => 3 ≤ a.card).card + 2 * K ≤ n - b.card + 1) ∧
+                (∀ b ∈ L, 3 ≤ b.card →
+                  (3 * bmax - 4) * ((L.filter fun a => 3 ≤ a.card).card - 1) < (bmax - 1) * (n - b.card) ∨
+                  ∀ v : Fin n, v ∉ b →
+                    2 * (L.filter fun a => 3 ≤ a.card).card +
+                      ∑ a ∈ L.filter (fun a => 3 ≤ a.card ∧ v ∈ a), (a.card - 1) ≤ n - b.card + 1)
+            · obtain ⟨K, bmax, hK1, hbmax3, hbmax, hK, hC1, hC2⟩ := hThmC
+              exact E19Agent9.color_of_theorem_c n L hsize hlin hcov hm2 K bmax hK1 hbmax3 hbmax hK hC1 hC2
+            · exact h1 n k L b hsize hlin hcov hkcount hk6 hdense hbL hb3 hbmax hbwide hbshort hsparse hdeg4 hnot_slack hThmC
+      · have hdensek : n < k := by omega
+        by_cases hgt : (∀ a ∈ L, 3 ≤ a.card → n < a.card * a.card) ∧
+            ((∀ v : Fin n, (L.filter fun a => a.card = 2 ∧ v ∈ a).card ≤ 3) ∨
+             (∀ e ∈ L, e.card = 2 → ∀ u ∈ e, ∀ v ∈ e, u ≠ v →
+               (L.filter fun a => a.card = 2 ∧ u ∈ a).card +
+               (L.filter fun a => a.card = 2 ∧ v ∈ a).card +
+               (L.filter fun a => 3 ≤ a.card ∧ u ∈ a).card +
+               (L.filter fun a => 3 ≤ a.card ∧ v ∈ a).card ≤ n + 1))
+        · obtain ⟨hbig, hdeg_or_slack⟩ := hgt
+          have hcol3 := E19Agent9.color_large_of_gt_sqrt n hn_pos L hlin hcov hbig
+          rcases hdeg_or_slack with hdeg3 | hslack
+          · exact E19Agent9.extend_of_deg2_le_three n L hsize hlin hcov hdeg3 hcol3
+          · exact E19Agent9.extend_of_high_slack n L hsize hslack hcol3
+        · exact h2 n k L b hsize hlin hcov hkcount hk6 hdense hbL hb3 hbmax hbwide hbshort hdensek hgt
 
 end OMA.R_Erdos19_erdos_19_R2_H2_R1
