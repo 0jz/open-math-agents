@@ -388,7 +388,7 @@ private lemma kempe_unique_free_endpoint {n C : ℕ}
 
 /-- **Vizing's edge-coloring theorem**: any simple graph `E` on `Fin n` (represented as a finset
 of 2-element finsets) with maximum degree `≤ D` admits a proper `(D + 1)`-edge-coloring. -/
-private theorem vizing_edge_coloring {n : ℕ} (E : Finset (Finset (Fin n))) (D : ℕ)
+theorem vizing_edge_coloring {n : ℕ} (E : Finset (Finset (Fin n))) (D : ℕ)
     (h2 : ∀ e ∈ E, e.card = 2)
     (hdeg : ∀ v : Fin n, (E.filter (fun e => v ∈ e)).card ≤ D) :
     ∃ c : E → Fin (D + 1), ∀ e₁ e₂ : E, e₁ ≠ e₂ → (e₁.1 ∩ e₂.1).Nonempty → c e₁ ≠ c e₂ := by
@@ -810,7 +810,7 @@ private lemma card_oddComp_parity {W : Type*} [Fintype W] (G : SimpleGraph W) (U
 If for every `S : Finset V`, the number of odd connected components of `G - S` whose vertices
 all lie in `T` is at most `S.card + d`, then `G` has a matching leaving at most `d` vertices
 of `T` uncovered. -/
-private theorem tutte_cover_with_deficiency {V : Type*} [Fintype V] [DecidableEq V]
+theorem tutte_cover_with_deficiency {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (T : Finset V) (d : ℕ)
     (htutte : ∀ S : Finset V,
       let GS := ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe
@@ -1244,7 +1244,7 @@ private lemma tutte_quad_bound {V : Type*} [Fintype V] [DecidableEq V]
 /-- **Mendelsohn-Dulmage combination (deficiency ≤ 1)**:
 Given `T ⊆ A` and matchings `M1` covering all of `T` and `M2` leaving at most 1 vertex of `A`
 uncovered, there exists a matching `M` covering all of `T` and leaving at most 1 vertex of `A` uncovered. -/
-private theorem mendelsohn_dulmage_one {V : Type*} [Fintype V] [DecidableEq V]
+theorem mendelsohn_dulmage_one {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (T A : Finset V) (hTA : T ⊆ A)
     (M1 M2 : G.Subgraph) (hM1 : M1.IsMatching) (hM2 : M2.IsMatching)
     (hcov1 : ∀ v ∈ T, v ∈ M1.verts)
@@ -1673,7 +1673,7 @@ For any 2-graph `E` on `Fin n` with `Δ(E) ≤ 3` and list assignment `avail` sa
 `2 + deg_E(u) + deg_E(v) ≤ 2 * |avail {u, v}|` for every edge `{u, v} ∈ E`,
 `E` admits a proper edge-coloring from `avail` (using Vizing's theorem on 3-regular constant-list
 components / bridgeless leaf-blocks, and reverse-BFS greedy on non-constant-list components). -/
-private theorem list_color_subcubic_edges {n : ℕ} (hn : 0 < n)
+theorem list_color_subcubic_edges {n : ℕ} (hn : 0 < n)
     (hvizing3 : ∀ (E₀ : Finset (Finset (Fin n))),
       (∀ e ∈ E₀, e.card = 2) → (∀ v : Fin n, (E₀.filter (fun e => v ∈ e)).card ≤ 3) →
       ∃ c : E₀ → Fin 4, ∀ e₁ e₂ : E₀, e₁ ≠ e₂ → (e₁.val ∩ e₂.val).Nonempty → c e₁ ≠ c e₂) :
@@ -2387,7 +2387,7 @@ private lemma pair_unique_block {n : ℕ} {L : Finset (Finset (Fin n))}
   have h1 := hlin a ha b hb hne
   omega
 
-private lemma deg_partition {n : ℕ} {L : Finset (Finset (Fin n))}
+lemma deg_partition {n : ℕ} {L : Finset (Finset (Fin n))}
     (hlin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (hcov : ∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e)
     (v : Fin n) :
@@ -2417,7 +2417,7 @@ private lemma deg_partition {n : ℕ} {L : Finset (Finset (Fin n))}
   refine Finset.sum_congr rfl fun e he => ?_
   exact (Finset.card_erase_of_mem (Finset.mem_filter.mp he).2).symm
 
-private lemma deg2_add_large {n : ℕ} {L : Finset (Finset (Fin n))}
+lemma deg2_add_large {n : ℕ} {L : Finset (Finset (Fin n))}
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
     (hlin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (hcov : ∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e)
@@ -2454,6 +2454,90 @@ private lemma deg2_add_large {n : ℕ} {L : Finset (Finset (Fin n))}
       _ = S2.card := by simp
   rw [hS2] at hpart
   exact hpart
+
+
+/-- Weighted incidence double-counting for a finite family of blocks. -/
+lemma incidence_weighted_sum {n : ℕ} (L : Finset (Finset (Fin n))) (f : Finset (Fin n) → ℕ) :
+    ∑ v ∈ (Finset.univ : Finset (Fin n)), ∑ e ∈ L.filter (fun a => v ∈ a), f e =
+      ∑ e ∈ L, e.card * f e := by
+  classical
+  let I : Finset (Sigma fun _e : Finset (Fin n) => Fin n) := L.sigma fun e => e
+  have hfiber (v : Fin n) :
+      ∑ x ∈ I.filter (fun x => x.2 = v), f x.1 = ∑ e ∈ L.filter (fun a => v ∈ a), f e := by
+    symm
+    refine Finset.sum_bij (fun e _he => ⟨e, v⟩) ?_ ?_ ?_ ?_
+    · intro e he
+      obtain ⟨heL, hve⟩ := Finset.mem_filter.mp he
+      exact Finset.mem_filter.mpr ⟨Finset.mem_sigma.mpr ⟨heL, hve⟩, rfl⟩
+    · intro e₁ _ e₂ _ h
+      exact congrArg Sigma.fst h
+    · rintro ⟨e, w⟩ hx
+      obtain ⟨hxI, hwv⟩ := Finset.mem_filter.mp hx
+      obtain ⟨heL, hwe⟩ := Finset.mem_sigma.mp hxI
+      change w = v at hwv
+      change w ∈ e at hwe
+      subst w
+      exact ⟨e, Finset.mem_filter.mpr ⟨heL, hwe⟩, rfl⟩
+    · intro e he
+      rfl
+  calc
+    ∑ v ∈ (Finset.univ : Finset (Fin n)), ∑ e ∈ L.filter (fun a => v ∈ a), f e
+        = ∑ v ∈ (Finset.univ : Finset (Fin n)), ∑ x ∈ I.filter (fun x => x.2 = v), f x.1 := by
+          refine Finset.sum_congr rfl fun v _ => (hfiber v).symm
+    _ = ∑ x ∈ I.filter (fun x => x.2 ∈ (Finset.univ : Finset (Fin n))), f x.1 := by
+          exact Finset.sum_fiberwise_eq_sum_filter I Finset.univ (fun x => x.2) (fun x => f x.1)
+    _ = ∑ x ∈ I, f x.1 := by
+          apply Finset.sum_congr
+          · ext x; simp
+          · intro x _; rfl
+    _ = ∑ e ∈ L, ∑ v ∈ e, f e := by
+          exact Finset.sum_sigma L (fun e => e) (fun x => f x.1)
+    _ = ∑ e ∈ L, e.card * f e := by
+          refine Finset.sum_congr rfl fun e _ => ?_
+          exact Finset.sum_const_nat (m := f e) (s := e) (fun x _ => rfl)
+
+/-- Exact pair budget of a complete linear family, split into 2-blocks and large blocks. -/
+lemma pair_budget_of_deg_partition {n : ℕ} (L : Finset (Finset (Fin n)))
+    (hsize : ∀ a ∈ L, 2 ≤ a.card)
+    (hdeg : ∀ v : Fin n, ∑ e ∈ L.filter (fun a => v ∈ a), (e.card - 1) = n - 1) :
+    2 * (L.filter fun a => a.card = 2).card +
+      ∑ a ∈ L.filter (fun a => 3 ≤ a.card), a.card * (a.card - 1) = n * (n - 1) := by
+  classical
+  have htotal : ∑ e ∈ L, e.card * (e.card - 1) = n * (n - 1) := by
+    rw [← incidence_weighted_sum L (fun e => e.card - 1)]
+    calc
+      ∑ v ∈ (Finset.univ : Finset (Fin n)), ∑ e ∈ L.filter (fun a => v ∈ a), (e.card - 1)
+          = ∑ v ∈ (Finset.univ : Finset (Fin n)), (n - 1) := by
+            exact Finset.sum_congr rfl fun v _ => hdeg v
+      _ = n * (n - 1) := by simp
+  have hsplit := Finset.sum_filter_add_sum_filter_not L (fun a => a.card = 2) (fun a => a.card * (a.card - 1))
+  have htwo_sum : ∑ a ∈ L.filter (fun a => a.card = 2), a.card * (a.card - 1) =
+      2 * (L.filter fun a => a.card = 2).card := by
+    calc
+      ∑ a ∈ L.filter (fun a => a.card = 2), a.card * (a.card - 1)
+          = ∑ _a ∈ L.filter (fun a => a.card = 2), 2 := by
+            refine Finset.sum_congr rfl fun a ha => ?_
+            have h2 : a.card = 2 := (Finset.mem_filter.mp ha).2
+            rw [h2]
+      _ = (L.filter fun a => a.card = 2).card * 2 := by
+            exact Finset.sum_const_nat (m := 2) (s := L.filter fun a => a.card = 2) (fun x _ => rfl)
+      _ = 2 * (L.filter fun a => a.card = 2).card := Nat.mul_comm _ _
+  have hlargefilter : L.filter (fun a => ¬ a.card = 2) = L.filter (fun a => 3 ≤ a.card) := by
+    apply Finset.filter_congr
+    intro a ha
+    have hs := hsize a ha
+    omega
+  rw [htwo_sum, hlargefilter] at hsplit
+  exact hsplit.trans htotal
+
+/-- Exact pair budget of a complete linear family, split into 2-blocks and large blocks. -/
+lemma pair_budget {n : ℕ} {L : Finset (Finset (Fin n))}
+    (hsize : ∀ a ∈ L, 2 ≤ a.card)
+    (hlin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
+    (hcov : ∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e) :
+    2 * (L.filter fun a => a.card = 2).card +
+      ∑ a ∈ L.filter (fun a => 3 ≤ a.card), a.card * (a.card - 1) = n * (n - 1) :=
+  pair_budget_of_deg_partition L hsize (fun v => deg_partition hlin hcov v)
 
 private lemma deg2_add_two_t_le {n : ℕ} {L : Finset (Finset (Fin n))}
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
@@ -2648,7 +2732,7 @@ and slack threshold `K ≥ 1` (`|L3| ≤ K * (2 * K + 1)` or `Δ(L3) ≤ K`), if
    every `bmax ≥ 3`!),
    OR `∀ v ∉ b, 2 * |L3| + ∑_{a ∈ L3, v ∈ a} (|a| - 1) ≤ n - |b| + 1`,
 then `L` admits a proper `n`-coloring (extending 1-block-per-color on `L3`). -/
-private theorem color_of_theorem_c (n : ℕ) (L : Finset (Finset (Fin n)))
+theorem color_of_theorem_c (n : ℕ) (L : Finset (Finset (Fin n)))
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
     (hlin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (hcov : ∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e)
@@ -3530,7 +3614,7 @@ private theorem color_of_theorem_c (n : ℕ) (L : Finset (Finset (Fin n)))
 If the large blocks `L3` admit a proper `n`-coloring and every vertex has at most 3 incident
 2-edges (`Δ(G_2) ≤ 3`), then the coloring extends to all of `L` via `list_color_subcubic_edges`
 and Vizing's theorem (requiring zero List-Brooks). -/
-private theorem extend_of_deg2_le_three (n : ℕ) (L : Finset (Finset (Fin n)))
+theorem extend_of_deg2_le_three (n : ℕ) (L : Finset (Finset (Fin n)))
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
     (hlin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (hcov : ∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e)
@@ -3632,7 +3716,7 @@ private theorem extend_of_deg2_le_three (n : ℕ) (L : Finset (Finset (Fin n)))
 If the large blocks `L3` admit a proper `n`-coloring and every 2-edge `{u, v} ∈ L2` satisfies
 `d_2(u) + d_2(v) + t(u) + t(v) ≤ n + 1` (equivalently `∑_{B ∋ u} (|B| - 2) + ∑_{B ∋ v} (|B| - 2) ≥ n - 3`),
 then the coloring extends greedily to all of `L` in arbitrary order. -/
-private theorem extend_of_high_slack (n : ℕ) (L : Finset (Finset (Fin n)))
+theorem extend_of_high_slack (n : ℕ) (L : Finset (Finset (Fin n)))
     (hsize : ∀ a ∈ L, 2 ≤ a.card)
     (hslack : ∀ e ∈ L, e.card = 2 → ∀ u ∈ e, ∀ v ∈ e, u ≠ v →
       (L.filter (fun a => a.card = 2 ∧ u ∈ a)).card +
@@ -3799,7 +3883,7 @@ private theorem extend_of_high_slack (n : ℕ) (L : Finset (Finset (Fin n)))
     exact hc2 A.1 hAL2 B.1 hBL2 (fun h => hne (Subtype.ext h)) hmeet hceq
 
 /-- Descending-size greedy `n`-coloring of `L3` whenever every block `a ∈ L3` has `n < |a|^2`. -/
-private theorem color_large_of_gt_sqrt (n : ℕ) (hn : 0 < n) (L : Finset (Finset (Fin n)))
+theorem color_large_of_gt_sqrt (n : ℕ) (hn : 0 < n) (L : Finset (Finset (Fin n)))
     (hlin : ∀ a ∈ L, ∀ b ∈ L, a ≠ b → (a ∩ b).card ≤ 1)
     (hcov : ∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e)
     (hbig : ∀ a ∈ L, 3 ≤ a.card → n < a.card * a.card) :
@@ -3920,6 +4004,8 @@ def H1 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))) (b : Finset (Fin 
   (∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e) →
   (L.filter fun a => 3 ≤ a.card).card = k →
   6 ≤ k → n ≤ 4*k+(k-1)/2 →
+  2 * (L.filter fun a => a.card = 2).card +
+    ∑ a ∈ L.filter (fun a => 3 ≤ a.card), a.card * (a.card - 1) = n * (n - 1) →
   b ∈ L → 3 ≤ b.card → (∀ a ∈ L, 3 ≤ a.card → a.card ≤ b.card) →
   n < 2*k+b.card+1 → b.card < n-b.card+k →
   k ≤ n →
@@ -3948,6 +4034,8 @@ def H2 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))) (b : Finset (Fin 
   (∀ i j : Fin n, i ≠ j → ∃ e ∈ L, i ∈ e ∧ j ∈ e) →
   (L.filter fun a => 3 ≤ a.card).card = k →
   6 ≤ k → n ≤ 4*k+(k-1)/2 →
+  2 * (L.filter fun a => a.card = 2).card +
+    ∑ a ∈ L.filter (fun a => 3 ≤ a.card), a.card * (a.card - 1) = n * (n - 1) →
   b ∈ L → 3 ≤ b.card → (∀ a ∈ L, 3 ≤ a.card → a.card ≤ b.card) →
   n < 2*k+b.card+1 → b.card < n-b.card+k →
   n < k →
@@ -3963,6 +4051,9 @@ def H2 : Prop := ∀ (n k : ℕ) (L : Finset (Finset (Fin n))) (b : Finset (Fin 
 theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R2.H2 := by
   intro h1 h2 n k L hsize hlin hcov hkcount hk6 hdense
   have hm2 : 2 ≤ (L.filter fun a => 3 ≤ a.card).card := by omega
+  have hpairbudget : 2 * (L.filter fun a => a.card = 2).card +
+      ∑ a ∈ L.filter (fun a => 3 ≤ a.card), a.card * (a.card - 1) = n * (n - 1) :=
+    E19Agent9.pair_budget hsize hlin hcov
   have hn_pos : 0 < n := by
     have hpos : 0 < (L.filter fun a => 3 ≤ a.card).card := by omega
     obtain ⟨b, hb⟩ := Finset.card_pos.mp hpos
@@ -4043,7 +4134,7 @@ theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R2.H2 := by
                       ∑ a ∈ L.filter (fun a => 3 ≤ a.card ∧ v ∈ a), (a.card - 1) ≤ n - b.card + 1)
             · obtain ⟨K, bmax, hK1, hbmax3, hbmax, hK, hC1, hC2⟩ := hThmC
               exact E19Agent9.color_of_theorem_c n L hsize hlin hcov hm2 K bmax hK1 hbmax3 hbmax hK hC1 hC2
-            · exact h1 n k L b hsize hlin hcov hkcount hk6 hdense hbL hb3 hbmax hbwide hbshort hsparse hdeg4 hnot_slack hThmC
+            · exact h1 n k L b hsize hlin hcov hkcount hk6 hdense hpairbudget hbL hb3 hbmax hbwide hbshort hsparse hdeg4 hnot_slack hThmC
       · have hdensek : n < k := by omega
         by_cases hgt : (∀ a ∈ L, 3 ≤ a.card → n < a.card * a.card) ∧
             ((∀ v : Fin n, (L.filter fun a => a.card = 2 ∧ v ∈ a).card ≤ 3) ∨
@@ -4057,6 +4148,6 @@ theorem main : H1 → H2 → OMA.R_Erdos19_erdos_19_R2.H2 := by
           rcases hdeg_or_slack with hdeg3 | hslack
           · exact E19Agent9.extend_of_deg2_le_three n L hsize hlin hcov hdeg3 hcol3
           · exact E19Agent9.extend_of_high_slack n L hsize hslack hcol3
-        · exact h2 n k L b hsize hlin hcov hkcount hk6 hdense hbL hb3 hbmax hbwide hbshort hdensek hgt
+        · exact h2 n k L b hsize hlin hcov hkcount hk6 hdense hpairbudget hbL hb3 hbmax hbwide hbshort hdensek hgt
 
 end OMA.R_Erdos19_erdos_19_R2_H2_R1
