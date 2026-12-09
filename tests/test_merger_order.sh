@@ -325,4 +325,25 @@ done
   [[ $(cat "$ROOT"/spool/c.* | grep -c 'check-proof #3[0-9][0-9]$') == 8 ]]
   [[ $(cat "$ROOT"/spool/c.* | cut -f7 | sed -n 's/^batch #//p' | awk '$1 <= 220' | wc -l) == 8 ]]
 )
+# A predecessor stuck before it publishes its path (a hung GitHub read) holds later reviews for
+# MERGER_ORDER_WAIT seconds at most: then the later review gives up its turn (exit 75, retried later), never merges.
+(
+  D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
+  ORDER_DIR="$D"; ORDER_SEQ=0; ORDER_ROWS="$D/rows"; mkdir "$ORDER_ROWS"
+  reserve_merger_turn "stuck" 1.1; stuck=$OMA_ORDER_TICKET   # its lease stays held (ORDER_FD), no path published
+  stuck_fd=$ORDER_FD
+  reserve_merger_turn "later" 2.1; later=$OMA_ORDER_TICKET; exec {ORDER_FD}>&-
+  start=$SECONDS; rc=0
+  MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean 2>/dev/null || rc=$?
+  [[ $rc == 75 ]] && (( SECONDS - start <= 4 ))
+  rc=0; MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" settle "$later" proofs/x.lean 2>/dev/null || rc=$?
+  [[ $rc == 75 ]]
+  # observe never waits; 0 keeps the old unbounded wait
+  [[ $(MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" observe "$later" proofs/x.lean) == unknown ]]
+  MERGER_ORDER_WAIT=0 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean & waiter=$!
+  sleep 2; kill -0 "$waiter"
+  printf 'proofs/other.lean\n' > "$stuck.path"
+  for _ in {1..50}; do kill -0 "$waiter" 2>/dev/null || break; sleep 0.1; done
+  wait "$waiter"
+)
 echo 'Verified ordering, observation, trial expiry, recovery of an interrupted review, stranded and dead batch rows, deleted pull requests, and the split retry allowance.'

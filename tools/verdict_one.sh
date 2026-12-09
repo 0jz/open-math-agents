@@ -180,7 +180,9 @@ if head_files; then
 elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-rejected-diff" ]] &&
     PR="$PR" bash base/tools/rejected_diff.sh > files.json; then
   tick filteredrefs
-elif git -C base fetch -q --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
+# Bounded like every other read before the filing-order path is published: while this fetch hangs (GitHub read
+# failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
+elif timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
    && [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; then
   git -C base diff --name-status FETCH_HEAD^1 FETCH_HEAD > names.txt
   python3 -I -c '
@@ -471,7 +473,7 @@ case "$VERDICT" in
           fi
         fi
       elif [[ "$OMA_ORDER_MODE" = observe ]]; then tick orderunavailable
-      else exit 1
+      else tick orderstop; exit 1
       fi
     fi
     # A timed-out older writer may have released its live lease. Its saved
