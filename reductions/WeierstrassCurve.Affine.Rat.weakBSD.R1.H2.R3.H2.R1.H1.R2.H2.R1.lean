@@ -21,9 +21,8 @@ def H2 : Prop :=
       ∃ r : (E.baseChange K).tateShafarevich →+ (E.baseChange L).tateShafarevich,
         (r.ker : Set (E.baseChange K).tateShafarevich).Finite
 
-theorem main (h1 : H1) (h2 : H2) :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R1_H1_R2.H2 := by
-  intro K L _ _ hKL hrel E _
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R1_H1_R2.H2 := by
+  intro h1 h2 K L _ _ hKL hrel E _
   by_cases hj0 : E.j = 0
   · exact h1 K L hKL hrel E (Or.inl hj0)
   · by_cases hj1728 : E.j = 1728
