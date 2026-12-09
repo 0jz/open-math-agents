@@ -313,6 +313,26 @@ BO=$(sed -n '/^biology_builds_on() {/,/^}/p' tools/oma.sh)
 BOUT=$(bash -c "set -euo pipefail; $BO; OMA_BUILDS_ON='#12, alice-1, #99999999, bob-12345, \$(x) carol-2'; biology_builds_on")
 check "OMA_BUILDS_ON keeps whole references only" "[ \"\$BOUT\" = \"\$(printf '\\nBuilds-on: #12, alice-1, carol-2')\" ]"
 check "  and nothing valid writes no Builds-on line, without failing" "[ -z \"\$(bash -c \"set -euo pipefail; \$BO; OMA_BUILDS_ON='#99999999 nonsense'; biology_builds_on\")\" ]"
+# bio-status: one line per pull request, from its state and the commit statuses (a stub gh, no network)
+mkdir -p "$T/bsbin"
+cat > "$T/bsbin/gh" <<'GH'
+#!/bin/bash
+H() { printf '%040d' 0 | tr 0 "$1"; }
+case "$*" in
+  "pr list"*) for x in 1:MERGED:a 2:OPEN:b 3:OPEN:c 4:OPEN:d 5:OPEN:e 6:CLOSED:f 7:OPEN:9 8:OPEN:8; do
+                IFS=: read -r n st c <<< "$x"; printf '%s\t%s\t%s\thttps://example.invalid/%s\tBiology result: p%s\n' "$n" "$st" "$(H $c)" "$n" "$n"; done;;
+  *"$(H b)/status"*) printf 'biology/automerge\tsuccess\tqueued for merge by writer.yml\n';;
+  *"$(H c)/status"*) printf 'biology/automerge\tpending\tleft for a maintainer: not one new proof\n';;
+  *"$(H d)/status"*) printf 'biology/automerge\terror\tautomerge failed to decide; a maintainer will look\n';;
+  *"$(H e)/check-runs"*) printf 'route\tcompleted\tfailure\n';;
+  *"$(H 9)/status"*) printf 'biology/writer\tfailure\tsuperseded\n';;
+  *) ;;
+esac
+GH
+chmod +x "$T/bsbin/gh"
+BS=$(PATH="$T/bsbin:$PATH" OMA_HANDLE=tester bash tools/oma.sh bio-status 2>&1 | python3 -I -c 'import json,sys; print(" ".join("%d:%s" % (d["pr"], d["verdict"]) for d in map(json.loads, sys.stdin)))')
+check "bio-status: merged, queued, left for a maintainer (also when automerge errs), check failed, closed, superseded, checking" \
+  "[ \"\$BS\" = '1:merged 2:queued_for_merge 3:left_for_maintainer 4:left_for_maintainer 5:check_failed 6:closed 7:superseded_or_refused 8:checking' ]"
 
 echo; [ $FAILS -eq 0 ] && echo "all passed" || echo "$FAILS failed"
 exit $FAILS
