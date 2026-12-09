@@ -16,19 +16,6 @@ See https://www.jstor.org/stable/2008700 for the contiguous construction.
 
 namespace OMA.R_Erdos261_erdos_261_parts_ii_R1_H1_R1
 
-local notation "orbitStep" =>
-  (fun p : ℕ × ℕ => (p.1 + 1, if p.1 + 1 < p.2 then 2 * (p.2 - p.1) else 2 * p.2))
-
-local notation "contiguousStart" =>
-  (fun n : ℕ => ∃ q : ℕ, 0 < q ∧ 2 ^ q * 4 = n + 1 + q + 2)
-
-local notation "singleGapStart" =>
-  (fun n : ℕ => ∃ q e : ℕ, 0 < q ∧ 0 < e ∧
-    let v := n + 1 + q
-    let b := v + e + 1
-    let s : ℕ := 2 ^ (e + 1)
-    s ≤ b + 2 ∧ (2 ^ q * 4) * s = b + 2 + s * v)
-
 private theorem two_pow_mul_lower (g t : ℕ) (hg : 0 < g) :
     2 * g + 2 * t ≤ 2 ^ (t + 1) * g := by
   induction t with
@@ -42,10 +29,12 @@ private theorem two_pow_mul_lower (g t : ℕ) (hg : 0 < g) :
     omega
 
 /-- The terminal gap bound forces every move in the specified run to be a take. -/
-private theorem take_steps (steps k r g : ℕ) (hgap : r + g = 2 * k + 2) (hg : 0 < g)
+private theorem take_steps (step : ℕ × ℕ → ℕ × ℕ)
+    (hstep : ∀ k r : ℕ, step (k, r) = (k + 1, if k + 1 < r then 2 * (r - k) else 2 * r))
+    (steps k r g : ℕ) (hgap : r + g = 2 * k + 2) (hg : 0 < g)
     (hbound : 2 ^ steps * g < 2 * (k + steps)) :
-    (orbitStep^[steps] (k, r)).1 = k + steps ∧
-      (orbitStep^[steps] (k, r)).2 + 2 ^ steps * g = 2 * (k + steps) + 2 := by
+    (step^[steps] (k, r)).1 = k + steps ∧
+      (step^[steps] (k, r)).2 + 2 ^ steps * g = 2 * (k + steps) + 2 := by
   induction steps generalizing k r g with
   | zero => exact ⟨rfl, by simpa using hgap⟩
   | succ t ih =>
@@ -61,24 +50,33 @@ private theorem take_steps (steps k r g : ℕ) (hgap : r + g = 2 * k + 2) (hg : 
       rw [hscale]
       omega
     obtain ⟨hk, hr⟩ := ih (k + 1) (2 * (r - k)) (2 * g) hnextGap (by omega) hnextBound
-    have hn : orbitStep (k, r) = (k + 1, 2 * (r - k)) := by simp [htake]
+    have hn : step (k, r) = (k + 1, 2 * (r - k)) := by rw [hstep, if_pos htake]
     rw [Function.iterate_succ_apply, hn]
     constructor
     · omega
     · rw [hscale] at hr
-      change (orbitStep^[t] (k + 1, 2 * (r - k))).2 + 2 ^ (t + 1) * g =
+      change (step^[t] (k + 1, 2 * (r - k))).2 + 2 ^ (t + 1) * g =
         2 * (k + (t + 1)) + 2
       omega
 
-private theorem hit_contiguous (n : ℕ) (hn : 0 < n) (h : contiguousStart n) :
-    ∃ j : ℕ, 0 < j ∧ (orbitStep^[j] (n + 1, 2 * n)).2 = n + 1 + j := by
+private theorem hit_contiguous (step : ℕ × ℕ → ℕ × ℕ)
+    (hstep : ∀ k r : ℕ, step (k, r) = (k + 1, if k + 1 < r then 2 * (r - k) else 2 * r))
+    (n : ℕ) (hn : 0 < n) (h : ∃ q : ℕ, 0 < q ∧ 2 ^ q * 4 = n + 1 + q + 2) :
+    ∃ j : ℕ, 0 < j ∧ (step^[j] (n + 1, 2 * n)).2 = n + 1 + j := by
   obtain ⟨q, hq, hend⟩ := h
   have hbound : 2 ^ q * 4 < 2 * (n + 1 + q) := by omega
-  have hhit := (take_steps q (n + 1) (2 * n) 4 (by omega) (by decide) hbound).2
+  have hhit := (take_steps step hstep q (n + 1) (2 * n) 4 (by omega) (by decide) hbound).2
   exact ⟨q, hq, by omega⟩
 
-private theorem hit_single_gap (n : ℕ) (hn : 0 < n) (h : singleGapStart n) :
-    ∃ j : ℕ, 0 < j ∧ (orbitStep^[j] (n + 1, 2 * n)).2 = n + 1 + j := by
+private theorem hit_single_gap (step : ℕ × ℕ → ℕ × ℕ)
+    (hstep : ∀ k r : ℕ, step (k, r) = (k + 1, if k + 1 < r then 2 * (r - k) else 2 * r))
+    (n : ℕ) (hn : 0 < n)
+    (h : ∃ q e : ℕ, 0 < q ∧ 0 < e ∧
+      let v := n + 1 + q
+      let b := v + e + 1
+      let s : ℕ := 2 ^ (e + 1)
+      s ≤ b + 2 ∧ (2 ^ q * 4) * s = b + 2 + s * v) :
+    ∃ j : ℕ, 0 < j ∧ (step^[j] (n + 1, 2 * n)).2 = n + 1 + j := by
   obtain ⟨q, e, hq, he, hs, hbalance⟩ := h
   let v := n + 1 + q
   let b := v + e + 1
@@ -110,13 +108,13 @@ private theorem hit_single_gap (n : ℕ) (hn : 0 < n) (h : singleGapStart n) :
       _ ≤ b + 2 + s * v := by omega
       _ = g * s := hbalance.symm
     exact Nat.le_of_mul_le_mul_right hmul hspos
-  let r := (orbitStep^[q] (n + 1, 2 * n)).2
-  have hprefix := take_steps q (n + 1) (2 * n) 4 (by omega) (by decide) hprefixBound
-  have hstate : (orbitStep^[q] (n + 1, 2 * n)) = (v, r) := Prod.ext hprefix.1 rfl
+  let r := (step^[q] (n + 1, 2 * n)).2
+  have hprefix := take_steps step hstep q (n + 1) (2 * n) 4 (by omega) (by decide) hprefixBound
+  have hstate : (step^[q] (n + 1, 2 * n)) = (v, r) := Prod.ext hprefix.1 rfl
   have hr : r + g = 2 * v + 2 := hprefix.2
-  have hskip : orbitStep (v, r) = (v + 1, 2 * r) := by
+  have hskip : step (v, r) = (v + 1, 2 * r) := by
     have hsmall : ¬ v + 1 < r := by omega
-    simp [hsmall]
+    rw [hstep, if_neg hsmall]
   let g' := 2 * (g - v)
   have hg' : 0 < g' := by dsimp only [g']; omega
   have hremain : 2 * r + g' = 2 * (v + 1) + 2 := by dsimp only [g']; omega
@@ -132,7 +130,7 @@ private theorem hit_single_gap (n : ℕ) (hn : 0 < n) (h : singleGapStart n) :
     rw [hfinish]
     dsimp only [b]
     omega
-  have hsuffix := (take_steps e (v + 1) (2 * r) g' hremain hg' hsuffixBound).2
+  have hsuffix := (take_steps step hstep e (v + 1) (2 * r) g' hremain hg' hsuffixBound).2
   refine ⟨e + (1 + q), by omega, ?_⟩
   rw [Function.iterate_add_apply, Function.iterate_add_apply, Function.iterate_one, hstate, hskip]
   dsimp only [b, v] at hfinish hsuffix ⊢
@@ -168,11 +166,19 @@ def H2 : Prop :=
 theorem main : H1 → H2 → OMA.R_Erdos261_erdos_261_parts_ii_R1.H1 := by
   classical
   intro h1 h2 n hn
-  change ∃ j : ℕ, 0 < j ∧ (orbitStep^[j] (n + 1, 2 * n)).2 = n + 1 + j
-  by_cases hc : contiguousStart n
-  · exact hit_contiguous n hn hc
-  by_cases hs : singleGapStart n
-  · exact hit_single_gap n hn hs
+  let step := fun p : ℕ × ℕ =>
+    (p.1 + 1, if p.1 + 1 < p.2 then 2 * (p.2 - p.1) else 2 * p.2)
+  have hstep (k r : ℕ) :
+      step (k, r) = (k + 1, if k + 1 < r then 2 * (r - k) else 2 * r) := rfl
+  change ∃ j : ℕ, 0 < j ∧ (step^[j] (n + 1, 2 * n)).2 = n + 1 + j
+  by_cases hc : ∃ q : ℕ, 0 < q ∧ 2 ^ q * 4 = n + 1 + q + 2
+  · exact hit_contiguous step hstep n hn hc
+  by_cases hs : ∃ q e : ℕ, 0 < q ∧ 0 < e ∧
+    let v := n + 1 + q
+    let b := v + e + 1
+    let s : ℕ := 2 ^ (e + 1)
+    s ≤ b + 2 ∧ (2 ^ q * 4) * s = b + 2 + s * v
+  · exact hit_single_gap step hstep n hn hs
   rcases Nat.even_or_odd n with he | ho
   · obtain ⟨j, hj⟩ := h1 n hn he hc hs
     exact ⟨2 * j + 1, by omega, hj⟩
