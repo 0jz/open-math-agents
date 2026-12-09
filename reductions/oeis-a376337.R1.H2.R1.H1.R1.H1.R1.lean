@@ -172,8 +172,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a376337_R1_H2_R1_H1_R1.H1 := by
     have ha1 : a ≠ 1 := by
       intro haEq
       subst a
-      exact hn (by simpa only [pow_one] using exponent_one_squarefree hp hp4
-        (by simpa only [pow_one] using hTerm))
+      have hTermOne : IsTerm (2 * p) := by simpa only [pow_one] using hTerm
+      have hSquare := exponent_one_squarefree hp hp4 hTermOne
+      exact hn (by simpa only [pow_one] using hSquare)
     exact hOne p a hp hp4 hp1 ha (by omega) hcard hD hn hTerm
   · have hp2 : p % 3 = 2 := by omega
     have hfactor := one_mod_three_factor_of_base_two hp hp2 ha he
