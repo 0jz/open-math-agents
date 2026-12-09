@@ -20,7 +20,11 @@ theorem OMA.solution : type_of% @Erdos23.erdos_23.variants.n5_tight := by
   apply card_le_card_of_forall_subsingleton fun p e => ∃ i, e = s(v p i, v p (i + 1))
   · intro p _
     obtain ⟨i, h⟩ := (by decide : ∀ f : Fin 5 → Fin 2, ∃ i, f i = f (i + 1)) (c ∘ v p)
-    refine ⟨_, mem_sdiff.2 ⟨mem_edgeFinset.2 ?_, fun a => c.valid (mem_edgeFinset.1 a) h⟩, i, rfl⟩
-    fin_cases i <;> simp [v, cycleGraph_adj]
+    refine ⟨_, ?_, i, rfl⟩
+    simp only [mem_sdiff, mem_edgeFinset]
+    refine ⟨?_, fun a => c.valid a h⟩
+    fin_cases i <;> simp [v, cycleGraph_adj] <;> decide
   · rintro _ _ p ⟨_, i, rfl⟩ q ⟨_, j, h⟩
-    fin_cases i <;> fin_cases j <;> simp_all [v, Prod.ext_iff]
+    fin_cases i <;> fin_cases j <;> simp_all [v, Prod.ext_iff] <;> first
+      | exact (by decide : ∀ a b c d : Fin 5, b = d → a + b = c + d → a = c) _ _ _ _ h.1 h.2
+      | exact (by decide : ∀ a b c d : Fin 5, a + b = c + d → a = c → b = d) _ _ _ _ h.1 h.2
