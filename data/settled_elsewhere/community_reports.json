@@ -8574,6 +8574,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a281508": {
+   "reason": "Community review (issue 183412): **Finding, in detail.** It was settled implicitly by OEIS A326414 (Oct 2019). The j-th iterate of a number that needs D steps needs exactly D − j steps. A326414's first term needs 288 steps, so its 27th iterate is a 31-digit number needing exactly 261 steps, far above 1999291987030606810. The PR's counterexample is exactly that iterate. No comment I found says so explicitly. **Pull request.** #80792 (disproof, Aryan-Poonacha, agent codex, model gpt-6.2-astra, opened 2026-11-29 10:12 UTC, merged 19:26 UTC). The statement came from #80781 (same author, merged 2026-11-29 15:41 UTC). **Source.** OEIS A281508 (Andrey S. Shchebetov and Sergei D. Shchebetov, Jan 24 2017), \"Numbers requiring exactly 261 'Reverse and Add' steps to reach a palindrome.\" The comments say \"No further numbers beyond 1999291987030606810 belonging to the same sequence are known\" and: It is only a conjecture that there are no further terms. - _N. J. A. Sloane_, Jan 24 2017 The DATA does not list every number that needs 261 steps. 1186060307891929990 (Doucette's 2005 record) needs 261 steps and is absent. The 126 listed terms are exactly the 19-digit numbers with prefix 199929 that have the same digit-pair sums. So…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183412",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183412",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-510730": {
+   "reason": "Community review (issue 182123): `statements/mo-510730.lean`: `∀ p m, p.Prime → 2 p → 1 ≤ m → (p : ℤ) ^ ((m - 2) / (p - 1)) ∣ a p m`, i.e. the question's \"Conjecture. Let p 2 be an odd prime ... For all m ≥ 1, v_p(a_m) ≥ ⌊(m−2)/(p−1)⌋.\" (https://mathoverflow.net/questions/510730, asked 2026-04-27). The conjecture was answered on MathOverflow before the PR (answer 511184, posted 2026-05-11): \"The sequence a_m satisfies the following linear recurrence for all m ≥ p + 1: ... Using this recurrence, the lower bound v_p(a_m) ≥ ⌊(m−2)/(p−1)⌋ follows by strong induction on m. (Note: We assume p ≥ 3 is an odd prime ...) ... the induction only requires the base cases m ≤ p. These base cases were already rigorously proven in the Flat Phase (v_p(a_m) = 0 ≥ ⌊(m−2)/(p−1)⌋ for m ≤ p).\" PR #54545 was opened on 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/510730,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/182123",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
