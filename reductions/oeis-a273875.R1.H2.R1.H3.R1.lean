@@ -11,7 +11,7 @@ cube condition in each class.
 namespace OMA.R_oeis_a273875_R1_H2_R1_H3_R1
 
 /-- A representation with four times a cube in the quadratic constraint. -/
-def FourthWitness (m : ℕ) : Prop :=
+private def FourthWitness (m : ℕ) : Prop :=
   ∃ (w x y z : ℤ) (t : ℕ), 0 ≤ w ∧ 0 < x ∧
     w^2 + x^2 + y^2 + z^2 = (m : ℤ) ∧
     x*y + 2*y*z + 4*z*x = 4*(t : ℤ)^3
@@ -152,14 +152,14 @@ private theorem witness_residues {m t : ℕ} {w x y z : ℤ}
       cast_residue y (Or.inl rfl) hy, cast_residue z (Or.inl rfl) hz⟩
 
 /-- The factor-four equation for the residue class 3, with `y = 4u`. -/
-def WitnessThree (m : ℕ) : Prop :=
+private def WitnessThree (m : ℕ) : Prop :=
   ∃ (w x u z : ℤ) (t : ℕ), 0 ≤ w ∧ 0 < x ∧
     w % 2 = 1 ∧ x % 2 = 1 ∧ z % 2 = 1 ∧
     w^2 + x^2 + 16*u^2 + z^2 = (m : ℤ) ∧
     x*u + 2*u*z + z*x = (t : ℤ)^3
 
 /-- The factor-four equation for the residue class 7, with `x = 2u` and `u+z = 2v`. -/
-def WitnessSeven (m : ℕ) : Prop :=
+private def WitnessSeven (m : ℕ) : Prop :=
   ∃ (w u y z v : ℤ) (t : ℕ), 0 ≤ w ∧ 0 < u ∧
     w % 2 = 1 ∧ u % 2 = 1 ∧ y % 2 = 1 ∧ z % 2 = 1 ∧
     u+z = 2*v ∧ w^2 + 4*u^2 + y^2 + z^2 = (m : ℤ) ∧
