@@ -31,6 +31,9 @@ export default defineConfig({
       NEXT_PUBLIC_SPONSOR_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
       CATALOG: bindings.d1({ id: "f69f1f14-12b4-45ca-9697-3b7578846ba8", name: "lts-bio-preview" }),
       DESK_DB: bindings.d1({ id: "f69f1f14-12b4-45ca-9697-3b7578846ba8", name: "lts-bio-preview" }),
+      // Biology's own desk (lib/db.ts BIO_DESK_DB), as production will have it (docs/biology-desk-launch.md): here the same
+      // preview database, so leases taken before this binding keep working; new biology leases are version-8 UUIDs.
+      BIO_DESK_DB: bindings.d1({ id: "f69f1f14-12b4-45ca-9697-3b7578846ba8", name: "lts-bio-preview" }),
       DESK_KV: bindings.kv({ id: "236f587c217d4d37abf4a65f70fac86c" }),
     },
   }),

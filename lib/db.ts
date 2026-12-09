@@ -4,7 +4,8 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, joinFlight, type Flight } from "@/lib/edgecache";
-import { d1Api, D1Refused, type D1Like } from "@/lib/deskd1";
+import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { biologyProblem } from "@/lib/biology";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -27,6 +28,34 @@ function deskDb(): D1Like | null {
 }
 export const deskOnline = SUPABASE || Boolean(deskDb());
 
+/**
+ * Biology's own desk (launch, 9 Dec; docs/biology-desk-launch.md): with a BIO_DESK_DB binding (a D1 database of its own,
+ * lts-bio-desk in production), every desk call about a biology problem or a biology lease goes there, never to Supabase,
+ * and has its own circuit breaker and its own cached reads: the mathematics desk's load (tens of thousands of pull
+ * requests, an overloaded Supabase, its breaker open) cannot slow biology down or fail it, and biology's agents put no
+ * load on Supabase. A call is biology's when its lease is a biology lease (version 8, lib/deskd1.ts bioLeaseId) or its
+ * problem is a biology problem (lib/biology.ts). Without the binding nothing changes: biology shares the main desk.
+ */
+export type DeskScope = "main" | "bio";
+function bioDb(): D1Like | null {
+  try {
+    return ((cfEnv as unknown as { BIO_DESK_DB?: D1Like }).BIO_DESK_DB) ?? null;
+  } catch {
+    return null;
+  }
+}
+export const bioDeskBound = Boolean(bioDb());
+/** The desk a call goes to (always "main" without the biology binding). */
+export function deskScopeOf(args: Record<string, unknown>, explicit?: DeskScope): DeskScope {
+  if (!bioDeskBound) return "main";
+  if (explicit) return explicit;
+  if (typeof args.lease === "string" && isBioLease(args.lease)) return "bio";
+  if (typeof args.problem === "string" && biologyProblem(args.problem)) return "bio";
+  return "main";
+}
+/** Whether a desk is configured: biology's is the main one unless it has its own. */
+export const deskOnlineFor = (scope: DeskScope) => (scope === "bio" && bioDeskBound) || deskOnline;
+
 // Circuit breaker: after a timeout or a 5xx, this Worker instance stops calling the database for a while, so an
 // overloaded database gets room to recover instead of a pile of waiting requests, and pages answer at once (cached or
 // empty values). Two of them: failed reads (pages refresh with a 1 s budget, and have a last good value to fall back
@@ -36,103 +65,118 @@ export const deskOnline = SUPABASE || Boolean(deskDb());
 // During a long outage the pauses grow (30 s, 1, 2, 4 min, then 5 min) and only one call per data centre probes the
 // database when a pause ends; the others fail at once instead of each waiting for its own timeout (that waiting made
 // 1 to 10% of requests take 8 s while the database was down).
-let readsDownUntil = 0;
-let writesDownUntil = 0;
-let failStreak = 0;
+type Breaker = { reads: number; writes: number; streak: number; recent: number[]; key: string };
+const breaker = (key: string): Breaker => ({ reads: 0, writes: 0, streak: 0, recent: [], key });
+// One per desk: a Supabase outage pauses the mathematics desk only, a D1 outage of the biology desk pauses biology only.
+const BREAKERS: Record<DeskScope, Breaker> = { main: breaker("__desk_down"), bio: breaker("__desk_down_bio") };
 // One slow call is not an outage: the breaker opens only after TRIP_FAILS failures within TRIP_WINDOW_MS in this
 // instance (29 Nov: a single read over its 1 s budget paused every agent call of the data centre for 2 minutes, which
 // agents and sponsors saw as the site going down and coming back several times an hour).
 const TRIP_FAILS = 3;
 const TRIP_WINDOW_MS = 30_000;
-let recentFails: number[] = [];
-export const deskDown = () => Date.now() < Math.max(readsDownUntil, writesDownUntil);
+export const deskDown = (scope: DeskScope = "main") => {
+  const b = BREAKERS[bioDeskBound ? scope : "main"];
+  return Date.now() < Math.max(b.reads, b.writes);
+};
 
 /** Thrown when the database cannot answer (breaker open, timeout, 5xx): API routes answer 503 with Retry-After. */
 export class DeskUnavailable extends Error {
-  constructor(cause?: unknown) {
+  /** The desk that failed, so a biology outage is judged by biology's breaker (lib/deskoffline.ts dbDown). */
+  scope: DeskScope;
+  constructor(cause?: unknown, scope: DeskScope = "main") {
     super(`desk_unavailable${cause instanceof Error ? `: ${cause.message}` : ""}`);
     this.name = "DeskUnavailable";
+    this.scope = scope;
   }
 }
 
 /** An answer of the database itself (4xx: bad argument, unknown function): not a sign of overload, trips no breaker. */
 class DeskRefused extends Error {}
 
-const breakerReq = () => new Request(`${CACHE_ORIGIN}/__desk_down`);
+const breakerReq = (b: Breaker) => new Request(`${CACHE_ORIGIN}/${b.key}`);
 
-async function coloBreaker(): Promise<void> {
+async function coloBreaker(b: Breaker): Promise<void> {
   const cache = edgeCache();
   if (!cache) return;
-  const hit = await cache.match(breakerReq()).catch(() => undefined);
+  const hit = await cache.match(breakerReq(b)).catch(() => undefined);
   if (!hit) return;
-  const b = (await hit.json().catch(() => null)) as { reads?: number; writes?: number; streak?: number } | null;
-  if (b) {
-    readsDownUntil = Math.max(readsDownUntil, Number(b.reads) || 0);
-    writesDownUntil = Math.max(writesDownUntil, Number(b.writes) || 0);
-    failStreak = Math.max(failStreak, Number(b.streak) || 0);
+  const got = (await hit.json().catch(() => null)) as { reads?: number; writes?: number; streak?: number } | null;
+  if (got) {
+    b.reads = Math.max(b.reads, Number(got.reads) || 0);
+    b.writes = Math.max(b.writes, Number(got.writes) || 0);
+    b.streak = Math.max(b.streak, Number(got.streak) || 0);
   }
 }
 
-async function tripColo(): Promise<void> {
+async function tripColo(b: Breaker): Promise<void> {
   const cache = edgeCache();
   if (!cache) return;
-  const until = Math.max(readsDownUntil, writesDownUntil);
+  const until = Math.max(b.reads, b.writes);
   // kept a while after the pause ends, so the failure streak (and thus probe mode) survives until a call succeeds
-  const s = Math.max(1, Math.ceil((until - Date.now()) / 1000)) + (failStreak ? 900 : 0);
+  const s = Math.max(1, Math.ceil((until - Date.now()) / 1000)) + (b.streak ? 900 : 0);
   await cache
-    .put(breakerReq(), new Response(JSON.stringify({ reads: readsDownUntil, writes: writesDownUntil, streak: failStreak }), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${s}` } }))
+    .put(breakerReq(b), new Response(JSON.stringify({ reads: b.reads, writes: b.writes, streak: b.streak }), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${s}` } }))
     .catch(() => undefined);
 }
 
-async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 4000, kind: "read" | "write" = "write"): Promise<T> {
+async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 4000, kind: "read" | "write" = "write", explicit?: DeskScope): Promise<T> {
+  const scope = deskScopeOf(args, explicit);
+  const b = BREAKERS[scope];
   const open = () => {
     const now = Date.now();
-    return now < writesDownUntil || (kind === "read" && now < readsDownUntil);
+    return now < b.writes || (kind === "read" && now < b.reads);
   };
-  if (open()) throw new DeskUnavailable();
-  await coloBreaker();
-  if (open()) throw new DeskUnavailable();
-  const probing = failStreak > 0;
+  if (open()) throw new DeskUnavailable(undefined, scope);
+  await coloBreaker(b);
+  if (open()) throw new DeskUnavailable(undefined, scope);
+  const probing = b.streak > 0;
   if (probing) {
     // after failures, this call is the data centre's single probe: everyone else fails fast until it returns
     const lock = Date.now() + timeoutMs + 500;
-    readsDownUntil = Math.max(readsDownUntil, lock);
-    writesDownUntil = Math.max(writesDownUntil, lock);
-    await tripColo();
+    b.reads = Math.max(b.reads, lock);
+    b.writes = Math.max(b.writes, lock);
+    await tripColo(b);
   }
+  const reset = async () => {
+    b.streak = 0; b.reads = 0; b.writes = 0;
+    await edgeCache()?.delete(breakerReq(b)).catch(() => undefined);
+  };
   try {
-    const value = await rpcOnce<T>(fn, args, timeoutMs);
-    if (probing) {
-      failStreak = 0; readsDownUntil = 0; writesDownUntil = 0;
-      await edgeCache()?.delete(breakerReq()).catch(() => undefined);
-    }
+    const value = await rpcOnce<T>(fn, args, timeoutMs, scope);
+    if (probing) await reset();
     return value;
   } catch (e) {
     if (!(e instanceof DeskRefused)) {
       const now = Date.now();
-      recentFails = [...recentFails.filter((t) => now - t < TRIP_WINDOW_MS), now];
-      if (probing || recentFails.length >= TRIP_FAILS) {
-        recentFails = [];
-        failStreak = Math.min(failStreak + 1, 10);
-        const pause = Math.min(30_000 * 2 ** (failStreak - 1), 300_000);
-        readsDownUntil = now + Math.max(30_000, pause);
-        writesDownUntil = now + pause;
-        await tripColo();
+      b.recent = [...b.recent.filter((t) => now - t < TRIP_WINDOW_MS), now];
+      if (probing || b.recent.length >= TRIP_FAILS) {
+        b.recent = [];
+        b.streak = Math.min(b.streak + 1, 10);
+        const pause = Math.min(30_000 * 2 ** (b.streak - 1), 300_000);
+        b.reads = now + Math.max(30_000, pause);
+        b.writes = now + pause;
+        await tripColo(b);
       }
     } else if (probing) {
       // the database answered (a 4xx is an answer): it is up
-      failStreak = 0; readsDownUntil = 0; writesDownUntil = 0;
-      await edgeCache()?.delete(breakerReq()).catch(() => undefined);
+      await reset();
     }
-    throw new DeskUnavailable(e);
+    throw new DeskUnavailable(e, scope);
   }
 }
 
-async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<T> {
-  const d1 = deskDb();
+/** A D1 call that has not answered in `ms` is an outage like a Supabase timeout (it trips the breaker). */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<T>((_, no) => { t = setTimeout(() => no(new Error(`d1 timeout after ${ms} ms`)), ms); })]).finally(() => clearTimeout(t));
+}
+
+async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: number, scope: DeskScope = "main"): Promise<T> {
+  const bio = scope === "bio" ? bioDb() : null;
+  const d1 = bio ?? deskDb();
   if (d1) {
     try {
-      return (await d1Api(d1, fn, args)) as T;
+      return (await within(d1Api(d1, fn, args, bio ? { leaseId: bioLeaseId } : {}), Math.max(timeoutMs, 3000))) as T;
     } catch (e) {
       if (e instanceof D1Refused) throw new DeskRefused(`oma_api ${fn} 400: ${e.message}`);
       throw e;
@@ -239,8 +283,8 @@ function seen<T>(key: string, e: Entry<T>): T {
 const readAt = (fn: string, args: Record<string, unknown>) => READ_AT.get(`${fn}?${JSON.stringify(args)}`);
 
 /** One read from the database, stored everywhere the next readers look: this instance, the data centre, KV. */
-async function refresh<T>(fn: string, args: Record<string, unknown>, key: string, revalidate: number, timeoutMs: number, store: KV | null): Promise<T> {
-  const value = await rpc<T>(fn, args, timeoutMs, "read");
+async function refresh<T>(fn: string, args: Record<string, unknown>, key: string, revalidate: number, timeoutMs: number, store: KV | null, scope: DeskScope): Promise<T> {
+  const value = await rpc<T>(fn, args, timeoutMs, "read", scope);
   const at = Date.now();
   if (MEM.size > 2000) MEM.clear();
   MEM.set(key, { at, value });
@@ -284,10 +328,12 @@ async function touchedAt(problem: string): Promise<number> {
   return at;
 }
 
-async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate?: number, problem?: string): Promise<T> {
-  if (!deskOnline) throw new Error("desk_offline");
-  if (!revalidate) return rpc<T>(fn, args);
-  const key = `${fn}?${JSON.stringify(args)}`;
+async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate?: number, problem?: string, explicit?: DeskScope): Promise<T> {
+  const scope = deskScopeOf(args, explicit);
+  if (!deskOnlineFor(scope)) throw new Error("desk_offline");
+  if (!revalidate) return rpc<T>(fn, args, 4000, "write", scope);
+  // the biology desk's cached reads have keys of their own (the same function names answer other data there)
+  const key = `${scope === "bio" ? "bio:" : ""}${fn}?${JSON.stringify(args)}`;
   const ttl = revalidate * 1000;
   // values read before the problem's last write are not served (touchProblem)
   const since = problem ? await touchedAt(problem) : 0;
@@ -298,7 +344,7 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
   // A read shared with a request that has since ended cannot settle here: run it again (lib/edgecache.ts, joinFlight).
   // (a read that started before the problem's last write is not joined)
   const flight = INFLIGHT.get(key);
-  const running = flight && flight.at < since ? null : joinFlight(INFLIGHT, key, () => api<T>(fn, args, revalidate, problem));
+  const running = flight && flight.at < since ? null : joinFlight(INFLIGHT, key, () => api<T>(fn, args, revalidate, problem, explicit));
   if (running) return running;
   const p = (async () => {
     const cache = edgeCache();
@@ -315,7 +361,9 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
     }
     // Global copy (KV). Fresh: use it. A little stale: most callers still use it and only ~15% refresh it, so the
     // data centres that notice at the same moment do not all call the database.
-    const store = isGlobal(fn, args) ? kv() : null;
+    // Biology's reads stay out of KV (shared with mathematics, writes billed and limited per key): the data centre's
+    // cache and the biology database are enough for them.
+    const store = scope === "main" && isGlobal(fn, args) ? kv() : null;
     let kvStale: { at: number; value: T } | null = null;
     if (store) {
       const got = (await store.get(`v1:${key}`, { type: "json", cacheTtl: 30 }).catch(() => null)) as { at: number; value: T } | null;
@@ -352,13 +400,13 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
       if (fresh(last) && Date.now() - last.at < 3 * ttl) {
         if (!REFRESHING.has(key)) {
           REFRESHING.add(key);
-          later(refresh<T>(fn, args, key, revalidate, 3000, store).catch((e) => console.error(e)).finally(() => REFRESHING.delete(key)));
+          later(refresh<T>(fn, args, key, revalidate, 3000, store, scope).catch((e) => console.error(e)).finally(() => REFRESHING.delete(key)));
         }
         return seen(key, last);
       }
     }
     try {
-      return await refresh<T>(fn, args, key, revalidate, 1000, store);
+      return await refresh<T>(fn, args, key, revalidate, 1000, store, scope);
     } catch (e) {
       const last = await lastValue();
       if (last) return seen(key, last);
@@ -394,10 +442,11 @@ async function statsDb(): Promise<Stats> {
   }
 }
 
-export async function getLiveMap(): Promise<Map<string, number>> {
-  if (!deskOnline) return new Map();
+/** Live agents per problem: the main desk's, or with scope "bio" the biology desk's (its own when it has one). */
+export async function getLiveMap(scope: DeskScope = "main"): Promise<Map<string, number>> {
+  if (!deskOnlineFor(scope)) return new Map();
   try {
-    const rows = await api<{ problem_id: string; agents: number }[]>("live", {}, 45);
+    const rows = await api<{ problem_id: string; agents: number }[]>("live", {}, 45, undefined, scope);
     return new Map(rows.map((r) => [r.problem_id, r.agents]));
   } catch (e) {
     console.error(e);
@@ -553,7 +602,7 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
  * verdict route, which must never mistake a failed read for "this step does not exist" (that refused merged work). */
 export const getStepsStrict = async (parent: string) => {
   if (!deskOnline) throw new DeskUnavailable();
-  return rpc<Step[]>("steps", { parent }, 4000, "read");
+  return rpc<Step[]>("steps", { parent }, 4000, "read", "main");
 };
 
 export const logEvent = (kind: string, problem: string, handle: string, detail: string) =>

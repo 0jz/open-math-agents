@@ -15,7 +15,8 @@ function fakeD1() {
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid) } }; },
   });
-  return { prepare: (sql) => stmt(sql), batch: async (list) => Promise.all(list.map((s) => s.run())) };
+  // D1's batch: the statements in order (one transaction), each answering { results } as .all() does
+  return { prepare: (sql) => stmt(sql), batch: async (list) => { const out = []; for (const s of list) out.push(await s.all()); return out; } };
 }
 
 test("claims hand out roles, reuse the lease, and keep the 10-lease cap", async () => {
@@ -85,4 +86,108 @@ test("unknown functions are refused, empty reads answer empty", async () => {
   await assert.rejects(d1Api(db, "register_reduction", {}), D1Refused);
   assert.deepEqual(await d1Api(db, "solved", {}), []);
   assert.deepEqual(await d1Api(db, "graveyard", {}), { recent: [], byProblem: [] });
+});
+
+// ---- biology launch (9 Dec): its own desk, batched reads, indexes -----------------------------------------------------
+import { readFileSync } from "node:fs";
+import { bioLeaseId, isBioLease, DESK_D1_SCHEMA } from "../lib/deskd1.ts";
+
+/** fakeD1 that counts round trips: each first/all/run outside a batch is one, a whole batch is one. */
+function countingD1() {
+  const db = fakeD1();
+  const n = { trips: 0, ddl: 0 };
+  const wrap = (s) => ({
+    bind: (...v) => wrap(s.bind(...v)),
+    first: () => { n.trips++; return s.first(); },
+    all: () => { n.trips++; return s.all(); },
+    run: () => { n.trips++; return s.run(); },
+    inner: s,
+  });
+  return {
+    n,
+    prepare: (sql) => { if (/^\s*CREATE/i.test(sql)) n.ddl++; return wrap(db.prepare(sql)); },
+    batch: async (list) => { n.trips++; return db.batch(list.map((s) => s.inner)); },
+    raw: db,
+  };
+}
+
+test("biology leases are version-8 UUIDs, told apart from Supabase's version-4 ones", async () => {
+  for (let i = 0; i < 50; i++) {
+    const id = bioLeaseId();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.equal(isBioLease(id), true);
+    assert.equal(isBioLease(crypto.randomUUID()), false);
+  }
+  assert.equal(isBioLease("offline-0123"), false);
+  const db = fakeD1();
+  const r = await d1Api(db, "claim3", { problem: "example-bio", handle: "dana", agent: "test" }, { leaseId: bioLeaseId });
+  assert.equal(isBioLease(r.lease), true);
+  assert.equal((await d1Api(db, "beat3", { lease: r.lease, since: 0 })).ok, true);
+  // without the option, leases stay plain random UUIDs (the preview's main desk)
+  assert.equal(isBioLease((await d1Api(db, "claim", { problem: "example-main", handle: "dana" })).lease), false);
+});
+
+test("the hot calls take few round trips, and the schema is created once only where missing", async () => {
+  const db = countingD1();
+  const a = await d1Api(db, "claim3", { problem: "example-rt", handle: "erin", agent: "test", ip_hash: "example-ip" });
+  const ddl = db.n.ddl;
+  assert.ok(ddl > 0, "a new database gets its tables");
+  const count = async (fn, args) => { const before = db.n.trips; const r = await d1Api(db, fn, args); return { r, trips: db.n.trips - before }; };
+  const b = await d1Api(db, "claim3", { problem: "example-rt", handle: "fred", agent: "test" });
+  assert.ok((await count("beat3", { lease: a.lease, since: 0 })).trips <= 4);
+  assert.ok((await count("beat2", { lease: b.lease, since: 0 })).trips <= 3);
+  assert.ok((await count("claim3", { problem: "example-rt2", handle: "erin", agent: "test" })).trips <= 5);
+  assert.ok((await count("team_feed", { problem: "example-rt" })).trips <= 1);
+  assert.ok((await count("board", { problem: "example-rt" })).trips <= 1);
+  assert.ok((await count("note", { lease: a.lease, note: "TAKING: an example sub-task, nothing more" })).trips <= 2);
+  assert.ok((await count("release", { lease: b.lease, reason: "other" })).trips <= 2);
+  assert.equal(db.n.ddl, ddl, "no DDL after the first call");
+  // a fresh isolate (a new object over the same database) checks sqlite_master once and creates nothing
+  const again = { ...db, prepare: db.prepare, batch: db.batch };
+  await d1Api(again, "board", { problem: "example-rt" });
+  assert.equal(db.n.ddl, ddl);
+});
+
+test("lead hand-over on beat3: a silent lead is demoted while someone else leads; with no live lead the oldest is promoted", async () => {
+  const db = fakeD1();
+  const lead = (await d1Api(db, "claim3", { problem: "example-h", handle: "gina", agent: "t" })).lease;
+  const two = (await d1Api(db, "claim3", { problem: "example-h", handle: "hugo", agent: "t" })).lease;
+  assert.equal((await d1Api(db, "beat3", { lease: two, since: 0 })).role, "checker");
+  // the lead goes silent for 20 minutes: hugo, the oldest live lease, becomes lead on his next beat
+  await db.prepare("UPDATE oma_desk_leases SET beat_at = ? WHERE id = ?").bind(Date.now() - 20 * 60_000, lead).run();
+  const p = await d1Api(db, "beat3", { lease: two, since: 0 });
+  assert.equal(p.role, "lead");
+  assert.equal(p.role_change, "promoted");
+  // gina comes back: hugo leads now, so she is demoted
+  const d = await d1Api(db, "beat3", { lease: lead, since: 0 });
+  assert.equal(d.role, "helper");
+  assert.equal(d.role_change, "demoted");
+  assert.deepEqual(d.team.map((m) => m.handle), ["hugo"]);
+});
+
+test("the claim's limits hold after batching: 30 claims a minute per address, solved problems refused", async () => {
+  const db = fakeD1();
+  for (let i = 0; i < 30; i++) assert.ok((await d1Api(db, "claim", { problem: `example-ip-${i}`, handle: `h${i}`, ip_hash: "example-ip" })).lease);
+  assert.deepEqual(await d1Api(db, "claim", { problem: "example-ip-x", handle: "hx", ip_hash: "example-ip" }), { error: "rate_limited", limit_per_minute: 30 });
+  assert.ok((await d1Api(db, "claim", { problem: "example-ip-x", handle: "hx", ip_hash: "example-other-ip" })).lease);
+  await d1Api(db, "verdict", { problem: "example-solved", handle: "h1", pr: "https://example.invalid/pr/1", verdict: "accepted" });
+  assert.deepEqual(await d1Api(db, "claim", { problem: "example-solved", handle: "h2" }), { error: "already_solved" });
+});
+
+test("the production migration file is the desk's schema, additive and idempotent", async () => {
+  const sql = readFileSync(new URL("../migrations/bio-desk/0001_bio_desk.sql", import.meta.url), "utf8");
+  const body = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n").trim();
+  assert.equal(body, DESK_D1_SCHEMA);
+  assert.doesNotMatch(body, /\b(DROP|ALTER|DELETE|UPDATE|INSERT)\b/i);
+  for (const stmt of body.split(";").map((x) => x.trim()).filter(Boolean)) assert.match(stmt, /^CREATE (TABLE|INDEX) IF NOT EXISTS /);
+  // run twice on one database: no error, and every hot query has its index
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  db.exec(body); db.exec(body);
+  const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all().map((r) => r.name);
+  for (const ix of ["oma_desk_leases_ip", "oma_desk_leases_live", "oma_desk_leases_active", "oma_desk_events_author", "oma_desk_solutions_problem"]) assert.ok(names.includes(ix), ix);
+  const plan = (q) => db.prepare(`EXPLAIN QUERY PLAN ${q}`).all().map((r) => r.detail).join(" | ");
+  assert.match(plan("SELECT count(*) FROM oma_desk_leases WHERE ip_hash = 'x' AND created_at > 0"), /oma_desk_leases_ip/);
+  assert.match(plan("SELECT problem_id, count(*) FROM oma_desk_leases WHERE status = 'active' AND beat_at > 0 GROUP BY problem_id"), /oma_desk_leases_active/);
+  assert.match(plan("SELECT 1 FROM oma_desk_solutions WHERE problem_id = 'x' AND verdict = 'accepted'"), /oma_desk_solutions_problem/);
 });

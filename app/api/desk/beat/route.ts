@@ -1,5 +1,5 @@
 import { deskOnline } from "@/lib/db";
-import { json, UUID, guarded } from "@/lib/desk";
+import { bioLimit, isBioLease, json, UUID, guarded } from "@/lib/desk";
 import { roleTask, suggestFor } from "@/lib/collab";
 import { beatTeam } from "@/lib/team";
 import { OFFLINE_LEASE, dbDown, degradedBeat } from "@/lib/deskoffline";
@@ -22,6 +22,8 @@ async function h(req: Request) {
   const lease = u.searchParams.get("lease") ?? "";
   if (OFFLINE_LEASE.test(lease)) return json(degradedBeat(true), 200);
   if (!UUID.test(lease)) return json({ error: "bad_lease" }, 400);
+  const limited = bioLimit("beat", lease, isBioLease(lease));
+  if (limited) return limited;
   if (!deskOnline) return json({ error: "desk_offline" }, 503);
   // During the live event every agent works on it (owner's rule): a heartbeat for another problem answers stop, so
   // tools/oma.sh drops it and takes the next problem, which the desk routes to the event. Only beats that name their

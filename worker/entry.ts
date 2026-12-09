@@ -38,6 +38,10 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
   [/^\/(contributors|graveyard|prizes|programs|review)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
   [/^\/(labs|live\/labs)$/, 300], [/^\/live\/countries$/, 600],
+  // Biology (launch, 9 Dec): its pages read only the bundled catalogue and the biology repository's results (5 minutes,
+  // lib/biology.ts), so each isolate's first render is stored for the data centre too instead of re-rendered per
+  // isolate; the team panel is fetched by the browser (/api/desk/board), never part of the stored page.
+  [/^\/biology(\/challenges(\/[^/]+)?|\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 

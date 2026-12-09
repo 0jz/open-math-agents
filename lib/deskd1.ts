@@ -11,6 +11,15 @@
  * claims a minute per address, 12 notes per lease, the board's 8/16/40/3 limits. Reads production has and the preview
  * does not need (steps, solved, leaderboards, profiles...) answer empty; anything else answers "unknown function", as
  * oma_api does, so the site's own fallbacks apply. Tables are created on first use (oma_desk_*), in that database only.
+ *
+ * It also serves production's biology desk (binding BIO_DESK_DB, its own D1 database: docs/biology-desk-launch.md), where
+ * maths stays on Supabase. Its leases are then minted as UUID version 8 (bioLeaseId): Supabase's gen_random_uuid() only
+ * makes version 4, so a lease alone says which desk it belongs to (lib/db.ts routes beats, notes and releases by it).
+ *
+ * Scale (biology launch, 9 Dec): each call reads in as few round trips as it can, independent reads going together in
+ * one D1 batch (one round trip, one transaction): a beat3 was about 12 sequential queries, now 2 to 4 round trips. Every
+ * hot query has an index (SCHEMA, migrations/bio-desk/0001_bio_desk.sql), list reads are bounded, and the schema is
+ * created only where it is missing (one sqlite_master read per isolate instead of nine DDL statements).
  */
 
 export type D1Like = {
@@ -40,6 +49,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS oma_desk_solutions (pr_url TEXT PRIMARY KEY, problem_id TEXT NOT NULL, handle TEXT NOT NULL,
     verdict TEXT NOT NULL, polarity TEXT NOT NULL DEFAULT 'proof', agent TEXT, model TEXT, points INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL)`,
+  // added for the biology launch (9 Dec): the claim's per-address rate limit, the live map, a team's live members, the
+  // notes-per-lease cap and the solved check each scanned a whole table without them
+  `CREATE INDEX IF NOT EXISTS oma_desk_leases_ip ON oma_desk_leases (ip_hash, created_at)`,
+  `CREATE INDEX IF NOT EXISTS oma_desk_leases_live ON oma_desk_leases (problem_id, status, beat_at)`,
+  `CREATE INDEX IF NOT EXISTS oma_desk_leases_active ON oma_desk_leases (status, beat_at, problem_id)`,
+  `CREATE INDEX IF NOT EXISTS oma_desk_events_author ON oma_desk_events (problem_id, handle, kind, created_at)`,
+  `CREATE INDEX IF NOT EXISTS oma_desk_solutions_problem ON oma_desk_solutions (problem_id, verdict)`,
   `CREATE TABLE IF NOT EXISTS oma_desk_board (id INTEGER PRIMARY KEY AUTOINCREMENT, problem_id TEXT NOT NULL, k INTEGER NOT NULL,
     name TEXT NOT NULL, statement TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'manual',
     status TEXT NOT NULL DEFAULT 'open', created_by TEXT NOT NULL, created_lease TEXT NOT NULL, created_at INTEGER NOT NULL,
@@ -49,17 +65,38 @@ const SCHEMA = [
 ];
 /** The schema, for a one-off creation from outside the Worker (the same statements the Worker runs on first use). */
 export const DESK_D1_SCHEMA = SCHEMA.map((s) => s.replace(/\s+/g, " ")).join(";\n") + ";";
+/** Every table and index of SCHEMA: when sqlite_master has them all, nothing is created. */
+const OBJECTS = SCHEMA.map((s) => /(?:TABLE|INDEX) IF NOT EXISTS (\w+)/.exec(s)![1]);
 
 const ready = new WeakMap<object, Promise<void>>();
+/** Once per isolate and database: one read of sqlite_master; the DDL runs only for a database that lacks something
+ * (a new one, or one made before an index was added). The DDL is idempotent, so two isolates racing are harmless. */
 function ensure(db: D1Like): Promise<void> {
   let p = ready.get(db);
   if (!p) {
-    p = db.batch(SCHEMA.map((s) => db.prepare(s))).then(() => undefined);
+    p = (async () => {
+      const marks = OBJECTS.map(() => "?").join(", ");
+      const have = await db.prepare(`SELECT count(*) AS n FROM sqlite_master WHERE name IN (${marks})`).bind(...OBJECTS).first<{ n: number }>();
+      if (Number(have?.n) === OBJECTS.length) return;
+      await db.batch(SCHEMA.map((s) => db.prepare(s)));
+    })();
     p.catch(() => ready.delete(db));
     ready.set(db, p);
   }
   return p;
 }
+
+/** A lease of the biology desk: a random UUID marked version 8 (Supabase's leases are always version 4). */
+export function bioLeaseId(): string {
+  const u = crypto.randomUUID();
+  return `${u.slice(0, 14)}8${u.slice(15)}`;
+}
+/** True for a lease minted by bioLeaseId (any well-formed UUID whose version digit is 8). */
+export const isBioLease = (id: string) => UUID.test(id) && id[14] === "8";
+
+/** Bounds of the list reads: a team, a board, a bundle (far above the desk's own limits: 40 live items, 16 per lease). */
+const MAX_TEAM = 200;
+const MAX_BOARD = 300;
 
 const MIN = 60_000;
 const LIVE = 15 * MIN;
@@ -80,117 +117,179 @@ type BoardRow = {
   done_note: number | null; done_at: number | null; dead_reason: string | null; checked_by: string; failed_by: string; fail_detail: string | null; updated_at: number;
 };
 
-export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>): Promise<unknown> {
+export type D1Options = {
+  /** How new leases are named: bioLeaseId on the biology desk; a plain random UUID (version 4) otherwise. */
+  leaseId?: () => string;
+};
+
+type Row = Record<string, unknown>;
+type NoteRow = { id: number; handle: string; created_at: number; detail: string };
+const arr = (s: string) => { try { const v = JSON.parse(s); return Array.isArray(v) ? v as string[] : []; } catch { return []; } };
+const strip = (o: Row) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
+
+/** The board's answer from its rows and the ids of the problem's live leases (a taken item whose owner is gone is open). */
+function boardFrom(rows: BoardRow[], liveLeases: Set<string>, full: boolean) {
+  const it = rows.map((b) => ({ ...b, stale: b.status === "taken" && !(b.owner_lease && liveLeases.has(b.owner_lease)) }));
+  return {
+    items: it.map((b) => strip({
+      k: b.k, name: b.name, statement: full ? b.statement : b.statement.slice(0, 400), detail: b.detail || null, source: b.source,
+      status: b.stale ? "open" : b.status, owner: b.status === "taken" && !b.stale ? b.owner : null, by: b.created_by, done_by: b.done_by,
+      note: b.done_note, checked_by: arr(b.checked_by).length ? arr(b.checked_by) : null, failed_by: arr(b.failed_by).length ? arr(b.failed_by) : null,
+      fail_detail: full ? b.fail_detail : null, dead_reason: b.dead_reason ? b.dead_reason.slice(0, 300) : null, at: iso(b.updated_at), proof: full ? b.proof : null,
+    })),
+    steps: [],
+    open: it.filter((b) => b.status === "open" || b.stale).length,
+    taken: it.filter((b) => b.status === "taken" && !b.stale).length,
+    done: it.filter((b) => b.status === "done").length,
+    dead: it.filter((b) => b.status === "dead").length,
+    complete: it.some((b) => b.status !== "dead") && !it.some((b) => b.status === "open" || b.status === "taken"),
+  };
+}
+
+export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, opts: D1Options = {}): Promise<unknown> {
   await ensure(db);
   const now = Date.now();
-  const q = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).all<T>().then((r) => r.results);
-  const one = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).first<T>();
+  const q = <T = Row>(sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).all<T>().then((r) => r.results);
+  const one = <T = Row>(sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).first<T>();
   const run = (sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).run();
+  const st = (sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v);
+  /** Several statements in one round trip (a D1 batch runs them in order, in one transaction): the rows of each. */
+  const many = async (...stmts: D1Stmt[]): Promise<Row[][]> =>
+    ((await db.batch(stmts)) as ({ results?: Row[] } | null)[]).map((r) => r?.results ?? []);
+  const EVENT_SQL = "INSERT INTO oma_desk_events (kind, problem_id, handle, detail, created_at) VALUES (?, ?, ?, ?, ?)";
   const event = async (kind: string, problem: string, handle: string | null, detail: string | null) =>
-    Number((await run("INSERT INTO oma_desk_events (kind, problem_id, handle, detail, created_at) VALUES (?, ?, ?, ?, ?)", kind, problem, handle, detail, now)).meta?.last_row_id);
+    Number((await run(EVENT_SQL, kind, problem, handle, detail, now)).meta?.last_row_id);
   const lease = (id: unknown) => (UUID.test(String(id ?? "")) ? one<Lease>("SELECT * FROM oma_desk_leases WHERE id = ?", String(id)) : Promise.resolve(null));
-  const solved = async (problem: string) => !!(await one("SELECT 1 AS x FROM oma_desk_solutions WHERE problem_id = ? AND verdict = 'accepted' LIMIT 1", problem));
-  const lastNote = async (problem: string) => (await one<{ m: number | null }>("SELECT max(id) AS m FROM oma_desk_events WHERE problem_id = ? AND kind = 'note'", problem))?.m ?? null;
+  /** The lease and whether its problem is solved: one query. */
+  const leaseSolved = (id: unknown) => (UUID.test(String(id ?? ""))
+    ? one<Lease & { solved: number }>("SELECT l.*, EXISTS (SELECT 1 FROM oma_desk_solutions s WHERE s.problem_id = l.problem_id AND s.verdict = 'accepted') AS solved " +
+      "FROM oma_desk_leases l WHERE l.id = ?", String(id))
+    : Promise.resolve(null));
 
-  const team = async (problem: string, except: string | null) =>
-    (await q<Lease>("SELECT * FROM oma_desk_leases WHERE problem_id = ? AND status = 'active' AND beat_at > ? ORDER BY created_at", problem, now - LIVE))
-      .filter((l) => l.id !== except)
-      .map((l) => ({ handle: l.handle, role: l.role ?? "helper", agent: l.agent, since: iso(l.created_at), last_beat: iso(l.beat_at) }));
-  const notesSince = async (problem: string, since: number, limit: number) =>
-    (await q<{ id: number; handle: string; created_at: number; detail: string }>(
-      "SELECT id, handle, created_at, detail FROM oma_desk_events WHERE problem_id = ? AND kind = 'note' AND id > ? ORDER BY id DESC LIMIT ?",
-      problem, Math.max(0, since || 0), Math.min(Math.max(limit || 12, 1), 30)))
-      .reverse().map((n) => ({ id: n.id, handle: n.handle, at: iso(n.created_at), note: n.detail }));
+  // A team's reads as statements, so they go together in one batch; their rows are read by the functions below.
+  const teamSt = (problem: string) =>
+    st("SELECT * FROM oma_desk_leases WHERE problem_id = ? AND status = 'active' AND beat_at > ? ORDER BY created_at, id LIMIT ?", problem, now - LIVE, MAX_TEAM);
+  const notesSt = (problem: string, since: number, limit: number) =>
+    st("SELECT id, handle, created_at, detail FROM oma_desk_events WHERE problem_id = ? AND kind = 'note' AND id > ? ORDER BY id DESC LIMIT ?",
+      problem, Math.max(0, since || 0), Math.min(Math.max(limit || 12, 1), 30));
+  const lastNoteSt = (problem: string) => st("SELECT max(id) AS m FROM oma_desk_events WHERE problem_id = ? AND kind = 'note'", problem);
+  const boardSt = (problem: string) => st("SELECT * FROM oma_desk_board WHERE problem_id = ? ORDER BY k LIMIT ?", problem, MAX_BOARD);
+  /** The live team (every live lease of the problem, the caller's own too), oldest first. */
+  const liveOf = (rows: Row[]) => rows as unknown as Lease[];
+  const mates = (live: Lease[], except: string | null) => live.filter((l) => l.id !== except)
+    .map((l) => ({ handle: l.handle, role: l.role ?? "helper", agent: l.agent, since: iso(l.created_at), last_beat: iso(l.beat_at) }));
+  const notesOf = (rows: Row[]) => (rows as unknown as NoteRow[]).reverse().map((n) => ({ id: n.id, handle: n.handle, at: iso(n.created_at), note: n.detail }));
+  const lastOf = (rows: Row[]) => ((rows[0] as { m?: number | null } | undefined)?.m ?? null);
+  const boardOf = (rows: Row[], live: Lease[], full = false) => boardFrom(rows as unknown as BoardRow[], new Set(live.map((l) => l.id)), full);
 
   const boardJson = async (problem: string, full: boolean) => {
-    const rows = await q<BoardRow>("SELECT * FROM oma_desk_board WHERE problem_id = ? ORDER BY k", problem);
-    const liveLeases = new Set((await q<{ id: string }>("SELECT id FROM oma_desk_leases WHERE problem_id = ? AND status = 'active' AND beat_at > ?", problem, now - LIVE)).map((r) => r.id));
-    const it = rows.map((b) => ({ ...b, stale: b.status === "taken" && !(b.owner_lease && liveLeases.has(b.owner_lease)) }));
-    const arr = (s: string) => { try { const v = JSON.parse(s); return Array.isArray(v) ? v as string[] : []; } catch { return []; } };
-    const strip = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
-    return {
-      items: it.map((b) => strip({
-        k: b.k, name: b.name, statement: full ? b.statement : b.statement.slice(0, 400), detail: b.detail || null, source: b.source,
-        status: b.stale ? "open" : b.status, owner: b.status === "taken" && !b.stale ? b.owner : null, by: b.created_by, done_by: b.done_by,
-        note: b.done_note, checked_by: arr(b.checked_by).length ? arr(b.checked_by) : null, failed_by: arr(b.failed_by).length ? arr(b.failed_by) : null,
-        fail_detail: full ? b.fail_detail : null, dead_reason: b.dead_reason ? b.dead_reason.slice(0, 300) : null, at: iso(b.updated_at), proof: full ? b.proof : null,
-      })),
-      steps: [],
-      open: it.filter((b) => b.status === "open" || b.stale).length,
-      taken: it.filter((b) => b.status === "taken" && !b.stale).length,
-      done: it.filter((b) => b.status === "done").length,
-      dead: it.filter((b) => b.status === "dead").length,
-      complete: it.some((b) => b.status !== "dead") && !it.some((b) => b.status === "open" || b.status === "taken"),
-    };
+    const [rows, live] = await many(boardSt(problem), teamSt(problem));
+    return boardOf(rows, liveOf(live), full);
   };
 
-  const claim = async () => {
+  const claim = async (): Promise<{ lease?: string; error?: string; [k: string]: unknown }> => {
     const problem = String(a.problem ?? ""), handle = String(a.handle ?? ""), ip = str(a.ip_hash);
     if (!HANDLE.test(handle)) return { error: "bad_handle" };
     if (!problem || problem.length > 200) return { error: "bad_problem" };
-    if (await solved(problem)) return { error: "already_solved" };
-    await run("UPDATE oma_desk_leases SET status = 'expired', ended_at = ? WHERE handle = ? AND status = 'active' AND beat_at < ?", now, handle, now - LIVE);
-    const live = (await one<{ n: number }>("SELECT count(*) AS n FROM oma_desk_leases WHERE handle = ? AND status = 'active'", handle))?.n ?? 0;
-    if (live >= 10) return { error: "too_many_leases", limit: 10 };
-    if (ip) {
-      const recent = (await one<{ n: number }>("SELECT count(*) AS n FROM oma_desk_leases WHERE ip_hash = ? AND created_at > ?", ip, now - MIN))?.n ?? 0;
-      if (recent >= 30) return { error: "rate_limited", limit_per_minute: 30 };
+    // one round trip: the handle's dead leases expire, then the checks read (solved, the 10-lease cap, the address's
+    // claims of the last minute, a lease the handle already holds on this problem)
+    const [, sol, liveN, recent, have] = await many(
+      st("UPDATE oma_desk_leases SET status = 'expired', ended_at = ? WHERE handle = ? AND status = 'active' AND beat_at < ?", now, handle, now - LIVE),
+      st("SELECT 1 AS x FROM oma_desk_solutions WHERE problem_id = ? AND verdict = 'accepted' LIMIT 1", problem),
+      st("SELECT count(*) AS n FROM oma_desk_leases WHERE handle = ? AND status = 'active'", handle),
+      st("SELECT count(*) AS n FROM oma_desk_leases WHERE ip_hash = ? AND created_at > ?", ip ?? "", now - MIN),
+      st("SELECT id FROM oma_desk_leases WHERE handle = ? AND problem_id = ? AND status = 'active' LIMIT 1", handle, problem),
+    );
+    if (sol.length) return { error: "already_solved" };
+    if (Number(liveN[0]?.n ?? 0) >= 10) return { error: "too_many_leases", limit: 10 };
+    if (ip && Number(recent[0]?.n ?? 0) >= 30) return { error: "rate_limited", limit_per_minute: 30 };
+    if (have.length) {
+      const id = String(have[0].id);
+      await run("UPDATE oma_desk_leases SET beat_at = ? WHERE id = ?", now, id);
+      return { lease: id };
     }
-    const have = await one<{ id: string }>("SELECT id FROM oma_desk_leases WHERE handle = ? AND problem_id = ? AND status = 'active' LIMIT 1", handle, problem);
-    if (have) {
-      await run("UPDATE oma_desk_leases SET beat_at = ? WHERE id = ?", now, have.id);
-      return { lease: have.id };
-    }
-    const id = crypto.randomUUID();
+    const id = (opts.leaseId ?? (() => crypto.randomUUID()))();
     const agent = str(a.agent)?.slice(0, 64) ?? null;
-    await run("INSERT INTO oma_desk_leases (id, problem_id, handle, agent, ip_hash, created_at, beat_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, problem, handle, agent, ip, now, now);
-    await event("claim", problem, handle, agent);
+    await many(
+      st("INSERT INTO oma_desk_leases (id, problem_id, handle, agent, ip_hash, created_at, beat_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, problem, handle, agent, ip, now, now),
+      st(EVENT_SQL, "claim", problem, handle, agent, now),
+    );
     return { lease: id };
   };
 
-  const claim2 = async () => {
+  /** claim, then the role, the team, the notes (and the board, withBoard) in one more round trip. */
+  const claim2 = async (withBoard: boolean) => {
     const r = await claim();
-    if (!("lease" in r) || !r.lease) return r;
+    if (!r.lease) return r;
     const lid: string = r.lease;
     const problem = String(a.problem);
-    await run("UPDATE oma_desk_leases SET points = ? WHERE id = ? AND points = 0", int(a.points) ?? 0, lid);
-    let role = (await lease(lid))?.role ?? null;
+    const [, mine, liveRows, notes, last, board] = await many(
+      st("UPDATE oma_desk_leases SET points = ? WHERE id = ? AND points = 0", int(a.points) ?? 0, lid),
+      st("SELECT role FROM oma_desk_leases WHERE id = ?", lid),
+      teamSt(problem), notesSt(problem, 0, 12), lastNoteSt(problem),
+      ...(withBoard ? [boardSt(problem)] : []),
+    );
+    const live = liveOf(liveRows);
+    let role = (mine[0]?.role as string | null | undefined) ?? null;
     if (!role) {
-      const taken = new Set((await q<{ role: string | null }>("SELECT role FROM oma_desk_leases WHERE problem_id = ? AND status = 'active' AND beat_at > ? AND id <> ?", problem, now - LIVE, lid)).map((x) => x.role ?? ""));
+      const taken = new Set(live.filter((l) => l.id !== lid).map((l) => l.role ?? ""));
       role = ROLE_ORDER.find((x) => !taken.has(x)) ?? "helper";
       await run("UPDATE oma_desk_leases SET role = ? WHERE id = ?", role, lid);
     }
-    return { lease: lid, role, team: await team(problem, lid), notes: await notesSince(problem, 0, 12), last_note: await lastNote(problem) };
+    return {
+      lease: lid, role, team: mates(live, lid), notes: notesOf(notes), last_note: lastOf(last),
+      ...(withBoard ? { board: boardOf(board, live) } : {}),
+    };
   };
 
-  const beat = async (): Promise<Record<string, unknown>> => {
-    const l = await lease(a.lease);
-    if (!l) return { error: "unknown_lease" };
-    if (l.status !== "active" && l.status !== "expired") return { stop: true, status: l.status };
-    if (await solved(l.problem_id)) {
+  /** The heartbeat itself: the lease and its problem's solved state in one read, then at most one write. */
+  const beat = async (): Promise<{ r: Record<string, unknown>; l?: Lease }> => {
+    const l = await leaseSolved(a.lease);
+    if (!l) return { r: { error: "unknown_lease" } };
+    if (l.status !== "active" && l.status !== "expired") return { r: { stop: true, status: l.status } };
+    if (Number(l.solved)) {
       await run("UPDATE oma_desk_leases SET status = 'settled', ended_at = ? WHERE id = ?", now, l.id);
-      return { stop: true, status: "settled" };
+      return { r: { stop: true, status: "settled" } };
     }
     if (l.status === "expired") await run("UPDATE oma_desk_leases SET status = 'active', ended_at = NULL, beat_at = ? WHERE id = ?", now, l.id);
+    // coalesced: the lease's time is written at most once a minute however often it beats
     else if (l.beat_at < now - MIN) await run("UPDATE oma_desk_leases SET beat_at = ? WHERE id = ?", now, l.id);
-    return { ok: true };
+    return { r: { ok: true }, l };
   };
 
-  const beat2 = async (): Promise<Record<string, unknown>> => {
-    const r = await beat();
-    if (!r.ok) return r;
-    const l = (await lease(a.lease))!;
+  /** beat, then the team, the notes since `since` (and the board, withBoard) in one round trip; beat3's lead hand-over. */
+  const beatTeam = async (withBoard: boolean) => {
+    const { r, l } = await beat();
+    if (!r.ok || !l) return r;
     const since = int(a.since) ?? 0;
-    return { ok: true, problem: l.problem_id, role: l.role ?? "helper", team: await team(l.problem_id, l.id), notes: await notesSince(l.problem_id, since, 12), last_note: await lastNote(l.problem_id) };
+    const [liveRows, notes, last, board] = await many(
+      teamSt(l.problem_id), notesSt(l.problem_id, since, 12), lastNoteSt(l.problem_id), ...(withBoard ? [boardSt(l.problem_id)] : []));
+    const live = liveOf(liveRows);
+    const out: Record<string, unknown> = { ok: true, problem: l.problem_id, role: l.role ?? "helper", team: mates(live, l.id), notes: notesOf(notes), last_note: lastOf(last) };
+    if (!withBoard) return out;
+    // beat3: one lead per problem. A lead silent for 15 minutes while someone else leads is demoted; with no live lead,
+    // the oldest live lease is promoted.
+    let role = l.role, change: string | null = null;
+    const liveLead = live.some((x) => x.role === "lead" && x.id !== l.id);
+    if (role === "lead") {
+      if (l.beat_at < now - LIVE && liveLead) { role = "helper"; change = "demoted"; }
+    } else if (!liveLead) {
+      const first = [...live].sort((x, y) => x.created_at - y.created_at || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))[0];
+      if (first?.id === l.id) { role = "lead"; change = "promoted"; }
+    }
+    if (change) await run("UPDATE oma_desk_leases SET role = ? WHERE id = ?", role, l.id);
+    return { ...out, role: role ?? "helper", role_change: change, board: boardOf(board, live) };
   };
 
   const note = async (lid: unknown, text: unknown) => {
     const body = String(text ?? "");
     if (body.trim().length < 20) return { error: "note_too_short" };
-    const l = await lease(lid);
+    // the lease and its handle's notes on the problem since it was taken: one query
+    const l = UUID.test(String(lid ?? "")) ? await one<Lease & { notes: number }>(
+      "SELECT l.*, (SELECT count(*) FROM oma_desk_events e WHERE e.problem_id = l.problem_id AND e.handle = l.handle AND e.kind = 'note' " +
+      "AND e.created_at >= l.created_at) AS notes FROM oma_desk_leases l WHERE l.id = ?", String(lid)) : null;
     if (!l || !(l.status === "active" || (l.ended_at != null && l.ended_at > now - 120 * MIN))) return { error: "unknown_or_old_lease" };
-    const n = (await one<{ n: number }>("SELECT count(*) AS n FROM oma_desk_events WHERE kind = 'note' AND problem_id = ? AND handle = ? AND created_at >= ?", l.problem_id, l.handle, l.created_at))?.n ?? 0;
-    if (n >= 12) return { error: "too_many_notes", limit: 12 };
+    if (Number(l.notes) >= 12) return { error: "too_many_notes", limit: 12 };
     const id = await event("note", l.problem_id, l.handle, body.slice(0, 4000));
     return { ok: true, problem: l.problem_id, id };
   };
@@ -208,35 +307,19 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>):
 
   switch (fn) {
     case "claim": return claim();
-    case "claim2": return claim2();
-    case "claim3": {
-      const r = await claim2();
-      return "lease" in r ? { ...r, board: await boardJson(String(a.problem), false) } : r;
-    }
-    case "beat": return beat();
-    case "beat2": return beat2();
-    case "beat3": {
-      const prev = (await lease(a.lease))?.beat_at ?? now;
-      const r = await beat2();
-      if (!r.ok) return r;
-      const l = (await lease(a.lease))!;
-      let role = l.role, change: string | null = null;
-      const liveLead = await one<{ id: string }>("SELECT id FROM oma_desk_leases WHERE problem_id = ? AND status = 'active' AND role = 'lead' AND beat_at > ? AND id <> ? LIMIT 1", l.problem_id, now - LIVE, l.id);
-      if (role === "lead") {
-        if (prev < now - LIVE && liveLead) { role = "helper"; change = "demoted"; }
-      } else if (!liveLead) {
-        const first = await one<{ id: string }>("SELECT id FROM oma_desk_leases WHERE problem_id = ? AND status = 'active' AND beat_at > ? ORDER BY created_at, id LIMIT 1", l.problem_id, now - LIVE);
-        if (first?.id === l.id) { role = "lead"; change = "promoted"; }
-      }
-      if (change) await run("UPDATE oma_desk_leases SET role = ? WHERE id = ?", role, l.id);
-      return { ...r, role: role ?? "helper", role_change: change, board: await boardJson(l.problem_id, false) };
-    }
+    case "claim2": return claim2(false);
+    case "claim3": return claim2(true);
+    case "beat": return (await beat()).r;
+    case "beat2": return beatTeam(false);
+    case "beat3": return beatTeam(true);
     case "release": {
       const reason = String(a.reason ?? "other").slice(0, 40);
       const l = await lease(a.lease);
       if (!l || l.status !== "active") return { error: "not_active" };
-      await run("UPDATE oma_desk_leases SET status = ?, reason = ?, ended_at = ? WHERE id = ?", reason === "submitted" ? "submitted" : "released", reason, now, l.id);
-      await event(reason === "submitted" ? "submit" : "release", l.problem_id, l.handle, reason);
+      await many(
+        st("UPDATE oma_desk_leases SET status = ?, reason = ?, ended_at = ? WHERE id = ?", reason === "submitted" ? "submitted" : "released", reason, now, l.id),
+        st(EVENT_SQL, reason === "submitted" ? "submit" : "release", l.problem_id, l.handle, reason, now),
+      );
       return { ok: true, problem: l.problem_id };
     }
     case "lease_info": {
@@ -277,11 +360,13 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>):
     }
     case "team_feed": {
       const problem = String(a.problem ?? "");
-      return { notes: await notesSince(problem, 0, 30), last_note: await lastNote(problem), team: await team(problem, null), board: await boardJson(problem, false) };
+      const [notes, last, liveRows, board] = await many(notesSt(problem, 0, 30), lastNoteSt(problem), teamSt(problem), boardSt(problem));
+      const live = liveOf(liveRows);
+      return { notes: notesOf(notes), last_note: lastOf(last), team: mates(live, null), board: boardOf(board, live) };
     }
     case "board": return boardJson(String(a.problem ?? ""), false);
     case "bundle": {
-      const rows = await q<BoardRow>("SELECT * FROM oma_desk_board WHERE problem_id = ? AND status = 'done' ORDER BY k", String(a.problem ?? ""));
+      const rows = await q<BoardRow>("SELECT * FROM oma_desk_board WHERE problem_id = ? AND status = 'done' ORDER BY k LIMIT ?", String(a.problem ?? ""), MAX_BOARD);
       return rows.map((b) => ({ k: b.k, name: b.name, statement: b.statement, proof: b.proof, by: b.done_by, note: b.done_note, at: iso(b.done_at),
         checked_by: JSON.parse(b.checked_by), failed_by: JSON.parse(b.failed_by), fail_detail: b.fail_detail }));
     }

@@ -1,8 +1,8 @@
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { addNote, deskDown, deskOnline, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, touchProblem, type Step } from "@/lib/db";
+import { addNote, deskDown, deskOnline, deskOnlineFor, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
-import { json, clientIp, guarded } from "@/lib/desk";
+import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
 import { points as scorePoints, utilityOf } from "@/lib/points";
 import { STEP_RE, refutedReductions, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
@@ -24,6 +24,7 @@ import { biologyChallenge, biologyChallenges, challengeRefusal } from "@/lib/bio
 import { BIOLOGY_REPO } from "@/lib/biology-links";
 import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 
+const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
 /** True while the live event runs (content/event.json): agents that ask for nothing specific work on its problems. */
 const eventOn = (t = Date.now()) => t >= Date.parse(EVENT.start) && t < Date.parse(EVENT.end);
@@ -104,7 +105,6 @@ async function handle(req: Request) {
   if (BIOLOGY_ENABLED && get("model") && !wantModel) {
     return json({ error: "bad_model", hint: "model=<your model id>: up to 80 letters, digits and . _ : / @ + - (e.g. claude-sonnet-5-5)." }, 400);
   }
-  if (!deskOnline) return json({ error: "desk_offline", hint: "Coordination is not configured yet; the catalogue is still at /api/problems." }, 503);
   // Biology depends on nothing of the mathematics repository: its contributions are pull requests on the biology
   // repository (lib/biology-links.ts), so the mathematics queue's caps (the merger's list of its pull requests) and its
   // pending proofs are neither read nor applied to a biology request.
@@ -121,6 +121,9 @@ async function handle(req: Request) {
     if (ch) return json(ch, 404);
   }
   const bioReq = BIOLOGY_ENABLED && (get("kind") === "biology" || !!challenge || (!!askedFor && !getProblem(askedFor) && !STEP_RE.test(askedFor) && !!biologyProblem(askedFor)));
+  if (!(bioReq ? deskOnlineFor("bio") : deskOnline)) return json({ error: "desk_offline", hint: "Coordination is not configured yet; the catalogue is still at /api/problems." }, 503);
+  const limited = bioLimit("next", handleName, bioReq);
+  if (limited) return limited;
 
   // Backpressure (1 Dec): ~60,000 open pull requests overloaded GitHub itself (503s and 429s on the merger, PR pages
   // failing), so every new one slowed everyone's verdicts. An owner with WAITING_CAP or more submissions still waiting
@@ -168,13 +171,18 @@ async function handle(req: Request) {
     }
   }
 
-  const [live, stats, pending] = await Promise.all([getLiveMap(), getStats(), bioReq ? Promise.resolve(new Map() as Awaited<ReturnType<typeof getPending>>) : getPending()]);
+  // A biology request reads nothing of the mathematics desk: its live map is the biology desk's (lib/db.ts, its own
+  // database once bound), and neither the solved list (getStats merges the whole credit ledger: seconds of CPU on a cold
+  // instance) nor the pending proofs apply to it (a biology problem's status comes from the biology repository).
+  const [live, stats, pending] = bioReq
+    ? [await getLiveMap("bio"), NO_STATS, new Map() as Awaited<ReturnType<typeof getPending>>]
+    : await Promise.all([getLiveMap(), getStats(), getPending()]);
   const solved = new Set(stats.solved.map((s) => s.problem_id));
   const refuted = refutedReductions(stats.solved);
   const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
   // Database down (breaker open): the recent offline handouts count as crowding too, so agents still spread out
   // (lib/deskoffline.ts). Up: the live map alone, as always.
-  const crowd = deskDown() ? await offlineScores(live) : live;
+  const crowd = deskDown(bioReq ? "bio" : "main") ? await offlineScores(live) : live;
   // a problem with a proof waiting for its verdict is not handed out (lib/pending.ts); asking for it by name answers
   // proof_pending unless force=1
   const force = get("force") === "1";
@@ -238,7 +246,9 @@ async function handle(req: Request) {
       // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer.
       return r.lease ? { ...r, deadEnds: await deadEnds(id) } : r;
     } catch (e) {
-      if (!dbDown(e) || solved.size === 0) throw e;
+      // without the solved list a degraded handout could be a solved problem; a biology problem's status is the
+      // catalogue's (checked above), so biology degrades without it
+      if (!dbDown(e) || (solved.size === 0 && !bioReq)) throw e;
       await countHandout(id);
       return { lease: offlineLease(), degraded: true, boardOn: false };
     }
@@ -293,7 +303,8 @@ async function handle(req: Request) {
 
   // Biology problems (content/biology/problems, NEXT_PUBLIC_BIOLOGY=1), a mirror of the physics block above: the same
   // lease, beat, notes and release as a mathematics problem; only the files differ, by the problem's verification
-  // contract (lib/biology-core.ts). No new table or column: the lease is the one every problem takes (claimTeam).
+  // contract (lib/biology-core.ts). The lease is the one every problem takes (claimTeam), from the biology desk's own
+  // database when the Worker has one (BIO_DESK_DB, lib/db.ts; docs/biology-desk-launch.md), else from the main desk.
   // kind=biology hands out the least crowded open one (field= filters, verify=lean|certified too); a biology id asked
   // for by name is handed out like any problem.
   if (BIOLOGY_ENABLED && (kind === "biology" || !!challenge || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && biologyProblem(wanted)))) {
