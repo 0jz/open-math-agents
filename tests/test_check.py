@@ -293,7 +293,7 @@ class CheckTest(unittest.TestCase):
                     self.assertTrue(after.lstrip("\n").startswith(text[text.index(head) + len(head):].lstrip("\n")))
                     self.assertNotIn("def OMA.answer", before)
                     last = [line for line in after.splitlines() if line.strip()][-3:]
-                    self.assertEqual(last[0], f'#oma_guard "value OMA.solution @BusyBeaver.BB_6 {self.placeholder}"')
+                    self.assertEqual(last[0], f'#oma_guard value OMA.solution @BusyBeaver.BB_6 {self.placeholder}')
                     self.assertRegex(last[1], r'^#print "OMA_AUDIT_[0-9a-f]{32}"$')
                     self.assertEqual(last[2], f"#oma_axioms _root_.OMA.solution skipping _root_.{self.placeholder}")
         finally:
@@ -429,7 +429,7 @@ class CheckTest(unittest.TestCase):
         self.assertTrue(src.startswith(head + "\n" + guard), src[:200])
         self.assertNotIn("import Lean", src)
         last = [line for line in src.splitlines() if line.strip()][-3]
-        self.assertRegex(last, r'^#oma_guard "proof OMA\.solution @\S+"$')
+        self.assertRegex(last, r'^#oma_guard proof OMA\.solution @\S+$')
         self.assertNotIn("example :", src)
         self.check("@NOGUARD@\n" + NO_AXIOMS, 1, "rejected",
                    "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
@@ -444,17 +444,17 @@ class CheckTest(unittest.TestCase):
         program = re.search(r"GUARD=\"\$\(python3 -I -c '(.*?)' \"\$LINT\" 2>&1\)\"", text, re.S).group(1)
         cases = {
             "reduction": ({"type": "reduction", "target": "type_of% @X.y", "theorem": "OMA.R_x.main",
-                           "hypotheses": ["a", "b"]}, '#oma_guard "reduction OMA.R_x.main @X.y OMA.R_x.H1 OMA.R_x.H2"'),
+                           "hypotheses": ["a", "b"]}, '#oma_guard reduction OMA.R_x.main @X.y OMA.R_x.H1 OMA.R_x.H2'),
             "reduction without hypotheses": ({"type": "reduction", "target": "type_of% @X.y", "theorem": "OMA.R_x.main"},
-                                             '#oma_guard "reduction OMA.R_x.main @X.y"'),
+                                             '#oma_guard reduction OMA.R_x.main @X.y'),
             "step target": ({"type": "reduction", "target": "OMA.R_z.H1", "theorem": "OMA.R_x.main"},
-                            '#oma_guard "reduction OMA.R_x.main OMA.R_z.H1"'),
+                            '#oma_guard reduction OMA.R_x.main OMA.R_z.H1'),
             "value": ({"type": "proof", "target": "type_of% @X.y", "theorem": "OMA.solution", "skipAxiomsOf": ["X.a"]},
-                      '#oma_guard "value OMA.solution @X.y X.a"'),
+                      '#oma_guard value OMA.solution @X.y X.a'),
             "disproof": ({"type": "proof", "target": "type_of% @X.y", "theorem": "OMA.disproof"},
-                         '#oma_guard "disproof OMA.disproof @X.y"'),
+                         '#oma_guard disproof OMA.disproof @X.y'),
             "proof": ({"type": "proof", "target": "type_of% @_root_.X.y", "theorem": "_root_.OMA.solution"},
-                      '#oma_guard "proof OMA.solution @X.y"'),
+                      '#oma_guard proof OMA.solution @X.y'),
             "statement": ({"type": "statement", "target": "type_of% @X.y", "theorem": "OMA.S_x.main"}, ""),
         }
         for name, (lint, want) in cases.items():

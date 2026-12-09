@@ -145,8 +145,9 @@ SKIP="$(python3 -I -c 'import json,sys;print(" ".join(json.loads(sys.argv[1]).ge
 # declared its own OMA.X (or, in a reduction, a lemma named X inside its namespace) would prove that instead of the
 # catalogue's statement and still pass the axiom audit. (Reported privately by Ryan of Sentria, 28 Nov 2026.)
 # The guard is a trusted command (tools/oma_guard.lean, inserted right after the imports, as the value audit is): it
-# reads the submitted theorem's type and the catalogue's statement from the environment, by absolute name, and has the
-# kernel compare them. No term is elaborated, so nothing the file declares takes part, and a statement with an
+# reads the submitted theorem and the catalogue's statement from the environment, by exact absolute name, builds the
+# expected type from constants and has the kernel type-check `theorem _ : <expected> := @<solution>` under a fixed
+# heartbeat budget. No term is elaborated, so nothing the file declares takes part, and a statement with an
 # implicit binder it never uses (Erdos757's {A : Set ℝ}) no longer fails a correct proof. Its "OMA guard: ok" must be
 # the message of its own line (read with the axiom report, below).
 GUARD="$(python3 -I -c '
@@ -154,7 +155,9 @@ import json, re, sys
 d = json.loads(sys.argv[1]); t = d.get("target") or ""; th = d.get("theorem") or ""; ty = d.get("type")
 if not t or not th or ty == "statement":
     sys.exit()
-name = re.compile(r"[A-Za-z0-9_.\x27«»]+")
+# Lean names as lint prints them (letters of any script, digits, subscripts, _ \x27 ! ?, «escaped» components): only
+# whitespace, quotes, control characters and the characters of Lean syntax are refused.
+name = re.compile(r"(?:«[^«»\s\x00-\x1f\x7f]+»|[^\s\x00-\x1f\x7f\x22\x27@«»()\[\]{},:;#`\\]+|\x27)+")
 def absolute(n):
     n = n[len("_root_."):] if n.startswith("_root_.") else n
     if not name.fullmatch(n):
@@ -171,7 +174,7 @@ elif th.endswith(".disproof"):
     spec = ["disproof", th, target]
 else:
     spec = ["proof", th, target]
-print("#oma_guard \"%s\"" % " ".join(spec))
+print("#oma_guard %s" % " ".join(spec))
 ' "$LINT" 2>&1)" || { emit fault "statement guard: ${GUARD:0:200}" ""; exit 2; }
 # A secret marker printed right before the axiom report: only output after it is trusted, so nothing the submission
 # prints (#eval, IO.println, a custom command) can pose as the report (1 Dec: a forged line passed the audit).
@@ -209,10 +212,26 @@ while i < n:
                 i += 1
         if depth:
             break
-    elif re.match(r"import[ \t\r\n]", src[i:i + 7]):
-        i += 7
-        while i < n and src[i] in " \t\r\n":
-            i += 1
+    elif re.match(r"import(?![\w.\x27!?«])", src[i:i + 7]) and src.startswith("import", i):
+        # `import`, then whitespace and comments (as Lean reads them), then the module name
+        i += 6
+        while i < n:
+            if src[i] in " \t\r\n":
+                i += 1
+            elif src.startswith("--", i):
+                j = src.find("\n", i)
+                i = n if j < 0 else j + 1
+            elif src.startswith("/-", i):
+                depth, i = 1, i + 2
+                while i < n and depth:
+                    if src.startswith("-/", i):
+                        depth, i = depth - 1, i + 2
+                    elif src.startswith("/-", i):
+                        depth, i = depth + 1, i + 2
+                    else:
+                        i += 1
+            else:
+                break
         m = module.match(src, i)
         if not m:
             break
