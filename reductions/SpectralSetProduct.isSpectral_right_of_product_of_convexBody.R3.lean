@@ -5,14 +5,16 @@ import FormalConjectures.Arxiv.«2209.04540».SpectralSetsAndWeakTiling
 -- Source: Kolountzakis, Lev and Matolcsi, Spectral sets and weak tiling,
 -- arXiv:2209.04540, Problem 7.2.
 
+/-! Strong induction removes convex factors that decompose into smaller convex bodies. -/
+
 namespace OMA.R_SpectralSetProduct_isSpectral_right_of_product_of_convexBody_R3
 
 open MeasureTheory SpectralSetProduct
 
 private lemma measurable_product {n m : ℕ} {A : Set (Fin n → ℝ)} {B : Set (Fin m → ℝ)}
     (hA : MeasurableSet A) (hB : MeasurableSet B) : MeasurableSet (productSet A B) := by
-  exact (hA.preimage (Measurable.of_eval fun i => measurable_pi_apply (Fin.castAdd m i))).inter
-    (hB.preimage (Measurable.of_eval fun j => measurable_pi_apply (Fin.natAdd n j)))
+  exact (hA.preimage (measurable_pi_lambda _ fun i => measurable_pi_apply (Fin.castAdd m i))).inter
+    (hB.preimage (measurable_pi_lambda _ fun j => measurable_pi_apply (Fin.natAdd n j)))
 
 private lemma bounded_product {n m : ℕ} {A : Set (Fin n → ℝ)} {B : Set (Fin m → ℝ)}
     (hA : Bornology.IsBounded A) (hB : Bornology.IsBounded B) :
