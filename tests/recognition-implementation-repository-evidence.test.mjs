@@ -9,6 +9,7 @@ import {
   adaptRepositoryEvidence, priorityAdmissionFromEvidence, readLocalGitEvidence, verifyRetainedProjection,
 } from "../lib/recognition/implementation/repository-evidence.mjs";
 import { evaluateTransfer } from "../lib/recognition/implementation/transfer.mjs";
+import { allPages, retainPullRequestEvidence } from "../scripts/recognition-automated/retain-pr-evidence.mjs";
 
 const repo = "lefttosolve2/open-math-agents";
 const api = "repos/" + repo;
@@ -281,4 +282,34 @@ test("the adapter yields an unsigned github-pr priority admission only when ever
   assert.equal(priorityAdmissionFromEvidence(adaptRepositoryEvidence({ repository, git: f.witness, pullRequest: pull(f) }), options), null);
   assert.equal(priorityAdmissionFromEvidence(evidence, { ...options, clockDomain: { digest: d, epoch: "2026-12-30T00:00:00Z" } }), null);
   assert.equal(priorityAdmissionFromEvidence(evidence, { ...options, claimDigest: "x" }), null);
+});
+
+test("retained live receipts round-trip into the adapter: native GitHub shapes, every page, no contributor clocks", async t => {
+  const f = gitFixture(t);
+  const user = { id: 28, login: "fixture-actor", type: "User", avatar_url: "dropped" };
+  const activityPath = "repos/fixture-actor/open-math-agents/activity?ref=refs%2Fheads%2Fsubmission&direction=asc&per_page=100";
+  const replies = {
+    [api]: { data: { id: 1471973920, full_name: repo, default_branch: "main", stargazers_count: 1 } },
+    [api + "/pulls/7"]: { data: { number: 7, head: { sha: f.head, ref: "submission", repo: { full_name: "fixture-actor/open-math-agents" } },
+      merge_commit_sha: f.landing, user, merged: true, state: "closed", merged_at: observedAt, created_at: openedAt } },
+    [api + "/commits/" + f.head]: { data: { sha: f.head, author: user, commit: { verification: { verified: true } } } },
+    [api + "/issues/7/timeline?per_page=100"]: { data: [{ event: "committed", sha: f.head, author: { date: "2020-01-01T00:00:00Z" } }],
+      next: api + "/issues/7/timeline?per_page=100&page=2" },
+    [api + "/issues/7/timeline?per_page=100&page=2"]: { data: [{ event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T11:00:00Z", body: "x" }] },
+    [activityPath]: { data: [{ id: 1, activity_type: "branch_creation", before: "0".repeat(40), after: f.head, timestamp: "2026-11-30T09:20:00Z", actor: user }] },
+  };
+  const fetchPage = async path => { if (!replies[path]) throw new Error("unexpected GET " + path); return { next: null, ...replies[path] }; };
+  const receipts = await retainPullRequestEvidence(7, fetchPage);
+  assert.equal(receipts.timeline.data.length, 2);
+  assert.deepEqual(receipts.timeline.data[0], { event: "committed" });
+  assert.equal(receipts.activity.complete, true);
+  const pinned = Object.fromEntries(Object.entries(receipts).map(([k, v]) => [k, pin(v)]));
+  const r = adaptRepositoryEvidence({ ...pinned, git: f.witness, ordinary: [ordinary(f)] });
+  assert.deepEqual([r.publication.admittedFrom, r.publication.admittedThrough], ["2026-11-30T09:20:00Z", "2026-11-30T11:00:00Z"]);
+  assert.equal(r.roles.submitter.providerAccountId, "github:28");
+  assert.equal(r.roles.commitSignature, "verified");
+  // A listing cut off at the page cap is not attested complete.
+  let n = 0;
+  const endless = await allPages("x", async () => ({ data: [n++], next: "x" }));
+  assert.equal(endless.complete, false);
 });
