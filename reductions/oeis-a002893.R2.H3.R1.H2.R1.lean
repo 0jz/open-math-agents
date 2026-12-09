@@ -133,6 +133,15 @@ private theorem poly_cons (p : ℕ) (a : ℕ × ℕ) (s : Terms) :
     polyValue p (a :: s) = termValue p a + polyValue p s := by
   simp [polyValue]
 
+
+@[simp] private theorem polyValue_empty (p : ℕ) : polyValue p [] = 0 := rfl
+
+@[simp] private theorem polyValue_monomial_cons (p d c : ℕ) (s : Terms) :
+    polyValue p ((d, c) :: s) = (c : (ZMod p)[X]) * X ^ d + polyValue p s := by
+  rw [poly_cons]
+  change monomial d (c : ZMod p) + polyValue p s = _
+  rw [← C_mul_X_pow_eq_monomial, C_eq_natCast]
+
 private theorem poly_append (p : ℕ) (s t : Terms) :
     polyValue p (s ++ t) = polyValue p s + polyValue p t := by
   simp [polyValue, List.sum_append]
@@ -207,9 +216,7 @@ private def fTerms : Terms :=
   [(0, 10), (1, 35), (2, 47), (3, 10), (4, 50), (5, 14), (6, 27), (7, 15), (8, 4), (9, 20), (10, 43), (11, 3), (12, 3), (13, 26), (14, 23), (15, 1)]
 
 private theorem fValue : polyValue 61 fTerms = f := by
-  simp only [polyValue, termValue, fTerms, f, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [fTerms, f, add_assoc]
 
 private noncomputable def basis2 : (ZMod 61)[X] :=
   X ^ 2
@@ -218,9 +225,7 @@ private def basis2Terms : Terms :=
   [(2, 1)]
 
 private theorem basis2Value : polyValue 61 basis2Terms = basis2 := by
-  simp only [polyValue, termValue, basis2Terms, basis2, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis2Terms, basis2]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -240,9 +245,7 @@ private def basis3Terms : Terms :=
   [(3, 1)]
 
 private theorem basis3Value : polyValue 61 basis3Terms = basis3 := by
-  simp only [polyValue, termValue, basis3Terms, basis3, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis3Terms, basis3]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -262,9 +265,7 @@ private def basis6Terms : Terms :=
   [(6, 1)]
 
 private theorem basis6Value : polyValue 61 basis6Terms = basis6 := by
-  simp only [polyValue, termValue, basis6Terms, basis6, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis6Terms, basis6]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -284,9 +285,7 @@ private def basis7Terms : Terms :=
   [(7, 1)]
 
 private theorem basis7Value : polyValue 61 basis7Terms = basis7 := by
-  simp only [polyValue, termValue, basis7Terms, basis7, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis7Terms, basis7]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -306,9 +305,7 @@ private def basis14Terms : Terms :=
   [(14, 1)]
 
 private theorem basis14Value : polyValue 61 basis14Terms = basis14 := by
-  simp only [polyValue, termValue, basis14Terms, basis14, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis14Terms, basis14]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -328,9 +325,7 @@ private def basis15Terms : Terms :=
   [(0, 51), (1, 26), (2, 14), (3, 51), (4, 11), (5, 47), (6, 34), (7, 46), (8, 57), (9, 41), (10, 18), (11, 58), (12, 58), (13, 35), (14, 38)]
 
 private theorem basis15Value : polyValue 61 basis15Terms = basis15 := by
-  simp only [polyValue, termValue, basis15Terms, basis15, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis15Terms, basis15, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -350,9 +345,7 @@ private def basis30Terms : Terms :=
   [(0, 32), (1, 46), (2, 13), (3, 3), (4, 60), (5, 55), (6, 8), (7, 8), (8, 7), (9, 1), (11, 51), (12, 45), (13, 47), (14, 12)]
 
 private theorem basis30Value : polyValue 61 basis30Terms = basis30 := by
-  simp only [polyValue, termValue, basis30Terms, basis30, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis30Terms, basis30, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -372,9 +365,7 @@ private def basis60Terms : Terms :=
   [(0, 45), (1, 58), (2, 11), (3, 56), (4, 13), (5, 29), (6, 4), (7, 37), (8, 32), (9, 28), (10, 38), (11, 25), (12, 46), (13, 18), (14, 53)]
 
 private theorem basis60Value : polyValue 61 basis60Terms = basis60 := by
-  simp only [polyValue, termValue, basis60Terms, basis60, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis60Terms, basis60, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -394,9 +385,7 @@ private def r1Terms : Terms :=
   [(0, 19), (1, 20), (2, 7), (3, 30), (4, 29), (5, 3), (6, 1), (7, 2), (8, 8), (9, 9), (10, 6), (11, 1), (12, 49), (13, 10), (14, 19)]
 
 private theorem r1Value : polyValue 61 r1Terms = r1 := by
-  simp only [polyValue, termValue, r1Terms, r1, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r1Terms, r1, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -421,9 +410,7 @@ private def basisPow2Terms : Terms :=
   [(0, 46), (1, 55), (2, 1), (3, 56), (4, 22), (5, 30), (6, 45), (7, 1), (8, 30), (9, 19), (10, 15), (11, 56), (12, 34), (13, 14), (14, 49)]
 
 private theorem basisPow2Value : polyValue 61 basisPow2Terms = basisPow2 := by
-  simp only [polyValue, termValue, basisPow2Terms, basisPow2, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow2Terms, basisPow2, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -442,9 +429,7 @@ private def basisPow3Terms : Terms :=
   [(0, 35), (1, 56), (2, 10), (3, 19), (4, 33), (5, 34), (6, 22), (7, 30), (8, 8), (9, 44), (10, 49), (11, 28), (12, 27), (13, 29), (14, 51)]
 
 private theorem basisPow3Value : polyValue 61 basisPow3Terms = basisPow3 := by
-  simp only [polyValue, termValue, basisPow3Terms, basisPow3, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow3Terms, basisPow3, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -464,9 +449,7 @@ private def basisPow4Terms : Terms :=
   [(0, 9), (1, 42), (2, 35), (3, 58), (4, 54), (5, 25), (6, 13), (7, 7), (8, 3), (9, 30), (10, 42), (11, 46), (12, 17), (13, 44), (14, 14)]
 
 private theorem basisPow4Value : polyValue 61 basisPow4Terms = basisPow4 := by
-  simp only [polyValue, termValue, basisPow4Terms, basisPow4, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow4Terms, basisPow4, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -486,9 +469,7 @@ private def basisPow5Terms : Terms :=
   [(0, 19), (1, 38), (3, 15), (4, 29), (5, 32), (6, 60), (7, 10), (8, 36), (9, 8), (10, 42), (11, 27), (12, 59), (13, 14), (14, 57)]
 
 private theorem basisPow5Value : polyValue 61 basisPow5Terms = basisPow5 := by
-  simp only [polyValue, termValue, basisPow5Terms, basisPow5, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow5Terms, basisPow5, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -508,9 +489,7 @@ private def basisPow6Terms : Terms :=
   [(0, 30), (1, 31), (2, 60), (3, 58), (4, 3), (5, 56), (6, 14), (7, 43), (8, 58), (9, 41), (10, 2), (11, 33), (12, 46), (13, 11), (14, 52)]
 
 private theorem basisPow6Value : polyValue 61 basisPow6Terms = basisPow6 := by
-  simp only [polyValue, termValue, basisPow6Terms, basisPow6, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow6Terms, basisPow6, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -530,9 +509,7 @@ private def basisPow7Terms : Terms :=
   [(0, 27), (1, 49), (2, 1), (3, 58), (5, 38), (6, 13), (7, 14), (8, 16), (9, 47), (10, 35), (11, 32), (12, 44), (13, 40), (14, 13)]
 
 private theorem basisPow7Value : polyValue 61 basisPow7Terms = basisPow7 := by
-  simp only [polyValue, termValue, basisPow7Terms, basisPow7, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow7Terms, basisPow7, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -552,9 +529,7 @@ private def basisPow8Terms : Terms :=
   [(0, 13), (1, 9), (2, 9), (3, 3), (4, 29), (5, 20), (6, 2), (7, 49), (8, 13), (9, 20), (10, 2), (11, 57), (12, 60), (13, 51), (14, 60)]
 
 private theorem basisPow8Value : polyValue 61 basisPow8Terms = basisPow8 := by
-  simp only [polyValue, termValue, basisPow8Terms, basisPow8, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow8Terms, basisPow8, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -574,9 +549,7 @@ private def basisPow9Terms : Terms :=
   [(0, 19), (1, 60), (2, 28), (3, 23), (4, 58), (5, 54), (6, 27), (7, 21), (8, 51), (9, 31), (10, 1), (11, 50), (12, 27), (13, 54), (14, 4)]
 
 private theorem basisPow9Value : polyValue 61 basisPow9Terms = basisPow9 := by
-  simp only [polyValue, termValue, basisPow9Terms, basisPow9, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow9Terms, basisPow9, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -596,9 +569,7 @@ private def basisPow10Terms : Terms :=
   [(0, 7), (1, 49), (2, 18), (3, 36), (4, 25), (5, 15), (6, 56), (7, 9), (8, 60), (9, 29), (10, 40), (11, 25), (12, 53), (13, 10), (14, 30)]
 
 private theorem basisPow10Value : polyValue 61 basisPow10Terms = basisPow10 := by
-  simp only [polyValue, termValue, basisPow10Terms, basisPow10, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow10Terms, basisPow10, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -618,9 +589,7 @@ private def basisPow11Terms : Terms :=
   [(0, 42), (1, 29), (2, 44), (3, 27), (4, 28), (5, 4), (6, 43), (7, 47), (8, 35), (9, 25), (10, 43), (11, 28), (12, 60), (13, 1), (14, 6)]
 
 private theorem basisPow11Value : polyValue 61 basisPow11Terms = basisPow11 := by
-  simp only [polyValue, termValue, basisPow11Terms, basisPow11, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow11Terms, basisPow11, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -640,9 +609,7 @@ private def basisPow12Terms : Terms :=
   [(0, 39), (1, 55), (2, 10), (3, 20), (4, 37), (5, 19), (6, 57), (7, 23), (8, 37), (9, 27), (10, 11), (11, 15), (12, 58), (13, 41), (14, 55)]
 
 private theorem basisPow12Value : polyValue 61 basisPow12Terms = basisPow12 := by
-  simp only [polyValue, termValue, basisPow12Terms, basisPow12, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow12Terms, basisPow12, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -662,9 +629,7 @@ private def basisPow13Terms : Terms :=
   [(0, 37), (1, 6), (2, 42), (3, 44), (4, 41), (5, 27), (6, 50), (7, 45), (8, 52), (9, 20), (10, 47), (11, 51), (12, 49), (13, 11), (14, 24)]
 
 private theorem basisPow13Value : polyValue 61 basisPow13Terms = basisPow13 := by
-  simp only [polyValue, termValue, basisPow13Terms, basisPow13, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow13Terms, basisPow13, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -684,9 +649,7 @@ private def basisPow14Terms : Terms :=
   [(0, 41), (1, 8), (2, 17), (3, 8), (4, 28), (5, 17), (6, 4), (7, 55), (8, 52), (9, 22), (10, 11), (11, 3), (12, 41), (13, 56), (14, 30)]
 
 private theorem basisPow14Value : polyValue 61 basisPow14Terms = basisPow14 := by
-  simp only [polyValue, termValue, basisPow14Terms, basisPow14, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow14Terms, basisPow14, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -719,9 +682,7 @@ private def r2Terms : Terms :=
   [(0, 41), (1, 21), (3, 19), (4, 52), (5, 54), (6, 48), (7, 41), (8, 50), (9, 56), (10, 1), (11, 26), (12, 53), (13, 5), (14, 39)]
 
 private theorem r2Value : polyValue 61 r2Terms = r2 := by
-  simp only [polyValue, termValue, r2Terms, r2, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r2Terms, r2, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -729,7 +690,7 @@ private theorem step2 : (AdjoinRoot.mk f r1) ^ 61 = AdjoinRoot.mk f r2 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r1 = AdjoinRoot.mk f (19 + 20 * r1 + 7 * basisPow2 + 30 * basisPow3 + 29 * basisPow4 + 3 * basisPow5 + basisPow6 + 2 * basisPow7 + 8 * basisPow8 + 9 * basisPow9 + 6 * basisPow10 + basisPow11 + 49 * basisPow12 + 10 * basisPow13 + 19 * basisPow14) := by
     change aeval (AdjoinRoot.mk f r1) (19 + 20 * X + 7 * X ^ 2 + 30 * X ^ 3 + 29 * X ^ 4 + 3 * X ^ 5 + X ^ 6 + 2 * X ^ 7 + 8 * X ^ 8 + 9 * X ^ 9 + 6 * X ^ 10 + X ^ 11 + 49 * X ^ 12 + 10 * X ^ 13 + 19 * X ^ 14) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
   rw [hEval]
   have hCert : polyValue 61 (((((((((((((([(0, 19)] ++ timesList [(0, 20)] r1Terms) ++ timesList [(0, 7)] basisPow2Terms) ++ timesList [(0, 30)] basisPow3Terms) ++ timesList [(0, 29)] basisPow4Terms) ++ timesList [(0, 3)] basisPow5Terms) ++ basisPow6Terms) ++ timesList [(0, 2)] basisPow7Terms) ++ timesList [(0, 8)] basisPow8Terms) ++ timesList [(0, 9)] basisPow9Terms) ++ timesList [(0, 6)] basisPow10Terms) ++ basisPow11Terms) ++ timesList [(0, 49)] basisPow12Terms) ++ timesList [(0, 10)] basisPow13Terms) ++ timesList [(0, 19)] basisPow14Terms) =
       polyValue 61 r2Terms :=
@@ -762,9 +723,7 @@ private def r3Terms : Terms :=
   [(0, 37), (1, 7), (2, 23), (3, 22), (4, 6), (5, 23), (7, 34), (8, 6), (9, 28), (10, 24), (11, 46), (12, 49), (13, 13), (14, 19)]
 
 private theorem r3Value : polyValue 61 r3Terms = r3 := by
-  simp only [polyValue, termValue, r3Terms, r3, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r3Terms, r3, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -772,7 +731,7 @@ private theorem step3 : (AdjoinRoot.mk f r2) ^ 61 = AdjoinRoot.mk f r3 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r2 = AdjoinRoot.mk f (41 + 21 * r1 + 19 * basisPow3 + 52 * basisPow4 + 54 * basisPow5 + 48 * basisPow6 + 41 * basisPow7 + 50 * basisPow8 + 56 * basisPow9 + basisPow10 + 26 * basisPow11 + 53 * basisPow12 + 5 * basisPow13 + 39 * basisPow14) := by
     change aeval (AdjoinRoot.mk f r1) (41 + 21 * X + 19 * X ^ 3 + 52 * X ^ 4 + 54 * X ^ 5 + 48 * X ^ 6 + 41 * X ^ 7 + 50 * X ^ 8 + 56 * X ^ 9 + X ^ 10 + 26 * X ^ 11 + 53 * X ^ 12 + 5 * X ^ 13 + 39 * X ^ 14) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
+    simp [mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
   rw [hEval]
   have hCert : polyValue 61 ((((((((((((([(0, 41)] ++ timesList [(0, 21)] r1Terms) ++ timesList [(0, 19)] basisPow3Terms) ++ timesList [(0, 52)] basisPow4Terms) ++ timesList [(0, 54)] basisPow5Terms) ++ timesList [(0, 48)] basisPow6Terms) ++ timesList [(0, 41)] basisPow7Terms) ++ timesList [(0, 50)] basisPow8Terms) ++ timesList [(0, 56)] basisPow9Terms) ++ basisPow10Terms) ++ timesList [(0, 26)] basisPow11Terms) ++ timesList [(0, 53)] basisPow12Terms) ++ timesList [(0, 5)] basisPow13Terms) ++ timesList [(0, 39)] basisPow14Terms) =
       polyValue 61 r3Terms :=
@@ -805,9 +764,7 @@ private def r4Terms : Terms :=
   [(0, 16), (1, 32), (2, 4), (3, 25), (4, 23), (5, 37), (6, 55), (7, 20), (8, 36), (9, 30), (10, 36), (11, 14), (12, 50), (14, 53)]
 
 private theorem r4Value : polyValue 61 r4Terms = r4 := by
-  simp only [polyValue, termValue, r4Terms, r4, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r4Terms, r4, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -815,7 +772,7 @@ private theorem step4 : (AdjoinRoot.mk f r3) ^ 61 = AdjoinRoot.mk f r4 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r3 = AdjoinRoot.mk f (37 + 7 * r1 + 23 * basisPow2 + 22 * basisPow3 + 6 * basisPow4 + 23 * basisPow5 + 34 * basisPow7 + 6 * basisPow8 + 28 * basisPow9 + 24 * basisPow10 + 46 * basisPow11 + 49 * basisPow12 + 13 * basisPow13 + 19 * basisPow14) := by
     change aeval (AdjoinRoot.mk f r1) (37 + 7 * X + 23 * X ^ 2 + 22 * X ^ 3 + 6 * X ^ 4 + 23 * X ^ 5 + 34 * X ^ 7 + 6 * X ^ 8 + 28 * X ^ 9 + 24 * X ^ 10 + 46 * X ^ 11 + 49 * X ^ 12 + 13 * X ^ 13 + 19 * X ^ 14) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
   rw [hEval]
   have hCert : polyValue 61 ((((((((((((([(0, 37)] ++ timesList [(0, 7)] r1Terms) ++ timesList [(0, 23)] basisPow2Terms) ++ timesList [(0, 22)] basisPow3Terms) ++ timesList [(0, 6)] basisPow4Terms) ++ timesList [(0, 23)] basisPow5Terms) ++ timesList [(0, 34)] basisPow7Terms) ++ timesList [(0, 6)] basisPow8Terms) ++ timesList [(0, 28)] basisPow9Terms) ++ timesList [(0, 24)] basisPow10Terms) ++ timesList [(0, 46)] basisPow11Terms) ++ timesList [(0, 49)] basisPow12Terms) ++ timesList [(0, 13)] basisPow13Terms) ++ timesList [(0, 19)] basisPow14Terms) =
       polyValue 61 r4Terms :=
@@ -848,9 +805,7 @@ private def r5Terms : Terms :=
   [(0, 48), (1, 23), (2, 14), (3, 21), (4, 19), (5, 45), (6, 15), (7, 28), (8, 40), (9, 42), (10, 32), (11, 58), (13, 13), (14, 42)]
 
 private theorem r5Value : polyValue 61 r5Terms = r5 := by
-  simp only [polyValue, termValue, r5Terms, r5, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r5Terms, r5, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -858,7 +813,7 @@ private theorem step5 : (AdjoinRoot.mk f r4) ^ 61 = AdjoinRoot.mk f r5 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r4 = AdjoinRoot.mk f (16 + 32 * r1 + 4 * basisPow2 + 25 * basisPow3 + 23 * basisPow4 + 37 * basisPow5 + 55 * basisPow6 + 20 * basisPow7 + 36 * basisPow8 + 30 * basisPow9 + 36 * basisPow10 + 14 * basisPow11 + 50 * basisPow12 + 53 * basisPow14) := by
     change aeval (AdjoinRoot.mk f r1) (16 + 32 * X + 4 * X ^ 2 + 25 * X ^ 3 + 23 * X ^ 4 + 37 * X ^ 5 + 55 * X ^ 6 + 20 * X ^ 7 + 36 * X ^ 8 + 30 * X ^ 9 + 36 * X ^ 10 + 14 * X ^ 11 + 50 * X ^ 12 + 53 * X ^ 14) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow14]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow14]
   rw [hEval]
   have hCert : polyValue 61 ((((((((((((([(0, 16)] ++ timesList [(0, 32)] r1Terms) ++ timesList [(0, 4)] basisPow2Terms) ++ timesList [(0, 25)] basisPow3Terms) ++ timesList [(0, 23)] basisPow4Terms) ++ timesList [(0, 37)] basisPow5Terms) ++ timesList [(0, 55)] basisPow6Terms) ++ timesList [(0, 20)] basisPow7Terms) ++ timesList [(0, 36)] basisPow8Terms) ++ timesList [(0, 30)] basisPow9Terms) ++ timesList [(0, 36)] basisPow10Terms) ++ timesList [(0, 14)] basisPow11Terms) ++ timesList [(0, 50)] basisPow12Terms) ++ timesList [(0, 53)] basisPow14Terms) =
       polyValue 61 r5Terms :=
@@ -891,9 +846,7 @@ private def r6Terms : Terms :=
   [(0, 29), (1, 58), (2, 33), (3, 59), (5, 46), (6, 35), (7, 20), (8, 2), (9, 40), (10, 40), (11, 24), (12, 22), (13, 48), (14, 27)]
 
 private theorem r6Value : polyValue 61 r6Terms = r6 := by
-  simp only [polyValue, termValue, r6Terms, r6, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r6Terms, r6, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -901,7 +854,7 @@ private theorem step6 : (AdjoinRoot.mk f r5) ^ 61 = AdjoinRoot.mk f r6 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r5 = AdjoinRoot.mk f (48 + 23 * r1 + 14 * basisPow2 + 21 * basisPow3 + 19 * basisPow4 + 45 * basisPow5 + 15 * basisPow6 + 28 * basisPow7 + 40 * basisPow8 + 42 * basisPow9 + 32 * basisPow10 + 58 * basisPow11 + 13 * basisPow13 + 42 * basisPow14) := by
     change aeval (AdjoinRoot.mk f r1) (48 + 23 * X + 14 * X ^ 2 + 21 * X ^ 3 + 19 * X ^ 4 + 45 * X ^ 5 + 15 * X ^ 6 + 28 * X ^ 7 + 40 * X ^ 8 + 42 * X ^ 9 + 32 * X ^ 10 + 58 * X ^ 11 + 13 * X ^ 13 + 42 * X ^ 14) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow13, mk_basisPow14]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow13, mk_basisPow14]
   rw [hEval]
   have hCert : polyValue 61 ((((((((((((([(0, 48)] ++ timesList [(0, 23)] r1Terms) ++ timesList [(0, 14)] basisPow2Terms) ++ timesList [(0, 21)] basisPow3Terms) ++ timesList [(0, 19)] basisPow4Terms) ++ timesList [(0, 45)] basisPow5Terms) ++ timesList [(0, 15)] basisPow6Terms) ++ timesList [(0, 28)] basisPow7Terms) ++ timesList [(0, 40)] basisPow8Terms) ++ timesList [(0, 42)] basisPow9Terms) ++ timesList [(0, 32)] basisPow10Terms) ++ timesList [(0, 58)] basisPow11Terms) ++ timesList [(0, 13)] basisPow13Terms) ++ timesList [(0, 42)] basisPow14Terms) =
       polyValue 61 r6Terms :=
@@ -934,9 +887,7 @@ private def r7Terms : Terms :=
   [(1, 44), (2, 35), (3, 36), (4, 23), (5, 48), (6, 12), (7, 5), (8, 31), (9, 25), (10, 12), (11, 3), (12, 4), (13, 23), (14, 37)]
 
 private theorem r7Value : polyValue 61 r7Terms = r7 := by
-  simp only [polyValue, termValue, r7Terms, r7, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r7Terms, r7, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -944,7 +895,7 @@ private theorem step7 : (AdjoinRoot.mk f r6) ^ 61 = AdjoinRoot.mk f r7 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r6 = AdjoinRoot.mk f (29 + 58 * r1 + 33 * basisPow2 + 59 * basisPow3 + 46 * basisPow5 + 35 * basisPow6 + 20 * basisPow7 + 2 * basisPow8 + 40 * basisPow9 + 40 * basisPow10 + 24 * basisPow11 + 22 * basisPow12 + 48 * basisPow13 + 27 * basisPow14) := by
     change aeval (AdjoinRoot.mk f r1) (29 + 58 * X + 33 * X ^ 2 + 59 * X ^ 3 + 46 * X ^ 5 + 35 * X ^ 6 + 20 * X ^ 7 + 2 * X ^ 8 + 40 * X ^ 9 + 40 * X ^ 10 + 24 * X ^ 11 + 22 * X ^ 12 + 48 * X ^ 13 + 27 * X ^ 14) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14]
   rw [hEval]
   have hCert : polyValue 61 ((((((((((((([(0, 29)] ++ timesList [(0, 58)] r1Terms) ++ timesList [(0, 33)] basisPow2Terms) ++ timesList [(0, 59)] basisPow3Terms) ++ timesList [(0, 46)] basisPow5Terms) ++ timesList [(0, 35)] basisPow6Terms) ++ timesList [(0, 20)] basisPow7Terms) ++ timesList [(0, 2)] basisPow8Terms) ++ timesList [(0, 40)] basisPow9Terms) ++ timesList [(0, 40)] basisPow10Terms) ++ timesList [(0, 24)] basisPow11Terms) ++ timesList [(0, 22)] basisPow12Terms) ++ timesList [(0, 48)] basisPow13Terms) ++ timesList [(0, 27)] basisPow14Terms) =
       polyValue 61 r7Terms :=
@@ -1037,9 +988,7 @@ private def fTerms : Terms :=
   [(0, 157), (1, 60), (2, 178), (3, 181), (4, 36), (5, 62), (6, 220), (7, 12), (8, 56), (9, 96), (10, 130), (11, 182), (12, 129), (13, 107), (14, 168), (15, 191), (16, 210), (17, 69), (18, 25), (19, 27), (20, 165), (21, 1)]
 
 private theorem fValue : polyValue 239 fTerms = f := by
-  simp only [polyValue, termValue, fTerms, f, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [fTerms, f, add_assoc]
 
 private noncomputable def basis2 : (ZMod 239)[X] :=
   X ^ 2
@@ -1048,9 +997,7 @@ private def basis2Terms : Terms :=
   [(2, 1)]
 
 private theorem basis2Value : polyValue 239 basis2Terms = basis2 := by
-  simp only [polyValue, termValue, basis2Terms, basis2, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis2Terms, basis2]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1070,9 +1017,7 @@ private def basis3Terms : Terms :=
   [(3, 1)]
 
 private theorem basis3Value : polyValue 239 basis3Terms = basis3 := by
-  simp only [polyValue, termValue, basis3Terms, basis3, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis3Terms, basis3]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1092,9 +1037,7 @@ private def basis6Terms : Terms :=
   [(6, 1)]
 
 private theorem basis6Value : polyValue 239 basis6Terms = basis6 := by
-  simp only [polyValue, termValue, basis6Terms, basis6, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis6Terms, basis6]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1114,9 +1057,7 @@ private def basis7Terms : Terms :=
   [(7, 1)]
 
 private theorem basis7Value : polyValue 239 basis7Terms = basis7 := by
-  simp only [polyValue, termValue, basis7Terms, basis7, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis7Terms, basis7]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1136,9 +1077,7 @@ private def basis14Terms : Terms :=
   [(14, 1)]
 
 private theorem basis14Value : polyValue 239 basis14Terms = basis14 := by
-  simp only [polyValue, termValue, basis14Terms, basis14, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis14Terms, basis14]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1158,9 +1097,7 @@ private def basis28Terms : Terms :=
   [(0, 9), (1, 65), (2, 82), (3, 177), (4, 67), (5, 112), (6, 44), (7, 204), (8, 177), (9, 231), (10, 93), (11, 228), (12, 223), (13, 42), (14, 190), (15, 187), (16, 96), (17, 107), (18, 9), (19, 49), (20, 51)]
 
 private theorem basis28Value : polyValue 239 basis28Terms = basis28 := by
-  simp only [polyValue, termValue, basis28Terms, basis28, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis28Terms, basis28, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1180,9 +1117,7 @@ private def basis29Terms : Terms :=
   [(0, 119), (1, 56), (2, 69), (3, 172), (4, 14), (5, 12), (6, 125), (7, 149), (8, 216), (9, 61), (10, 54), (11, 132), (12, 102), (13, 24), (14, 78), (15, 9), (16, 232), (17, 162), (18, 27), (19, 66), (20, 238)]
 
 private theorem basis29Value : polyValue 239 basis29Terms = basis29 := by
-  simp only [polyValue, termValue, basis29Terms, basis29, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis29Terms, basis29, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1202,9 +1137,7 @@ private def basis58Terms : Terms :=
   [(0, 113), (1, 16), (2, 41), (3, 20), (4, 146), (5, 137), (6, 226), (7, 152), (8, 104), (9, 124), (10, 191), (11, 186), (12, 64), (13, 70), (14, 9), (15, 46), (16, 15), (17, 110), (18, 189), (19, 26), (20, 64)]
 
 private theorem basis58Value : polyValue 239 basis58Terms = basis58 := by
-  simp only [polyValue, termValue, basis58Terms, basis58, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis58Terms, basis58, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1224,9 +1157,7 @@ private def basis59Terms : Terms :=
   [(0, 229), (1, 97), (2, 96), (3, 168), (4, 106), (5, 2), (6, 158), (7, 175), (8, 153), (9, 174), (10, 169), (11, 15), (12, 56), (13, 147), (14, 73), (15, 213), (16, 229), (17, 140), (18, 183), (19, 134), (20, 221)]
 
 private theorem basis59Value : polyValue 239 basis59Terms = basis59 := by
-  simp only [polyValue, termValue, basis59Terms, basis59, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis59Terms, basis59, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1246,9 +1177,7 @@ private def basis118Terms : Terms :=
   [(0, 74), (1, 11), (2, 40), (3, 199), (4, 15), (5, 98), (6, 151), (7, 99), (8, 165), (9, 11), (10, 10), (11, 174), (12, 168), (13, 75), (14, 144), (15, 228), (16, 57), (17, 78), (18, 96), (19, 123), (20, 1)]
 
 private theorem basis118Value : polyValue 239 basis118Terms = basis118 := by
-  simp only [polyValue, termValue, basis118Terms, basis118, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis118Terms, basis118, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1268,9 +1197,7 @@ private def basis119Terms : Terms :=
   [(0, 82), (1, 14), (2, 72), (3, 98), (4, 163), (5, 192), (6, 117), (7, 139), (8, 43), (9, 69), (10, 120), (11, 67), (12, 45), (13, 61), (14, 146), (15, 192), (16, 18), (17, 227), (18, 53), (19, 69), (20, 197)]
 
 private theorem basis119Value : polyValue 239 basis119Terms = basis119 := by
-  simp only [polyValue, termValue, basis119Terms, basis119, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis119Terms, basis119, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1290,9 +1217,7 @@ private def basis238Terms : Terms :=
   [(0, 28), (1, 81), (2, 158), (3, 69), (4, 127), (5, 232), (6, 174), (7, 143), (8, 229), (9, 178), (10, 54), (11, 33), (12, 47), (13, 165), (14, 203), (15, 117), (16, 118), (17, 140), (18, 197), (19, 155), (20, 172)]
 
 private theorem basis238Value : polyValue 239 basis238Terms = basis238 := by
-  simp only [polyValue, termValue, basis238Terms, basis238, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basis238Terms, basis238, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1312,9 +1237,7 @@ private def r1Terms : Terms :=
   [(0, 3), (1, 224), (2, 57), (3, 96), (4, 91), (5, 218), (6, 154), (7, 22), (8, 71), (9, 208), (10, 45), (11, 59), (12, 72), (13, 46), (14, 188), (15, 94), (16, 86), (17, 200), (18, 142), (19, 94), (20, 216)]
 
 private theorem r1Value : polyValue 239 r1Terms = r1 := by
-  simp only [polyValue, termValue, r1Terms, r1, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r1Terms, r1, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1339,9 +1262,7 @@ private def basisPow2Terms : Terms :=
   [(0, 218), (1, 182), (2, 178), (3, 42), (4, 26), (5, 73), (6, 56), (7, 153), (8, 52), (9, 189), (10, 54), (11, 162), (12, 34), (13, 203), (14, 170), (15, 70), (16, 129), (18, 105), (19, 212), (20, 6)]
 
 private theorem basisPow2Value : polyValue 239 basisPow2Terms = basisPow2 := by
-  simp only [polyValue, termValue, basisPow2Terms, basisPow2, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow2Terms, basisPow2, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1360,9 +1281,7 @@ private def basisPow3Terms : Terms :=
   [(0, 227), (1, 52), (2, 66), (3, 9), (4, 22), (5, 225), (6, 140), (7, 112), (8, 24), (9, 50), (10, 134), (11, 84), (12, 11), (13, 107), (14, 73), (15, 224), (16, 190), (17, 226), (18, 3), (19, 214), (20, 73)]
 
 private theorem basisPow3Value : polyValue 239 basisPow3Terms = basisPow3 := by
-  simp only [polyValue, termValue, basisPow3Terms, basisPow3, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow3Terms, basisPow3, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1382,9 +1301,7 @@ private def basisPow4Terms : Terms :=
   [(0, 41), (1, 134), (2, 26), (3, 225), (4, 60), (5, 91), (6, 221), (7, 130), (8, 92), (9, 172), (10, 175), (11, 75), (12, 149), (13, 5), (14, 196), (15, 214), (16, 101), (17, 90), (18, 104), (19, 224), (20, 198)]
 
 private theorem basisPow4Value : polyValue 239 basisPow4Terms = basisPow4 := by
-  simp only [polyValue, termValue, basisPow4Terms, basisPow4, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow4Terms, basisPow4, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1404,9 +1321,7 @@ private def basisPow5Terms : Terms :=
   [(0, 7), (1, 127), (2, 138), (3, 8), (4, 25), (5, 237), (6, 17), (7, 125), (8, 218), (9, 44), (10, 170), (11, 193), (12, 193), (13, 206), (14, 219), (15, 180), (16, 183), (17, 3), (18, 165), (19, 65), (20, 90)]
 
 private theorem basisPow5Value : polyValue 239 basisPow5Terms = basisPow5 := by
-  simp only [polyValue, termValue, basisPow5Terms, basisPow5, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow5Terms, basisPow5, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1426,9 +1341,7 @@ private def basisPow6Terms : Terms :=
   [(0, 42), (1, 229), (2, 147), (3, 179), (4, 196), (5, 156), (6, 20), (7, 67), (8, 107), (9, 72), (10, 212), (11, 144), (12, 19), (13, 130), (14, 141), (15, 159), (16, 2), (17, 159), (18, 219), (19, 34), (20, 143)]
 
 private theorem basisPow6Value : polyValue 239 basisPow6Terms = basisPow6 := by
-  simp only [polyValue, termValue, basisPow6Terms, basisPow6, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow6Terms, basisPow6, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1448,9 +1361,7 @@ private def basisPow7Terms : Terms :=
   [(0, 92), (1, 44), (2, 31), (3, 152), (4, 90), (5, 102), (6, 173), (7, 171), (8, 27), (9, 121), (10, 1), (11, 37), (12, 19), (13, 178), (14, 83), (15, 109), (16, 46), (17, 72), (18, 231), (19, 197), (20, 99)]
 
 private theorem basisPow7Value : polyValue 239 basisPow7Terms = basisPow7 := by
-  simp only [polyValue, termValue, basisPow7Terms, basisPow7, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow7Terms, basisPow7, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1470,9 +1381,7 @@ private def basisPow8Terms : Terms :=
   [(0, 189), (1, 96), (2, 7), (3, 182), (4, 36), (5, 83), (6, 150), (7, 212), (8, 48), (9, 76), (10, 68), (11, 144), (12, 218), (13, 108), (14, 171), (15, 170), (16, 218), (17, 229), (18, 182), (19, 93), (20, 125)]
 
 private theorem basisPow8Value : polyValue 239 basisPow8Terms = basisPow8 := by
-  simp only [polyValue, termValue, basisPow8Terms, basisPow8, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow8Terms, basisPow8, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1492,9 +1401,7 @@ private def basisPow9Terms : Terms :=
   [(0, 20), (1, 19), (2, 41), (3, 217), (4, 37), (5, 172), (6, 206), (7, 99), (8, 89), (9, 19), (10, 171), (11, 194), (12, 200), (13, 138), (14, 107), (15, 109), (16, 86), (17, 142), (18, 113), (19, 22), (20, 133)]
 
 private theorem basisPow9Value : polyValue 239 basisPow9Terms = basisPow9 := by
-  simp only [polyValue, termValue, basisPow9Terms, basisPow9, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow9Terms, basisPow9, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1514,9 +1421,7 @@ private def basisPow10Terms : Terms :=
   [(0, 54), (1, 228), (2, 233), (3, 210), (4, 76), (5, 83), (6, 56), (7, 213), (8, 38), (9, 68), (10, 22), (11, 156), (12, 214), (13, 122), (14, 105), (15, 29), (16, 72), (17, 232), (18, 118), (19, 131), (20, 52)]
 
 private theorem basisPow10Value : polyValue 239 basisPow10Terms = basisPow10 := by
-  simp only [polyValue, termValue, basisPow10Terms, basisPow10, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow10Terms, basisPow10, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1536,9 +1441,7 @@ private def basisPow11Terms : Terms :=
   [(0, 233), (1, 38), (2, 215), (3, 23), (4, 165), (6, 175), (7, 121), (8, 134), (9, 163), (10, 205), (11, 93), (12, 50), (13, 200), (14, 192), (15, 197), (16, 171), (17, 114), (18, 55), (19, 162), (20, 110)]
 
 private theorem basisPow11Value : polyValue 239 basisPow11Terms = basisPow11 := by
-  simp only [polyValue, termValue, basisPow11Terms, basisPow11, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow11Terms, basisPow11, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1558,9 +1461,7 @@ private def basisPow12Terms : Terms :=
   [(0, 27), (1, 21), (2, 196), (4, 33), (5, 210), (6, 53), (7, 175), (8, 157), (9, 223), (10, 228), (11, 188), (12, 16), (13, 238), (14, 194), (15, 55), (16, 110), (17, 69), (18, 55), (19, 117), (20, 70)]
 
 private theorem basisPow12Value : polyValue 239 basisPow12Terms = basisPow12 := by
-  simp only [polyValue, termValue, basisPow12Terms, basisPow12, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow12Terms, basisPow12, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1580,9 +1481,7 @@ private def basisPow13Terms : Terms :=
   [(0, 206), (1, 179), (3, 136), (4, 44), (5, 235), (6, 186), (7, 104), (8, 237), (9, 28), (10, 167), (11, 221), (12, 88), (13, 198), (14, 40), (15, 41), (16, 173), (17, 216), (18, 181), (19, 119), (20, 9)]
 
 private theorem basisPow13Value : polyValue 239 basisPow13Terms = basisPow13 := by
-  simp only [polyValue, termValue, basisPow13Terms, basisPow13, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow13Terms, basisPow13, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1602,9 +1501,7 @@ private def basisPow14Terms : Terms :=
   [(0, 7), (1, 193), (2, 231), (3, 30), (4, 208), (5, 21), (6, 178), (7, 27), (8, 89), (9, 124), (10, 25), (11, 51), (12, 129), (13, 24), (14, 76), (15, 186), (16, 8), (17, 84), (18, 237), (19, 189), (20, 51)]
 
 private theorem basisPow14Value : polyValue 239 basisPow14Terms = basisPow14 := by
-  simp only [polyValue, termValue, basisPow14Terms, basisPow14, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow14Terms, basisPow14, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1624,9 +1521,7 @@ private def basisPow15Terms : Terms :=
   [(0, 154), (1, 202), (2, 180), (3, 20), (4, 84), (6, 235), (7, 182), (8, 201), (9, 216), (10, 15), (11, 29), (12, 117), (13, 44), (14, 168), (15, 32), (16, 178), (17, 140), (18, 197), (19, 8), (20, 19)]
 
 private theorem basisPow15Value : polyValue 239 basisPow15Terms = basisPow15 := by
-  simp only [polyValue, termValue, basisPow15Terms, basisPow15, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow15Terms, basisPow15, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1646,9 +1541,7 @@ private def basisPow16Terms : Terms :=
   [(0, 108), (1, 68), (2, 102), (3, 115), (4, 41), (5, 102), (6, 199), (7, 101), (8, 192), (9, 164), (10, 175), (11, 98), (12, 108), (13, 62), (14, 163), (15, 124), (16, 145), (17, 67), (18, 178), (19, 210), (20, 236)]
 
 private theorem basisPow16Value : polyValue 239 basisPow16Terms = basisPow16 := by
-  simp only [polyValue, termValue, basisPow16Terms, basisPow16, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow16Terms, basisPow16, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1668,9 +1561,7 @@ private def basisPow17Terms : Terms :=
   [(0, 192), (1, 236), (2, 100), (3, 106), (4, 41), (5, 39), (6, 221), (7, 112), (8, 184), (9, 162), (10, 208), (11, 228), (12, 66), (13, 83), (14, 133), (15, 148), (16, 191), (17, 180), (18, 71), (19, 155), (20, 208)]
 
 private theorem basisPow17Value : polyValue 239 basisPow17Terms = basisPow17 := by
-  simp only [polyValue, termValue, basisPow17Terms, basisPow17, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow17Terms, basisPow17, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1690,9 +1581,7 @@ private def basisPow18Terms : Terms :=
   [(0, 233), (1, 136), (2, 30), (3, 147), (4, 200), (5, 132), (6, 97), (7, 114), (8, 178), (9, 184), (10, 220), (11, 157), (12, 99), (13, 204), (14, 81), (15, 41), (16, 39), (17, 73), (18, 194), (19, 136), (20, 51)]
 
 private theorem basisPow18Value : polyValue 239 basisPow18Terms = basisPow18 := by
-  simp only [polyValue, termValue, basisPow18Terms, basisPow18, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow18Terms, basisPow18, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1712,9 +1601,7 @@ private def basisPow19Terms : Terms :=
   [(0, 120), (1, 50), (2, 8), (3, 212), (4, 176), (5, 58), (6, 195), (7, 231), (8, 136), (9, 20), (10, 28), (11, 40), (12, 57), (13, 213), (14, 50), (15, 14), (16, 33), (17, 149), (18, 152), (19, 130), (20, 162)]
 
 private theorem basisPow19Value : polyValue 239 basisPow19Terms = basisPow19 := by
-  simp only [polyValue, termValue, basisPow19Terms, basisPow19, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow19Terms, basisPow19, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1734,9 +1621,7 @@ private def basisPow20Terms : Terms :=
   [(0, 113), (1, 125), (2, 190), (3, 161), (4, 38), (5, 107), (6, 75), (7, 74), (8, 188), (9, 63), (10, 35), (11, 17), (12, 133), (13, 11), (14, 181), (15, 177), (16, 229), (17, 15), (18, 67), (19, 233), (20, 98)]
 
 private theorem basisPow20Value : polyValue 239 basisPow20Terms = basisPow20 := by
-  simp only [polyValue, termValue, basisPow20Terms, basisPow20, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [basisPow20Terms, basisPow20, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1769,9 +1654,7 @@ private def r2Terms : Terms :=
   [(0, 217), (1, 121), (2, 14), (3, 237), (4, 2), (5, 25), (6, 200), (7, 173), (8, 8), (9, 43), (10, 195), (11, 129), (12, 2), (13, 159), (14, 85), (15, 8), (16, 196), (17, 122), (18, 94), (19, 100), (20, 176)]
 
 private theorem r2Value : polyValue 239 r2Terms = r2 := by
-  simp only [polyValue, termValue, r2Terms, r2, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r2Terms, r2, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1779,7 +1662,7 @@ private theorem step2 : (AdjoinRoot.mk f r1) ^ 239 = AdjoinRoot.mk f r2 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r1 = AdjoinRoot.mk f (3 + 224 * r1 + 57 * basisPow2 + 96 * basisPow3 + 91 * basisPow4 + 218 * basisPow5 + 154 * basisPow6 + 22 * basisPow7 + 71 * basisPow8 + 208 * basisPow9 + 45 * basisPow10 + 59 * basisPow11 + 72 * basisPow12 + 46 * basisPow13 + 188 * basisPow14 + 94 * basisPow15 + 86 * basisPow16 + 200 * basisPow17 + 142 * basisPow18 + 94 * basisPow19 + 216 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (3 + 224 * X + 57 * X ^ 2 + 96 * X ^ 3 + 91 * X ^ 4 + 218 * X ^ 5 + 154 * X ^ 6 + 22 * X ^ 7 + 71 * X ^ 8 + 208 * X ^ 9 + 45 * X ^ 10 + 59 * X ^ 11 + 72 * X ^ 12 + 46 * X ^ 13 + 188 * X ^ 14 + 94 * X ^ 15 + 86 * X ^ 16 + 200 * X ^ 17 + 142 * X ^ 18 + 94 * X ^ 19 + 216 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 3)] ++ timesList [(0, 224)] r1Terms) ++ timesList [(0, 57)] basisPow2Terms) ++ timesList [(0, 96)] basisPow3Terms) ++ timesList [(0, 91)] basisPow4Terms) ++ timesList [(0, 218)] basisPow5Terms) ++ timesList [(0, 154)] basisPow6Terms) ++ timesList [(0, 22)] basisPow7Terms) ++ timesList [(0, 71)] basisPow8Terms) ++ timesList [(0, 208)] basisPow9Terms) ++ timesList [(0, 45)] basisPow10Terms) ++ timesList [(0, 59)] basisPow11Terms) ++ timesList [(0, 72)] basisPow12Terms) ++ timesList [(0, 46)] basisPow13Terms) ++ timesList [(0, 188)] basisPow14Terms) ++ timesList [(0, 94)] basisPow15Terms) ++ timesList [(0, 86)] basisPow16Terms) ++ timesList [(0, 200)] basisPow17Terms) ++ timesList [(0, 142)] basisPow18Terms) ++ timesList [(0, 94)] basisPow19Terms) ++ timesList [(0, 216)] basisPow20Terms) =
       polyValue 239 r2Terms :=
@@ -1812,9 +1695,7 @@ private def r3Terms : Terms :=
   [(0, 99), (1, 10), (2, 42), (3, 173), (4, 189), (5, 56), (6, 55), (7, 121), (8, 119), (9, 96), (10, 227), (11, 101), (12, 184), (13, 199), (14, 225), (15, 49), (16, 68), (17, 96), (18, 52), (19, 184), (20, 114)]
 
 private theorem r3Value : polyValue 239 r3Terms = r3 := by
-  simp only [polyValue, termValue, r3Terms, r3, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r3Terms, r3, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1822,7 +1703,7 @@ private theorem step3 : (AdjoinRoot.mk f r2) ^ 239 = AdjoinRoot.mk f r3 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r2 = AdjoinRoot.mk f (217 + 121 * r1 + 14 * basisPow2 + 237 * basisPow3 + 2 * basisPow4 + 25 * basisPow5 + 200 * basisPow6 + 173 * basisPow7 + 8 * basisPow8 + 43 * basisPow9 + 195 * basisPow10 + 129 * basisPow11 + 2 * basisPow12 + 159 * basisPow13 + 85 * basisPow14 + 8 * basisPow15 + 196 * basisPow16 + 122 * basisPow17 + 94 * basisPow18 + 100 * basisPow19 + 176 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (217 + 121 * X + 14 * X ^ 2 + 237 * X ^ 3 + 2 * X ^ 4 + 25 * X ^ 5 + 200 * X ^ 6 + 173 * X ^ 7 + 8 * X ^ 8 + 43 * X ^ 9 + 195 * X ^ 10 + 129 * X ^ 11 + 2 * X ^ 12 + 159 * X ^ 13 + 85 * X ^ 14 + 8 * X ^ 15 + 196 * X ^ 16 + 122 * X ^ 17 + 94 * X ^ 18 + 100 * X ^ 19 + 176 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 217)] ++ timesList [(0, 121)] r1Terms) ++ timesList [(0, 14)] basisPow2Terms) ++ timesList [(0, 237)] basisPow3Terms) ++ timesList [(0, 2)] basisPow4Terms) ++ timesList [(0, 25)] basisPow5Terms) ++ timesList [(0, 200)] basisPow6Terms) ++ timesList [(0, 173)] basisPow7Terms) ++ timesList [(0, 8)] basisPow8Terms) ++ timesList [(0, 43)] basisPow9Terms) ++ timesList [(0, 195)] basisPow10Terms) ++ timesList [(0, 129)] basisPow11Terms) ++ timesList [(0, 2)] basisPow12Terms) ++ timesList [(0, 159)] basisPow13Terms) ++ timesList [(0, 85)] basisPow14Terms) ++ timesList [(0, 8)] basisPow15Terms) ++ timesList [(0, 196)] basisPow16Terms) ++ timesList [(0, 122)] basisPow17Terms) ++ timesList [(0, 94)] basisPow18Terms) ++ timesList [(0, 100)] basisPow19Terms) ++ timesList [(0, 176)] basisPow20Terms) =
       polyValue 239 r3Terms :=
@@ -1855,9 +1736,7 @@ private def r4Terms : Terms :=
   [(0, 158), (1, 216), (2, 177), (3, 165), (4, 78), (5, 73), (6, 228), (7, 106), (8, 195), (9, 104), (10, 144), (11, 112), (12, 90), (13, 49), (14, 60), (15, 186), (16, 212), (17, 78), (18, 12), (19, 142), (20, 170)]
 
 private theorem r4Value : polyValue 239 r4Terms = r4 := by
-  simp only [polyValue, termValue, r4Terms, r4, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r4Terms, r4, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1865,7 +1744,7 @@ private theorem step4 : (AdjoinRoot.mk f r3) ^ 239 = AdjoinRoot.mk f r4 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r3 = AdjoinRoot.mk f (99 + 10 * r1 + 42 * basisPow2 + 173 * basisPow3 + 189 * basisPow4 + 56 * basisPow5 + 55 * basisPow6 + 121 * basisPow7 + 119 * basisPow8 + 96 * basisPow9 + 227 * basisPow10 + 101 * basisPow11 + 184 * basisPow12 + 199 * basisPow13 + 225 * basisPow14 + 49 * basisPow15 + 68 * basisPow16 + 96 * basisPow17 + 52 * basisPow18 + 184 * basisPow19 + 114 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (99 + 10 * X + 42 * X ^ 2 + 173 * X ^ 3 + 189 * X ^ 4 + 56 * X ^ 5 + 55 * X ^ 6 + 121 * X ^ 7 + 119 * X ^ 8 + 96 * X ^ 9 + 227 * X ^ 10 + 101 * X ^ 11 + 184 * X ^ 12 + 199 * X ^ 13 + 225 * X ^ 14 + 49 * X ^ 15 + 68 * X ^ 16 + 96 * X ^ 17 + 52 * X ^ 18 + 184 * X ^ 19 + 114 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 99)] ++ timesList [(0, 10)] r1Terms) ++ timesList [(0, 42)] basisPow2Terms) ++ timesList [(0, 173)] basisPow3Terms) ++ timesList [(0, 189)] basisPow4Terms) ++ timesList [(0, 56)] basisPow5Terms) ++ timesList [(0, 55)] basisPow6Terms) ++ timesList [(0, 121)] basisPow7Terms) ++ timesList [(0, 119)] basisPow8Terms) ++ timesList [(0, 96)] basisPow9Terms) ++ timesList [(0, 227)] basisPow10Terms) ++ timesList [(0, 101)] basisPow11Terms) ++ timesList [(0, 184)] basisPow12Terms) ++ timesList [(0, 199)] basisPow13Terms) ++ timesList [(0, 225)] basisPow14Terms) ++ timesList [(0, 49)] basisPow15Terms) ++ timesList [(0, 68)] basisPow16Terms) ++ timesList [(0, 96)] basisPow17Terms) ++ timesList [(0, 52)] basisPow18Terms) ++ timesList [(0, 184)] basisPow19Terms) ++ timesList [(0, 114)] basisPow20Terms) =
       polyValue 239 r4Terms :=
@@ -1898,9 +1777,7 @@ private def r5Terms : Terms :=
   [(0, 95), (1, 108), (2, 147), (3, 190), (4, 194), (5, 17), (6, 141), (7, 85), (8, 190), (9, 60), (10, 202), (11, 128), (12, 125), (13, 211), (14, 70), (15, 118), (16, 56), (17, 207), (18, 195), (19, 132), (20, 183)]
 
 private theorem r5Value : polyValue 239 r5Terms = r5 := by
-  simp only [polyValue, termValue, r5Terms, r5, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r5Terms, r5, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1908,7 +1785,7 @@ private theorem step5 : (AdjoinRoot.mk f r4) ^ 239 = AdjoinRoot.mk f r5 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r4 = AdjoinRoot.mk f (158 + 216 * r1 + 177 * basisPow2 + 165 * basisPow3 + 78 * basisPow4 + 73 * basisPow5 + 228 * basisPow6 + 106 * basisPow7 + 195 * basisPow8 + 104 * basisPow9 + 144 * basisPow10 + 112 * basisPow11 + 90 * basisPow12 + 49 * basisPow13 + 60 * basisPow14 + 186 * basisPow15 + 212 * basisPow16 + 78 * basisPow17 + 12 * basisPow18 + 142 * basisPow19 + 170 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (158 + 216 * X + 177 * X ^ 2 + 165 * X ^ 3 + 78 * X ^ 4 + 73 * X ^ 5 + 228 * X ^ 6 + 106 * X ^ 7 + 195 * X ^ 8 + 104 * X ^ 9 + 144 * X ^ 10 + 112 * X ^ 11 + 90 * X ^ 12 + 49 * X ^ 13 + 60 * X ^ 14 + 186 * X ^ 15 + 212 * X ^ 16 + 78 * X ^ 17 + 12 * X ^ 18 + 142 * X ^ 19 + 170 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 158)] ++ timesList [(0, 216)] r1Terms) ++ timesList [(0, 177)] basisPow2Terms) ++ timesList [(0, 165)] basisPow3Terms) ++ timesList [(0, 78)] basisPow4Terms) ++ timesList [(0, 73)] basisPow5Terms) ++ timesList [(0, 228)] basisPow6Terms) ++ timesList [(0, 106)] basisPow7Terms) ++ timesList [(0, 195)] basisPow8Terms) ++ timesList [(0, 104)] basisPow9Terms) ++ timesList [(0, 144)] basisPow10Terms) ++ timesList [(0, 112)] basisPow11Terms) ++ timesList [(0, 90)] basisPow12Terms) ++ timesList [(0, 49)] basisPow13Terms) ++ timesList [(0, 60)] basisPow14Terms) ++ timesList [(0, 186)] basisPow15Terms) ++ timesList [(0, 212)] basisPow16Terms) ++ timesList [(0, 78)] basisPow17Terms) ++ timesList [(0, 12)] basisPow18Terms) ++ timesList [(0, 142)] basisPow19Terms) ++ timesList [(0, 170)] basisPow20Terms) =
       polyValue 239 r5Terms :=
@@ -1941,9 +1818,7 @@ private def r6Terms : Terms :=
   [(0, 202), (1, 22), (2, 56), (3, 236), (4, 79), (5, 100), (6, 159), (7, 22), (8, 177), (9, 158), (10, 82), (11, 231), (12, 39), (13, 24), (14, 230), (15, 96), (16, 96), (18, 206), (19, 162), (20, 22)]
 
 private theorem r6Value : polyValue 239 r6Terms = r6 := by
-  simp only [polyValue, termValue, r6Terms, r6, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r6Terms, r6, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1951,7 +1826,7 @@ private theorem step6 : (AdjoinRoot.mk f r5) ^ 239 = AdjoinRoot.mk f r6 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r5 = AdjoinRoot.mk f (95 + 108 * r1 + 147 * basisPow2 + 190 * basisPow3 + 194 * basisPow4 + 17 * basisPow5 + 141 * basisPow6 + 85 * basisPow7 + 190 * basisPow8 + 60 * basisPow9 + 202 * basisPow10 + 128 * basisPow11 + 125 * basisPow12 + 211 * basisPow13 + 70 * basisPow14 + 118 * basisPow15 + 56 * basisPow16 + 207 * basisPow17 + 195 * basisPow18 + 132 * basisPow19 + 183 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (95 + 108 * X + 147 * X ^ 2 + 190 * X ^ 3 + 194 * X ^ 4 + 17 * X ^ 5 + 141 * X ^ 6 + 85 * X ^ 7 + 190 * X ^ 8 + 60 * X ^ 9 + 202 * X ^ 10 + 128 * X ^ 11 + 125 * X ^ 12 + 211 * X ^ 13 + 70 * X ^ 14 + 118 * X ^ 15 + 56 * X ^ 16 + 207 * X ^ 17 + 195 * X ^ 18 + 132 * X ^ 19 + 183 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 95)] ++ timesList [(0, 108)] r1Terms) ++ timesList [(0, 147)] basisPow2Terms) ++ timesList [(0, 190)] basisPow3Terms) ++ timesList [(0, 194)] basisPow4Terms) ++ timesList [(0, 17)] basisPow5Terms) ++ timesList [(0, 141)] basisPow6Terms) ++ timesList [(0, 85)] basisPow7Terms) ++ timesList [(0, 190)] basisPow8Terms) ++ timesList [(0, 60)] basisPow9Terms) ++ timesList [(0, 202)] basisPow10Terms) ++ timesList [(0, 128)] basisPow11Terms) ++ timesList [(0, 125)] basisPow12Terms) ++ timesList [(0, 211)] basisPow13Terms) ++ timesList [(0, 70)] basisPow14Terms) ++ timesList [(0, 118)] basisPow15Terms) ++ timesList [(0, 56)] basisPow16Terms) ++ timesList [(0, 207)] basisPow17Terms) ++ timesList [(0, 195)] basisPow18Terms) ++ timesList [(0, 132)] basisPow19Terms) ++ timesList [(0, 183)] basisPow20Terms) =
       polyValue 239 r6Terms :=
@@ -1984,9 +1859,7 @@ private def r7Terms : Terms :=
   [(0, 191), (1, 61), (2, 112), (3, 205), (4, 47), (5, 95), (6, 47), (7, 201), (8, 116), (9, 225), (10, 116), (11, 84), (12, 105), (13, 39), (14, 46), (15, 69), (16, 91), (17, 111), (18, 97), (19, 203)]
 
 private theorem r7Value : polyValue 239 r7Terms = r7 := by
-  simp only [polyValue, termValue, r7Terms, r7, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r7Terms, r7, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1994,7 +1867,7 @@ private theorem step7 : (AdjoinRoot.mk f r6) ^ 239 = AdjoinRoot.mk f r7 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r6 = AdjoinRoot.mk f (202 + 22 * r1 + 56 * basisPow2 + 236 * basisPow3 + 79 * basisPow4 + 100 * basisPow5 + 159 * basisPow6 + 22 * basisPow7 + 177 * basisPow8 + 158 * basisPow9 + 82 * basisPow10 + 231 * basisPow11 + 39 * basisPow12 + 24 * basisPow13 + 230 * basisPow14 + 96 * basisPow15 + 96 * basisPow16 + 206 * basisPow18 + 162 * basisPow19 + 22 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (202 + 22 * X + 56 * X ^ 2 + 236 * X ^ 3 + 79 * X ^ 4 + 100 * X ^ 5 + 159 * X ^ 6 + 22 * X ^ 7 + 177 * X ^ 8 + 158 * X ^ 9 + 82 * X ^ 10 + 231 * X ^ 11 + 39 * X ^ 12 + 24 * X ^ 13 + 230 * X ^ 14 + 96 * X ^ 15 + 96 * X ^ 16 + 206 * X ^ 18 + 162 * X ^ 19 + 22 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 ((((((((((((((((((([(0, 202)] ++ timesList [(0, 22)] r1Terms) ++ timesList [(0, 56)] basisPow2Terms) ++ timesList [(0, 236)] basisPow3Terms) ++ timesList [(0, 79)] basisPow4Terms) ++ timesList [(0, 100)] basisPow5Terms) ++ timesList [(0, 159)] basisPow6Terms) ++ timesList [(0, 22)] basisPow7Terms) ++ timesList [(0, 177)] basisPow8Terms) ++ timesList [(0, 158)] basisPow9Terms) ++ timesList [(0, 82)] basisPow10Terms) ++ timesList [(0, 231)] basisPow11Terms) ++ timesList [(0, 39)] basisPow12Terms) ++ timesList [(0, 24)] basisPow13Terms) ++ timesList [(0, 230)] basisPow14Terms) ++ timesList [(0, 96)] basisPow15Terms) ++ timesList [(0, 96)] basisPow16Terms) ++ timesList [(0, 206)] basisPow18Terms) ++ timesList [(0, 162)] basisPow19Terms) ++ timesList [(0, 22)] basisPow20Terms) =
       polyValue 239 r7Terms :=
@@ -2027,9 +1900,7 @@ private def r8Terms : Terms :=
   [(0, 152), (1, 118), (2, 228), (3, 115), (4, 170), (5, 79), (6, 202), (7, 39), (8, 76), (9, 229), (10, 198), (11, 143), (12, 89), (13, 162), (14, 149), (15, 74), (16, 31), (17, 130), (18, 118), (19, 139), (20, 169)]
 
 private theorem r8Value : polyValue 239 r8Terms = r8 := by
-  simp only [polyValue, termValue, r8Terms, r8, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r8Terms, r8, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -2037,7 +1908,7 @@ private theorem step8 : (AdjoinRoot.mk f r7) ^ 239 = AdjoinRoot.mk f r8 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r7 = AdjoinRoot.mk f (191 + 61 * r1 + 112 * basisPow2 + 205 * basisPow3 + 47 * basisPow4 + 95 * basisPow5 + 47 * basisPow6 + 201 * basisPow7 + 116 * basisPow8 + 225 * basisPow9 + 116 * basisPow10 + 84 * basisPow11 + 105 * basisPow12 + 39 * basisPow13 + 46 * basisPow14 + 69 * basisPow15 + 91 * basisPow16 + 111 * basisPow17 + 97 * basisPow18 + 203 * basisPow19) := by
     change aeval (AdjoinRoot.mk f r1) (191 + 61 * X + 112 * X ^ 2 + 205 * X ^ 3 + 47 * X ^ 4 + 95 * X ^ 5 + 47 * X ^ 6 + 201 * X ^ 7 + 116 * X ^ 8 + 225 * X ^ 9 + 116 * X ^ 10 + 84 * X ^ 11 + 105 * X ^ 12 + 39 * X ^ 13 + 46 * X ^ 14 + 69 * X ^ 15 + 91 * X ^ 16 + 111 * X ^ 17 + 97 * X ^ 18 + 203 * X ^ 19) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19]
   rw [hEval]
   have hCert : polyValue 239 ((((((((((((((((((([(0, 191)] ++ timesList [(0, 61)] r1Terms) ++ timesList [(0, 112)] basisPow2Terms) ++ timesList [(0, 205)] basisPow3Terms) ++ timesList [(0, 47)] basisPow4Terms) ++ timesList [(0, 95)] basisPow5Terms) ++ timesList [(0, 47)] basisPow6Terms) ++ timesList [(0, 201)] basisPow7Terms) ++ timesList [(0, 116)] basisPow8Terms) ++ timesList [(0, 225)] basisPow9Terms) ++ timesList [(0, 116)] basisPow10Terms) ++ timesList [(0, 84)] basisPow11Terms) ++ timesList [(0, 105)] basisPow12Terms) ++ timesList [(0, 39)] basisPow13Terms) ++ timesList [(0, 46)] basisPow14Terms) ++ timesList [(0, 69)] basisPow15Terms) ++ timesList [(0, 91)] basisPow16Terms) ++ timesList [(0, 111)] basisPow17Terms) ++ timesList [(0, 97)] basisPow18Terms) ++ timesList [(0, 203)] basisPow19Terms) =
       polyValue 239 r8Terms :=
@@ -2070,9 +1941,7 @@ private def r9Terms : Terms :=
   [(0, 147), (1, 104), (2, 112), (3, 114), (4, 138), (5, 154), (6, 203), (7, 235), (8, 114), (9, 94), (10, 94), (11, 154), (12, 146), (13, 171), (14, 168), (15, 124), (16, 134), (17, 154), (18, 5), (19, 6), (20, 111)]
 
 private theorem r9Value : polyValue 239 r9Terms = r9 := by
-  simp only [polyValue, termValue, r9Terms, r9, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r9Terms, r9, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -2080,7 +1949,7 @@ private theorem step9 : (AdjoinRoot.mk f r8) ^ 239 = AdjoinRoot.mk f r9 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r8 = AdjoinRoot.mk f (152 + 118 * r1 + 228 * basisPow2 + 115 * basisPow3 + 170 * basisPow4 + 79 * basisPow5 + 202 * basisPow6 + 39 * basisPow7 + 76 * basisPow8 + 229 * basisPow9 + 198 * basisPow10 + 143 * basisPow11 + 89 * basisPow12 + 162 * basisPow13 + 149 * basisPow14 + 74 * basisPow15 + 31 * basisPow16 + 130 * basisPow17 + 118 * basisPow18 + 139 * basisPow19 + 169 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (152 + 118 * X + 228 * X ^ 2 + 115 * X ^ 3 + 170 * X ^ 4 + 79 * X ^ 5 + 202 * X ^ 6 + 39 * X ^ 7 + 76 * X ^ 8 + 229 * X ^ 9 + 198 * X ^ 10 + 143 * X ^ 11 + 89 * X ^ 12 + 162 * X ^ 13 + 149 * X ^ 14 + 74 * X ^ 15 + 31 * X ^ 16 + 130 * X ^ 17 + 118 * X ^ 18 + 139 * X ^ 19 + 169 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 152)] ++ timesList [(0, 118)] r1Terms) ++ timesList [(0, 228)] basisPow2Terms) ++ timesList [(0, 115)] basisPow3Terms) ++ timesList [(0, 170)] basisPow4Terms) ++ timesList [(0, 79)] basisPow5Terms) ++ timesList [(0, 202)] basisPow6Terms) ++ timesList [(0, 39)] basisPow7Terms) ++ timesList [(0, 76)] basisPow8Terms) ++ timesList [(0, 229)] basisPow9Terms) ++ timesList [(0, 198)] basisPow10Terms) ++ timesList [(0, 143)] basisPow11Terms) ++ timesList [(0, 89)] basisPow12Terms) ++ timesList [(0, 162)] basisPow13Terms) ++ timesList [(0, 149)] basisPow14Terms) ++ timesList [(0, 74)] basisPow15Terms) ++ timesList [(0, 31)] basisPow16Terms) ++ timesList [(0, 130)] basisPow17Terms) ++ timesList [(0, 118)] basisPow18Terms) ++ timesList [(0, 139)] basisPow19Terms) ++ timesList [(0, 169)] basisPow20Terms) =
       polyValue 239 r9Terms :=
@@ -2113,9 +1982,7 @@ private def r10Terms : Terms :=
   [(0, 96), (1, 162), (2, 192), (3, 145), (4, 5), (5, 177), (6, 66), (7, 51), (8, 216), (9, 157), (10, 167), (11, 44), (12, 53), (13, 146), (14, 102), (15, 50), (16, 70), (17, 123), (18, 117), (19, 145), (20, 217)]
 
 private theorem r10Value : polyValue 239 r10Terms = r10 := by
-  simp only [polyValue, termValue, r10Terms, r10, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+  simp [r10Terms, r10, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -2123,7 +1990,7 @@ private theorem step10 : (AdjoinRoot.mk f r9) ^ 239 = AdjoinRoot.mk f r10 := by
   rw [frobenius_transport frob1]
   have hEval : aeval (AdjoinRoot.mk f r1) r9 = AdjoinRoot.mk f (147 + 104 * r1 + 112 * basisPow2 + 114 * basisPow3 + 138 * basisPow4 + 154 * basisPow5 + 203 * basisPow6 + 235 * basisPow7 + 114 * basisPow8 + 94 * basisPow9 + 94 * basisPow10 + 154 * basisPow11 + 146 * basisPow12 + 171 * basisPow13 + 168 * basisPow14 + 124 * basisPow15 + 134 * basisPow16 + 154 * basisPow17 + 5 * basisPow18 + 6 * basisPow19 + 111 * basisPow20) := by
     change aeval (AdjoinRoot.mk f r1) (147 + 104 * X + 112 * X ^ 2 + 114 * X ^ 3 + 138 * X ^ 4 + 154 * X ^ 5 + 203 * X ^ 6 + 235 * X ^ 7 + 114 * X ^ 8 + 94 * X ^ 9 + 94 * X ^ 10 + 154 * X ^ 11 + 146 * X ^ 12 + 171 * X ^ 13 + 168 * X ^ 14 + 124 * X ^ 15 + 134 * X ^ 16 + 154 * X ^ 17 + 5 * X ^ 18 + 6 * X ^ 19 + 111 * X ^ 20) = _
-    simp only [map_add, map_mul, map_pow, map_one, map_ofNat, Polynomial.aeval_X, mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
+    simp [mk_basisPow2, mk_basisPow3, mk_basisPow4, mk_basisPow5, mk_basisPow6, mk_basisPow7, mk_basisPow8, mk_basisPow9, mk_basisPow10, mk_basisPow11, mk_basisPow12, mk_basisPow13, mk_basisPow14, mk_basisPow15, mk_basisPow16, mk_basisPow17, mk_basisPow18, mk_basisPow19, mk_basisPow20]
   rw [hEval]
   have hCert : polyValue 239 (((((((((((((((((((([(0, 147)] ++ timesList [(0, 104)] r1Terms) ++ timesList [(0, 112)] basisPow2Terms) ++ timesList [(0, 114)] basisPow3Terms) ++ timesList [(0, 138)] basisPow4Terms) ++ timesList [(0, 154)] basisPow5Terms) ++ timesList [(0, 203)] basisPow6Terms) ++ timesList [(0, 235)] basisPow7Terms) ++ timesList [(0, 114)] basisPow8Terms) ++ timesList [(0, 94)] basisPow9Terms) ++ timesList [(0, 94)] basisPow10Terms) ++ timesList [(0, 154)] basisPow11Terms) ++ timesList [(0, 146)] basisPow12Terms) ++ timesList [(0, 171)] basisPow13Terms) ++ timesList [(0, 168)] basisPow14Terms) ++ timesList [(0, 124)] basisPow15Terms) ++ timesList [(0, 134)] basisPow16Terms) ++ timesList [(0, 154)] basisPow17Terms) ++ timesList [(0, 5)] basisPow18Terms) ++ timesList [(0, 6)] basisPow19Terms) ++ timesList [(0, 111)] basisPow20Terms) =
       polyValue 239 r10Terms :=
