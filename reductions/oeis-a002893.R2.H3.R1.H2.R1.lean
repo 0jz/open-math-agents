@@ -209,7 +209,7 @@ private def fTerms : Terms :=
 private theorem fValue : polyValue 61 fTerms = f := by
   simp only [polyValue, termValue, fTerms, f, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 private noncomputable def basis2 : (ZMod 61)[X] :=
   X ^ 2
@@ -220,7 +220,7 @@ private def basis2Terms : Terms :=
 private theorem basis2Value : polyValue 61 basis2Terms = basis2 := by
   simp only [polyValue, termValue, basis2Terms, basis2, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -242,7 +242,7 @@ private def basis3Terms : Terms :=
 private theorem basis3Value : polyValue 61 basis3Terms = basis3 := by
   simp only [polyValue, termValue, basis3Terms, basis3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -264,7 +264,7 @@ private def basis6Terms : Terms :=
 private theorem basis6Value : polyValue 61 basis6Terms = basis6 := by
   simp only [polyValue, termValue, basis6Terms, basis6, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -286,7 +286,7 @@ private def basis7Terms : Terms :=
 private theorem basis7Value : polyValue 61 basis7Terms = basis7 := by
   simp only [polyValue, termValue, basis7Terms, basis7, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -308,7 +308,7 @@ private def basis14Terms : Terms :=
 private theorem basis14Value : polyValue 61 basis14Terms = basis14 := by
   simp only [polyValue, termValue, basis14Terms, basis14, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -330,7 +330,7 @@ private def basis15Terms : Terms :=
 private theorem basis15Value : polyValue 61 basis15Terms = basis15 := by
   simp only [polyValue, termValue, basis15Terms, basis15, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -352,7 +352,7 @@ private def basis30Terms : Terms :=
 private theorem basis30Value : polyValue 61 basis30Terms = basis30 := by
   simp only [polyValue, termValue, basis30Terms, basis30, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -374,7 +374,7 @@ private def basis60Terms : Terms :=
 private theorem basis60Value : polyValue 61 basis60Terms = basis60 := by
   simp only [polyValue, termValue, basis60Terms, basis60, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -396,7 +396,7 @@ private def r1Terms : Terms :=
 private theorem r1Value : polyValue 61 r1Terms = r1 := by
   simp only [polyValue, termValue, r1Terms, r1, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -423,7 +423,7 @@ private def basisPow2Terms : Terms :=
 private theorem basisPow2Value : polyValue 61 basisPow2Terms = basisPow2 := by
   simp only [polyValue, termValue, basisPow2Terms, basisPow2, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -444,7 +444,7 @@ private def basisPow3Terms : Terms :=
 private theorem basisPow3Value : polyValue 61 basisPow3Terms = basisPow3 := by
   simp only [polyValue, termValue, basisPow3Terms, basisPow3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -466,7 +466,7 @@ private def basisPow4Terms : Terms :=
 private theorem basisPow4Value : polyValue 61 basisPow4Terms = basisPow4 := by
   simp only [polyValue, termValue, basisPow4Terms, basisPow4, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -488,7 +488,7 @@ private def basisPow5Terms : Terms :=
 private theorem basisPow5Value : polyValue 61 basisPow5Terms = basisPow5 := by
   simp only [polyValue, termValue, basisPow5Terms, basisPow5, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -510,7 +510,7 @@ private def basisPow6Terms : Terms :=
 private theorem basisPow6Value : polyValue 61 basisPow6Terms = basisPow6 := by
   simp only [polyValue, termValue, basisPow6Terms, basisPow6, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -532,7 +532,7 @@ private def basisPow7Terms : Terms :=
 private theorem basisPow7Value : polyValue 61 basisPow7Terms = basisPow7 := by
   simp only [polyValue, termValue, basisPow7Terms, basisPow7, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -554,7 +554,7 @@ private def basisPow8Terms : Terms :=
 private theorem basisPow8Value : polyValue 61 basisPow8Terms = basisPow8 := by
   simp only [polyValue, termValue, basisPow8Terms, basisPow8, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -576,7 +576,7 @@ private def basisPow9Terms : Terms :=
 private theorem basisPow9Value : polyValue 61 basisPow9Terms = basisPow9 := by
   simp only [polyValue, termValue, basisPow9Terms, basisPow9, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -598,7 +598,7 @@ private def basisPow10Terms : Terms :=
 private theorem basisPow10Value : polyValue 61 basisPow10Terms = basisPow10 := by
   simp only [polyValue, termValue, basisPow10Terms, basisPow10, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -620,7 +620,7 @@ private def basisPow11Terms : Terms :=
 private theorem basisPow11Value : polyValue 61 basisPow11Terms = basisPow11 := by
   simp only [polyValue, termValue, basisPow11Terms, basisPow11, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -642,7 +642,7 @@ private def basisPow12Terms : Terms :=
 private theorem basisPow12Value : polyValue 61 basisPow12Terms = basisPow12 := by
   simp only [polyValue, termValue, basisPow12Terms, basisPow12, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -664,7 +664,7 @@ private def basisPow13Terms : Terms :=
 private theorem basisPow13Value : polyValue 61 basisPow13Terms = basisPow13 := by
   simp only [polyValue, termValue, basisPow13Terms, basisPow13, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -686,7 +686,7 @@ private def basisPow14Terms : Terms :=
 private theorem basisPow14Value : polyValue 61 basisPow14Terms = basisPow14 := by
   simp only [polyValue, termValue, basisPow14Terms, basisPow14, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -721,7 +721,7 @@ private def r2Terms : Terms :=
 private theorem r2Value : polyValue 61 r2Terms = r2 := by
   simp only [polyValue, termValue, r2Terms, r2, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -764,7 +764,7 @@ private def r3Terms : Terms :=
 private theorem r3Value : polyValue 61 r3Terms = r3 := by
   simp only [polyValue, termValue, r3Terms, r3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -807,7 +807,7 @@ private def r4Terms : Terms :=
 private theorem r4Value : polyValue 61 r4Terms = r4 := by
   simp only [polyValue, termValue, r4Terms, r4, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -850,7 +850,7 @@ private def r5Terms : Terms :=
 private theorem r5Value : polyValue 61 r5Terms = r5 := by
   simp only [polyValue, termValue, r5Terms, r5, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -893,7 +893,7 @@ private def r6Terms : Terms :=
 private theorem r6Value : polyValue 61 r6Terms = r6 := by
   simp only [polyValue, termValue, r6Terms, r6, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -936,7 +936,7 @@ private def r7Terms : Terms :=
 private theorem r7Value : polyValue 61 r7Terms = r7 := by
   simp only [polyValue, termValue, r7Terms, r7, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1039,7 +1039,7 @@ private def fTerms : Terms :=
 private theorem fValue : polyValue 239 fTerms = f := by
   simp only [polyValue, termValue, fTerms, f, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 private noncomputable def basis2 : (ZMod 239)[X] :=
   X ^ 2
@@ -1050,7 +1050,7 @@ private def basis2Terms : Terms :=
 private theorem basis2Value : polyValue 239 basis2Terms = basis2 := by
   simp only [polyValue, termValue, basis2Terms, basis2, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1072,7 +1072,7 @@ private def basis3Terms : Terms :=
 private theorem basis3Value : polyValue 239 basis3Terms = basis3 := by
   simp only [polyValue, termValue, basis3Terms, basis3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1094,7 +1094,7 @@ private def basis6Terms : Terms :=
 private theorem basis6Value : polyValue 239 basis6Terms = basis6 := by
   simp only [polyValue, termValue, basis6Terms, basis6, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1116,7 +1116,7 @@ private def basis7Terms : Terms :=
 private theorem basis7Value : polyValue 239 basis7Terms = basis7 := by
   simp only [polyValue, termValue, basis7Terms, basis7, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1138,7 +1138,7 @@ private def basis14Terms : Terms :=
 private theorem basis14Value : polyValue 239 basis14Terms = basis14 := by
   simp only [polyValue, termValue, basis14Terms, basis14, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1160,7 +1160,7 @@ private def basis28Terms : Terms :=
 private theorem basis28Value : polyValue 239 basis28Terms = basis28 := by
   simp only [polyValue, termValue, basis28Terms, basis28, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1182,7 +1182,7 @@ private def basis29Terms : Terms :=
 private theorem basis29Value : polyValue 239 basis29Terms = basis29 := by
   simp only [polyValue, termValue, basis29Terms, basis29, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1204,7 +1204,7 @@ private def basis58Terms : Terms :=
 private theorem basis58Value : polyValue 239 basis58Terms = basis58 := by
   simp only [polyValue, termValue, basis58Terms, basis58, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1226,7 +1226,7 @@ private def basis59Terms : Terms :=
 private theorem basis59Value : polyValue 239 basis59Terms = basis59 := by
   simp only [polyValue, termValue, basis59Terms, basis59, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1248,7 +1248,7 @@ private def basis118Terms : Terms :=
 private theorem basis118Value : polyValue 239 basis118Terms = basis118 := by
   simp only [polyValue, termValue, basis118Terms, basis118, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1270,7 +1270,7 @@ private def basis119Terms : Terms :=
 private theorem basis119Value : polyValue 239 basis119Terms = basis119 := by
   simp only [polyValue, termValue, basis119Terms, basis119, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1292,7 +1292,7 @@ private def basis238Terms : Terms :=
 private theorem basis238Value : polyValue 239 basis238Terms = basis238 := by
   simp only [polyValue, termValue, basis238Terms, basis238, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1314,7 +1314,7 @@ private def r1Terms : Terms :=
 private theorem r1Value : polyValue 239 r1Terms = r1 := by
   simp only [polyValue, termValue, r1Terms, r1, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1341,7 +1341,7 @@ private def basisPow2Terms : Terms :=
 private theorem basisPow2Value : polyValue 239 basisPow2Terms = basisPow2 := by
   simp only [polyValue, termValue, basisPow2Terms, basisPow2, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1362,7 +1362,7 @@ private def basisPow3Terms : Terms :=
 private theorem basisPow3Value : polyValue 239 basisPow3Terms = basisPow3 := by
   simp only [polyValue, termValue, basisPow3Terms, basisPow3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1384,7 +1384,7 @@ private def basisPow4Terms : Terms :=
 private theorem basisPow4Value : polyValue 239 basisPow4Terms = basisPow4 := by
   simp only [polyValue, termValue, basisPow4Terms, basisPow4, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1406,7 +1406,7 @@ private def basisPow5Terms : Terms :=
 private theorem basisPow5Value : polyValue 239 basisPow5Terms = basisPow5 := by
   simp only [polyValue, termValue, basisPow5Terms, basisPow5, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1428,7 +1428,7 @@ private def basisPow6Terms : Terms :=
 private theorem basisPow6Value : polyValue 239 basisPow6Terms = basisPow6 := by
   simp only [polyValue, termValue, basisPow6Terms, basisPow6, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1450,7 +1450,7 @@ private def basisPow7Terms : Terms :=
 private theorem basisPow7Value : polyValue 239 basisPow7Terms = basisPow7 := by
   simp only [polyValue, termValue, basisPow7Terms, basisPow7, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1472,7 +1472,7 @@ private def basisPow8Terms : Terms :=
 private theorem basisPow8Value : polyValue 239 basisPow8Terms = basisPow8 := by
   simp only [polyValue, termValue, basisPow8Terms, basisPow8, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1494,7 +1494,7 @@ private def basisPow9Terms : Terms :=
 private theorem basisPow9Value : polyValue 239 basisPow9Terms = basisPow9 := by
   simp only [polyValue, termValue, basisPow9Terms, basisPow9, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1516,7 +1516,7 @@ private def basisPow10Terms : Terms :=
 private theorem basisPow10Value : polyValue 239 basisPow10Terms = basisPow10 := by
   simp only [polyValue, termValue, basisPow10Terms, basisPow10, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1538,7 +1538,7 @@ private def basisPow11Terms : Terms :=
 private theorem basisPow11Value : polyValue 239 basisPow11Terms = basisPow11 := by
   simp only [polyValue, termValue, basisPow11Terms, basisPow11, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1560,7 +1560,7 @@ private def basisPow12Terms : Terms :=
 private theorem basisPow12Value : polyValue 239 basisPow12Terms = basisPow12 := by
   simp only [polyValue, termValue, basisPow12Terms, basisPow12, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1582,7 +1582,7 @@ private def basisPow13Terms : Terms :=
 private theorem basisPow13Value : polyValue 239 basisPow13Terms = basisPow13 := by
   simp only [polyValue, termValue, basisPow13Terms, basisPow13, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1604,7 +1604,7 @@ private def basisPow14Terms : Terms :=
 private theorem basisPow14Value : polyValue 239 basisPow14Terms = basisPow14 := by
   simp only [polyValue, termValue, basisPow14Terms, basisPow14, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1626,7 +1626,7 @@ private def basisPow15Terms : Terms :=
 private theorem basisPow15Value : polyValue 239 basisPow15Terms = basisPow15 := by
   simp only [polyValue, termValue, basisPow15Terms, basisPow15, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1648,7 +1648,7 @@ private def basisPow16Terms : Terms :=
 private theorem basisPow16Value : polyValue 239 basisPow16Terms = basisPow16 := by
   simp only [polyValue, termValue, basisPow16Terms, basisPow16, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1670,7 +1670,7 @@ private def basisPow17Terms : Terms :=
 private theorem basisPow17Value : polyValue 239 basisPow17Terms = basisPow17 := by
   simp only [polyValue, termValue, basisPow17Terms, basisPow17, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1692,7 +1692,7 @@ private def basisPow18Terms : Terms :=
 private theorem basisPow18Value : polyValue 239 basisPow18Terms = basisPow18 := by
   simp only [polyValue, termValue, basisPow18Terms, basisPow18, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1714,7 +1714,7 @@ private def basisPow19Terms : Terms :=
 private theorem basisPow19Value : polyValue 239 basisPow19Terms = basisPow19 := by
   simp only [polyValue, termValue, basisPow19Terms, basisPow19, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1736,7 +1736,7 @@ private def basisPow20Terms : Terms :=
 private theorem basisPow20Value : polyValue 239 basisPow20Terms = basisPow20 := by
   simp only [polyValue, termValue, basisPow20Terms, basisPow20, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1771,7 +1771,7 @@ private def r2Terms : Terms :=
 private theorem r2Value : polyValue 239 r2Terms = r2 := by
   simp only [polyValue, termValue, r2Terms, r2, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1814,7 +1814,7 @@ private def r3Terms : Terms :=
 private theorem r3Value : polyValue 239 r3Terms = r3 := by
   simp only [polyValue, termValue, r3Terms, r3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1857,7 +1857,7 @@ private def r4Terms : Terms :=
 private theorem r4Value : polyValue 239 r4Terms = r4 := by
   simp only [polyValue, termValue, r4Terms, r4, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1900,7 +1900,7 @@ private def r5Terms : Terms :=
 private theorem r5Value : polyValue 239 r5Terms = r5 := by
   simp only [polyValue, termValue, r5Terms, r5, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1943,7 +1943,7 @@ private def r6Terms : Terms :=
 private theorem r6Value : polyValue 239 r6Terms = r6 := by
   simp only [polyValue, termValue, r6Terms, r6, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -1986,7 +1986,7 @@ private def r7Terms : Terms :=
 private theorem r7Value : polyValue 239 r7Terms = r7 := by
   simp only [polyValue, termValue, r7Terms, r7, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -2029,7 +2029,7 @@ private def r8Terms : Terms :=
 private theorem r8Value : polyValue 239 r8Terms = r8 := by
   simp only [polyValue, termValue, r8Terms, r8, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -2072,7 +2072,7 @@ private def r9Terms : Terms :=
 private theorem r9Value : polyValue 239 r9Terms = r9 := by
   simp only [polyValue, termValue, r9Terms, r9, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
@@ -2115,7 +2115,7 @@ private def r10Terms : Terms :=
 private theorem r10Value : polyValue 239 r10Terms = r10 := by
   simp only [polyValue, termValue, r10Terms, r10, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, ← C_mul_X_pow_eq_monomial,
-    C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
+    C_ofNat, C_0, C_1, C_eq_natCast, pow_zero, pow_one, Nat.cast_ofNat, Nat.cast_one, one_mul, mul_one, add_zero, add_assoc]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 6000000 in
