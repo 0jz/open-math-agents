@@ -418,17 +418,7 @@ lemma finrank_Zs_A : Module.finrank ℂ (Zs A) = (Qs G).ncard := by
 
 end OMA.P343381
 
-namespace OMA
-
-theorem solution : ∀ (G : Type) [Group G] [Fintype G] [DecidableEq G]
-    (A : Type) [Ring A] [Algebra ℂ A] (b : Module.Basis (G × G) ℂ A),
-    (∀ h₁ g₁ h₂ g₂ : G,
-      b (h₁, g₁) * b (h₂, g₂) = if h₁ = g₁ * h₂ * g₁⁻¹ then b (h₁, g₁ * g₂) else 0) →
-    ∃ (n : ℕ) (d : Fin n → ℕ), (∀ i, 0 < d i) ∧
-      Nonempty (A ≃ₐ[ℂ] Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ) ∧
-      (∑ i, d i ^ 2 = Fintype.card G ^ 2) ∧
-      n = Set.ncard {s : Set (G × G) | ∃ p : G × G, p.1 * p.2 = p.2 * p.1 ∧
-        s = MulAction.orbit (ConjAct G) p} := by
+theorem OMA.solution : type_of% @OMA.S_mo_343381.main := by
   intro G _ _ _ A _ _ b hb
   have : Module.Finite ℂ A := Module.Finite.of_basis b
   have : IsArtinianRing A := IsArtinianRing.of_finite ℂ A
@@ -446,4 +436,3 @@ theorem solution : ∀ (G : Type) [Group G] [Fintype G] [DecidableEq G]
       _ = Module.finrank ℂ (P343381.Zs A) := (P343381.finrank_Zs_eq e).symm
       _ = _ := P343381.finrank_Zs_A b hb
 
-end OMA
