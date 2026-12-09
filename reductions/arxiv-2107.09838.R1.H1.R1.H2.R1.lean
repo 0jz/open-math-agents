@@ -31,6 +31,8 @@ private lemma indicator_antichain_reduction (d : ℕ)
       rw [pow_succ', Perm.mul_apply]
       exact hk.trans (hstep ((σ ^ k) x))
 
+  have next_cycle {β : Type} (τ : Perm β) (x : β) : τ.SameCycle x (τ x) :=
+    Perm.sameCycle_apply_right.mpr Perm.SameCycle.rfl
 
   have insert_apply_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i : α) :
       (Equiv.swap none (some i) * σ.optionCongr) none = some i := by
@@ -58,9 +60,9 @@ private lemma indicator_antichain_reduction (d : ℕ)
           · rename_i hxi
             change σ.SameCycle x i
             rw [← hxi]
-            simp
+            exact next_cycle σ x
           · change σ.SameCycle x (σ x)
-            simp
+            exact next_cycle σ x
       exact preserves_cycle τ σ forget hstep h
     · intro h
       apply preserves_cycle σ τ some _ h
@@ -68,12 +70,12 @@ private lemma indicator_antichain_reduction (d : ℕ)
       by_cases hxi : σ x = i
       · have h₁ : τ (some x) = none := by rw [insert_apply_some σ i x, if_pos hxi]
         have h₂ : τ none = some (σ x) := by rw [insert_apply_none σ i, hxi]
-        have h₃ : τ.SameCycle (some x) none := by rw [← h₁]; simp
-        have h₄ : τ.SameCycle none (some (σ x)) := by rw [← h₂]; simp
+        have h₃ : τ.SameCycle (some x) none := h₁ ▸ next_cycle τ (some x)
+        have h₄ : τ.SameCycle none (some (σ x)) := h₂ ▸ next_cycle τ none
         exact h₃.trans h₄
       · have hx : τ (some x) = some (σ x) := by rw [insert_apply_some σ i x, if_neg hxi]
         rw [← hx]
-        simp
+        exact next_cycle τ (some x)
 
   have same_cycle_insert_none {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (i a : α) :
       (Equiv.swap none (some i) * σ.optionCongr).SameCycle (some a) none ↔ σ.SameCycle a i := by
@@ -93,7 +95,8 @@ private lemma indicator_antichain_reduction (d : ℕ)
   have mem_cycles {α : Type} [Fintype α] [DecidableEq α] (σ : Perm α) (c : Finset α) : c ∈ cycles σ ↔ ∃ a, orbit σ a = c := by
     simp [cycles]
 
-  let liftSome {α : Type} [Fintype α] [DecidableEq α] : Finset α ↪ Finset (Option α) := Finset.mapEmbedding Function.Embedding.some
+  let liftSome {α : Type} [Fintype α] [DecidableEq α] : Finset α ↪ Finset (Option α) :=
+    (Finset.mapEmbedding Function.Embedding.some).toEmbedding
 
   let augment {α : Type} [Fintype α] [DecidableEq α] (i : α) : Finset α ↪ Finset (Option α) :=
     { toFun := fun c => if i ∈ c then c.insertNone else liftSome c
@@ -388,9 +391,9 @@ private lemma width_three {n : ℕ} (A : Fin n → Set (Fin 3 → Bool))
     inferInstanceAs (Decidable (∀ i, a i ≤ b i))
   letI (s : Finset (Fin 3 → Bool)) : Decidable (lower s) := by unfold lower; infer_instance
   have enumerate : ∀ s : Finset (Fin 3 → Bool), lower s → ∃ i : Fin 20, s = decode i := by
-    decide +kernel
+    decide
   have within : ∀ i j : Fin 20, chain i = chain j → decode i ⊆ decode j ∨ decode j ⊆ decode i := by
-    decide +kernel
+    decide
   classical
   let sets (i : Fin n) : Finset (Fin 3 → Bool) := univ.filter (fun x => x ∈ A i)
   have hmem (i : Fin n) (x : Fin 3 → Bool) : x ∈ sets i ↔ x ∈ A i := by simp [sets]
@@ -405,7 +408,7 @@ private lemma width_three {n : ℕ} (A : Fin n → Set (Fin 3 → Bool))
     by_contra hne
     rcases within (code i) (code j) h with h | h
     · exact hInc i j hne (hsub h)
-    · exact hInc j i hne.symm (hsub h)
+    · exact hInc j i (Ne.symm hne) (hsub h)
   simpa using Fintype.card_le_of_injective (fun i => chain (code i)) hinj
 
 -- The one- and two-event computations are reused from the merged parent reduction.
