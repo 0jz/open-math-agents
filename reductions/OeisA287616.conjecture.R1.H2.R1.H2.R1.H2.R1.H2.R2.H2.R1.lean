@@ -64,3 +64,5 @@ theorem main :
     · exact hbig n a b c hn hQ ha hb hc hg h5div h7div
 
 end OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H2_R2_H2_R1
+
+-- retrigger check-proof
