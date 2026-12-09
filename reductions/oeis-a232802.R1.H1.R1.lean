@@ -22,9 +22,13 @@ private theorem factorial_at_shift {n k p : ℕ} [Fact p.Prime]
         linear_combination hadd
       _ = ∏ i ∈ range k, - ((i + 1 : ℕ) : ZMod p) :=
         Finset.prod_range_reflect (fun i => - ((i + 1 : ℕ) : ZMod p)) k
+      _ = ∏ i ∈ range k, (-1 : ZMod p) * ((i + 1 : ℕ) : ZMod p) := by
+        apply Finset.prod_congr rfl
+        intro i _
+        rw [neg_one_mul]
       _ = _ := by
-        simp only [neg_eq_neg_one_mul, Finset.prod_mul_distrib, Finset.prod_const,
-          Finset.card_range, ← Nat.cast_prod, Finset.prod_range_add_one_eq_factorial]
+        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
+          ← Nat.cast_prod, Finset.prod_range_add_one_eq_factorial]
   have hfac := congrArg (fun x : ℕ => (x : ZMod p)) (Nat.factorial_mul_ascFactorial n k)
   have hpre : n + k = p - 1 := by omega
   simp only [Nat.cast_mul, htail, hpre, ZMod.wilsons_lemma] at hfac
