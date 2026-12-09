@@ -49,6 +49,34 @@ log() { echo "$(date -u +%H:%M:%S) $*" >&2; }
 # a filed-early proof let through, a prerequisite taken as missing); an unreadable tree is "unknown", never "absent".
 on_tree() { local o; o=$("${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2; [[ -n $o ]]; }
 die() { log "$1"; exit "${2:-1}"; }
+# tree_ready <commit>: 0 when <commit>'s whole tree (every directory; files not needed) can be read here without a lazy
+# fetch; fetches it once (one request: the root tree by id, blob-less, every directory under it) when it cannot. The
+# rented work job clones tree-less (--filter=tree:0: every commit, no tree until read; 9 Dec on lefttosolve2's repo 5.7 s
+# against 6m47s blob-less in run 48280995490): its GIT_NO_LAZY_FETCH reads (r_blob) need the tree fetched first. Checked
+# against github.com 9 Dec: a reachable root tree id with blob:none and noop negotiation, 123 trees, 1.2 s (the same
+# request git's own lazy fetch of a tree makes). In a blob-less clone every tree is already here: one local walk, no
+# fetch. Noted in files of $BC (r_blob runs in command substitutions): a tree read once is not walked again, and a fetch
+# that failed is not tried again (one request per commit, at most). Cut at 120 s and at the run's time left. Not an error
+# when it fails: the reader that follows says "unreadable" as before (a deferral, never "absent")
+tree_ready() {
+  local c t k s=120
+  c=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$1^{commit}" 2>/dev/null) || return 1
+  k="$BC/tree-ready.$(printf '%s' "${G[*]}" | cksum | cut -d' ' -f1).$c"
+  [[ -e $k.ok ]] && return 0
+  [[ -e $k.bad ]] && return 1
+  if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1; then
+    # (the id from the commit object itself: rev-parse --verify <c>^{tree} wants the tree object, missing here)
+    t=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" log -1 --format=%T "$c" 2>/dev/null) && [[ $t =~ ^[0-9a-f]{40}$ ]] || return 1
+    if (( ${deadline:-0} > 0 )); then s=$(( deadline - $(date +%s) )); (( s <= 120 )) || s=120; fi
+    (( s >= 1 )) || return 1
+    # (noop negotiation: no "have" walk over every commit of the clone)
+    # (--recurse-submodules=no: no read of HEAD's .gitmodules first, itself a lazy fetch of HEAD's whole tree)
+    timeout -k 5 "$s" "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
+      --recurse-submodules=no --refmap= --filter=blob:none origin "$t" 2>/dev/null &&
+      GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1 || { : > "$k.bad"; return 1; }
+  fi
+  : > "$k.ok"
+}
 # SITE_SPLIT (the site lane split, batch-pr.yml's site_claim, site_renew, site_land and site_final jobs and
 # rented-lane.yml's work job: tools/site_split.sh says what each does): empty, one claim run whole, as before (nothing
 # below changes then, and tools/site_split.sh is not read); claim, renew, work, land or release, that job's part of one
