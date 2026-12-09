@@ -11,6 +11,12 @@ Either it is already a valuation-one witness or its cube divides `C`.
 
 namespace OMA.R_Erdos936_erdos_936_variants_two_pow_add_one_R2_H1_R1_H2_R1_H1_R1
 
+private theorem le_square_of_positive {x : ℕ} (hx : 0 < x) : x ≤ x^2 := by
+  calc
+    x = x*1 := (Nat.mul_one x).symm
+    _ ≤ x*x := Nat.mul_le_mul_left x hx
+    _ = x^2 := (pow_two x).symm
+
 private theorem seed_congruences {p : ℕ} (hp : p.Prime) (hp₅ : 5 ≤ p) :
     let C := ((2 : ℕ)^p)^2 - 2^p + 1
     0 < C ∧ C%9 = 3 ∧ C%8 = 1 := by
@@ -18,8 +24,7 @@ private theorem seed_congruences {p : ℕ} (hp : p.Prime) (hp₅ : 5 ≤ p) :
   let C := x^2-x+1
   change 0 < C ∧ C%9 = 3 ∧ C%8 = 1
   have hx : 0 < x := by dsimp [x]; positivity
-  have hxs : x ≤ x^2 := by
-    simpa only [pow_two, mul_one] using Nat.mul_le_mul_left x hx
+  have hxs := le_square_of_positive hx
   have hpos : 0 < C := by dsimp only [C]; omega
   have hp₂ := (hp.mod_two_eq_one_iff_ne_two).mpr (by omega)
   have hp₃ : ¬ 3 ∣ p := by
@@ -60,8 +65,7 @@ private theorem factor_remainder {p q : ℕ} (hp : p%2 = 1) (hq : q.Prime)
     q%8 = 1 ∨ q%8 = 3 := by
   letI : Fact q.Prime := ⟨hq⟩
   have hx : 0 < (2 : ℕ)^p := by positivity
-  have hxs : (2 : ℕ)^p ≤ ((2 : ℕ)^p)^2 := by
-    simpa only [pow_two, mul_one] using Nat.mul_le_mul_left (2^p) hx
+  have hxs := le_square_of_positive hx
   have hpoly := (ZMod.natCast_eq_zero_iff _ _).mpr hd
   push_cast [hxs] at hpoly
   have hpow : (2 : ZMod q)^(3*p) = -1 := by
@@ -132,7 +136,7 @@ private theorem seed_witness_or_cube {p : ℕ} (hp : p.Prime) (hp₅ : 5 ≤ p) 
       rw [← h8, hfac, Nat.mul_mod 3 D 8]
     generalize h : D%8 = r at hmod ⊢
     have hr : r < 8 := h ▸ Nat.mod_lt D (by decide)
-    interval_cases r <;> norm_num at hmod ⊢
+    interval_cases r <;> norm_num at hmod <;> decide
   have hD₃ : ¬ 3 ∣ D := by
     rintro ⟨e, he⟩
     have hd : 9 ∣ C := ⟨e, by omega⟩
