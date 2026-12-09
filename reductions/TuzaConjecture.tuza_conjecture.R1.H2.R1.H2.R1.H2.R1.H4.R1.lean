@@ -197,7 +197,10 @@ private theorem balanced_cut [Fintype V] (G : SimpleGraph V) (f : Fin m ⊕ Fin 
   let r (i : Fin m) := f (.inr i)
   have hl : Function.Injective l := fun _ _ e => Sum.inl.inj (f.injective e)
   have hr : Function.Injective r := fun _ _ e => Sum.inr.inj (f.injective e)
-  have hd (i j : Fin m) : l i ≠ r j := fun e => Sum.noConfusion (f.injective e)
+  have hd (i j : Fin m) : l i ≠ r j := by
+    intro e
+    have h : (Sum.inl i : Fin m ⊕ Fin m) = Sum.inr j := f.injective e
+    cases h
   have hp := packing_bound G l r hl hr hd hc
   have hq := packing_bound G r l hr hl (fun i j => (hd j i).symm) (fun i j => (hc j i).symm)
   have hcov := cover_bound G f
