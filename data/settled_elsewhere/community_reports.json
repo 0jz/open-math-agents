@@ -8663,6 +8663,28 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a259558": {
+   "reason": "Community review (issue 176495): `statements/oeis-a259558.lean`: `(PrimeKTuple → S.Infinite) ∧ (∀ p ∈ S, ∀ n, 1 ≤ n → P n = 2 * p + 1 → InSeq n) ∧ (PrimeKTuple → Set.Infinite {n | InSeq n})`. The prime k-tuple (Dickson) conjecture is the hypothesis, and the construction and conclusion are the entry's own comment (https://oeis.org/A259558): \"Dickson's conjecture would imply that there are infinitely many p such that p, p+6, 2*p+1 and 2*p+13 are prime and there are no primes between 2*p+1 and 2*p+13. Then n is in the sequence where 2*p+1=prime(n). - Robert Israel\". The open question (infinitude unconditionally) is not settled; the conditional was already in the source. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A259558",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/176495",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a307616": {
+   "reason": "Community review (issue 179549): `statements/oeis-a307616.lean`: `∀ n, 20 ≤ n → a307616 n = a307616 (n - 1) * a284600 (a307616 (n - 1) / Nat.gcd (a307616 (n - 1)) n)`, Neder's \"Conjecture: For n = 20, a(n) = a(n-1)*A284600(a(n-1)/gcd(a(n-1),n)).\" (https://oeis.org/A307616); the accepted result is a disproof (at n = 77). The entry's own data already refute it at the very first index n = 20. With offset 1 the data are 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 4, 4, 4, 6, 6, 6, 6, 6, 12, ..., so a(19) = 6 and a(20) = 12. The formula gives a(19)·A284600(6/gcd(6, 20)) = 6·A284600(3) = 6·1 = 6, since A284600(n) = n/(largest prime power dividing n) (https://oeis.org/A284600, data 1, 1, 1, ...). So 6 ≠ 12 = a(20). The counterexample is visible in the listed terms; the disproof was available from the source. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A307616",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/179549",
+   "date": "2026-12-09",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
