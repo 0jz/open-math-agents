@@ -177,3 +177,18 @@ test('a copier who resubmits the original bytes between the first copy and the r
   // Before the retry is checked the copier is held, not provisionally selected.
   assert.equal(only(w.review([closed, copy])).reason, 'earlier_or_tied_submission_unresolved');
 });
+
+test('a repository-evidence admission, signed by the github-pr authority, is accepted by the resolver unchanged', async () => {
+  const { priorityAdmissionFromEvidence } = await import('../../../../../lib/recognition/implementation/repository-evidence.mjs');
+  const w = priorityWorld(), c = w.config;
+  const evidence = { pr: { number: 7, head: 'a'.repeat(40) }, artifact: { path: 'proofs/fixture-interval-cover.lean', sha256: h('pr bytes') },
+    roles: { submitter: { providerAccountId: 'github:101' } }, provenance: { pullRequestDigest: h('pull receipt') },
+    publication: { admittedFrom: '2026-11-30T09:00:00Z', admittedThrough: '2026-11-30T09:00:41Z' } };
+  const body = priorityAdmissionFromEvidence(evidence, { repositoryId: c.repositoryId, scopeDigest: c.scopeDigest, claimDigest: w.claimDigest,
+    clockDomain: { digest: c.clockDomainDigest, epoch: '2026-11-30T08:59:30Z' } });
+  const fromEvidence = w.entry({ label: 'from evidence', admission: a => Object.assign(a, body) });
+  const rival = w.entry({ label: 'rival', channel: 'site-receipt', actorId: 'github:202', from: 75, checkedAt: 76 });
+  const d = only(w.review([rival, fromEvidence]));
+  assert.equal(d.selection.actorId, 'github:101');
+  assert.deepEqual([d.selection.admittedFrom, d.selection.admittedThrough], [30, 71]);
+});

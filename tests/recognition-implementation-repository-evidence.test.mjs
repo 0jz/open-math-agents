@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
-  adaptRepositoryEvidence, readLocalGitEvidence, verifyRetainedProjection,
+  adaptRepositoryEvidence, priorityAdmissionFromEvidence, readLocalGitEvidence, verifyRetainedProjection,
 } from "../lib/recognition/implementation/repository-evidence.mjs";
 import { evaluateTransfer } from "../lib/recognition/implementation/transfer.mjs";
 
@@ -53,7 +53,7 @@ function gitFixture(t) {
 function pull(f, { id = 28, login = "fixture-actor", merged = true, createdAt } = {}) {
   return receipt(api + "/pulls/7", { number: 7, head_sha: f.head, merge_commit_sha: f.landing,
     actor: { id, login, type: "User" }, merged, state: merged ? "closed" : "open", merged_at: merged ? observedAt : null,
-    ...(createdAt ? { created_at: createdAt } : {}) });
+    head_ref: "submission", head_repo: "fixture-actor/open-math-agents", ...(createdAt ? { created_at: createdAt } : {}) });
 }
 
 function ordinary(f, verdict = "accepted", runId = 123) {
@@ -227,4 +227,58 @@ test("adapter admission feeds transfer chronology: a later merge does not matter
   // The origin merged at 10:00 on 2026-12-01, after the downstream merged; it was submitted (and reviewed) first.
   assert.equal(evaluateTransfer(input("2026-11-30T21:00:00Z")).status, "transfer-demonstrated");
   assert.equal(evaluateTransfer(input("2026-11-30T09:30:00Z")).status, "held");
+});
+
+const activityRequest = "repos/fixture-actor/open-math-agents/activity?ref=refs%2Fheads%2Fsubmission&direction=asc&per_page=100";
+const zero = "0".repeat(40);
+const pushes = (data, request = activityRequest) => pin({ request, http: 200, data, complete: true });
+
+test("a complete push chain raises the lower bound to the first push of the exact head; a broken chain does not", t => {
+  const f = gitFixture(t);
+  const base = { repository, git: f.witness, ordinary: [ordinary(f)], pullRequest: pull(f, { createdAt: openedAt }) };
+  const other = "1".repeat(40);
+  const chain = [
+    { activity_type: "branch_creation", before: zero, after: other, timestamp: "2026-11-29T08:00:00Z" },
+    { activity_type: "push", before: other, after: f.head, timestamp: "2026-11-30T09:20:00Z" },
+    { activity_type: "force_push", before: f.head, after: other, timestamp: "2026-11-30T09:25:00Z" },
+    { activity_type: "force_push", before: other, after: f.head, timestamp: "2026-11-30T09:40:00Z" },
+  ];
+  const r = adaptRepositoryEvidence({ ...base, activity: pushes(chain) });
+  // The earliest push of these exact bytes counts, not the later re-push.
+  assert.deepEqual([r.publication.admittedFrom, r.publication.admittedThrough], ["2026-11-30T09:20:00Z", observedAt]);
+  assert.match(r.provenance.activityDigest, /^[a-f0-9]{64}$/);
+  // A push before the PR existed does not predate the PR.
+  const early = [{ ...chain[0], after: f.head, timestamp: "2026-11-29T08:00:00Z" }];
+  assert.equal(adaptRepositoryEvidence({ ...base, activity: pushes(early) }).publication.admittedFrom, openedAt);
+  // Dropping the push-and-revert pair (entries 1 and 2) still chains, so only an attested-complete listing may raise the
+  // bound. Without that attestation, with truncated history, a broken chain, the wrong branch or an unpinned copy, the
+  // bound falls back to PR creation.
+  for (const [activity, gap] of [
+    [receipt(activityRequest, [chain[0], chain[3]]), "push_activity_receipt_unbound"],
+    [receipt(activityRequest, chain), "push_activity_receipt_unbound"],
+    [pushes(chain.slice(1)), "push_activity_chain_incomplete"],
+    [pushes([chain[0], { ...chain[1], before: f.base }]), "push_activity_chain_incomplete"],
+    [pushes([chain[0], chain[1], { ...chain[3], before: f.head, timestamp: "2026-11-30T09:10:00Z" }]), "push_activity_chain_incomplete"],
+    [pushes(chain, activityRequest.replace("submission", "main")), "push_activity_receipt_unbound"],
+    [structuredClone(pushes(chain)), "push_activity_receipt_unbound"],
+  ]) {
+    const fallback = adaptRepositoryEvidence({ ...base, activity });
+    assert.equal(fallback.publication.admittedFrom, openedAt);
+    assert.ok(fallback.gaps.includes(gap), gap);
+  }
+});
+
+test("the adapter yields an unsigned github-pr priority admission only when every bound field is resolved", t => {
+  const f = gitFixture(t);
+  const evidence = adaptRepositoryEvidence({ repository, git: f.witness, ordinary: [ordinary(f)],
+    pullRequest: pull(f, { createdAt: openedAt }), timeline: timeline([{ event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T09:00:41Z" }]) });
+  const d = "d".repeat(64), options = { repositoryId: 1471973920, scopeDigest: d, claimDigest: d, clockDomain: { digest: d, epoch: "2026-11-30T08:59:30Z" } };
+  const body = priorityAdmissionFromEvidence(evidence, options);
+  assert.deepEqual({ ...body, revisionDigest: undefined, witnessDigest: undefined }, { repositoryId: 1471973920, scopeDigest: d,
+    channel: "github-pr", sourceId: "pr/7", revisionDigest: undefined, artifactDigest: evidence.artifact.sha256, claimDigest: d,
+    targetId: "fixture-target", actorId: "github:28", clockDomainDigest: d, admittedFrom: 30, admittedThrough: 71, witnessDigest: undefined, live: true });
+  assert.match(body.witnessDigest, /^[a-f0-9]{64}$/);
+  assert.equal(priorityAdmissionFromEvidence(adaptRepositoryEvidence({ repository, git: f.witness, pullRequest: pull(f) }), options), null);
+  assert.equal(priorityAdmissionFromEvidence(evidence, { ...options, clockDomain: { digest: d, epoch: "2026-12-30T00:00:00Z" } }), null);
+  assert.equal(priorityAdmissionFromEvidence(evidence, { ...options, claimDigest: "x" }), null);
 });
