@@ -1593,6 +1593,56 @@
       "sources": [
         "http://alpo.ge/statements_only.tar.gz"
       ]
+    },
+    {
+      "id": "RiemannHypothesis.robin_criterion_rhs",
+      "status": "claimed",
+      "title": "Robin's criterion (the inequality side)",
+      "summary": "Equivalent to the Riemann hypothesis by Robin's theorem; the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-09",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
+      ]
+    },
+    {
+      "id": "RiemannHypothesis.lagarias_criterion_rhs",
+      "status": "claimed",
+      "title": "Lagarias' criterion (the inequality side)",
+      "summary": "Equivalent to the Riemann hypothesis by Lagarias' theorem; the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-09",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
+      ]
+    },
+    {
+      "id": "RiemannHypothesis.li_criterion_rhs",
+      "status": "claimed",
+      "title": "Li's criterion (the positivity side)",
+      "summary": "Equivalent to the Riemann hypothesis by Li's theorem; the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-09",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
+      ]
+    },
+    {
+      "id": "RiemannHypothesis.weil_positivity_criterion_rhs",
+      "status": "claimed",
+      "title": "Weil's positivity criterion (the positivity side)",
+      "summary": "Equivalent to the Riemann hypothesis by Weil's theorem; the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-09",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
+      ]
+    },
+    {
+      "id": "RiemannHypothesis.beurling_nyman_criterion_rhs",
+      "status": "claimed",
+      "title": "Beurling-Nyman criterion (the density side)",
+      "summary": "Equivalent to the Riemann hypothesis by the Beurling-Nyman theorem; the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-09",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
+      ]
     }
   ]
 }
