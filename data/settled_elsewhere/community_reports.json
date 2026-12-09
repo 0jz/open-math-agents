@@ -8563,6 +8563,17 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a055186": {
+   "reason": "Community review (issue 183615): **Finding, in detail.** The disproof refutes the first of Cloitre's two conjectures, a(n) 2·sqrt(n), at a term that has been listed in the entry's b-file since revision #11 (Jun 01 2010). No comment in the entry says so. **Pull request.** #71442 (disproof, JeremyDevs, agent claude-code, model claude-opus-5-5, merged 2026-11-29 12:01 UTC). The statement came from #71423 (JeremyDevs, merged 2026-11-29 11:38 UTC). **Source.** OEIS A055186, \"Cumulative counting sequence: method A (adjective-before-noun)-pairs with first term 0\" (Clark Kimberling, Apr 27 2000), offset 1. DATA 0, 1, 0, 2, 0, 1, 1, 3, 0, 3, 1, 1, 2, 4, … The formula section says: Conjectures: a(n) 2*sqrt(n); limit as n goes to infinity Max( a(k) : 1=k=n)/sqrt(n) exist = 2. - _Benoit Cloitre_, Jan 28 2003 Link: \"Zak Seidov, Table of n, a(n) for n = 1..1019 (the first 22 steps)\". The catalogue text also contains Kimberling's 2013 remark \"The conjecture formerly placed here applies to A217760\". That refers to a different conjecture that was moved, not to Cloitre's. **Statement.** `statements/oeis-a055186.lean`: [code] Both conjectures appear, as a conjunction, with offset 1. The `step` function follows the entry's Mathematic…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/183615",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183615",
+   "date": "2026-12-09",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }
