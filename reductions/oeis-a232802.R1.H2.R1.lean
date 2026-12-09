@@ -85,12 +85,12 @@ theorem no_square_between {n y : ℕ} (hlo : 65 ≤ n) (hhi : n ≤ 256) :
   have htrue : squareResidue e.1 ((e.2+1)%e.1) = true :=
     List.any_eq_true.mpr ⟨r, List.mem_range.mpr hr, decide_eq_true heq⟩
   rw [hc.2.2] at htrue
-  contradiction
+  exact Bool.noConfusion htrue
 
 private theorem larger_side_square {n a : ℕ} (ha : 0 < a)
     (h : n.factorial = 4*(a-1)*a) : n.factorial+1 = (2*a-1)^2 := by
   obtain ⟨u, hu⟩ := Nat.exists_eq_succ_of_ne_zero ha.ne'
-  rw [h, hu, Nat.succ_sub_one, show 2*u.succ-1 = 2*u+1 by omega]
+  rw [h, hu, Nat.succ_sub_one, show 2*u.succ-1 = 2*u+1 by omega, Nat.succ_eq_add_one]
   ring
 
 private theorem cubic_residue {B k O : ℤ} (h : O = B*k^2-k) :
