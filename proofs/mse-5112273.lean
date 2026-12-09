@@ -116,7 +116,9 @@ private theorem denominator_one (p : ℚ) (hp : 0 < (p : ℝ))
     have hf := (pow_eq_one_iff_of_nonneg (norm_nonneg _) hden).mp hpow
     rw [show f z = (f w - (f w)⁻¹) / (a : ℂ) by simp [z],
       norm_div, Complex.norm_natCast, div_le_iff₀ haR, one_mul]
-    exact (norm_sub_le _ _).trans (by simpa [norm_inv, hf] using ha₂)
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_inv, hf, inv_one]
+    linarith
   obtain ⟨n, hn, hroot⟩ :=
     NumberField.Embeddings.pow_eq_one_of_norm_le_one K ℂ hz0 hzi hconj
   have hrootNorm : ‖algebraMap K ℂ z‖ ^ n = 1 := by
