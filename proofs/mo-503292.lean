@@ -1,11 +1,13 @@
 import OMAStatements.S_mo_503292
--- Credit: @lennyRug
-open Polynomial
 
+-- Problem: Seifert matrix of a twisted Whitehead double (MathOverflow 503292)
+-- Upstream: formal-conjectures statements/mo-503292.lean (declaration OMA.S_mo_503292.main)
+-- Credit: @yhay81
+-- det !![n - t n, -t; 1, t - 1] = (n - t n)(t - 1) + t.
+
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_503292.main := by
   intro n
-  simp only [OMA.S_mo_503292.V, Matrix.det_fin_two, Matrix.sub_apply, Matrix.smul_apply,
-    Matrix.transpose_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.head_cons,
-    Matrix.head_fin_const, smul_eq_mul, map_add, map_mul, map_ofNat, map_one]
+  rw [Matrix.det_fin_two]
+  simp [OMA.S_mo_503292.V, Matrix.transpose_apply]
   ring

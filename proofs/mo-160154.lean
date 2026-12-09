@@ -1,44 +1,30 @@
 import OMAStatements.S_mo_160154
--- Credit: @lennyRug
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_160154.main := by
   intro n hn R _ _
   refine ⟨fun f => ?_⟩
-  have hc : ∀ i j : Fin n, i ≠ j → f (Matrix.single i i (1 : ℂ)) = 0 := by
-    intro i j hij
-    have h1 : f (Matrix.single i i (1 : ℂ)) = f (Matrix.single j j 1) := by
-      have a : Matrix.single i i (1 : ℂ) = Matrix.single i j 1 * Matrix.single j i 1 := by
-        rw [Matrix.single_mul_single_same, mul_one]
-      have b : Matrix.single j j (1 : ℂ) = Matrix.single j i 1 * Matrix.single i j 1 := by
-        rw [Matrix.single_mul_single_same, mul_one]
-      rw [a, b, map_mul, map_mul, mul_comm]
-    have h2 : f (Matrix.single i i (1 : ℂ)) * f (Matrix.single j j 1) = 0 := by
-      rw [← map_mul, Matrix.single_mul_single_of_ne (h := hij), map_zero]
-    have h3 : f (Matrix.single i i (1 : ℂ)) =
-        f (Matrix.single i i 1) * f (Matrix.single i i 1) := by
-      rw [← map_mul, Matrix.single_mul_single_same, mul_one]
-    rw [h3]
-    nth_rewrite 2 [h1]
-    exact h2
-  have hne : ∀ i : Fin n, ∃ j : Fin n, i ≠ j := by
+  let i0 : Fin n := ⟨0, by omega⟩
+  let i1 : Fin n := ⟨1, by omega⟩
+  have h01 : i0 ≠ i1 := by simp [i0, i1, Fin.ext_iff]
+  let E : Fin n → Fin n → Matrix (Fin n) (Fin n) ℂ := fun i j => Matrix.single i j 1
+  have hEE : ∀ i j k, E i j * E j k = E i k := by
+    intro i j k; simp [E]
+  -- f (E i i) = f (E 0 0) for every i, by commutativity
+  have hdiag : ∀ i, f (E i i) = f (E i0 i0) := by
     intro i
-    by_cases h : i.val = 0
-    · exact ⟨⟨1, by omega⟩, fun e => by have := congrArg Fin.val e; simp at this; omega⟩
-    · exact ⟨⟨0, by omega⟩, fun e => h (by rw [e])⟩
-  have hsum := congrArg f (Matrix.matrix_eq_sum_single (1 : Matrix (Fin n) (Fin n) ℂ))
-  rw [map_one, map_sum] at hsum
-  have hz : (∑ i : Fin n, f (∑ j : Fin n,
-      Matrix.single i j ((1 : Matrix (Fin n) (Fin n) ℂ) i j))) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [map_sum]
-    apply Finset.sum_eq_zero
-    intro j _
-    by_cases hij : i = j
-    · subst hij
-      rw [Matrix.one_apply_eq]
-      obtain ⟨j, hj⟩ := hne i
-      exact hc i j hj
-    · rw [Matrix.one_apply_ne hij, Matrix.single_zero, map_zero]
-  rw [hz] at hsum
-  exact one_ne_zero hsum
+    rw [← hEE i i0 i, ← hEE i0 i i0, map_mul, map_mul, mul_comm]
+  have hzero : f (E i0 i0) * f (E i1 i1) = 0 := by
+    rw [← map_mul]
+    have : E i0 i0 * E i1 i1 = 0 := by
+      exact Matrix.single_mul_single_of_ne (1 : ℂ) i0 i0 i1 h01 1
+    rw [this, map_zero]
+  have he : f (E i0 i0) = 0 := by
+    have hid : f (E i0 i0) * f (E i0 i0) = f (E i0 i0) := by rw [← map_mul, hEE]
+    have h := hzero
+    rw [hdiag i1, hid] at h
+    exact h
+  have h1 : f 1 = 0 := by
+    rw [← Matrix.sum_single_one, map_sum]
+    exact Finset.sum_eq_zero fun i _ => (hdiag i).trans he
+  exact one_ne_zero ((map_one f).symm.trans h1)
