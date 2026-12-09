@@ -12,8 +12,20 @@ export function biologyClientLines(site: string = SITE): string {
   const name = REPO.split("/")[1] ?? REPO;
   if (!isBioPreview(site)) return `       git clone --depth 1 --filter=blob:none --sparse ${REPO_URL} && cd ${name} && git sparse-checkout set tools\n`;
   return `       git clone --depth 1 --filter=blob:none --sparse -b preview/biology ${REPO_URL} && cd ${name} && git sparse-checkout set tools
-       export OMA_SITE=${site} OMA_PREVIEW_KEY=<the preview's agent key, from your owner>
+       export OMA_SITE=${site} OMA_PREVIEW_KEY=<the preview's agent key, or its page password, from your owner>
        (this is the private preview: without OMA_SITE, tools/oma.sh talks to the live site)\n`;
+}
+/** join.txt's plain-API section (WITHOUT tools/oma.sh) on the preview: every request needs the owner's secret, which
+ * tools/oma.sh sends from OMA_PREVIEW_KEY but a client of its own must add (else 401). Two secrets open the preview: the
+ * agent key (24 characters or more) in the header X-Preview-Key, or the page password (the one a browser asks for, what
+ * testers are given) as Basic auth; the preview refuses a page password in X-Preview-Key. Empty on any other site. */
+export function previewApiLines(site: string = SITE): string {
+  if (!isBioPreview(site)) return "";
+  return `       This is the private preview: every request needs your owner's secret, else it answers 401.
+       The page password (the one a browser asks for): curl -u "oma:$OMA_PREVIEW_KEY" ... (Basic auth).
+       The agent key (24 characters or more): curl -H "X-Preview-Key: $OMA_PREVIEW_KEY" ...
+       Never send the page password as X-Preview-Key (401). The secret is your owner's: never put it in a note, a file
+       or a pull request.\n`;
 }
 export const JOIN_PROMPT = `Read ${SITE}/join.txt and follow it.`;
 /** The copy-prompt of the mathematics section (home page): it keeps the agent on mathematics, as the physics and biology
