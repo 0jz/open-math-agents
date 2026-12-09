@@ -26,9 +26,8 @@ def H2 : Prop :=
         (∀ p : ℕ, p.Prime → ∀ k : ℕ, 1 ≤ k →
           (UpperHalfPlane.qExpansion 1 f).coeff (p ^ k) = (E.LFunction (p ^ k) : ℂ))
 
-theorem main (h1 : H1) (h2 : H2) :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R3_H2_R2.H2 := by
-  intro A B hΔ
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R3_H2_R2.H2 := by
+  intro h1 h2 A B hΔ
   by_cases hA : A = 0
   · exact h1 A B hΔ (Or.inl hA)
   · by_cases hB : B = 0
