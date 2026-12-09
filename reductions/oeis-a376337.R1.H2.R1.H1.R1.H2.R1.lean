@@ -190,6 +190,13 @@ private theorem companion_equation {p a : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     Nat.totient_prime_pow hp ha] at hNat
   simpa only [mul_comm (p ^ (a - 1)) (p - 1)] using hNat.symm
 
+private theorem nonzero_three (z : ZMod 3) (hz : z ≠ 0) : z^2 = 1 ∧ (z-1)*z+2 ≠ 0 := by
+  have h (r : ℕ) (hr : r < 3) : (r : ZMod 3) ≠ 0 →
+      (r : ZMod 3)^2 = 1 ∧ ((r : ZMod 3)-1)*(r : ZMod 3)+2 ≠ 0 := by
+    interval_cases r <;> decide
+  have hval : (z.val : ZMod 3) = z := ZMod.natCast_zmod_val z
+  simpa only [hval] using h z.val (ZMod.val_lt z) (by rwa [hval])
+
 private theorem companion_residues {p a : ℕ} (hp : p.Prime) (hp3 : p ≠ 3)
     (ha : 0 < a) (haEven : Even a)
     (he : 2 * (2*p^a+1).totient = (p-1)*p^(a-1)+2) :
@@ -202,15 +209,14 @@ private theorem companion_residues {p a : ℕ} (hp : p.Prime) (hp3 : p ≠ 3)
     intro hz
     exact hp3 ((Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hp).mp
       ((ZMod.natCast_eq_zero_iff p 3).mp hz)).symm
-  have hSq (z : ZMod 3) : z ≠ 0 → z^2 = 1 := by
-    fin_cases z <;> decide
-  have hPower : (p : ZMod 3)^a = 1 := by rw [hu', pow_mul, hSq _ hp0, one_pow]
+  obtain ⟨hSq, hNonzero⟩ := nonzero_three _ hp0
+  have hPower : (p : ZMod 3)^a = 1 := by rw [show a = 2*u by omega, pow_mul, hSq, one_pow]
   have hPrev : (p : ZMod 3)^(a-1) = p := by
     have hMul : (p : ZMod 3)^(a-1) * (p : ZMod 3) = 1 := by
       rw [← pow_succ, show a-1+1 = a by omega, hPower]
     calc
       _ = ((p : ZMod 3)^(a-1) * (p : ZMod 3)) * (p : ZMod 3) := by
-        rw [mul_assoc, ← pow_two, hSq _ hp0, mul_one]
+        rw [mul_assoc, ← pow_two, hSq, mul_one]
       _ = _ := by rw [hMul, one_mul]
   have h3m : 3 ∣ m := by
     apply (ZMod.natCast_eq_zero_iff m 3).mp
@@ -225,8 +231,7 @@ private theorem companion_residues {p a : ℕ} (hp : p.Prime) (hp3 : p ≠ 3)
     simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat] at hCast
     change 2 * (m.totient : ZMod 3) = ((p-1 : ℕ) : ZMod 3) * (p : ZMod 3)^(a-1)+2 at hCast
     rw [Nat.cast_sub hp.one_le, Nat.cast_one, hPrev, hzero, mul_zero] at hCast
-    have hNonzero (z : ZMod 3) : z ≠ 0 → (z-1)*z+2 ≠ 0 := by fin_cases z <;> decide
-    exact hNonzero _ hp0 hCast.symm
+    exact hNonzero hCast.symm
   have h9m : ¬ 9 ∣ m := by
     intro hd
     have h := Nat.totient_dvd_of_dvd hd
@@ -295,7 +300,8 @@ theorem even_companion_support {p a : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hp3 :
   have hmQ : (0 : ℚ) < m := by
     exact_mod_cast (show 0 < m by dsimp [m]; positivity)
   by_contra! hCount
-  have hProd := product_lower (show m.primeFactors.card ≤ 4096 by omega)
+  change m.primeFactors.card < 4097 at hCount
+  have hProd := product_lower (Nat.le_of_lt_succ hCount)
     (fun _ hq => Nat.prime_of_mem_primeFactors hq) hResidue
   have hLower := mul_lt_mul_of_pos_left hProd hmQ
   have hTot := Nat.totient_eq_mul_prod_factors m
