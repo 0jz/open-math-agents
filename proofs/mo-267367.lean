@@ -19,61 +19,59 @@ class Good (K V : Type) [Field K] [AddCommGroup V] [Module K V] : Prop where
 
 variable {K V : Type} [Field K] [AddCommGroup V] [Module K V]
 
-local notation "F" => K
-local notation "E" => Module.End K V
 
-def FR (f : E) : Prop := FiniteDimensional F (LinearMap.range f)
+def FR (f : (Module.End K V)) : Prop := FiniteDimensional (K) (LinearMap.range f)
 
-lemma FR_zero : FR (0 : E) := by
+lemma FR_zero : FR (0 : (Module.End K V)) := by
   unfold FR; rw [LinearMap.range_zero]; infer_instance
 
-lemma FR_of_le {f : E} (W : Submodule F V) [FiniteDimensional F W]
+lemma FR_of_le {f : (Module.End K V)} (W : Submodule (K) V) [FiniteDimensional (K) W]
     (h : LinearMap.range f ≤ W) : FR f :=
   Submodule.finiteDimensional_of_le h
 
-lemma FR_add {f g : E} (hf : FR f) (hg : FR g) : FR (f + g) := by
+lemma FR_add {f g : (Module.End K V)} (hf : FR f) (hg : FR g) : FR (f + g) := by
   unfold FR at hf hg
   have := hf; have := hg
   refine FR_of_le (LinearMap.range f ⊔ LinearMap.range g) ?_
   rintro _ ⟨x, rfl⟩
   exact Submodule.add_mem_sup ⟨x, rfl⟩ ⟨x, rfl⟩
 
-lemma FR_neg {f : E} (hf : FR f) : FR (-f) := by
+lemma FR_neg {f : (Module.End K V)} (hf : FR f) : FR (-f) := by
   unfold FR at *; rw [LinearMap.range_neg]; exact hf
 
-lemma FR_mul_left {f : E} (g : E) (hf : FR f) : FR (f * g) := by
+lemma FR_mul_left {f : (Module.End K V)} (g : (Module.End K V)) (hf : FR f) : FR (f * g) := by
   unfold FR at hf
   have := hf
   refine FR_of_le (LinearMap.range f) ?_
   rintro _ ⟨x, rfl⟩
   exact ⟨g x, rfl⟩
 
-lemma FR_mul_right {f : E} (g : E) (hf : FR f) : FR (g * f) := by
+lemma FR_mul_right {f : (Module.End K V)} (g : (Module.End K V)) (hf : FR f) : FR (g * f) := by
   unfold FR at hf
   have := hf
   refine FR_of_le ((LinearMap.range f).map g) ?_
   rintro _ ⟨x, rfl⟩
   exact ⟨f x, ⟨x, rfl⟩, rfl⟩
 
-lemma FR_smulRight (φ : V →ₗ[F] F) (v : V) : FR (φ.smulRight v) := by
-  refine FR_of_le (Submodule.span F {v}) ?_
+lemma FR_smulRight (φ : V →ₗ[(K)] (K)) (v : V) : FR (φ.smulRight v) := by
+  refine FR_of_le (Submodule.span (K) {v}) ?_
   rintro _ ⟨x, rfl⟩
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)
 
-lemma not_FR_one [Good K V] : ¬ FR (1 : E) := by
+lemma not_FR_one [Good K V] : ¬ FR (1 : (Module.End K V)) := by
   intro h
   unfold FR at h
-  have h2 : LinearMap.range (1 : E) = ⊤ := LinearMap.range_id
+  have h2 : LinearMap.range (1 : (Module.End K V)) = ⊤ := LinearMap.range_id
   rw [h2] at h
   exact Good.inf (K := K) (Module.Finite.equiv (Submodule.topEquiv (R := K) (M := V)))
 
 variable (K V) in
-def SS : Subring E where
-  carrier := {f | ∃ c : F, FR (f - c • 1)}
+def SS : Subring (Module.End K V) where
+  carrier := {f | ∃ c : (K), FR (f - c • 1)}
   mul_mem' := by
     rintro f g ⟨c, hc⟩ ⟨d, hd⟩
     refine ⟨c * d, ?_⟩
-    have : f * g - (c * d) • (1 : E) = (f - c • 1) * g + (c • (1 : E)) * (g - d • 1) := by
+    have : f * g - (c * d) • (1 : (Module.End K V)) = (f - c • 1) * g + (c • (1 : (Module.End K V))) * (g - d • 1) := by
       rw [sub_mul, smul_mul_assoc, one_mul, smul_mul_assoc, one_mul]; module
     rw [this]
     exact FR_add (FR_mul_left _ hc) (FR_mul_right _ hd)
@@ -81,42 +79,41 @@ def SS : Subring E where
   add_mem' := by
     rintro f g ⟨c, hc⟩ ⟨d, hd⟩
     refine ⟨c + d, ?_⟩
-    have : f + g - (c + d) • (1 : E) = (f - c • 1) + (g - d • 1) := by module
+    have : f + g - (c + d) • (1 : (Module.End K V)) = (f - c • 1) + (g - d • 1) := by module
     rw [this]
     exact FR_add hc hd
   zero_mem' := ⟨0, by rw [zero_smul, sub_self]; exact FR_zero⟩
   neg_mem' := by
     rintro f ⟨c, hc⟩
     refine ⟨-c, ?_⟩
-    have : -f - (-c) • (1 : E) = -(f - c • 1) := by module
+    have : -f - (-c) • (1 : (Module.End K V)) = -(f - c • 1) := by module
     rw [this]
     exact FR_neg hc
 
-lemma mem_S_of_FR {f : E} (h : FR f) : f ∈ SS K V := ⟨0, by rw [zero_smul, sub_zero]; exact h⟩
+lemma mem_S_of_FR {f : (Module.End K V)} (h : FR f) : f ∈ SS K V := ⟨0, by rw [zero_smul, sub_zero]; exact h⟩
 
-lemma exists_dual [Good K V] (v : V) (hv : v ≠ 0) : ∃ θ : V →ₗ[F] F, θ v = 1 :=
+lemma exists_dual [Good K V] (v : V) (hv : v ≠ 0) : ∃ θ : V →ₗ[(K)] (K), θ v = 1 :=
   Good.dual v hv
 
-local notation "S" => SS K V
 
-/-- rank one element of S -/
-def rk (φ : V →ₗ[F] F) (v : V) : S := ⟨φ.smulRight v, mem_S_of_FR (FR_smulRight φ v)⟩
+/-- rank one element of (SS K V) -/
+def rk (φ : V →ₗ[(K)] (K)) (v : V) : (SS K V) := ⟨φ.smulRight v, mem_S_of_FR (FR_smulRight φ v)⟩
 
-@[simp] lemma rk_apply (φ : V →ₗ[F] F) (v x : V) : (rk φ v).1 x = φ x • v := rfl
+@[simp] lemma rk_apply (φ : V →ₗ[(K)] (K)) (v x : V) : (rk φ v).1 x = φ x • v := rfl
 
-def J : Submodule Sᵐᵒᵖ S where
+def J : Submodule (SS K V)ᵐᵒᵖ (SS K V) where
   carrier := {f | FR f.1}
   add_mem' := fun ha hb => FR_add ha hb
   zero_mem' := FR_zero
   smul_mem' := by
     intro r f hf
-    change FR ((r • f : S) : E)
+    change FR ((r • f : (SS K V)) : (Module.End K V))
     rw [MulOpposite.smul_eq_mul_unop]
     exact FR_mul_left _ hf
 
 variable (K) in
-def Iv (v : V) : Submodule Sᵐᵒᵖ S where
-  carrier := {g | ∀ x, ∃ c : F, g.1 x = c • v}
+def Iv (v : V) : Submodule (SS K V)ᵐᵒᵖ (SS K V) where
+  carrier := {g | ∀ x, ∃ c : (K), g.1 x = c • v}
   add_mem' := by
     intro a b ha hb x
     obtain ⟨c, hc⟩ := ha x
@@ -128,10 +125,10 @@ def Iv (v : V) : Submodule Sᵐᵒᵖ S where
     rw [MulOpposite.smul_eq_mul_unop]
     exact hg (r.unop.1 x)
 
-lemma ne_zero_of_apply {f : S} {v : V} (h : f.1 v ≠ 0) : f ≠ 0 := by
+lemma ne_zero_of_apply {f : (SS K V)} {v : V} (h : f.1 v ≠ 0) : f ≠ 0 := by
   rintro rfl; exact h rfl
 
-lemma exists_apply_ne {f : S} (h : f ≠ 0) : ∃ v, f.1 v ≠ 0 := by
+lemma exists_apply_ne {f : (SS K V)} (h : f ≠ 0) : ∃ v, f.1 v ≠ 0 := by
   by_contra hc
   push Not at hc
   exact h (Subtype.ext (LinearMap.ext hc))
@@ -161,10 +158,10 @@ lemma Iv_atom [Good K V] (v : V) (hv : v ≠ 0) : IsAtom (Iv K v) := by
     rw [this]
     exact I'.smul_mem _ hgI
 
-lemma J_le [Good K V] : J ≤ sSup {I : Submodule Sᵐᵒᵖ S | IsAtom I} := by
+lemma J_le [Good K V] : J ≤ sSup {I : Submodule (SS K V)ᵐᵒᵖ (SS K V) | IsAtom I} := by
   intro f hf
-  have hf' : FiniteDimensional F (LinearMap.range f.1) := hf
-  let b := Module.finBasis F (LinearMap.range f.1)
+  have hf' : FiniteDimensional (K) (LinearMap.range f.1) := hf
+  let b := Module.finBasis (K) (LinearMap.range f.1)
   have key : f = ∑ i, rk ((b.coord i) ∘ₗ f.1.rangeRestrict) (b i : V) := by
     apply Subtype.ext
     apply LinearMap.ext
@@ -180,7 +177,7 @@ lemma J_le [Good K V] : J ≤ sSup {I : Submodule Sᵐᵒᵖ S | IsAtom I} := by
     exact b.ne_zero i (Subtype.ext h))
   exact (le_sSup (a := Iv K (b i : V)) hat) (fun x => ⟨_, rfl⟩)
 
-lemma le_J [Good K V] : sSup {I : Submodule Sᵐᵒᵖ S | IsAtom I} ≤ J := by
+lemma le_J [Good K V] : sSup {I : Submodule (SS K V)ᵐᵒᵖ (SS K V) | IsAtom I} ≤ J := by
   refine sSup_le fun I hI => ?_
   have hI : IsAtom I := hI
   obtain ⟨f, hfI, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI.1
@@ -189,7 +186,7 @@ lemma le_J [Good K V] : sSup {I : Submodule Sᵐᵒᵖ S | IsAtom I} ≤ J := by
   obtain ⟨θ, hθ⟩ := exists_dual (K := K) v hv0
   have hmem : MulOpposite.op (rk θ v) • f ∈ I ⊓ J := by
     refine ⟨I.smul_mem _ hfI, ?_⟩
-    change FR ((MulOpposite.op (rk θ v) • f : S) : E)
+    change FR ((MulOpposite.op (rk θ v) • f : (SS K V)) : (Module.End K V))
     rw [MulOpposite.smul_eq_mul_unop]
     exact FR_mul_right _ (FR_smulRight θ v)
   have hne : I ⊓ J ≠ ⊥ := by
@@ -201,9 +198,9 @@ lemma le_J [Good K V] : sSup {I : Submodule Sᵐᵒᵖ S | IsAtom I} ≤ J := by
   · exact absurd h hne
   · exact inf_eq_left.1 h
 
-lemma soc_eq [Good K V] : sSup {I : Submodule Sᵐᵒᵖ S | IsAtom I} = J := le_antisymm le_J J_le
+lemma soc_eq [Good K V] : sSup {I : Submodule (SS K V)ᵐᵒᵖ (SS K V) | IsAtom I} = J := le_antisymm le_J J_le
 
-lemma prime_S [Good K V] (a b : S) (h : ∀ x : S, a * x * b = 0) : a = 0 ∨ b = 0 := by
+lemma prime_S [Good K V] (a b : (SS K V)) (h : ∀ x : (SS K V), a * x * b = 0) : a = 0 ∨ b = 0 := by
   by_contra hc
   push Not at hc
   obtain ⟨v, hv⟩ := exists_apply_ne hc.1
@@ -213,7 +210,7 @@ lemma prime_S [Good K V] (a b : S) (h : ∀ x : S, a * x * b = 0) : a = 0 ∨ b 
   refine ne_zero_of_apply (f := a * rk θ v * b) (v := w) ?_ this
   simp [hθ, hv]
 
-lemma J_ne_bot [Good K V] : (J : Submodule Sᵐᵒᵖ S) ≠ ⊥ := by
+lemma J_ne_bot [Good K V] : (J : Submodule (SS K V)ᵐᵒᵖ (SS K V)) ≠ ⊥ := by
   intro h
   obtain ⟨v, hv⟩ := Good.nz (K := K) (V := V)
   obtain ⟨θ, hθ⟩ := exists_dual (K := K) v hv
@@ -221,14 +218,14 @@ lemma J_ne_bot [Good K V] : (J : Submodule Sᵐᵒᵖ S) ≠ ⊥ := by
   rw [h, Submodule.mem_bot] at hm
   exact ne_zero_of_apply (f := rk θ v) (v := v) (by simp [hθ, hv]) hm
 
-lemma J_ne_top [Good K V] : (J : Submodule Sᵐᵒᵖ S) ≠ ⊤ := by
+lemma J_ne_top [Good K V] : (J : Submodule (SS K V)ᵐᵒᵖ (SS K V)) ≠ ⊤ := by
   intro h
-  have : (1 : S) ∈ J := by rw [h]; trivial
+  have : (1 : (SS K V)) ∈ J := by rw [h]; trivial
   exact not_FR_one this
 
-lemma J_left (r s : S) (hs : s ∈ J) : r * s ∈ J := FR_mul_right r.1 hs
+lemma J_left (r s : (SS K V)) (hs : s ∈ J) : r * s ∈ J := FR_mul_right r.1 hs
 
-lemma J_bool (hK : ∀ c : K, c = 0 ∨ c = 1) (r : S) : r * r - r ∈ J := by
+lemma J_bool (hK : ∀ c : K, c = 0 ∨ c = 1) (r : (SS K V)) : r * r - r ∈ J := by
   obtain ⟨r, c, hc⟩ := r
   change FR (r * r - r)
   rcases hK c with rfl | rfl
