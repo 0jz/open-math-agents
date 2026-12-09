@@ -63,8 +63,16 @@ def H2 : Prop :=
 
 section
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (kernel_balance_one facts prime_dvd_three_pow)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R1 (dvd_two_pow_of_odd_mul dvd_41_3_764)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
+  (kernel_balance_one facts prime_dvd_three_pow one_add_pow_dvd_of_odd_mul)
+
+private theorem dvd_two_pow_of_odd_mul {a d : ℕ} (hmod : a % (2 * d) = d) :
+    2 ^ d + 1 ∣ 2 ^ a + 1 := by
+  simpa only [Nat.add_comm 1] using (one_add_pow_dvd_of_odd_mul (z := 2) hmod)
+
+private theorem dvd_41_3_764 : 41 ∣ 1 + 3 ^ 764 := by
+  have h : 41 ∣ 1 + 3 ^ 4 := by norm_num
+  exact h.trans (one_add_pow_dvd_of_odd_mul (by norm_num : 764 % (2 * 4) = 4))
 
 private theorem A_pos {p : ℕ} (hp : 2 ≤ p) : 0 < ((p : ℚ) + 1) / p := by
   have hp' : (0 : ℚ) < (p : ℚ) := by exact_mod_cast (show 0 < p by omega)
