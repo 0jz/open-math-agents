@@ -14,6 +14,8 @@ definitional equality. Every name is absolute (no namespace or `open` applies).
 Expected type: proof `S`, disproof `¬ S`, value `<placeholder> = OMA.answer → S`, reduction `H1 → ... → S`,
 where S is the statement. The target (and a placeholder) must come from an imported module, never from the file.
 -/
+-- scoped: the `open` must not reach the submission that follows (its own `State`, `Position` would become ambiguous)
+section
 open Lean Elab Command
 
 private def omaFind (env : Environment) (n : String) : CommandElabM ConstantInfo := do
@@ -78,3 +80,5 @@ elab "#oma_guard " spec:str : command => do
     | .ok false => pure ()
     | .error _ => throwError "OMA guard: the kernel could not compare {s.name} with the catalogued statement"
   throwError "OMA guard: {s.name} does not have the catalogued statement's type"
+
+end
