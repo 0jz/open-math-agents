@@ -45,7 +45,8 @@ private theorem totient_relations {p a : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3)
     calc
       _ = (p-1+1)*p^(a-1) := by rw [Nat.add_mul, Nat.one_mul]
       _ = _ := by rw [Nat.sub_add_cancel hp.one_le]
-  exact ⟨hmOdd, hm, hPhi, by omega⟩
+  have hGap : 2*m+1 = 2*m.totient+p^(a-1) := by omega
+  exact ⟨hmOdd, hm, hPhi, hGap⟩
 
 private theorem coprime_odd_companion {p P m : ℕ} (hP : 0 < P) (hOdd : Odd m)
     (hPlus : p+1 ∣ P+1) (hm : 2*m = p*P+1) (hGap : 2*m+1 = 2*m.totient+P) :
@@ -59,7 +60,9 @@ private theorem coprime_odd_companion {p P m : ℕ} (hP : 0 < P) (hOdd : Odd m)
   have hgPp : g ∣ p+1 := by
     have hgBig : g ∣ p*P+1 := hm ▸ dvd_mul_of_dvd_right hgM 2
     have h := Nat.dvd_sub hgBig (dvd_mul_of_dvd_right hgMinus p)
-    have he : p*(P-1)+p = p*P := by rw [← Nat.mul_add, Nat.sub_add_cancel hP]
+    have he : p*(P-1)+p = p*P := calc
+      _ = p*(P-1)+p*1 := by rw [Nat.mul_one]
+      _ = _ := by rw [← Nat.mul_add, Nat.sub_add_cancel hP]
     rwa [show p*P+1-p*(P-1) = p+1 by omega] at h
   have hgTwo : g ∣ 2 := by
     have h := Nat.dvd_sub (hgPp.trans hPlus) hgMinus
