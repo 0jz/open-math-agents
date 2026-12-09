@@ -287,6 +287,9 @@ jobs:
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
+          BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
+          BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
+          BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
