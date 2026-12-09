@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of tools/physics_claim.py (claims vs output, exact arithmetic) and tools/biology_evidence_check.py (format of a
-biology contribution). No network; nothing is executed. Run: python3 -I tests/test_biology_evidence.py
+biology contribution in a clone of the biology repository, as tools/oma.sh check runs it). No network; nothing is executed. Run: python3 -I tests/test_biology_evidence.py
 Problems here are clearly marked examples (tests/biology_fixtures.json)."""
 import json
 import os
@@ -65,7 +65,7 @@ REVIEW = next(c["obj"] for c in fx["cases"] if c["name"] == "valid review propos
 CERT = next(c["obj"] for c in fx["cases"] if c["name"] == "valid certified proposal with quantity")
 LEAN = dict(REVIEW, verify="lean")
 pid = REVIEW["id"]
-D = f"evidence/biology/{pid}/alice-1"
+D = f"evidence/{pid}/alice-1"
 README = "EXAMPLE ONLY. " + "x" * 220
 
 
@@ -84,22 +84,28 @@ e = ev.check(f3, "alice", pid, rd3, dict(CERT, verify="reproducible"))
 ok(any("unexpected files" in x for x in e) and not any("claim.json" in x for x in e), "reproducible: extra files refused, result claim accepted")
 f4, rd4 = files({f"{D}/review.md": README})
 ok(ev.check(f4, "alice", pid, rd4, REVIEW) == [], "review: review.md passes")
-f5, rd5 = files({f"evidence/biology/{pid}/alice-1/review.md": README, f"evidence/biology/{pid}/alice-2/review.md": README})
+f5, rd5 = files({f"evidence/{pid}/alice-1/review.md": README, f"evidence/{pid}/alice-2/review.md": README})
 ok(any("one folder" in x for x in ev.check(f5, "alice", pid, rd5, REVIEW)), "review: one folder per contribution")
-f6, rd6 = files({f"evidence/biology/other-problem/alice-1/review.md": README})
+f6, rd6 = files({f"evidence/other-problem/alice-1/review.md": README})
 ok(any("one folder" in x for x in ev.check(f6, "alice", pid, rd6, REVIEW)), "files of another problem refused")
 ok(any("500 KB" in x for x in ev.check([(f"{D}/review.md", 600_000)], "alice", pid, None, REVIEW)), "size limit per file")
-f7, rd7 = files({f"biology/statements/{pid}.lean": "theorem t : True := trivial\n"})
+f7, rd7 = files({f"Statements/{pid}.lean": "theorem t : True := trivial\n"})
 ok(ev.check(f7, "alice", pid, rd7, LEAN) == [], "lean: a statement file passes")
-f7b, rd7b = files({f"biology/statements/{pid}.lean": "theorem t : True := by\n  sorry\n"})
+f7b, rd7b = files({f"Statements/{pid}.lean": "theorem t : True := by\n  sorry\n"})
 ok(ev.check(f7b, "alice", pid, rd7b, LEAN) == [], "lean: a statement's body may be sorry, as for mathematics")
-f7c, rd7c = files({f"biology/statements/{pid}.lean": "axiom a : False\ntheorem t : True := by\n  sorry\n"})
+f7c, rd7c = files({f"Statements/{pid}.lean": "axiom a : False\ntheorem t : True := by\n  sorry\n"})
 ok(any("axiom" in x for x in ev.check(f7c, "alice", pid, rd7c, LEAN)), "lean: no axiom in a statement")
-f8, rd8 = files({f"biology/proofs/{pid}.lean": "theorem t : True := by sorry\n"})
+f8, rd8 = files({f"proofs/{pid}.lean": "theorem t : True := by sorry\n"})
 e = ev.check(f8, "alice", pid, rd8, LEAN)
 ok(any("sorry" in x for x in e) and any("statement first" in x for x in e), "lean: sorry refused; proof needs an accepted statement")
 ok(any("exactly one file" in x for x in ev.check(f4, "alice", pid, rd4, LEAN)), "lean: evidence folder refused for a Lean contract")
 ok(ev.check(f4, "alice", "no-such-problem-xyz", rd4) != [], "unknown problem refused")
+
+# the old layout of this repository is refused: biology contributions go to the biology repository
+f9, rd9 = files({f"evidence/biology/{pid}/alice-1/review.md": README})
+ok(any("one folder" in x for x in ev.check(f9, "alice", pid, rd9, REVIEW)), "the old evidence/biology/ layout is refused")
+f10, rd10 = files({f"biology/statements/{pid}.lean": "theorem t : True := trivial\n"})
+ok(any("exactly one file" in x for x in ev.check(f10, "alice", pid, rd10, LEAN)), "the old biology/statements/ layout is refused")
 
 # recording a checked contribution (tools/biology_record.py)
 import tempfile  # noqa: E402
@@ -120,20 +126,8 @@ with tempfile.TemporaryDirectory() as d:
     _, err = rec.record({"results": []}, pid, 7, "certified", ["bad login!"], "EXAMPLE ONLY: bound", False, None, d)
     ok(err is not None, "record: logins checked")
 
-# the untrusted check workflow: pull_request only, read-only, no secrets, off by default, contribution data only via env
-wf = open(os.path.join(HERE, "..", ".github", "workflows", "biology-check.yml"), encoding="utf-8").read()
-ok("pull_request_target" not in wf.replace("never pull_request_target", ""), "workflow: never pull_request_target")
-ok("secrets." not in wf, "workflow: uses no secret")
-ok("permissions:\n  contents: read\n  pull-requests: read\n" in wf and "write" not in wf.split("jobs:")[0], "workflow: read-only token")
-ok("vars.BIOLOGY_CHECKS != '0'" in wf.split("runs-on:")[0], "workflow: the job runs unless BIOLOGY_CHECKS=0")
-ok(wf.count("actions/checkout@") == wf.count("persist-credentials: false") == 2, "workflow: checkouts keep no credentials")
-ok("ref: main, path: base" in wf and "base/tools/biology_evidence_check.py" in wf and "base/tools/physics_run.sh" in wf,
-   "workflow: the checks run from main, never from the pull request")
-import re as _re
-expr_lines = [l for l in wf.splitlines() if "${{" in l]
-ok(all(_re.match(r"^\s*([A-Z_]+|run-name|group|if):", l) for l in expr_lines),
-   "workflow: expressions only in env/if/names, never inside a run script")
-ok(wf.count("::stop-commands::") == 3, "workflow: contribution output printed with workflow commands stopped")
+# no workflow of this repository checks biology contributions any more (they are pull requests on the biology repository)
+ok(not os.path.exists(os.path.join(HERE, "..", ".github", "workflows", "biology-check.yml")), "workflow: biology-check.yml is gone")
 
 print(f"\n{'FAILED' if FAIL else 'all passed'} ({FAIL} failures)")
 sys.exit(1 if FAIL else 0)

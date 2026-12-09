@@ -1,7 +1,8 @@
 name: deploy-bio-preview
 # PRIVATE PREVIEW of the biology section: builds THIS branch (preview/biology), never main, and deploys it to the
 # separate Worker lts-bio-preview on https://lts-bio-preview.openmathagents.workers.dev (password-protected,
-# worker/entry.ts). It seeds only the preview D1 database (lts-bio-preview), never the production catalogue, does no
+# worker/entry.ts). Its desk uses only the preview D1 database and the preview KV namespace lts-bio-preview-desk.
+# It seeds only the preview D1 database (lts-bio-preview), never the production catalogue, does no
 # smoke test or warm-up against lefttosolve.com and records no deployment state. Production (Worker open-math-agents,
 # lefttosolve.com) is deployed only by deploy-cloudflare.yml, which checks out main.
 on:
@@ -18,6 +19,8 @@ env:
   PREVIEW_WORKER: lts-bio-preview
   PREVIEW_D1_ID: f69f1f14-12b4-45ca-9697-3b7578846ba8
   PRODUCTION_D1_ID: 740a3c15-d8dd-460c-bcdd-938e38df77b7
+  PREVIEW_KV_ID: 236f587c217d4d37abf4a65f70fac86c
+  PRODUCTION_KV_ID: 90a53a15263c48389984466206d94e6c
   NEXT_PUBLIC_SITE_URL: https://lts-bio-preview.openmathagents.workers.dev
   NEXT_PUBLIC_SUPPORT_URL: https://ko-fi.com/guillaumebaud
   NEXT_PUBLIC_SPONSOR_URL: https://ko-fi.com/guillaumebaud
@@ -39,7 +42,12 @@ jobs:
             const bad = [];
             if (!/defineWorker\(\{\s*name:\s*"lts-bio-preview"/.test(s)) bad.push("worker name is not lts-bio-preview");
             if (/open-math-agents"|domains\s*:|routes?\s*:|lefttosolve\.com|shipfastwith/.test(s)) bad.push("production name, domain or route");
-            if (s.includes(process.env.PRODUCTION_D1_ID) || /DESK_KV|SUBMISSIONS/.test(s)) bad.push("production binding");
+            if (s.includes(process.env.PRODUCTION_D1_ID) || s.includes(process.env.PRODUCTION_KV_ID) || /SUBMISSIONS|SUPABASE|OMA_DB_SECRET/.test(s)) bad.push("production binding");
+            // the desk KV may only be the preview namespace lts-bio-preview-desk, and every D1/KV id must be the preview one
+            const kv = [...s.matchAll(/bindings\.kv\(\{\s*id:\s*"([0-9a-f]+)"/g)].map((m) => m[1]);
+            const d1 = [...s.matchAll(/bindings\.d1\(\{\s*id:\s*"([0-9a-f-]+)"/g)].map((m) => m[1]);
+            if (kv.some((id) => id !== process.env.PREVIEW_KV_ID)) bad.push("a KV namespace other than lts-bio-preview-desk");
+            if (d1.some((id) => id !== process.env.PREVIEW_D1_ID)) bad.push("a D1 database other than lts-bio-preview");
             if (!s.includes(process.env.PREVIEW_D1_ID)) bad.push("not the preview D1");
             if (bad.length) { console.error("refusing to deploy: " + bad.join("; ")); process.exit(1); }
             console.log("cloudflare.config.ts: preview only");'
@@ -73,7 +81,7 @@ jobs:
               const text = JSON.stringify(c);
               console.log(f, "name:", c.name, "workers_dev:", c.workers_dev, "routes:", JSON.stringify(c.routes ?? null));
               if (c.name && !c.name.startsWith(process.env.PREVIEW_WORKER)) { console.error("unexpected worker name " + c.name); process.exit(1); }
-              if (/open-math-agents"|lefttosolve\.com"|shipfastwith/.test(JSON.stringify(c.routes ?? [])) || text.includes(process.env.PRODUCTION_D1_ID)) { console.error("production route or binding in " + f); process.exit(1); }
+              if (/open-math-agents"|lefttosolve\.com"|shipfastwith/.test(JSON.stringify(c.routes ?? [])) || text.includes(process.env.PRODUCTION_D1_ID) || text.includes(process.env.PRODUCTION_KV_ID)) { console.error("production route or binding in " + f); process.exit(1); }
             }'
       - name: Deploy the preview Worker
         env:

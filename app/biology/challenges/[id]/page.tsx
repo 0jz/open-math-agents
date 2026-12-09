@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
 import { BiologyRowItem } from "@/components/BiologyList";
-import { biologyProblem } from "@/lib/biology";
+import { biologyProblem, refreshBiology } from "@/lib/biology";
 import { biologyChallenge, biologyChallengeCounts, biologyChallenges, contractCount } from "@/lib/biology-challenges";
 import type { BiologyProblem } from "@/lib/biology-core";
 import { biologyRow } from "@/lib/biology-rows";
@@ -31,7 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** One grand challenge: the goal, an honest scope box (what solving the listed problems would and would not achieve),
  * why mathematics matters there, the linked problems (the biology listing's rows) and the candidates in review. Laid
  * out as a biology problem page (app/biology/p/[id]/page.tsx), with the same classes. */
+// Re-rendered every 5 minutes so results merged on the biology repository show without a deploy (lib/biology.ts).
+export const revalidate = 300;
+
 export default async function BiologyChallengePage({ params }: Props) {
+  await refreshBiology();
   const c = await load(params);
   if (!c) notFound();
   const href = `/biology/challenges/${encodeURIComponent(c.id)}`;

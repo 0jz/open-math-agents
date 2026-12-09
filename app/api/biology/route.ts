@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { BIOLOGY_ENABLED } from "@/lib/flags";
-import { biologyProblems } from "@/lib/biology";
+import { biologyProblems, refreshBiology } from "@/lib/biology";
 import { SITE } from "@/lib/site";
 
 /** The biology catalogue as JSON (every accepted problem with its contract, status and checked contributions).
  * 404 while the biology section is off. */
 export async function GET() {
+  await refreshBiology();
   if (!BIOLOGY_ENABLED) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const problems = biologyProblems().map((p) => ({
     ...p,

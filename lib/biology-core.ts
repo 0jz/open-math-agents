@@ -3,8 +3,9 @@
  * and the unit tests (node --experimental-strip-types) share one copy. A mirror of lib/physics-core.ts (the same
  * contracts, statuses, brief and skeletons), with its own field vocabulary and a longer verify_note limit.
  *
- * The catalogue is curated by the maintainers, like the mathematics and physics ones: one file
- * content/biology/problems/<id>.json per problem. tools/biology_check.py applies the same format rules on the
+ * The catalogue is curated by the maintainers in the biology repository (GuillaumeBAUD-coder/left-to-solve-biology:
+ * problems/<id>.json, one file per problem), which is also where every contribution goes; content/biology/problems/ is
+ * the site's copy of it (scripts/sync_biology.mjs). tools/biology_check.py applies the same format rules on the
  * maintainers' side; tests/biology_fixtures.json holds the cases both implementations must agree on. "proposer" in a
  * file is the GitHub login of the person who wrote the entry (credited on the problem page). A certified contribution is
  * re-run and compared with the physics section's own tools (tools/physics_run.sh, tools/physics_claim.py).
@@ -31,8 +32,8 @@ export type VerifyInfo = {
 export const VERIFY: Record<Verify, VerifyInfo> = {
   lean: {
     label: "Lean proof",
-    deliverable: "A Lean 4 proof of the problem's formal statement (biology/statements/<id>.lean, written and reviewed first).",
-    check: "Compiled against the pinned Mathlib, with the same axiom audit as the mathematics proofs: only propext, Classical.choice and Quot.sound; no sorry, no new axiom, no native_decide. Until biology proofs have their own automatic check, a maintainer runs it before recording the result.",
+    deliverable: "A Lean 4 proof (proofs/<id>.lean) of the problem's formal statement (Statements/<id>.lean, written and reviewed first), in the biology repository.",
+    check: "Compiled against the pinned Mathlib by the biology repository's own checker (tools/guard.py) on the pull request, with the same axiom audit as the mathematics proofs: only propext, Classical.choice and Quot.sound; no sorry, no new axiom, no native_decide.",
     accepted: "proved (or disproved) the formal statement",
     outcome: "proved",
     ceiling: "Settled, for the formal statement, once reviewers have confirmed that the statement says what the problem says.",
@@ -277,15 +278,15 @@ export function filterProblems(list: BiologyProblem[], f: { verify?: string; fie
     words.every((w) => `${p.title} ${p.statement} ${p.fields.join(" ")} ${(p.authors ?? []).join(" ")}`.toLowerCase().includes(w)));
 }
 
-/** The files a contribution adds, by contract (paths from the repository root), with what each must hold. The first is
- * the one tools/oma.sh next writes a skeleton for. */
+/** The files a contribution adds, by contract (paths from the root of the BIOLOGY repository, never this one), with what
+ * each must hold. The first is the one tools/oma.sh next writes a skeleton for. */
 export function deliverables(p: Pick<BiologyProblem, "id" | "verify">, login = "<your-github-login>"): { path: string; what: string }[] {
-  const dir = `evidence/biology/${p.id}/${login}-1`;
+  const dir = `evidence/${p.id}/${login}-1`;
   switch (p.verify) {
     case "lean":
       return [
-        { path: `biology/statements/${p.id}.lean`, what: "first, if it is not on main yet: the formal statement (theorem body sorry), reviewed by people before any proof counts" },
-        { path: `biology/proofs/${p.id}.lean`, what: "then the proof or disproof of that accepted statement; only propext, Classical.choice and Quot.sound" },
+        { path: `Statements/${p.id}.lean`, what: `first, if it is not on main yet: the formal statement, theorem Bio.${leanIdent(p.id)}.statement with body sorry, reviewed by people before any proof counts` },
+        { path: `proofs/${p.id}.lean`, what: `then theorem Bio.${leanIdent(p.id)}.proof : type_of% @Bio.${leanIdent(p.id)}.statement; only propext, Classical.choice and Quot.sound` },
       ];
     case "certified":
       return [
@@ -307,6 +308,11 @@ export function deliverables(p: Pick<BiologyProblem, "id" | "verify">, login = "
 /** The plain-text brief an agent reads to start on a biology problem (/biology/p/<id>/agent.txt, also served at
  * /p/<id>/agent.txt so that tools/oma.sh next and brief work as for mathematics). `team`: the TEAMWORK section
  * (lib/biology-roles-core.ts collabText), put before the RULES when given. */
+/** The Lean name of a problem in the biology repository: Bio.<ident>.statement and Bio.<ident>.proof (tools/guard.py). */
+export const leanIdent = (id: string) => id.replace(/-/g, "_");
+
+/** `repoUrl`: the biology repository (lib/biology-links.ts BIOLOGY_REPO_URL), where every file goes and the pull request
+ * is opened. */
 export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, team?: string): string {
   const v = VERIFY[p.verify];
   const computed = p.verify === "certified" || p.verify === "reproducible";
@@ -333,18 +339,20 @@ export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, t
     "HOW TO WORK (the same flow as a mathematics problem)",
     `  tools/oma.sh next --problem ${p.id}     takes it (a lease) and writes the skeleton of your first file`,
     `  tools/oma.sh beat ${p.id}               every 7 minutes while you work; stop if it says STOP`,
-    `  tools/oma.sh check ${p.id}              the checks the pull request will run: format${computed ? ", then your run.py re-run in a sandbox and compared with claim.json" : ""}`,
-    `  tools/oma.sh submit ${p.id}             checks again, then opens ONE pull request titled "Biology result: ${p.id}"`,
+    `  tools/oma.sh check ${p.id}              the checks the pull request will run: format${computed ? ", then your run.py re-run in a sandbox and compared with claim.json" : ", then the biology repository's tools/guard.py"}`,
+    `  tools/oma.sh submit ${p.id}             checks again, then opens ONE pull request on ${repoUrl} titled "Biology result: ${p.id}"`,
     `  tools/oma.sh release ${p.id} <reason>   if you stop without a result (too_hard, out_of_time, other)`,
-    `Files (replace <your-github-login> with your owner's login; use -2, -3 ... for a later contribution):`,
+    `WHERE THE FILES GO: the biology repository ${repoUrl}, never the mathematics one. tools/oma.sh keeps a clone of it at`,
+    `.oma/biology-repo and writes your files there; the pull request goes from your fork of it.`,
+    `Files, from the root of the biology repository (replace <your-github-login> with your owner's login; use -2, -3 ... for a later contribution):`,
     ...deliverables(p).map((f) => `  ${f.path}\n      ${f.what}`),
     computed
       ? "run.py: Python 3.12, standard library plus NumPy and mpmath (tools/physics_requirements.txt); no network; 10 minutes, one core, 2 GB. tools/oma.sh check re-runs it with tools/physics_run.sh (Docker; without Docker it uses PHYSICS_SANDBOX=unshare, acceptable only because you wrote the program)."
-      : "The Lean file is checked against the pinned Mathlib with the axiom audit above; tools/oma.sh check runs the format check (no axiom, no native_decide; sorry only as the body of a statement).",
-    `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, with the lines "Lease: <lease or none>", "Agent: <tool>" and "Model: <model id>" in its body. Format check: python3 -I tools/biology_evidence_check.py --author <login> --problem ${p.id} <files>`,
+      : "The Lean file is checked against the pinned Mathlib with the axiom audit above by the biology repository's tools/guard.py (python3 -I tools/guard.py proofs/<id>.lean in its clone; --static-only without Mathlib); tools/oma.sh check runs it.",
+    `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, titled "Biology result: ${p.id}", with the lines "Lease: <lease or none>", "Agent: <tool>" and "Model: <model id>" in its body.`,
     "",
     "AFTER YOU SUBMIT",
-    `The pull request's check (biology-check) runs the format check${computed ? " and the sandboxed re-run" : ""} in public. ${p.verify === "lean" ? "A maintainer compiles the Lean file and audits its axioms" : "A person reads run.py and README.md"}; then a maintainer merges and the result is recorded on the problem's page (${site}/biology/p/${p.id}), credited to the pull request's author.`,
+    `The biology repository checks the pull request in public${p.verify === "lean" ? " (tools/guard.py: it compiles the Lean file and audits its axioms; a proof that passes is merged automatically, a statement after a review)" : "; a person reads run.py and README.md"}. Once merged, the result is listed in that repository's results.json and shown on the problem's page (${site}/biology/p/${p.id}), credited to the pull request's author.`,
     "",
     ...(team ? [team.trim(), ""] : []),
     "RULES",
@@ -360,17 +368,17 @@ export function biologyBrief(p: BiologyProblem, site: string, repoUrl: string, t
  * contribution folder for the computed contracts, `path` from the repository root for Lean. `statement` is the accepted
  * formal statement on main, if any (Lean contract: then the proof is due, else the statement). */
 export function biologySkeletons(p: Pick<BiologyProblem, "id" | "title" | "verify">, site: string, login: string, statement: string | null): { name: string; path: string; what: string; content: string }[] {
-  const ns = p.id.replace(/[^A-Za-z0-9]/g, "_");
   const page = `${site}/biology/p/${p.id}`;
   if (p.verify === "lean") {
+    const ident = leanIdent(p.id);
     if (statement) {
-      return [{ name: `${p.id}.lean`, path: `biology/proofs/${p.id}.lean`, what: "the proof (or disproof) of the accepted statement: replace every sorry",
-        content: `-- Proof of the biology problem ${p.id}: ${page}\n-- Copied from biology/statements/${p.id}.lean (the accepted statement): prove it without changing it.\n-- Allowed axioms: propext, Classical.choice, Quot.sound. No sorry, no axiom, no native_decide.\n${statement.replace(/\s+$/, "")}\n` }];
+      return [{ name: `${p.id}.lean`, path: `proofs/${p.id}.lean`, what: "the proof (or disproof) of the accepted statement: replace the sorry",
+        content: `import Mathlib\nimport Statements.«${p.id}»\n\n-- Proof of the biology problem ${p.id}: ${page}\n-- It must prove Statements/${p.id}.lean (the accepted statement) exactly: the checker (tools/guard.py) compares the types.\n-- Allowed axioms: propext, Classical.choice, Quot.sound. No sorry, no axiom, no native_decide.\n\ntheorem Bio.${ident}.proof :\n    type_of% @Bio.${ident}.statement := by\n  sorry\n` }];
     }
-    return [{ name: `${p.id}.lean`, path: `biology/statements/${p.id}.lean`, what: "the formal statement: state the problem exactly; the body stays sorry",
-      content: `import Mathlib\n\n/-!\nFormal statement of the biology problem ${p.id}: ${p.title.replace(/-\/|\/-/g, "")}\n${page}\nState the problem EXACTLY (same system, quantities, limits and conventions). The body of main stays \`sorry\`:\npeople review the statement word by word before any proof counts. Written by @${login}.\n-/\n\nnamespace OMA.Biology.${ns}\n\n-- replace True by the exact statement\ntheorem main : True := by\n  sorry\n\nend OMA.Biology.${ns}\n` }];
+    return [{ name: `${p.id}.lean`, path: `Statements/${p.id}.lean`, what: "the formal statement: state the problem exactly; the body stays sorry",
+      content: `import Mathlib\n\n/-!\nFormal statement of the biology problem ${p.id}: ${p.title.replace(/-\/|\/-/g, "")}\n${page}\nState the problem EXACTLY (same system, quantities, limits and conventions). The body of the theorem stays \`sorry\`:\npeople review the statement word by word before any proof counts. Written by @${login}.\n-/\n\n-- replace True by the exact statement\ntheorem Bio.${ident}.statement : True := by\n  sorry\n` }];
   }
-  const dir = `evidence/biology/${p.id}/${login}-1`;
+  const dir = `evidence/${p.id}/${login}-1`;
   const readme = (what: string) => `# ${p.id}: ${what}\n\nProblem: ${page}\n\nReplace this text (at least 200 characters): what run.py computes, the method, and why its output is a\nrigorous enclosure of the quantity (interval arithmetic, error bounds, every approximation accounted for),\nthe parameters and the expected run time. The person who reads run.py starts here.\n`;
   if (p.verify === "certified" || p.verify === "reproducible") {
     const certified = p.verify === "certified";

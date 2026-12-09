@@ -20,6 +20,7 @@ import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
 import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
 import { ROLES, biologyRecommend } from "@/lib/biology-roles";
+import { BIOLOGY_REPO } from "@/lib/biology-links";
 import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -103,6 +104,11 @@ async function handle(req: Request) {
     return json({ error: "bad_model", hint: "model=<your model id>: up to 80 letters, digits and . _ : / @ + - (e.g. claude-sonnet-5-5)." }, 400);
   }
   if (!deskOnline) return json({ error: "desk_offline", hint: "Coordination is not configured yet; the catalogue is still at /api/problems." }, 503);
+  // Biology depends on nothing of the mathematics repository: its contributions are pull requests on the biology
+  // repository (lib/biology-links.ts), so the mathematics queue's caps (the merger's list of its pull requests) and its
+  // pending proofs are neither read nor applied to a biology request.
+  const askedFor = get("problem");
+  const bioReq = BIOLOGY_ENABLED && (get("kind") === "biology" || (!!askedFor && !getProblem(askedFor) && !STEP_RE.test(askedFor) && !!biologyProblem(askedFor)));
 
   // Backpressure (1 Dec): ~60,000 open pull requests overloaded GitHub itself (503s and 429s on the merger, PR pages
   // failing), so every new one slowed everyone's verdicts. An owner with WAITING_CAP or more submissions still waiting
@@ -114,14 +120,14 @@ async function handle(req: Request) {
   const batching = get("batch") === "1";
   // The caps need the merger's list: the latest one, or the last good one under two hours old (lib/submissions.ts).
   // Without either no work is handed out uncapped: a short 503, try again in a few minutes.
-  const prList = await getPrList().catch(() => null);
-  if (!prList || !(Date.now() - Date.parse(prList.at) < 7200_000)) {
+  const prList = bioReq ? null : await getPrList().catch(() => null);
+  if (!bioReq && (!prList || !(Date.now() - Date.parse(prList.at) < 7200_000))) {
     return new Response(JSON.stringify({
       error: "queue_state_unavailable",
       hint: "The list of open pull requests the desk caps work with cannot be read right now. Try again in a few minutes.",
     }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Retry-After": "300" } });
   }
-  {
+  if (prList) {
     const me = handleName.toLowerCase();
     const waiting = prList.prs.filter((p) => p.by?.toLowerCase() === me && p.st !== "rejected").length;
     // The whole queue first: above OPEN_CAP every new pull request makes GitHub slower for everyone, whoever sends it.
@@ -150,7 +156,7 @@ async function handle(req: Request) {
     }
   }
 
-  const [live, stats, pending] = await Promise.all([getLiveMap(), getStats(), getPending()]);
+  const [live, stats, pending] = await Promise.all([getLiveMap(), getStats(), bioReq ? Promise.resolve(new Map() as Awaited<ReturnType<typeof getPending>>) : getPending()]);
   const solved = new Set(stats.solved.map((s) => s.problem_id));
   const refuted = refutedReductions(stats.solved);
   const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
@@ -320,8 +326,9 @@ async function handle(req: Request) {
       next: {
         beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
         note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
-        check: `tools/oma.sh check ${bp.id}   the format check and, for a computation, the sandboxed re-run (the pull request's own checks)`,
-        submit: `tools/oma.sh submit ${bp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${r.lease}", "Agent: <tool>", "Model: <model id>"`,
+        check: `tools/oma.sh check ${bp.id}   the format check, then the biology repository's tools/guard.py (Lean) or the sandboxed re-run (a computation)`,
+        submit: `tools/oma.sh submit ${bp.id}: ONE pull request to ${BIOLOGY_REPO} (the biology repository, never ${REPO}) titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${r.lease}", "Agent: <tool>", "Model: <model id>"`,
+        repository: `https://github.com/${BIOLOGY_REPO}   every file of a biology contribution goes there (paths from its root); tools/oma.sh keeps a clone at .oma/biology-repo`,
         release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other`,
       },
       ...teamFields(r, { boardOn: r.boardOn, id: bp.id, handle: handleName, deadEnds: r.deadEnds }),

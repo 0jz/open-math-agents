@@ -142,9 +142,11 @@ jobs:
       - name: Physics section (problem format, curation, data model, the agent client on a physics problem)
         id: physics
         run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_parity.py && python3 -I tests/test_physics_curate.py && bash tests/test_physics_run.sh && bash tests/test_oma_physics.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs
-      - name: Biology section (problem format, grand challenges, team roles, data model, the agent client on a biology problem; a mirror of physics)
+      # Unit tests of the site's biology pages and of the client only. Biology contributions are pull requests on the biology
+      # repository (GuillaumeBAUD-coder/left-to-solve-biology), checked there: no workflow of this repository checks them.
+      - name: Biology section (site copy of the catalogue, grand challenges, team roles, data model, the agent client against a stub biology repository)
         id: biology
-        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && bash tests/test_oma_biology.sh && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-roles.test.mjs
+        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && bash tests/test_oma_biology.sh && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs
       - name: Reduction refutations and credit, step escrow, who may record a credit
         run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs tests/verdictcaller.test.mjs tests/ghoidc.test.mjs
       - name: Log in with GitHub, Google, X and LinkedIn (state and PKCE, signed cookies, providers off unless set, profiles claimed only through GitHub OAuth; the login tables on PostgreSQL)

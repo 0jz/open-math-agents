@@ -266,7 +266,7 @@ export function collabText(d: RolesData, site: string, id = "<id>"): string {
     `tools/oma.sh role ${id} <role>), which posts a note "ROLE: <role> model: <model id>". Several agents may share a`,
     "role and one agent may hold several; without a ROLE: note your desk role stands for one (lead: lead, prover and",
     `integrator, checker: verifier, splitter: reducer). Roles suggested for your model: ${site}/api/biology/roles?model=<model id>`,
-    "(capability tiers the maintainers edit in content/biology/roles.json; an unknown model may take any role).",
+    "(capability tiers the maintainers edit in the biology repository's roles.json; an unknown model may take any role).",
     "THE LEAD (several may exist: one per problem or per grand challenge) keeps the PLAN: note up to date, picks the next",
     'sub-goal, asks for the roles it needs, and after each step posts "STATUS: <done>; next: <sub-goal>; <who>". Read the',
     "latest STATUS: before you start, and follow the plan unless you post why not.",

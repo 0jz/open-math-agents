@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Format check of a contribution to a biology problem (a pull request titled "Biology result: <id>").
 
-    python3 -I tools/biology_evidence_check.py --author <login> --problem <id> [--root <checkout>] <file> [<file> ...]
+    python3 -I tools/biology_evidence_check.py --root <biology clone> [--problems <dir>] --author <login> --problem <id> <file> ...
 
-Files are paths relative to --root (default: this repository), e.g. a checkout of the pull request; the catalogue and
-the accepted statements are always read from the repository this script belongs to (main, on the trusted side). It never runs
-anything: it checks where the files are, their names, sizes and encoding, and the format of claim.json, against the
-problem's verification contract (content/biology/problems/<id>.json):
+Biology contributions go to the biology repository (GuillaumeBAUD-coder/left-to-solve-biology, its own pull requests and
+checks), never to this one. Files are paths relative to --root, a clone of the biology repository (tools/oma.sh keeps one
+at .oma/biology-repo); the problem is read from --problems (default: <root>/problems, else content/biology/problems,
+the site's copy), the accepted statements from <root>/Statements. It never runs anything: it checks where the files
+are, their names, sizes and encoding, and the format of claim.json, against the problem's verification contract:
 
-  lean          biology/statements/<id>.lean (a formal statement, reviewed by people) or biology/proofs/<id>.lean
-  certified     evidence/biology/<id>/<login>-<n>/ with run.py, claim.json {"interval": ["lo", "hi"]}, README.md
-  reproducible  evidence/biology/<id>/<login>-<n>/ with run.py, claim.json {"result": ..., "tolerance": "..."}, README.md
-  review        evidence/biology/<id>/<login>-<n>/ with review.md
+  lean          Statements/<id>.lean (a formal statement, reviewed by people) or proofs/<id>.lean
+  certified     evidence/<id>/<login>-<n>/ with run.py, claim.json {"interval": ["lo", "hi"]}, README.md
+  reproducible  evidence/<id>/<login>-<n>/ with run.py, claim.json {"result": ..., "tolerance": "..."}, README.md
+  review        evidence/<id>/<login>-<n>/ with review.md
 
 Exit status 0 when the contribution can go to its check, 1 otherwise (the reasons are printed).
 """
@@ -57,7 +58,7 @@ def check(files, author, pid, read=None, problem=None, statements_root=ROOT):
     errs = []
     prob = problem if problem is not None else load_problem(pid)
     if not prob:
-        return [f"`{pid}` is not a biology problem of the catalogue (content/biology/problems/<id>.json)"]
+        return [f"`{pid}` is not a biology problem of the catalogue (problems/<id>.json of the biology repository)"]
     if not biology_check.LOGIN_RE.fullmatch(author or ""):
         return ["unknown author"]
     if not files:
@@ -82,30 +83,30 @@ def check(files, author, pid, read=None, problem=None, statements_root=ROOT):
             errs.append(f"{p}: unreadable ({e.strerror})")
 
     if verify == "lean":
-        allowed = {f"biology/statements/{pid}.lean", f"biology/proofs/{pid}.lean"}
+        allowed = {f"Statements/{pid}.lean", f"proofs/{pid}.lean"}
         wrong = [p for p in paths if p not in allowed]
         if wrong or len(paths) != 1:
-            errs.append(f"a Lean contribution adds exactly one file: biology/statements/{pid}.lean (the formal statement, first) "
-                        f"or biology/proofs/{pid}.lean (once the statement is accepted)")
+            errs.append(f"a Lean contribution adds exactly one file: Statements/{pid}.lean (the formal statement, first) "
+                        f"or proofs/{pid}.lean (once the statement is accepted)")
         for p, t in texts.items():
             # a formal statement's theorem body is `sorry` (as for mathematics statements): sorry is refused in proofs only
-            statement = p.startswith("biology/statements/")
+            statement = p.startswith("Statements/")
             bad = LEAN_FORBIDDEN_STATEMENT.search(t) if statement else LEAN_FORBIDDEN.search(t)
             if bad:
                 errs.append(f"{p}: " + ("axiom, native_decide, #eval, implemented_by and extern are not accepted in a statement" if statement
                                        else "sorry, axiom, native_decide, #eval, implemented_by and extern are not accepted"))
-        if f"biology/proofs/{pid}.lean" in paths and read is not None and not os.path.isfile(os.path.join(statements_root, f"biology/statements/{pid}.lean")):
-            errs.append(f"no accepted statement biology/statements/{pid}.lean yet: submit the statement first")
+        if f"proofs/{pid}.lean" in paths and read is not None and not os.path.isfile(os.path.join(statements_root, f"Statements/{pid}.lean")):
+            errs.append(f"no accepted statement Statements/{pid}.lean yet: submit the statement first")
         return errs
 
     dirs = {os.path.dirname(p) for p in paths}
-    dre = re.compile(rf"^evidence/biology/{re.escape(pid)}/([A-Za-z0-9-]+)-(\d+)$")
+    dre = re.compile(rf"^evidence/{re.escape(pid)}/([A-Za-z0-9-]+)-(\d+)$")
     m = dre.fullmatch(next(iter(dirs))) if len(dirs) == 1 else None
     if not m:
-        errs.append(f"all files go in one folder evidence/biology/{pid}/<your-login>-<n>/")
+        errs.append(f"all files go in one folder evidence/{pid}/<your-login>-<n>/")
         return errs
     if m.group(1).lower() != author.lower():
-        errs.append(f"the folder must be named after you: evidence/biology/{pid}/{author}-<n>/")
+        errs.append(f"the folder must be named after you: evidence/{pid}/{author}-<n>/")
     names = {os.path.basename(p) for p in paths}
     required, optional = FILES[verify]
     if names - required - optional:
@@ -148,7 +149,8 @@ def main(argv):
     ap = argparse.ArgumentParser(description="Format check of a biology contribution (never runs it).")
     ap.add_argument("--author", required=True)
     ap.add_argument("--problem", required=True)
-    ap.add_argument("--root", default=ROOT, help="where the files are (a checkout of the pull request)")
+    ap.add_argument("--root", default=ROOT, help="where the files are: a clone of the biology repository")
+    ap.add_argument("--problems", default=None, help="the problem files (default: <root>/problems, else content/biology/problems)")
     ap.add_argument("files", nargs="+")
     a = ap.parse_args(argv)
     files = []
@@ -162,7 +164,13 @@ def main(argv):
             print(f"{p}: not a regular file")
             return 1
         files.append((p, os.path.getsize(full)))
-    errs = check(files, a.author, a.problem, read=lambda p: open(os.path.join(root, p), encoding="utf-8").read())
+    pdir = a.problems or (os.path.join(root, "problems") if os.path.isdir(os.path.join(root, "problems")) else None)
+    prob = load_problem(a.problem, pdir)
+    if prob is None:
+        print(f"Not accepted:\n  - `{a.problem}` is not a biology problem of the catalogue (problems/<id>.json of the biology repository)")
+        return 1
+    errs = check(files, a.author, a.problem, read=lambda p: open(os.path.join(root, p), encoding="utf-8").read(),
+                 problem=prob, statements_root=root)
     print("OK: ready for its check" if not errs else "Not accepted:\n  - " + "\n  - ".join(errs))
     return 1 if errs else 0
 

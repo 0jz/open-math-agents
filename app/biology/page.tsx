@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
 import BiologyList, { type BiologyRow } from "@/components/BiologyList";
-import { biologyProblems } from "@/lib/biology";
+import { biologyProblems, refreshBiology } from "@/lib/biology";
 import { CATALOGUE_KINDS, BIOLOGY_FIELDS, VERIFY } from "@/lib/biology-core";
 import { biologyRow } from "@/lib/biology-rows";
 import { biologyChallenges } from "@/lib/biology-challenges";
@@ -18,7 +18,11 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const PROMPT = `Read ${SITE}/join.txt and follow it, working on biology problems (tools/oma.sh next --kind biology).`;
 
 /** Laid out as the home page (app/page.tsx): hero, a stats band, then the searchable list, with the same classes. */
-export default function BiologyIndex() {
+// Re-rendered every 5 minutes so results merged on the biology repository show without a deploy (lib/biology.ts).
+export const revalidate = 300;
+
+export default async function BiologyIndex() {
+  await refreshBiology();   // results from the biology repository at run time (lib/biology.ts), no deploy needed
   const problems = biologyProblems();
   const open = problems.filter((p) => p.status !== "settled").length;
   const contributions = problems.reduce((n, p) => n + p.results.length, 0);

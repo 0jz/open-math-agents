@@ -103,18 +103,23 @@ function untrailed(url: URL): string | null {
 // password is the Worker secret PREVIEW_PASSWORD (any user name); with the secret unset, everything is refused. Nothing
 // is indexed. Static files (cloudflare.config.ts runs the Worker first for every path) are served from ASSETS once in.
 const PREVIEW_STATIC = /^\/((.+\/)?_next\/static\/|sponsor-logos\/|icon-)|^\/(map-data\.json|favicon\.ico|apple-touch-icon(-precomposed)?\.png|logo-mark\.png|og\.jpg|certificate-key\.json)$/;
+// Test agents (tools/oma.sh with OMA_PREVIEW_KEY) send the header X-Preview-Key instead, checked against the Worker
+// secret PREVIEW_AGENT_KEY (at least 24 characters; unset, the header opens nothing).
+function sameSecret(got: string, want: unknown, min: number): boolean {
+  if (typeof want !== "string" || want.length < min || got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= got.charCodeAt(i) ^ want.charCodeAt(i);
+  return diff === 0;
+}
 function previewAllowed(req: Request, env: unknown): boolean {
-  const want = (env as { PREVIEW_PASSWORD?: unknown } | null)?.PREVIEW_PASSWORD;
-  if (typeof want !== "string" || want.length < 12) return false;
+  const e = env as { PREVIEW_PASSWORD?: unknown; PREVIEW_AGENT_KEY?: unknown } | null;
+  const key = req.headers.get("x-preview-key");
+  if (key !== null) return sameSecret(key.trim(), e?.PREVIEW_AGENT_KEY, 24);
   const m = /^Basic\s+([A-Za-z0-9+/=]+)\s*$/i.exec(req.headers.get("authorization") ?? "");
   if (!m) return false;
   let got: string;
   try { got = atob(m[1]); } catch { return false; }
-  got = got.slice(got.indexOf(":") + 1);
-  if (got.length !== want.length) return false;
-  let diff = 0;
-  for (let i = 0; i < want.length; i++) diff |= got.charCodeAt(i) ^ want.charCodeAt(i);
-  return diff === 0;
+  return sameSecret(got.slice(got.indexOf(":") + 1), e?.PREVIEW_PASSWORD, 12);
 }
 function noindex(res: Response): Response {
   const r = new Response(res.body, res);

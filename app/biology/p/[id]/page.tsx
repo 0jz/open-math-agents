@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
-import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
+import { biologyProblem, biologyProblems, biologyStatement, refreshBiology } from "@/lib/biology";
 import { STATUS_LABEL, VERIFY, deliverables, biologySkeletons, type BiologyProblem, type Verify } from "@/lib/biology-core";
 import CopyPrompt from "@/components/CopyPrompt";
 import ShareX from "@/components/ShareX";
 import BiologyTeam from "@/components/BiologyTeam";
 import { ROLES } from "@/lib/biology-roles";
-import { biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
+import { biologyIssueUrl, biologyPullUrl, biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
 import { renderStatement, renderTitle } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
 import { jsonLd, breadcrumbList, biologyDescription } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
+
+// Re-rendered every 5 minutes so results merged on the biology repository show without a deploy (lib/biology.ts).
+export const revalidate = 300;
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,6 +23,7 @@ export function generateStaticParams() {
 }
 
 async function load(params: Props["params"]): Promise<BiologyProblem | null> {
+  await refreshBiology();   // results from the biology repository at run time (lib/biology.ts), no deploy needed
   return biologyProblem(decodeParam((await params).id));
 }
 
@@ -140,7 +144,7 @@ export default async function BiologyProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h4>Exact statement in Lean 4 (this is what must be proved)</h4>
               <pre className="lean">{statement.replace(/\s+$/, "")}</pre>
-              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>biology/statements/{id}.lean</code>.</p>
+              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>Statements/{id}.lean</code> in the biology repository.</p>
             </div>
           )}
 
@@ -175,7 +179,7 @@ export default async function BiologyProblemPage({ params }: Props) {
                     <time>{r.date}</time>
                     <span>
                       <span className={r === settled ? "badge solved" : "badge"}>{r.outcome}{r.signed_off ? " · signed off" : ""}</span>{" "}
-                      {r.summary} by {r.by.map((b) => `@${b}`).join(", ")} (<a href={`${REPO_URL}/pull/${r.pr}`} target="_blank" rel="noreferrer">#{r.pr}</a>)
+                      {r.summary} by {r.by.map((b) => `@${b}`).join(", ")} (<a href={biologyPullUrl(r.pr)} target="_blank" rel="noreferrer">#{r.pr}</a>)
                     </span>
                   </li>
                 ))}
@@ -193,7 +197,7 @@ export default async function BiologyProblemPage({ params }: Props) {
               <h4>{FINDING[r.finding]}</h4>
               <p style={{ margin: "0 0 6px" }}>{r.note}</p>
               <p style={{ margin: 0, fontSize: ".85rem", color: "var(--muted)" }}>
-                Reviewed {r.date} · <a href={`${REPO_URL}/issues/${r.issue}`} target="_blank" rel="noreferrer">issue #{r.issue}</a>
+                Reviewed {r.date} · <a href={biologyIssueUrl(r.issue)} target="_blank" rel="noreferrer">issue #{r.issue}</a>
               </p>
             </div>
           ))}

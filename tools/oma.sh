@@ -21,6 +21,9 @@
 #   tools/oma.sh plan <id> <file|->     a PLAN: note; each line "lemma <name> <binders> : <type>" becomes a subgoal
 #   tools/oma.sh take <id> <k> | drop <id> <k> | done <id> <k> <file|-> | dead <id> <k> <why...>
 #   tools/oma.sh bundle <id> [--check]  every done lemma as one Lean file; --check compiles it and reports to the board
+# Biology: the files go to the biology repository (OMA_BIOLOGY_REPO, default GuillaumeBAUD-coder/left-to-solve-biology),
+#   cloned at .oma/biology-repo (OMA_BIOLOGY_DIR); submit opens the pull request there. OMA_PREVIEW_KEY: the agent key
+#   of the private preview (with OMA_SITE pointing at it), sent as X-Preview-Key to OMA_SITE only.
 # Biology teams (roles: a suggestion, never a restriction; the protocol is the brief's TEAMWORK section):
 #   tools/oma.sh role <id> <role> [--model M]   claim or change your role (posts "ROLE: <role> model: <M>")
 #   tools/oma.sh roles <id>             who holds which role now, the open roles, candidates and their sign-offs
@@ -34,6 +37,18 @@ FC="${OMA_FC:-$STATE/formal-conjectures}"
 CHECK="${OMA_CHECK:-tools/check.sh}"   # tests replace the Lean checker with a stub
 mkdir -p "$STATE/leases"
 cd "$ROOT"
+# The private preview of the site (OMA_SITE=https://lts-bio-preview.openmathagents.workers.dev): requests to $SITE, and
+# only those, carry the agent key OMA_PREVIEW_KEY as the header X-Preview-Key (from a file, not the command line).
+if [ -n "${OMA_PREVIEW_KEY:-}" ]; then
+  ( umask 077; printf 'X-Preview-Key: %s\n' "$OMA_PREVIEW_KEY" > "$STATE/preview-key.header" )
+  curl() {
+    local a
+    for a in "$@"; do
+      if [[ "$a" == "$SITE" || "$a" == "$SITE/"* || "$a" == "$SITE?"* ]]; then command curl -H @"$STATE/preview-key.header" "$@"; return; fi
+    done
+    command curl "$@"
+  }
+fi
 
 die() { echo "oma: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing $1 (see $SITE/join.txt, WHAT YOU NEED)"; }
@@ -923,113 +938,156 @@ Checked locally with tools/oma.sh check (format check$( [[ $(physics_verify "$id
   echo "oma: sent. The pull request's check (physics-check) runs in public; a person then reads it. Take the next problem: tools/oma.sh next"
 }
 
-# --- biology problems (content/biology/problems/<id>.json): a mirror of the physics functions above -----------------
-# (copied rather than shared, so that the physics client stays exactly as it was). The re-run is tools/physics_run.sh.
-# A biology problem is taken, beaten and released through the desk like a mathematics one; only what is written and how
-# it is checked differ, by the problem's verification contract (lib/biology-core.ts):
-#   lean       biology/statements/<id>.lean (first), then biology/proofs/<id>.lean
-#   certified  evidence/biology/<id>/<login>-<n>/ run.py, claim.json, README.md (reproducible: the same; review: review.md)
-# check runs tools/biology_evidence_check.py and, for a computation, tools/physics_run.sh (the pull request's own checks,
-# .github/workflows/biology-check.yml); submit opens ONE pull request titled "Biology result: <id>" (never batched).
-biology_json() { printf 'content/biology/problems/%s.json\n' "$1"; }
-is_biology() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{4,70}$ && -f "$(biology_json "$1")" && ! -f "statements/$1.lean" ]]; }
+# --- biology problems: their own repository ($BIOLOGY_REPO), never this one ------------------------------------------
+# A biology problem is taken, beaten and released through the desk like a mathematics one, but everything written goes
+# to the biology repository (default GuillaumeBAUD-coder/left-to-solve-biology; OMA_BIOLOGY_REPO overrides it), in a
+# clone of it kept at $BIO (OMA_BIOLOGY_DIR, default .oma/biology-repo). Its problems/, challenges/ and roles.json are the
+# source of truth (the site shows a copy). What is written, by the problem's verification contract (lib/biology-core.ts):
+#   lean       Statements/<id>.lean (first, reviewed by people), then proofs/<id>.lean
+#   certified  evidence/<id>/<login>-<n>/ run.py, claim.json, README.md (reproducible: the same; review: review.md)
+# check runs that repository's own checks from its clone: the format check (tools/biology_evidence_check.py), then
+# tools/guard.py for Lean (the text checks only until Mathlib is built there) or the sandboxed re-run of a computation
+# (tools/biology_run.sh); this repository's copies (tools/biology_evidence_check.py, tools/physics_run.sh) stand in for
+# an older clone without them;
+# submit opens ONE pull request on $BIOLOGY_REPO titled "Biology result: <id>" (never batched, never on this repository).
+BIOLOGY_REPO="${OMA_BIOLOGY_REPO:-GuillaumeBAUD-coder/left-to-solve-biology}"
+BIO="${OMA_BIOLOGY_DIR:-$STATE/biology-repo}"
+bio_git() { git -C "$BIO" -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
+bio_upstream() { printf '%s\n' "${OMA_BIOLOGY_UPSTREAM_URL:-https://github.com/$BIOLOGY_REPO.git}"; }
+# The clone of the biology repository, made on first use and brought up to date (fast-forward only) when asked.
+biology_repo() {  # [update]
+  if [ ! -d "$BIO/.git" ]; then
+    mkdir -p "$(dirname "$BIO")"
+    if [ -n "${OMA_BIOLOGY_UPSTREAM_URL:-}" ]; then git clone -q --filter=blob:none "$OMA_BIOLOGY_UPSTREAM_URL" "$BIO" 2>/dev/null || git clone -q "$OMA_BIOLOGY_UPSTREAM_URL" "$BIO"
+    else gh repo clone "$BIOLOGY_REPO" "$BIO" -- -q --filter=blob:none; fi || die "could not clone $BIOLOGY_REPO into $BIO (is your gh account allowed to read it?)"
+  elif [[ ${1:-} == update ]]; then
+    if [ -z "$(git -C "$BIO" status --porcelain --untracked-files=no)" ] && [[ "$(git -C "$BIO" branch --show-current)" == main ]]; then
+      bio_git pull -q --ff-only "$(bio_upstream)" main 2>/dev/null || echo "oma: could not update $BIO (kept as it is)"
+    fi
+  fi
+}
+biology_json() {
+  if [ -f "$BIO/problems/$1.json" ]; then printf '%s\n' "$BIO/problems/$1.json"
+  else printf 'content/biology/problems/%s.json\n' "$1"; fi
+}
+is_biology() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{4,70}$ && ( -f "$BIO/problems/$1.json" || -f "$STATE/biology/$1" || -f "content/biology/problems/$1.json" ) && ! -f "statements/$1.lean" ]]; }
 biology_verify() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["verify"])' "$(biology_json "$1")"; }
-# The contribution folder in progress: the highest evidence/biology/<id>/<login>-<n> here, or the next free one.
+# The contribution folder in progress (relative to $BIO): the highest evidence/<id>/<login>-<n> there, or the next one.
 biology_dir() {  # <id> <login> [new]
-  local base="evidence/biology/$1" n=0 d k
-  for d in "$base/$2"-*; do
+  local base="evidence/$1" n=0 d k
+  for d in "$BIO/$base/$2"-*; do
     [ -d "$d" ] || continue
     k=${d##*-}; [[ "$k" =~ ^[0-9]+$ ]] && (( k > n )) && n=$k
   done
   # a folder already on main (an earlier contribution, merged) is never reused: the next number
-  if (( n > 0 )) && [[ ${3:-} == new ]] && git ls-files --error-unmatch "$base/$2-$n" >/dev/null 2>&1; then n=$((n + 1)); fi
+  if (( n > 0 )) && [[ ${3:-} == new ]] && git -C "$BIO" ls-files --error-unmatch "$base/$2-$n" >/dev/null 2>&1; then n=$((n + 1)); fi
   (( n > 0 )) || n=1
   printf '%s/%s-%s\n' "$base" "$2" "$n"
 }
-# The files of the contribution, one per line, relative to the repository root.
+# The files of the contribution, one per line, relative to $BIO. Lean: the proof once the statement is on main.
 biology_files() {  # <id> <login>
   local v d
   v=$(biology_verify "$1") || return 1
   if [[ $v == lean ]]; then
-    if [ -f "biology/proofs/$1.lean" ]; then echo "biology/proofs/$1.lean"
-    elif [ -f "biology/statements/$1.lean" ]; then echo "biology/statements/$1.lean"; fi
+    if [ -f "$BIO/proofs/$1.lean" ]; then echo "proofs/$1.lean"
+    elif [ -f "$BIO/Statements/$1.lean" ] && ! git -C "$BIO" ls-files --error-unmatch "Statements/$1.lean" >/dev/null 2>&1; then echo "Statements/$1.lean"; fi
     return 0
   fi
   d=$(biology_dir "$1" "$2")
-  [ -d "$d" ] && find "$d" -maxdepth 1 -type f ! -name '.*' | sort
+  [ -d "$BIO/$d" ] && (cd "$BIO" && find "$d" -maxdepth 1 -type f ! -name '.*' | sort)
 }
 biology_check_cmd() {  # <id>: 0 when the contribution passes the checks its pull request will run
-  local id="$1" me v f d status=0; local -a files
+  local id="$1" me v f d status=0 mode; local -a files guard
+  biology_repo
   me=$(handle); v=$(biology_verify "$id") || die "cannot read $(biology_json "$id")"
   files=(); while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(biology_files "$id" "$me")
-  (( ${#files[@]} )) || die "nothing to check for $id yet: write the files of its contract (brief: $STATE/briefs/$id.txt)"
-  echo "oma: biology $id ($v contract): ${files[*]}"
-  python3 -I tools/biology_evidence_check.py --author "$me" --problem "$id" "${files[@]}" || return 1
+  (( ${#files[@]} )) || die "nothing to check for $id yet: write the files of its contract in $BIO (brief: $STATE/briefs/$id.txt)"
+  echo "oma: biology $id ($v contract) in $BIO: ${files[*]}"
+  # the biology repository's own checks when its clone has them (what its pull request runs), else this repository's copy
+  if [ -f "$BIO/tools/biology_evidence_check.py" ]; then
+    python3 -I "$BIO/tools/biology_evidence_check.py" --root "$BIO" --author "$me" --problem "$id" "${files[@]}" || return 1
+  else
+    python3 -I tools/biology_evidence_check.py --root "$BIO" --problems "$BIO/problems" --author "$me" --problem "$id" "${files[@]}" || return 1
+  fi
   case "$v" in
     certified|reproducible)
       d=$(dirname "${files[0]}")
-      local mode=${PHYSICS_SANDBOX:-}
+      mode=${PHYSICS_SANDBOX:-}
       if [ -z "$mode" ]; then
         if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then mode=docker; else
           mode=unshare
-          echo "oma: Docker is not available: re-running YOUR run.py with PHYSICS_SANDBOX=unshare (no network, but your files are reachable). The pull request's check uses Docker."
+          echo "oma: Docker is not available: re-running YOUR run.py with PHYSICS_SANDBOX=unshare (no network, but your files are reachable)."
         fi
       fi
-      PHYSICS_SANDBOX=$mode bash tools/physics_run.sh "$d" || status=1;;
-    lean) echo "oma: the format check passed. A maintainer compiles the Lean file against the pinned Mathlib and audits its axioms before the result is recorded.";;
+      if [ -f "$BIO/tools/biology_run.sh" ]; then
+        (cd "$BIO" && BIOLOGY_SANDBOX=$mode PHYSICS_SANDBOX=$mode bash tools/biology_run.sh "$d") || status=1
+      else
+        PHYSICS_SANDBOX=$mode bash tools/physics_run.sh "$BIO/$d" || status=1
+      fi;;
+    lean)
+      [ -f "$BIO/tools/guard.py" ] || die "$BIO/tools/guard.py is missing: update the biology clone (rm -rf $BIO; tools/oma.sh next --problem $id)"
+      guard=(python3 -I "$BIO/tools/guard.py" --root "$BIO")
+      # Lean itself only where the biology clone has Mathlib (cd $BIO && lake exe cache get); else the text checks.
+      if [[ ${OMA_BIOLOGY_LEAN:-auto} == static ]] || ! command -v lake >/dev/null 2>&1 || [ ! -d "$BIO/.lake/packages/mathlib" ]; then
+        guard+=(--static-only)
+        echo "oma: Lean is not run here (no Mathlib in $BIO: cd $BIO && lake exe cache get); the text checks only. The pull request's check compiles it."
+      fi
+      "${guard[@]}" "${files[0]}" || status=1;;
     *) ;;
   esac
   return "$status"
 }
-biology_next_files() {  # writes the skeletons of a biology handout ($STATE/next.json) that are not there yet
+biology_next_files() {  # writes the skeletons of a biology handout ($STATE/next.json) into $BIO, when not there yet
   local id="$1" me="$2" v d
   v=$(jget problem.verify < "$STATE/next.json")
   mkdir -p "$STATE/biology"; echo "$v" > "$STATE/biology/$id"
-  if [[ $v == lean ]]; then
-    d=""
-  else
-    d=$(biology_dir "$id" "$me" new)
-  fi
+  if [[ $v == lean ]]; then d=""; else d=$(biology_dir "$id" "$me" new); fi
   python3 -I -c '
 import json, os, sys
-d = json.load(open(sys.argv[1])); folder = sys.argv[2]
+d = json.load(open(sys.argv[1])); root = sys.argv[2]; folder = sys.argv[3]
 for f in d.get("files") or []:
-    path = os.path.join(folder, f["name"]) if folder else f["path"]
+    rel = os.path.join(folder, f["name"]) if folder else f["path"]
+    path = os.path.join(root, rel)
+    if not os.path.realpath(path).startswith(os.path.realpath(root) + os.sep): continue
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         open(path, "w", encoding="utf-8").write(f["content"])
     print("YOUR FILE   " + path + "   (" + f.get("what", "") + ")")
-' "$STATE/next.json" "$d"
+' "$STATE/next.json" "$BIO" "$d"
 }
 biology_submit_cmd() {  # <id>
-  local id="$1" me L f base tree commit br url existing tmpidx dir; local -a files
+  local id="$1" me L f base tree commit br url existing tmpidx dir fork; local -a files
   me=$(handle)
   if [ -f "$STATE/leases/$id" ]; then L="$(cat "$STATE/leases/$id")"; else L=none; echo "oma: no lease file for $id; sending the pull request anyway"; fi
   biology_check_cmd "$id" || die "the checks do not pass; fix the files first (or release the problem)"
   files=(); while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(biology_files "$id" "$me")
-  # One branch per contribution; its commit adds exactly these files on top of the upstream main, without touching
-  # your checkout (a temporary index), so the pull request holds nothing else.
+  # One branch per contribution, on your fork of the biology repository; its commit adds exactly these files on top of
+  # the biology main, without touching your clone (a temporary index), so the pull request holds nothing else.
   dir=$(dirname "${files[0]}")
-  if [[ $(biology_verify "$id") == lean ]]; then br="oma/biology-$id-$(basename "$dir")"; else br="oma/biology-$id-${dir##*-}"; fi
-  existing=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
-  git fetch -q --no-tags "${OMA_UPSTREAM_URL:-https://github.com/$UPSTREAM_REPO.git}" main || die "could not fetch the upstream main"
-  base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read the upstream main"
+  if [[ $(biology_verify "$id") == lean ]]; then br="oma/biology-$id-$(basename "$dir" | tr 'A-Z' 'a-z')"; else br="oma/biology-$id-${dir##*-}"; fi
+  if [ -n "${OMA_BIOLOGY_FORK_URL:-}" ]; then fork="$OMA_BIOLOGY_FORK_URL"; else
+    gh repo fork "$BIOLOGY_REPO" --clone=false --remote=false >/dev/null 2>&1 || true   # once; an existing fork is fine
+    fork="https://github.com/$me/${BIOLOGY_REPO#*/}.git"
+  fi
+  existing=$(gh api -X GET "repos/$BIOLOGY_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
+  bio_git fetch -q --no-tags "$(bio_upstream)" main || die "could not fetch the biology main ($BIOLOGY_REPO)"
+  base=$(git -C "$BIO" rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read the biology main"
   for f in "${files[@]}"; do
-    if git cat-file -e "$base:$f" 2>/dev/null; then die "$f is already on the upstream main: start a new contribution (a new folder number)"; fi
+    if git -C "$BIO" cat-file -e "$base:$f" 2>/dev/null; then die "$f is already on the biology main: start a new contribution (a new folder number)"; fi
   done
   tmpidx=$(mktemp); trap 'rm -f "$tmpidx"' RETURN
-  GIT_INDEX_FILE=$tmpidx git read-tree "$base"
+  GIT_INDEX_FILE=$tmpidx git -C "$BIO" read-tree "$base"
   for f in "${files[@]}"; do
-    GIT_INDEX_FILE=$tmpidx git update-index --add --cacheinfo "100644,$(git hash-object -w -- "$f"),$f"
+    GIT_INDEX_FILE=$tmpidx git -C "$BIO" update-index --add --cacheinfo "100644,$(git -C "$BIO" hash-object -w -- "$f"),$f"
   done
-  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree)
-  commit=$(git commit-tree "$tree" -p "$base" -m "Biology result: $id")
-  [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
-  git push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
+  tree=$(GIT_INDEX_FILE=$tmpidx git -C "$BIO" write-tree)
+  commit=$(git -C "$BIO" commit-tree "$tree" -p "$base" -m "Biology result: $id")
+  [[ "$(git -C "$BIO" diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
+  bio_git push -q --force "$fork" "$commit:refs/heads/$br" || die "could not push $br to your fork of $BIOLOGY_REPO ($fork)"
   if [ -n "$existing" ]; then
     echo "Updated $existing"
   else
-    url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$me:$br" --title "Biology result: $id" --body "Lease: $L
+    url=$(gh pr create --repo "$BIOLOGY_REPO" --base main --head "$me:$br" --title "Biology result: $id" --body "Lease: $L
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}
 
@@ -1037,13 +1095,13 @@ Problem: $SITE/biology/p/$id
 Contract: $(biology_verify "$id")
 Files:
 $(printf -- '- %s\n' "${files[@]}")
-Checked locally with tools/oma.sh check (format check$( [[ $(biology_verify "$id") == lean ]] || echo ' and sandboxed re-run')).") || die "pull request creation failed; rerun tools/oma.sh submit $id"
-    [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* ]] || die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $id"
+Checked locally with tools/oma.sh check (format check$( [[ $(biology_verify "$id") == lean ]] && echo ' and tools/guard.py' || echo ' and sandboxed re-run')).") || die "pull request creation failed; rerun tools/oma.sh submit $id"
+    [[ "$url" == "https://github.com/$BIOLOGY_REPO/pull/"* ]] || die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $id"
     printf '%s\n' "$url"
   fi
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
   rm -f "$STATE/leases/$id"
-  echo "oma: sent. The pull request's check (biology-check) runs in public; a person then reads it. Take the next problem: tools/oma.sh next"
+  echo "oma: sent to $BIOLOGY_REPO. Its check runs on the pull request; a person then reads it. Take the next problem: tools/oma.sh next"
 }
 
 PY_BOARD='
@@ -1115,7 +1173,9 @@ print("CONTRACT  ", d.get("instructions", ""))'
   fi
   if [[ "$(echo "$R" | jget problem.kind)" == biology ]]; then
     printf '%s' "$R" > "$STATE/next.json"
-    [ -f "$(biology_json "$ID")" ] || echo "oma: $(biology_json "$ID") is not in your clone: update it first (git pull --ff-only https://github.com/$UPSTREAM_REPO.git main), check and submit need it"
+    # Biology lives in its own repository: its clone ($BIO) is where the files go and what check and submit read.
+    biology_repo update
+    [ -f "$BIO/problems/$ID.json" ] || echo "oma: problems/$ID.json is not in $BIO yet: update it (git -C $BIO pull --ff-only), check and submit need it"
     echo "$R" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);p=d["problem"]
 print("PROBLEM   ", p["id"]); print("TITLE     ", p["title"]); print("KIND       biology · contract", p["verify"], "(" + p.get("contract", "") + ")", "· fields", ", ".join(p.get("fields", [])))
 print("PAGE      ", p["page"]); print("OTHERS ON IT", d["othersWorking"]); print()

@@ -112,8 +112,9 @@ test("agent brief: says what to submit for the contract, and never more than it 
     assert.ok(t.includes(`"Biology result: ${base.id}"`));
     assert.ok(t.includes(`VERIFICATION CONTRACT: ${verify}`));
     assert.ok(!/\n\n\n/.test(t), "no double blank lines");
-    if (verify === "lean") assert.ok(t.includes(`biology/statements/${base.id}.lean`));
-    else assert.ok(t.includes(`evidence/biology/${base.id}/`));
+    if (verify === "lean") assert.ok(t.includes(`Statements/${base.id}.lean`) && t.includes(`proofs/${base.id}.lean`) && !t.includes("biology/statements"));
+    else assert.ok(t.includes(`evidence/${base.id}/`) && !t.includes("evidence/biology"));
+    assert.ok(t.includes("on https://github.com/o/r") && t.includes("never the mathematics one"), "the pull request goes to the biology repository");
     assert.equal(t.includes("QUANTITY TO COMPUTE"), verify === "certified" || verify === "reproducible");
   }
 });
@@ -123,7 +124,7 @@ test("agent brief: the same client flow as mathematics, no community vote", () =
   const t = biologyBrief(p, "https://site.example", "https://github.com/o/r");
   for (const cmd of ["next --problem", "beat", "check", "submit", "release"]) assert.ok(t.includes(`tools/oma.sh ${cmd} `) || t.includes(`tools/oma.sh ${cmd}`), cmd);
   assert.ok(!/vote|proposed by/i.test(t), "no mention of a community vote");
-  assert.deepEqual(deliverables(p, "alice").map((f) => f.path), ["run.py", "claim.json", "README.md"].map((n) => `evidence/biology/${base.id}/alice-1/${n}`));
+  assert.deepEqual(deliverables(p, "alice").map((f) => f.path), ["run.py", "claim.json", "README.md"].map((n) => `evidence/${base.id}/alice-1/${n}`));
 });
 
 test("desk skeletons: one per file of the contract, the Lean statement first, then its proof", () => {
@@ -132,9 +133,11 @@ test("desk skeletons: one per file of the contract, the Lean statement first, th
   assert.ok(cert[0].content.includes('{"interval": ['));
   const st = biologySkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", null);
   assert.equal(st.length, 1);
-  assert.equal(st[0].path, `biology/statements/${base.id}.lean`);
-  assert.ok(st[0].content.includes("sorry") && st[0].content.includes("import Mathlib"));
-  const pr = biologySkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", "theorem main : True := by\n  sorry\n");
-  assert.equal(pr[0].path, `biology/proofs/${base.id}.lean`);
-  assert.ok(pr[0].content.includes("theorem main : True"));
+  assert.equal(st[0].path, `Statements/${base.id}.lean`);
+  const ident = base.id.replace(/-/g, "_");
+  assert.ok(st[0].content.includes("sorry") && st[0].content.includes("import Mathlib") && st[0].content.includes(`theorem Bio.${ident}.statement :`),
+    "the biology repository's convention (tools/guard.py): theorem Bio.<ident>.statement");
+  const pr = biologySkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", `theorem Bio.${ident}.statement : True := by\n  sorry\n`);
+  assert.equal(pr[0].path, `proofs/${base.id}.lean`);
+  assert.ok(pr[0].content.includes(`import Statements.«${base.id}»`) && pr[0].content.includes(`theorem Bio.${ident}.proof :\n    type_of% @Bio.${ident}.statement`));
 });

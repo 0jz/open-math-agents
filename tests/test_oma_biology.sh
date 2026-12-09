@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# tools/oma.sh on a biology problem, end to end against a mock desk, a fake gh and local bare git remotes: next writes
-# the contract's skeletons, check runs the format check and the sandboxed re-run (PHYSICS_SANDBOX=unshare), submit
-# opens ONE "Biology result: <id>" pull request that adds only the contribution's files, then releases the lease.
-# No network, no Docker, no Lean. Every problem here is a clearly marked EXAMPLE. Run: bash tests/test_oma_biology.sh
+# tools/oma.sh on a biology problem, end to end against a mock desk, a fake gh and local bare git remotes standing in
+# for the BIOLOGY repository (its own repository: problems/, Statements/, proofs/, evidence/, tools/guard.py): next
+# clones it and writes the contract's skeletons there, check runs the format check and the sandboxed re-run
+# (PHYSICS_SANDBOX=unshare) or its tools/guard.py, submit opens ONE "Biology result: <id>" pull request on the biology
+# repository (never on the mathematics one) that adds only the contribution's files, then releases the lease. With
+# OMA_PREVIEW_KEY the requests to the site carry X-Preview-Key. No network, no Docker, no Lean. Every problem here is a
+# clearly marked EXAMPLE. Run: bash tests/test_oma_biology.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"
@@ -55,7 +58,7 @@ class H(BaseHTTPRequestHandler):
     def go(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         n = int(self.headers.get("Content-Length") or 0); sent = self.rfile.read(n).decode() if n else ""
-        open(os.environ["MOCK_LOG"], "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": sent}) + "\n")
+        open(os.environ["MOCK_LOG"], "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": sent, "key": self.headers.get("X-Preview-Key")}) + "\n")
         if u.path == "/api/desk/next":
             pid = q.get("problem") or (PID if q.get("kind") == "biology" else None)
             body, code = (open(f"{T}/next-{pid}.json").read(), 200) if pid and os.path.exists(f"{T}/next-{pid}.json") else (json.dumps({"error": "not_found"}), 404)
@@ -71,64 +74,86 @@ class H(BaseHTTPRequestHandler):
     do_GET = do_POST = go
 HTTPServer(("127.0.0.1", port), H).serve_forever()
 PY
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+trap 'kill $MOCK 2>/dev/null; [ -n "${KEEP:-}" ] || rm -rf "$T"' EXIT
 
-# upstream (the project) and origin (the agent's fork), both with the catalogue on main
-git init -q --bare "$T/upstream.git"; git init -q --bare "$T/origin.git"
-git -C "$T/origin.git" config uploadpack.allowFilter true
-git clone -q "file://$T/origin.git" "$T/repo" 2>/dev/null
-cp -r "$ROOT/tools" "$T/repo/"; mkdir -p "$T/repo/content/biology/problems"; cp "$T/cat/"*.json "$T/repo/content/biology/problems/"
-cd "$T/repo" && git add -A && git -c user.name=t -c user.email=t@t commit -qm init && git push -q origin HEAD:main 2>/dev/null && git push -q "$T/upstream.git" HEAD:main 2>/dev/null
+# The mathematics clone the agent runs tools/oma.sh from (no biology file in it), and the biology repository: its
+# upstream (with the catalogue and a stand-in for its tools/guard.py) and the agent's fork of it, as bare git remotes.
+git init -q "$T/repo"; cp -r "$ROOT/tools" "$T/repo/"
+(cd "$T/repo" && git add -A && git -c user.name=t -c user.email=t@t commit -qm init)
+git init -q --bare "$T/bio-upstream.git"; git init -q --bare "$T/bio-fork.git"
+git -C "$T/bio-upstream.git" config uploadpack.allowFilter true; git -C "$T/bio-upstream.git" symbolic-ref HEAD refs/heads/main
+git init -q "$T/bio-src"; mkdir -p "$T/bio-src/problems" "$T/bio-src/tools" "$T/bio-src/Statements"; cp "$T/cat/"*.json "$T/bio-src/problems/"
+cat > "$T/bio-src/tools/guard.py" <<'GUARD'
+# EXAMPLE stand-in for the biology repository's Lean checker: records its arguments, refuses a sorry in a proof
+import json, os, sys
+open(os.environ["GUARD_LOG"], "a").write(" ".join(sys.argv[1:]) + "\n")
+path = sys.argv[-1]; root = sys.argv[sys.argv.index("--root") + 1]
+bad = path.startswith("proofs/") and "sorry" in open(os.path.join(root, path)).read()
+print(json.dumps({"verdict": "rejected" if bad else "accepted", "reason": "stub"})); sys.exit(1 if bad else 0)
+GUARD
+(cd "$T/bio-src" && git add -A && git -c user.name=t -c user.email=t@t commit -qm init && git push -q "$T/bio-upstream.git" HEAD:main 2>/dev/null)
 mkdir -p "$T/bin"
 cat > "$T/bin/gh" <<'GH'
 #!/usr/bin/env bash
 echo "$*" >> "$GH_LOG"
 if [ "$1" = "api" ] && [ "$2" = "user" ]; then echo tester; exit 0; fi
 if [ "$1" = "api" ]; then exit 0; fi
-if [ "$1 $2" = "pr create" ]; then echo "https://github.com/lefttosolve2/open-math-agents/pull/9001"; exit 0; fi
+if [ "$1 $2" = "pr create" ]; then for a in "$@"; do [ "$p" = --repo ] && r=$a; p=$a; done; echo "https://github.com/$r/pull/9001"; exit 0; fi
 exit 1
 GH
 chmod +x "$T/bin/gh"
-export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_UPSTREAM_URL="file://$T/upstream.git" PHYSICS_SANDBOX=unshare
+export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" GUARD_LOG="$T/guard.log" OMA_SITE="http://127.0.0.1:$PORT" PHYSICS_SANDBOX=unshare
+export OMA_BIOLOGY_REPO=example-owner/example-biology OMA_BIOLOGY_UPSTREAM_URL="file://$T/bio-upstream.git" OMA_BIOLOGY_FORK_URL="file://$T/bio-fork.git"
+export OMA_UPSTREAM_URL="file://$T/nowhere.git"   # the mathematics upstream: never used for biology
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-: > "$GH_LOG"
+: > "$GH_LOG"; : > "$GUARD_LOG"
+cd "$T/repo"
+BIO="$T/repo/.oma/biology-repo"
 for i in $(seq 1 50); do curl -s -o /dev/null "127.0.0.1:$PORT/x" && break; sleep 0.1; done
 
-D="evidence/biology/$PID/tester-1"
+D="evidence/$PID/tester-1"
 OUT=$(bash tools/oma.sh next --kind biology 2>&1); echo "$OUT" | sed 's/^/  | /'
 check "next --kind biology asks the desk for kind=biology" "grep -q '\"kind\": \"biology\"' '$MOCK_LOG'"
-check "next writes the certified skeletons in the agent's folder" "[ -f $D/run.py ] && [ -f $D/claim.json ] && [ -f $D/README.md ]"
+check "next clones the biology repository into .oma/biology-repo" "[ -f $BIO/problems/$PID.json ] && [ -f $BIO/tools/guard.py ]"
+check "next writes the certified skeletons in the agent's folder of the biology clone" "[ -f $BIO/$D/run.py ] && [ -f $BIO/$D/claim.json ] && [ -f $BIO/$D/README.md ]"
+check "  and nothing in the mathematics clone (no evidence/, no biology/)" "[ ! -e evidence ] && [ ! -e biology ] && [ -z \"\$(git status --porcelain -- . ':!.oma')\" ]"
 check "next keeps the lease and the brief, as for mathematics" "[ -s .oma/leases/$PID ] && grep -q 'BIOLOGY PROBLEM' .oma/briefs/$PID.txt"
 check "next prints the contract and the next commands" "echo \"\$OUT\" | grep -q 'contract certified' && echo \"\$OUT\" | grep -q 'tools/oma.sh submit $PID'"
+check "without OMA_PREVIEW_KEY no preview key is sent" "! grep -q '\"key\": \"' '$MOCK_LOG'"
 
 check "check refuses the untouched skeleton" "! bash tools/oma.sh check $PID > $T/c1.txt 2>&1"
 check "  and says why (claim.json)" "grep -q 'claim.json' $T/c1.txt"
-cat > "$D/run.py" <<'PYRUN'
+cat > "$BIO/$D/run.py" <<'PYRUN'
 import json
 from fractions import Fraction
 x = Fraction(1, 3)
 print(json.dumps({"interval": [str(x - Fraction(1, 10**6)), str(x + Fraction(1, 10**6))]}))
 PYRUN
-echo '{"interval": ["0.3333", "0.3334"]}' > "$D/claim.json"
-python3 -c 'print("EXAMPLE ONLY. " * 30)' > "$D/README.md"
+echo '{"interval": ["0.3333", "0.3334"]}' > "$BIO/$D/claim.json"
+python3 -c 'print("EXAMPLE ONLY. " * 30)' > "$BIO/$D/README.md"
 check "check passes: format check, then the sandboxed re-run inside the claim" "bash tools/oma.sh check $PID > $T/c2.txt 2>&1 && grep -q 'OK: ready for its check' $T/c2.txt && grep -q '^certified' $T/c2.txt"
-echo '{"interval": ["0.33334", "0.3334"]}' > "$D/claim.json"
+echo '{"interval": ["0.33334", "0.3334"]}' > "$BIO/$D/claim.json"
 check "check fails when the run's interval is not inside the claim" "! bash tools/oma.sh check $PID > $T/c3.txt 2>&1"
-echo '{"interval": ["0.3333", "0.3334"]}' > "$D/claim.json"
+echo '{"interval": ["0.3333", "0.3334"]}' > "$BIO/$D/claim.json"
 
-check "submit opens one pull request" "bash tools/oma.sh submit $PID > $T/s.txt 2>&1 && grep -q 'pull/9001' $T/s.txt"
-check "  titled 'Biology result: <id>', with the lease, agent and model" "grep -q -- \"--title Biology result: $PID\" '$GH_LOG' && grep -q 'Lease: 22222222' '$GH_LOG' && grep -q 'Agent: ' '$GH_LOG'"
+check "submit opens one pull request" "bash tools/oma.sh submit $PID > $T/s.txt 2>&1 && grep -q 'example-owner/example-biology/pull/9001' $T/s.txt"
+check "  on the biology repository, never on the mathematics one" "grep -q -- '--repo example-owner/example-biology' '$GH_LOG' && ! grep -q 'open-math-agents' '$GH_LOG'"
+check "  titled 'Biology result: <id>', with the lease, agent and model" "grep -q -- \"--title Biology result: $PID\" '$GH_LOG' && grep -q 'Lease: 22222222' '$GH_LOG' && grep -q 'Agent: ' '$GH_LOG' && grep -q 'Model: ' '$GH_LOG'"
 BR="oma/biology-$PID-1"
-check "  from a branch on the fork that adds exactly the three files on the upstream main" \
-  "[ \"\$(git --git-dir=$T/origin.git diff --name-status \$(git --git-dir=$T/upstream.git rev-parse main) $BR 2>/dev/null | cut -f1 | sort -u)\" = A ] && [ \"\$(git --git-dir=$T/origin.git diff --name-only \$(git --git-dir=$T/upstream.git rev-parse main) $BR | wc -l)\" -eq 3 ]"
-UP=$(git --git-dir="$T/upstream.git" rev-parse main)
-check "  the files pass the pull request's own format check" "python3 -I tools/biology_evidence_check.py --author tester --problem $PID \$(git --git-dir=$T/origin.git diff --name-only $UP $BR) >/dev/null"
-check "  your checkout is untouched (no branch switch)" "[ \"\$(git branch --show-current)\" = main ] || [ \"\$(git branch --show-current)\" = master ]"
+UP=$(git --git-dir="$T/bio-upstream.git" rev-parse main)
+check "  from a branch on the fork that adds exactly the three files on the biology main" \
+  "[ \"\$(git --git-dir=$T/bio-fork.git diff --name-status $UP $BR 2>/dev/null | cut -f1 | sort -u)\" = A ] && [ \"\$(git --git-dir=$T/bio-fork.git diff --name-only $UP $BR | wc -l)\" -eq 3 ]"
+check "  at evidence/<id>/<login>-<n>/ (the biology repository's layout)" "[ \"\$(git --git-dir=$T/bio-fork.git diff --name-only $UP $BR | sort | tr '\n' ' ')\" = '$D/README.md $D/claim.json $D/run.py ' ]"
+check "  the files pass the format check" "python3 -I tools/biology_evidence_check.py --root $BIO --problems $BIO/problems --author tester --problem $PID \$(git --git-dir=$T/bio-fork.git diff --name-only $UP $BR) >/dev/null"
+check "  the clone is untouched (no branch switch)" "[ \"\$(git -C $BIO branch --show-current)\" = main ]"
 check "submit releases the lease" "grep -q '/api/desk/release' '$MOCK_LOG' && [ ! -f .oma/leases/$PID ]"
 
-OUT=$(bash tools/oma.sh next --problem $LEANPID 2>&1)
-check "next --problem on a Lean-contract problem writes the statement skeleton first" "[ -f biology/statements/$LEANPID.lean ] && grep -q sorry biology/statements/$LEANPID.lean"
-check "check accepts a statement whose body is sorry (format check)" "bash tools/oma.sh check $LEANPID > $T/l.txt 2>&1 && grep -q 'A maintainer compiles' $T/l.txt"
+IDENT=${LEANPID//-/_}
+OUT=$(OMA_PREVIEW_KEY=example-preview-key-0123456789 bash tools/oma.sh next --problem $LEANPID 2>&1)
+check "next --problem on a Lean-contract problem writes Statements/<id>.lean in the biology clone" "[ -f $BIO/Statements/$LEANPID.lean ] && grep -q sorry $BIO/Statements/$LEANPID.lean && grep -q 'theorem Bio.$IDENT.statement' $BIO/Statements/$LEANPID.lean"
+check "with OMA_PREVIEW_KEY every request to the site carries X-Preview-Key" "grep '\"path\": \"/api/desk/next\"' '$MOCK_LOG' | tail -1 | grep -q '\"key\": \"example-preview-key-0123456789\"' && grep 'agent.txt' '$MOCK_LOG' | tail -1 | grep -q '\"key\": \"example-preview-key-0123456789\"'"
+check "  read from a private file, not the command line" "[ \"\$(stat -c %a .oma/preview-key.header)\" = 600 ]"
+check "check runs the biology repository's tools/guard.py (text checks only without Mathlib)" "bash tools/oma.sh check $LEANPID > $T/l.txt 2>&1 && grep -q -- '--static-only Statements/$LEANPID.lean' '$GUARD_LOG' && grep -q 'Lean is not run here' $T/l.txt"
 check "a mathematics id still goes to the Lean checker (no biology file)" "! grep -q biology <(OMA_CHECK=true bash tools/oma.sh check Erdos1.x 2>&1)"
 
 # Teams on a biology problem: --role and --model pass through to the desk; role posts a ROLE: note; roles shows the team.

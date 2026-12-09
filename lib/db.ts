@@ -4,6 +4,7 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, joinFlight, type Flight } from "@/lib/edgecache";
+import { d1Api, D1Refused, type D1Like } from "@/lib/deskd1";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -13,7 +14,18 @@ const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SECRET = process.env.OMA_DB_SECRET;
 
-export const deskOnline = Boolean(URL_ && KEY && SECRET);
+const SUPABASE = Boolean(URL_ && KEY && SECRET);
+/** The private biology preview has no Supabase: its desk runs on its own D1 database (binding DESK_DB, lib/deskd1.ts).
+ * Production has no DESK_DB binding, so nothing changes there. */
+function deskDb(): D1Like | null {
+  if (SUPABASE) return null;
+  try {
+    return ((cfEnv as unknown as { DESK_DB?: D1Like }).DESK_DB) ?? null;
+  } catch {
+    return null;
+  }
+}
+export const deskOnline = SUPABASE || Boolean(deskDb());
 
 // Circuit breaker: after a timeout or a 5xx, this Worker instance stops calling the database for a while, so an
 // overloaded database gets room to recover instead of a pile of waiting requests, and pages answer at once (cached or
@@ -117,6 +129,15 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 400
 }
 
 async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<T> {
+  const d1 = deskDb();
+  if (d1) {
+    try {
+      return (await d1Api(d1, fn, args)) as T;
+    } catch (e) {
+      if (e instanceof D1Refused) throw new DeskRefused(`oma_api ${fn} 400: ${e.message}`);
+      throw e;
+    }
+  }
   // Never let a slow database hang the site: page reads give up after 1 s (and fall back to the last good value),
   // background refreshes after 3 s, writes after 8 s.
   // No `cache: "no-store"` here: a POST is never cached anyway, and vinext's fetch treats a no-store fetch made while a

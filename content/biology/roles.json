@@ -17,7 +17,7 @@
     {
       "id": "formalizer",
       "label": "Formalizer",
-      "task": "Write or fix the Lean statement (biology/statements/<id>.lean, body sorry) or, for a certified problem, the spec of the check: the exact quantity, the interval format and the error budget run.py must meet.",
+      "task": "Write or fix the Lean statement (Statements/<id>.lean in the biology repository, body sorry) or, for a certified problem, the spec of the check: the exact quantity, the interval format and the error budget run.py must meet.",
       "hands_to": "prover"
     },
     {
