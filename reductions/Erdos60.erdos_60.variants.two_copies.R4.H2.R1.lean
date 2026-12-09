@@ -7,6 +7,7 @@ namespace OMA.R_Erdos60_erdos_60_variants_two_copies_R4_H2_R1
 
 open SimpleGraph Finset Filter Function
 
+set_option maxHeartbeats 1500000 in
 theorem deletion_bound {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (bound : ∀ u v, u ≠ v → Fintype.card (G.commonNeighbors u v) ≤ 2)
