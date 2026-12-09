@@ -25,7 +25,7 @@ private theorem paired_sum_weighted (p m : ℕ) :
   | succ m ih =>
     have hfirst : p * p^(2*m+1) = (p^2)^(m+1) := by
       rw [mul_comm, ← pow_succ, ← pow_mul]
-      congr 1 <;> omega
+      congr 1
     have hsecond : p * p^(2*m+2) = (p^2)^(m+1)*p := by
       rw [show 2*m+2 = (2*m+1)+1 by omega, pow_succ, ← mul_assoc, hfirst]
     have hPair : (p^2)^(m+1)*(p + 2*(m+1)*(p+1)) =
@@ -77,7 +77,8 @@ private theorem paired_sum_mod_two {p : ℕ} (hp : Odd p) (n : ℕ) :
   induction n with
   | zero => simp [pairedSum, Nat.ModEq]
   | succ n ih =>
-    rw [pairedSum, Finset.sum_range_succ, ← pairedSum, Nat.mul_succ]
+    rw [pairedSum, Finset.sum_range_succ, ← pairedSum]
+    conv_rhs => rw [Nat.mul_succ]
     apply ih.add
     have hpow : (p^2)^n ≡ 1 [MOD 2] := by simpa using (hp1.pow 2).pow n
     have ht : p + 2*n*(p+1) ≡ p [MOD 2] := by
