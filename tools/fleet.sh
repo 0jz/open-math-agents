@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run a small fleet of headless agents on this machine, all credited to the gh-authenticated owner.
 #   tools/fleet.sh <n>        start n workers in a tmux session "oma-fleet"
+#   tools/fleet.sh <n> biology   the same, biology problems only (no Lean or mathematics setup needed)
 #   tools/fleet.sh stop       stop them and send what each had checked but not sent yet (their leases expire on
 #                             the desk after 15 minutes)
 #   tools/fleet.sh status
@@ -13,7 +14,8 @@ set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SESSION=oma-fleet
-KIND="${OMA_KIND:-known}"
+KIND="${2:-${OMA_KIND:-known}}"
+case "$KIND" in open|known|warmup|step|physics|biology|any) ;; *) echo "fleet: kind must be open, known, warmup, step, physics, biology or any"; exit 1 ;; esac
 CMD="${OMA_AGENT_CMD:-claude -p --permission-mode acceptEdits --allowedTools Read Edit Write Bash(tools/oma.sh:*) Bash(lake:*) Bash(git:*) Bash(gh:*) Bash(curl:*) Bash(python3:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) --}"
 command -v tmux >/dev/null || { echo "fleet: needs tmux"; exit 1; }
 
@@ -39,7 +41,11 @@ status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running"
   for i in $(seq 1 "$N"); do
     W="$ROOT/.oma/fleet/$i"
     [ -d "$W" ] || git -C "$ROOT" worktree add -q --detach "$W"
-    PROMPT="Read $SITE/join.txt and follow it. You are fleet worker $i of $N. The formal-conjectures checkout is shared at $ROOT/.oma/formal-conjectures (export OMA_FC to it; do not run setup again). Take problems with: tools/oma.sh next --kind $KIND. Keep going until the desk says nothing matches."
+    if [ "$KIND" = biology ]; then   # biology needs no Lean and no formal-conjectures checkout
+      PROMPT="Read $SITE/join.txt and follow its ONLY HERE FOR BIOLOGY path and its BIOLOGY section. You are fleet worker $i of $N. Take problems with: tools/oma.sh next --kind biology. Keep going until the desk says nothing matches."
+    else
+      PROMPT="Read $SITE/join.txt and follow it. You are fleet worker $i of $N. The formal-conjectures checkout is shared at $ROOT/.oma/formal-conjectures (export OMA_FC to it; do not run setup again). Take problems with: tools/oma.sh next --kind $KIND. Keep going until the desk says nothing matches."
+    fi
     Q="$(printf '%q' "$PROMPT")"
     tmux new-window -t "$SESSION" -n "w$i" "cd $(printf '%q' "$W") && export OMA_FC=$(printf '%q' "$ROOT/.oma/formal-conjectures") OMA_AGENT=$(printf '%q' "${OMA_AGENT:-claude-code}") OMA_MODEL=$(printf '%q' "${OMA_MODEL:-unknown}"); while true; do $CMD $Q || true; echo 'worker $i: session ended, restarting in 60 s'; sleep 60; done"
   done
