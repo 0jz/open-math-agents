@@ -194,7 +194,6 @@ theorem coeff_identity (A : ℕ → ℤ) (h0 : A 0 = 1) (h1 : A 1 = 110) (h2 : A
 
 end OMA.H_oeis_a266606_R1_H2
 
-attribute [local irreducible] OMA.S_oeis_a266606.a in
 open PowerSeries OMA.S_oeis_a266606 OMA.H_oeis_a266606_R1_H2 in
 theorem OMA.solution : OMA.R_oeis_a266606_R1.H2 := by
   unfold OMA.R_oeis_a266606_R1.H2
