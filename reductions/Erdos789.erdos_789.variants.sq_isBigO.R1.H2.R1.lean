@@ -19,15 +19,15 @@ open scoped BigOperators
 
 private theorem nonzero_residue_bound (A : Finset ℤ) (hA : 2 ≤ A.card) (p : ℕ)
     (hp : p.Prime) (hlo : Nat.sqrt A.card < p) (hhi : p ≤ 4 * Nat.sqrt A.card)
-    (hmany : A.card ≤ 2 * (A.filter fun a => (a : ZMod p) ≠ 0).card) :
+    (hmany : A.card ≤ 2 * (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card) :
     ∃ B ⊆ A, A.card ≤ 64 * B.card^2 ∧
       ∀ T ⊆ B, ∀ S ⊆ B, Disjoint T S → ∑ a ∈ T, a = ∑ b ∈ S, b → T.card = S.card := by
   classical
   letI : Fact p.Prime := ⟨hp⟩
   let s := Nat.sqrt A.card
-  let good := A.filter fun a => (a : ZMod p) ≠ 0
+  let good := A.filter fun a : ℤ => (a : ZMod p) ≠ 0
   let residues := Finset.univ.erase (0 : ZMod p)
-  let fiber (r : ZMod p) := good.filter fun a => (a : ZMod p) = r
+  let fiber (r : ZMod p) := good.filter fun a : ℤ => (a : ZMod p) = r
   have hrne : residues.Nonempty :=
     ⟨1, Finset.mem_erase.mpr ⟨one_ne_zero, Finset.mem_univ _⟩⟩
   obtain ⟨r, hr, hmax⟩ := residues.exists_max_image (fun z => (fiber z).card) hrne
@@ -113,9 +113,9 @@ private theorem nonzero_residue_bound (A : Finset ℤ) (hA : 2 ≤ A.card) (p : 
 def H1 : Prop :=
   ∃ K : ℕ, 0 < K ∧ ∀ A : Finset ℤ, 2 ≤ A.card →
     (∀ p : ℕ, p.Prime → Nat.sqrt A.card < p → p ≤ 4 * Nat.sqrt A.card →
-      2 * (A.filter fun a => (a : ZMod p) ≠ 0).card < A.card) →
+      2 * (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card < A.card) →
     (∃ p : ℕ, p.Prime ∧ Nat.sqrt A.card < p ∧ p ≤ 4 * Nat.sqrt A.card ∧
-      (A.filter fun a => (a : ZMod p) ≠ 0).card ≤ Nat.sqrt A.card) →
+      (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card ≤ Nat.sqrt A.card) →
     ∃ B ⊆ A, A.card ≤ K * B.card^2 ∧
       ∀ T ⊆ B, ∀ S ⊆ B, Disjoint T S → ∑ a ∈ T, a = ∑ b ∈ S, b → T.card = S.card
 
@@ -123,9 +123,9 @@ def H1 : Prop :=
 def H2 : Prop :=
   ∃ K : ℕ, 0 < K ∧ ∀ A : Finset ℤ, 2 ≤ A.card →
     (∀ p : ℕ, p.Prime → Nat.sqrt A.card < p → p ≤ 4 * Nat.sqrt A.card →
-      2 * (A.filter fun a => (a : ZMod p) ≠ 0).card < A.card) →
+      2 * (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card < A.card) →
     (∀ p : ℕ, p.Prime → Nat.sqrt A.card < p → p ≤ 4 * Nat.sqrt A.card →
-      Nat.sqrt A.card < (A.filter fun a => (a : ZMod p) ≠ 0).card) →
+      Nat.sqrt A.card < (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card) →
     ∃ B ⊆ A, A.card ≤ K * B.card^2 ∧
       ∀ T ⊆ B, ∀ S ⊆ B, Disjoint T S → ∑ a ∈ T, a = ∑ b ∈ S, b → T.card = S.card
 
@@ -135,21 +135,21 @@ theorem main : H1 → H2 → OMA.R_Erdos789_erdos_789_variants_sq_isBigO_R1.H2 :
   refine ⟨max 64 (max K1 K2), by omega, ?_⟩
   intro A hA
   by_cases hgood : ∃ p : ℕ, p.Prime ∧ Nat.sqrt A.card < p ∧ p ≤ 4 * Nat.sqrt A.card ∧
-      A.card ≤ 2 * (A.filter fun a => (a : ZMod p) ≠ 0).card
+      A.card ≤ 2 * (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card
   · obtain ⟨p, hp, hplo, hphi, hpcount⟩ := hgood
     obtain ⟨B, hB, hsize, hsep⟩ := nonzero_residue_bound A hA p hp hplo hphi hpcount
     exact ⟨B, hB, hsize.trans (Nat.mul_le_mul_right _ (le_max_left _ _)), hsep⟩
   have hfew (p : ℕ) (hp : p.Prime) (hlo : Nat.sqrt A.card < p) (hhi : p ≤ 4 * Nat.sqrt A.card) :
-      2 * (A.filter fun a => (a : ZMod p) ≠ 0).card < A.card :=
+      2 * (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card < A.card :=
     lt_of_not_ge fun h => hgood ⟨p, hp, hlo, hhi, h⟩
   by_cases hrare : ∃ p : ℕ, p.Prime ∧ Nat.sqrt A.card < p ∧ p ≤ 4 * Nat.sqrt A.card ∧
-      (A.filter fun a => (a : ZMod p) ≠ 0).card ≤ Nat.sqrt A.card
+      (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card ≤ Nat.sqrt A.card
   · obtain ⟨B, hB, hsize, hsep⟩ := h1 A hA hfew hrare
     have hK : K1 ≤ max 64 (max K1 K2) := (le_max_left _ _).trans (le_max_right _ _)
     exact ⟨B, hB, hsize.trans (Nat.mul_le_mul_right _ hK), hsep⟩
   · have hspread (p : ℕ) (hp : p.Prime) (hlo : Nat.sqrt A.card < p)
       (hhi : p ≤ 4 * Nat.sqrt A.card) :
-      Nat.sqrt A.card < (A.filter fun a => (a : ZMod p) ≠ 0).card :=
+      Nat.sqrt A.card < (A.filter fun a : ℤ => (a : ZMod p) ≠ 0).card :=
       lt_of_not_ge fun h => hrare ⟨p, hp, hlo, hhi, h⟩
     obtain ⟨B, hB, hsize, hsep⟩ := h2 A hA hfew hspread
     have hK : K2 ≤ max 64 (max K1 K2) := (le_max_right _ _).trans (le_max_right _ _)
