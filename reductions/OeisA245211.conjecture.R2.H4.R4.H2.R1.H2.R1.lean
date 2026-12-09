@@ -21,7 +21,7 @@ private def pairedSum (p n : ℕ) : ℕ :=
 private theorem paired_sum_weighted (p m : ℕ) :
     pairedSum p (m+1) = p * ∑ j ∈ Finset.range (2*m+1), p^j * (j+1) := by
   induction m with
-  | zero => simp [pairedSum, Finset.sum_range_succ]
+  | zero => simp [pairedSum]
   | succ m ih =>
     have hfirst : p * p^(2*m+1) = (p^2)^(m+1) := by
       rw [mul_comm, ← pow_succ, ← pow_mul]
@@ -37,9 +37,11 @@ private theorem paired_sum_weighted (p m : ℕ) :
       pairedSum p (m+1+1) = pairedSum p (m+1) + (p^2)^(m+1) * (p + 2*(m+1)*(p+1)) := by
         exact Finset.sum_range_succ _ _
       _ = p * ∑ j ∈ Finset.range (2*(m+1)+1), p^j * (j+1) := by
-        rw [ih, hPair, show 2*(m+1)+1 = ((2*m+1)+1)+1 by omega,
-          Finset.sum_range_succ, Finset.sum_range_succ,
-          show (2*m+1)+1+1 = 2*m+3 by omega, show (2*m+1)+1 = 2*m+2 by omega]
+        rw [ih, hPair]
+        conv_rhs =>
+          rw [show 2*(m+1)+1 = ((2*m+1)+1)+1 by omega,
+            Finset.sum_range_succ, Finset.sum_range_succ]
+        rw [show (2*m+1)+1+1 = 2*m+3 by omega, show (2*m+1)+1 = 2*m+2 by omega]
         ring
 
 private theorem paired_sum_double (p n : ℕ) :
@@ -73,7 +75,7 @@ private theorem paired_sum_mod_two {p : ℕ} (hp : Odd p) (n : ℕ) :
   have hp1 : p ≡ 1 [MOD 2] := by
     simpa [Nat.ModEq] using Nat.odd_iff.mp hp
   induction n with
-  | zero => simp [pairedSum]
+  | zero => simp [pairedSum, Nat.ModEq]
   | succ n ih =>
     rw [pairedSum, Finset.sum_range_succ, ← pairedSum, Nat.mul_succ]
     apply ih.add
@@ -81,7 +83,7 @@ private theorem paired_sum_mod_two {p : ℕ} (hp : Odd p) (n : ℕ) :
     have ht : p + 2*n*(p+1) ≡ p [MOD 2] := by
       rw [show 2*n*(p+1) = 2*(n*(p+1)) by ring, Nat.ModEq]
       omega
-    simpa using hpow.mul ht
+    simpa only [one_mul] using hpow.mul ht
 
 private theorem paired_sum_mod_pow {p : ℕ} (hp : Odd p) (k n : ℕ) :
     pairedSum p (2^k*n) ≡ p*(2^k*n) [MOD 2^(k+1)] := by
@@ -147,7 +149,9 @@ theorem weighted_even_v2 {p : ℕ} (hp : Odd p) (m : ℕ) :
       ((padicValNat_dvd_iff_le_of_ne_one (p := 2) (by decide) hW).mpr ht)
     exact Nat.not_succ_le_self k
       ((padicValNat_dvd_iff_le_of_ne_one (p := 2) (by decide) (Nat.succ_ne_zero m)).mp hd)
-  exact le_antisymm (by omega) hlow
+  have hle : padicValNat 2 W ≤ k :=
+    Nat.le_of_not_gt (fun h => hupper (Nat.succ_le_of_lt h))
+  exact le_antisymm hle hlow
 
 /-- If every exponent that is 2 modulo 4 is also 2 modulo 8, the valuation
 of the divisor count plus one is exactly the number of those exponents. -/
@@ -209,7 +213,7 @@ theorem main : H1 → H2 → OMA.R_OeisA245211_conjecture_R2_H4_R4_H2_R1.H2 := b
           Finset.sum_congr rfl hterm
         _ = r := by rw [← Finset.sum_filter]; simp [r]
     exact small n hn hodd hnsq hEven hoddR hr he hcard hfix
-  · push_neg at he
+  · push Not at he
     obtain ⟨p, hp, h4, h8⟩ := he
     exact large n hn hodd hnsq hEven hoddR hr ⟨p, hp, by omega⟩ hval hfix
 
