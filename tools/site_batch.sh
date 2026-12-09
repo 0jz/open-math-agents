@@ -50,25 +50,31 @@ log() { echo "$(date -u +%H:%M:%S) $*" >&2; }
 on_tree() { local o; o=$("${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2; [[ -n $o ]]; }
 die() { log "$1"; exit "${2:-1}"; }
 # tree_ready <commit>: 0 when <commit>'s whole tree (every directory; files not needed) can be read here without a lazy
-# fetch; fetches it once (one request: the root tree, blob-less, every directory under it) when it cannot. The work and
-# land jobs clone tree-less (--filter=tree:0: every commit, no tree until read, ~5 s against ~6.5 min blob-less, 9 Dec):
-# a GIT_NO_LAZY_FETCH read there (r_blob) needs the tree fetched first, and read-tree of main would fetch its ~120
-# directories one request each. In a blob-less clone every tree is already here: one local walk, no fetch. Not an error
-# when the fetch fails: the reader that follows says "unreadable" as before
-declare -A TREE_OK=()
+# fetch; fetches it once (one request: the root tree by id, blob-less, every directory under it) when it cannot. The
+# rented work job clones tree-less (--filter=tree:0: every commit, no tree until read; 9 Dec on lefttosolve2's repo 5.7 s
+# against 6m47s blob-less in run 48280995490): its GIT_NO_LAZY_FETCH reads (r_blob) need the tree fetched first. Checked
+# against github.com 9 Dec: a reachable root tree id with blob:none and noop negotiation, 123 trees, 1.2 s (the same
+# request git's own lazy fetch of a tree makes). In a blob-less clone every tree is already here: one local walk, no
+# fetch. Noted in files of $BC (r_blob runs in command substitutions): a tree read once is not walked again, and a fetch
+# that failed is not tried again (one request per commit, at most). Cut at 120 s and at the run's time left. Not an error
+# when it fails: the reader that follows says "unreadable" as before (a deferral, never "absent")
 tree_ready() {
-  local c t
-  [[ -n ${TREE_OK["${G[*]} $1"]:-} ]] && return 0
+  local c t k s=120
   c=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$1^{commit}" 2>/dev/null) || return 1
+  k="$BC/tree-ready.$(printf '%s' "${G[*]}" | cksum | cut -d' ' -f1).$c"
+  [[ -e $k.ok ]] && return 0
+  [[ -e $k.bad ]] && return 1
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1; then
     # (the id from the commit object itself: rev-parse --verify <c>^{tree} wants the tree object, missing here)
     t=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" log -1 --format=%T "$c" 2>/dev/null) && [[ $t =~ ^[0-9a-f]{40}$ ]] || return 1
-    # (noop negotiation: no "have" walk over every commit of the clone; the tree id itself is asked for, as GitHub allows)
-    timeout -k 5 120 "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
-      --filter=blob:none origin "$t" 2>/dev/null || return 1
-    GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1 || return 1
+    if (( ${deadline:-0} > 0 )); then s=$(( deadline - $(date +%s) )); (( s <= 120 )) || s=120; fi
+    (( s >= 1 )) || return 1
+    # (noop negotiation: no "have" walk over every commit of the clone)
+    timeout -k 5 "$s" "${G[@]}" -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head \
+      --filter=blob:none origin "$t" 2>/dev/null &&
+      GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree -r -d "$c" > /dev/null 2>&1 || { : > "$k.bad"; return 1; }
   fi
-  TREE_OK["${G[*]} $1"]=1
+  : > "$k.ok"
 }
 # SITE_SPLIT (the site lane split, batch-pr.yml's site_claim, site_renew, site_land and site_final jobs and
 # rented-lane.yml's work job: tools/site_split.sh says what each does): empty, one claim run whole, as before (nothing
@@ -1577,7 +1583,6 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
   local base=$1; shift
   local idx tree
   idx=$(mktemp "$BC/index.XXXXXX") || return 1
-  tree_ready "$base" || true   # (a tree-less clone: the whole tree in one fetch, not one per directory)
   GIT_INDEX_FILE=$idx "${G[@]}" read-tree "$base" || { rm -f "$idx"; return 1; }
   for i in "$@"; do
     GIT_INDEX_FILE=$idx "${G[@]}" update-index --add --cacheinfo "100644,${BLOB[$i]},${PATHS[$i]}" || { rm -f "$idx"; return 1; }

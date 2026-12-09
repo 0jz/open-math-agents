@@ -112,8 +112,8 @@ setup() {
   git -C "$fx/seed" add -A && GIT_COMMITTER_DATE="2026-11-01T00:00:00Z" git -C "$fx/seed" commit -qm main
   git -C "$fx/seed" push -q "file://$fx/origin.git" main
   local w f; for w in claim work land; do
-    # (as the workflows: the claim job blob-less, the work and land jobs tree-less)
-    f=blob:none; [[ $w == claim ]] || f=tree:0
+    # (as the workflows: the claim and land jobs blob-less, the rented work job tree-less)
+    f=blob:none; [[ $w != work ]] || f=tree:0
     git clone -q --filter=$f --no-checkout "file://$fx/origin.git" "$fx/ws-$w" 2>/dev/null; git -C "$fx/ws-$w" checkout -q main
   done
   mkdir -p "$fx/repo/tools"

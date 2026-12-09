@@ -683,10 +683,7 @@ jobs:
         if: ${{ needs.site_claim.outputs.work == '1' }}
         run: |
           mkdir -p "$RUNNER_TEMP/split"
-          # (tree-less: every commit, no trees or files until read. The land job's steps read main's tip and a few commits
-          # (plan, diff since the claim, merge-base, the commit's own tree), never a path's history (the rules, which are
-          # the claim job's); 9 Dec: the blob-less clone took 6m43s here, a tree-less one ~5 s + ~25 s for the checkout)
-          git clone -q --filter=tree:0 --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
           git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
