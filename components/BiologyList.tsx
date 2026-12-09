@@ -9,6 +9,8 @@ export type BiologyRow = {
   title: string;
   /** lowercase text the search box matches: title, statement, fields, authors */
   haystack: string;
+  /** the problem's plain_statement (one plain sentence), or null: shown first, the formal excerpt then in small type */
+  plain: string | null;
   excerpt: string;
   verify: string;
   verifyLabel: string;
@@ -83,13 +85,14 @@ export default function BiologyList({ rows, contracts, fields }: { rows: Biology
 }
 
 /** One row of the biology listing (the mathematics row, components/ProblemRow.tsx, with the same classes). Also used by
- * the grand challenge pages (app/biology/challenges/[id]/page.tsx) for their linked problems. */
+ * the grand challenge pages (app/biology/challenges/[id]/page.tsx) for their linked problems. A problem with a plain
+ * sentence shows it first, and the formal statement's excerpt under it in smaller type (lib/biology-style.ts). */
 export function BiologyRowItem({ r }: { r: BiologyRow }) {
   return (
     <Link className="row phys-row" href={`/biology/p/${encodeURIComponent(r.id)}`}>
       <div>
         <h3>{r.title}</h3>
-        <p>{r.excerpt}</p>
+        {r.plain ? <><p className="bio-plain">{r.plain}</p><p className="bio-formal">{r.excerpt}</p></> : <p>{r.excerpt}</p>}
         <div className="meta">
           <span className="badge open" title="How a contribution is checked">{r.verifyLabel}</span>
           {r.fields.map((f) => <span key={f} className="badge">{f}</span>)}

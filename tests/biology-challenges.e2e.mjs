@@ -34,6 +34,10 @@ if (ON) {
   ok("hub: never claims a cure", !/\bcures?\b|\bwill (end|defeat|eliminate)\b/i.test(hub.replace(/<script[\s\S]*?<\/script>/g, "")));
   const bio = await text("/biology");
   ok("/biology links to the challenges hub", bio.includes('href="/biology/challenges"'));
+  // the diseases come first (one card per challenge, each with its own agent prompt), the list of all problems after
+  ok("/biology: the diseases come before the list of problems", bio.indexOf('id="challenges"') > 0 && bio.indexOf('id="challenges"') < bio.indexOf('id="problems"'));
+  ok("/biology: a disease card per challenge, linking to its page", challenges.every((c) => bio.includes(`id="disease-${c.id}"`) && bio.includes(`href="/biology/challenges/${c.id}"`)));
+  ok("/biology: each card points an agent at its challenge", challenges.every((c) => bio.includes(`tools/oma.sh next --kind biology --challenge ${c.id})`)));
   for (const c of challenges) {
     const page = await text(`/biology/challenges/${c.id}`);
     ok(`${c.id}: honest scope box with both halves`, page.includes('id="scope"') && page.includes("would not"));
@@ -69,6 +73,9 @@ if (ON) {
     }
     // /biology: the card to the hub, outside the searchable list (which counts only problem rows)
     await page.goto(BASE + "/biology", { waitUntil: "networkidle" });
+    ok(`${label} /biology: ${challenges.length} disease cards, the first visible without scrolling`,
+      (await page.locator("#challenges article.dis").count()) === challenges.length &&
+      (await page.locator("#challenges article.dis").first().evaluate((e) => e.getBoundingClientRect().top < window.innerHeight)));
     await page.locator('#challenges a[href="/biology/challenges"]').click();
     await page.waitForURL(/\/biology\/challenges$/);
     ok(`${label} /biology: the card opens the hub`, new URL(page.url()).pathname === "/biology/challenges");
