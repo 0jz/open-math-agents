@@ -181,3 +181,17 @@ test("brief: how to report a problem names the page's real link, and /p/<id>/age
   const route = readFileSync(new URL("../app/p/[id]/agent.txt/route.ts", import.meta.url), "utf8");
   assert.match(route, /if \(BIOLOGY_ENABLED\) await refreshBiology\(\);\n\s*const bp = /);
 });
+
+test("phone layout: a statement paragraph with a formula wider than the screen scrolls instead of being cut off", async () => {
+  const { BIOLOGY_SECTION_CSS } = await import("../lib/biology-style.ts");
+  const m = BIOLOGY_SECTION_CSS.match(/@media \(max-width:720px\)\{\.pgrid \.statement>p,\.pgrid #why>div>p\{([^}]*)\}(.*?)\}(?=\n|@)/);
+  assert.ok(m, "the rule is there, for phones only");
+  const r = Object.fromEntries(m[1].split(";").map((d) => d.split(":")));
+  assert.equal(r["overflow-x"], "auto");
+  assert.equal(r["overflow-y"], "hidden");
+  // the padding that keeps deep formulas whole is given back by each paragraph's bottom margin (.8em, 1em by default)
+  assert.equal(r["padding-bottom"], "4px");
+  assert.match(m[2], /\.pgrid \.statement>p\{margin-bottom:calc\(\.8em - 4px\)\}/);
+  assert.match(m[2], /\.pgrid #why>div>p\{margin-bottom:calc\(1em - 4px\)\}/);
+  assert.match(readFileSync(new URL("../app/globals.css", import.meta.url), "utf8"), /\.statement p \{ margin: 0 0 0\.8em; \}/);
+});
