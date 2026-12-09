@@ -231,7 +231,9 @@ case "${1:-}" in
       merger_t0=$(date +%s); git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" || { sleep 5; continue; }
       live=$(git -C "$WS" rev-parse refs/batch/main)
       # a push GitHub took without answering: that attempt's chain is on main already
-      if group_took_late "$live"; then merged=1; break; fi
+      late=0; group_took_late "$live" || late=$?
+      (( late == 0 )) && { merged=1; break; }
+      (( late == 2 )) && { members=(); break; }   # on main, its records lost: left for a later pass (files on main then)
       if [[ -n $plan_base && $plan_base != "$live" ]]; then
         if group_rebase "$plan_base" "$live"; then plan_base=$live
         else echo "$(date -u +%H:%M:%S) main moved since the plan, touching what it read: planned again" >&2; plan_base=""; members=(); fi
@@ -240,7 +242,8 @@ case "${1:-}" in
         # (planned at most BATCH_GROUP_PLANS (5) times: main touching what each plan read, or members changing, every
         # time: left for a later pass, as a refused push)
         plans=$(( plans + 1 ))
-        if (( plans > ${BATCH_GROUP_PLANS:-5} )); then echo "$(date -u +%H:%M:%S) the group planned $(( plans - 1 )) times: left for a later pass" >&2; break; fi
+        maxp=${BATCH_GROUP_PLANS:-5}; [[ $maxp =~ ^[0-9]{1,2}$ ]] && (( 10#$maxp > 0 )) || maxp=5
+        if (( plans > 10#$maxp )); then echo "$(date -u +%H:%M:%S) the group planned $(( plans - 1 )) times: left for a later pass" >&2; break; fi
         tip=$live; members=(); : > "$chainf"
         for n in "$@"; do
           out=$(BATCH_LAND_ONE="$live $tip $chainf" BC="$BC.$n" bash "$0" "$n" 2>> "$BC.group.log") || { echo "#$n: not planned" >&2; continue; }
@@ -259,7 +262,9 @@ case "${1:-}" in
         echo "$(date -u +%H:%M:%S) push gap: the group lands in ${w}s" >&2; gap_waits=$(( gap_waits + 1 )); attempts=$(( attempts - 1 )); sleep "$w"; continue
       fi
       # (every member still open, on main, at its checked head, read again right before the push: else planned again)
-      if ! group_open_same; then echo "$(date -u +%H:%M:%S) a member was closed, moved or could not be read since the plan: planned again" >&2; plan_base=""; members=(); continue; fi
+      os=0; group_open_same || os=$?
+      if (( os == 1 )); then echo "$(date -u +%H:%M:%S) a member was closed, moved or retargeted since the plan: planned again" >&2; plan_base=""; members=(); continue; fi
+      if (( os )); then echo "$(date -u +%H:%M:%S) a member could not be read: the plan kept, read again" >&2; sleep $(( 5 + 5 * (attempts % 4) )); continue; fi
       auth=()
       [[ -n ${GH_TOKEN:-} ]] && auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
       merger_push_s=150
@@ -268,7 +273,7 @@ case "${1:-}" in
         echo "$(date -u +%H:%M:%S) the merger's turn: its opening passed: not pushed, the plan kept" >&2
         attempts=$(( attempts - 1 )); continue
       fi
-      group_tried "$tip"
+      group_tried "$tip" || { echo "$(date -u +%H:%M:%S) the push could not be noted: not pushed" >&2; sleep 5; continue; }
       if out=$(timeout -k 5 "$merger_push_s" git -C "$WS" "${auth[@]}" push -q origin "$tip:refs/heads/main" 2>&1) ||
          [[ $(timeout 15 git -C "$WS" ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) == "$tip" ]]; then
         merged=1; break
@@ -282,7 +287,8 @@ case "${1:-}" in
     done
     # (a last look for a push whose answer was lost, after the last attempt)
     if (( ! merged && ${#tried[@]} )) && git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
-      group_took_late "$(git -C "$WS" rev-parse refs/batch/main)" && merged=1
+      late=0; group_took_late "$(git -C "$WS" rev-parse refs/batch/main)" || late=$?
+      if (( late == 0 )); then merged=1; nothing=0; elif (( late == 2 )); then members=(); nothing=0; fi
     fi
     (( merged )) && [[ -n ${BATCH_PUSH_STAMP:-} ]] && date +%s > "$BATCH_PUSH_STAMP"
     echo "$(date -u +%H:%M:%S) group of ${#@}: ${#members[@]} landed in one push (merged=$merged)" >&2
@@ -602,7 +608,7 @@ head_still_checked() {
   local t
   for t in 1 2 3; do
     if gh_get "repos/$REPO/pulls/$PR" "$BC/pr.now.json" 'type == "object" and (.head.sha | type == "string")'; then
-      jq -e --arg h "$HEAD_SHA" '.state == "open" and .head.sha == $h' "$BC/pr.now.json" >/dev/null && return 0
+      jq -e --arg h "$HEAD_SHA" '.state == "open" and .head.sha == $h and .base.ref == "main"' "$BC/pr.now.json" >/dev/null && return 0
       HEAD_MOVED=1; return 1
     fi
     sleep 10

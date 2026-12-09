@@ -61,16 +61,25 @@ plan "$m1"; group_rebase "$m1" "$m0" 2> /dev/null && fail "3: made again on an o
 # closed, moved, retargeted or unreadable: 1
 mkdir -p "$fx/bin"; cat > "$fx/bin/gh" <<'GH'
 #!/usr/bin/env bash
+[[ -n ${FX_SLEEP:-} ]] && sleep "$FX_SLEEP"
 f="$FX/pr${2##*/}.json"; [[ -f $f ]] || { echo "HTTP 404" >&2; exit 1; }; cat "$f"
 GH
 chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH" FX="$fx" REPO=o/r ROOT="$here" GH_GET_PAUSE=0
 pr() { jq -n --arg h "$2" --arg s "${3:-open}" --arg b "${4:-main}" '{number: 1, state: $s, head: {sha: $h}, base: {ref: $b}}' > "$fx/pr$1.json"; }
+gos() { local rc=0; group_open_same || rc=$?; echo "$rc"; }
 plan "$m1"; pr 7 "$h7"; pr 8 "$h8"
 group_open_same || fail "4: all open at their heads, but 1"
 pr 8 "$h8" closed; group_open_same && fail "4: #8 closed, but 0"
 pr 8 "$h7"; group_open_same && fail "4: #8's head moved, but 0"
-pr 8 "$h8" open other; group_open_same && fail "4: #8 retargeted, but 0"
-rm -f "$fx/pr8.json"; group_open_same && fail "4: #8 unreadable, but 0"
+pr 8 "$h8" closed; [[ $(gos) == 1 ]] || fail "4: #8 closed: not 1 (planned again)"
+pr 8 "$h8" open other; [[ $(gos) == 1 ]] || fail "4: #8 retargeted: not 1"
+jq -n --arg h "$h8" '{state: "open", head: {sha: $h}}' > "$fx/pr8.json"; [[ $(gos) == 1 ]] || fail "4: #8 without a base: not 1"
+rm -f "$fx/pr8.json"; [[ $(gos) == 2 ]] || fail "4: #8 unreadable: not 2 (the plan kept)"
+# the members read at once, each read cut at BATCH_OPEN_READ_S
+pr 8 "$h8"; t0=$(date +%s); FX_SLEEP=2 group_open_same || fail "4: slow reads, but 1"
+(( $(date +%s) - t0 < 4 )) || fail "4: reads one after another ($(( $(date +%s) - t0 ))s for two 2 s reads)"
+t0=$(date +%s); rc=0; FX_SLEEP=5 BATCH_OPEN_READ_S=1 group_open_same || rc=$?
+(( rc == 2 && $(date +%s) - t0 < 4 )) || fail "4: a read past BATCH_OPEN_READ_S not cut (rc $rc, $(( $(date +%s) - t0 ))s)"
 members=(); group_open_same && fail "4: no members, but 0"
 # (5) a member's change that cannot be read: planned again, nothing changed
 plan "$m1"; m3=$(move proofs/unrelated.lean u); members=("7:${members[0]#*:}" "8:0000000000000000000000000000000000000001")
@@ -87,5 +96,20 @@ group_took_late "$m3" 2> /dev/null && fail "6: a push not on main taken as lande
 ( cd "$fx/s" && git fetch -q "file://$fx/o.git" main ) ; git -C "$WS" push -q "file://$fx/o.git" "$t_old:refs/heads/main" 2>/dev/null || fail "6: setup push"
 group_took_late "$t_old" 2> /dev/null || fail "6: the tried push on main not found"
 [[ "${members[*]}" == "${m_old[*]}" && $tip == "$t_old" && $(cat "$BC.7/land.try.sh") == 'VERDICT=(a)' ]] || fail "6: not restored: ${members[*]} / $tip / $(cat "$BC.7/land.try.sh")"
+# a member without records when tried: a newer plan's records for it are removed on restore
+plan "$m3"; tried=(); rm -f "$BC.8/land.try.sh"; t_b=$tip; m_b=("${members[@]}"); group_tried "$tip" || fail "6: note not written"
+[[ -f $BC.tried.0/none.8 && -f $BC.tried.0/whole ]] || fail "6: no 'none' note for a member without records"
+echo 'VERDICT=(newer)' > "$BC.8/land.try.sh"
+git -C "$WS" push -q "file://$fx/o.git" "$t_b:refs/heads/main" 2>/dev/null || fail "6: setup push 2"
+group_took_late "$t_b" 2> /dev/null || fail "6: second tried push not found"
+[[ ! -e $BC.8/land.try.sh && "${members[*]}" == "${m_b[*]}" ]] || fail "6: a newer plan's records kept for a member that had none"
+# a note not whole (its writing failed): not restored, 2, nothing changed
+plan "$m3"; tried=(); group_tried "$tip"; rm -f "$BC.tried.0/whole"; t_c=$tip
+echo 'VERDICT=(now)' > "$BC.7/land.try.sh"; members=("7:x"); tip=other
+rc=0; group_took_late "$t_c" 2> /dev/null || rc=$?
+[[ $rc == 2 && "${members[*]}" == "7:x" && $tip == other && $(cat "$BC.7/land.try.sh") == 'VERDICT=(now)' ]] || fail "6: a partial note restored (rc $rc)"
+# writing the note fails: 1 (not pushed)
+plan "$m3"; tried=(); rm -rf "$BC.tried.0"
+if [[ $(id -u) != 0 ]]; then chmod 500 "$(dirname "$BC")"; group_tried "$tip" 2> /dev/null && fail "6: note written in a read-only place"; chmod 700 "$(dirname "$BC")"; fi
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "batch group rebase: all checks passed"

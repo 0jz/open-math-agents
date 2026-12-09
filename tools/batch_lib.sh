@@ -844,36 +844,63 @@ group_rebase() {
   echo "$(date -u +%H:%M:%S) main moved since the plan (${from:0:10}..${to:0:10}, nothing the plan read): the chain made again on it" >&2
 }
 # group_open_same: 0 when every member's pull request is still open, on main, at the head it was checked at (as
-# head_still_checked, read again right before the push: one that was closed, retargeted or moved while the planned group
-# waited is planned again; unreadable: planned again too). gh_get: tools/gh_get.sh
+# head_still_checked, read again right before the push); 1 when one was closed, retargeted or moved (planned again); 2 when
+# one could not be read (the plan kept, tried again). The members are read at once, each read cut at BATCH_OPEN_READ_S
+# (15 s): eight one after another outlast the merger's opening (45 s).
 group_open_same() {
-  local m n want f
+  local m n want t=${BATCH_OPEN_READ_S:-15} rc=0 pids=() ns=() wants=() i
   (( ${#members[@]} )) || return 1
-  declare -F gh_get > /dev/null || source "$ROOT/tools/gh_get.sh" || return 1
+  [[ $t =~ ^[0-9]{1,3}$ ]] && (( 10#$t > 0 )) || t=15
   for m in "${members[@]}"; do
-    n=${m%%:*}; want=$(git -C "$WS" rev-parse "${m#*:}^2" 2>/dev/null) || return 1
-    f="$BC.open.$n.json"
-    gh_get "repos/$REPO/pulls/$n" "$f" 'type == "object" and (.head.sha | type == "string")' 2>/dev/null || return 1
-    jq -e --arg h "$want" '.state == "open" and .head.sha == $h and (.base.ref // "main") == "main"' "$f" > /dev/null || return 1
+    n=${m%%:*}; want=$(git -C "$WS" rev-parse "${m#*:}^2" 2>/dev/null) || return 2
+    rm -f -- "$BC.open.$n.json"
+    ( timeout -k 1 "$(( 10#$t ))" bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$n" > "$BC.open.$n.part" 2> /dev/null &&
+      mv -f -- "$BC.open.$n.part" "$BC.open.$n.json" ) &
+    pids+=("$!"); ns+=("$n"); wants+=("$want")
   done
+  for i in "${!pids[@]}"; do wait "${pids[$i]}" || true; done
+  for i in "${!ns[@]}"; do
+    n=${ns[$i]}; rm -f -- "$BC.open.$n.part"
+    jq -e 'type == "object" and (.head.sha | type == "string")' "$BC.open.$n.json" > /dev/null 2>&1 || { rc=2; continue; }
+    jq -e --arg h "${wants[$i]}" '.state == "open" and .head.sha == $h and .base.ref == "main"' "$BC.open.$n.json" > /dev/null || return 1
+  done
+  return "$rc"
 }
-# group_tried <tip>: notes a push about to be tried (tried+=, with the members and each member's land.try.sh as they are now)
+# group_tried <tip>: notes a push about to be tried (tried+=, with the members and each member's land.try.sh as they are
+# now, or that it has none); 1 when the note could not be written whole (not pushed then)
 group_tried() {
-  local k=${#tried[@]} m n d="$BC.tried.${#tried[@]}"
-  mkdir -p "$d" || return 1
-  printf '%s\n' "${members[@]}" > "$d/members"
-  for m in "${members[@]}"; do n=${m%%:*}; [[ -f $BC.$n/land.try.sh ]] && cp "$BC.$n/land.try.sh" "$d/land.try.$n.sh"; done
+  local m n d="$BC.tried.${#tried[@]}"
+  rm -rf -- "$d" && mkdir -p "$d" || return 1
+  printf '%s\n' "${members[@]}" > "$d/members" || return 1
+  for m in "${members[@]}"; do
+    n=${m%%:*}
+    if [[ -f $BC.$n/land.try.sh ]]; then cp -- "$BC.$n/land.try.sh" "$d/land.try.$n.sh" || return 1
+    else : > "$d/none.$n" || return 1; fi
+  done
+  : > "$d/whole" || return 1
   tried+=("$1")
 }
 # group_took_late <main>: 0 when a push tried earlier is on <main> (its answer lost): the members and records of that push
-# are restored (what it pushed is what lands, is credited and reported), the newest such push first
+# are restored (what it pushed is what lands, is credited and reported), the newest such push first; 2 when such a push
+# is on main but its records could not be restored (nothing restored: not reported as landed, left for a later pass)
 group_took_late() {
-  local k m n d
+  local k m n d ms=()
   for (( k = ${#tried[@]} - 1; k >= 0; k-- )); do
     git -C "$WS" merge-base --is-ancestor "${tried[$k]}" "$1" 2>/dev/null || continue
-    d="$BC.tried.$k"; mapfile -t members < "$d/members" || return 1
-    for m in "${members[@]}"; do n=${m%%:*}; [[ -f $d/land.try.$n.sh ]] && cp "$d/land.try.$n.sh" "$BC.$n/land.try.sh"; done
-    tip=${tried[$k]}
+    d="$BC.tried.$k"
+    { [[ -f $d/whole ]] && mapfile -t ms < "$d/members" && (( ${#ms[@]} )); } || { echo "$(date -u +%H:%M:%S) a group push tried before (${tried[$k]:0:10}) is on main, but its records are lost" >&2; return 2; }
+    for m in "${ms[@]}"; do
+      n=${m%%:*}
+      if [[ -f $d/land.try.$n.sh ]]; then cp -- "$d/land.try.$n.sh" "$BC.$n/land.try.sh.r" || return 2
+      elif [[ -f $d/none.$n ]]; then rm -f -- "$BC.$n/land.try.sh.r"
+      else return 2; fi
+    done
+    for m in "${ms[@]}"; do
+      n=${m%%:*}
+      if [[ -f $d/land.try.$n.sh ]]; then mv -f -- "$BC.$n/land.try.sh.r" "$BC.$n/land.try.sh" || return 2
+      else rm -f -- "$BC.$n/land.try.sh" || return 2; fi
+    done
+    members=("${ms[@]}"); tip=${tried[$k]}
     echo "$(date -u +%H:%M:%S) a group push tried before (${tip:0:10}) is on main: its answer was lost" >&2
     return 0
   done
