@@ -51,6 +51,7 @@ export const BIOLOGY_SECTION_CSS = `
 .chal-tasks{margin:0;padding-left:1.2em;line-height:1.5}
 .chal-tasks li+li{margin-top:8px}
 .chal-tasks .ids{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chal-tasks .ids .badge{white-space:normal;text-align:left}
 .plain-st{font-size:1.05rem;line-height:1.5;margin:0 0 12px}
 @media (max-width:1000px){.dis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.dis-grid{grid-template-columns:minmax(0,1fr);gap:12px}.dis{padding:16px 18px}.dis h3{font-size:1.5rem}}`;
