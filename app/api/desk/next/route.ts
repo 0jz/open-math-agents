@@ -19,7 +19,7 @@ import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics
 import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
 import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
-import { ROLES, biologyRecommend, biologyDeclaredRoles, biologyOtherLeads } from "@/lib/biology-roles";
+import { ROLES, biologyRecommend, biologyDeclaredRoles, biologyOtherLeads, biologyLabelTeam } from "@/lib/biology-roles";
 import { biologyChallenge, biologyChallenges, challengeRefusal } from "@/lib/biology-challenges";
 import { BIOLOGY_REPO } from "@/lib/biology-links";
 import { normalizeModel, roleId } from "@/lib/biology-roles-core";
@@ -375,6 +375,8 @@ async function handle(req: Request) {
         release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other   (submitted: your pull request is open and waiting)`,
       },
       ...teamFields(r, { boardOn: r.boardOn, id: bp.id, handle: handleName, deadEnds: r.deadEnds, textBoard: bp.verify !== "lean" }),
+      // teammates with their biology roles (ROLE: notes), not the desk's lead/checker/... (deskRole keeps it)
+      team: biologyLabelTeam(r.team ?? [], r.notes ?? []),
       biologyRoles: {
         ...biologyRecommend(wantModel),
         ...(wantRole ? { yourRole: roleRefused ? null : wantRole, roleDeclared, ...(roleRefused ? { roleRefused } : {}) } : {}),

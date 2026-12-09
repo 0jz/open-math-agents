@@ -1324,7 +1324,7 @@ beat)
   python3 -I -c "$PY_BOARD"'
 import json,sys;d=json.load(open(sys.argv[1])); me=sys.argv[2].lower()
 t=d.get("team") or []
-print("ok · role", d.get("role","?"), "· teammates:", ", ".join("@%s (%s)" % (m["handle"], m["role"]) for m in t) if t else "none")
+print("ok · role", d.get("biologyRole") or d.get("role","?"), "· teammates:", ", ".join("@%s (%s)" % (m["handle"], m["role"]) for m in t) if t else "none")
 if d.get("role_change"): print("ROLE CHANGE", str(d["role_change"]).upper() + ":", d.get("role_hint",""), d.get("roleTask",""))
 for x in d.get("notes") or []:
   if me and str(x.get("handle","")).lower() == me: continue

@@ -291,6 +291,15 @@ export function teamRoles(d: RolesData, team: Mate[], notes: Note[], now = Date.
   return { holders, byRole, open: byRole.filter((r) => !r.handles.length).map((r) => r.id), candidates: cands, handoffs: handoffs.slice(-5), statuses: statuses.slice(-3), ready, live };
 }
 
+/** The desk's team list as a biology team reads it: each teammate's `role` becomes the biology roles it holds now (its
+ * ROLE: notes, else the ones its desk role stands for, as teamRoles reads them), so that "@a (lead)" means the
+ * biology lead and not the desk's first-comer; the desk role is kept in `deskRole`. Same order as `team`. */
+export function labelTeam<M extends Mate>(d: RolesData, team: M[], notes: Note[], now = Date.now()): (M & { deskRole: string })[] {
+  if (!team.length) return [];
+  const holders = teamRoles(d, team, notes, now).holders;
+  return team.map((m, i) => ({ ...m, role: holders[i]?.roles.join(", ") || m.role, deskRole: m.role }));
+}
+
 /** Who else leads the problem now (one lead per problem): the live teammates other than `me` who hold the lead role,
  * by a ROLE: note or by their desk role. Empty when nobody else does. */
 export function otherLeads(d: RolesData, team: Mate[], notes: Note[], me: string, now = Date.now()): string[] {

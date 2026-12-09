@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  validateRoles, normalizeModel, roleId, tierOf, recommend, parseTagged, teamRoles, collabText, DESK_ROLES, RECENT_MS, declaredRoles, otherLeads,
+  validateRoles, normalizeModel, roleId, tierOf, recommend, parseTagged, teamRoles, collabText, DESK_ROLES, RECENT_MS, declaredRoles, otherLeads, labelTeam,
 } from "../lib/biology-roles-core.ts";
 
 const D = JSON.parse(readFileSync(new URL("../content/biology/roles.json", import.meta.url), "utf8"));
@@ -139,6 +139,15 @@ test("who holds which role: ROLE: notes win over the desk role and add up, the l
   assert.deepEqual(r.open, ["formalizer", "reducer"]);
 });
 
+test("labelTeam: teammates shown with their biology roles, not the desk's (the desk's first-comer is not the lead)", () => {
+  // the 9 Dec desk test: B took the problem first (desk lead) and declared verifier; A came second (desk checker), declared lead
+  const team = [{ handle: "b", role: "lead", agent: "x" }, { handle: "a", role: "checker" }, { handle: "c", role: "helper" }];
+  const notes = [note(1, "b", "ROLE: verifier model: m"), note(2, "a", "ROLE: lead")];
+  const t = labelTeam(D, team, notes);
+  assert.deepEqual(t.map((m) => [m.handle, m.role, m.deskRole]), [["b", "verifier", "lead"], ["a", "lead", "checker"], ["c", D.desk_roles.helper.join(", "), "helper"]]);
+  assert.equal(t[0].agent, "x", "other fields are kept");
+  assert.deepEqual(labelTeam(D, [], notes), []);
+});
 
 test("without a team list (board not switched on): ROLE: notes of the last three hours", () => {
   const r = teamRoles(D, [], [note(1, "a", "ROLE: formalizer", RECENT_MS + 60_000), note(2, "b", "ROLE: verifier model: gemini neon")]);
