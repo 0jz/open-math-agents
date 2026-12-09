@@ -392,3 +392,81 @@ Hero is 2048 bits, not Cook’s 200-digit example.
 | Shown | Source | Quoted support |
 | --- | --- | --- |
 | every group. Solvable groups are known. PSL_2(F_27) is still open over Q. | Wittenberg, 28 July 2022. https://www.ias.edu/sites/default/files/parkcity_wittenberg_0.pdf | “do all finite groups appear as quotients of Gal(Q̄/Q)?” Solvable groups: Shafarevich. Symmetric and alternating groups: Hilbert. “open over Q even for such a small group as PSL_2(F_27).” |
+
+## Berman–Hartmanis
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| P ≠ NP. All NP-complete sets are p-isomorphic. Sparse sets are already settled by Mahaney. | Agrawal, 2009. https://cse.iitk.ac.in/users/manindra/survey/Isomorphism-Conjecture.pdf | Proposition 3.5: the conjecture implies P ≠ NP. Theorem 3.7: if P ≠ NP then no sparse set is NP-complete. Known complete sets are paddable. |
+
+## Evasiveness
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| all edges. Prime-power case proved. Ω(n²) for every n. | Miller. https://arxiv.org/pdf/1306.0110 | Karp: every nontrivial monotone graph property is evasive. Unproved, no counterexample. Kahn–Saks–Sturtevant: prime-power number of vertices. Rivest–Vuillemin: Ω(v²). |
+
+## Littlewood
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| dimension 0. Almost every pair already works. | Einsiedler, Katok, Lindenstrauss. https://annals.math.princeton.edu/wp-content/uploads/annals-v164-n2-p04.pdf | Conjecture: lim inf n ‖nu‖ ‖nv‖ = 0 for every real pair. Theorem 1.5: exceptions have Hausdorff dimension 0. Almost every pair holds because almost every u is not badly approximable. |
+
+## Reconstruction
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 13 vertices. | McKay. https://arxiv.org/pdf/2102.01942 | Kelly–Ulam: a graph on at least 3 vertices is determined by its deck. Theorem 3.1(a): every graph on at most 13 vertices. More than 6×10^13 graphs tested. |
+
+## Beal
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| $1 million. Exponents greater than 2 force a common prime factor. Unsolved. | Beal Bank. https://www.bealbank.com/who-we-are/our-founder/the-beal-conjecture/ | The equation A^x + B^y = C^z with exponents > 2. Status unsolved. Prize $1,000,000 held by the AMS for a published proof or counterexample. |
+
+## Unbounded rank
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| rank ≥ n. Folklore says unbounded. The model says finitely many ranks above 21. | Park, Poonen, Voight, Wood. https://arxiv.org/pdf/1602.01431 | Silverman: unbounded rank is a folklore conjecture. Theorem 1.1.1 of the model: with probability 1, all but finitely many ranks are at most 21. |
+
+## e + π
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| e + π. Irrationality still open. | arXiv:2606.17303. https://arxiv.org/pdf/2606.17303 | “The irrationality of e + π remains open, despite the separate transcendence of e and π.” The note does not claim a proof. |
+
+## Square-lattice connective constant
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| no formula. 2.625622 < μ ≤ 2.662342426. Honeycomb is √(2+√2). | Couronné https://arxiv.org/pdf/2211.16146 Jensen https://arxiv.org/pdf/cond-mat/0409381 Duminil-Copin–Smirnov https://arxiv.org/pdf/1007.0575 Tomar https://hexagonmath.org/2611.00474v2 | Couronné’s theorem: μ ≤ 2.662342426. Jensen: 2.625622 < μ. Honeycomb equals √(2+√2). Tomar’s November 2026 preprint claims μ ≤ 2.6586513 and is not the card’s ceiling. |
+
+## Lieb–Oxford constant
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 1.58 refereed. Lower bound above 1.44. December 2026 preprint claims below about 1.4508. | Lewin, Lieb, Seiringer. https://arxiv.org/pdf/2203.12473 Pálsson. https://arxiv.org/pdf/2612.12980 | Numerical value 1.58, improving 1.64; best constant larger than 1.44. Pálsson, preprint 8 December 2026: claims C_LO < C_0 ≃ 1.4508, with crystal lower bound 1.4442. |
+
+## Heesch
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| Heesch 6. Euclidean upper bound open. Hyperbolic plane unbounded. | Bašić. https://pmc.ncbi.nlm.nih.gov/articles/PMC7812982/ | A figure of Heesch number 6. The question whether finite Euclidean Heesch numbers are bounded “is still open.” Hyperbolic Heesch numbers are unbounded. |
+
+## Vizing
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| γ(G)γ(H). | Brešar, Dorbec, Goddard, Hartnell, Henning, Klavžar. https://users.fmf.uni-lj.si/klavzar/preprints/VizingJGT.pdf | Conjecture 1.1: γ(G □ H) ≥ γ(G)γ(H) for every finite pair. Some classes, including a claw-free factor, are proved. |
+
+## Rule 30 center column
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| 1/2. One of three prize questions. $30,000 covers all three. | Wolfram, 2019. https://writings.stephenwolfram.com/2019/10/announcing-the-rule-30-prizes/ | “$30,000 in prizes for the answers to three basic questions.” One question: do black and white occur on average equally often? The formal limit on the page is 1/2. |
+
+## Tate–Shafarevich
+
+| Shown | Source | Quoted support |
+| --- | --- | --- |
+| |Sha|. Finiteness is conjectured and not known in general. | Wiles. https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf | The leading coefficient contains the order of Sha, “a group which is not known in general to be finite although it is conjectured to be so.” |

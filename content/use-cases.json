@@ -3615,5 +3615,739 @@
         ]
       }
     ]
+  },
+  "wpc-berman-hartmanis-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "P ≠ NP",
+      "caption": [
+        "Agrawal: the Berman–Hartmanis conjecture says every NP-complete set is polynomial-time isomorphic to every other. If that were true, P could not equal NP, because P contains both finite and infinite sets and no bijection matches those. Mahaney answered the weaker question they asked: a sparse NP-complete set already forces P = NP. ",
+        {
+          "link": "Agrawal, 2009",
+          "href": "https://cse.iitk.ac.in/users/manindra/survey/Isomorphism-Conjecture.pdf"
+        }
+      ],
+      "headline": "A proof would separate P from NP.",
+      "sentence": "The NP-complete sets known in 1977 are paddable, and therefore already isomorphic to each other. The open claim is that every NP-complete set, including ones not yet written down, is in that class."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "P ≠ NP",
+        "title": "One class",
+        "sentence": "The conjecture implies P ≠ NP. Mahaney’s theorem already excludes sparse NP-complete sets unless P = NP, so a proof would be the stronger statement that all NP-complete sets are p-isomorphic.",
+        "sourceLabel": "Agrawal, 2009 ↗",
+        "sourceHref": "https://cse.iitk.ac.in/users/manindra/survey/Isomorphism-Conjecture.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every NP-complete language would lie in one polynomial-time isomorphism class, and P ≠ NP would follow."
+          ],
+          [
+            "It would not set a modulus or a signature size. The sparse-set question is already settled by Mahaney."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Manindra Agrawal, “The isomorphism conjecture for NP”, 19 December 2009 ",
+            {
+              "link": "source",
+              "href": "https://cse.iitk.ac.in/users/manindra/survey/Isomorphism-Conjecture.pdf"
+            },
+            ". The conjecture: all NP-complete sets are p-isomorphic. Proposition 3.5: it implies P ≠ NP, because a finite set and an infinite set are not isomorphic. Theorem 3.7, Mahaney: if P ≠ NP then no sparse set is NP-complete. The known complete sets are paddable and hence already p-isomorphic."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-evasiveness-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "all edges",
+      "caption": [
+        "Miller, recording Karp’s conjecture: every nontrivial monotone graph property is evasive. A deterministic algorithm that asks, one pair at a time, whether an edge is present must in the worst case ask about every pair. Kahn, Saks, and Sturtevant proved this when the number of vertices is a prime power. Rivest and Vuillemin had proved an Ω(n²) lower bound for every n. ",
+        {
+          "link": "arXiv:1306.0110",
+          "href": "https://arxiv.org/pdf/1306.0110"
+        }
+      ],
+      "headline": "A proof would force every such test to read the whole graph.",
+      "sentence": "The prime-power case is settled. The open statement is every number of vertices. The survey does not name a database or a network that would change."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "n(n−1)/2",
+        "title": "Decision tree",
+        "sentence": "For a prime-power number of vertices the conjecture is a theorem. A proof for every n would replace the Rivest–Vuillemin Ω(n²) bound with a requirement that every edge is queried.",
+        "sourceLabel": "Miller ↗",
+        "sourceHref": "https://arxiv.org/pdf/1306.0110"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every nontrivial monotone property of an n-vertex graph would require n(n−1)/2 adjacency queries in the worst case."
+          ],
+          [
+            "That is a decision-tree lower bound. It does not, by itself, change the running time of an algorithm that is allowed to read the whole adjacency matrix at once."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Carl A. Miller, “Evasiveness of graph properties and topological fixed-point theorems”, arXiv:1306.0110 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1306.0110"
+            },
+            ". “Karp conjectured in the early 1970s that all monotone graph properties are evasive.” “This conjecture is unproven, and no counterexamples are known.” Kahn, Saks, and Sturtevant proved it when the number of vertices is a prime power. Rivest and Vuillemin proved the Ω(v²) bound for every nontrivial monotone property."
+          ]
+        ]
+      }
+    ]
+  },
+  "LittlewoodConjecture.littlewood_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "dimension 0",
+      "caption": [
+        "The conjecture says that for every real pair (α, β), the lim inf of n times the distances of nα and nβ to the nearest integers is 0. Einsiedler, Katok, and Lindenstrauss prove that the set of exceptions has Hausdorff dimension 0. For almost every pair the statement is already true, because almost every single number is not badly approximable. ",
+        {
+          "link": "Annals, 2006",
+          "href": "https://annals.math.princeton.edu/wp-content/uploads/annals-v164-n2-p04.pdf"
+        }
+      ],
+      "headline": "A proof would remove a dimension-zero set of exceptions.",
+      "sentence": "Cassels and Swinnerton-Dyer settled pairs taken from the same cubic field. The paper does not name an engineering approximation that would change."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "dimension 0",
+        "title": "Exceptions",
+        "sentence": "Almost every pair already satisfies the lim inf. The remaining set has Hausdorff dimension 0 and is still not known to be empty.",
+        "sourceLabel": "Einsiedler, Katok, Lindenstrauss ↗",
+        "sourceHref": "https://annals.math.princeton.edu/wp-content/uploads/annals-v164-n2-p04.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The lim inf would be 0 for every real pair, not only for almost every pair and for cubic fields."
+          ],
+          [
+            "The dimension-zero theorem would remain. The paper gives no numerical application that a proof would update."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Einsiedler, Katok, and Lindenstrauss, Annals of Mathematics 164 (2006) ",
+            {
+              "link": "source",
+              "href": "https://annals.math.princeton.edu/wp-content/uploads/annals-v164-n2-p04.pdf"
+            },
+            ". Conjecture 1.2: for every real u, v, lim inf n ‖nu‖ ‖nv‖ = 0. Theorem 1.5: the set where the lim inf is positive has Hausdorff dimension 0. Almost every pair satisfies the equation because almost every single u is not badly approximable. Cassels and Swinnerton-Dyer: pairs from one cubic field."
+          ]
+        ]
+      }
+    ]
+  },
+  "ReconstructionConjecture.reconstruction_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "13 vertices",
+      "caption": [
+        "The Kelly–Ulam conjecture says every finite simple graph on at least three vertices is determined by the multiset of its vertex-deleted subgraphs. McKay, 2022: a computer search proves this, and the stronger set-reconstruction form, for every graph on at most 13 vertices, after testing more than 6×10^13 graphs. ",
+        {
+          "link": "arXiv:2102.01942",
+          "href": "https://arxiv.org/pdf/2102.01942"
+        }
+      ],
+      "headline": "A proof would remove the 13-vertex ceiling.",
+      "sentence": "The search also covers some infinite families of larger graphs, such as triangle-free graphs through 16 vertices. It does not name a chemical database."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "≤ 13",
+        "title": "The deck",
+        "sentence": "Every graph on 3 to 13 vertices is reconstructible from its deck. A proof of the conjecture would say the same for every larger graph.",
+        "sourceLabel": "McKay, 2022 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2102.01942"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Any two graphs on at least three vertices with the same deck would be isomorphic."
+          ],
+          [
+            "The 13-vertex verification, and the larger special classes in the same theorem, would remain the proved range until a general argument replaces them."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Brendan D. McKay, “Reconstruction of small graphs and digraphs”, arXiv:2102.01942 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2102.01942"
+            },
+            ". The Kelly–Ulam conjecture: a graph on at least 3 vertices is determined by its deck. Theorem 3.1(a): every graph on at most 13 vertices is reconstructible from its reduced deck. The search tested more than 6×10^13 graphs."
+          ]
+        ]
+      }
+    ]
+  },
+  "BealConjecture.beal_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "$1 million",
+      "caption": [
+        "Beal’s statement: if A^x + B^y = C^z with positive integers and exponents greater than 2, then A, B, and C share a prime factor. The equal-exponent case is Fermat’s Last Theorem, already proved. Beal Bank records the conjecture as unsolved, with a $1,000,000 prize held by the American Mathematical Society for a published proof or counterexample. ",
+        {
+          "link": "Beal Bank",
+          "href": "https://www.bealbank.com/who-we-are/our-founder/the-beal-conjecture/"
+        }
+      ],
+      "headline": "A published proof or counterexample would meet the prize conditions.",
+      "sentence": "The prize is the sourced stake. A proof would not change a cryptographic modulus, and it would not reprove the equal-exponent case."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "$1 million",
+        "title": "Common factor",
+        "sentence": "The open equations are those whose exponents are not all equal. A published resolution is what the prize text requires; the bank lists the status as unsolved.",
+        "sourceLabel": "Beal Bank ↗",
+        "sourceHref": "https://www.bealbank.com/who-we-are/our-founder/the-beal-conjecture/"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Either every such sum with exponents above 2 has a common prime factor in the bases, or an explicit counterexample exists."
+          ],
+          [
+            "The $1,000,000 figure is the prize, paid after journal publication and review. It is not an industrial saving."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Beal Bank, “The Beal conjecture” ",
+            {
+              "link": "source",
+              "href": "https://www.bealbank.com/who-we-are/our-founder/the-beal-conjecture/"
+            },
+            ". If A^x + B^y = C^z with positive integers and exponents greater than 2, then A, B, and C share a common prime factor. Status: unsolved. Prize: $1,000,000, held by the American Mathematical Society, for a proof or counterexample published in a refereed journal."
+          ]
+        ]
+      }
+    ]
+  },
+  "EllipticCurveRank.RatEllipticCurve.unbounded_rank_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "rank ≥ n",
+      "caption": [
+        "The statement on this page is that for every positive integer n there is an elliptic curve over Q of rank at least n. Park, Poonen, Voight, and Wood quote Silverman calling unbounded rank a folklore conjecture. Their own model points the other way: with probability 1, only finitely many curves have rank greater than 21. ",
+        {
+          "link": "arXiv:1602.01431",
+          "href": "https://arxiv.org/pdf/1602.01431"
+        }
+      ],
+      "headline": "A proof would say no rank bound exists.",
+      "sentence": "The model is a heuristic, not a theorem. A proof of the page would contradict that heuristic. It would not produce a curve of a requested rank."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "> 21",
+        "title": "How large",
+        "sentence": "The folklore conjecture is unbounded rank. The same paper’s random-matrix model says all but finitely many ranks are at most 21. Only one of those can be true.",
+        "sourceLabel": "Park, Poonen, Voight, Wood ↗",
+        "sourceHref": "https://arxiv.org/pdf/1602.01431"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A proof of the formal statement would give, for every n, at least one elliptic curve over Q of rank at least n."
+          ],
+          [
+            "The authors present the bound 21 as a prediction of a model, not as a theorem. Known curves already exceed 21, which the model allows for finitely many exceptions."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Park, Poonen, Voight, and Wood, “A heuristic for boundedness of ranks of elliptic curves”, arXiv:1602.01431 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1602.01431"
+            },
+            ". Silverman called unbounded rank a folklore conjecture. The model’s Theorem 1.1.1: with probability 1, all but finitely many curves satisfy rank at most 21. The abstract: the heuristic “suggests that ranks of elliptic curves E over Q are bounded.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_e_plus_pi": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e + π",
+      "caption": [
+        "The page asks whether e + π is irrational. A 2026 note records that this is still open, although e and π are each transcendental. The note studies certificate obstructions and does not claim a proof. ",
+        {
+          "link": "arXiv:2606.17303",
+          "href": "https://arxiv.org/pdf/2606.17303"
+        }
+      ],
+      "headline": "A proof would show that e + π is not a ratio of integers.",
+      "sentence": "Transcendence of e and of π separately does not decide their sum. No numerical constant in a formula changes if the sum is irrational."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "e + π",
+        "title": "One sum",
+        "sentence": "The question is irrationality of the sum, which is weaker than algebraic independence of e and π. The 2026 note states that the irrationality question remains open.",
+        "sourceLabel": "arXiv:2606.17303 ↗",
+        "sourceHref": "https://arxiv.org/pdf/2606.17303"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "e + π would be irrational."
+          ],
+          [
+            "That would not prove e and π are algebraically independent, and the note names no engineered quantity that uses an unknown rational value for the sum."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "“Tail criteria, no-go audits, and Apéry-type certificate obstructions for the irrationality of e + π”, arXiv:2606.17303 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2606.17303"
+            },
+            ". Abstract: “The irrationality of e + π remains open, despite the separate transcendence of e and π.” The paper audits certificate methods and does not claim to settle the question."
+          ]
+        ]
+      }
+    ]
+  },
+  "square-lattice-saw-connective-constant": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no formula",
+      "caption": [
+        "The square-lattice connective constant μ is the growth rate of the number of n-step self-avoiding walks. Duminil-Copin and Smirnov proved the honeycomb value √(2 + √2). No such formula is known for the square lattice. Jensen proved μ > 2.625622. Couronné proved μ ≤ 2.662342426. ",
+        {
+          "link": "Couronné",
+          "href": "https://arxiv.org/pdf/2211.16146"
+        }
+      ],
+      "headline": "An exact value would replace that interval.",
+      "sentence": "The constant is the growth rate in the lattice model of a linear polymer. An exact value would not, by itself, change a manufacturing process."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "≤ 2.662",
+        "title": "Square lattice",
+        "sentence": "The proved range is 2.625622 < μ ≤ 2.662342426. The honeycomb lattice already has a closed form. The square lattice is the open case on this page.",
+        "sourceLabel": "Jensen; Couronné ↗",
+        "sourceHref": "https://arxiv.org/pdf/2211.16146"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The limit lim c_n^{1/n} would be a specific number, or a proved closed form."
+          ],
+          [
+            "A November 2026 unrefereed note claims a tighter upper bound. It is not the ceiling used here. The published ceiling is Couronné’s."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Olivier Couronné, “New upper bound for the connective constant for square-lattice self-avoiding walks”, arXiv:2211.16146 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2211.16146"
+            },
+            ". Theorem: μ₂ ≤ 2.662342426, from an automaton that forbids loops of length up to 26."
+          ],
+          [
+            "Iwan Jensen, “Improved lower bounds on the connective constants for two-dimensional self-avoiding walks”, arXiv:cond-mat/0409381 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/cond-mat/0409381"
+            },
+            ". “For the square lattice we obtain the lower bound 2.625622 < μ_sq.”"
+          ],
+          [
+            "Duminil-Copin and Smirnov, “The connective constant of the honeycomb lattice equals √(2+√2)”, arXiv:1007.0575 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1007.0575"
+            },
+            ". The honeycomb constant is proved equal to √(2+√2). The square lattice is not given a closed form."
+          ],
+          [
+            "Tejasvi Singh Tomar, “An upper bound for the connective constant of the square lattice”, November 2026 preprint. ",
+            {
+              "link": "source",
+              "href": "https://hexagonmath.org/2611.00474v2"
+            },
+            ". Abstract: μ ≤ 2.6586513, improving Couronné’s 2.662342426. Unrefereed; not used as the proved ceiling on the card."
+          ]
+        ]
+      }
+    ]
+  },
+  "lieb-oxford-inequality-optimal-constant": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1.58",
+      "caption": [
+        "The Lieb–Oxford constant C_LO is the smallest number such that the indirect Coulomb energy is at least −C_LO times the integral of ρ to the 4/3, for every density. Lewin, Lieb, and Seiringer prove C_LO ≤ 1.58, and record a lower bound above 1.44. A December 2026 preprint claims the constant lies strictly below the ion-sphere value, about 1.4508. That claim is not a refereed theorem. ",
+        {
+          "link": "arXiv:2203.12473",
+          "href": "https://arxiv.org/pdf/2203.12473"
+        }
+      ],
+      "headline": "An exact value would replace the proved upper bound 1.58.",
+      "sentence": "The inequality is a constraint used in designing density-functional approximations. Knowing the optimal constant would tighten that constraint. It would not by itself rewrite a functional already in use."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "≤ 1.58",
+        "title": "The constant",
+        "sentence": "The refereed ceiling is 1.58, against a lower bound above 1.44. The 2026 preprint, if it holds, would shrink the gap; until then the proved ceiling stays 1.58.",
+        "sourceLabel": "Lewin, Lieb, Seiringer ↗",
+        "sourceHref": "https://arxiv.org/pdf/2203.12473"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The smallest admissible constant would be a single number, at least the crystal lower bound and at most the proved upper bound."
+          ],
+          [
+            "Pálsson’s December 2026 preprint announces C_LO < 1.4508. It is cited as an announcement, not as the bound a proof has to beat in the refereed literature."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Lewin, Lieb, and Seiringer, arXiv:2203.12473 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2203.12473"
+            },
+            ". Abstract: a new estimate of the best constant, “numerical evaluation provides the value 1.58,” improving 1.64, and “the best constant has recently been shown to be larger than 1.44.”"
+          ],
+          [
+            "Gunnar K. Pálsson, “The Lieb–Oxford constant lies below the ion-sphere value”, arXiv:2612.12980, 8 December 2026 ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2612.12980"
+            },
+            ". Preprint: C_LO is at least 1.4442 from the Wigner crystal, and the author claims C_LO is strictly less than the ion-sphere value C_0 ≃ 1.4508. This is not the refereed bound."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-heesch-problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Heesch 6",
+      "caption": [
+        "Bašić: the Heesch number of a plane shape that does not tile the plane is the largest number of surrounding layers it admits. The open question is whether those finite values have an upper bound. He gives a shape of Heesch number 6. In the hyperbolic plane the number is unbounded, so the Euclidean question is the open one. ",
+        {
+          "link": "PMC7812982",
+          "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7812982/"
+        }
+      ],
+      "headline": "A proof of a bound would cap the number of layers.",
+      "sentence": "The record 6 shows that 1 through 6 occur for some shape, once the earlier records are counted. It does not show that 7 is impossible."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "6 layers",
+        "title": "Euclidean plane",
+        "sentence": "A shape of Heesch number 6 does not tile the plane and can be surrounded six times. Whether every finite Heesch number is at most some absolute bound is open.",
+        "sourceLabel": "Bašić, 2021 ↗",
+        "sourceHref": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7812982/"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Either some absolute integer bounds every finite Heesch number in the Euclidean plane, or arbitrarily large finite values exist."
+          ],
+          [
+            "The hyperbolic plane is already unbounded. That result does not answer the Euclidean question."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Bojan Bašić, “A figure with Heesch number 6”, The Mathematical Intelligencer, 2021 ",
+            {
+              "link": "source",
+              "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7812982/"
+            },
+            ". Heesch’s problem asks whether the finite Heesch numbers of plane figures have an upper bound. The note exhibits a figure of Heesch number 6. “In the hyperbolic plane, the Heesch number is unbounded.” The Euclidean problem “is still open.”"
+          ]
+        ]
+      }
+    ]
+  },
+  "VizingConjecture.vizing_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "γ(G)γ(H)",
+      "caption": [
+        "Brešar, Dorbec, Goddard, Hartnell, Henning, and Klavžar: Vizing’s 1968 conjecture says the domination number of a Cartesian product is at least the product of the domination numbers. They survey approaches and prove the inequality for some classes, including products of a claw-free graph with an arbitrary graph. The general pair of graphs is open. ",
+        {
+          "link": "Vizing survey",
+          "href": "https://users.fmf.uni-lj.si/klavzar/preprints/VizingJGT.pdf"
+        }
+      ],
+      "headline": "A proof would give the product lower bound for every pair of graphs.",
+      "sentence": "The survey treats this as a theorem of graph theory. It does not attach the inequality to a named facility-location system."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "γ(G)γ(H)",
+        "title": "Domination",
+        "sentence": "The conjectured bound is γ(G □ H) ≥ γ(G)γ(H) for every finite pair. Special classes are proved in the survey. The general case is the open statement.",
+        "sourceLabel": "Brešar et al. ↗",
+        "sourceHref": "https://users.fmf.uni-lj.si/klavzar/preprints/VizingJGT.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The domination number of every Cartesian product would be at least the product of the two domination numbers."
+          ],
+          [
+            "The paper does not claim that a proof would change a deployed network or a scheduling code."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Brešar, Dorbec, Goddard, Hartnell, Henning, and Klavžar, “Vizing’s conjecture: a survey and recent results” ",
+            {
+              "link": "source",
+              "href": "https://users.fmf.uni-lj.si/klavzar/preprints/VizingJGT.pdf"
+            },
+            ". Conjecture 1.1: for every pair of finite graphs, γ(G □ H) ≥ γ(G)γ(H). They obtain new properties of a minimal counterexample and prove a lower bound when one factor is claw-free."
+          ]
+        ]
+      }
+    ]
+  },
+  "Rule30.centerColumn_frequency_half": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1/2",
+      "caption": [
+        "This page asks whether black and white occur equally often in the center column of cellular automaton rule 30: the density of black cells is 1/2. Wolfram offers $30,000 in prizes for three questions about rule 30. Equal frequency is one of the three. A proof of this page would answer that one question. ",
+        {
+          "link": "Wolfram, 2019",
+          "href": "https://writings.stephenwolfram.com/2019/10/announcing-the-rule-30-prizes/"
+        }
+      ],
+      "headline": "A proof would fix the center-column density at 1/2.",
+      "sentence": "The $30,000 covers three questions, not this one alone. The post does not identify a physical device whose output is the center column."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "1/2",
+        "title": "Center column",
+        "sentence": "The formal claim is that the proportion of black cells in the center column tends to 1/2. That is one of the three prize questions.",
+        "sourceLabel": "Wolfram, 2019 ↗",
+        "sourceHref": "https://writings.stephenwolfram.com/2019/10/announcing-the-rule-30-prizes/"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The natural density of black cells in the center column would be 1/2."
+          ],
+          [
+            "The other two prize questions, periodicity and an Ω(n) cost, are separate. The prize total is not a claim that this one answer is worth $30,000."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Stephen Wolfram, “Announcing the Rule 30 prizes”, 2019 ",
+            {
+              "link": "source",
+              "href": "https://writings.stephenwolfram.com/2019/10/announcing-the-rule-30-prizes/"
+            },
+            ". “I am offering $30,000 in prizes for the answers to three basic questions about rule 30.” One question, in the page description: “Do black and white occur on average equally often?” The formal statement on the page is that the discrete limit of the center-column average is 1/2."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-sha-finite": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "|Sha|",
+      "caption": [
+        "Wiles: the Birch–Swinnerton-Dyer leading coefficient contains the order of the Tate–Shafarevich group. He writes that this group is not known in general to be finite, although it is conjectured to be so. A proof of finiteness would make that order a finite integer for every elliptic curve over Q. It would not compute the integer. ",
+        {
+          "link": "Wiles",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+        }
+      ],
+      "headline": "A proof would make the Sha order in that formula finite.",
+      "sentence": "The full BSD formula also predicts the value of the order. Finiteness alone does not evaluate it, and it does not resize a cryptographic curve."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "|Sha|",
+        "title": "Finiteness",
+        "sentence": "The conjecture on this page is that Sha(E) is finite. Wiles records that this is not known for a general elliptic curve over Q. The order then sits in the leading coefficient.",
+        "sourceLabel": "Wiles ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every elliptic curve over Q, Sha would be a finite group, so the factor |Sha| in the BSD leading term would be a positive integer."
+          ],
+          [
+            "Finiteness does not give the integer, and it does not prove the rest of the BSD formula."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Andrew Wiles, “The Birch and Swinnerton-Dyer conjecture” ",
+            {
+              "link": "source",
+              "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+            },
+            ". The leading coefficient contains |Sha|, “the order of the Tate–Shafarevich group of the elliptic curve C, a group which is not known in general to be finite although it is conjectured to be so.”"
+          ]
+        ]
+      }
+    ]
   }
 }

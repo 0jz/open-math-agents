@@ -71,10 +71,26 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | Mandelbrot.MLC | Mandelbrot local connectivity | /p/Mandelbrot.MLC | done | 1 | locally connected | yes | 2026-12-09 | Benini: MLC implies density of hyperbolicity for z^2 + c. |
 | InverseGalois.inverse_galois_problem | Inverse Galois problem | /p/InverseGalois.inverse_galois_problem | done | 1 | every group | yes | 2026-12-09 | Wittenberg: solvable groups known; PSL_2(F_27) still open over Q. |
 
-Total entries: 62.
+| wpc-berman-hartmanis-conjecture | Berman–Hartmanis conjecture | /p/wpc-berman-hartmanis-conjecture | done | 1 | P ≠ NP | yes | 2026-12-09 | Agrawal: implies P ≠ NP. Mahaney already rules out sparse complete sets. |
+| wpc-evasiveness-conjecture | Evasiveness conjecture | /p/wpc-evasiveness-conjecture | done | 1 | all edges | yes | 2026-12-09 | Prime-power case is Kahn–Saks–Sturtevant. No system named. |
+| LittlewoodConjecture.littlewood_conjecture | Littlewood conjecture | /p/LittlewoodConjecture.littlewood_conjecture | done | 1 | dimension 0 | yes | 2026-12-09 | Exceptions have dimension 0. Almost every pair is already settled. |
+| ReconstructionConjecture.reconstruction_conjecture | Reconstruction conjecture | /p/ReconstructionConjecture.reconstruction_conjecture | done | 1 | 13 vertices | yes | 2026-12-09 | McKay 2022. No chemical-database claim. |
+| BealConjecture.beal_conjecture | Beal conjecture | /p/BealConjecture.beal_conjecture | done | 1 | $1 million | yes | 2026-12-09 | Prize, not an industrial saving. Equal exponents are Fermat, already proved. |
+| EllipticCurveRank.RatEllipticCurve.unbounded_rank_conjecture | Unbounded elliptic ranks | /p/EllipticCurveRank.RatEllipticCurve.unbounded_rank_conjecture | done | 1 | rank ≥ n | yes | 2026-12-09 | Page says unbounded. The same paper’s model says finitely many ranks above 21. |
+| Irrational.irrational_e_plus_pi | Is e + π irrational? | /p/Irrational.irrational_e_plus_pi | done | 1 | e + π | yes | 2026-12-09 | Still open. No engineering figure. |
+| square-lattice-saw-connective-constant | Square-lattice connective constant | /physics/p/square-lattice-saw-connective-constant | done | 1 | no formula | yes | 2026-12-09 | Published ceiling is Couronné. Tomar 2026 is an unrefereed tighter claim. |
+| lieb-oxford-inequality-optimal-constant | Lieb–Oxford constant | /physics/p/lieb-oxford-inequality-optimal-constant | done | 1 | 1.58 | yes | 2026-12-09 | Refereed ceiling 1.58. Pálsson 8 Dec 2026 is a preprint. |
+| wpc-heesch-problem | Heesch’s problem | /p/wpc-heesch-problem | done | 1 | Heesch 6 | yes | 2026-12-09 | Bašić. Hyperbolic plane is already unbounded. |
+| VizingConjecture.vizing_conjecture | Vizing’s conjecture | /p/VizingConjecture.vizing_conjecture | done | 1 | γ(G)γ(H) | yes | 2026-12-09 | Domination of Cartesian products. No facility-location claim. |
+| Rule30.centerColumn_frequency_half | Rule 30 center-column frequency | /p/Rule30.centerColumn_frequency_half | done | 1 | 1/2 | yes | 2026-12-09 | One of three prize questions. The $30,000 is not assigned to this question alone. |
+| wpc-sha-finite | Finiteness of Sha | /p/wpc-sha-finite | done | 1 | |Sha| | yes | 2026-12-09 | Wiles: conjectured finite, not known in general. Does not evaluate the order. |
+
+Total entries: 75.
 
 The k-server conjecture was not added. A 2026 preprint (arXiv:2609.15979) claims the work-function algorithm is k-competitive.
 
+
+Resolution of singularities in positive characteristic was not added. On 6 December 2026 Bhatt and Kollár posted an anonymous Lean development that claims a proof.
 The Hilbert-space invariant subspace problem was not added. A December 2026 note claims a bounded operator on ℓ² with no nontrivial closed invariant subspace.
 
 Planned candidates for entries 63–100, not written in this batch: weak BSD over Q; BSD over number fields; resolution of singularities in positive characteristic; Hardy–Littlewood prime tuples; Bateman–Horn; Schinzel’s hypothesis H; Dickson’s conjecture; Bunyakovsky; Beal; Littlewood’s conjecture on Diophantine approximation; the reconstruction conjecture; Vizing’s conjecture; the total coloring conjecture; the graceful tree conjecture; unbounded ranks of elliptic curves; Hall’s conjecture; the Kaplansky idempotent conjecture; Rule 30 equal frequency; the Bloch–Kato conjecture; local Langlands for general reductive groups; finiteness of Sha; the generalized Ramanujan conjecture; strong cosmic censorship; homological mirror symmetry; the SYZ conjecture; the Mumford–Tate conjecture; the Berman–Hartmanis conjecture; the evasiveness conjecture; the entropy–influence conjecture; the list edge-coloring conjecture; Heesch’s problem; the separating words problem; the four exponentials conjecture; irrationality of e + π; cubic-lattice bond percolation; the connective constant of self-avoiding walks on the square lattice; the Lieb–Oxford constant; the Klarner constant for polyominoes. Mahler’s conjecture and the restriction conjecture stay off the list because 2026 manuscripts claim them.
