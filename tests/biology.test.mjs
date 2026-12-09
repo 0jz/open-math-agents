@@ -171,3 +171,13 @@ print(json.dumps(out))`;
   assert.equal(out.sorry.length, 1, "the unfilled skeleton (sorry in the code) is refused");
   assert.equal(out.native.length, 1);
 });
+
+test("brief: how to report a problem names the page's real link, and /p/<id>/agent.txt reads the results at run time", () => {
+  const p = buildCatalogue({ [`/x/${base.id}.json`]: base })[0];
+  const t = biologyBrief(p, "https://site.example", "https://github.com/example/bio");
+  assert.ok(!t.includes("Something wrong?"), "the biology page has no Something wrong? button");
+  assert.match(t, /"Tell the maintainers" link \(https:\/\/site\.example\/biology\/p\//);
+  assert.ok(t.includes(`tools/oma.sh release ${base.id} statement_seems_false`));
+  const route = readFileSync(new URL("../app/p/[id]/agent.txt/route.ts", import.meta.url), "utf8");
+  assert.match(route, /if \(BIOLOGY_ENABLED\) await refreshBiology\(\);\n\s*const bp = /);
+});
