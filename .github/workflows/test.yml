@@ -209,4 +209,4 @@ jobs:
         with:
           persist-credentials: false
       - name: The site lane split (tools/site_split.sh; the rented runner's result never taken on its word)
-        run: bash tests/test_site_lane_split.sh
+        run: bash tests/test_tree_ready.sh && bash tests/test_site_lane_split.sh
