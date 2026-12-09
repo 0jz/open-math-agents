@@ -2,7 +2,7 @@ import { guarded, json } from "@/lib/desk";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
-import { EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
+import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
@@ -21,6 +21,9 @@ const MAX_FILES = 200, MAX_BYTES = 8_000_000;
  * without by=, the earliest and ("other") the earliest from another handle, for any author (the merger asks for up to
  * 200 files at once); nothing while the site is not live (lib/submitcore.ts earliestView). Cached 20 s per set of files
  * and author (lib/submitcore.ts earliestCacheKey).
+ * GET /api/queue?view=blockers: the open batches queued receipts wait behind (their filing-order deferral), with how many
+ * receipts wait on each, most first: tools/batch_pr.sh --loop takes them first. Public (pull request numbers and counts
+ * only); cached BLOCKERS_TTL seconds; empty while the site is not live.
  */
 async function get(req: Request) {
   const store = submitStore();
@@ -36,6 +39,12 @@ async function get(req: Request) {
     // read 90 at a time (3 queries). A receipt received or decided in the last 20 s may not show yet: the merger asks
     // about pull requests whose checks took minutes, and asks again before it merges a held one.
     return json(await cachedJSON(await earliestCacheKey(paths, by), EARLIEST_TTL, () => earliestView(store, true, paths, by)));
+  }
+  if (sp.get("view") === "blockers") {
+    const live = store ? await submitLive() : false;
+    if (!store || !live) return json({ enabled: Boolean(store), live: false, blockers: [] });
+    return json(await cachedJSON("queue-blockers-v1", BLOCKERS_TTL, async () =>
+      ({ enabled: true, live: true, at: new Date().toISOString(), blockers: await store.blockingBatches(BLOCKERS_MAX) })));
   }
   if (!store) return json({ enabled: false, live: false });
   return json({ enabled: true, live: await submitLive(), counts: await store.counts() });

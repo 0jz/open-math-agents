@@ -471,6 +471,28 @@ l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
 [[ $(git --git-dir="$fx/origin.git" rev-list --first-parent --count "$main0..main") == 2 &&
    $(git --git-dir="$fx/origin.git" rev-parse "$tip^2") == "$head8" ]] || fail "pass: landings: $(git --git-dir="$fx/origin.git" log --format='%h %s' -3 main)"
 git -C "$fx/seed" checkout -q batch
+# 12d3. Blockers first (the site's view=blockers): #8, which site receipts wait behind, is taken first, and outside the
+# one batch per author: Alice's #7 is still taken in the same pass, then Bob's #9. Unreadable view: the order as before.
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+git -C "$fx/seed" checkout -q -b batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+head8=$(git -C "$fx/seed" rev-parse HEAD)
+jq -n --arg h "$head8" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
+echo '{"blockers": [{"pr": 8, "files": 12}, {"pr": 4242, "files": 3}, {"pr": "x", "files": 1}]}' > "$fx/blockers.json"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers loop: $(tail -5 "$fx/err")"
+grep -q 'blockers first: 1 open batches hold site receipts (2 listed by the site)' "$fx/err" || fail "blockers: $(grep -m2 blockers "$fx/err")"
+l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1)
+l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
+[[ -n $l7 && -n $l8 && -n $l9 ]] && (( l8 < l7 && l7 < l9 )) || fail "blockers: order of the batches taken: #8 ${l8:-none}, #7 ${l7:-none}, #9 ${l9:-none}"
+grep -q 'pass ended after' "$fx/err" && (( $(grep -n 'pass ended after' "$fx/err" | head -1 | cut -d: -f1) < l7 )) && fail "blockers: #7 waited for the next pass"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/eight.lean" && git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/new.lean" ||
+  fail "blockers: not both landed: $(tail -6 "$fx/err")"
+rm -f "$fx/search.txt" "$fx/blockers.json"
+git -C "$fx/seed" checkout -q batch
 # 12e. Filing order with single pull requests: an earlier open one from another author keeps its problem's file out of
 # the batch; the same author's, or a later one, does not; without the site's list nothing is checked (tried later).
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)

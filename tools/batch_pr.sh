@@ -114,6 +114,33 @@ case "${1:-}" in
         (( src == 6 && k < ${SITE_CLAIMS_PER_PASS:-6} )) || break
       done
     }
+    # Blockers first: the open batches the site's queued receipts wait behind (their filing-order deferral, GET
+    # /api/queue?view=blockers, most receipts first) are taken first in every pass, before the oldest-first order and
+    # outside the one batch per author: 9 Dec, 502 open batches held 1,345 site receipts, the ones holding the most opened
+    # 2 Dec and never checked (one author's 137 open batches got 2 turns a day; ~900 older batches ahead of them).
+    # Each blocker is first once per run. Unreadable view, or BATCH_BLOCKERS_FIRST=0: the order as before. $1 the open batches, $2 the order to take them in
+    # ($1 itself is unchanged: the site's lane and the map read it). Sets BLOCKER[n]=1 for the blockers.
+    declare -A BLOCKER=()
+    blockers_order() {
+      local b="$BC.blockers" n
+      BLOCKER=(); : > "$b"
+      # (BATCH_BLOCKERS_FILE: the view from a file, for tests, as BATCH_ORDER_FILE)
+      if [[ ${BATCH_BLOCKERS_FIRST:-1} == 1 ]] && { if [[ -n ${BATCH_BLOCKERS_FILE:-} ]]; then cp -f "$BATCH_BLOCKERS_FILE" "$b.json"
+         else curl -sS -m 20 --fail "${OMA_SITE:-https://lefttosolve.com}/api/queue?view=blockers" -o "$b.json" 2>/dev/null; fi; }; then
+        jq -r '.blockers[]? | select((.pr | type) == "number" and (.files | type) == "number") | "\(.pr)\t\(.files)"' "$b.json" \
+          > "$b" 2>/dev/null || : > "$b"
+      fi
+      # first only once per run: a blocker already taken in this run (left open: a fault, a push refused) goes back to the
+      # order as before, so one that fails every time does not take every pass's first turn
+      while IFS=$'\t' read -r n _; do [[ $n =~ ^[1-9][0-9]*$ && -z ${tried[$n]:-} ]] && printf '%s\n' "$n"; done < "$b" > "$b.new"
+      mv -f "$b.new" "$b"
+      awk -F'\t' 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/ && !($1 in r)) r[$1] = FNR; next }
+        { split($0, f, /[ \t]+/); if (f[1] in r) print r[f[1]] "\t" $0 }' "$b" "$1" | sort -t$'\t' -k1,1n | cut -f2- > "$2"
+      awk 'FILENAME == ARGV[1] { if ($1 ~ /^[1-9][0-9]*$/) r[$1] = 1; next } { split($0, f, /[ \t]+/); if (!(f[1] in r)) print }' "$b" "$1" >> "$2"
+      while read -r n _; do [[ $n =~ ^[1-9][0-9]*$ ]] && BLOCKER[$n]=1; done < <(awk 'FILENAME == ARGV[1] { r[$1] = 1; next } { split($0, f, /[ \t]+/); if (f[1] in r) print f[1] }' "$b" "$1")
+      (( ${#BLOCKER[@]} )) && echo "$(date -u +%H:%M:%S) blockers first: ${#BLOCKER[@]} open batches hold site receipts ($(wc -l < "$b") listed by the site)" >&2
+      return 0
+    }
     first_pass=1
     shards=${BATCH_SHARDS:-1} shard=${BATCH_SHARD:-0}
     [[ $shards =~ ^[1-9][0-9]*$ && $shard =~ ^[0-9]+$ ]] && (( shard < shards )) || { echo "bad BATCH_SHARD/BATCH_SHARDS" >&2; exit 2; }
@@ -130,15 +157,19 @@ case "${1:-}" in
       # else with the same file goes first. Unreadable: the batches of this pass wait (BATCH_OPEN_PATHS=unavailable).
       export BATCH_OPEN_PATHS="$BC.open-paths"
       build_open_paths "$BC.queue" "$BC.open-paths" || { BATCH_OPEN_PATHS=unavailable; echo "the open batches could not be read this pass: the filing order between batches is not checked" >&2; }
+      blockers_order "$BC.queue" "$BC.order"
       did=0; declare -A this_pass=()
       if (( first_pass )); then first_pass=0; site_pass; pass_start=$(date +%s); fi   # (the batches still get their pass)
       if (( NOLOCAL )); then echo "$(date -u +%H:%M:%S) $nolocal_msg: no batch checked in this pass" >&2; fi
       (( NOLOCAL )) || while read -r n author _opened; do
         [[ $n =~ ^[1-9][0-9]*$ ]] && (( n % shards == shard )) || continue
         (( $(date +%s) - ${tried[$n]:-0} >= ${BATCH_RETRY_MINUTES:-20} * 60 )) || continue
-        # one batch per author per pass: many batches from one author cannot hold up everyone else's
-        [[ -z ${author:-} || -z ${this_pass[${author,,}]:-} ]] || continue
-        [[ -z ${author:-} ]] || this_pass[${author,,}]=1
+        # one batch per author per pass: many batches from one author cannot hold up everyone else's (a blocker, above:
+        # not limited, and not counted)
+        if [[ -z ${BLOCKER[$n]:-} ]]; then
+          [[ -z ${author:-} || -z ${this_pass[${author,,}]:-} ]] || continue
+          [[ -z ${author:-} ]] || this_pass[${author,,}]=1
+        fi
         (( $(date +%s) < end )) || break
         # the pass is over (BATCH_PASS_MINUTES, once a batch was taken): the group lands, the queue is read again
         if (( did && $(date +%s) - pass_start >= pass_len )); then
@@ -156,7 +187,7 @@ case "${1:-}" in
         if (( ${#group[@]} >= ${BATCH_GROUP_MAX:-8} )) || { (( ${#group[@]} )) && (( $(date +%s) - group_since >= ${BATCH_GROUP_WAIT:-300} )); }; then
           land_group
         fi
-      done < "$BC.queue"
+      done < "$BC.order"
       land_group
       site_pass
       (( did )) || sleep "${BATCH_IDLE_SLEEP:-120}"

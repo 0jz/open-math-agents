@@ -431,6 +431,8 @@ function observedSecond(t: string, now: Date): string {
 // second are unordered: neither moves the record.
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
+/** The batch a deferral reason waits behind (tools/site_batch.sh's filing-order reasons): group 1, its number. */
+export const BLOCKER_RE = /open batch from another author[^()#]{0,80}\(#([1-9][0-9]{0,8})\)/;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
@@ -977,6 +979,26 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       seq: Number(x.seq), path: x.path, gitBlob: x.git_blob, needsLocal: Number(x.needs_local) > 0,
       claims: String(x.claims ?? "").split(" ").filter(Boolean).sort(),
     }));
+  }
+  /**
+   * The open batches that queued receipts wait behind, from the deferral reasons tools/site_batch.sh reports ("an earlier
+   * open batch from another author (#N) has this file: it goes first", "an open batch from another author opened before
+   * this file was received (#N) could not be read yet"), with how many receipts wait on each, most first (then the
+   * older batch). tools/batch_pr.sh --loop takes those batches first, so the receipts behind them are not held for days
+   * (9 Dec: 502 open batches held 1,345 queued files; the ones holding the most, opened 2 Dec, never checked yet).
+   */
+  async blockingBatches(limit: number) {
+    await this.init();
+    const r = await this.db.prepare(
+      `SELECT reason FROM sub_queue WHERE state IN ('queued', 'claimed') AND reason LIKE '%open batch from another author%(#%'`,
+    ).all<{ reason: string | null }>();
+    const n = new Map<number, number>();
+    for (const x of r.results) {
+      const m = BLOCKER_RE.exec(String(x.reason ?? ""));
+      if (m) n.set(Number(m[1]), (n.get(Number(m[1])) ?? 0) + 1);
+    }
+    return [...n].map(([pr, files]) => ({ pr, files })).sort((a, b) => b.files - a.files || a.pr - b.pr)
+      .slice(0, Math.max(0, limit));
   }
   async earliestOutstanding(paths: string[], by: string) {
     await this.init();
