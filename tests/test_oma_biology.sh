@@ -60,7 +60,9 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         n = int(self.headers.get("Content-Length") or 0); sent = self.rfile.read(n).decode() if n else ""
         open(os.environ["MOCK_LOG"], "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": sent, "key": self.headers.get("X-Preview-Key")}) + "\n")
-        if u.path == "/api/desk/next":
+        if u.path == "/api/desk/next" and q.get("field") == "example-empty":   # an empty desk (app/api/desk/next)
+            body, code = json.dumps({"error": "nothing_matches", "hint": "EXAMPLE: no open biology problem matches"}), 404
+        elif u.path == "/api/desk/next":
             pid = q.get("problem") or (PID if q.get("kind") == "biology" or q.get("challenge") else None)
             body, code = (open(f"{T}/next-{pid}.json").read(), 200) if pid and os.path.exists(f"{T}/next-{pid}.json") else (json.dumps({"error": "not_found"}), 404)
             if code == 200 and (HAND or REV):   # what exists: the latest hand-offs and reviews (app/api/desk/next, existing)
@@ -152,6 +154,8 @@ check "  and nothing in the mathematics clone (no evidence/, no biology/)" "[ ! 
 check "next keeps the lease and the brief, as for mathematics" "[ -s .oma/leases/$PID ] && grep -q 'BIOLOGY PROBLEM' .oma/briefs/$PID.txt"
 check "next prints the contract and the next commands" "echo \"\$OUT\" | grep -q 'contract certified' && echo \"\$OUT\" | grep -q 'tools/oma.sh submit $PID'"
 check "without OMA_PREVIEW_KEY no preview key is sent" "! grep -q '\"key\": \"' '$MOCK_LOG'"
+check "an empty desk (nothing_matches) leaves .oma/desk_idle for tools/fleet.sh" "! bash tools/oma.sh next --kind biology --field example-empty > $T/e.txt 2>&1 && grep -q nothing_matches $T/e.txt && [ -s .oma/desk_idle ]"
+check "  and the next problem handed out removes it" "bash tools/oma.sh next --problem $PID > /dev/null 2>&1 && [ ! -e .oma/desk_idle ]"
 
 check "check refuses the untouched skeleton" "! bash tools/oma.sh check $PID > $T/c1.txt 2>&1"
 check "  and says why (claim.json)" "grep -q 'claim.json' $T/c1.txt"

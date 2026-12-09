@@ -1302,7 +1302,10 @@ next)
   [[ $BIO_ASK == 0 ]] || biology_repo update
   R="$(curl -sS -m 30 "$SITE/api/desk/next?$Q")"
   # The refusal's url (reported_solved_elsewhere: the source the report cited) is shown too, so the agent can check it.
-  ERR="$(echo "$R" | jget error)"; [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
+  ERR="$(echo "$R" | jget error)"
+  # an empty desk is remembered for tools/fleet.sh, which then waits longer before starting its agent again
+  if [ "$ERR" = nothing_matches ]; then date +%s > "$STATE/desk_idle"; else rm -f "$STATE/desk_idle"; fi
+  [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
   ID="$(echo "$R" | jget problem.id)"; FILE="$(echo "$R" | jget file)"
   echo "$R" | jget lease > "$STATE/leases/$ID"
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
