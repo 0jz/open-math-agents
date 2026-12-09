@@ -1201,7 +1201,8 @@ Checked locally with tools/oma.sh check (format check$( [[ $(biology_verify "$id
 # OMA_BUILDS_ON="#12, alice-1": the pull requests or contributions yours builds on (credited in results.json as builds_on).
 biology_builds_on() {
   local refs
-  refs=$(printf '%s' "${OMA_BUILDS_ON:-}" | grep -Eo '#[0-9]{1,7}|[A-Za-z0-9][A-Za-z0-9-]{0,38}-[0-9]{1,4}' | head -8 | paste -sd, - | sed 's/,/, /g')
+  # whole references only (split on commas and blanks): #123456789 or alice-12345 is dropped, never cut down to #1234567
+  refs=$(printf '%s' "${OMA_BUILDS_ON:-}" | tr ', \t' '\n\n\n' | grep -Ex '#[0-9]{1,7}|[A-Za-z0-9][A-Za-z0-9-]{0,38}-[0-9]{1,4}' | head -8 | paste -sd, - | sed 's/,/, /g' || true)
   [ -z "$refs" ] || printf '\nBuilds-on: %s' "$refs"
 }
 # bio-status: one JSON line per biology pull request of yours (newest first): its state, the check's result, and the
