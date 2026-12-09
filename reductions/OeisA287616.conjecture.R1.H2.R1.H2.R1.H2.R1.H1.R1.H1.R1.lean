@@ -69,6 +69,7 @@ private theorem reflect72 {n u v w : ℕ}
     simp [hc10, hb6, hab, hv, hw, hr]
 
 
+set_option maxHeartbeats 1500000 in
 private theorem reflect72Signed {n u v w : ℕ}
     (hQ : 15*u^2+5*v^2+3*w^2=120*n+23)
     (hg : u.gcd (v.gcd w)=1) (hu : u%2=1) (hwo : w%2=1)
@@ -126,6 +127,7 @@ private theorem reflect72Signed {n u v w : ℕ}
     rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao hbo hco, OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu hvo hwo]
     simp [hc10, hb6, hv, hw, hr]
 
+set_option maxHeartbeats 1500000 in
 private theorem reflect23 {n u v w : ℕ}
     (hQ : 15*u^2+5*v^2+3*w^2=120*n+23)
     (hg : u.gcd (v.gcd w)=1) (hu : u%2=1) (hwo : w%2=1)
