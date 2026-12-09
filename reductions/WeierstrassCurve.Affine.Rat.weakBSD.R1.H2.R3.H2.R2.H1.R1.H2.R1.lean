@@ -12,9 +12,8 @@ def H2 : Prop :=
     E.j ≠ 0 → E.j ≠ 1728 →
     (2 : ℕ) • x = 0 → (∀ j : ℕ, ∃ y : E.tateShafarevich, (2 ^ j : ℕ) • y = x) → x = 0
 
-theorem main (h1 : H1) (h2 : H2) :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R2_H1_R1.H2 := by
-  intro E _ x hx hdiv
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H2_R3_H2_R2_H1_R1.H2 := by
+  intro h1 h2 E _ x hx hdiv
   by_cases hj0 : E.j = 0
   · exact h1 E x (Or.inl hj0) hx hdiv
   · by_cases hj1728 : E.j = 1728
