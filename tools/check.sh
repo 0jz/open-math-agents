@@ -155,13 +155,13 @@ root = ("type_of% @_root_." + t[len("type_of% @"):]) if t.startswith("type_of% @
 if ty == "reduction":
     ns = th[: -len(".main")]
     chain = "".join("_root_.%s.H%d → " % (ns, i) for i in range(1, len(d.get("hypotheses") or []) + 1))
-    print("example : %s%s := _root_.%s" % (chain, root, th))
+    print("example : %s%s := @_root_.%s" % (chain, root, th))
 elif d.get("skipAxiomsOf"):
-    print("example : _root_.%s = _root_.OMA.answer → %s := _root_.%s" % (d["skipAxiomsOf"][0], root, th))
+    print("example : _root_.%s = _root_.OMA.answer → %s := @_root_.%s" % (d["skipAxiomsOf"][0], root, th))
 elif th.endswith(".disproof"):
-    print("example : ¬ (%s) := _root_.%s" % (root, th))
+    print("example : ¬ (%s) := @_root_.%s" % (root, th))
 else:
-    print("example : %s := _root_.%s" % (root, th))
+    print("example : %s := @_root_.%s" % (root, th))
 ' "$LINT")"
 # A secret marker printed right before the axiom report: only output after it is trusted, so nothing the submission
 # prints (#eval, IO.println, a custom command) can pose as the report (1 Dec: a forged line passed the audit).
