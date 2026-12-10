@@ -72,7 +72,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a269304_R1_H1_R1_H1_R1_H2_R1.H1 := by
         have hrmem : 144*t+107 ∈ (step n).primeFactors :=
           Nat.mem_primeFactors.mpr ⟨hrP, hrd, hsn⟩
         have hsup : 144*t+107 ≤ (step n).primeFactors.sup id :=
-          Finset.le_sup hrmem
+          Finset.le_sup (f := id) hrmem
         have hle : 144*t+107 ≤ q := hsup.trans (le_max_right _ _)
         omega
       exact close n hn hp hq hcomp ⟨t, htpos, hpform, hqform, hkform, hr⟩
