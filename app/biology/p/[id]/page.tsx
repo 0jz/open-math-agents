@@ -94,7 +94,8 @@ export default async function BiologyProblemPage({ params }: Props) {
       <div className="crumbs">
         <Link href="/biology">Biology</Link> / {p.fields[0]}
       </div>
-      <h1 className="ptitle" dangerouslySetInnerHTML={{ __html: renderTitle(p.title) }} />
+      {/* a title without $...$ shows as in the list and the <title> (texPlain: S_18 -> S₁₈), not as raw TeX */}
+      <h1 className="ptitle" dangerouslySetInnerHTML={{ __html: renderTitle(p.title.includes("$") ? p.title : name) }} />
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {p.status === "settled"
           ? <span className="badge solved">{STATUS_LABEL.settled} · checked by Lean</span>
