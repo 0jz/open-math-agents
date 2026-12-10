@@ -3,6 +3,7 @@ import { readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
 import { readLedger } from "@/lib/ledger";
 import type { Profile } from "@/lib/db";
+import { mergedBatches } from "@/lib/profileHistory";
 import { REPO, SITE } from "@/lib/site";
 
 /**
@@ -17,11 +18,15 @@ import { REPO, SITE } from "@/lib/site";
 export const PRS_KEY = "pending:prs:v1";
 const CHECK_MINUTES = 2;
 
-export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string };
-export type PrList = { at: string; queue: { running: number; queued: number | null; perHour?: number | null }; prs: PublishedPr[] };
+export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string };
+/** `listedFrom`: when the merger's listing began (when it sends it): every pull request opened before then is on the list. */
+/** `open`: the number of every open pull request not rejected ([batch] ones included: `prs` lists only those whose
+ *  title is a problem id), for the queue's filing-order hold (app/api/queue/route.ts). */
+export type PrList = { at: string; listedFrom?: string; open?: number[]; queue: { running: number; queued: number | null; perHour?: number | null }; prs: PublishedPr[] };
 export type SubmissionState = "sent" | "queued" | "checking" | "verdict" | "review" | "accepted" | "rejected" | "checked" | "fault";
 export type Submission = {
   state: SubmissionState;
+  targets?: string[];
   id: string;
   pr: number | null;
   url: string | null;
@@ -35,18 +40,21 @@ export type Submission = {
 
 let mem: { at: number; list: PrList | null } | null = null;
 
-/** The merger's latest list (cached 30 s per isolate), or null when none was published in the last two hours. */
+/** A list under two hours old: older ones no longer stand for the open pull requests. */
+const fresh = (l: PrList | null | undefined): l is PrList => !!l && Date.now() - Date.parse(l.at) < 7200_000;
+
+/** The merger's latest list (cached 5 minutes per isolate, never past its own two hours), or the last good one this
+ *  isolate read while that is under two hours old, or null. */
 export async function getPrList(): Promise<PrList | null> {
-  if (mem && Date.now() - mem.at < 30_000) return mem.list;
+  if (mem && Date.now() - mem.at < 300_000 && fresh(mem.list)) return mem.list;  // 5 min: the parse of ~60k rows dominated CPU
   let list: PrList | null = null;
   try {
     const kv = pendingKv();
     list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs");
   } catch {
-    // Immutable overflow pages can reach a colo after their root. During that
-    // interval keep the last complete list only while its normal TTL permits.
-    if (mem?.list && Date.now() - Date.parse(mem.list.at) < 7200_000) list = mem.list;
+    // Immutable overflow pages can reach a colo after their root: the last good list below, while it is fresh.
   }
+  if (!fresh(list)) list = fresh(mem?.list) ? mem!.list : null;
   mem = { at: Date.now(), list };
   return list;
 }
@@ -149,7 +157,7 @@ export function openStates(list: PrList, handle?: string): Map<number, Submissio
 }
 
 /** Every recent submission of `handle`, newest first. */
-export async function submissionsOf(handle: string, profile: Profile | null, limit = 40): Promise<{ list: PrList | null; items: Submission[]; now: { waiting: number; minutes: number } | null }> {
+export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: number } | null }> {
   const h = handle.toLowerCase();
   const [list, ledger] = await Promise.all([getPrList(), readLedger().catch(() => null)]);
   const items: Submission[] = [];
@@ -160,10 +168,22 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     seenId.add(s.id);
     items.push(s);
   };
-  if (list) for (const s of openStates(list, h).values()) add(s);
-  // Accepted: merged pull requests, from the ledger (the latest ones; older ones are on the profile's proof list).
-  const merged = (ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h).sort((a, b) => b.merged_at.localeCompare(a.merged_at)).slice(0, limit);
-  for (const e of merged) add({ state: "accepted", id: e.id, pr: e.pr, url: prUrl(e.pr), at: e.merged_at });
+  const merged = (ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+  // The public pending API keeps its bounded, open-first view. The profile counts all known PRs
+  // before pagination, with the ledger taking precedence over a stale open snapshot.
+  const batches = limit === "profile" ? mergedBatches(merged, profile?.solutions) : null;
+  if (list) for (const s of openStates(list, h).values()) {
+    if (!s.pr || !batches?.has(s.pr)) add(s);
+  }
+  for (const e of typeof limit === "number" ? merged.slice(0, limit) : merged) {
+    const ids = batches?.get(e.pr);
+    if (ids) {
+      if (seenPr.has(e.pr)) continue;
+      for (const id of ids) seenId.add(id);
+    }
+    add({ state: "accepted", id: e.id, pr: e.pr, url: prUrl(e.pr), at: e.merged_at,
+      ...(ids && ids.size > 1 ? { targets: [...ids] } : {}) });
+  }
   // The desk's events: verdicts it recorded, and proofs sent whose pull request is not listed yet.
   const recent = Date.now() - 12 * 3600_000;
   for (const e of profile?.events ?? []) {
@@ -175,7 +195,7 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     }
   }
   items.sort((a, b) => b.at.localeCompare(a.at));
-  return { list, items: items.slice(0, limit), now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
+  return { list, ledgerAvailable: !!ledger && ledger.version !== "none", items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
 }
 
 export const STATE_TEXT: Record<SubmissionState, string> = {
@@ -185,7 +205,7 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
   verdict: "Checked: waiting for the merger to write its verdict (merge or rejection), oldest pull requests first",
   review: "Accepted by Lean, waiting to be merged (older submissions labelled needs-human-review are merged in batches)",
   accepted: "Accepted: merged and credited",
-  rejected: "Rejected: push a fixed file to the same pull request, or move on",
+  rejected: "Rejected: push a fixed file to the same pull request, or close it if you will not fix it",
   checked: "Checked: the verdict is in a comment on the pull request",
   fault: "Checker fault (our side): re-run automatically",
 };
