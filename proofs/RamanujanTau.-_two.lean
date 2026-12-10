@@ -1,30 +1,16 @@
 import FormalConjectures.Wikipedia.RamanujanTau
 
--- Only the factor indexed by one contributes to the product's linear coefficient.
-open PowerSeries PowerSeries.WithPiTopology
+/-! Only the first factor affects the first coefficient of the product.
+The original proof is credited to eitanteperman. -/
 
-lemma OMA.linear_coeff_prod {ι : Type*} (s : Finset ι) (f : ι → PowerSeries ℤ)
-    (hf : ∀ i, constantCoeff (f i) = 1) :
-    coeff 1 (∏ i ∈ s, f i) = ∑ i ∈ s, coeff 1 (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [coeff_one]
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, coeff_one_mul, map_prod]
-    simp [hf, ih]
+open RamanujanTau PowerSeries WithPiTopology Finset
 
 theorem OMA.solution : type_of% @RamanujanTau.τ_two := by
-  have factor (n : ℕ+) : coeff 1 ((1 - X ^ (n : ℕ)) ^ 24 : PowerSeries ℤ) =
-      if n = 1 then -24 else 0 := by
-    rw [coeff_one_pow]
-    by_cases hn : n = 1
-    · subst n
-      simp
-    · have hn' : 1 ≠ (n : ℕ) := fun e => hn (PNat.coe_eq_one_iff.mp e.symm)
-      simp [hn, hn', n.ne_zero]
-  obtain ⟨s, hs⟩ := by
-    simpa using ((continuous_coeff ℤ 1).tendsto _).comp RamanujanTau.multipliable.hasProd
-  unfold RamanujanTau.τ RamanujanTau.Δ
-  rw [show (2 : ℕ) = 1 + 1 from rfl, coeff_succ_X_mul, ← hs (insert 1 s) (Finset.subset_insert _ _)]
-  rw [OMA.linear_coeff_prod _ _ (fun n => by simp [n.ne_zero])]
-  simp [factor]
+  obtain ⟨s, h⟩ := by simpa using ((continuous_coeff ℤ 1).tendsto _).comp multipliable.hasProd
+  rw [τ, Δ, coeff_succ_X_mul 1, ← h (insert 1 s) (by simp), prod_pow, coeff_one_pow,
+    ← mul_prod_erase _ _ (mem_insert_self 1 s), PNat.val_ofNat, pow_one,
+    coeff_mul_prod_one_sub_of_lt_order]
+  · simp [map_prod]
+  · intro i hi
+    rw [order_X_pow]
+    exact_mod_cast (one_lt_of_ne_one (mem_erase.mp hi).1 : 1 < i)

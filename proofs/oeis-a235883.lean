@@ -4,8 +4,6 @@ namespace OMA.S_oeis_a235883
 
 open PowerSeries Finset
 
-
-
 /-! ## The window condition, rows and the transfer -/
 
 /-- A row. -/
@@ -165,10 +163,6 @@ lemma sum_row (f : Row → ℕ) :
   rw [Fintype.sum_unique]
   exact congrArg f (by funext j; fin_cases j <;> rfl)
 
-lemma row_eta (r : Row) : r = ![r 0, r 1, r 2, r 3, r 4, r 5, r 6, r 7] := by
-  funext j
-  fin_cases j <;> rfl
-
 lemma rowOK_iff (r s : Row) : rowOK r s ↔ P (r 0) (r 1) (s 0) (s 1) ∧ P (r 1) (r 2) (s 1) (s 2) ∧ P (r 2) (r 3) (s 2) (s 3) ∧ P (r 3) (r 4) (s 3) (s 4) ∧ P (r 4) (r 5) (s 4) (s 5) ∧ P (r 5) (r 6) (s 5) (s 6) ∧ P (r 6) (r 7) (s 6) (s 7) := by
   constructor
   · intro h
@@ -318,59 +312,11 @@ def relB (c : ℕ) : Bool := Tn tab2 (c / 2187 % 3) (c / 729 % 3) (c / 243 % 3) 
 /-- Every check on the row with code c: the table steps and the relation. -/
 def rowB (c : ℕ) : Bool := stepB1 c && stepB2 c && relB c
 
-lemma chunk0_ok : (List.range' 0 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk1_ok : (List.range' 364 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk2_ok : (List.range' 729 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk3_ok : (List.range' 1093 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk4_ok : (List.range' 1458 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk5_ok : (List.range' 1822 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk6_ok : (List.range' 2187 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk7_ok : (List.range' 2551 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk8_ok : (List.range' 2916 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk9_ok : (List.range' 3280 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk10_ok : (List.range' 3645 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk11_ok : (List.range' 4009 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk12_ok : (List.range' 4374 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk13_ok : (List.range' 4738 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk14_ok : (List.range' 5103 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk15_ok : (List.range' 5467 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk16_ok : (List.range' 5832 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk17_ok : (List.range' 6196 365).all rowB = true := by
-  decide +kernel
+set_option maxHeartbeats 0 in
+/-- All 6561 rows, in 27 separately kernel-checked chunks of 243. -/
+lemma chunks : ∀ i < 27, (List.range' (243 * i) 243).all rowB = true := by
+  intro i hi
+  interval_cases i <;> decide +kernel
 
 /-- The totals of the tables. -/
 def allB : Bool := (Ts tab0 == 6561) && (Ts tab1 == 7329) && (Ts tab2 == 8871)
@@ -385,44 +331,8 @@ lemma all_parts : True ∧ (Ts tab0 == 6561) = true ∧ (Ts tab1 == 7329) = true
   exact ⟨trivial, h.1.1, h.1.2, h.2⟩
 
 lemma row_ok (c : ℕ) (hc : c < 6561) : stepB1 c = true ∧ stepB2 c = true ∧ relB c = true := by
-  have h : rowB c = true := by
-    by_cases h0 : c < 364
-    · exact List.all_eq_true.mp chunk0_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h1 : c < 729
-    · exact List.all_eq_true.mp chunk1_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h2 : c < 1093
-    · exact List.all_eq_true.mp chunk2_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h3 : c < 1458
-    · exact List.all_eq_true.mp chunk3_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h4 : c < 1822
-    · exact List.all_eq_true.mp chunk4_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h5 : c < 2187
-    · exact List.all_eq_true.mp chunk5_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h6 : c < 2551
-    · exact List.all_eq_true.mp chunk6_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h7 : c < 2916
-    · exact List.all_eq_true.mp chunk7_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h8 : c < 3280
-    · exact List.all_eq_true.mp chunk8_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h9 : c < 3645
-    · exact List.all_eq_true.mp chunk9_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h10 : c < 4009
-    · exact List.all_eq_true.mp chunk10_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h11 : c < 4374
-    · exact List.all_eq_true.mp chunk11_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h12 : c < 4738
-    · exact List.all_eq_true.mp chunk12_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h13 : c < 5103
-    · exact List.all_eq_true.mp chunk13_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h14 : c < 5467
-    · exact List.all_eq_true.mp chunk14_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h15 : c < 5832
-    · exact List.all_eq_true.mp chunk15_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h16 : c < 6196
-    · exact List.all_eq_true.mp chunk16_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h17 : c < 6561
-    · exact List.all_eq_true.mp chunk17_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    omega
+  have h : rowB c = true :=
+    List.all_eq_true.mp (chunks (c / 243) (by omega)) c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
   unfold rowB at h
   simp only [Bool.and_eq_true] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
@@ -511,10 +421,6 @@ lemma a_rec (k : ℕ) : (a (k + 3) : ℚ) + 11 * (a (k + 1) : ℚ) = 6 * (a (k +
   have h' : ((cnt (k + 3) : ℕ) : ℚ) + 11 * ((cnt (k + 1) : ℕ) : ℚ) = 6 * ((cnt (k + 2) : ℕ) : ℚ) + 6 * ((cnt (k + 0) : ℕ) : ℚ) := by exact_mod_cast h
   linear_combination h'
 
-lemma a0 : (a 0 : ℚ) = 6561 := by
-  rw [a_cast, cnt0]
-  norm_num
-
 lemma a1 : (a 1 : ℚ) = 7329 := by
   rw [a_cast, cnt1]
   norm_num
@@ -584,133 +490,6 @@ lemma closed_key (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = closed_Q n := by
       linear_combination hR' + (-(-6 : ℚ)) * h1 + (-(11 : ℚ)) * h2 + (-(-6 : ℚ)) * h3 + (-1 : ℚ) * hG
 
 theorem closed : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = 3 * (1932 + 127 * 2 ^ (1 + n) + 3 ^ n) := fun n hn => closed_key n hn
-
-/-- Controls: the entry's data. -/
-theorem controls : a 1 = 7329 ∧ a 2 = 8871 ∧ a 3 = 11973 ∧ a 4 = 18231 ∧ a 5 = 30909 ∧ a 6 = 56751 ∧ a 7 = 109893 ∧ a 8 = 220551 ∧ a 9 = 454989 ∧ a 10 = 963231 ∧ a 11 = 2097813 ∧ a 12 = 4721271 ∧ a 13 = 11031069 ∧ a 14 = 26839311 ∧ a 15 = 68021733 ∧ a 16 = 179084391 ∧ a 17 = 487303149 ∧ a 18 = 1362020991 ∧ a 19 = 3886297653 ∧ a 20 = 11259373911 ∧ a 21 = 32979095229 ∧ a 22 = 97339244271 ∧ a 23 = 288821661573 := by
-  have v4 : (a 4 : ℚ) = 18231 := by
-    have h := a_rec 1
-    simp only [Nat.reduceAdd] at h
-    rw [a1, a2, a3] at h
-    linarith
-  have v5 : (a 5 : ℚ) = 30909 := by
-    have h := a_rec 2
-    simp only [Nat.reduceAdd] at h
-    rw [a2, a3, v4] at h
-    linarith
-  have v6 : (a 6 : ℚ) = 56751 := by
-    have h := a_rec 3
-    simp only [Nat.reduceAdd] at h
-    rw [a3, v4, v5] at h
-    linarith
-  have v7 : (a 7 : ℚ) = 109893 := by
-    have h := a_rec 4
-    simp only [Nat.reduceAdd] at h
-    rw [v4, v5, v6] at h
-    linarith
-  have v8 : (a 8 : ℚ) = 220551 := by
-    have h := a_rec 5
-    simp only [Nat.reduceAdd] at h
-    rw [v5, v6, v7] at h
-    linarith
-  have v9 : (a 9 : ℚ) = 454989 := by
-    have h := a_rec 6
-    simp only [Nat.reduceAdd] at h
-    rw [v6, v7, v8] at h
-    linarith
-  have v10 : (a 10 : ℚ) = 963231 := by
-    have h := a_rec 7
-    simp only [Nat.reduceAdd] at h
-    rw [v7, v8, v9] at h
-    linarith
-  have v11 : (a 11 : ℚ) = 2097813 := by
-    have h := a_rec 8
-    simp only [Nat.reduceAdd] at h
-    rw [v8, v9, v10] at h
-    linarith
-  have v12 : (a 12 : ℚ) = 4721271 := by
-    have h := a_rec 9
-    simp only [Nat.reduceAdd] at h
-    rw [v9, v10, v11] at h
-    linarith
-  have v13 : (a 13 : ℚ) = 11031069 := by
-    have h := a_rec 10
-    simp only [Nat.reduceAdd] at h
-    rw [v10, v11, v12] at h
-    linarith
-  have v14 : (a 14 : ℚ) = 26839311 := by
-    have h := a_rec 11
-    simp only [Nat.reduceAdd] at h
-    rw [v11, v12, v13] at h
-    linarith
-  have v15 : (a 15 : ℚ) = 68021733 := by
-    have h := a_rec 12
-    simp only [Nat.reduceAdd] at h
-    rw [v12, v13, v14] at h
-    linarith
-  have v16 : (a 16 : ℚ) = 179084391 := by
-    have h := a_rec 13
-    simp only [Nat.reduceAdd] at h
-    rw [v13, v14, v15] at h
-    linarith
-  have v17 : (a 17 : ℚ) = 487303149 := by
-    have h := a_rec 14
-    simp only [Nat.reduceAdd] at h
-    rw [v14, v15, v16] at h
-    linarith
-  have v18 : (a 18 : ℚ) = 1362020991 := by
-    have h := a_rec 15
-    simp only [Nat.reduceAdd] at h
-    rw [v15, v16, v17] at h
-    linarith
-  have v19 : (a 19 : ℚ) = 3886297653 := by
-    have h := a_rec 16
-    simp only [Nat.reduceAdd] at h
-    rw [v16, v17, v18] at h
-    linarith
-  have v20 : (a 20 : ℚ) = 11259373911 := by
-    have h := a_rec 17
-    simp only [Nat.reduceAdd] at h
-    rw [v17, v18, v19] at h
-    linarith
-  have v21 : (a 21 : ℚ) = 32979095229 := by
-    have h := a_rec 18
-    simp only [Nat.reduceAdd] at h
-    rw [v18, v19, v20] at h
-    linarith
-  have v22 : (a 22 : ℚ) = 97339244271 := by
-    have h := a_rec 19
-    simp only [Nat.reduceAdd] at h
-    rw [v19, v20, v21] at h
-    linarith
-  have v23 : (a 23 : ℚ) = 288821661573 := by
-    have h := a_rec 20
-    simp only [Nat.reduceAdd] at h
-    rw [v20, v21, v22] at h
-    linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact_mod_cast a1
-  · exact_mod_cast a2
-  · exact_mod_cast a3
-  · exact_mod_cast v4
-  · exact_mod_cast v5
-  · exact_mod_cast v6
-  · exact_mod_cast v7
-  · exact_mod_cast v8
-  · exact_mod_cast v9
-  · exact_mod_cast v10
-  · exact_mod_cast v11
-  · exact_mod_cast v12
-  · exact_mod_cast v13
-  · exact_mod_cast v14
-  · exact_mod_cast v15
-  · exact_mod_cast v16
-  · exact_mod_cast v17
-  · exact_mod_cast v18
-  · exact_mod_cast v19
-  · exact_mod_cast v20
-  · exact_mod_cast v21
-  · exact_mod_cast v22
-  · exact_mod_cast v23
 
 /-- The conjunction stated as `main`. -/
 theorem conjecture :

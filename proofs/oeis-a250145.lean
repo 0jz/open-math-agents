@@ -1,12 +1,10 @@
 import OMAStatements.S_oeis_a250145
+-- oeis-a250145: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a250145
 
 open PowerSeries
-
-
-
-
 
 section Patterns
 
@@ -148,10 +146,6 @@ def pcs (j : ℕ) (v : Fin j) : ℕ :=
     Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
       P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
 
-theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
-  unfold pc pcs
-  exact card_by_head (fun g : Fin (k + 1) → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))
-
 end Head
 
 lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
@@ -242,61 +236,11 @@ def chain3 {N : ℕ} (WN : ℕ → ℕ → ℕ → Bool) : (L : ℕ) → ℕ →
   | 0, _, _, _ => true
   | L + 1, a, b, h => WN a b (h 0) && chain3 WN L b (h 0) (Fin.tail h)
 
-lemma chain3_wins {N : ℕ} (WN : ℕ → ℕ → ℕ → Bool) : ∀ (L : ℕ) (a b : ℕ) (h : Fin L → Fin N),
-    chain3 WN L a b h = wins3 WN (a :: b :: List.ofFn (fun i => (h i : ℕ)))
-  | 0, a, b, h => by simp [chain3, wins3]
-  | L + 1, a, b, h => by
-    rw [chain3, chain3_wins WN L, List.ofFn_succ, wins3]
-    rfl
-
 /-- The number of sequences h : Fin L → Fin N continuing a, b whose windows pass WN. The kernel
 evaluates each value dp3 WN N L a b once, so the work is about N^3 L. -/
 def dp3 (WN : ℕ → ℕ → ℕ → Bool) (N : ℕ) : (L : ℕ) → Fin N → Fin N → ℕ
   | 0, _, _ => 1
   | L + 1, a, b => ∑ v : Fin N, if WN a b v = true then dp3 WN N L b v else 0
-
-theorem dp3_eq (WN : ℕ → ℕ → ℕ → Bool) (N : ℕ) : ∀ (L : ℕ) (a b : Fin N),
-    dp3 WN N L a b = (Finset.univ.filter (fun h : Fin L → Fin N => chain3 WN L a b h = true)).card
-  | 0, a, b => by
-    rw [dp3]
-    have hu : (Finset.univ : Finset (Fin 0 → Fin N)) = {Fin.elim0} := by
-      ext g
-      simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-      funext i
-      exact i.elim0
-    rw [hu, Finset.filter_singleton]
-    simp [chain3]
-  | L + 1, a, b => by
-    rw [dp3, card_by_head]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
-    split_ifs with hW
-    · rw [dp3_eq WN N L b v]
-      congr 1
-      ext h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, chain3, Fin.cons_zero, Fin.tail_cons,
-        hW, Bool.true_and]
-    · symm
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      rintro h - hc
-      simp only [chain3, Fin.cons_zero, Bool.and_eq_true] at hc
-      exact hW hc.1
-
-/-- The arrays counted by a window property of three, through dp3, split by the first two
-entries. -/
-theorem count_eq_dp3 {k : ℕ} (P : (Fin (k + 2) → ℕ) → Prop) [DecidablePred P]
-    (WN : ℕ → ℕ → ℕ → Bool) (hP : ∀ x, P x ↔ wins3 WN (List.ofFn x) = true) (n : ℕ) :
-    (Finset.univ.filter (fun x : Fin (k + 2) → Fin (n + 1) => P (fun i => (x i : ℕ)))).card =
-      ∑ v : Fin (n + 1), ∑ w : Fin (n + 1), dp3 WN (n + 1) k v w := by
-  rw [card_by_head]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  rw [card_by_head]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
-  rw [dp3_eq]
-  congr 1
-  ext h
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  rw [hP, chain3_wins, List.ofFn_succ, List.ofFn_succ]
-  simp only [Fin.cons_zero, Fin.cons_succ]
 
 /-- Windows of four. -/
 def wins4 (WN : ℕ → ℕ → ℕ → ℕ → Bool) : List ℕ → Bool
@@ -459,10 +403,7 @@ lemma values : a 1 = 111 ∧ a 2 = 2026 ∧ a 3 = 16104 ∧ a 4 = 81664 ∧ a 5 
 theorem recurrence (n : ℕ) (hn : 9 < n) :
     (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 10 := ⟨n - 10, by omega⟩
-  simp only [show q + 10 - 1 = q + 9 by omega, show q + 10 - 2 = q + 8 by omega, show q + 10 - 3 =
-    q + 7 by omega, show q + 10 - 4 = q + 6 by omega, show q + 10 - 5 = q + 5 by omega, show q +
-    10 - 6 = q + 4 by omega, show q + 10 - 7 = q + 3 by omega, show q + 10 - 8 = q + 2 by omega,
-    show q + 10 - 9 = q + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   have h : (a (q + 10) : ℚ) = 9 * a (q + 9) - 36 * a (q + 8) + 84 * a (q + 7) - 126 * a (q + 6) + 126 * a (q + 5) - 84 * a (q + 4) + 36 * a (q + 3) - 9 * a (q + 2) + a (q + 1) := by
     rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
     push_cast
@@ -491,37 +432,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 10 := ⟨n - 10, by omega⟩
     have h := recurrence (q + 10) (by omega)
-    simp only [show q + 10 - 1 = q + 9 by omega, show q + 10 - 2 = q + 8 by omega, show q + 10 - 3 =
-      q + 7 by omega, show q + 10 - 4 = q + 6 by omega, show q + 10 - 5 = q + 5 by omega, show q +
-      10 - 6 = q + 4 by omega, show q + 10 - 7 = q + 3 by omega, show q + 10 - 8 = q + 2 by omega,
-      show q + 10 - 9 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 10 = 0 by omega, show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega,
-      show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q +
-      4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by
-      omega, show 1 ≤ q + 10 by omega, show 2 ≤ q + 10 by omega, show 3 ≤ q + 10 by omega, show 4 ≤
-      q + 10 by omega, show 5 ≤ q + 10 by omega, show 6 ≤ q + 10 by omega, show 7 ≤ q + 10 by omega,
-      show 8 ≤ q + 10 by omega, show 9 ≤ q + 10 by omega, show ¬ q + 10 = 1 by omega, show ¬ q +
-      10 = 2 by omega, show ¬ q + 10 = 3 by omega, show ¬ q + 10 = 4 by omega, show ¬ q + 10 = 5 by
-      omega, show ¬ q + 10 = 6 by omega, show ¬ q + 10 = 7 by omega, show ¬ q + 10 = 8 by omega,
-      show ¬ q + 10 = 9 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (1 / 12) * n ^ 8 + (1487 / 1260) * n ^ 7 + (4757 / 720) * n ^ 6 + (13757 / 720) * n ^ 5 + (4519 / 144) * n ^ 4 + (21611 / 720) * n ^ 3 + (2957 / 180) * n ^ 2 + (2183 / 420) * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..23). -/
-theorem controls : a 1 = 111 ∧ a 2 = 2026 ∧ a 3 = 16104 ∧ a 4 = 81664 ∧ a 5 = 311498 ∧
-    a 6 = 974944 ∧ a 7 = 2637228 ∧ a 8 = 6376143 ∧ a 9 = 14100493 ∧ a 10 = 28998090 ∧
-    a 11 = 56144452 ∧ a 12 = 103306710 ∧ a 13 = 181980592 ∧ a 14 = 308701712 ∧ a 15 = 506675752 ∧
-    a 16 = 807775485 ∧ a 17 = 1254955947 ∧ a 18 = 1905142426 ∧ a 19 = 2832649296 ∧
-    a 20 = 4133191084 ∧ a 21 = 5928550518 ∧ a 22 = 8371971664 ∧ a 23 = 11654349620 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub] at h ⊢
+    simp (disch := omega) [h] <;> ring
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

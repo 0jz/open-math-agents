@@ -236,9 +236,7 @@ lemma values : a 1 = 6 ∧ a 2 = 78 ∧ a 3 = 432 ∧ a 4 = 1560 ∧ a 5 = 4350 
 theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q +
-    4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 =
-    q + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   have h : (a (q + 7) : ℚ) = 6 * a (q + 6) - 15 * a (q + 5) + 20 * a (q + 4) - 15 * a (q + 3) + 6 * a (q + 2) - a (q + 1) := by
     rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
     push_cast
@@ -265,33 +263,13 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
     have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 =
-      q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7 -
-      6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show
-      ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0
-      by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q + 7 by omega, show 4 ≤
-      q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega,
-      show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, if_true,
-      if_false]
-    rw [h]
-    ring
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub] at h ⊢
+    simp (disch := omega) [h] <;> ring
 
 /-- Hardin's empirical formula, for all n. -/
 theorem empirical (n : ℕ) : (a n : ℚ) = n ^ 5 + (3 / 2) * n ^ 4 + 2 * n ^ 3 + (3 / 2) * n ^ 2 := by
   rw [a_eq]
   ring
-
-/-- Controls: the entry's data a(1..30). -/
-theorem controls : a 1 = 6 ∧ a 2 = 78 ∧ a 3 = 432 ∧ a 4 = 1560 ∧ a 5 = 4350 ∧ a 6 = 10206 ∧ a 7 =
-    21168 ∧ a 8 = 40032 ∧ a 9 = 70470 ∧ a 10 = 117150 ∧ a 11 = 185856 ∧ a 12 = 283608 ∧ a 13 =
-    418782 ∧ a 14 = 601230 ∧ a 15 = 842400 ∧ a 16 = 1155456 ∧ a 17 = 1555398 ∧ a 18 = 2059182 ∧ a
-    19 = 2685840 ∧ a 20 = 3456600 ∧ a 21 = 4395006 ∧ a 22 = 5527038 ∧ a 23 = 6881232 ∧ a 24 =
-    8488800 ∧ a 25 = 10383750 ∧ a 26 = 12603006 ∧ a 27 = 15186528 ∧ a 28 = 18177432 ∧ a 29 =
-    21622110 ∧ a 30 = 25570350 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

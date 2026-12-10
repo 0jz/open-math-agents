@@ -7,12 +7,10 @@ and is closed under both propagation rules (edge lengths and injectivity), so it
 component of t, where the reflected label q + h - f x < q forces h < f x. Conversely the
 component of t itself is a valid fold set. -/
 
-namespace OMAGraceH1
-
 open SimpleGraph
 open scoped Classical
 
-theorem main_H1 : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 := by
   intro V T f q h t hinj hle ht hhq
   constructor
   · rintro ⟨s, hginj, hglt, hgd⟩
@@ -46,14 +44,11 @@ theorem main_H1 : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 :=
   · intro hreach
     set C : Set V := {x | Relation.ReflTransGen (fun a b =>
       (T.Adj a b ∧ 2 * f a ≠ q + h ∧ 2 * f b ≠ q + h) ∨ f a + f b = q + h) t x} with hC
-    have hmem : ∀ x, x ∈ C ↔ Relation.ReflTransGen (fun a b =>
-        (T.Adj a b ∧ 2 * f a ≠ q + h ∧ 2 * f b ≠ q + h) ∨ f a + f b = q + h) t x :=
-      fun x => Iff.rfl
     have step : ∀ a b, a ∈ C →
         ((T.Adj a b ∧ 2 * f a ≠ q + h ∧ 2 * f b ≠ q + h) ∨ f a + f b = q + h) → b ∈ C :=
-      fun a b ha hab => (hmem b).mpr (Relation.ReflTransGen.tail ((hmem a).mp ha) hab)
-    have hbig : ∀ x, x ∈ C → h < f x := fun x hx => hreach x ((hmem x).mp hx)
-    have htC : t ∈ C := (hmem t).mpr Relation.ReflTransGen.refl
+      fun a b ha hab => Relation.ReflTransGen.tail ha hab
+    have hbig : ∀ x, x ∈ C → h < f x := hreach
+    have htC : t ∈ C := Relation.ReflTransGen.refl
     refine ⟨C, ?_, ?_, ?_⟩
     · intro x y hxy
       have hlx := hle x
@@ -108,8 +103,3 @@ theorem main_H1 : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 :=
         unfold Nat.dist
         omega
       · simp only [if_neg ha, if_neg hb]
-
-end OMAGraceH1
-
-theorem OMA.solution : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 :=
-  OMAGraceH1.main_H1

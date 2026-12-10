@@ -2,152 +2,94 @@ import FormalConjectures.ErdosProblems.«30»
 import Mathlib.Combinatorics.Additive.Energy
 
 /-!
-Erdős–Turán upper bound h(N) ≤ √N + 2 N^{1/4} via window counting and additive energy.
+The Erdős–Turán upper bound for finite Sidon sets.
+Erdős and Turán, J. London Math. Soc. 16 (1941), 212–215,
+https://doi.org/10.1112/jlms/s1-16.4.212.
 
-For a Sidon set `A` and `B = {0, ..., u}`, the additive energy `E[A, B]` is at most
-`|A| (u + 1) + (u + 1) u`: quadruples with `a₁ = a₂` force `b₁ = b₂`, and for `a₁ ≠ a₂`
-the pair `(b₁, b₂)` determines `(a₁, a₂)` by the Sidon property.
-Combined with Mathlib's `|A|² |B|² ≤ |A + B| E[A, B]` this gives the window bound
-`|A|² (u + 1) ≤ (|A| + u) (N + u + 1)` for `A ⊆ [0, N]`. Taking `u = ⌊N^{3/4}⌋` and
-writing `t = N^{1/4}` yields `|A|² ≤ |A| + t³ + |A| t + t⁴`, hence `|A| ≤ t² + 2 t`.
+The additive-energy argument follows the existing proof in Left to Solve
+PR #61725. The first formal proof is recorded in PR #314. Apply Cauchy–Schwarz directly on the containing range of
+window sums, then use `N + u + 1 ≤ (t + 1) * (u + 1)` for `t = N^(1/4)` and
+`u = ⌊t^3⌋` to cancel the window length before estimating the
+cardinality.
 -/
 
-namespace OMA.E30
+open Finset
 
-open Finset Filter
-open scoped Pointwise
+private abbrev Quadruple := (ℕ × ℕ) × ℕ × ℕ
 
-/-- Additive energy of a Sidon set against an initial segment `{0, ..., u}`. -/
-theorem energy_le (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (u : ℕ) :
-    Finset.addEnergy A (Finset.range (u + 1)) ≤ A.card * (u + 1) + (u + 1) * u := by
-  unfold Finset.addEnergy
-  rw [← Finset.card_filter_add_card_filter_not (fun x : (ℕ × ℕ) × ℕ × ℕ => x.1.1 = x.1.2)]
-  apply add_le_add
-  · have h := Finset.card_le_card_of_injOn (fun x : (ℕ × ℕ) × ℕ × ℕ => (x.1.1, x.2.1))
-      (s := Finset.filter (fun x : (ℕ × ℕ) × ℕ × ℕ => x.1.1 = x.1.2)
-        (Finset.filter (fun x : (ℕ × ℕ) × ℕ × ℕ => x.1.1 + x.2.1 = x.1.2 + x.2.2)
-          ((A ×ˢ A) ×ˢ (Finset.range (u + 1)) ×ˢ (Finset.range (u + 1)))))
-      (t := A ×ˢ Finset.range (u + 1)) ?_ ?_
-    · simpa [Finset.card_product] using h
-    · rintro ⟨⟨a₁, a₂⟩, ⟨b₁, b₂⟩⟩ hx
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hx
-      simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_range]
-      exact ⟨hx.1.1.1.1, hx.1.1.2.1⟩
-    · rintro ⟨⟨a₁, a₂⟩, ⟨b₁, b₂⟩⟩ hx ⟨⟨c₁, c₂⟩, ⟨d₁, d₂⟩⟩ hy hxy
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hx hy
-      simp only [Prod.mk.injEq] at hxy ⊢
-      obtain ⟨⟨_, h1⟩, h2⟩ := hx
-      obtain ⟨⟨_, h3⟩, h4⟩ := hy
-      omega
-  · have h := Finset.card_le_card_of_injOn (fun x : (ℕ × ℕ) × ℕ × ℕ => x.2)
-      (s := Finset.filter (fun x : (ℕ × ℕ) × ℕ × ℕ => ¬ x.1.1 = x.1.2)
-        (Finset.filter (fun x : (ℕ × ℕ) × ℕ × ℕ => x.1.1 + x.2.1 = x.1.2 + x.2.2)
-          ((A ×ˢ A) ×ˢ (Finset.range (u + 1)) ×ˢ (Finset.range (u + 1)))))
-      (t := (Finset.range (u + 1)).offDiag) ?_ ?_
-    · rw [Finset.offDiag_card, Finset.card_range] at h
-      have e : (u + 1) * (u + 1) = (u + 1) * u + (u + 1) := by ring
-      omega
-    · rintro ⟨⟨a₁, a₂⟩, ⟨b₁, b₂⟩⟩ hx
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hx
-      simp only [Finset.mem_coe, Finset.mem_offDiag, Finset.mem_range]
-      obtain ⟨⟨⟨_, hb₁, hb₂⟩, h1⟩, h2⟩ := hx
-      exact ⟨hb₁, hb₂, fun hb => h2 (by omega)⟩
-    · rintro ⟨⟨a₁, a₂⟩, ⟨b₁, b₂⟩⟩ hx ⟨⟨c₁, c₂⟩, ⟨d₁, d₂⟩⟩ hy hxy
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hx hy
-      simp only [Prod.mk.injEq] at hxy ⊢
-      obtain ⟨⟨⟨⟨ha₁, ha₂⟩, _⟩, h1⟩, h2⟩ := hx
-      obtain ⟨⟨⟨⟨hc₁, hc₂⟩, _⟩, h3⟩, h4⟩ := hy
-      obtain ⟨rfl, rfl⟩ := hxy
-      have hsum : a₁ + c₂ = c₁ + a₂ := by omega
-      rcases hS a₁ (Finset.mem_coe.mpr ha₁) c₁ (Finset.mem_coe.mpr hc₁) c₂
-          (Finset.mem_coe.mpr hc₂) a₂ (Finset.mem_coe.mpr ha₂) hsum with h | h
-      · exact ⟨⟨h.1, h.2.symm⟩, rfl, rfl⟩
-      · exact absurd h.1 h2
+private lemma energy_le (A B : Finset ℕ) (hS : IsSidon (A : Set ℕ)) :
+    addEnergy A B ≤ A.card * B.card + B.offDiag.card := by
+  unfold addEnergy
+  rw [← card_filter_add_card_filter_not (fun x : Quadruple => x.1.1 = x.1.2)]
+  rw [← card_product]
+  refine add_le_add
+    (card_le_card_of_injOn (fun x : Quadruple => (x.1.1, x.2.1)) (t := A ×ˢ B) ?_ ?_)
+    (card_le_card_of_injOn (fun x : Quadruple => x.2) (t := B.offDiag) ?_ ?_)
+  · rintro ⟨⟨a, c⟩, b, d⟩ hx
+    simp at hx ⊢
+    grind
+  · rintro ⟨⟨a, c⟩, b, d⟩ hx ⟨⟨e, f⟩, g, h⟩ hy hxy
+    simp at hx hy hxy ⊢
+    grind
+  · rintro ⟨⟨a, c⟩, b, d⟩ hx
+    simp at hx ⊢
+    grind
+  · rintro ⟨⟨a, c⟩, b, d⟩ hx ⟨⟨e, f⟩, g, h⟩ hy hxy
+    simp at hx hy hxy ⊢
+    obtain ⟨rfl, rfl⟩ := hxy
+    have := hS a (by simp [hx]) e (by simp [hy]) f (by simp [hy]) c (by simp [hx])
+      (by omega)
+    grind
 
-/-- Erdős–Turán window counting: a Sidon set in `[0, D]` satisfies
-`|A|² (u + 1) ≤ (|A| + u) (D + u + 1)` for every `u`. -/
-theorem window_bound (A : Finset ℕ) (hS : IsSidon (A : Set ℕ)) (D u : ℕ)
-    (hA : ∀ x ∈ A, x ≤ D) : A.card ^ 2 * (u + 1) ≤ (A.card + u) * (D + u + 1) := by
-  have h1 := le_card_add_mul_addEnergy A (range (u + 1))
-  rw [card_range] at h1
-  have h2 : (A + range (u + 1)).card ≤ D + u + 1 := by
-    refine (card_le_card (t := range (D + u + 1)) ?_).trans (by simp)
-    intro y hy
-    obtain ⟨a, ha, b, hb, rfl⟩ := mem_add.mp hy
-    have := hA a ha
+private lemma window_bound {N : ℕ} (A : Finset ℕ) (hA : A ⊆ Icc 1 N)
+    (hS : IsSidon (A : Set ℕ)) (u : ℕ) :
+    A.card ^ 2 * (u + 1) ≤ (A.card + u) * (N + u + 1) := by
+  have hfilter : ((A ×ˢ range (u + 1)).filter
+      (fun x => x.1 + x.2 ∈ range (N + u + 1))) = A ×ˢ range (u + 1) := by
+    apply filter_eq_self.2
+    intro x hx
+    obtain ⟨ha, hb⟩ := mem_product.mp hx
+    have := (mem_Icc.mp (hA ha)).2
     simp only [mem_range] at hb ⊢
     omega
-  have h3 := energy_le A hS u
-  have key : (u + 1) * (A.card ^ 2 * (u + 1)) ≤ (u + 1) * ((A.card + u) * (D + u + 1)) := by
-    calc (u + 1) * (A.card ^ 2 * (u + 1)) = A.card ^ 2 * (u + 1) ^ 2 := by ring
-      _ ≤ (A + range (u + 1)).card * addEnergy A (range (u + 1)) := h1
-      _ ≤ (D + u + 1) * (A.card * (u + 1) + (u + 1) * u) := Nat.mul_le_mul h2 h3
-      _ = (u + 1) * ((A.card + u) * (D + u + 1)) := by ring
-  exact Nat.le_of_mul_le_mul_left key (Nat.succ_pos u)
-
-/-- Some Sidon subset of `{1, ..., N}` attains `h N`. -/
-theorem exists_sidon_attaining (N : ℕ) :
-    ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧ IsSidon (A : Set ℕ) ∧ A.card = Erdos30.h N := by
-  unfold Erdos30.h Finset.maxSidonSubsetCard
-  have hne : ((Finset.Icc 1 N).powerset.filter fun B : Finset ℕ => IsSidon (B : Set ℕ)).Nonempty :=
-    ⟨∅, Finset.mem_filter.mpr ⟨Finset.empty_mem_powerset _, by
-      intro a ha
-      simp at ha⟩⟩
-  obtain ⟨A, hA, hmax⟩ := Finset.exists_mem_eq_sup _ hne Finset.card
-  rw [Finset.mem_filter, Finset.mem_powerset] at hA
-  exact ⟨A, hA.1, hA.2, hmax.symm⟩
-
-/-- Real-variable core: from the window inequality with `u = ⌊t³⌋`, `N = t⁴`, get `k ≤ t² + 2t`. -/
-theorem core (k t U : ℝ) (ht : 1 ≤ t) (hk : 0 ≤ k) (hU1 : t ^ 3 < U) (hU2 : U - 1 ≤ t ^ 3)
-    (hw : k ^ 2 * U ≤ (k + (U - 1)) * (t ^ 4 + U)) : k ≤ t ^ 2 + 2 * t := by
-  have hU0 : 0 < U := by nlinarith [pow_pos (by linarith : (0 : ℝ) < t) 3]
-  have h2 : k * t ^ 4 ≤ k * t * U := by
-    have : t ^ 4 ≤ t * U := by
-      have := mul_le_mul_of_nonneg_left hU1.le (by linarith : (0 : ℝ) ≤ t)
-      nlinarith
-    nlinarith
-  have h4 : U * (U - 1) ≤ U * t ^ 3 := mul_le_mul_of_nonneg_left hU2 hU0.le
-  have hb : U * k ^ 2 ≤ U * (k + t ^ 3 + k * t + t ^ 4) := by
-    nlinarith [pow_nonneg (by linarith : (0 : ℝ) ≤ t) 4]
-  have hb' : k ^ 2 ≤ k + t ^ 3 + k * t + t ^ 4 := le_of_mul_le_mul_left hb hU0
-  by_contra hcon
-  push Not at hcon
-  have ht2 : 0 < t ^ 2 + 2 * t := by positivity
-  have hp : 0 < (k - (t ^ 2 + 2 * t)) * (k - 1 - t + (t ^ 2 + 2 * t)) := by
-    apply mul_pos <;> nlinarith
-  have ht3 : t ≤ t ^ 3 := by nlinarith
-  nlinarith
-
-/-- Erdős–Turán: `h N ≤ √N + 2 N^{1/4}` for every `N ≥ 1`. -/
-theorem h_le (N : ℕ) (hN : 1 ≤ N) :
-    (Erdos30.h N : ℝ) ≤ (N : ℝ).sqrt + 2 * (N : ℝ) ^ (4⁻¹ : ℝ) := by
-  obtain ⟨A, hsub, hS, hcard⟩ := exists_sidon_attaining N
-  set t : ℝ := (N : ℝ) ^ (4⁻¹ : ℝ) with htdef
-  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-  have ht1 : 1 ≤ t := Real.one_le_rpow hN1 (by norm_num)
-  have ht4 : t ^ 4 = (N : ℝ) := by
-    rw [htdef, ← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
-    norm_num
-  have hsq : (N : ℝ).sqrt = t ^ 2 := by
-    rw [← ht4, show t ^ 4 = (t ^ 2) ^ 2 by ring]
-    exact Real.sqrt_sq (by positivity)
-  set u : ℕ := ⌊t ^ 3⌋₊ with hudef
-  have hu1 : (u : ℝ) ≤ t ^ 3 := Nat.floor_le (by positivity)
-  have hu2 : t ^ 3 < (u : ℝ) + 1 := Nat.lt_floor_add_one _
-  have hw := window_bound A hS N u (fun x hx => (Finset.mem_Icc.mp (hsub hx)).2)
-  have hwR : ((A.card : ℕ) : ℝ) ^ 2 * ((u : ℝ) + 1) ≤
-      ((A.card : ℝ) + ((u : ℝ) + 1 - 1)) * (t ^ 4 + ((u : ℝ) + 1)) := by
-    have := (Nat.cast_le (α := ℝ)).mpr hw
-    push_cast at this
-    rw [ht4]
-    linarith
-  have hk := core (A.card : ℝ) t ((u : ℝ) + 1) ht1 (Nat.cast_nonneg _) hu2 (by linarith) hwR
-  rwa [← hcard, hsq]
-
-end OMA.E30
+  have h := card_sq_le_card_mul_addEnergy A (range (u + 1)) (range (N + u + 1))
+  simp only [hfilter, card_product, card_range, mul_pow] at h
+  have he := energy_le A (range (u + 1)) hS
+  simp [offDiag_card, ← Nat.mul_sub_one] at he
+  refine le_of_mul_le_mul_left (a := u + 1) ?_ u.succ_pos
+  nlinarith [Nat.mul_le_mul_left (N + u + 1) he]
 
 theorem OMA.solution : type_of% @Erdos30.erdos_30.variants.erdos_turan := by
   refine ⟨2, ?_⟩
   filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with N hN
-  exact OMA.E30.h_le N hN
-
+  obtain ⟨A, hA, hcard⟩ := exists_mem_eq_sup
+    ((Icc 1 N).powerset.filter fun B : Finset ℕ => IsSidon (B : Set ℕ))
+    ⟨∅, mem_filter.2 ⟨empty_mem_powerset _, fun a ha => by simp at ha⟩⟩ card
+  rw [mem_filter, mem_powerset] at hA
+  change Erdos30.h N = A.card at hcard
+  set t : ℝ := (N : ℝ) ^ (4⁻¹ : ℝ) with ht
+  have ht1 : 1 ≤ t := Real.one_le_rpow (by exact_mod_cast hN) (by norm_num)
+  have ht4 : t ^ 4 = (N : ℝ) := by
+    rw [ht, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hs : (N : ℝ).sqrt = t ^ 2 := by
+    rw [← ht4, show t ^ 4 = (t ^ 2) ^ 2 by ring]
+    exact Real.sqrt_sq (by positivity)
+  rw [hcard, hs]
+  let u := ⌊t ^ 3⌋₊
+  have hu : (u : ℝ) ≤ t ^ 3 := Nat.floor_le (by positivity)
+  have hu' : t ^ 3 ≤ (u : ℝ) + 1 := (Nat.lt_floor_add_one _).le
+  have hv : (N : ℝ) + u + 1 ≤ (t + 1) * ((u : ℝ) + 1) := by
+    nlinarith [mul_le_mul_of_nonneg_left hu' (show 0 ≤ t by positivity)]
+  have hbound : (A.card : ℝ) ^ 2 ≤ ((A.card : ℝ) + t ^ 3) * (t + 1) := by
+    refine le_of_mul_le_mul_right (a := (u : ℝ) + 1) ?_ (by positivity)
+    calc
+      _ ≤ ((A.card : ℝ) + u) * ((N : ℝ) + u + 1) := by
+        exact_mod_cast window_bound A hA.1 hA.2 u
+      _ ≤ ((A.card : ℝ) + t ^ 3) * ((t + 1) * ((u : ℝ) + 1)) :=
+        mul_le_mul (add_le_add le_rfl hu) hv (by positivity) (by positivity)
+      _ = _ := by ring
+  by_contra! h
+  have hlower : (t ^ 2 + 2 * t) * t ^ 2 ≤ (A.card : ℝ) * ((A.card : ℝ) - t - 1) :=
+    mul_le_mul h.le (by linarith) (sq_nonneg t) (by positivity)
+  nlinarith [pow_pos (by linarith : 0 < t) 3]

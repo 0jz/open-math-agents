@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a211439
 import Mathlib
 
+open Finset
+
 /-!
 Credit: @ivillar
 Proof: w = -3(x+y) is determined by (x, y), so a(n) counts the pairs (x, y) in [-n, n]^2 with
@@ -15,77 +17,56 @@ open PowerSeries OMA.S_oeis_a211439
 
 /-- The pairs (x, y) in [-n, n]^2 with -n ≤ 3(x+y) ≤ n. -/
 noncomputable def P (n : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.Icc (-(n : ℤ)) n ×ˢ Finset.Icc (-(n : ℤ)) n).filter
+  (Icc (-(n : ℤ)) n ×ˢ Icc (-(n : ℤ)) n).filter
     (fun p => -(n : ℤ) ≤ 3 * (p.1 + p.2) ∧ 3 * (p.1 + p.2) ≤ n)
 
 theorem a_eq_P (n : ℕ) : a n = (P n).card := by
   unfold a P
-  exact Finset.card_bij' (fun t _ => (t.2.1, t.2.2)) (fun p _ => (-3 * (p.1 + p.2), p.1, p.2))
+  exact card_bij' (fun t _ => (t.2.1, t.2.2)) (fun p _ => (-3 * (p.1 + p.2), p.1, p.2))
     (fun t ht => by
       obtain ⟨w, x, y⟩ := t
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at ht ⊢
+      simp only [mem_filter, mem_product, mem_Icc] at ht ⊢
       omega)
     (fun p hp => by
       obtain ⟨x, y⟩ := p
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp ⊢
+      simp only [mem_filter, mem_product, mem_Icc] at hp ⊢
       omega)
     (fun t ht => by
       obtain ⟨w, x, y⟩ := t
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at ht
+      simp only [mem_filter, mem_product, mem_Icc] at ht
       exact Prod.ext (by dsimp only; omega) rfl)
     (fun p _ => rfl)
 
 theorem fiber_card (n : ℕ) (s : ℤ) (hs1 : -(n : ℤ) ≤ 3 * s) (hs2 : 3 * s ≤ n) :
     (((P n).filter (fun p => p.1 + p.2 = s)).card : ℤ) = 2 * n + 1 - |s| := by
-  rcases le_or_gt 0 s with h | h
-  · rw [abs_of_nonneg h]
-    have hc : ((P n).filter (fun p => p.1 + p.2 = s)).card = (Finset.Icc (s - n) n).card := by
-      exact Finset.card_bij' (fun p _ => p.1) (fun x _ => (x, s - x))
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp ⊢
-          omega)
-        (fun x hx => by
-          simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx ⊢
-          omega)
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
-          exact Prod.ext rfl (by dsimp only; omega))
-        (fun x _ => rfl)
-    rw [hc, Int.card_Icc]
-    omega
-  · rw [abs_of_neg h]
-    have hc : ((P n).filter (fun p => p.1 + p.2 = s)).card = (Finset.Icc (-(n : ℤ)) (s + n)).card := by
-      exact Finset.card_bij' (fun p _ => p.1) (fun x _ => (x, s - x))
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp ⊢
-          omega)
-        (fun x hx => by
-          simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hx ⊢
-          omega)
-        (fun p hp => by
-          obtain ⟨x, y⟩ := p
-          simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
-          exact Prod.ext rfl (by dsimp only; omega))
-        (fun x _ => rfl)
-    rw [hc, Int.card_Icc]
-    omega
+  have hc : ((P n).filter (fun p => p.1 + p.2 = s)).card =
+      (Icc (max (-(n : ℤ)) (s - n)) (min (n : ℤ) (s + n))).card := by
+    refine card_bij' (fun p _ => p.1) (fun x _ => (x, s - x)) ?_ ?_ ?_ (fun x _ => rfl)
+    · rintro ⟨x, y⟩ hp
+      simp only [P, mem_filter, mem_product, mem_Icc] at hp ⊢
+      omega
+    · intro x hx
+      simp only [P, mem_filter, mem_product, mem_Icc] at hx ⊢
+      omega
+    · rintro ⟨x, y⟩ hp
+      simp only [P, mem_filter, mem_product, mem_Icc] at hp
+      exact Prod.ext rfl (by dsimp only; omega)
+  rw [hc, Int.card_Icc]
+  rcases abs_cases s with h | h <;> omega
 
 theorem sum_abs (N : ℤ) (m : ℕ) :
-    ∑ s ∈ Finset.Icc (-(m : ℤ)) m, (N - |s|) = (2 * (m : ℤ) + 1) * N - m * ((m : ℤ) + 1) := by
+    ∑ s ∈ Icc (-(m : ℤ)) m, (N - |s|) = (2 * (m : ℤ) + 1) * N - m * ((m : ℤ) + 1) := by
   induction m with
   | zero => simp
   | succ k ih =>
-    have hI : Finset.Icc (-((k + 1 : ℕ) : ℤ)) ((k + 1 : ℕ) : ℤ) =
-        insert (-((k : ℤ) + 1)) (insert ((k : ℤ) + 1) (Finset.Icc (-(k : ℤ)) k)) := by
+    have hI : Icc (-((k + 1 : ℕ) : ℤ)) ((k + 1 : ℕ) : ℤ) =
+        insert (-((k : ℤ) + 1)) (insert ((k : ℤ) + 1) (Icc (-(k : ℤ)) k)) := by
       ext x
-      simp only [Finset.mem_insert, Finset.mem_Icc]
+      simp only [mem_insert, mem_Icc]
       push_cast
       omega
-    rw [hI, Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_Icc]; omega),
-      Finset.sum_insert (by simp only [Finset.mem_Icc]; omega), ih,
+    rw [hI, sum_insert (by simp only [mem_insert, mem_Icc]; omega),
+      sum_insert (by simp only [mem_Icc]; omega), ih,
       abs_of_neg (by omega), abs_of_pos (by omega)]
     push_cast
     ring
@@ -93,21 +74,21 @@ theorem sum_abs (N : ℤ) (m : ℕ) :
 theorem a_closed (n : ℕ) :
     (a n : ℤ) = (2 * ((n / 3 : ℕ) : ℤ) + 1) * (2 * n + 1) - ((n / 3 : ℕ) : ℤ) * ((n / 3 : ℕ) + 1) := by
   rw [a_eq_P]
-  have hmaps : ∀ p ∈ P n, p.1 + p.2 ∈ Finset.Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ) := by
+  have hmaps : ∀ p ∈ P n, p.1 + p.2 ∈ Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ) := by
     rintro ⟨x, y⟩ hp
-    simp only [P, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp ⊢
+    simp only [P, mem_filter, mem_product, mem_Icc] at hp ⊢
     omega
-  have hf := Finset.card_eq_sum_card_fiberwise hmaps
-  have hf' : ((P n).card : ℤ) = ∑ s ∈ Finset.Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ),
+  have hf := card_eq_sum_card_fiberwise hmaps
+  have hf' : ((P n).card : ℤ) = ∑ s ∈ Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ),
       (((P n).filter (fun p => p.1 + p.2 = s)).card : ℤ) := by
     rw [hf]
     push_cast
     rfl
-  have hsum : ∑ s ∈ Finset.Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ),
+  have hsum : ∑ s ∈ Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ),
       (((P n).filter (fun p => p.1 + p.2 = s)).card : ℤ) =
-      ∑ s ∈ Finset.Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ), ((2 * (n : ℤ) + 1) - |s|) :=
-    Finset.sum_congr rfl (fun s hs => fiber_card n s
-      (by simp only [Finset.mem_Icc] at hs; omega) (by simp only [Finset.mem_Icc] at hs; omega))
+      ∑ s ∈ Icc (-((n / 3 : ℕ) : ℤ)) ((n / 3 : ℕ) : ℤ), ((2 * (n : ℤ) + 1) - |s|) :=
+    sum_congr rfl (fun s hs => fiber_card n s
+      (by simp only [mem_Icc] at hs; omega) (by simp only [mem_Icc] at hs; omega))
   rw [hf', hsum, sum_abs]
 
 theorem rec (k : ℕ) :
@@ -161,24 +142,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a211439.main := by
       X ^ 0 + C 2 * X ^ 1 + C 2 * X ^ 2 + C 12 * X ^ 3 + C 2 * X ^ 4 + C 2 * X ^ 5 + X ^ 6 := by
     rw [map_ofNat C 2, map_ofNat C 12]; ring
   rw [hD, hN]
-  have v0 : f 0 = 1 := by simp only [hfdef, a_closed]; norm_num
-  have v1 : f 1 = 3 := by simp only [hfdef, a_closed]; norm_num
-  have v2 : f 2 = 5 := by simp only [hfdef, a_closed]; norm_num
-  have v3 : f 3 = 19 := by simp only [hfdef, a_closed]; norm_num
-  have v4 : f 4 = 25 := by simp only [hfdef, a_closed]; norm_num
-  have v5 : f 5 = 31 := by simp only [hfdef, a_closed]; norm_num
-  have v6 : f 6 = 59 := by simp only [hfdef, a_closed]; norm_num
   rcases Nat.lt_or_ge n 7 with h | h
   · simp only [mul_add, mul_sub, map_add, map_sub, coeff_mk_mul_C_X_pow, coeff_mk_mul_X_pow,
       coeff_C_mul, coeff_X_pow]
-    interval_cases n
-    · norm_num [v0]
-    · norm_num [v0, v1]
-    · norm_num [v1, v2]
-    · norm_num [v0, v2, v3]
-    · norm_num [v0, v1, v3, v4]
-    · norm_num [v1, v2, v4, v5]
-    · norm_num [v0, v2, v3, v5, v6]
+    interval_cases n <;> norm_num [hfdef, a_closed]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
     simp only [mul_add, mul_sub, map_add, map_sub]
     rw [coeff_at f (m + 7) 0 (m + 7) (by omega), coeff_at f (m + 7) 1 (m + 6) (by omega),
