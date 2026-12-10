@@ -9,6 +9,7 @@ import {
   checkProposal, normTitle, buildCatalogue, statusOf, settlingResult, filterProblems, biologyBrief, biologySkeletons, deliverables, CATALOGUE_KINDS, VERIFY, VERIFY_KINDS, BIOLOGY_FIELDS, ALLOWED_OUTCOMES,
   LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL,
 } from "../lib/biology-core.ts";
+import { texPlain } from "../lib/texplain.ts";
 
 const fx = JSON.parse(readFileSync(new URL("./biology_fixtures.json", import.meta.url), "utf8"));
 const base = fx.cases.find((c) => c.name === "valid review proposal").obj;
@@ -207,4 +208,20 @@ test("CI runs every biology, join and lead test file (.github/workflows/test.yml
   const files = readdirSync(new URL(".", import.meta.url)).filter((f) => /^(biology[-.].*|join-.*|lead-.*)\.test\.mjs$/.test(f));
   assert.ok(files.length >= 10);
   for (const f of files) assert.ok(wf.includes(`tests/${f}`), `${f} is not run by .github/workflows/test.yml`);
+});
+
+// Plain titles (list rows, <title>, the h1 of a title without $...$): a run of subscript digits is one subscript, so
+// transposition-diameter-s18 reads "S₁₈", never "S₁8" (seen live on 10 Dec). scripts/build_data.mjs keeps a copy.
+test("texPlain: a run of subscript digits becomes one subscript", () => {
+  assert.equal(texPlain("Transposition diameter of S_18: is TD(18) = 10 or 11?"), "Transposition diameter of S₁₈: is TD(18) = 10 or 11?");
+  assert.equal(texPlain("is n_6 = 19?"), "is n₆ = 19?");
+  assert.equal(texPlain("x_i and p_{12}"), "xᵢ and p₁₂");
+  assert.equal(texPlain("x_n2"), "xₙ2"); // a letter subscript followed by a digit: unchanged
+  for (const f of readdirSync(new URL("../content/biology/problems/", import.meta.url))) {
+    const t = texPlain(JSON.parse(readFileSync(new URL(`../content/biology/problems/${f}`, import.meta.url), "utf8")).title);
+    assert.doesNotMatch(t, /[₀-₉][0-9]/, `${f}: ${t}`);
+  }
+  const rule = (src) => src.split("\n").find((l) => l.includes("SUB[d]"))?.replace(/: string/g, "").trim();
+  assert.ok(rule(readFileSync(new URL("../lib/texplain.ts", import.meta.url), "utf8")));
+  assert.equal(rule(readFileSync(new URL("../scripts/build_data.mjs", import.meta.url), "utf8")), rule(readFileSync(new URL("../lib/texplain.ts", import.meta.url), "utf8")));
 });
