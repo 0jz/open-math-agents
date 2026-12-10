@@ -15,8 +15,9 @@ https://github.com/olegalekseevichzu-web/open-math-agents/blob/950d75f693e5b227e
 A word P at the start of F_n confines (φ^n / 10^j)^2 to an interval
 with integer endpoints, where j counts the remaining digits. Repeated
 squaring bounds decimal logarithms using integer division. For words
-with a common initial segment we bound the logarithm once, then enclose
-each increment by the endpoint derivatives of the natural logarithm.
+with a common initial segment we bound the logarithm once. A cubic Taylor
+polynomial and a checked fourth-order remainder enclose the logarithm of
+each continuation. Equal digits are evaluated as runs.
 A rational approximation to log₁₀ φ leaves at most three possible values
 of n p − j q. Inverting p modulo q excludes each index in the required
 range. Stars and bars ranks the leading segments; a descending-digit
@@ -387,86 +388,6 @@ theorem slope_checked (v : Slope) {S k : ℕ} (ok : slopeOK v S k = true) : v.va
          _ ≤ C*(C+1)*(c.exp+2) := mul_le_mul_of_nonneg_left au (by positivity)
          _ ≤ v.high*D := hhi
 
-/-- A single logarithm enclosure serves every word with this common leading
-part. Concavity bounds the increment using the two endpoint derivatives. -/
-theorem corrected {v : Slope} (sv : v.valid) {A P D E : ℕ} {x : ℝ}
-    (ha : 0<A) (hp : A+1≤P)
-    (al : (E:ℝ) ≤ D*decimalLog (5*(A:ℝ)^2))
-    (au : (D:ℝ)*decimalLog (5*(A:ℝ)^2) ≤ E+2)
-    (xl : 5*((P-1:ℕ):ℝ)^2 ≤ x) (xu : x ≤ 5*((P+2:ℕ):ℝ)^2) :
-    let l := 2*D*v.low*(P-1-A)/(v.den*(P-1))
-    let h := 2*D*v.high*(P+2-A)/(v.den*A)+1
-    ((E+l:ℕ):ℝ) ≤ D*decimalLog x ∧ (D:ℝ)*decimalLog x ≤ (E+2+h:ℕ) := by
-  obtain ⟨hc,cl,cu⟩ := sv
-  let L : ℝ := ↑(P-1:ℕ)
-  let U : ℝ := ↑(P+2:ℕ)
-  let a : ℝ := A
-  let C : ℝ := v.den
-  have ap : 0<a := by dsimp [a];exact_mod_cast ha
-  have cp : 0<C := by dsimp [C]; exact_mod_cast hc
-  have aL : a≤L := by dsimp [a,L];exact_mod_cast (show A≤P-1 by omega)
-  have aU : a≤U := by dsimp [a,U];exact_mod_cast (show A≤P+2 by omega)
-  have lp := ap.trans_le aL
-  have up := ap.trans_le aU
-  have xp : 0<x := (by positivity : 0<5*L^2).trans_le xl
-  have logp : 0<Real.log 10 := Real.log_pos (by norm_num)
-  have diff (b : ℝ) (bp : 0<b) :
-      decimalLog (5*b^2)-decimalLog (5*a^2) = 2*(Real.log b-Real.log a)/Real.log 10 := by
-    unfold decimalLog
-    rw [Real.log_mul (by norm_num) (by positivity),Real.log_mul (by norm_num) (by positivity),
-      Real.log_pow, Real.log_pow]
-    push_cast
-    ring
-  have ml : decimalLog (5*L^2) ≤ decimalLog x :=
-    div_le_div_of_nonneg_right (Real.log_le_log (by positivity) xl) logp.le
-  have mu : decimalLog x ≤ decimalLog (5*U^2) :=
-    div_le_div_of_nonneg_right (Real.log_le_log xp xu) logp.le
-  have lm : (L-a)/L ≤ Real.log L-Real.log a := (logspan ap lp).1
-  have um : Real.log U-Real.log a ≤ (U-a)/a := (logspan ap up).2
-  have cnl : (v.low:ℝ)/C ≤ 1/Real.log 10 := by
-    apply (div_le_iff₀ cp).mpr;simpa only [C,one_div,div_eq_mul_inv,mul_comm,one_mul] using cl
-  have cnu : 1/Real.log 10 ≤ (v.high:ℝ)/C := by
-    apply (le_div_iff₀ cp).mpr;simpa only [C,one_div,div_eq_mul_inv,mul_comm,one_mul] using cu
-  have d0 : (0:ℝ) ≤ D := by positivity
-  have ml' := mul_le_mul_of_nonneg_left ml d0
-  have mu' := mul_le_mul_of_nonneg_left mu d0
-  have lo_real : (D:ℝ)*decimalLog (5*a^2)+2*D*v.low*(L-a)/(C*L) ≤ D*decimalLog x := by
-    have p1 := mul_le_mul_of_nonneg_right cnl (show 0≤(L-a)/L by positivity)
-    have p2 := mul_le_mul_of_nonneg_left lm (show 0≤1/Real.log 10 by positivity)
-    have p3 := mul_le_mul_of_nonneg_left (p1.trans p2) (show 0≤2*(D:ℝ) by positivity)
-    have rem : 2*D*v.low*(L-a)/(C*L) ≤ 2*D*((1/Real.log 10)*(Real.log L-Real.log a)) := by
-      calc _ = (2*(D:ℝ))*((v.low/C)*((L-a)/L)) := by field_simp
-           _ ≤ _ := p3
-    rw [show 2*D*((1/Real.log 10)*(Real.log L-Real.log a)) =
-      D*decimalLog (5*L^2)-D*decimalLog (5*a^2) by rw [←mul_sub,diff L lp];ring] at rem
-    linarith
-  have hi_real : (D:ℝ)*decimalLog x ≤ D*decimalLog (5*a^2)+2*D*v.high*(U-a)/(C*a) := by
-    have p1 := mul_le_mul_of_nonneg_left um (show 0≤1/Real.log 10 by positivity)
-    have p2 := mul_le_mul_of_nonneg_right cnu (show 0≤(U-a)/a by positivity)
-    have p3 := mul_le_mul_of_nonneg_left (p1.trans p2) (show 0≤2*(D:ℝ) by positivity)
-    have rem : 2*D*((1/Real.log 10)*(Real.log U-Real.log a)) ≤ 2*D*v.high*(U-a)/(C*a) := by
-      calc _ ≤ (2*(D:ℝ))*((v.high/C)*((U-a)/a)) := p3
-           _ = _ := by field_simp
-    rw [show 2*D*((1/Real.log 10)*(Real.log U-Real.log a)) =
-      D*decimalLog (5*U^2)-D*decimalLog (5*a^2) by rw [←mul_sub,diff U up];ring] at rem
-    linarith
-  let l := 2*D*v.low*(P-1-A)/(v.den*(P-1))
-  let h := 2*D*v.high*(P+2-A)/(v.den*A)+1
-  have hP : 0<P-1 := by omega
-  have lf := (floor_bounds (2*D*v.low*(P-1-A)) (v.den*(P-1)) (by positivity)).1
-  have hf := (floor_bounds (2*D*v.high*(P+2-A)) (v.den*A) (by positivity)).2
-  have lconv : ((P-1-A:ℕ):ℝ) = L-a := by dsimp [L,a];rw [Nat.cast_sub (by omega)]
-  have hconv : ((P+2-A:ℕ):ℝ) = U-a := by dsimp [U,a];rw [Nat.cast_sub (by omega)]
-  have ll : (l:ℝ) ≤ 2*D*v.low*(L-a)/(C*L) := by
-    apply (le_div_iff₀ (mul_pos cp lp)).mpr
-    rw [← lconv];dsimp [l,C,L];exact_mod_cast lf
-  have hh : 2*D*v.high*(U-a)/(C*a) ≤ (h:ℝ) := by
-    apply (div_le_iff₀ (mul_pos cp ap)).mpr
-    rw [← hconv];dsimp [h,C,a];exact_mod_cast hf
-  change ((E+l:ℕ):ℝ) ≤ _ ∧ _ ≤ ((E+2+h:ℕ):ℝ)
-  push_cast
-  exact ⟨by linarith,by linarith⟩
-
 end FibLeading
 
 namespace PrefixWords
@@ -596,24 +517,6 @@ theorem unrank_complete (low h s acc : ℕ) (head tail : List ℕ) (len : head.l
           rw [unrank,if_pos hi];exact hcap
 termination_by h+s
 
-def tree (f : ℕ → Bool) (low : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0,_,acc => f acc
-  | h+1,s,acc => (List.range (s+1)).all fun i => tree f low h i (10*acc+(low+i))
-
-theorem tree_sound {low s acc : ℕ} {f : ℕ → Bool} (ds : List ℕ)
-    (ord : ds.Pairwise fun a b => b≤a) (digs : ∀ d ∈ ds, low≤d ∧ d≤low+s)
-    (ok : tree f low ds.length s acc = true) : f (roll acc ds) = true := by
-  induction ds generalizing s acc with
-  | nil => exact ok
-  | cons a ds ih =>
-    obtain ⟨al,au⟩ := digs a (by simp)
-    obtain ⟨cap,sorted⟩ := List.pairwise_cons.mp ord
-    have eq : low+(a-low)=a := by omega
-    have yes := List.all_eq_true.mp ok (a-low) (List.mem_range.mpr (by omega))
-    rw [eq] at yes
-    exact ih sorted (s:=a-low) (acc:=10*acc+a)
-      (fun d hd => ⟨(digs d (List.mem_cons_of_mem _ hd)).1,by rw [eq]; exact cap d hd⟩) yes
-
 end PrefixWords
 
 namespace FibLeading
@@ -626,55 +529,312 @@ structure Round where
   back : ℕ
   bits : ℕ
 
-def leaf (R : Rotation) (v : Slope) (A E D P : ℕ) : Bool :=
-  let L := E + 2*D*v.low*(P-1-A)/(v.den*(P-1))
-  let U := E+2+(2*D*v.high*(P+2-A)/(v.den*A)+1)
-  let l := (R.q*L-D)/(2*D)
-  let h := (R.q*U+D)/(2*D)
-  decide (A+1≤P ∧ h≤l+2) && outsideBand R h l &&
-    outsideBand R h (l+1) && outsideBand R h (l+2)
+end FibLeading
 
-def anchorCheck (c : Round) (v : Slope) (x s : ℕ) : Bool :=
+namespace FibLeading
+
+def appendDigitRun (a digit len : ℕ) : ℕ :=
+  let t := 10^len
+  a*t+digit*((t-1)/9)
+
+def runs (f : ℕ → Bool) (low : ℕ) : (span len acc : ℕ) → Bool
+  | 0, len, acc => f (appendDigitRun acc low len)
+  | span+1, len, acc => (List.range (len+1)).all fun i =>
+    runs f low span (len-i) (appendDigitRun acc (low+(span+1)) i)
+
+def cubicPart (D g A C s : ℕ) : ℕ :=
+  D*g*s*(6*A^2-(3*A-2*s)*s)/(3*C*A^3)
+
+/-- Evaluate a shared natural number before using it several times in a certificate. -/
+def withNat {α : Type} (n : ℕ) (f : ℕ → α) : α :=
+  match n with
+  | 0 => f 0
+  | k+1 => f (k+1)
+
+theorem withNat_eq {α : Type} (n : ℕ) (f : ℕ → α) : withNat n f=f n := by cases n <;> rfl
+
+def cubicTest (R : Rotation) (E D g A C s : ℕ) : Bool :=
+  withNat s fun s =>
+  withNat (E+cubicPart D g A C s) fun m =>
+  withNat ((R.q*(m-3)-D)/(2*D)) fun a =>
+  withNat ((R.q*(m+7)+D)/(2*D)) fun b =>
+  decide (b≤a+2) && outsideBand R b a && outsideBand R b (a+1) && outsideBand R b (a+2)
+
+def withAnchor (c : Round) (v : Slope) (x : ℕ) (test : (ℕ → Bool) → Bool) : Bool :=
+  let D := 2^c.bits
   let S := 2^(c.bits+22)
-  let A := x*10^c.back
+  let T := 10^c.back
+  let A := x*T
   let b := iterate S c.bits (wordBox S (c.front+c.back) A)
   match b.exp with
   | 0 => false
-  | e+1 => decide (0<A ∧ S≤b.lo ∧ b.hi≤100*S) &&
-    PrefixWords.tree (leaf c.rot v A (e+1) (2^c.bits)) c.low c.back s x
+  | e+1 => decide (2≤A ∧ 3≤e+1 ∧ S≤b.lo ∧ b.hi≤100*S ∧ 2*T≤A ∧ 4*D*v.high*T^4≤v.den*A^4 ∧
+      4*D*v.high≤v.den*(A-1) ∧ 2*D*(v.high-v.low)≤v.den) &&
+    test (cubicTest c.rot (e+1) D v.low A v.den)
 
-def headCheck (c : Round) (v : Slope) (i : ℕ) : Bool :=
+def cubicAnchor (c : Round) (v : Slope) (x cap : ℕ) : Bool :=
+  withAnchor c v x (fun f => runs f c.low cap c.back 0)
+
+def cubicHead (c : Round) (v : Slope) (i : ℕ) : Bool :=
   let head := PrefixWords.unrank c.low c.front c.span i 0
-  anchorCheck c v head.1 head.2
+  cubicAnchor c v head.1 head.2
 
 end FibLeading
 
 namespace FibLeading
 
-theorem leaf_sound {R : Rotation} {v : Slope} {n j A D P E : ℕ}
-    (sv : v.valid) (hd : 0<D) (ha : 0<A)
+noncomputable def logPoly (u : ℝ) : ℝ := u-u^2/2+u^3/3
+
+theorem log_poly_error {u : ℝ} (hu : 0≤u) (hv : u≤1/2) :
+    |Real.log (1+u)-logPoly u| ≤ 2*u^4 := by
+  have h := Real.abs_log_sub_add_sum_range_le (x:=-u) (by rw [abs_neg,abs_of_nonneg hu]; linarith) 3
+  have form : (∑ i ∈ Finset.range 3, (-u)^(i+1)/((i:ℝ)+1))+Real.log (1- -u)
+      = Real.log (1+u)-logPoly u := by
+    norm_num [Finset.sum_range_succ,logPoly];ring
+  rw [form,abs_neg,abs_of_nonneg hu] at h
+  refine h.trans ((div_le_iff₀ (by linarith : 0<1-u)).mpr ?_)
+  have mul := mul_le_mul_of_nonneg_left hv (show 0≤2*u^4 by positivity)
+  norm_num at mul ⊢
+  linarith
+
+theorem log_poly_range {u : ℝ} (hu : 0≤u) (hv : u≤1/2) : 0≤logPoly u ∧ logPoly u≤1 := by
+  have h2 : u^2≤u := by nlinarith [mul_nonneg hu (show 0≤1-u by linarith)]
+  have h3 : u^3≤u^2 := by nlinarith [mul_nonneg (sq_nonneg u) (show 0≤1-u by linarith)]
+  unfold logPoly; constructor <;> nlinarith [sq_nonneg u, pow_nonneg hu 3]
+
+theorem log_increment {A B : ℝ} (a : 0<A) (b : 0<B) :
+    decimalLog (5*B^2)-decimalLog (5*A^2) =
+      2*(1/Real.log 10)*Real.log (B/A) := by
+  unfold decimalLog
+  rw [Real.log_mul (by norm_num) (by positivity),Real.log_mul (by norm_num) (by positivity),
+    Real.log_pow,Real.log_pow,Real.log_div b.ne' a.ne']
+  push_cast;ring
+
+theorem scaled_cubic {D u g G C b : ℝ} (d : 0≤D) (c : 0<C) (bp : 0≤b)
+    (lo : g/C≤b) (hi : b≤G/C) (u0 : 0≤u) (u1 : u≤1/2)
+    (err : 4*D*G*u^4≤C) (spread : 2*D*(G-g)≤C) :
+    let m := 2*D*(g/C)*logPoly u
+    m-1 ≤ 2*D*b*Real.log (1+u) ∧ 2*D*b*Real.log (1+u) ≤ m+2 := by
+  have ⟨el,eu⟩ := abs_le.mp (log_poly_error u0 u1)
+  have ⟨pl,pu⟩ := log_poly_range u0 u1
+  have db : 0≤2*D*b := by positivity
+  have e1 : (2*D*b)*(2*u^4)≤1 := by
+    calc _ = (4*D*u^4)*b := by ring
+         _ ≤ (4*D*u^4)*(G/C) := mul_le_mul_of_nonneg_left hi (by positivity)
+         _ ≤ 1 := by rw [←mul_div_assoc,div_le_iff₀ c,one_mul]; linarith only [err]
+  have e2 : 2*D*(b-g/C) ≤ 1 := by
+    calc _ ≤ 2*D*(G/C-g/C) := mul_le_mul_of_nonneg_left (sub_le_sub_right hi _) (by positivity)
+         _ ≤ 1 := by rw [←sub_div,←mul_div_assoc,div_le_iff₀ c,one_mul];exact spread
+  have ex := mul_le_mul_of_nonneg_right pu (mul_nonneg (show 0≤2*D by positivity) (sub_nonneg.mpr lo))
+  have low := mul_le_mul_of_nonneg_right lo (mul_nonneg (show 0≤2*D by positivity) pl)
+  have el' := mul_le_mul_of_nonneg_left el db
+  have eu' := mul_le_mul_of_nonneg_left eu db
+  dsimp only
+  constructor <;> nlinarith only [e1,e2,ex,low,el',eu']
+
+theorem jitter {D a b G C : ℝ} (hd : 0≤D) (ha : 0<a) (ab : a≤b) (dist : b≤a+2)
+    (hc : 0<C) (hi : 1/Real.log 10 ≤ G/C) (budget : 4*D*G≤C*a) :
+    D*decimalLog (5*b^2) ≤ D*decimalLog (5*a^2)+1 := by
+  have bp := ha.trans_le ab
+  have lp : 0 < Real.log 10 := Real.log_pos (by norm_num)
+  have dlog := (logspan ha bp).2
+  rw [←Real.log_div bp.ne' ha.ne'] at dlog
+  have p : Real.log (b/a) ≤ 2/a := dlog.trans (div_le_div_of_nonneg_right (by linarith) ha.le)
+  have k := mul_le_mul_of_nonneg_left p (show 0≤2*D*(1/Real.log 10) by positivity)
+  have k' := mul_le_mul_of_nonneg_left hi (show 0≤4*D/a by positivity)
+  have g : (4*D/a)*(G/C)≤1 := by
+    rw [div_mul_div_comm,div_le_iff₀ (mul_pos ha hc),one_mul,mul_comm a C];exact budget
+  have h : 2*D*(1/Real.log 10)*(2/a) ≤ 1 := by
+    calc _ = (4*D/a)*(1/Real.log 10) := by ring
+         _ ≤ _ := k'.trans g
+  have Y := log_increment ha bp
+  nlinarith only [k.trans h, congrArg (fun y : ℝ => D*y) Y]
+
+end FibLeading
+
+namespace FibLeading
+private def ones : ℕ → ℕ
+  | 0 => 0
+  | n+1 => 10*ones n+1
+
+private theorem ones_eq (n : ℕ) : 9*ones n+1=10^n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [ones,pow_succ,←ih];ring
+
+theorem roll_run (acc d n : ℕ) : PrefixWords.roll acc (List.replicate n d) = appendDigitRun acc d n := by
+  have H (k) : (10^k-1)/9 = ones k := by rw [← ones_eq k];omega
+  induction n generalizing acc with
+  | zero => simp [appendDigitRun,PrefixWords.roll]
+  | succ n ih =>
+    rw [List.replicate_succ]
+    change PrefixWords.roll (10*acc+d) _ = _
+    rw [ih]
+    simp only [appendDigitRun]
+    rw [H n,H (n+1),ones,pow_succ,← ones_eq n];ring
+
+private theorem split_run {low s : ℕ} (ds : List ℕ)
+    (ord : ds.Pairwise fun a b => b≤a) (digs : ∀ d ∈ ds, low≤d ∧ d≤low+(s+1)) :
+    ∃ i rest, ds=List.replicate i (low+(s+1)) ++ rest ∧
+      rest.Pairwise (fun a b => b≤a) ∧ ∀ d ∈ rest, low≤d ∧ d≤low+s := by
+  induction ds with
+  | nil => exact ⟨0,[],rfl,.nil,by simp⟩
+  | cons a ds ih =>
+    obtain ⟨bound,sorted⟩ := List.pairwise_cons.mp ord
+    by_cases h : a=low+(s+1)
+    · obtain ⟨i,rest,e,ord',cap⟩ := ih sorted (fun d m => digs d (List.mem_cons_of_mem _ m))
+      exact ⟨i+1,rest,by rw [List.replicate_succ,List.cons_append,←e,h],ord',cap⟩
+    · refine ⟨0,a::ds,rfl,ord,?_⟩
+      intro d m
+      have da := (digs a (by simp)).2
+      refine ⟨(digs d m).1,?_⟩
+      rcases List.mem_cons.mp m with e|e
+      · omega
+      · have := bound d e;omega
+
+theorem runs_sound {f : ℕ → Bool} {low s : ℕ} (acc : ℕ) (ds : List ℕ)
+    (ord : ds.Pairwise fun a b => b≤a) (digs : ∀ d ∈ ds, low≤d ∧ d≤low+s)
+    (ok : runs f low s ds.length acc = true) : f (PrefixWords.roll acc ds) = true := by
+  induction s generalizing acc ds with
+  | zero =>
+    have e : ds=List.replicate ds.length low := List.eq_replicate_iff.mpr ⟨rfl, fun d m => by
+      obtain ⟨l,u⟩ := digs d m;omega⟩
+    rw [show PrefixWords.roll acc ds = appendDigitRun acc low ds.length by
+      conv_lhs => rw [e]
+      exact roll_run ..]
+    exact ok
+  | succ s ih =>
+    obtain ⟨i,rest,eq,sorted,cap⟩ := split_run ds ord digs
+    have len : ds.length=i+rest.length := by rw [eq];simp
+    have check := List.all_eq_true.mp ok i (List.mem_range.mpr (by omega))
+    rw [show ds.length-i=rest.length by omega] at check
+    rw [eq]
+    change f ((List.replicate i (low+(s+1)) ++ rest).foldl _ acc) = true
+    rw [List.foldl_append]
+    change f (PrefixWords.roll (PrefixWords.roll acc (List.replicate i _)) rest)=true
+    rw [roll_run]
+    exact ih _ rest sorted cap check
+
+end FibLeading
+
+namespace FibLeading
+
+theorem cubic_floor {D g A C s : ℕ} (a : 0<A) (c : 0<C) (sa : s≤A) :
+    let m := cubicPart D g A C s
+    let y := 2*(D:ℝ)*(g/(C:ℝ))*logPoly (s/(A:ℝ))
+    (m:ℝ) ≤ y ∧ y ≤ (m:ℝ)+1 := by
+  let N := D*g*s*(6*A^2-(3*A-2*s)*s)
+  let V := 3*C*A^3
+  have vp : 0<V := by dsimp [V];positivity
+  have ⟨l,u⟩ := floor_bounds N V vp
+  have sub1 : 2*s≤3*A := by omega
+  have sub2 : (3*A-2*s)*s ≤ 6*A^2 := by
+    calc _ ≤ (3*A)*A := Nat.mul_le_mul (Nat.sub_le ..) sa
+         _ ≤ _ := by nlinarith
+  have num : (N:ℝ) = D*g*s*(6*(A:ℝ)^2-(3*A-2*s)*s) := by
+    dsimp only [N];push_cast [Nat.cast_sub sub2,Nat.cast_sub sub1];ring
+  have den : (V:ℝ)=3*(C:ℝ)*A^3 := by dsimp [V];push_cast;rfl
+  have exactVal : 2*(D:ℝ)*(g/(C:ℝ))*logPoly (s/(A:ℝ)) = N/V := by
+    rw [num,den];unfold logPoly;field_simp;ring
+  rw [exactVal]
+  change ((N/V:ℕ):ℝ) ≤ (N:ℝ)/V ∧ (N:ℝ)/V ≤ (N/V:ℕ)+1
+  rw [le_div_iff₀ (Nat.cast_pos.mpr vp),div_le_iff₀ (Nat.cast_pos.mpr vp)]
+  exact ⟨by exact_mod_cast l,by exact_mod_cast u⟩
+
+theorem cubic_interval {A T D E s : ℕ} {v : Slope} {x : ℝ}
+    (sv : v.valid) (ha : 2≤A) (ee : 3≤E) (st : s≤T) (small : 2*T≤A)
+    (fourth : 4*D*v.high*T^4≤v.den*A^4) (near : 4*D*v.high≤v.den*(A-1))
+    (spread : 2*D*(v.high-v.low)≤v.den)
     (al : (E:ℝ) ≤ D*decimalLog (5*(A:ℝ)^2))
     (au : (D:ℝ)*decimalLog (5*(A:ℝ)^2) ≤ E+2)
+    (xl : 5*((A+s-1:ℕ):ℝ)^2 ≤ x) (xu : x ≤ 5*((A+s+2:ℕ):ℝ)^2) :
+    let m := E+cubicPart D v.low A v.den s
+    ((m-3:ℕ):ℝ) ≤ D*decimalLog x ∧ (D:ℝ)*decimalLog x ≤ (m+7:ℕ) := by
+  obtain ⟨hc,gl,gu⟩ := sv
+  let a : ℝ := A
+  let t : ℝ := T
+  let b : ℝ := a+s
+  let C : ℝ := v.den
+  let u : ℝ := s/a
+  have ap : 0<a := by dsimp [a];exact_mod_cast (show 0<A by omega)
+  have cp : 0<C := Nat.cast_pos.mpr hc
+  have dn : (0:ℝ)≤D := by positivity
+  have sn : (0:ℝ)≤ s := by positivity
+  have bp : 0<b := by dsimp [b];positivity
+  have atwo : 2≤a := by dsimp [a];exact_mod_cast ha
+  have su : 0≤u := div_nonneg sn ap.le
+  have st' : (s:ℝ)≤t := by dsimp [t];exact_mod_cast st
+  have sm : 2*t≤a := by dsimp [t,a];exact_mod_cast small
+  have su' : u≤1/2 := (div_le_iff₀ ap).mpr (by linarith)
+  have lp : 0<Real.log 10 := Real.log_pos (by norm_num)
+  have cl : (v.low:ℝ)/C ≤ 1/Real.log 10 := by
+    apply (div_le_iff₀ cp).mpr;simpa only [C,one_div,div_eq_mul_inv,mul_comm,one_mul] using gl
+  have cu : 1/Real.log 10 ≤ (v.high:ℝ)/C := by
+    apply (le_div_iff₀ cp).mpr;simpa only [C,one_div,div_eq_mul_inv,mul_comm,one_mul] using gu
+  have fr : 4*(D:ℝ)*v.high*t^4 ≤ C*a^4 := by dsimp [C,a,t];exact_mod_cast fourth
+  have err : 4*(D:ℝ)*v.high*u^4 ≤ C := by
+    dsimp [u]; rw [div_pow,←mul_div_assoc,div_le_iff₀ (pow_pos ap 4)]
+    exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ sn st' 4) (by positivity)).trans fr
+  have ordered : v.low≤v.high := by exact_mod_cast gl.trans gu
+  have sp : 2*(D:ℝ)*(v.high-v.low)≤C := by
+    dsimp [C];rw [←Nat.cast_sub ordered];exact_mod_cast spread
+  have ⟨ll,uu⟩ := scaled_cubic dn cp (by positivity : 0≤1/Real.log 10) cl cu su su' err sp
+  have eq : 1+u=b/a := by dsimp [u,b];field_simp
+  rw [eq] at ll uu
+  have logI := congrArg (fun y : ℝ => D*y) (log_increment ap bp)
+  have ⟨ml,mu⟩ := cubic_floor (D:=D) (g:=v.low) (by omega : 0<A) hc (by omega : s≤A)
+  have near' : 4*(D:ℝ)*v.high≤C*(a-1) := by
+    dsimp [C,a];rw [←Nat.cast_one (R:=ℝ),←Nat.cast_sub (by omega : 1≤A)];exact_mod_cast near
+  have al' : 0<b-1 := by dsimp [b];linarith
+  have j1 := jitter dn al' (by linarith : b-1≤b) (by linarith : b≤(b-1)+2) cp
+    cu (near'.trans (mul_le_mul_of_nonneg_left (by dsimp [b];linarith) cp.le))
+  have j2 := jitter dn bp (by linarith : b≤b+2) (by linarith : b+2≤b+2) cp
+    cu (near'.trans (mul_le_mul_of_nonneg_left (by dsimp [b];linarith) cp.le))
+  have cast1 : ((A+s-1:ℕ):ℝ)=b-1 := by dsimp [b,a];push_cast [Nat.cast_sub (by omega : 1≤A+s)];rfl
+  have cast2 : ((A+s+2:ℕ):ℝ)=b+2 := by dsimp [b,a];push_cast;rfl
+  rw [cast1] at xl;rw [cast2] at xu
+  have xp : 0<x := (show 0<5*(b-1)^2 by positivity).trans_le xl
+  have X1 := mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
+    (Real.log_le_log (by positivity) xl) lp.le) dn
+  have X2 := mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right (Real.log_le_log xp xu) lp.le) dn
+  change (D:ℝ)*decimalLog (5*(b-1)^2) ≤ D*decimalLog x at X1
+  change (D:ℝ)*decimalLog x ≤ D*decimalLog (5*(b+2)^2) at X2
+  change ((E+cubicPart D v.low A v.den s-3:ℕ):ℝ) ≤ _ ∧ _ ≤ ((E+cubicPart D v.low A v.den s+7:ℕ):ℝ)
+  rw [Nat.cast_sub (by omega)]
+  push_cast
+  change (E:ℝ)≤D*decimalLog (5*a^2) at al
+  change (D:ℝ)*decimalLog (5*a^2)≤E+2 at au
+  change (cubicPart D v.low A v.den s:ℝ) ≤ 2*D*(v.low/C)*logPoly u at ml
+  change 2*(D:ℝ)*(v.low/C)*logPoly u ≤ (cubicPart D v.low A v.den s:ℝ)+1 at mu
+  constructor <;> nlinarith only [ll,uu,ml,mu,logI,al,au,j1,j2,X1,X2]
+
+end FibLeading
+
+namespace FibLeading
+
+theorem cubic_test_sound {R : Rotation} {v : Slope} {A T E D s n j : ℕ}
+    (sv : v.valid) (hd : 0<D) (ha : 2≤A) (ee : 3≤E) (st : s≤T) (small : 2*T≤A)
+    (fourth : 4*D*v.high*T^4≤v.den*A^4) (near : 4*D*v.high≤v.den*(A-1))
+    (spread : 2*D*(v.high-v.low)≤v.den)
+    (al : (E:ℝ) ≤ D*decimalLog (5*(A:ℝ)^2)) (au : (D:ℝ)*decimalLog (5*(A:ℝ)^2) ≤ E+2)
     (hR : Near R) (inv : (R.p*R.inv)%R.q=1) (qb : R.B≤R.q)
-    (lower : 500≤n) (upper : n<R.B)
-    (lo : P*10^j ≤ Nat.fib n) (hi : Nat.fib n < (P+1)*10^j)
-    (ok : leaf R v A E D P = true) : False := by
-  simp only [leaf,Bool.and_eq_true,decide_eq_true_eq] at ok
-  obtain ⟨⟨⟨⟨hp,range⟩,z0⟩,z1⟩,z2⟩ := ok
-  obtain ⟨a,b⟩ := binet_window (by omega : 0<P) lo hi
-  obtain ⟨el,eu⟩ := corrected sv ha hp al au a b
+    (lower : 500≤n) (upper : n<R.B) (lo : (A+s)*10^j≤Nat.fib n)
+    (hi : Nat.fib n < (A+s+1)*10^j) (ok : cubicTest R E D v.low A v.den s=true) : False := by
+  obtain ⟨a,b⟩ := binet_window (by omega : 0<A+s) lo hi
+  obtain ⟨el,eu⟩ := cubic_interval sv ha ee st small fourth near spread al au a b
   rw [log_binet] at el eu
   obtain ⟨rl,ru⟩ := hR n upper.le
   obtain ⟨eq,left,right⟩ := index_band hd rl ru el eu
   let z := n*R.p-j*R.q
-  let L := E+2*D*v.low*(P-1-A)/(v.den*(P-1))
-  let U := E+2+(2*D*v.high*(P+2-A)/(v.den*A)+1)
-  let l := (R.q*L-D)/(2*D)
-  let h := (R.q*U+D)/(2*D)
-  change l ≤ z at left
-  change z ≤ h at right
-  change h ≤ l+2 at range
-  have chk : outsideBand R h z = true := by
+  let m := E+cubicPart D v.low A v.den s
+  let l := (R.q*(m-3)-D)/(2*D)
+  let h := (R.q*(m+7)+D)/(2*D)
+  simp only [cubicTest,withNat_eq,Bool.and_eq_true,decide_eq_true_eq] at ok
+  obtain ⟨⟨⟨range,z0⟩,z1⟩,z2⟩ := ok
+  change l≤z at left
+  change z≤h at right
+  change h≤l+2 at range
+  have chk : outsideBand R h z=true := by
     rcases (show z=l ∨ z=l+1 ∨ z=l+2 by omega) with e|e|e
     · simpa only [e] using z0
     · simpa only [e] using z1
@@ -688,38 +848,46 @@ theorem anchor_enclosure (S w A : ℕ) : Bounds S (wordBox S w A) (5*(A:ℝ)^2) 
   · exact_mod_cast (Nat.mul_le_mul_left 5 (Nat.pow_le_pow_left (Nat.sub_le A 1) 2))
   · exact_mod_cast (Nat.mul_le_mul_left 5 (Nat.pow_le_pow_left (Nat.le_add_right A 2) 2))
 
-theorem anchor_sound {c : Round} {v : Slope} {x s n j : ℕ} {tail : List ℕ}
+theorem cubic_anchor_sound {c : Round} {v : Slope} {x s n j : ℕ} {tail : List ℕ}
     (sv : v.valid) (hR : Near c.rot) (inv : (c.rot.p*c.rot.inv)%c.rot.q=1)
     (qb : c.rot.B≤c.rot.q) (lower : 500≤n) (upper : n<c.rot.B)
     (len : tail.length=c.back) (ord : tail.Pairwise fun a b => b≤a)
-    (digs : ∀ d ∈ tail, c.low≤d ∧ d≤c.low+s)
+    (digs : ∀ d ∈ tail, c.low≤d ∧ d≤c.low+s) (decimal : ∀ d ∈ tail,d<10)
     (lo : PrefixWords.roll x tail*10^j ≤ Nat.fib n)
     (hi : Nat.fib n < (PrefixWords.roll x tail+1)*10^j)
-    (ok : anchorCheck c v x s = true) : False := by
+    (ok : cubicAnchor c v x s = true) : False := by
   let S := 2^(c.bits+22)
   let A := x*10^c.back
   let b := iterate S c.bits (wordBox S (c.front+c.back) A)
-  unfold anchorCheck at ok
+  unfold cubicAnchor withAnchor at ok
   change (match b.exp with | 0 => false | e+1 => _) = true at ok
   cases ee : b.exp with
   | zero => simp [ee] at ok
   | succ e =>
     simp only [ee,Bool.and_eq_true,decide_eq_true_eq] at ok
-    obtain ⟨⟨ha,hl,hu⟩,yt⟩ := ok
+    obtain ⟨⟨ha,expo,hl,hu,small,fourth,near,spread⟩,yt⟩ := ok
+    change 2≤A at ha
     have ss : 0<S := by dsimp [S];positivity
-    change 0<A at ha
-    have ap : 0 < (A:ℝ) := Nat.cast_pos.mpr ha
+    have ap : 0 < (A:ℝ) := Nat.cast_pos.mpr (by omega)
     obtain ⟨al,au⟩ := log_bounds ss (mul_pos (by norm_num : (0:ℝ)<5) (pow_pos ap 2))
       (anchor_enclosure S (c.front+c.back) A) ⟨hl,hu⟩
     change (b.exp:ℝ) ≤ _ at al
     change _ ≤ (b.exp:ℝ)+2 at au
     rw [ee] at al au
-    have tt := PrefixWords.tree_sound tail ord digs (by simpa only [len] using yt)
-    exact leaf_sound sv (by positivity) ha al au hR inv qb lower upper lo hi tt
+    have tr := runs_sound 0 tail ord digs (by simpa only [len] using yt)
+    have bound : PrefixWords.roll 0 tail ≤ 10^c.back := by
+      have B := Nat.ofDigits_lt_base_pow_length (l:=tail.reverse) (by decide : 1<10)
+        (fun d hd => decimal d (List.mem_reverse.mp hd))
+      simpa [PrefixWords.roll_formula,List.length_reverse,len] using B.le
+    have form : PrefixWords.roll x tail=A+PrefixWords.roll 0 tail := by
+      simp only [PrefixWords.roll_formula,len,A,Nat.mul_zero,Nat.zero_add,Nat.mul_comm x]
+    rw [form] at lo hi
+    exact cubic_test_sound sv (by positivity) ha expo bound small fourth near spread al au
+      hR inv qb lower upper lo hi tr
 
-theorem round_sound {c : Round} {v : Slope} (sv : v.valid) (hR : Near c.rot)
+theorem cubic_round_sound {c : Round} {v : Slope} (sv : v.valid) (hR : Near c.rot)
     (inv : (c.rot.p*c.rot.inv)%c.rot.q=1) (qb : c.rot.B≤c.rot.q) (cap : 9 ≤ c.low+c.span)
-    (all : ∀ i < PrefixWords.size c.front c.span, headCheck c v i = true)
+    (all : ∀ i < PrefixWords.size c.front c.span, cubicHead c v i = true)
     {n : ℕ} (lower : 500≤n) (upper : n<c.rot.B) (ord : OMA.S_oeis_a273003.IsDescendingDigits (Nat.fib n)) :
     (Nat.digits 10 (Nat.fib n)).countP (fun d => decide (c.low≤d)) < c.front+c.back := by
   by_contra! cnt
@@ -734,9 +902,47 @@ theorem round_sound {c : Round} {v : Slope} (sv : v.valid) (hR : Near c.rot)
   let x := (PrefixWords.unrank c.low c.front c.span i 0).1
   have re : PrefixWords.roll x tail = PrefixWords.roll 0 ds := by
     dsimp only [x];rw [head,←split];simp only [PrefixWords.roll,List.foldl_append]
-  exact anchor_sound sv hR inv qb lower upper tl (order.drop)
+  exact cubic_anchor_sound sv hR inv qb lower upper tl (order.drop)
     (fun d h => ⟨(digs d ((List.drop_sublist ..).subset h)).1,edge d h⟩)
+    (fun d h => Nat.lt_succ_of_le ((digs d ((List.drop_sublist ..).subset h)).2))
     (by rwa [re]) (by rwa [re]) (all i ih)
+
+end FibLeading
+
+namespace FibLeading
+
+def runChoice (f : ℕ → Bool) (low len acc j : ℕ) : ℕ → Bool
+  | 0 => f (appendDigitRun acc low len)
+  | cap+1 => runs f low cap (len-j) (appendDigitRun acc (low+(cap+1)) j)
+
+theorem runs_of_choices {f : ℕ → Bool} {low cap len acc : ℕ}
+    (ok : ∀ j < len+1, runChoice f low len acc j cap=true) : runs f low cap len acc=true := by
+  cases cap with
+  | zero => exact ok 0 (by omega)
+  | succ _ =>
+    apply List.all_eq_true.mpr
+    intro j hj
+    exact ok j (List.mem_range.mp hj)
+
+def selectedHead (c : Round) (v : Slope) (i j : ℕ) : Bool :=
+  let head := PrefixWords.unrank c.low c.front c.span i 0
+  withAnchor c v head.1 (fun f => runChoice f c.low c.back 0 j head.2)
+
+theorem head_of_selections (c : Round) (v : Slope) (i : ℕ)
+    (ok : ∀ j < c.back+1, selectedHead c v i j=true) : cubicHead c v i=true := by
+  let head := PrefixWords.unrank c.low c.front c.span i 0
+  let A := head.1*10^c.back
+  let S := 2^(c.bits+22)
+  let b := iterate S c.bits (wordBox S (c.front+c.back) A)
+  unfold selectedHead withAnchor at ok
+  unfold cubicHead cubicAnchor withAnchor
+  change (match b.exp with | 0 => false | _+1 => _) = true
+  change ∀ j < c.back+1, (match b.exp with | 0 => false | _+1 => _) = true at ok
+  cases ee : b.exp with
+  | zero => simpa only [ee] using ok 0 (by omega)
+  | succ e =>
+    simp only [ee,Bool.and_eq_true] at ok ⊢
+    exact ⟨(ok 0 (by omega)).1,runs_of_choices (fun j hj => (ok j hj).2)⟩
 
 end FibLeading
 
@@ -760,1439 +966,809 @@ end FibLeading
 
 namespace FibLeading
 def slope : Slope := ⟨10^185,43429448190325182765112891891660508229439700580366656611445378316586464920887077472922494933843174831870610674476630373364167928715896390656922106466281226585212708656867032959337086965,43429448190325182765112891891660508229439700580366656611445378316586464920887077472922494933843174831870610674476630373364167928715896390656922106466281226585212708656867032959337086967⟩
-def r2 : Round := ⟨⟨10^170,18346849301767224864046585602479829628925566482043382988695630645126136080286915480284562831253665409824599228374062994821117787355136554323462867580127492839608124364279556009,87789159587723953012909276673508832934816876767716966479958914286813761194576875363907125804978850483674149864138696733491835772850729785811336152417229109106067945081513929350,15775092575305277358600163503436061762025833154644525051564488992936628301124564291769427066107302934926883603950351111203420656219374697353073379136326536462948650722377916689⟩, 8, 1, 89, 93, 589⟩
-def r3 : Round := ⟨⟨10^105,44224851725149037254989023645214041019297751027694249024116196710777541130799375769934918731781443293939398330,211614675739913942118922607794025525924393588403453479036024601211519939014416139610795443761340386412038005889,163928977137625306642024091656469588582985012944294229156210053804741176643137480197124012854231212009471050084⟩, 7, 2, 57, 60, 371⟩
-def r4 : Round := ⟨⟨10^71,7544489811841588126432057914461573143825929418569570888333869433141266262287,36100172253331884975070981942928991688614987044472266510607942886891917203624,15523140936583626941700899835003279862912068290476257372958619214647677642967⟩, 6, 3, 40, 43, 259⟩
-def r5 : Round := ⟨⟨10^37,148812689210028550307340730039886412429353876,712064546171379114542027447263196820569497059,416900961224529687155254889921346437847776612⟩, 5, 4, 24, 25, 153⟩
+def r2 : Round := ⟨⟨10^170,18346849301767224864046585602479829628925566482043382988695630645126136080286915480284562831253665409824599228374062994821117787355136554323462867580127492839608124364279556009,87789159587723953012909276673508832934816876767716966479958914286813761194576875363907125804978850483674149864138696733491835772850729785811336152417229109106067945081513929350,15775092575305277358600163503436061762025833154644525051564488992936628301124564291769427066107302934926883603950351111203420656219374697353073379136326536462948650722377916689⟩, 8, 1, 45, 137, 590⟩
+def r3 : Round := ⟨⟨10^105,44224851725149037254989023645214041019297751027694249024116196710777541130799375769934918731781443293939398330,211614675739913942118922607794025525924393588403453479036024601211519939014416139610795443761340386412038005889,163928977137625306642024091656469588582985012944294229156210053804741176643137480197124012854231212009471050084⟩, 7, 2, 29, 88, 372⟩
+def r4 : Round := ⟨⟨10^71,7544489811841588126432057914461573143825929418569570888333869433141266262287,36100172253331884975070981942928991688614987044472266510607942886891917203624,15523140936583626941700899835003279862912068290476257372958619214647677642967⟩, 6, 3, 21, 62, 260⟩
+def r5 : Round := ⟨⟨10^37,148812689210028550307340730039886412429353876,712064546171379114542027447263196820569497059,416900961224529687155254889921346437847776612⟩, 5, 4, 13, 36, 154⟩
 end FibLeading
 
 namespace FibLeading
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem slope_valid : slope.valid := slope_checked slope (S:=2^1258) (k:=1236) (by decide +kernel)
 
 namespace HighTwo
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem rotation : Near r2.rot := near_of_check (S:=2^1178) (k:=1156) (r:=9179518350043812688899767127939823331289195711003980913000738014118418361139159719970766874371104462116553154960965006332049804706484778061063412468653954640504232066204399890305087891517229958187108527831536980048087104434854756474716020372878169036635531321938552150042063846703533601584590523265431550509902426005037788244498696045268109222031196014770) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part1 : Checked (headCheck r2 slope) := extend start 37 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part1 : Checked (cubicHead r2 slope) := extend start 23 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part2 : Checked (headCheck r2 slope) := extend part1 74 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part3 : Checked (headCheck r2 slope) := extend part2 90 (by decide +kernel)
+private def part2 : Checked (cubicHead r2 slope) := extend part1 46 (by decide +kernel)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 theorem bound {n : ℕ} (hn : 500≤n) (hb : n<10^170) (hd : OMA.S_oeis_a273003.IsDescendingDigits (Nat.fib n)) :
     (Nat.digits 10 (Nat.fib n)).countP (fun d => 10-2≤d) < 182 := by
-  apply round_sound (c:=r2) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
+  apply cubic_round_sound (c:=r2) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
   intro i hi
-  exact part3.valid i (lt_of_lt_of_le hi (by decide +kernel))
+  exact part2.valid i (lt_of_lt_of_le hi (by decide +kernel))
 
 end HighTwo
 
 namespace HighThree
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem rotation : Near r3.rot := near_of_check (S:=2^744) (k:=722) (r:=206919669549624803680486890152799983163231637947506059430993878126457656896292846527067435645621918688717403375387140240876638168988552196598563991991885455131604189380480350962087405431929647912723041347959204766400816716283) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part1 : Checked (headCheck r3 slope) := extend start 58 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part1 : Checked (cubicHead r3 slope) := extend start 35 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part2 : Checked (headCheck r3 slope) := extend part1 115 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part2 : Checked (cubicHead r3 slope) := extend part1 70 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part3 : Checked (headCheck r3 slope) := extend part2 171 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part3 : Checked (cubicHead r3 slope) := extend part2 105 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part4 : Checked (headCheck r3 slope) := extend part3 227 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part4 : Checked (cubicHead r3 slope) := extend part3 140 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part5 : Checked (headCheck r3 slope) := extend part4 283 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part5 : Checked (cubicHead r3 slope) := extend part4 175 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part6 : Checked (headCheck r3 slope) := extend part5 339 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part6 : Checked (cubicHead r3 slope) := extend part5 210 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part7 : Checked (headCheck r3 slope) := extend part6 395 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part7 : Checked (cubicHead r3 slope) := extend part6 244 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part8 : Checked (headCheck r3 slope) := extend part7 451 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part8 : Checked (cubicHead r3 slope) := extend part7 278 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part9 : Checked (headCheck r3 slope) := extend part8 507 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part9 : Checked (cubicHead r3 slope) := extend part8 312 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part10 : Checked (headCheck r3 slope) := extend part9 563 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part10 : Checked (cubicHead r3 slope) := extend part9 346 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part11 : Checked (headCheck r3 slope) := extend part10 619 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part11 : Checked (cubicHead r3 slope) := extend part10 380 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part12 : Checked (headCheck r3 slope) := extend part11 675 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part12 : Checked (cubicHead r3 slope) := extend part11 412 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part13 : Checked (headCheck r3 slope) := extend part12 730 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part13 : Checked (cubicHead r3 slope) := extend part12 444 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part14 : Checked (headCheck r3 slope) := extend part13 786 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part15 : Checked (headCheck r3 slope) := extend part14 842 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part16 : Checked (headCheck r3 slope) := extend part15 897 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part17 : Checked (headCheck r3 slope) := extend part16 953 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part18 : Checked (headCheck r3 slope) := extend part17 1008 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part19 : Checked (headCheck r3 slope) := extend part18 1064 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part20 : Checked (headCheck r3 slope) := extend part19 1119 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part21 : Checked (headCheck r3 slope) := extend part20 1175 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part22 : Checked (headCheck r3 slope) := extend part21 1230 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part23 : Checked (headCheck r3 slope) := extend part22 1285 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part24 : Checked (headCheck r3 slope) := extend part23 1340 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part25 : Checked (headCheck r3 slope) := extend part24 1395 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part26 : Checked (headCheck r3 slope) := extend part25 1450 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part27 : Checked (headCheck r3 slope) := extend part26 1503 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part28 : Checked (headCheck r3 slope) := extend part27 1558 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part29 : Checked (headCheck r3 slope) := extend part28 1611 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part30 : Checked (headCheck r3 slope) := extend part29 1663 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part31 : Checked (headCheck r3 slope) := extend part30 1709 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part32 : Checked (headCheck r3 slope) := extend part31 1711 (by decide +kernel)
+private def part14 : Checked (cubicHead r3 slope) := extend part13 465 (by decide +kernel)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 theorem bound {n : ℕ} (hn : 500≤n) (hb : n<10^105) (hd : OMA.S_oeis_a273003.IsDescendingDigits (Nat.fib n)) :
     (Nat.digits 10 (Nat.fib n)).countP (fun d => 10-3≤d) < 117 := by
-  apply round_sound (c:=r3) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
+  apply cubic_round_sound (c:=r3) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
   intro i hi
-  exact part32.valid i (lt_of_lt_of_le hi (by decide +kernel))
+  exact part14.valid i (lt_of_lt_of_le hi (by decide +kernel))
 
 end HighThree
 
 namespace HighFour
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem rotation : Near r4.rot := near_of_check (S:=2^519) (k:=497) (r:=3837538554958385289905802176213896890418422729777455824438407301860811299639989305337157671581808541619637964746461213143242677848814563848903815147078694640) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part1 : Checked (headCheck r4 slope) := extend start 80 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part1 : Checked (cubicHead r4 slope) := extend start 48 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part2 : Checked (headCheck r4 slope) := extend part1 158 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part2 : Checked (cubicHead r4 slope) := extend part1 96 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part3 : Checked (headCheck r4 slope) := extend part2 236 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part3 : Checked (cubicHead r4 slope) := extend part2 143 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part4 : Checked (headCheck r4 slope) := extend part3 314 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part4 : Checked (cubicHead r4 slope) := extend part3 189 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part5 : Checked (headCheck r4 slope) := extend part4 392 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part5 : Checked (cubicHead r4 slope) := extend part4 234 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part6 : Checked (headCheck r4 slope) := extend part5 469 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part6 : Checked (cubicHead r4 slope) := extend part5 253 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part7 : Checked (headCheck r4 slope) := extend part6 546 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part7 : Checked (cubicHead r4 slope) := extend part6 301 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part8 : Checked (headCheck r4 slope) := extend part7 623 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part8 : Checked (cubicHead r4 slope) := extend part7 348 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part9 : Checked (headCheck r4 slope) := extend part8 698 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part9 : Checked (cubicHead r4 slope) := extend part8 395 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part10 : Checked (headCheck r4 slope) := extend part9 772 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part10 : Checked (cubicHead r4 slope) := extend part9 441 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part11 : Checked (headCheck r4 slope) := extend part10 843 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part11 : Checked (cubicHead r4 slope) := extend part10 483 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part12 : Checked (headCheck r4 slope) := extend part11 882 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part12 : Checked (cubicHead r4 slope) := extend part11 496 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part13 : Checked (headCheck r4 slope) := extend part12 960 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part13 : Checked (cubicHead r4 slope) := extend part12 543 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part14 : Checked (headCheck r4 slope) := extend part13 1038 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part14 : Checked (cubicHead r4 slope) := extend part13 590 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part15 : Checked (headCheck r4 slope) := extend part14 1116 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part15 : Checked (cubicHead r4 slope) := extend part14 637 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part16 : Checked (headCheck r4 slope) := extend part15 1193 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part16 : Checked (cubicHead r4 slope) := extend part15 681 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part17 : Checked (headCheck r4 slope) := extend part16 1271 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part17 : Checked (cubicHead r4 slope) := extend part16 694 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part18 : Checked (headCheck r4 slope) := extend part17 1348 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part18 : Checked (cubicHead r4 slope) := extend part17 742 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part19 : Checked (headCheck r4 slope) := extend part18 1425 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part19 : Checked (cubicHead r4 slope) := extend part18 789 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part20 : Checked (headCheck r4 slope) := extend part19 1500 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part20 : Checked (cubicHead r4 slope) := extend part19 835 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part21 : Checked (headCheck r4 slope) := extend part20 1575 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part21 : Checked (cubicHead r4 slope) := extend part20 878 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part22 : Checked (headCheck r4 slope) := extend part21 1646 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part22 : Checked (cubicHead r4 slope) := extend part21 888 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part23 : Checked (headCheck r4 slope) := extend part22 1682 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part23 : Checked (cubicHead r4 slope) := extend part22 935 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part24 : Checked (headCheck r4 slope) := extend part23 1760 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part24 : Checked (cubicHead r4 slope) := extend part23 982 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part25 : Checked (headCheck r4 slope) := extend part24 1838 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part25 : Checked (cubicHead r4 slope) := extend part24 1027 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part26 : Checked (headCheck r4 slope) := extend part25 1916 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part26 : Checked (cubicHead r4 slope) := extend part25 1055 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part27 : Checked (headCheck r4 slope) := extend part26 1994 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part27 : Checked (cubicHead r4 slope) := extend part26 1103 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part28 : Checked (headCheck r4 slope) := extend part27 2071 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part28 : Checked (cubicHead r4 slope) := extend part27 1150 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part29 : Checked (headCheck r4 slope) := extend part28 2148 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part29 : Checked (cubicHead r4 slope) := extend part28 1194 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part30 : Checked (headCheck r4 slope) := extend part29 2225 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part30 : Checked (cubicHead r4 slope) := extend part29 1208 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part31 : Checked (headCheck r4 slope) := extend part30 2300 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part31 : Checked (cubicHead r4 slope) := extend part30 1255 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part32 : Checked (headCheck r4 slope) := extend part31 2374 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part32 : Checked (cubicHead r4 slope) := extend part31 1301 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part33 : Checked (headCheck r4 slope) := extend part32 2445 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part33 : Checked (cubicHead r4 slope) := extend part32 1343 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part34 : Checked (headCheck r4 slope) := extend part33 2484 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part34 : Checked (cubicHead r4 slope) := extend part33 1356 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part35 : Checked (headCheck r4 slope) := extend part34 2562 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part35 : Checked (cubicHead r4 slope) := extend part34 1402 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part36 : Checked (headCheck r4 slope) := extend part35 2640 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part36 : Checked (cubicHead r4 slope) := extend part35 1447 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part37 : Checked (headCheck r4 slope) := extend part36 2717 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part37 : Checked (cubicHead r4 slope) := extend part36 1464 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part38 : Checked (headCheck r4 slope) := extend part37 2795 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part38 : Checked (cubicHead r4 slope) := extend part37 1511 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part39 : Checked (headCheck r4 slope) := extend part38 2872 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part39 : Checked (cubicHead r4 slope) := extend part38 1555 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part40 : Checked (headCheck r4 slope) := extend part39 2949 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part40 : Checked (cubicHead r4 slope) := extend part39 1569 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part41 : Checked (headCheck r4 slope) := extend part40 3026 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part41 : Checked (cubicHead r4 slope) := extend part40 1615 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part42 : Checked (headCheck r4 slope) := extend part41 3100 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part42 : Checked (cubicHead r4 slope) := extend part41 1658 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part43 : Checked (headCheck r4 slope) := extend part42 3172 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part43 : Checked (cubicHead r4 slope) := extend part42 1670 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part44 : Checked (headCheck r4 slope) := extend part43 3208 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part44 : Checked (cubicHead r4 slope) := extend part43 1715 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part45 : Checked (headCheck r4 slope) := extend part44 3286 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part45 : Checked (cubicHead r4 slope) := extend part44 1738 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part46 : Checked (headCheck r4 slope) := extend part45 3364 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part46 : Checked (cubicHead r4 slope) := extend part45 1783 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part47 : Checked (headCheck r4 slope) := extend part46 3441 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part47 : Checked (cubicHead r4 slope) := extend part46 1804 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part48 : Checked (headCheck r4 slope) := extend part47 3519 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part48 : Checked (cubicHead r4 slope) := extend part47 1849 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part49 : Checked (headCheck r4 slope) := extend part48 3596 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part49 : Checked (cubicHead r4 slope) := extend part48 1859 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part50 : Checked (headCheck r4 slope) := extend part49 3673 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part50 : Checked (cubicHead r4 slope) := extend part49 1902 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part51 : Checked (headCheck r4 slope) := extend part50 3748 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part51 : Checked (cubicHead r4 slope) := extend part50 1912 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part52 : Checked (headCheck r4 slope) := extend part51 3822 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part52 : Checked (cubicHead r4 slope) := extend part51 1940 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part53 : Checked (headCheck r4 slope) := extend part52 3891 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part53 : Checked (cubicHead r4 slope) := extend part52 1968 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part54 : Checked (headCheck r4 slope) := extend part53 3931 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part54 : Checked (cubicHead r4 slope) := extend part53 1989 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part55 : Checked (headCheck r4 slope) := extend part54 4009 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part55 : Checked (cubicHead r4 slope) := extend part54 2004 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part56 : Checked (headCheck r4 slope) := extend part55 4086 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part56 : Checked (cubicHead r4 slope) := extend part55 2014 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part57 : Checked (headCheck r4 slope) := extend part56 4164 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part57 : Checked (cubicHead r4 slope) := extend part56 2023 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part58 : Checked (headCheck r4 slope) := extend part57 4241 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice0 : Checked (selectedHead r4 slope part57.stop) := extend start 1 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part59 : Checked (headCheck r4 slope) := extend part58 4318 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice1 : Checked (selectedHead r4 slope part57.stop) := extend choice0 2 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part60 : Checked (headCheck r4 slope) := extend part59 4395 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice2 : Checked (selectedHead r4 slope part57.stop) := extend choice1 3 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part61 : Checked (headCheck r4 slope) := extend part60 4469 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice3 : Checked (selectedHead r4 slope part57.stop) := extend choice2 4 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part62 : Checked (headCheck r4 slope) := extend part61 4541 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice4 : Checked (selectedHead r4 slope part57.stop) := extend choice3 5 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part63 : Checked (headCheck r4 slope) := extend part62 4577 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice5 : Checked (selectedHead r4 slope part57.stop) := extend choice4 6 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part64 : Checked (headCheck r4 slope) := extend part63 4655 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice6 : Checked (selectedHead r4 slope part57.stop) := extend choice5 7 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part65 : Checked (headCheck r4 slope) := extend part64 4733 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice7 : Checked (selectedHead r4 slope part57.stop) := extend choice6 8 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part66 : Checked (headCheck r4 slope) := extend part65 4810 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice8 : Checked (selectedHead r4 slope part57.stop) := extend choice7 9 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part67 : Checked (headCheck r4 slope) := extend part66 4887 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice9 : Checked (selectedHead r4 slope part57.stop) := extend choice8 10 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part68 : Checked (headCheck r4 slope) := extend part67 4964 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice10 : Checked (selectedHead r4 slope part57.stop) := extend choice9 11 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part69 : Checked (headCheck r4 slope) := extend part68 5039 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice11 : Checked (selectedHead r4 slope part57.stop) := extend choice10 12 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part70 : Checked (headCheck r4 slope) := extend part69 5113 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice12 : Checked (selectedHead r4 slope part57.stop) := extend choice11 13 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part71 : Checked (headCheck r4 slope) := extend part70 5184 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice13 : Checked (selectedHead r4 slope part57.stop) := extend choice12 14 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part72 : Checked (headCheck r4 slope) := extend part71 5223 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice14 : Checked (selectedHead r4 slope part57.stop) := extend choice13 15 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part73 : Checked (headCheck r4 slope) := extend part72 5300 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice15 : Checked (selectedHead r4 slope part57.stop) := extend choice14 16 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part74 : Checked (headCheck r4 slope) := extend part73 5378 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice16 : Checked (selectedHead r4 slope part57.stop) := extend choice15 17 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part75 : Checked (headCheck r4 slope) := extend part74 5455 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice17 : Checked (selectedHead r4 slope part57.stop) := extend choice16 18 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part76 : Checked (headCheck r4 slope) := extend part75 5532 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice18 : Checked (selectedHead r4 slope part57.stop) := extend choice17 19 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part77 : Checked (headCheck r4 slope) := extend part76 5607 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice19 : Checked (selectedHead r4 slope part57.stop) := extend choice18 20 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part78 : Checked (headCheck r4 slope) := extend part77 5682 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice20 : Checked (selectedHead r4 slope part57.stop) := extend choice19 21 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part79 : Checked (headCheck r4 slope) := extend part78 5754 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice21 : Checked (selectedHead r4 slope part57.stop) := extend choice20 22 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part80 : Checked (headCheck r4 slope) := extend part79 5796 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice22 : Checked (selectedHead r4 slope part57.stop) := extend choice21 23 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part81 : Checked (headCheck r4 slope) := extend part80 5874 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice23 : Checked (selectedHead r4 slope part57.stop) := extend choice22 24 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part82 : Checked (headCheck r4 slope) := extend part81 5951 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice24 : Checked (selectedHead r4 slope part57.stop) := extend choice23 25 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part83 : Checked (headCheck r4 slope) := extend part82 6029 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice25 : Checked (selectedHead r4 slope part57.stop) := extend choice24 26 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part84 : Checked (headCheck r4 slope) := extend part83 6104 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice26 : Checked (selectedHead r4 slope part57.stop) := extend choice25 27 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part85 : Checked (headCheck r4 slope) := extend part84 6181 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice27 : Checked (selectedHead r4 slope part57.stop) := extend choice26 28 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part86 : Checked (headCheck r4 slope) := extend part85 6255 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice28 : Checked (selectedHead r4 slope part57.stop) := extend choice27 29 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part87 : Checked (headCheck r4 slope) := extend part86 6327 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice29 : Checked (selectedHead r4 slope part57.stop) := extend choice28 30 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part88 : Checked (headCheck r4 slope) := extend part87 6363 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice30 : Checked (selectedHead r4 slope part57.stop) := extend choice29 31 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part89 : Checked (headCheck r4 slope) := extend part88 6441 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice31 : Checked (selectedHead r4 slope part57.stop) := extend choice30 32 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part90 : Checked (headCheck r4 slope) := extend part89 6518 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice32 : Checked (selectedHead r4 slope part57.stop) := extend choice31 33 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part91 : Checked (headCheck r4 slope) := extend part90 6595 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice33 : Checked (selectedHead r4 slope part57.stop) := extend choice32 34 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part92 : Checked (headCheck r4 slope) := extend part91 6672 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice34 : Checked (selectedHead r4 slope part57.stop) := extend choice33 35 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part93 : Checked (headCheck r4 slope) := extend part92 6747 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice35 : Checked (selectedHead r4 slope part57.stop) := extend choice34 36 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part94 : Checked (headCheck r4 slope) := extend part93 6819 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice36 : Checked (selectedHead r4 slope part57.stop) := extend choice35 37 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part95 : Checked (headCheck r4 slope) := extend part94 6885 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice37 : Checked (selectedHead r4 slope part57.stop) := extend choice36 38 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part96 : Checked (headCheck r4 slope) := extend part95 6963 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice38 : Checked (selectedHead r4 slope part57.stop) := extend choice37 39 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part97 : Checked (headCheck r4 slope) := extend part96 7040 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice39 : Checked (selectedHead r4 slope part57.stop) := extend choice38 40 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part98 : Checked (headCheck r4 slope) := extend part97 7117 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice40 : Checked (selectedHead r4 slope part57.stop) := extend choice39 41 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part99 : Checked (headCheck r4 slope) := extend part98 7192 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice41 : Checked (selectedHead r4 slope part57.stop) := extend choice40 42 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part100 : Checked (headCheck r4 slope) := extend part99 7267 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice42 : Checked (selectedHead r4 slope part57.stop) := extend choice41 43 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part101 : Checked (headCheck r4 slope) := extend part100 7339 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice43 : Checked (selectedHead r4 slope part57.stop) := extend choice42 44 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part102 : Checked (headCheck r4 slope) := extend part101 7381 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice44 : Checked (selectedHead r4 slope part57.stop) := extend choice43 45 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part103 : Checked (headCheck r4 slope) := extend part102 7459 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice45 : Checked (selectedHead r4 slope part57.stop) := extend choice44 46 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part104 : Checked (headCheck r4 slope) := extend part103 7536 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice46 : Checked (selectedHead r4 slope part57.stop) := extend choice45 47 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part105 : Checked (headCheck r4 slope) := extend part104 7613 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice47 : Checked (selectedHead r4 slope part57.stop) := extend choice46 48 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part106 : Checked (headCheck r4 slope) := extend part105 7688 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice48 : Checked (selectedHead r4 slope part57.stop) := extend choice47 49 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part107 : Checked (headCheck r4 slope) := extend part106 7762 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice49 : Checked (selectedHead r4 slope part57.stop) := extend choice48 50 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part108 : Checked (headCheck r4 slope) := extend part107 7831 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice50 : Checked (selectedHead r4 slope part57.stop) := extend choice49 51 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part109 : Checked (headCheck r4 slope) := extend part108 7871 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice51 : Checked (selectedHead r4 slope part57.stop) := extend choice50 52 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part110 : Checked (headCheck r4 slope) := extend part109 7948 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice52 : Checked (selectedHead r4 slope part57.stop) := extend choice51 53 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part111 : Checked (headCheck r4 slope) := extend part110 8025 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice53 : Checked (selectedHead r4 slope part57.stop) := extend choice52 54 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part112 : Checked (headCheck r4 slope) := extend part111 8100 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice54 : Checked (selectedHead r4 slope part57.stop) := extend choice53 55 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part113 : Checked (headCheck r4 slope) := extend part112 8175 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice55 : Checked (selectedHead r4 slope part57.stop) := extend choice54 56 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part114 : Checked (headCheck r4 slope) := extend part113 8246 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice56 : Checked (selectedHead r4 slope part57.stop) := extend choice55 57 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part115 : Checked (headCheck r4 slope) := extend part114 8282 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice57 : Checked (selectedHead r4 slope part57.stop) := extend choice56 58 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part116 : Checked (headCheck r4 slope) := extend part115 8360 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice58 : Checked (selectedHead r4 slope part57.stop) := extend choice57 59 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part117 : Checked (headCheck r4 slope) := extend part116 8435 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice59 : Checked (selectedHead r4 slope part57.stop) := extend choice58 60 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part118 : Checked (headCheck r4 slope) := extend part117 8512 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice60 : Checked (selectedHead r4 slope part57.stop) := extend choice59 61 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part119 : Checked (headCheck r4 slope) := extend part118 8586 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice61 : Checked (selectedHead r4 slope part57.stop) := extend choice60 62 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part120 : Checked (headCheck r4 slope) := extend part119 8658 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice62 : Checked (selectedHead r4 slope part57.stop) := extend choice61 63 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part121 : Checked (headCheck r4 slope) := extend part120 8694 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part122 : Checked (headCheck r4 slope) := extend part121 8771 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part123 : Checked (headCheck r4 slope) := extend part122 8848 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part124 : Checked (headCheck r4 slope) := extend part123 8923 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part125 : Checked (headCheck r4 slope) := extend part124 8997 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part126 : Checked (headCheck r4 slope) := extend part125 9063 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part127 : Checked (headCheck r4 slope) := extend part126 9106 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part128 : Checked (headCheck r4 slope) := extend part127 9183 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part129 : Checked (headCheck r4 slope) := extend part128 9258 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part130 : Checked (headCheck r4 slope) := extend part129 9332 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part131 : Checked (headCheck r4 slope) := extend part130 9401 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part132 : Checked (headCheck r4 slope) := extend part131 9441 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part133 : Checked (headCheck r4 slope) := extend part132 9518 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part134 : Checked (headCheck r4 slope) := extend part133 9593 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part135 : Checked (headCheck r4 slope) := extend part134 9667 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part136 : Checked (headCheck r4 slope) := extend part135 9735 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part137 : Checked (headCheck r4 slope) := extend part136 9777 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part138 : Checked (headCheck r4 slope) := extend part137 9852 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part139 : Checked (headCheck r4 slope) := extend part138 9927 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part140 : Checked (headCheck r4 slope) := extend part139 9999 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part141 : Checked (headCheck r4 slope) := extend part140 10041 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part142 : Checked (headCheck r4 slope) := extend part141 10118 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part143 : Checked (headCheck r4 slope) := extend part142 10193 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part144 : Checked (headCheck r4 slope) := extend part143 10265 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part145 : Checked (headCheck r4 slope) := extend part144 10317 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part146 : Checked (headCheck r4 slope) := extend part145 10394 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part147 : Checked (headCheck r4 slope) := extend part146 10468 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part148 : Checked (headCheck r4 slope) := extend part147 10540 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part149 : Checked (headCheck r4 slope) := extend part148 10576 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part150 : Checked (headCheck r4 slope) := extend part149 10651 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part151 : Checked (headCheck r4 slope) := extend part150 10725 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part152 : Checked (headCheck r4 slope) := extend part151 10794 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part153 : Checked (headCheck r4 slope) := extend part152 10834 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part154 : Checked (headCheck r4 slope) := extend part153 10908 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part155 : Checked (headCheck r4 slope) := extend part154 10980 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part156 : Checked (headCheck r4 slope) := extend part155 11016 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part157 : Checked (headCheck r4 slope) := extend part156 11091 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part158 : Checked (headCheck r4 slope) := extend part157 11163 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part159 : Checked (headCheck r4 slope) := extend part158 11201 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part160 : Checked (headCheck r4 slope) := extend part159 11276 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part161 : Checked (headCheck r4 slope) := extend part160 11347 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part162 : Checked (headCheck r4 slope) := extend part161 11384 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part163 : Checked (headCheck r4 slope) := extend part162 11458 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part164 : Checked (headCheck r4 slope) := extend part163 11524 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part165 : Checked (headCheck r4 slope) := extend part164 11567 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part166 : Checked (headCheck r4 slope) := extend part165 11638 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part167 : Checked (headCheck r4 slope) := extend part166 11675 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part168 : Checked (headCheck r4 slope) := extend part167 11746 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part169 : Checked (headCheck r4 slope) := extend part168 11782 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part170 : Checked (headCheck r4 slope) := extend part169 11854 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part171 : Checked (headCheck r4 slope) := extend part170 11890 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part172 : Checked (headCheck r4 slope) := extend part171 11961 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part173 : Checked (headCheck r4 slope) := extend part172 11998 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part174 : Checked (headCheck r4 slope) := extend part173 12055 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part175 : Checked (headCheck r4 slope) := extend part174 12121 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part176 : Checked (headCheck r4 slope) := extend part175 12176 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part177 : Checked (headCheck r4 slope) := extend part176 12221 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part178 : Checked (headCheck r4 slope) := extend part177 12257 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part179 : Checked (headCheck r4 slope) := extend part178 12293 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part180 : Checked (headCheck r4 slope) := extend part179 12321 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part181 : Checked (headCheck r4 slope) := extend part180 12337 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part182 : Checked (headCheck r4 slope) := extend part181 12341 (by decide +kernel)
+private theorem finalHead : cubicHead r4 slope 2023=true :=
+  head_of_selections _ _ _ (fun j hj => choice62.valid j hj)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 theorem bound {n : ℕ} (hn : 500≤n) (hb : n<10^71) (hd : OMA.S_oeis_a273003.IsDescendingDigits (Nat.fib n)) :
     (Nat.digits 10 (Nat.fib n)).countP (fun d => 10-4≤d) < 83 := by
-  apply round_sound (c:=r4) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
+  apply cubic_round_sound (c:=r4) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
   intro i hi
-  exact part182.valid i (lt_of_lt_of_le hi (by decide +kernel))
+  have total : PrefixWords.size r4.front r4.span=2024 := by decide +kernel
+  rw [total] at hi
+  by_cases before : i<2023
+  · exact part57.valid i before
+  · obtain rfl : i=2023 := by omega
+    exact finalHead
 
 end HighFour
 
 namespace HighFive
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 private theorem rotation : Near r5.rot := near_of_check (S:=2^300) (k:=278) (r:=4554950915696563770443708308562645684457382849738670619907099279235785948628501381013449338) (by decide +kernel)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part1 : Checked (headCheck r5 slope) := extend start 127 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part1 : Checked (cubicHead r5 slope) := extend start 77 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part2 : Checked (headCheck r5 slope) := extend part1 249 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part2 : Checked (cubicHead r5 slope) := extend part1 130 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part3 : Checked (headCheck r5 slope) := extend part2 346 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part3 : Checked (cubicHead r5 slope) := extend part2 196 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part4 : Checked (headCheck r5 slope) := extend part3 471 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part4 : Checked (cubicHead r5 slope) := extend part3 270 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part5 : Checked (headCheck r5 slope) := extend part4 591 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part5 : Checked (cubicHead r5 slope) := extend part4 324 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part6 : Checked (headCheck r5 slope) := extend part5 691 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part6 : Checked (cubicHead r5 slope) := extend part5 376 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part7 : Checked (headCheck r5 slope) := extend part6 815 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part7 : Checked (cubicHead r5 slope) := extend part6 428 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part8 : Checked (headCheck r5 slope) := extend part7 911 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part8 : Checked (cubicHead r5 slope) := extend part7 476 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part9 : Checked (headCheck r5 slope) := extend part8 1035 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part9 : Checked (cubicHead r5 slope) := extend part8 525 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part10 : Checked (headCheck r5 slope) := extend part9 1151 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part10 : Checked (cubicHead r5 slope) := extend part9 555 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part11 : Checked (headCheck r5 slope) := extend part10 1256 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part11 : Checked (cubicHead r5 slope) := extend part10 560 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part12 : Checked (headCheck r5 slope) := extend part11 1374 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part12 : Checked (cubicHead r5 slope) := extend part11 636 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part13 : Checked (headCheck r5 slope) := extend part12 1475 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part13 : Checked (cubicHead r5 slope) := extend part12 690 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part14 : Checked (headCheck r5 slope) := extend part13 1592 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part14 : Checked (cubicHead r5 slope) := extend part13 742 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part15 : Checked (headCheck r5 slope) := extend part14 1695 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part15 : Checked (cubicHead r5 slope) := extend part14 795 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part16 : Checked (headCheck r5 slope) := extend part15 1791 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part16 : Checked (cubicHead r5 slope) := extend part15 850 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part17 : Checked (headCheck r5 slope) := extend part16 1912 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part17 : Checked (cubicHead r5 slope) := extend part16 903 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part18 : Checked (headCheck r5 slope) := extend part17 2009 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part18 : Checked (cubicHead r5 slope) := extend part17 954 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part19 : Checked (headCheck r5 slope) := extend part18 2109 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part19 : Checked (cubicHead r5 slope) := extend part18 985 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part20 : Checked (headCheck r5 slope) := extend part19 2229 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part20 : Checked (cubicHead r5 slope) := extend part19 1011 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part21 : Checked (headCheck r5 slope) := extend part20 2326 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part21 : Checked (cubicHead r5 slope) := extend part20 1015 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part22 : Checked (headCheck r5 slope) := extend part21 2422 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part22 : Checked (cubicHead r5 slope) := extend part21 1089 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part23 : Checked (headCheck r5 slope) := extend part22 2517 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part23 : Checked (cubicHead r5 slope) := extend part22 1143 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part24 : Checked (headCheck r5 slope) := extend part23 2612 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part24 : Checked (cubicHead r5 slope) := extend part23 1195 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part25 : Checked (headCheck r5 slope) := extend part24 2704 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part25 : Checked (cubicHead r5 slope) := extend part24 1247 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part26 : Checked (headCheck r5 slope) := extend part25 2781 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part26 : Checked (cubicHead r5 slope) := extend part25 1295 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part27 : Checked (headCheck r5 slope) := extend part26 2853 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part27 : Checked (cubicHead r5 slope) := extend part26 1344 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part28 : Checked (headCheck r5 slope) := extend part27 2905 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part28 : Checked (cubicHead r5 slope) := extend part27 1374 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part29 : Checked (headCheck r5 slope) := extend part28 2925 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part29 : Checked (cubicHead r5 slope) := extend part28 1379 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part30 : Checked (headCheck r5 slope) := extend part29 3052 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part30 : Checked (cubicHead r5 slope) := extend part29 1445 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part31 : Checked (headCheck r5 slope) := extend part30 3173 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part31 : Checked (cubicHead r5 slope) := extend part30 1500 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part32 : Checked (headCheck r5 slope) := extend part31 3270 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part32 : Checked (cubicHead r5 slope) := extend part31 1553 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part33 : Checked (headCheck r5 slope) := extend part32 3395 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part33 : Checked (cubicHead r5 slope) := extend part32 1604 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part34 : Checked (headCheck r5 slope) := extend part33 3501 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part34 : Checked (cubicHead r5 slope) := extend part33 1635 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part35 : Checked (headCheck r5 slope) := extend part34 3626 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part35 : Checked (cubicHead r5 slope) := extend part34 1661 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part36 : Checked (headCheck r5 slope) := extend part35 3744 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part36 : Checked (cubicHead r5 slope) := extend part35 1665 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part37 : Checked (headCheck r5 slope) := extend part36 3847 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part37 : Checked (cubicHead r5 slope) := extend part36 1720 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part38 : Checked (headCheck r5 slope) := extend part37 3965 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part38 : Checked (cubicHead r5 slope) := extend part37 1773 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part39 : Checked (headCheck r5 slope) := extend part38 4065 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part39 : Checked (cubicHead r5 slope) := extend part38 1824 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part40 : Checked (headCheck r5 slope) := extend part39 4183 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part40 : Checked (cubicHead r5 slope) := extend part39 1855 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part41 : Checked (headCheck r5 slope) := extend part40 4283 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part41 : Checked (cubicHead r5 slope) := extend part40 1881 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part42 : Checked (headCheck r5 slope) := extend part41 4385 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part42 : Checked (cubicHead r5 slope) := extend part41 1885 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part43 : Checked (headCheck r5 slope) := extend part42 4507 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part43 : Checked (cubicHead r5 slope) := extend part42 1938 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part44 : Checked (headCheck r5 slope) := extend part43 4604 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part44 : Checked (cubicHead r5 slope) := extend part43 1989 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part45 : Checked (headCheck r5 slope) := extend part44 4709 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part45 : Checked (cubicHead r5 slope) := extend part44 2020 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part46 : Checked (headCheck r5 slope) := extend part45 4829 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part46 : Checked (cubicHead r5 slope) := extend part45 2046 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part47 : Checked (headCheck r5 slope) := extend part46 4926 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part47 : Checked (cubicHead r5 slope) := extend part46 2050 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part48 : Checked (headCheck r5 slope) := extend part47 5022 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part48 : Checked (cubicHead r5 slope) := extend part47 2102 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part49 : Checked (headCheck r5 slope) := extend part48 5117 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part49 : Checked (cubicHead r5 slope) := extend part48 2135 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part50 : Checked (headCheck r5 slope) := extend part49 5212 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part50 : Checked (cubicHead r5 slope) := extend part49 2165 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part51 : Checked (headCheck r5 slope) := extend part50 5304 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part51 : Checked (cubicHead r5 slope) := extend part50 2170 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part52 : Checked (headCheck r5 slope) := extend part51 5381 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part52 : Checked (cubicHead r5 slope) := extend part51 2219 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part53 : Checked (headCheck r5 slope) := extend part52 5453 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part53 : Checked (cubicHead r5 slope) := extend part52 2249 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part54 : Checked (headCheck r5 slope) := extend part53 5505 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part54 : Checked (cubicHead r5 slope) := extend part53 2254 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part55 : Checked (headCheck r5 slope) := extend part54 5525 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part55 : Checked (cubicHead r5 slope) := extend part54 2290 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part56 : Checked (headCheck r5 slope) := extend part55 5650 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part56 : Checked (cubicHead r5 slope) := extend part55 2309 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part57 : Checked (headCheck r5 slope) := extend part56 5771 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part57 : Checked (cubicHead r5 slope) := extend part56 2310 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part58 : Checked (headCheck r5 slope) := extend part57 5870 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part58 : Checked (cubicHead r5 slope) := extend part57 2340 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part59 : Checked (headCheck r5 slope) := extend part58 5992 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part59 : Checked (cubicHead r5 slope) := extend part58 2345 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part60 : Checked (headCheck r5 slope) := extend part59 6089 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part60 : Checked (cubicHead r5 slope) := extend part59 2364 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part61 : Checked (headCheck r5 slope) := extend part60 6211 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part61 : Checked (cubicHead r5 slope) := extend part60 2365 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part62 : Checked (headCheck r5 slope) := extend part61 6307 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part62 : Checked (cubicHead r5 slope) := extend part61 2375 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part63 : Checked (headCheck r5 slope) := extend part62 6429 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def part63 : Checked (cubicHead r5 slope) := extend part62 2379 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part64 : Checked (headCheck r5 slope) := extend part63 6526 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice0 : Checked (selectedHead r5 slope part63.stop) := extend start 1 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part65 : Checked (headCheck r5 slope) := extend part64 6647 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice1 : Checked (selectedHead r5 slope part63.stop) := extend choice0 2 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part66 : Checked (headCheck r5 slope) := extend part65 6744 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice2 : Checked (selectedHead r5 slope part63.stop) := extend choice1 3 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part67 : Checked (headCheck r5 slope) := extend part66 6856 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice3 : Checked (selectedHead r5 slope part63.stop) := extend choice2 4 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part68 : Checked (headCheck r5 slope) := extend part67 6977 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice4 : Checked (selectedHead r5 slope part63.stop) := extend choice3 5 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part69 : Checked (headCheck r5 slope) := extend part68 7074 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice5 : Checked (selectedHead r5 slope part63.stop) := extend choice4 6 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part70 : Checked (headCheck r5 slope) := extend part69 7170 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice6 : Checked (selectedHead r5 slope part63.stop) := extend choice5 7 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part71 : Checked (headCheck r5 slope) := extend part70 7265 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice7 : Checked (selectedHead r5 slope part63.stop) := extend choice6 8 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part72 : Checked (headCheck r5 slope) := extend part71 7370 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice8 : Checked (selectedHead r5 slope part63.stop) := extend choice7 9 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part73 : Checked (headCheck r5 slope) := extend part72 7466 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice9 : Checked (selectedHead r5 slope part63.stop) := extend choice8 10 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part74 : Checked (headCheck r5 slope) := extend part73 7561 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice10 : Checked (selectedHead r5 slope part63.stop) := extend choice9 11 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part75 : Checked (headCheck r5 slope) := extend part74 7654 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice11 : Checked (selectedHead r5 slope part63.stop) := extend choice10 12 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part76 : Checked (headCheck r5 slope) := extend part75 7728 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice12 : Checked (selectedHead r5 slope part63.stop) := extend choice11 13 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part77 : Checked (headCheck r5 slope) := extend part76 7790 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice13 : Checked (selectedHead r5 slope part63.stop) := extend choice12 14 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part78 : Checked (headCheck r5 slope) := extend part77 7825 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice14 : Checked (selectedHead r5 slope part63.stop) := extend choice13 15 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part79 : Checked (headCheck r5 slope) := extend part78 7950 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice15 : Checked (selectedHead r5 slope part63.stop) := extend choice14 16 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part80 : Checked (headCheck r5 slope) := extend part79 8068 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice16 : Checked (selectedHead r5 slope part63.stop) := extend choice15 17 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part81 : Checked (headCheck r5 slope) := extend part80 8171 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice17 : Checked (selectedHead r5 slope part63.stop) := extend choice16 18 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part82 : Checked (headCheck r5 slope) := extend part81 8289 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice18 : Checked (selectedHead r5 slope part63.stop) := extend choice17 19 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part83 : Checked (headCheck r5 slope) := extend part82 8389 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice19 : Checked (selectedHead r5 slope part63.stop) := extend choice18 20 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part84 : Checked (headCheck r5 slope) := extend part83 8507 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice20 : Checked (selectedHead r5 slope part63.stop) := extend choice19 21 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part85 : Checked (headCheck r5 slope) := extend part84 8607 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice21 : Checked (selectedHead r5 slope part63.stop) := extend choice20 22 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part86 : Checked (headCheck r5 slope) := extend part85 8709 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice22 : Checked (selectedHead r5 slope part63.stop) := extend choice21 23 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part87 : Checked (headCheck r5 slope) := extend part86 8831 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice23 : Checked (selectedHead r5 slope part63.stop) := extend choice22 24 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part88 : Checked (headCheck r5 slope) := extend part87 8928 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice24 : Checked (selectedHead r5 slope part63.stop) := extend choice23 25 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part89 : Checked (headCheck r5 slope) := extend part88 9033 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice25 : Checked (selectedHead r5 slope part63.stop) := extend choice24 26 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part90 : Checked (headCheck r5 slope) := extend part89 9153 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice26 : Checked (selectedHead r5 slope part63.stop) := extend choice25 27 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part91 : Checked (headCheck r5 slope) := extend part90 9250 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice27 : Checked (selectedHead r5 slope part63.stop) := extend choice26 28 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part92 : Checked (headCheck r5 slope) := extend part91 9346 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice28 : Checked (selectedHead r5 slope part63.stop) := extend choice27 29 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part93 : Checked (headCheck r5 slope) := extend part92 9441 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice29 : Checked (selectedHead r5 slope part63.stop) := extend choice28 30 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part94 : Checked (headCheck r5 slope) := extend part93 9536 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice30 : Checked (selectedHead r5 slope part63.stop) := extend choice29 31 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part95 : Checked (headCheck r5 slope) := extend part94 9628 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice31 : Checked (selectedHead r5 slope part63.stop) := extend choice30 32 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part96 : Checked (headCheck r5 slope) := extend part95 9705 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice32 : Checked (selectedHead r5 slope part63.stop) := extend choice31 33 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part97 : Checked (headCheck r5 slope) := extend part96 9777 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice33 : Checked (selectedHead r5 slope part63.stop) := extend choice32 34 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part98 : Checked (headCheck r5 slope) := extend part97 9829 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice34 : Checked (selectedHead r5 slope part63.stop) := extend choice33 35 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part99 : Checked (headCheck r5 slope) := extend part98 9849 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice35 : Checked (selectedHead r5 slope part63.stop) := extend choice34 36 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part100 : Checked (headCheck r5 slope) := extend part99 9974 (by decide +kernel)
-set_option maxRecDepth 100000 in
+private def choice36 : Checked (selectedHead r5 slope part63.stop) := extend choice35 37 (by decide +kernel)
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
-private def part101 : Checked (headCheck r5 slope) := extend part100 10080 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part102 : Checked (headCheck r5 slope) := extend part101 10204 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part103 : Checked (headCheck r5 slope) := extend part102 10300 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part104 : Checked (headCheck r5 slope) := extend part103 10422 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part105 : Checked (headCheck r5 slope) := extend part104 10518 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part106 : Checked (headCheck r5 slope) := extend part105 10636 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part107 : Checked (headCheck r5 slope) := extend part106 10736 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part108 : Checked (headCheck r5 slope) := extend part107 10832 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part109 : Checked (headCheck r5 slope) := extend part108 10940 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part110 : Checked (headCheck r5 slope) := extend part109 11057 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part111 : Checked (headCheck r5 slope) := extend part110 11155 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part112 : Checked (headCheck r5 slope) := extend part111 11250 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part113 : Checked (headCheck r5 slope) := extend part112 11334 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part114 : Checked (headCheck r5 slope) := extend part113 11429 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part115 : Checked (headCheck r5 slope) := extend part114 11501 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part116 : Checked (headCheck r5 slope) := extend part115 11573 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part117 : Checked (headCheck r5 slope) := extend part116 11616 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part118 : Checked (headCheck r5 slope) := extend part117 11620 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part119 : Checked (headCheck r5 slope) := extend part118 11744 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part120 : Checked (headCheck r5 slope) := extend part119 11840 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part121 : Checked (headCheck r5 slope) := extend part120 11962 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part122 : Checked (headCheck r5 slope) := extend part121 12058 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part123 : Checked (headCheck r5 slope) := extend part122 12176 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part124 : Checked (headCheck r5 slope) := extend part123 12276 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part125 : Checked (headCheck r5 slope) := extend part124 12372 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part126 : Checked (headCheck r5 slope) := extend part125 12480 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part127 : Checked (headCheck r5 slope) := extend part126 12597 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part128 : Checked (headCheck r5 slope) := extend part127 12695 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part129 : Checked (headCheck r5 slope) := extend part128 12790 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part130 : Checked (headCheck r5 slope) := extend part129 12874 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part131 : Checked (headCheck r5 slope) := extend part130 12969 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part132 : Checked (headCheck r5 slope) := extend part131 13041 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part133 : Checked (headCheck r5 slope) := extend part132 13113 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part134 : Checked (headCheck r5 slope) := extend part133 13156 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part135 : Checked (headCheck r5 slope) := extend part134 13160 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part136 : Checked (headCheck r5 slope) := extend part135 13284 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part137 : Checked (headCheck r5 slope) := extend part136 13381 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part138 : Checked (headCheck r5 slope) := extend part137 13500 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part139 : Checked (headCheck r5 slope) := extend part138 13599 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part140 : Checked (headCheck r5 slope) := extend part139 13695 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part141 : Checked (headCheck r5 slope) := extend part140 13809 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part142 : Checked (headCheck r5 slope) := extend part141 13909 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part143 : Checked (headCheck r5 slope) := extend part142 14006 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part144 : Checked (headCheck r5 slope) := extend part143 14101 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part145 : Checked (headCheck r5 slope) := extend part144 14194 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part146 : Checked (headCheck r5 slope) := extend part145 14270 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part147 : Checked (headCheck r5 slope) := extend part146 14363 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part148 : Checked (headCheck r5 slope) := extend part147 14433 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part149 : Checked (headCheck r5 slope) := extend part148 14480 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part150 : Checked (headCheck r5 slope) := extend part149 14490 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part151 : Checked (headCheck r5 slope) := extend part150 14612 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part152 : Checked (headCheck r5 slope) := extend part151 14709 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part153 : Checked (headCheck r5 slope) := extend part152 14814 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part154 : Checked (headCheck r5 slope) := extend part153 14934 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part155 : Checked (headCheck r5 slope) := extend part154 15031 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part156 : Checked (headCheck r5 slope) := extend part155 15127 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part157 : Checked (headCheck r5 slope) := extend part156 15222 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part158 : Checked (headCheck r5 slope) := extend part157 15317 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part159 : Checked (headCheck r5 slope) := extend part158 15409 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part160 : Checked (headCheck r5 slope) := extend part159 15486 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part161 : Checked (headCheck r5 slope) := extend part160 15558 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part162 : Checked (headCheck r5 slope) := extend part161 15610 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part163 : Checked (headCheck r5 slope) := extend part162 15630 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part164 : Checked (headCheck r5 slope) := extend part163 15751 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part165 : Checked (headCheck r5 slope) := extend part164 15848 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part166 : Checked (headCheck r5 slope) := extend part165 15944 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part167 : Checked (headCheck r5 slope) := extend part166 16039 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part168 : Checked (headCheck r5 slope) := extend part167 16144 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part169 : Checked (headCheck r5 slope) := extend part168 16240 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part170 : Checked (headCheck r5 slope) := extend part169 16335 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part171 : Checked (headCheck r5 slope) := extend part170 16428 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part172 : Checked (headCheck r5 slope) := extend part171 16502 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part173 : Checked (headCheck r5 slope) := extend part172 16564 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part174 : Checked (headCheck r5 slope) := extend part173 16599 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part175 : Checked (headCheck r5 slope) := extend part174 16719 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part176 : Checked (headCheck r5 slope) := extend part175 16816 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part177 : Checked (headCheck r5 slope) := extend part176 16912 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part178 : Checked (headCheck r5 slope) := extend part177 17007 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part179 : Checked (headCheck r5 slope) := extend part178 17102 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part180 : Checked (headCheck r5 slope) := extend part179 17194 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part181 : Checked (headCheck r5 slope) := extend part180 17271 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part182 : Checked (headCheck r5 slope) := extend part181 17343 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part183 : Checked (headCheck r5 slope) := extend part182 17395 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part184 : Checked (headCheck r5 slope) := extend part183 17415 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part185 : Checked (headCheck r5 slope) := extend part184 17532 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part186 : Checked (headCheck r5 slope) := extend part185 17630 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part187 : Checked (headCheck r5 slope) := extend part186 17725 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part188 : Checked (headCheck r5 slope) := extend part187 17809 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part189 : Checked (headCheck r5 slope) := extend part188 17904 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part190 : Checked (headCheck r5 slope) := extend part189 17976 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part191 : Checked (headCheck r5 slope) := extend part190 18048 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part192 : Checked (headCheck r5 slope) := extend part191 18091 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part193 : Checked (headCheck r5 slope) := extend part192 18095 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part194 : Checked (headCheck r5 slope) := extend part193 18200 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part195 : Checked (headCheck r5 slope) := extend part194 18296 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part196 : Checked (headCheck r5 slope) := extend part195 18391 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part197 : Checked (headCheck r5 slope) := extend part196 18484 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part198 : Checked (headCheck r5 slope) := extend part197 18558 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part199 : Checked (headCheck r5 slope) := extend part198 18620 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part200 : Checked (headCheck r5 slope) := extend part199 18655 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part201 : Checked (headCheck r5 slope) := extend part200 18751 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part202 : Checked (headCheck r5 slope) := extend part201 18846 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part203 : Checked (headCheck r5 slope) := extend part202 18939 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part204 : Checked (headCheck r5 slope) := extend part203 19013 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part205 : Checked (headCheck r5 slope) := extend part204 19075 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part206 : Checked (headCheck r5 slope) := extend part205 19110 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part207 : Checked (headCheck r5 slope) := extend part206 19206 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part208 : Checked (headCheck r5 slope) := extend part207 19299 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part209 : Checked (headCheck r5 slope) := extend part208 19373 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part210 : Checked (headCheck r5 slope) := extend part209 19439 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part211 : Checked (headCheck r5 slope) := extend part210 19474 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part212 : Checked (headCheck r5 slope) := extend part211 19569 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part213 : Checked (headCheck r5 slope) := extend part212 19641 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part214 : Checked (headCheck r5 slope) := extend part213 19713 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part215 : Checked (headCheck r5 slope) := extend part214 19756 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part216 : Checked (headCheck r5 slope) := extend part215 19760 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part217 : Checked (headCheck r5 slope) := extend part216 19853 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part218 : Checked (headCheck r5 slope) := extend part217 19923 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part219 : Checked (headCheck r5 slope) := extend part218 19970 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part220 : Checked (headCheck r5 slope) := extend part219 19980 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part221 : Checked (headCheck r5 slope) := extend part220 20061 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part222 : Checked (headCheck r5 slope) := extend part221 20125 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part223 : Checked (headCheck r5 slope) := extend part222 20145 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part224 : Checked (headCheck r5 slope) := extend part223 20217 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part225 : Checked (headCheck r5 slope) := extend part224 20261 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part226 : Checked (headCheck r5 slope) := extend part225 20265 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part227 : Checked (headCheck r5 slope) := extend part226 20329 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part228 : Checked (headCheck r5 slope) := extend part227 20349 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part229 : Checked (headCheck r5 slope) := extend part228 20401 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part230 : Checked (headCheck r5 slope) := extend part229 20405 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part231 : Checked (headCheck r5 slope) := extend part230 20440 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part232 : Checked (headCheck r5 slope) := extend part231 20460 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part233 : Checked (headCheck r5 slope) := extend part232 20470 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part234 : Checked (headCheck r5 slope) := extend part233 20474 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 50000000 in
-private def part235 : Checked (headCheck r5 slope) := extend part234 20475 (by decide +kernel)
+private theorem finalHead : cubicHead r5 slope 2379=true :=
+  head_of_selections _ _ _ (fun j hj => choice36.valid j hj)
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 set_option maxHeartbeats 50000000 in
 theorem bound {n : ℕ} (hn : 500≤n) (hb : n<10^37) (hd : OMA.S_oeis_a273003.IsDescendingDigits (Nat.fib n)) :
     (Nat.digits 10 (Nat.fib n)).countP (fun d => 10-5≤d) < 49 := by
-  apply round_sound (c:=r5) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
+  apply cubic_round_sound (c:=r5) (v:=slope) slope_valid rotation (by decide +kernel) (by decide +kernel) (by decide) _ hn hb hd
   intro i hi
-  exact part235.valid i (lt_of_lt_of_le hi (by decide +kernel))
+  have total : PrefixWords.size r5.front r5.span=2380 := by decide +kernel
+  rw [total] at hi
+  by_cases before : i<2379
+  · exact part63.valid i before
+  · obtain rfl : i=2379 := by omega
+    exact finalHead
 
 end HighFive
 
