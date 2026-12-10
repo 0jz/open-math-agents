@@ -1,12 +1,68 @@
 import OMAReductions.R_oeis_a400171_R2_H2_R1
-import OMAReductions.R_oeis_a400171_R1
 import Mathlib.Tactic
 
 namespace OMA.R_oeis_a400171_R2_H2_R1_H1_R1
 open OMA.S_oeis_a400171 Finset
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a400171.R1.lean
-open OMA.R_oeis_a400171_R1 (derivative_mul derivative_prime_pow log_mul log_prime_pow)
+-- Adapted from @nickLayman's merged reduction linked above. The checker
+-- allows only the direct parent and Mathlib imports in a reduction file.
+private theorem extend_sum {n : ℕ} {s : Finset ℕ} (hs : n.primeFactors ⊆ s) (f : ℕ → ℕ) :
+    ∑ p ∈ n.primeFactors, n.factorization p * f p = ∑ p ∈ s, n.factorization p * f p := by
+  apply Finset.sum_subset hs
+  intro p _ h
+  have hz : n.factorization p = 0 := by
+    by_contra! v
+    exact h (Finsupp.mem_support_iff.mpr v)
+  simp [hz]
+
+private theorem log_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    primorialLog (a*b) = primorialLog a + primorialLog b := by
+  unfold primorialLog
+  rw [extend_sum (s:=a.primeFactors ∪ b.primeFactors) Finset.subset_union_left,
+    extend_sum (s:=a.primeFactors ∪ b.primeFactors) Finset.subset_union_right,
+    Nat.primeFactors_mul ha hb, Nat.factorization_mul ha hb, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl (fun _ _ => by simp [add_mul])
+
+private theorem distribute_term (a b p : ℕ) :
+    a.factorization p * (a*b/p) = b * (a.factorization p * (a/p)) := by
+  by_cases h : p ∣ a
+  · rw [Nat.mul_comm a b, Nat.mul_div_assoc b h]
+    ac_rfl
+  · simp [Nat.factorization_eq_zero_of_not_dvd h]
+
+private theorem derivative_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    arithmeticDerivative (a*b) = b * arithmeticDerivative a + a * arithmeticDerivative b := by
+  unfold arithmeticDerivative
+  rw [extend_sum (n:=a) (s:=a.primeFactors ∪ b.primeFactors) Finset.subset_union_left,
+    extend_sum (n:=b) (s:=a.primeFactors ∪ b.primeFactors) Finset.subset_union_right,
+    Nat.primeFactors_mul ha hb, Nat.factorization_mul ha hb, Finset.mul_sum, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro p _
+  rw [Finsupp.add_apply, add_mul, distribute_term a b p]
+  exact congrArg (_ + ·) (by simpa only [Nat.mul_comm a b] using distribute_term b a p)
+
+private theorem derivative_prime {p : ℕ} (hp : p.Prime) : arithmeticDerivative p = 1 := by
+  simp [arithmeticDerivative, hp, Nat.div_self hp.pos]
+
+private theorem derivative_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    arithmeticDerivative (p^e) = e*p^(e-1) := by
+  induction e with
+  | zero => simp [arithmeticDerivative]
+  | succ n ih =>
+    rw [pow_succ, derivative_mul (pow_ne_zero _ hp.ne_zero) hp.ne_zero, derivative_prime hp, ih]
+    cases n with
+    | zero => simp
+    | succ a => simp [pow_succ, Nat.add_mul]; ring
+
+private theorem log_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    primorialLog (p^e) = e * primorial (p-1) := by
+  induction e with
+  | zero => simp [primorialLog]
+  | succ n ih =>
+    rw [pow_succ, log_mul (pow_ne_zero _ hp.ne_zero) hp.ne_zero, ih, Nat.succ_mul]
+    simp [primorialLog, hp]
 
 private theorem logRem {r : ℕ} (hr : r ≠ 0) (h3 : ¬ 3 ∣ r)
     (cap : ¬ 2^2 ∣ r) :
