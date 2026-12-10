@@ -1389,58 +1389,12 @@ private def selected : List (List ℕ) := [
   offsets152, offsets153, offsets154, offsets155, offsets156, offsets157, offsets158, offsets159,
   offsets160, offsets161, offsets162, offsets163, offsets164, offsets165]
 
+-- Check the windows in one declaration so asynchronous elaboration does not
+-- allocate ten separate reductions of the packed bitmaps at once.
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 5000 in
-private theorem band0 : check selected 0 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band1 : check selected 500000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band2 : check selected 1000000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band3 : check selected 1500000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band4 : check selected 2000000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band5 : check selected 2500000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band6 : check selected 3000000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band7 : check selected 3500000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band8 : check selected 4000000 500000 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 5000 in
-private theorem band9 : check selected 4500000 500000 := by decide +kernel
-
 private theorem all_checks (j : ℕ) (hj : j < 10) : check selected (500000*j) 500000 := by
-  interval_cases j
-  · exact band0
-  · exact band1
-  · exact band2
-  · exact band3
-  · exact band4
-  · exact band5
-  · exact band6
-  · exact band7
-  · exact band8
-  · exact band9
+  interval_cases j <;> decide +kernel
 
 theorem solve : OMA.R_oeis_a338103_R1_H2_R1_H2_R1.H1 := by
   intro n hn hlu h0 h2 hs
