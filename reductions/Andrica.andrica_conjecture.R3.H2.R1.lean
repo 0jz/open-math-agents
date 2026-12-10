@@ -31,10 +31,12 @@ theorem main : H1 → H2 → OMA.R_Andrica_andrica_conjecture_R3.H2 := by
     change (!decide (g ≤ 2*k+1)) = false at h
     simpa using h
   by_cases hs : g < 2*k
-  · have hg : g^2 < (2*k)^2 := Nat.pow_lt_pow_left hs (by decide)
-    have hle : (2*k)^2 ≤ 4*p := by
-      rw [Nat.mul_pow]
-      norm_num <;> exact hk
+  · have hsucc : g + 1 ≤ 2*k := by omega
+    have hmul : (g+1)*(g+1) ≤ (2*k)*(2*k) :=
+      Nat.mul_le_mul hsucc hsucc
+    have hg : g^2 < (2*k)^2 := by
+      nlinarith [hmul, Nat.zero_le g]
+    have hle : (2*k)^2 ≤ 4*p := by nlinarith [hk]
     exact lt_of_lt_of_le hg hle
   · have h := h2 n (Nat.le_of_not_gt hs) hb
     change (!decide (g^2 < 4*p)) = false at h
