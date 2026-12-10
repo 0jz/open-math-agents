@@ -4,7 +4,7 @@ import OMAReductions.R_opg_wide_partition_conjecture_R2_H2_R1
 -- Credit: @saques
 
 /-!
-# The no-free-slot residual with `1` as a part: the cases `a ≤ 4` are closed
+# The no-free-slot residual with `1` as a part: the cases `a ≤ 5` are closed
 
 Write the partition as `hi ++ a :: a :: lo` (`decompose_unique_double`).
 
@@ -33,28 +33,31 @@ Write the partition as `hi ++ a :: a :: lo` (`decompose_unique_double`).
   `[5, 5, 3, 1]` is filled with cell sums `≤ 6`, with `6` but without `8` the block
   `[7, 6, 5, 5, 3, 1]` with cell sums `≤ 8`; otherwise the chain `1, 3, 5, 5, 6, …, m` is filled
   like the `lo = [1, 4]` chain (same rule for the rows `≥ 13`, other fixed table; `chain13_case`).
-* What remains is `a = 5` with parts below `5` equal to `{1, 2}` (`H1`) and `a ≥ 6` (`H2`).
+* `a = 5` with `lo = [1, 2]` (`3, 4` not parts): `8, 9` are forced; without `6` the block
+  `[5, 5, 2, 1]` is filled with cell sums `≤ 6`, with `6` but without `7` the block
+  `[6, 5, 5, 2, 1]` with cell sums `≤ 7`; otherwise the chain `1, 2, 5, 5, 6, …, m` is filled like
+  the `lo = [1, 4]` chain (same rule for the rows `≥ 13`, other fixed table; `chain12_case`).
+* So `a ≤ 5` is closed. What remains is `a = 6` (`H1`) and `a ≥ 7` (`H2`).
 -/
 
 namespace OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
 
 open OMA.S_opg_wide_partition_conjecture OMA.R_opg_wide_partition_conjecture_R2_H2_R1
 
-/-- The residual with doubled part `a = 5` and parts below `5` equal to `{1, 2}`. -/
+/-- The residual with doubled part `a = 6`. -/
 def H1 : Prop :=
-  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), a = 5 →
+  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), a = 6 →
     lam.parts.count a = 2 →
     (∀ b ≠ a, lam.parts.count b ≤ 1) →
     (∃ b ∈ lam.parts, b < a) →
     (∃ b ∈ lam.parts, a < b) →
     (∀ v, 1 ≤ v → v < a → v ∈ lam.parts ∨ v + a ∈ lam.parts) →
     1 ∈ lam.parts →
-    (2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts) →
     IsWide lam.parts → IsLatin lam.parts
 
-/-- The residual with doubled part `a ≥ 6`. -/
+/-- The residual with doubled part `a ≥ 7`. -/
 def H2 : Prop :=
-  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), 6 ≤ a →
+  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), 7 ≤ a →
     lam.parts.count a = 2 →
     (∀ b ≠ a, lam.parts.count b ≤ 1) →
     (∃ b ∈ lam.parts, b < a) →
@@ -2313,8 +2316,254 @@ theorem case_a5_lo13 (n : ℕ) (lam : Nat.Partition n)
     · rw [ha]; decide
     · rw [Multiset.count_eq_zero.mpr m6]; decide
 
-/-- The case `a = 5`, except parts below `5` equal to `{1, 2}` (residual `H1`). -/
-theorem case_a5 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
+theorem ch12T1 : ∀ i < 11, ∀ j < ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0,
+    1 ≤ (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j 0 ∧
+    (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j 0 ≤ ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0 ∧
+    (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j 0 + j ≤ 14 := by decide
+
+theorem ch12T2 : ∀ i < 11, ∀ j < ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0, ∀ j' < ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0,
+    (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j 0 = (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j' 0 →
+    j = j' := by decide
+
+theorem ch12T3 : ∀ i < 11, ∀ i' < i, ∀ j < ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0, j < ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i' 0 →
+    (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j 0 ≠ (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i' []).getD j 0 := by decide
+
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 2048 in
+theorem ch12F4 : ∀ s < 5, ∀ L < 17, 13 ≤ L → (s = 0 ∨ s = 2 ∨ s = 3 → L % 2 = 0) →
+    (s = 1 ∨ s = 4 → L % 2 = 1) → (s < 2 → 14 ≤ L) →
+    ∀ i < 11, ∀ j < ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0, (if j < 5 then L - (([[0, 1, 3, 2, 4], [0, 4, 1, 2, 3], [0, 1, 3, 2, 4], [2, 0, 3, 1, 4], [0, 4, 1, 3, 2]] : List (List ℕ)).getD s []).getD j 0 else if L ≤ j + 5 then (([[5, 4, 2, 3, 1], [3, 5, 4, 2, 1], [5, 4, 1, 2, 3], [5, 4, 1, 2, 3], [3, 2, 5, 4, 1]] : List (List ℕ)).getD s []).getD (j + 5 - L) 0 else L - j) ≠ (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD i []).getD j 0 := by decide
+
+theorem ch12TLb : ∀ i < 11, ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD i 0 ≤ 12 := by decide
+
+
+
+set_option maxHeartbeats 4000000 in
+/-- The consecutive chain for `a = 5`, `lo = [1, 2]`: `1, 2, 5, 5, 6, 7, 8, 9` are parts, `3, 4`
+are not. First missing part `m + 1`; for `m ≤ 13` explicit tables, for `m ≥ 14` the period-2 rule
+`E m L j` on the rows `L ≥ 13` above a fixed table for the rows `12, …, 6, 5, 5, 2, 1`. -/
+theorem chain12_case {n : ℕ} (lam : Nat.Partition n) (ha : lam.parts.count 5 = 2)
+    (hrest : ∀ b ≠ 5, lam.parts.count b ≤ 1) (m1 : 1 ∈ lam.parts) (m2 : 2 ∈ lam.parts)
+    (n3 : 3 ∉ lam.parts) (n4 : 4 ∉ lam.parts) (m6 : 6 ∈ lam.parts) (m7 : 7 ∈ lam.parts)
+    (m8 : 8 ∈ lam.parts) (m9 : 9 ∈ lam.parts) : IsLatin lam.parts := by
+  classical
+  obtain ⟨S, hS⟩ : ∃ S : ℕ → ℕ → ℕ, ∀ m L, S m L =
+        if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 1 ∧ L = m then 1 else if m % 2 = 1 ∧ L + 1 = m then 2 else if L % 2 = 0 then 3 else 4 :=
+    ⟨_, fun _ _ => rfl⟩
+  obtain ⟨E, hE⟩ : ∃ E : ℕ → ℕ → ℕ → ℕ, ∀ m L j, E m L j =
+        if j < 5 then L - (([[0, 1, 3, 2, 4], [0, 4, 1, 2, 3], [0, 1, 3, 2, 4], [2, 0, 3, 1, 4], [0, 4, 1, 3, 2]] : List (List ℕ)).getD (S m L) []).getD j 0 else if L ≤ j + 5 then (([[5, 4, 2, 3, 1], [3, 5, 4, 2, 1], [5, 4, 1, 2, 3], [5, 4, 1, 2, 3], [3, 2, 5, 4, 1]] : List (List ℕ)).getD (S m L) []).getD (j + 5 - L) 0 else L - j :=
+    ⟨_, fun _ _ _ => rfl⟩
+  have hex : ∃ g, 10 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 10, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg9 : 10 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 6 ≤ d → d < Nat.find hex → d ∈ lam.parts := by
+    intro d h6 hd
+    by_contra hc
+    by_cases h9 : 10 ≤ d
+    · exact Nat.find_min hex hd ⟨h9, hc⟩
+    · interval_cases d <;> contradiction
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg9 hgn hmem
+  have hm8 : 9 ≤ m := by omega
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 5 then 2 else if d = 2 ∨ d = 1 ∨ (6 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d5 : d = 5
+    · rw [if_pos d5, d5, ha]
+    rw [if_neg d5]
+    by_cases hc : d = 2 ∨ d = 1 ∨ (6 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h | h | h
+      · rw [h]; exact le_antisymm (hrest 2 (by omega)) (one_le_count m2)
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 3 ∨ d = 4 ∨ d = m + 1 by omega) with h | h | h
+    · exact n3 (h ▸ hd')
+    · exact n4 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hsm : m ≤ 13
+  · interval_cases m
+    · refine finish lam 10 [9, 8, 7, 6, 5, 5, 2, 1] [[8, 9, 1, 7, 6, 5, 4, 3, 2], [7, 8, 6, 4, 5, 3, 2, 1], [6, 7, 3, 5, 4, 2, 1], [5, 6, 4, 2, 3, 1], [3, 4, 5, 1, 2], [4, 5, 2, 3, 1], [2, 1], [1]]
+        (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+        (by decide)
+      intro d hd
+      rw [hcnt d hd]
+      interval_cases d <;> decide
+    · refine finish lam 11 [10, 9, 8, 7, 6, 5, 5, 2, 1] [[8, 10, 9, 2, 7, 6, 5, 4, 3, 1], [9, 5, 8, 7, 6, 3, 4, 1, 2], [7, 8, 6, 4, 1, 5, 3, 2], [3, 7, 5, 6, 4, 2, 1], [6, 2, 4, 5, 3, 1], [5, 4, 1, 3, 2], [4, 3, 2, 1, 5], [2, 1], [1]]
+        (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+        (by decide)
+      intro d hd
+      rw [hcnt d hd]
+      interval_cases d <;> decide
+    · refine finish lam 12 [11, 10, 9, 8, 7, 6, 5, 5, 2, 1] [[10, 11, 7, 9, 8, 3, 6, 5, 4, 1, 2], [9, 2, 10, 8, 7, 6, 5, 4, 1, 3], [5, 8, 9, 7, 6, 4, 3, 1, 2], [8, 7, 3, 6, 1, 5, 4, 2], [7, 6, 5, 3, 4, 2, 1], [6, 5, 4, 2, 3, 1], [4, 3, 1, 5, 2], [3, 4, 2, 1, 5], [2, 1], [1]]
+        (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+        (by decide)
+      intro d hd
+      rw [hcnt d hd]
+      interval_cases d <;> decide
+    · refine finish lam 13 [12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] [[12, 11, 9, 10, 8, 7, 5, 6, 3, 4, 1, 2], [11, 10, 3, 7, 9, 8, 6, 4, 5, 1, 2], [9, 7, 10, 8, 6, 5, 4, 2, 1, 3], [7, 8, 1, 9, 4, 6, 3, 5, 2], [8, 6, 5, 3, 7, 4, 2, 1], [6, 4, 7, 2, 5, 3, 1], [3, 5, 6, 4, 2, 1], [5, 2, 4, 1, 3], [4, 3, 2, 5, 1], [2, 1], [1]]
+        (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+        (by decide)
+      intro d hd
+      rw [hcnt d hd]
+      interval_cases d <;> decide
+    · refine finish lam 14 [13, 12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] [[13, 11, 12, 9, 10, 8, 7, 3, 6, 5, 4, 2, 1], [11, 12, 9, 10, 7, 3, 8, 6, 5, 4, 2, 1], [10, 8, 6, 11, 9, 7, 5, 4, 1, 2, 3], [9, 10, 8, 7, 4, 5, 6, 2, 3, 1], [3, 9, 7, 1, 8, 6, 4, 5, 2], [8, 7, 2, 5, 6, 4, 3, 1], [7, 5, 4, 6, 3, 2, 1], [6, 4, 5, 3, 2, 1], [5, 2, 3, 4, 1], [4, 3, 1, 2, 5], [2, 1], [1]]
+        (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+        (by decide)
+      intro d hd
+      rw [hcnt d hd]
+      interval_cases d <;> decide
+  have hm14 : 14 ≤ m := by omega
+  have hlen : ((List.range (m - 12)).map (fun k => m - k)).length = m - 12 := by simp
+  have hnd : ((List.range (m - 12)).map (fun k => m - k)).Nodup := by
+    apply List.Nodup.map_on _ List.nodup_range
+    intro x hx y hy hxy
+    rw [List.mem_range] at hx hy
+    omega
+  have hrc : ∀ d, ((List.range (m - 12)).map (fun k => m - k)).count d = if 13 ≤ d ∧ d ≤ m then 1 else 0 := by
+    intro d
+    rw [hnd.count]
+    by_cases h : 13 ≤ d ∧ d ≤ m
+    · rw [if_pos h, if_pos]
+      exact List.mem_map.mpr ⟨m - d, List.mem_range.mpr (by omega), by omega⟩
+    · rw [if_neg h, if_neg]
+      intro hd
+      obtain ⟨k, hk, hkd⟩ := List.mem_map.mp hd
+      rw [List.mem_range] at hk
+      omega
+  have hTLc : ∀ d, ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).count d =
+      if d = 5 then 2 else if (6 ≤ d ∧ d ≤ 12) ∨ d = 2 ∨ d = 1 then 1 else 0 := by
+    intro d
+    simp only [List.count_cons, List.count_nil, beq_iff_eq]
+    split_ifs <;> omega
+  have hBlen : (((List.range (m - 12)).map (fun k => m - k)) ++ ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ)).length = m - 1 := by simp; omega
+  have hBget : ∀ k, (((List.range (m - 12)).map (fun k => m - k)) ++ ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ)).getD k 0 = if k < m - 12 then m - k else ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ).getD (k - (m - 12)) 0 := by
+    intro k
+    by_cases hk : k < m - 12
+    · rw [List.getD_append _ _ _ _ (by rw [hlen]; exact hk), if_pos hk,
+        List.getD_eq_getElem _ _ (by rw [hlen]; exact hk)]
+      simp
+    · rw [List.getD_append_right _ _ _ _ (by rw [hlen]; omega), hlen, if_neg hk]
+  refine finish_fun lam (m + 1) (((List.range (m - 12)).map (fun k => m - k)) ++ ([12, 11, 10, 9, 8, 7, 6, 5, 5, 2, 1] : List ℕ))
+    (fun k j => if k < m - 12 then E m (m - k) j else (([[10, 12, 8, 11, 9, 7, 6, 2, 5, 4, 1, 3], [11, 10, 7, 9, 8, 6, 1, 5, 4, 3, 2], [9, 8, 10, 6, 7, 4, 5, 3, 2, 1], [6, 7, 9, 8, 3, 5, 2, 4, 1], [8, 4, 5, 7, 6, 2, 3, 1], [7, 6, 1, 5, 2, 3, 4], [3, 5, 6, 2, 4, 1], [5, 2, 4, 3, 1], [4, 3, 2, 1, 5], [2, 1], [1]] : List (List ℕ)).getD (k - (m - 12)) []).getD j 0)
+    (fun d hd => hrest d (by omega)) ?_ ?_ ?_ ?_ ?_ ?_
+  · intro d hd
+    rw [hcnt d hd, List.count_append, hrc, hTLc]
+    split_ifs <;> omega
+  · intro d hd
+    rcases List.mem_append.mp hd with h | h
+    · obtain ⟨k, _, rfl⟩ := List.mem_map.mp h
+      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      omega
+  · rw [List.pairwise_append]
+    refine ⟨List.pairwise_map.mpr (List.pairwise_lt_range.imp (fun h => by omega)), by decide, ?_⟩
+    intro a ha' b hb
+    obtain ⟨k, hk, rfl⟩ := List.mem_map.mp ha'
+    rw [List.mem_range] at hk
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+    omega
+  · intro k hk j hj
+    rw [hBlen] at hk
+    rw [hBget] at hj ⊢
+    try dsimp only
+    by_cases hk12 : k < m - 12
+    · simp only [if_pos hk12] at hj ⊢
+      exact ch14P1 S hS E hE m (m - k) j hm14 (by omega) (by omega) hj
+    · simp only [if_neg hk12] at hj ⊢
+      have := ch12T1 (k - (m - 12)) (by omega) j hj
+      omega
+  · intro k hk j hj j' hj' h
+    rw [hBlen] at hk
+    rw [hBget] at hj hj'
+    try dsimp only at h
+    by_cases hk12 : k < m - 12
+    · simp only [if_pos hk12] at hj hj' h
+      exact ch14P2 S hS E hE m (m - k) j j' hm14 (by omega) (by omega) hj hj' h
+    · simp only [if_neg hk12] at hj hj' h
+      exact ch12T2 (k - (m - 12)) (by omega) j hj j' hj' h
+  · intro k hk k' hk' j hj hj'
+    rw [hBlen] at hk
+    rw [hBget] at hj hj'
+    try dsimp only
+    by_cases hk12 : k < m - 12
+    · have hk12' : k' < m - 12 := by omega
+      simp only [if_pos hk12, if_pos hk12'] at hj hj' ⊢
+      exact (ch14P3 S hS E hE m (m - k') (m - k) j hm14 (by omega) (by omega) (by omega) hj).symm
+    · simp only [if_neg hk12] at hj ⊢
+      by_cases hk12' : k' < m - 12
+      · simp only [if_pos hk12'] at hj' ⊢
+        rw [hE]
+        obtain ⟨hs, hsh⟩ := ch14S S hS m (m - k')
+        have t1 := ch12T1 (k - (m - 12)) (by omega) j hj
+        have tl := ch12TLb (k - (m - 12)) (by omega)
+        by_cases hL16 : m - k' ≤ 16
+        · exact (ch12F4 (S m (m - k')) hs (m - k') (by omega) (by omega)
+            (by omega) (by omega) (by omega)
+            (k - (m - 12)) (by omega) j hj).symm
+        · by_cases hj5 : j < 5
+          · rw [if_pos hj5]
+            have := ch14FH _ hs j hj5
+            omega
+          · rw [if_neg hj5, if_neg (by omega)]
+            omega
+      · simp only [if_neg hk12'] at hj' ⊢
+        exact ch12T3 (k - (m - 12)) (by omega) (k' - (m - 12)) (by omega) j hj hj'
+
+/-- The case `a = 5` with `lo = [1, 2]`: `8, 9` are forced; without `6` the block `[5, 5, 2, 1]` is
+filled with cell sums `≤ 6`, with `6` but without `7` the block `[6, 5, 5, 2, 1]` with cell sums
+`≤ 7`, otherwise `chain12_case`. -/
+theorem case_a5_lo12 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 5 = 2)
+    (hrest : ∀ b ≠ 5, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 5 → v ∈ lam.parts ∨ v + 5 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (m2 : 2 ∈ lam.parts) (n3 : 3 ∉ lam.parts) (n4 : 4 ∉ lam.parts) :
+    IsLatin lam.parts := by
+  have m8 : 8 ∈ lam.parts := by
+    rcases hnf 3 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n3
+    · simpa using h
+  have m9 : 9 ∈ lam.parts := by
+    rcases hnf 4 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n4
+    · simpa using h
+  by_cases m6 : 6 ∈ lam.parts
+  · by_cases m7 : 7 ∈ lam.parts
+    · exact chain12_case lam ha hrest m1 m2 n3 n4 m6 m7 m8 m9
+    · refine finish lam 7 [6, 5, 5, 2, 1] [[6, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1], [4, 2, 5, 1, 3], [2, 1], [1]]
+        (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+        (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+      · rw [Multiset.count_eq_zero.mpr n3]; decide
+      · rw [Multiset.count_eq_zero.mpr n4]; decide
+      · rw [ha]; decide
+      · rw [le_antisymm (hrest 6 (by omega)) (one_le_count m6)]; decide
+      · rw [Multiset.count_eq_zero.mpr m7]; decide
+  · refine finish lam 6 [5, 5, 2, 1] [[5, 4, 3, 2, 1], [4, 5, 1, 3, 2], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+      (by decide)
+    intro d hd
+    interval_cases d
+    · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+    · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+    · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+    · rw [Multiset.count_eq_zero.mpr n3]; decide
+    · rw [Multiset.count_eq_zero.mpr n4]; decide
+    · rw [ha]; decide
+    · rw [Multiset.count_eq_zero.mpr m6]; decide
+
+/-- The case `a = 5`. -/
+theorem case_a5 (n : ℕ) (lam : Nat.Partition n)
     (ha : lam.parts.count 5 = 2)
     (hrest : ∀ b ≠ 5, lam.parts.count b ≤ 1)
     (hsmall : ∃ b ∈ lam.parts, b < 5) (hbig : ∃ b ∈ lam.parts, 5 < b)
@@ -2458,7 +2707,7 @@ theorem case_a5 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
     · subst e1; have := one_le_count m1; exact le_trans (by decide) this
     simp only [List.count_cons, List.count_nil, beq_iff_eq]
     split_ifs <;> omega
-  · exact h₁ n lam 5 rfl ha hrest hsmall hbig hnf m1 ⟨m2, m3, m4⟩ hw
+  · exact case_a5_lo12 n lam ha hrest hnf m1 m2 m3 m4
   · -- 3, 4, no 2
     have n2 := m2
     have m7 : 7 ∈ lam.parts := by
@@ -2504,11 +2753,13 @@ theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := 
   obtain ⟨b, hb, hba⟩ := hsmall
   have hb0 : 0 < b := lam.parts_pos hb
   have ha2 : 2 ≤ a := by omega
-  rcases (show a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ 6 ≤ a by omega) with rfl | rfl | rfl | rfl | h6
+  rcases (show a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ 7 ≤ a by omega) with
+    rfl | rfl | rfl | rfl | h6 | h7
   · exact (a2_impossible lam ha h1 hw).elim
   · exact case_a3 n lam ha hrest hnf h1 hw
   · exact case_a4 n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
-  · exact case_a5 h₁ n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
-  · exact h₂ n lam a h6 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact case_a5 n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact h₁ n lam a h6 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact h₂ n lam a h7 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
 
 end OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
