@@ -4449,3 +4449,5 @@ end TournamentDegreeTransfer
 
 theorem OMA.solution : OMA.R_arxiv_2009_06565_R1.H1 :=
   ⟨TournamentLinking.directed8, TournamentLinking.directed8_not_linkless⟩
+
+-- i101: trigger check-proof on the proof path
