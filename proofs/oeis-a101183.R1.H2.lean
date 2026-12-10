@@ -6,7 +6,6 @@ Proof from @bufoproover (PR #198341, commit 21d149fdf350e51c0fbdea25abb9bc3c73db
 Changes: added source attribution, normalized line endings, and addressed Lean warnings.
 -/
 
-import OMAStatements.S_oeis_a101183
 
 namespace OMA.DigitReturn
 open Function OMA.S_oeis_a101183
