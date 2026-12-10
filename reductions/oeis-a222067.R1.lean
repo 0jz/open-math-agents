@@ -47,17 +47,17 @@ def H1 : Prop :=
   ∀ C : Set (EuclideanSpace ℝ (Fin 6)), IsSpherePacking C →
     upperDensity C ≤ Real.pi ^ 3 / (48 * Real.sqrt 3)
 
-/-- Attainability: the bound is achieved by a packing (a scaled `E₆` lattice). -/
+/-- Attainability from below: a scaled `E₆` lattice gives a packing whose center density is at
+least the claimed value. The matching upper bound is supplied by H1. -/
 def H2 : Prop :=
   ∃ C : Set (EuclideanSpace ℝ (Fin 6)), IsSpherePacking C ∧
-    centerDensity C = 1 / (8 * Real.sqrt 3)
+    1 / (8 * Real.sqrt 3) ≤ centerDensity C
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a222067.main := by
   intro h1 h2
-  constructor
-  · obtain ⟨C, hC, hCd⟩ := h2
-    exact ⟨C, hC, hCd.symm⟩
-  · rintro δ ⟨C, hC, rfl⟩
+  have hub : ∀ C : Set (EuclideanSpace ℝ (Fin 6)), IsSpherePacking C →
+      centerDensity C ≤ 1 / (8 * Real.sqrt 3) := by
+    intro C hC
     have hV : (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 6)) 1)).toReal =
         Real.pi ^ 3 / 6 := vol_ball6
     have hspos : 0 < Real.sqrt 3 := by positivity
@@ -68,5 +68,10 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a222067.main := by
     rw [div_mul_eq_mul_div]
     field_simp
     ring
+  constructor
+  · obtain ⟨C, hC, hlo⟩ := h2
+    exact ⟨C, hC, (le_antisymm (hub C hC) hlo).symm⟩
+  · rintro δ ⟨C, hC, rfl⟩
+    exact hub C hC
 
 end OMA.R_oeis_a222067_R1
