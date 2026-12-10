@@ -9,9 +9,10 @@ import OMAReductions.R_mo_319175_R1_H1_R1
 -/
 
 open Finset
-open Classical
 
 namespace MoatLeaf
+
+open Classical
 
 /-- `z` lies in the `K × K` box with index `q`. -/
 def inBox (K : ℕ) (q : ℤ × ℤ) (z : GaussianInt) : Prop :=
