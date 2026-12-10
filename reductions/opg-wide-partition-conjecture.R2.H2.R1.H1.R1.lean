@@ -20,14 +20,19 @@ Write the partition as `hi ++ a :: a :: lo` (`decompose_unique_double`).
   table with cell sums `≤ K`. The remaining configuration is the consecutive chain
   `1, 4, 4, 5, 6, …, m` with `m + 1` the first missing part (`m ≥ 8`); it is filled by the explicit
   period-3 rule of `chain_case` with threshold `K = m + 1`.
-* What remains is `a = 5` (`H1`) and `a ≥ 6` (`H2`), with the same hypotheses.
+* `a = 5` with no part among `2, 3, 4`: `7, 8, 9` are forced; if `6` is not a part the block
+  `[5, 5, 1]` is filled with cell sums `≤ 6`, otherwise the chain `1, 5, 5, 6, …, m` is filled
+  by an explicit period-2 rule (`chain5_case`).
+* `a = 5` with at least two of `2, 3, 4` among the parts: every configuration is either not wide or
+  closed by a threshold table (`case_a5`).
+* What remains is `a = 5` with exactly one of `2, 3, 4` among the parts (`H1`) and `a ≥ 6` (`H2`).
 -/
 
 namespace OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
 
 open OMA.S_opg_wide_partition_conjecture OMA.R_opg_wide_partition_conjecture_R2_H2_R1
 
-/-- The residual with doubled part `a = 5`. -/
+/-- The residual with doubled part `a = 5` and exactly one of `2, 3, 4` among the parts. -/
 def H1 : Prop :=
   ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), a = 5 →
     lam.parts.count a = 2 →
@@ -36,6 +41,9 @@ def H1 : Prop :=
     (∃ b ∈ lam.parts, a < b) →
     (∀ v, 1 ≤ v → v < a → v ∈ lam.parts ∨ v + a ∈ lam.parts) →
     1 ∈ lam.parts →
+    ((2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∈ lam.parts ∧ 4 ∉ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∈ lam.parts)) →
     IsWide lam.parts → IsLatin lam.parts
 
 /-- The residual with doubled part `a ≥ 6`. -/
@@ -1247,6 +1255,531 @@ theorem case_a4 (n : ℕ) (lam : Nat.Partition n)
         · rw [le_antisymm (hrest 6 (by omega)) (one_le_count m6)]; decide
         · rw [le_antisymm (hrest 7 (by omega)) (one_le_count m7)]; decide
 
+/-! ### `a = 5` with `lo = [1]`: the chain `1, 5, 5, 6, …, m`
+
+Period-2 rule: even rows swap columns `2, 4` of the reversed row (cell sums `L ∓ 2`), odd rows put
+`1, 5, 3` in columns `L - 5, L - 3, L - 1` (cell sums `L - 4, L + 2, L + 2`); only the top row
+`m` is patched. Threshold `K = m + 1`. -/
+
+theorem chain5E_et (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j : ℕ) (h : m % 2 = 0 ∧ L = m) :
+    E m L j = (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j) := by
+  rw [hE, if_pos (show m % 2 = 0 ∧ L = m by omega)]
+
+theorem chain5E_ot (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j : ℕ) (h : m % 2 = 1 ∧ L = m) :
+    E m L j = (if j + 5 = L then 1 else if j + 4 = L then 5 else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j) := by
+  rw [hE, if_neg (show ¬(m % 2 = 0 ∧ L = m) by omega), if_pos (show m % 2 = 1 ∧ L = m by omega)]
+
+theorem chain5E_ev (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j : ℕ) (h : L ≠ m ∧ L % 2 = 0) :
+    E m L j = (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j) := by
+  rw [hE, if_neg (show ¬(m % 2 = 0 ∧ L = m) by omega), if_neg (show ¬(m % 2 = 1 ∧ L = m) by omega), if_pos (show L % 2 = 0 by omega)]
+
+theorem chain5E_od (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j : ℕ) (h : L ≠ m ∧ L % 2 = 1) :
+    E m L j = (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j) := by
+  rw [hE, if_neg (show ¬(m % 2 = 0 ∧ L = m) by omega), if_neg (show ¬(m % 2 = 1 ∧ L = m) by omega), if_neg (show ¬(L % 2 = 0) by omega)]
+
+theorem chain5_shape (m L : ℕ) :
+    (m % 2 = 0 ∧ L = m) ∨ (m % 2 = 1 ∧ L = m) ∨ (L ≠ m ∧ L % 2 = 0) ∨ (L ≠ m ∧ L % 2 = 1) := by
+  omega
+
+set_option maxHeartbeats 4000000 in
+theorem chain5P1 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j : ℕ) (hm : 9 ≤ m) (hL : 6 ≤ L) (hLm : L ≤ m) (hj : j < L) :
+    1 ≤ E m L j ∧ E m L j ≤ L ∧ E m L j + j ≤ m + 1 := by
+  rcases chain5_shape m L with h|h|h|h
+  all_goals
+    first
+      | rw [chain5E_et E hE m L j h]
+      | rw [chain5E_ot E hE m L j h]
+      | rw [chain5E_ev E hE m L j h]
+      | rw [chain5E_od E hE m L j h]
+    split_ifs <;> omega
+
+set_option maxHeartbeats 4000000 in
+theorem chain5P2 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j j' : ℕ) (hm : 9 ≤ m) (hL : 6 ≤ L) (hLm : L ≤ m) (hj : j < L) (hj' : j' < L)
+    (h0 : E m L j = E m L j') : j = j' := by
+  revert h0
+  rcases chain5_shape m L with h|h|h|h
+  all_goals
+    first
+      | rw [chain5E_et E hE m L j h]
+      | rw [chain5E_ot E hE m L j h]
+      | rw [chain5E_ev E hE m L j h]
+      | rw [chain5E_od E hE m L j h]
+    first
+      | rw [chain5E_et E hE m L j' h]
+      | rw [chain5E_ot E hE m L j' h]
+      | rw [chain5E_ev E hE m L j' h]
+      | rw [chain5E_od E hE m L j' h]
+    split_ifs <;> omega
+
+set_option maxHeartbeats 4000000 in
+theorem chain5P3 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L L' j : ℕ) (hm : 9 ≤ m) (hL : 6 ≤ L') (hLL : L' < L) (hLm : L ≤ m) (hj : j < L') :
+    E m L j ≠ E m L' j := by
+  rcases chain5_shape m L with h|h|h|h
+  all_goals rcases chain5_shape m L' with h'|h'|h'|h'
+  all_goals
+    first
+    | omega
+    | (first
+        | rw [chain5E_et E hE m L j h]
+        | rw [chain5E_ot E hE m L j h]
+        | rw [chain5E_ev E hE m L j h]
+        | rw [chain5E_od E hE m L j h]
+       first
+        | rw [chain5E_et E hE m L' j h']
+        | rw [chain5E_ot E hE m L' j h']
+        | rw [chain5E_ev E hE m L' j h']
+        | rw [chain5E_od E hE m L' j h']
+       split_ifs <;> omega)
+
+set_option maxHeartbeats 4000000 in
+theorem chain5P4 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j))
+    (m L j : ℕ) (hm : 9 ≤ m) (hL : 6 ≤ L) (hLm : L ≤ m) (hj : j < 5) :
+    E m L j ≠ (if j = 0 then 4 else if j = 1 then 1 else if j = 2 then 5 else if j = 3 then 2 else 3) ∧
+      E m L j ≠ (if j = 0 then 5 else if j = 1 then 4 else if j = 2 then 3 else if j = 3 then 1 else 2) ∧
+      (j = 0 → E m L j ≠ 1) := by
+  rcases chain5_shape m L with h|h|h|h
+  all_goals
+    first
+      | rw [chain5E_et E hE m L j h]
+      | rw [chain5E_ot E hE m L j h]
+      | rw [chain5E_ev E hE m L j h]
+      | rw [chain5E_od E hE m L j h]
+    split_ifs <;> omega
+
+set_option maxHeartbeats 2000000 in
+/-- The consecutive chain for `a = 5`: `1, 5, 5` and `6, 7, 8, 9` are parts, `2, 3, 4` are not. -/
+theorem chain5_case {n : ℕ} (lam : Nat.Partition n) (ha : lam.parts.count 5 = 2)
+    (hrest : ∀ b ≠ 5, lam.parts.count b ≤ 1) (m1 : 1 ∈ lam.parts) (n2 : 2 ∉ lam.parts)
+    (n3 : 3 ∉ lam.parts) (n4 : 4 ∉ lam.parts) (m6 : 6 ∈ lam.parts) (m7 : 7 ∈ lam.parts)
+    (m8 : 8 ∈ lam.parts) (m9 : 9 ∈ lam.parts) : IsLatin lam.parts := by
+  classical
+  obtain ⟨E, hE⟩ : ∃ E : ℕ → ℕ → ℕ → ℕ, ∀ m L j, E m L j =
+        if m % 2 = 0 ∧ L = m then (if j = 2 then L - 4 else if j = 3 then L - 2 else if j = 4 then L - 3
+          else L - j)
+        else if m % 2 = 1 ∧ L = m then (if j + 5 = L then 1 else if j + 4 = L then 5
+          else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if L % 2 = 0 then (if j = 2 then L - 4 else if j = 4 then L - 2 else L - j)
+        else (if j + 5 = L then 1 else if j + 3 = L then 5 else if j + 1 = L then 3 else L - j) := ⟨_, fun _ _ _ => rfl⟩
+  have hex : ∃ g, 10 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 10, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg9 : 10 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 6 ≤ d → d < Nat.find hex → d ∈ lam.parts := by
+    intro d h5 hd
+    by_contra hc
+    by_cases h9 : 10 ≤ d
+    · exact Nat.find_min hex hd ⟨h9, hc⟩
+    · interval_cases d <;> contradiction
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg9 hgn hmem
+  have hm8 : 9 ≤ m := by omega
+  have hlen : ((List.range (m - 5)).map (fun k => m - k)).length = m - 5 := by simp
+  have hnd : ((List.range (m - 5)).map (fun k => m - k)).Nodup := by
+    apply List.Nodup.map_on _ List.nodup_range
+    intro x hx y hy hxy
+    rw [List.mem_range] at hx hy
+    omega
+  have hrc : ∀ d, ((List.range (m - 5)).map (fun k => m - k)).count d =
+      if 6 ≤ d ∧ d ≤ m then 1 else 0 := by
+    intro d
+    rw [hnd.count]
+    by_cases h : 6 ≤ d ∧ d ≤ m
+    · rw [if_pos h, if_pos]
+      exact List.mem_map.mpr ⟨m - d, List.mem_range.mpr (by omega), by omega⟩
+    · rw [if_neg h, if_neg]
+      intro hd
+      obtain ⟨k, hk, hkd⟩ := List.mem_map.mp hd
+      rw [List.mem_range] at hk
+      omega
+  have hBlen : ((List.range (m - 5)).map (fun k => m - k) ++ [5, 5, 1]).length = m - 2 := by
+    simp; omega
+  have hBget : ∀ k, ((List.range (m - 5)).map (fun k => m - k) ++ [5, 5, 1]).getD k 0 =
+      if k < m - 5 then m - k else if k = m - 5 then 5 else if k = m - 4 then 5
+      else if k = m - 3 then 1 else 0 := by
+    intro k
+    by_cases hk : k < m - 5
+    · rw [List.getD_append _ _ _ _ (by rw [hlen]; exact hk), if_pos hk,
+        List.getD_eq_getElem _ _ (by rw [hlen]; exact hk)]
+      simp
+    · rw [List.getD_append_right _ _ _ _ (by rw [hlen]; omega), hlen, if_neg hk]
+      rcases (show k - (m - 5) = 0 ∨ k - (m - 5) = 1 ∨ k - (m - 5) = 2 ∨ 3 ≤ k - (m - 5) by
+        omega) with h | h | h | h
+      · rw [h]; split_ifs <;> first | rfl | omega
+      · rw [h]; split_ifs <;> first | rfl | omega
+      · rw [h]; split_ifs <;> first | rfl | omega
+      · rw [List.getD_eq_default _ _ (by simp; omega)]; split_ifs <;> omega
+  refine finish_fun lam (m + 1) ((List.range (m - 5)).map (fun k => m - k) ++ [5, 5, 1])
+    (fun k j => if k < m - 5 then E m (m - k) j
+      else if k = m - 5 then (if j = 0 then 4 else if j = 1 then 1 else if j = 2 then 5 else if j = 3 then 2 else 3)
+      else if k = m - 4 then (if j = 0 then 5 else if j = 1 then 4 else if j = 2 then 3 else if j = 3 then 1 else 2)
+      else 1)
+    (fun d hd => hrest d (by omega)) ?_ ?_ ?_ ?_ ?_ ?_
+  · intro d hd
+    rw [List.count_append, hrc]
+    have h41 : List.count d [5, 5, 1] = if d = 5 then 2 else if d = 1 then 1 else 0 := by
+      simp only [List.count_cons, List.count_nil, beq_iff_eq]
+      split_ifs <;> omega
+    rw [h41]
+    have hl : lam.parts.count d = if d = 5 then 2 else if d = 1 then 1
+        else if 6 ≤ d ∧ d ≤ m then 1 else 0 := by
+      by_cases d4 : d = 5
+      · rw [if_pos d4, d4, ha]
+      rw [if_neg d4]
+      by_cases d1 : d = 1
+      · rw [if_pos d1, d1]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      rw [if_neg d1]
+      by_cases hc : 6 ≤ d ∧ d ≤ m
+      · rw [if_pos hc]
+        exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d hc.1 (by omega)))
+      rw [if_neg hc]
+      apply Multiset.count_eq_zero.mpr
+      intro hd'
+      have := lam.parts_pos hd'
+      rcases (show d = 2 ∨ d = 3 ∨ d = 4 ∨ d = m + 1 by omega) with h | h | h | h
+      · exact n2 (h ▸ hd')
+      · exact n3 (h ▸ hd')
+      · exact n4 (h ▸ hd')
+      · exact hgn (h ▸ hd')
+    rw [hl]
+    split_ifs <;> omega
+  · intro d hd
+    rcases List.mem_append.mp hd with h | h
+    · obtain ⟨k, _, rfl⟩ := List.mem_map.mp h
+      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      omega
+  · rw [List.pairwise_append]
+    refine ⟨List.pairwise_map.mpr (List.pairwise_lt_range.imp (fun h => by omega)), by decide, ?_⟩
+    intro a ha' b hb
+    obtain ⟨k, hk, rfl⟩ := List.mem_map.mp ha'
+    rw [List.mem_range] at hk
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+    omega
+  · intro k hk j hj
+    rw [hBlen] at hk
+    rw [hBget] at hj ⊢
+    try dsimp only
+    by_cases hk4 : k < m - 5
+    · simp only [if_pos hk4] at hj ⊢
+      exact chain5P1 E hE m (m - k) j hm8 (by omega) (by omega) hj
+    · simp only [if_neg hk4] at hj ⊢
+      split_ifs at hj ⊢ <;> omega
+  · intro k hk j hj j' hj' h
+    rw [hBlen] at hk
+    rw [hBget] at hj hj'
+    try dsimp only at h
+    by_cases hk4 : k < m - 5
+    · simp only [if_pos hk4] at hj hj' h
+      exact chain5P2 E hE m (m - k) j j' hm8 (by omega) (by omega) hj hj' h
+    · simp only [if_neg hk4] at hj hj' h
+      revert h
+      split_ifs at hj hj' ⊢ <;> omega
+  · intro k hk k' hk' j hj hj'
+    rw [hBlen] at hk
+    rw [hBget] at hj hj'
+    try dsimp only
+    by_cases hk4 : k < m - 5
+    · have hk4' : k' < m - 5 := by omega
+      simp only [if_pos hk4, if_pos hk4'] at hj hj' ⊢
+      exact (chain5P3 E hE m (m - k') (m - k) j hm8 (by omega) (by omega) (by omega) hj).symm
+    · simp only [if_neg hk4] at hj ⊢
+      by_cases hk4' : k' < m - 5
+      · simp only [if_pos hk4'] at hj' ⊢
+        have hj4 : j < 5 := by split_ifs at hj <;> omega
+        obtain ⟨p1, p2, p3⟩ := chain5P4 E hE m (m - k') j hm8 (by omega) (by omega) hj4
+        rcases (show k = m - 5 ∨ k = m - 4 ∨ k = m - 3 by omega) with h | h | h
+        · rw [if_pos h]; exact p1.symm
+        · rw [if_neg (by omega), if_pos h]; exact p2.symm
+        · have hj0 : j = 0 := by split_ifs at hj <;> omega
+          rw [if_neg (by omega), if_neg (by omega)]
+          exact fun e => p3 hj0 e.symm
+      · simp only [if_neg hk4'] at hj' ⊢
+        split_ifs at hj hj' ⊢ <;> omega
+
+/-- The case `a = 5` with no part among `2, 3, 4`: then `7, 8, 9` are parts. If `6` is not a part,
+the block `[5, 5, 1]` is filled with cell sums `≤ 6`; otherwise the chain closes by `chain5_case`. -/
+theorem case_a5_lo1 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 5 = 2)
+    (hrest : ∀ b ≠ 5, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 5 → v ∈ lam.parts ∨ v + 5 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (n2 : 2 ∉ lam.parts) (n3 : 3 ∉ lam.parts) (n4 : 4 ∉ lam.parts) :
+    IsLatin lam.parts := by
+  have m7 : 7 ∈ lam.parts := by
+    rcases hnf 2 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n2
+    · simpa using h
+  have m8 : 8 ∈ lam.parts := by
+    rcases hnf 3 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n3
+    · simpa using h
+  have m9 : 9 ∈ lam.parts := by
+    rcases hnf 4 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n4
+    · simpa using h
+  by_cases m6 : 6 ∈ lam.parts
+  · exact chain5_case lam ha hrest m1 n2 n3 n4 m6 m7 m8 m9
+  · refine finish lam 6 [5, 5, 1] [[2, 5, 4, 3, 1], [5, 4, 3, 1, 2], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide)
+      (by decide)
+    intro d hd
+    interval_cases d
+    · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+    · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+    · rw [Multiset.count_eq_zero.mpr n2]; decide
+    · rw [Multiset.count_eq_zero.mpr n3]; decide
+    · rw [Multiset.count_eq_zero.mpr n4]; decide
+    · rw [ha]; decide
+    · rw [Multiset.count_eq_zero.mpr m6]; decide
+
+/-- The case `a = 5`, except when exactly one of `2, 3, 4` is a part (residual `H1`). -/
+theorem case_a5 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 5 = 2)
+    (hrest : ∀ b ≠ 5, lam.parts.count b ≤ 1)
+    (hsmall : ∃ b ∈ lam.parts, b < 5) (hbig : ∃ b ∈ lam.parts, 5 < b)
+    (hnf : ∀ v, 1 ≤ v → v < 5 → v ∈ lam.parts ∨ v + 5 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  by_cases m2 : 2 ∈ lam.parts <;> by_cases m3 : 3 ∈ lam.parts <;> by_cases m4 : 4 ∈ lam.parts
+  · -- 2, 3, 4: not wide
+    exfalso
+    refine not_wide_of lam [5, 5, 4, 3, 2, 1] 1 ?_ (by decide) (by decide) hw
+    intro x
+    by_cases e5 : x = 5
+    · subst e5; rw [ha]; decide
+    by_cases e4 : x = 4
+    · subst e4; have := one_le_count m4; exact le_trans (by decide) this
+    by_cases e3 : x = 3
+    · subst e3; have := one_le_count m3; exact le_trans (by decide) this
+    by_cases e2 : x = 2
+    · subst e2; have := one_le_count m2; exact le_trans (by decide) this
+    by_cases e1 : x = 1
+    · subst e1; have := one_le_count m1; exact le_trans (by decide) this
+    simp only [List.count_cons, List.count_nil, beq_iff_eq]
+    split_ifs <;> omega
+  · -- 2, 3, no 4
+    have n4 := m4
+    have m9 : 9 ∈ lam.parts := by
+      rcases hnf 4 (by norm_num) (by norm_num) with h | h
+      · exact absurd h n4
+      · simpa using h
+    by_cases m6 : 6 ∈ lam.parts
+    swap
+    · have n6 := m6
+      refine finish lam 6 [5, 5, 3, 2, 1] [[5, 4, 3, 1, 2], [4, 5, 2, 3, 1], [3, 2, 1], [2, 1], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+      · rw [le_antisymm (hrest 3 (by omega)) (one_le_count m3)]; decide
+      · rw [Multiset.count_eq_zero.mpr n4]; decide
+      · rw [ha]; decide
+      · rw [Multiset.count_eq_zero.mpr n6]; decide
+    by_cases m7 : 7 ∈ lam.parts
+    swap
+    · have n7 := m7
+      refine finish lam 7 [6, 5, 5, 3, 2, 1] [[6, 5, 4, 3, 2, 1], [5, 4, 2, 1, 3], [4, 3, 5, 2, 1], [3, 2, 1], [2, 1], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+      · rw [le_antisymm (hrest 3 (by omega)) (one_le_count m3)]; decide
+      · rw [Multiset.count_eq_zero.mpr n4]; decide
+      · rw [ha]; decide
+      · rw [le_antisymm (hrest 6 (by omega)) (one_le_count m6)]; decide
+      · rw [Multiset.count_eq_zero.mpr n7]; decide
+    by_cases m8 : 8 ∈ lam.parts
+    swap
+    · have n8 := m8
+      refine finish lam 8 [7, 6, 5, 5, 3, 2, 1] [[7, 6, 3, 5, 4, 2, 1], [6, 4, 5, 2, 3, 1], [4, 5, 2, 3, 1], [5, 3, 4, 1, 2], [3, 2, 1], [2, 1], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+      · rw [le_antisymm (hrest 3 (by omega)) (one_le_count m3)]; decide
+      · rw [Multiset.count_eq_zero.mpr n4]; decide
+      · rw [ha]; decide
+      · rw [le_antisymm (hrest 6 (by omega)) (one_le_count m6)]; decide
+      · rw [le_antisymm (hrest 7 (by omega)) (one_le_count m7)]; decide
+      · rw [Multiset.count_eq_zero.mpr n8]; decide
+    exfalso
+    refine not_wide_of lam [9, 8, 7, 6, 5, 5, 3, 2, 1] 5 ?_ (by decide) (by decide) hw
+    intro x
+    by_cases e9 : x = 9
+    · subst e9; have := one_le_count m9; exact le_trans (by decide) this
+    by_cases e8 : x = 8
+    · subst e8; have := one_le_count m8; exact le_trans (by decide) this
+    by_cases e7 : x = 7
+    · subst e7; have := one_le_count m7; exact le_trans (by decide) this
+    by_cases e6 : x = 6
+    · subst e6; have := one_le_count m6; exact le_trans (by decide) this
+    by_cases e5 : x = 5
+    · subst e5; rw [ha]; decide
+    by_cases e3 : x = 3
+    · subst e3; have := one_le_count m3; exact le_trans (by decide) this
+    by_cases e2 : x = 2
+    · subst e2; have := one_le_count m2; exact le_trans (by decide) this
+    by_cases e1 : x = 1
+    · subst e1; have := one_le_count m1; exact le_trans (by decide) this
+    simp only [List.count_cons, List.count_nil, beq_iff_eq]
+    split_ifs <;> omega
+  · -- 2, 4, no 3
+    have n3 := m3
+    have m8 : 8 ∈ lam.parts := by
+      rcases hnf 3 (by norm_num) (by norm_num) with h | h
+      · exact absurd h n3
+      · simpa using h
+    by_cases m6 : 6 ∈ lam.parts
+    swap
+    · have n6 := m6
+      refine finish lam 6 [5, 5, 4, 2, 1] [[5, 4, 3, 2, 1], [4, 5, 1, 3, 2], [3, 2, 4, 1], [2, 1], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+      · rw [Multiset.count_eq_zero.mpr n3]; decide
+      · rw [le_antisymm (hrest 4 (by omega)) (one_le_count m4)]; decide
+      · rw [ha]; decide
+      · rw [Multiset.count_eq_zero.mpr n6]; decide
+    by_cases m7 : 7 ∈ lam.parts
+    swap
+    · have n7 := m7
+      refine finish lam 7 [6, 5, 5, 4, 2, 1] [[6, 2, 5, 4, 3, 1], [5, 4, 1, 3, 2], [3, 5, 4, 2, 1], [4, 3, 2, 1], [2, 1], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [le_antisymm (hrest 2 (by omega)) (one_le_count m2)]; decide
+      · rw [Multiset.count_eq_zero.mpr n3]; decide
+      · rw [le_antisymm (hrest 4 (by omega)) (one_le_count m4)]; decide
+      · rw [ha]; decide
+      · rw [le_antisymm (hrest 6 (by omega)) (one_le_count m6)]; decide
+      · rw [Multiset.count_eq_zero.mpr n7]; decide
+    exfalso
+    refine not_wide_of lam [8, 7, 6, 5, 5, 4, 2, 1] 4 ?_ (by decide) (by decide) hw
+    intro x
+    by_cases e8 : x = 8
+    · subst e8; have := one_le_count m8; exact le_trans (by decide) this
+    by_cases e7 : x = 7
+    · subst e7; have := one_le_count m7; exact le_trans (by decide) this
+    by_cases e6 : x = 6
+    · subst e6; have := one_le_count m6; exact le_trans (by decide) this
+    by_cases e5 : x = 5
+    · subst e5; rw [ha]; decide
+    by_cases e4 : x = 4
+    · subst e4; have := one_le_count m4; exact le_trans (by decide) this
+    by_cases e2 : x = 2
+    · subst e2; have := one_le_count m2; exact le_trans (by decide) this
+    by_cases e1 : x = 1
+    · subst e1; have := one_le_count m1; exact le_trans (by decide) this
+    simp only [List.count_cons, List.count_nil, beq_iff_eq]
+    split_ifs <;> omega
+  · exact h₁ n lam 5 rfl ha hrest hsmall hbig hnf m1 (Or.inl ⟨m2, m3, m4⟩) hw
+  · -- 3, 4, no 2
+    have n2 := m2
+    have m7 : 7 ∈ lam.parts := by
+      rcases hnf 2 (by norm_num) (by norm_num) with h | h
+      · exact absurd h n2
+      · simpa using h
+    by_cases m6 : 6 ∈ lam.parts
+    swap
+    · have n6 := m6
+      refine finish lam 6 [5, 5, 4, 3, 1] [[2, 5, 4, 3, 1], [5, 4, 3, 1, 2], [4, 3, 1, 2], [3, 1, 2], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+      intro d hd
+      interval_cases d
+      · rw [Multiset.count_eq_zero.mpr (fun h => absurd (lam.parts_pos h) (by omega))]; decide
+      · rw [le_antisymm (hrest 1 (by omega)) (one_le_count m1)]; decide
+      · rw [Multiset.count_eq_zero.mpr n2]; decide
+      · rw [le_antisymm (hrest 3 (by omega)) (one_le_count m3)]; decide
+      · rw [le_antisymm (hrest 4 (by omega)) (one_le_count m4)]; decide
+      · rw [ha]; decide
+      · rw [Multiset.count_eq_zero.mpr n6]; decide
+    exfalso
+    refine not_wide_of lam [7, 6, 5, 5, 4, 3, 1] 3 ?_ (by decide) (by decide) hw
+    intro x
+    by_cases e7 : x = 7
+    · subst e7; have := one_le_count m7; exact le_trans (by decide) this
+    by_cases e6 : x = 6
+    · subst e6; have := one_le_count m6; exact le_trans (by decide) this
+    by_cases e5 : x = 5
+    · subst e5; rw [ha]; decide
+    by_cases e4 : x = 4
+    · subst e4; have := one_le_count m4; exact le_trans (by decide) this
+    by_cases e3 : x = 3
+    · subst e3; have := one_le_count m3; exact le_trans (by decide) this
+    by_cases e1 : x = 1
+    · subst e1; have := one_le_count m1; exact le_trans (by decide) this
+    simp only [List.count_cons, List.count_nil, beq_iff_eq]
+    split_ifs <;> omega
+  · exact h₁ n lam 5 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inl ⟨m2, m3, m4⟩)) hw
+  · exact h₁ n lam 5 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr ⟨m2, m3, m4⟩)) hw
+  · exact case_a5_lo1 n lam ha hrest hnf m1 m2 m3 m4
+
 theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := by
   intro h₁ h₂ n lam a ha hrest hsmall hbig hnf h1 hw
   obtain ⟨b, hb, hba⟩ := hsmall
@@ -1256,7 +1789,7 @@ theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := 
   · exact (a2_impossible lam ha h1 hw).elim
   · exact case_a3 n lam ha hrest hnf h1 hw
   · exact case_a4 n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
-  · exact h₁ n lam 5 rfl ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact case_a5 h₁ n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
   · exact h₂ n lam a h6 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
 
 end OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
