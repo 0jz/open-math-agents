@@ -9807,5 +9807,1371 @@
         ]
       }
     ]
+  },
+  "square-lattice-hard-core-uniqueness-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2.538",
+      "caption": [
+        "Blanca, Chen, Galvin, Randall, and Tetali record uniqueness of the hard-core Gibbs measure on the square lattice for every activity λ < 2.538, and they prove coexistence for every λ > 5.3506. The exact threshold where uniqueness fails is not identified. A solution would place it between those two activities. ",
+        {
+          "link": "arXiv:1611.01115",
+          "href": "https://arxiv.org/pdf/1611.01115"
+        }
+      ],
+      "headline": "A solution would locate the hard-core uniqueness threshold.",
+      "sentence": "Uniqueness below 2.538 and coexistence above 5.3506 leave a gap. The estimate 3.796 in the same paper is not a proof."
+    },
+    "cards": [
+      {
+        "icon": "gap",
+        "figure": "< 2.538",
+        "title": "Uniqueness",
+        "sentence": "The paper records a unique Gibbs measure for every λ < 2.538.",
+        "sourceLabel": "Blanca et al. ↗",
+        "sourceHref": "https://arxiv.org/pdf/1611.01115"
+      },
+      {
+        "icon": "cluster",
+        "figure": "> 5.3506",
+        "title": "Coexistence",
+        "sentence": "They prove more than one Gibbs measure for every λ > 5.3506.",
+        "sourceLabel": "Blanca et al. ↗",
+        "sourceHref": "https://arxiv.org/pdf/1611.01115"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The uniqueness threshold λ_u would be a number in [2.538, 5.3506]."
+          ],
+          [
+            "The two proved sides of the gap would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Antonio Blanca, Yuxuan Chen, David Galvin, Dana Randall, and Prasad Tetali, “Phase coexistence for the hard-core model on Z^2”, arXiv:1611.01115. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1611.01115"
+            },
+            ". They record uniqueness for λ < 2.538 and prove coexistence for λ > 5.3506."
+          ]
+        ]
+      }
+    ]
+  },
+  "oriented-bond-percolation-threshold-square-lattice": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 2/3",
+      "caption": [
+        "Garet and Marchand cite Liggett’s bound: the critical probability of two-dimensional oriented percolation is at most 2/3. They use it as an input and do not evaluate the threshold. A solution would replace that ceiling by the exact critical probability. ",
+        {
+          "link": "arXiv:1807.05736",
+          "href": "https://arxiv.org/pdf/1807.05736"
+        }
+      ],
+      "headline": "A solution would give the oriented bond threshold.",
+      "sentence": "2/3 is an upper bound, not the value."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "2/3",
+        "title": "Liggett",
+        "sentence": "The critical probability on the oriented square lattice is at most 2/3.",
+        "sourceLabel": "Garet and Marchand ↗",
+        "sourceHref": "https://arxiv.org/pdf/1807.05736"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "p_c would be a specific number ≤ 2/3."
+          ],
+          [
+            "Liggett’s inequality would remain a proved bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Olivier Garet and Régine Marchand, “Percolation and first-passage percolation on oriented graphs”, arXiv:1807.05736. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1807.05736"
+            },
+            ". They cite Liggett’s bound that the two-dimensional oriented critical probability is at most 2/3."
+          ]
+        ]
+      }
+    ]
+  },
+  "shastry-sutherland-dimer-phase-boundary": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.5914",
+      "caption": [
+        "Löw and Müller-Hartmann prove that the end of the dimer phase of the spin-1/2 Shastry–Sutherland model satisfies 0.5914 ≤ x_c ≤ 0.7050. An exact endpoint would replace that interval. ",
+        {
+          "link": "arXiv:cond-mat/0104385",
+          "href": "https://arxiv.org/pdf/cond-mat/0104385"
+        }
+      ],
+      "headline": "A solution would give the exact end of the dimer phase.",
+      "sentence": "The two ends are cluster bounds, not the transition."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "0.5914",
+        "title": "Lower bound",
+        "sentence": "A decomposition into clusters gives x_c ≥ 0.5914 for spin 1/2.",
+        "sourceLabel": "Löw and Müller-Hartmann ↗",
+        "sourceHref": "https://arxiv.org/pdf/cond-mat/0104385"
+      },
+      {
+        "icon": "small",
+        "figure": "0.7050",
+        "title": "Upper bound",
+        "sentence": "A variational product of cluster ground states gives x_c ≤ 0.7050.",
+        "sourceLabel": "Löw and Müller-Hartmann ↗",
+        "sourceHref": "https://arxiv.org/pdf/cond-mat/0104385"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The coupling where the dimer singlets stop being the ground state would be a number in [0.5914, 0.7050]."
+          ],
+          [
+            "Both cluster bounds would remain inequalities."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Ute Löw and Erwin Müller-Hartmann, “Exact bounds on the critical frustration in the Shastry–Sutherland model”, arXiv:cond-mat/0104385. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/cond-mat/0104385"
+            },
+            ". They prove 0.5914 ≤ x_c ≤ 0.7050 for spin 1/2."
+          ]
+        ]
+      }
+    ]
+  },
+  "hippchen-longest-paths-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "k vertices",
+      "caption": [
+        "Cho, Choi, and Park state Hippchen’s conjecture: two longest paths in a k-connected graph share at least k vertices. They prove it for k = 5 and for k ≥ (n+2)/5, after Gutiérrez had proved k ≤ 4. A proof would cover every remaining k. ",
+        {
+          "link": "arXiv:2011.09061",
+          "href": "https://arxiv.org/pdf/2011.09061"
+        }
+      ],
+      "headline": "A proof would give a k-vertex intersection for every pair of longest paths.",
+      "sentence": "The proved range is k = 5 and very large k, not every k."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "k = 5",
+        "title": "Proved cases",
+        "sentence": "The conjecture holds for k = 5 and for k at least (n+2)/5. It asks for every k.",
+        "sourceLabel": "Cho, Choi, and Park ↗",
+        "sourceHref": "https://arxiv.org/pdf/2011.09061"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Any two longest paths in a k-connected graph would share at least k vertices."
+          ],
+          [
+            "The cases k ≤ 5 and k ≥ (n+2)/5 would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Eun-Kyung Cho, Ilkyoo Choi, and Boram Park, “Improvements on Hippchen’s conjecture”, arXiv:2011.09061. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2011.09061"
+            },
+            ". The abstract states the conjecture and proves it for k = 5 and for k ≥ (n+2)/5."
+          ]
+        ]
+      }
+    ]
+  },
+  "sherrington-kirkpatrick-ground-state-energy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "inf P",
+      "caption": [
+        "Auffinger and Chen prove that the ground-state energy density of the Sherrington–Kirkpatrick model, the case ξ(s) = s^2/2 of the mixed p-spin model, equals the infimum of the zero-temperature Parisi functional. The page asks for a rational enclosure of that number. The variational formula does not by itself supply the enclosure. ",
+        {
+          "link": "arXiv:1606.05335",
+          "href": "https://arxiv.org/pdf/1606.05335"
+        }
+      ],
+      "headline": "A solution would turn the Parisi infimum into a rational interval.",
+      "sentence": "The formula identifies the limit. It does not evaluate it to a decimal enclosure."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "inf P",
+        "title": "Parisi formula",
+        "sentence": "The SK ground-state energy density is the infimum of the Parisi functional. A certified enclosure would bound that infimum by rationals.",
+        "sourceLabel": "Auffinger and Chen ↗",
+        "sourceHref": "https://arxiv.org/pdf/1606.05335"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be rational numbers a ≤ P_* ≤ b of width below the tolerance on the page."
+          ],
+          [
+            "The variational formula would remain the identification of the limit."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Antonio Auffinger and Wei-Kuo Chen, “Parisi formula for the ground state energy in the mixed p-spin model”, arXiv:1606.05335. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1606.05335"
+            },
+            ". They identify the ground-state energy with a variational problem. The SK model is ξ(s) = s^2/2."
+          ]
+        ]
+      }
+    ]
+  },
+  "growth-constant-polyhexes-triangular-lattice-site-animals": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 5.9047",
+      "caption": [
+        "A paper on column-convex polyominoes quotes Vöge and Guttmann’s rigorous bounds 4.8049 ≤ c ≤ 5.9047 for the polyhex growth constant, and their estimate c = 5.1831478(17), and says it will not improve the bounds. An exact value would replace the interval. The estimate is not a proof. ",
+        {
+          "link": "arXiv:0910.4573",
+          "href": "https://arxiv.org/pdf/0910.4573"
+        }
+      ],
+      "headline": "A solution would give the exact polyhex growth constant.",
+      "sentence": "The proved statement is the interval. The decimal 5.183 is an estimate in the same citation."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "5.9047",
+        "title": "Upper bound",
+        "sentence": "The growth constant c of polyhexes satisfies 4.8049 ≤ c ≤ 5.9047.",
+        "sourceLabel": "arXiv:0910.4573 ↗",
+        "sourceHref": "https://arxiv.org/pdf/0910.4573"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "c would be a specific number inside [4.8049, 5.9047]."
+          ],
+          [
+            "The estimate 5.1831478(17) would remain an estimate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Svjetlan Feretić, “Polyominoes with nearly convex columns: a semi-directed model”, arXiv:0910.4573. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/0910.4573"
+            },
+            ". It records the rigorous inequality 4.8049 ≤ c ≤ 5.9047 and the estimate c = 5.1831478(17), and does not improve the bounds."
+          ]
+        ]
+      }
+    ]
+  },
+  "growth-constant-polyiamonds-honeycomb-site-animals": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 3.6108",
+      "caption": [
+        "Bui proves that the polyiamond growth constant is at most 1 + 2z + 3z^2, where z is the real root of 2z^3 + z^2 − 1 = 0, and that this recovers the bound 3.6108. He does not evaluate the constant. A closed form would replace the ceiling. ",
+        {
+          "link": "arXiv:2510.06806",
+          "href": "https://arxiv.org/pdf/2510.06806"
+        }
+      ],
+      "headline": "A solution would give the exact polyiamond growth constant.",
+      "sentence": "3.6108 is an upper bound, not the value."
+    },
+    "cards": [
+      {
+        "icon": "small",
+        "figure": "3.6108",
+        "title": "Ceiling",
+        "sentence": "The growth constant is at most 3.6108, by an elementary counting argument.",
+        "sourceLabel": "Bui ↗",
+        "sourceHref": "https://arxiv.org/pdf/2510.06806"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The polyiamond growth constant would be a specific number ≤ 3.6108."
+          ],
+          [
+            "Bui’s upper bound would remain an inequality."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Vuong Bui, “A short proof of an upper bound on the growth constant of polyiamonds”, arXiv:2510.06806. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2510.06806"
+            },
+            ". The abstract: the constant is at most 1 + 2z + 3z^2, which recovers the bound 3.6108."
+          ]
+        ]
+      }
+    ]
+  },
+  "aklt-spin-two-square-lattice-spectral-gap": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "square",
+      "caption": [
+        "Guo, Pomata, and Wei write that the gap problem for the uniformly spin-2 AKLT model on the square lattice is still open, while they prove a gap for the inscribed-square and triangle-octagon lattices. A proof would show that the square-lattice gap is positive. ",
+        {
+          "link": "arXiv:2010.03137",
+          "href": "https://arxiv.org/pdf/2010.03137"
+        }
+      ],
+      "headline": "A proof would show the square-lattice spin-2 AKLT model is gapped.",
+      "sentence": "Two other planar lattices are the cases they settle."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "open",
+        "title": "Square lattice",
+        "sentence": "The nonzero-gap question on the square lattice is stated as still open. The inscribed-square and triangle-octagon models are proved gapped.",
+        "sourceLabel": "Guo, Pomata, and Wei ↗",
+        "sourceHref": "https://arxiv.org/pdf/2010.03137"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The thermodynamic gap of the spin-2 AKLT Hamiltonian on Z^2 would be strictly positive, or a proof would show it is not."
+          ],
+          [
+            "The gaps they prove on the other two lattices would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Guo, Pomata, and Wei, arXiv:2010.03137. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2010.03137"
+            },
+            ". They write that the gap problem for the uniformly spin-2 AKLT model on the square lattice is still open, and they prove a gap for two other planar lattices."
+          ]
+        ]
+      }
+    ]
+  },
+  "hausdorff-dimension-classical-lorenz-attractor": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "> 2",
+      "caption": [
+        "Moreira, Pacifico, and Romaña prove that geometric Lorenz attractors have Hausdorff dimension strictly greater than 2. They do not evaluate the dimension of the classical Lorenz attractor. A solution of the page would give that dimension, which this inequality does not. ",
+        {
+          "link": "arXiv:1611.01174",
+          "href": "https://arxiv.org/pdf/1611.01174"
+        }
+      ],
+      "headline": "A solution would give the Hausdorff dimension of the classical Lorenz attractor.",
+      "sentence": "Greater than 2 is a theorem for geometric Lorenz attractors. It is not a value."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "> 2",
+        "title": "Geometric Lorenz",
+        "sentence": "The Hausdorff dimension is strictly greater than 2. The classical parameter value is the question on the page.",
+        "sourceLabel": "Moreira, Pacifico, and Romaña ↗",
+        "sourceHref": "https://arxiv.org/pdf/1611.01174"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The Hausdorff dimension at σ = 10, ρ = 28, β = 8/3 would be a specific number greater than 2."
+          ],
+          [
+            "The strict inequality for geometric Lorenz attractors would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "C. G. Moreira, M. J. Pacifico, and S. Romaña, “Hausdorff dimension, Lagrange and Markov dynamical spectra for geometric Lorenz attractors”, arXiv:1611.01174. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1611.01174"
+            },
+            ". The abstract: geometric Lorenz attractors have Hausdorff dimension strictly greater than 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "random-cluster-connectivity-positive-correlation": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "q < 1",
+      "caption": [
+        "Çiçeksiz and Ravichandran conjecture that for 0 < q < 1, connectivity events in the random-cluster model are positively correlated. They note that the same inequality for q ≥ 1 follows from the FKG inequality. A proof would extend that correlation below q = 1. ",
+        {
+          "link": "arXiv:2610.00549",
+          "href": "https://arxiv.org/pdf/2610.00549"
+        }
+      ],
+      "headline": "A proof would give positive correlation of connections for q < 1.",
+      "sentence": "q ≥ 1 is the FKG case. It is not the conjecture."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "q ≥ 1",
+        "title": "FKG",
+        "sentence": "Connectivity events are positively correlated when q ≥ 1, by FKG. The conjecture is the range 0 < q < 1.",
+        "sourceLabel": "Çiçeksiz and Ravichandran ↗",
+        "sourceHref": "https://arxiv.org/pdf/2610.00549"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every finite graph and every q in (0, 1), the probability that two pairs of vertices are connected would be at least the product of the separate probabilities."
+          ],
+          [
+            "The FKG case q ≥ 1 would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "R. Altar Çiçeksiz and Mohan Ravichandran, “Negative correlation for forests and the q < 1 random-cluster model”, arXiv:2610.00549. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2610.00549"
+            },
+            ". Conjecture 6.3 is the q < 1 correlation. They note that q ≥ 1 follows from FKG."
+          ]
+        ]
+      }
+    ]
+  },
+  "ground-state-energy-spin-half-pyrochlore-heisenberg-antiferromagnet": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "−0.489",
+      "caption": [
+        "Schäfer, Placke, Benton, and Moessner report a variational energy −0.489472(8) and a DMRG value −0.490(6) for the spin-1/2 pyrochlore Heisenberg antiferromagnet. Neither is an exact thermodynamic energy. A solution would replace those figures by the energy per site. ",
+        {
+          "link": "arXiv:2210.07235",
+          "href": "https://arxiv.org/pdf/2210.07235"
+        }
+      ],
+      "headline": "A solution would give the exact pyrochlore Heisenberg energy.",
+      "sentence": "The table entries are numerical. The parenthesis is an error bar."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "−0.489",
+        "title": "Variational",
+        "sentence": "Their ansatz energy is −0.489472(8) per site, next to a DMRG value −0.490(6). The exact energy is the question on the page.",
+        "sourceLabel": "Schäfer et al. ↗",
+        "sourceHref": "https://arxiv.org/pdf/2210.07235"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The ground-state energy per site would be a proved number."
+          ],
+          [
+            "The variational and DMRG figures would remain numerical comparisons."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Robin Schäfer, Benedikt Placke, Owen Benton, and Roderich Moessner, “Abundance of hard-hexagon crystals in the quantum pyrochlore antiferromagnet”, arXiv:2210.07235. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2210.07235"
+            },
+            ". Their table lists −0.489472(8) and a DMRG value −0.490(6) for the spin-1/2 pyrochlore model."
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_e_times_pi": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "eπ",
+      "caption": [
+        "Waldschmidt lists eπ among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that eπ is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that eπ is irrational.",
+      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "eπ",
+        "title": "eπ",
+        "sentence": "The notes place eπ on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "eπ would be irrational."
+          ],
+          [
+            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_ln_pi": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "ln π",
+      "caption": [
+        "Waldschmidt lists ln π among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that ln π is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that ln π is irrational.",
+      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "ln π",
+        "title": "ln π",
+        "sentence": "The notes place ln π on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "ln π would be irrational."
+          ],
+          [
+            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_e_to_e": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e^e",
+      "caption": [
+        "Waldschmidt lists e^e among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that e^e is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that e^e is irrational.",
+      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "e^e",
+        "title": "e^e",
+        "sentence": "The notes place e^e on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "e^e would be irrational."
+          ],
+          [
+            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_pi_to_e": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π^e",
+      "caption": [
+        "Waldschmidt lists π^e among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that π^e is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that π^e is irrational.",
+      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "π^e",
+        "title": "π^e",
+        "sentence": "The notes place π^e on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "π^e would be irrational."
+          ],
+          [
+            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_pi_to_pi": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π^π",
+      "caption": [
+        "Waldschmidt lists π^π among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that π^π is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that π^π is irrational.",
+      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "π^π",
+        "title": "π^π",
+        "sentence": "The notes place π^π on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "π^π would be irrational."
+          ],
+          [
+            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.exp_add_pi_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e+π",
+      "caption": [
+        "Waldschmidt lists e + π among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle e + π alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that e + π is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "e+π",
+        "title": "e + π",
+        "sentence": "The notes place e + π on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "e + π would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.exp_pow_pi_sq_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e^{π^2}",
+      "caption": [
+        "Waldschmidt lists e^{π^2} among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle e^{π^2} alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that e^{π^2} is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "e^{π^2}",
+        "title": "e^{π^2}",
+        "sentence": "The notes place e^{π^2} on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "e^{π^2} would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.rlog_rlog_two_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "log log 2",
+      "caption": [
+        "Waldschmidt lists log log 2 among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle log log 2 alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that log log 2 is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "log log 2",
+        "title": "log log 2",
+        "sentence": "The notes place log log 2 on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "log log 2 would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.pi_pow_pi_pow_pi_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π^{π^π}",
+      "caption": [
+        "Waldschmidt lists π^{π^π} among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle π^{π^π} alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that π^{π^π} is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "π^{π^π}",
+        "title": "π^{π^π}",
+        "sentence": "The notes place π^{π^π} on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "π^{π^π} would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.exp_mul_pi_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "eπ trans.",
+      "caption": [
+        "Waldschmidt lists eπ among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle eπ alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that eπ is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "eπ trans.",
+        "title": "eπ",
+        "sentence": "The notes place eπ on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "eπ would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.exp_exp_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e^e trans.",
+      "caption": [
+        "Waldschmidt lists e^e among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle e^e alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that e^e is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "e^e trans.",
+        "title": "e^e",
+        "sentence": "The notes place e^e on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "e^e would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.pi_pow_exp_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π^e trans.",
+      "caption": [
+        "Waldschmidt lists π^e among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle π^e alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that π^e is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "π^e trans.",
+        "title": "π^e",
+        "sentence": "The notes place π^e on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "π^e would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.pi_pow_pi_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π^π trans.",
+      "caption": [
+        "Waldschmidt lists π^π among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle π^π alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that π^π is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "π^π trans.",
+        "title": "π^π",
+        "sentence": "The notes place π^π on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "π^π would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.rlog_pi_transcendental": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "log π",
+      "caption": [
+        "Waldschmidt lists log π among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle log π alone. ",
+        {
+          "link": "Waldschmidt",
+          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        }
+      ],
+      "headline": "A proof would show that log π is transcendental.",
+      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "log π",
+        "title": "log π",
+        "sentence": "The notes place log π on the list of Schanuel consequences and do not prove the claim on this page.",
+        "sourceLabel": "Waldschmidt ↗",
+        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "log π would be transcendental."
+          ],
+          [
+            "Schanuel’s conjecture would remain open."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            {
+              "link": "source",
+              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+            },
+            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+          ]
+        ]
+      }
+    ]
   }
 }
