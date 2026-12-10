@@ -136,9 +136,13 @@ def apply_page(db, table, api, page, cutoff=None):
                 raise ValueError("incomplete GitHub labels")
         record = {"number": n, "title": row["title"], "created_at": row["createdAt"], "head": row.get("headRefOid"), "by": by,
                   "review": review, "moreLabels": more}
-        # Every pull request into main needs a file lookup: oma.sh titles are just the problem id, so the
-        # folder (statements/, proofs/, reductions/) is the only source of kind.
-        if row.get("baseRefName") == "main" and row.get("id") and record["head"]:
+        # A standard title (Proof:, Disproof:, Statement:, Reduction:, Step:, …) already names the kind,
+        # including a proof or disproof whose id is a hypothesis step (….R<n>.H<m>). oma.sh titles are only
+        # the problem id, so those pull requests into main still need one file lookup.
+        kind = title_kind(row.get("title"))
+        if kind:
+            record["kind"] = kind
+        elif row.get("baseRefName") == "main" and row.get("id") and record["head"]:
             record["file_node"] = row["id"]
         db.execute(f"INSERT OR REPLACE INTO {table} VALUES (?,?,?,?)",
                    (n, row["createdAt"], int(row["fullDatabaseId"]), json.dumps(record, separators=(",", ":"), ensure_ascii=False)))
@@ -207,6 +211,27 @@ def refresh(db, api, now, full_seconds=420, delta_seconds=420):
         if not last_full:
             raise
         print(f"pending index: full reconciliation will resume ({exc})", file=sys.stderr)
+
+
+def title_kind(title):
+    """Kind named by a standard title, or None when the title is only a problem id."""
+    match = re.match(
+        r"^(proof|disproof|statement|reduction|reduce|step|formalize)\s*:\s*(.*)$",
+        title or "",
+        re.I,
+    )
+    if not match:
+        return None
+    prefix, rest = match[1].lower(), match[2].strip()
+    if prefix in ("statement", "formalize"):
+        return "statement"
+    if prefix in ("reduction", "reduce"):
+        return "reduction"
+    if prefix == "step" or (prefix in ("proof", "disproof") and re.search(r"\.R\d+\.H\d+$", rest)):
+        return "step"
+    if prefix == "disproof":
+        return "disproof"
+    return "proof"
 
 
 def file_kind(path, title=""):
