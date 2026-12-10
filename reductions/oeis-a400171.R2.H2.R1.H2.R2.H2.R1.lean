@@ -177,17 +177,26 @@ private theorem four_or_seven_quotient (k : ℕ) (hk : 1 < k) (hsq : Squarefree 
       exact ((not_lt_of_ge (Nat.le_of_dvd dp hdvd))
         (lt_of_le_of_lt hup (lt_of_lt_of_le hbig lb))).elim
 
-/-- The surviving squarefree support case: at least eight distinct primes. -/
+/-- The first surviving squarefree support case: exactly eight distinct primes. -/
 def H1 : Prop :=
   ∀ k : ℕ, 1 < k → (∀ p : ℕ, p.Prime → ¬ p ^ p ∣ k) →
-    Squarefree k → 8 ≤ k.primeFactors.card →
+    Squarefree k → k.primeFactors.card = 8 →
     primorialLog k ∣ arithmeticDerivative k →
     arithmeticDerivative k / primorialLog k = 1
 
-theorem main : H1 → OMA.R_oeis_a400171_R2_H2_R1_H2_R2.H2 := by
-  intro tail k hk hn hsq hc hd
-  by_cases h : 8 ≤ k.primeFactors.card
-  · exact tail k hk hn hsq h hd
-  · exact four_or_seven_quotient k hk hsq (by omega) hd
+/-- The remaining squarefree support cases: nine or more distinct primes. -/
+def H2 : Prop :=
+  ∀ k : ℕ, 1 < k → (∀ p : ℕ, p.Prime → ¬ p ^ p ∣ k) →
+    Squarefree k → 9 ≤ k.primeFactors.card →
+    primorialLog k ∣ arithmeticDerivative k →
+    arithmeticDerivative k / primorialLog k = 1
+
+theorem main : H1 → H2 → OMA.R_oeis_a400171_R2_H2_R1_H2_R2.H2 := by
+  intro eight tail k hk hn hsq hc hd
+  by_cases h8 : k.primeFactors.card = 8
+  · exact eight k hk hn hsq h8 hd
+  · by_cases h9 : 9 ≤ k.primeFactors.card
+    · exact tail k hk hn hsq h9 hd
+    · exact four_or_seven_quotient k hk hsq (by omega) hd
 
 end OMA.R_oeis_a400171_R2_H2_R1_H2_R2_H2_R1
