@@ -1,16 +1,17 @@
 import OMAReductions.R_oeis_a373848_R1
 
 /-!
-Split the semiprime case into two odd primes and a restricted case with
-smaller prime 2. For the latter, each nonzero primorial-base digit forces a
-prime power to divide the claimed value `q + 2`.
+Exclude semiprimes with smaller prime 3. Split the remaining case into two
+odd primes at least 5 and a restricted case with smaller prime 2. For the
+latter, each nonzero primorial-base digit forces a prime power to divide the
+claimed value `q + 2`.
 -/
 
 -- Credit: @woud420
 
 namespace OMA.R_oeis_a373848_R1_H1_R1
 
-open OMA.S_oeis_a373848
+open OMA.S_oeis_a373848 OMA.R_oeis_a373848_R1
 
 theorem pbe_two_mul (q : ℕ) (hq : 5 ≤ q) :
     pbe (2*q) = 3^(q%3) * (5^((q/3)%5) * go ((q/3)/5) 3) := by
@@ -158,7 +159,37 @@ theorem two_prime_five_digits (q : ℕ) (hq : q.Prime) (h17 : 17 ≤ q)
   · exact Or.inr (Or.inr (Or.inr (Or.inl h161051)))
 
 
-def H1 : Prop := ∀ small large : ℕ, small.Prime → large.Prime → 3 ≤ small → small < large →
+theorem odd_pair_three_digit (p q : ℕ) (hp : p%2=1) (hq : q%2=1)
+    (hbig : 3 ≤ p*q) (heq : pbe (p*q) = p+q) :
+    3^(((p*q)/2)%3) ∣ (p+q)/2 := by
+  have hpq : (p*q)%2=1 := by rw [Nat.mul_mod, hp, hq]
+  have hmid : (p+q)/2 = go ((p*q)/2) 1 := by
+    rw [first_digit, hpq] at heq
+    norm_num at heq
+    omega
+  have hpos : 0 < (p*q)/2 := by omega
+  rw [hmid]
+  have hs : (p*q)/2 = ((p*q)/2-1)+1 := by omega
+  rw [hs, go]
+  simp only [Nat.reduceAdd, Nat.nth_prime_one_eq_three]
+  have hs' : (p*q)/2-1+1 = (p*q)/2 := by omega
+  rw [hs']
+  exact dvd_mul_right _ _
+
+theorem three_times_larger_prime_ne (q : ℕ) (hq : q.Prime) (h3 : 3 < q) :
+    pbe (3*q) ≠ 3+q := by
+  intro heq
+  have hodd : q%2=1 := Nat.odd_iff.mp (hq.odd_of_ne_two (by omega))
+  have hdigit : ((3*q)/2)%3 = 1 := by omega
+  have h := odd_pair_three_digit 3 q (by decide) hodd (by omega) heq
+  rw [hdigit] at h
+  norm_num at h
+  have heven : (3+q)%2=0 := by omega
+  have hsum : 3 ∣ 3+q := by omega
+  have hqdiv : 3 ∣ q := by omega
+  rcases (Nat.dvd_prime hq).mp hqdiv with h | h <;> omega
+
+def H1 : Prop := ∀ small large : ℕ, small.Prime → large.Prime → 5 ≤ small → small < large →
   pbe (small * large) ≠ small + large
 
 def H2 : Prop := ∀ q : ℕ, q.Prime → 17 ≤ q →
@@ -172,6 +203,10 @@ theorem main : H1 → H2 → OMA.R_oeis_a373848_R1.H1 := by
     by_cases hlarge : 17 ≤ large
     · exact (htwo large hl hlarge (two_prime_five_digits large hl hlarge hEq) hEq).elim
     · interval_cases large <;> norm_num [pbe, go] at *
-  · exact (hodd small large hs hl (by have := hs.two_le; omega) hlt hEq).elim
+  · by_cases hthree : small = 3
+    · subst small
+      exact (three_times_larger_prime_ne large hl hlt hEq).elim
+    · have hsOdd := Nat.odd_iff.mp (hs.odd_of_ne_two hsmall)
+      exact (hodd small large hs hl (by have := hs.two_le; omega) hlt hEq).elim
 
 end OMA.R_oeis_a373848_R1_H1_R1
