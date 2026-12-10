@@ -7091,5 +7091,1371 @@
         ]
       }
     ]
+  },
+  "LehmerTotient.lehmer_totient": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "10^{8171}",
+      "caption": [
+        "Norman recalls Lehmer’s question: if φ(n) divides n − 1, must n be prime? He proves that any composite counterexample is a Carmichael number with n > 10^{8171} and at least 1991 distinct prime factors. A proof that no counterexample exists would remove that search bound. It would not factor integers. ",
+        {
+          "link": "arXiv:2106.11781",
+          "href": "https://arxiv.org/pdf/2106.11781"
+        }
+      ],
+      "headline": "A proof would say no composite n has φ(n) dividing n − 1.",
+      "sentence": "The paper strengthens the search bound. It does not decide the question."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "10^{8171}",
+        "title": "Counterexample",
+        "sentence": "Any composite n with φ(n) dividing n − 1 would exceed 10^{8171} and have at least 1991 distinct prime factors. The conjecture is that there is no such n.",
+        "sourceLabel": "Norman ↗",
+        "sourceHref": "https://arxiv.org/pdf/2106.11781"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "φ(n) | (n − 1) would hold only for primes."
+          ],
+          [
+            "The lower bound 10^{8171} would no longer be the state of the question."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Manuel Norman, “A group-theoretical approach to Lehmer’s totient problem”, arXiv:2106.11781. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2106.11781"
+            },
+            ". The abstract: any counterexample is Carmichael, and his argument gives n > 10^{8171} and ω(n) ≥ 1991."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-kalai-3d-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "3^d",
+      "caption": [
+        "Sanyal and Winter state Kalai’s conjecture: every centrally symmetric d-polytope has at least 3^d faces. They prove it for unconditional polytopes and, more generally, for locally anti-blocking polytopes, with equality exactly for the Hanner polytopes. A proof would remove that symmetry hypothesis. ",
+        {
+          "link": "arXiv:2308.02909",
+          "href": "https://arxiv.org/pdf/2308.02909"
+        }
+      ],
+      "headline": "A proof would give at least 3^d faces for every centrally symmetric polytope.",
+      "sentence": "The cube, the cross-polytope, and the Hanner polytopes already meet 3^d."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "3^d",
+        "title": "Faces",
+        "sentence": "Unconditional and locally anti-blocking polytopes have at least 3^d faces. The conjecture asks for every centrally symmetric polytope.",
+        "sourceLabel": "Sanyal and Winter ↗",
+        "sourceHref": "https://arxiv.org/pdf/2308.02909"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every centrally symmetric d-polytope would have at least 3^d nonempty faces."
+          ],
+          [
+            "The two classes proved in the paper would remain special cases."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Raman Sanyal and Martin Winter, “Kalai’s 3^d conjecture for unconditional and locally anti-blocking polytopes”, arXiv:2308.02909. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2308.02909"
+            },
+            ". The abstract states the conjecture and proves it for those two classes, with equality for Hanner polytopes."
+          ]
+        ]
+      }
+    ]
+  },
+  "higman-porc-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "PORC",
+      "caption": [
+        "Vaughan-Lee records Higman’s theorem that the number f(p^n) of groups of order p^n is bounded by a polynomial in p, and Higman’s conjecture that for each fixed n this function is polynomial on residue classes. Higman proved that form for groups of class two. For p ≥ 5, f(p^6) is one of eight polynomials, chosen by the class of p modulo 60. A proof would give that shape for every n. ",
+        {
+          "link": "arXiv:1808.04145",
+          "href": "https://arxiv.org/pdf/1808.04145"
+        }
+      ],
+      "headline": "A proof would make the number of groups of order p^n polynomial on residue classes.",
+      "sentence": "A polynomial upper bound is already a theorem. The PORC shape is the conjecture."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "p^6",
+        "title": "A known case",
+        "sentence": "For p ≥ 5 the number of groups of order p^6 is one of eight polynomials in p. The conjecture asks for that residue-class shape at every exponent n.",
+        "sourceLabel": "Vaughan-Lee ↗",
+        "sourceHref": "https://arxiv.org/pdf/1808.04145"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For each n, f(p^n) would agree with one of finitely many polynomials in p, according to the residue class of p."
+          ],
+          [
+            "Higman’s polynomial upper bound, and the class-two case, would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michael Vaughan-Lee, “Graham Higman’s PORC theorem”, arXiv:1808.04145. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1808.04145"
+            },
+            ". He states the conjecture, the class-two theorem, and the eight polynomials for p^6."
+          ]
+        ]
+      }
+    ]
+  },
+  "sierksma-tverberg-partitions-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "(r−1)!^d",
+      "caption": [
+        "Blagojević and Blagojević state Sierksma’s conjecture: every affine map from a simplex of dimension (d+1)(r−1) to R^d has at least ((r−1)!)^d unordered Tverberg partitions into r parts. They prove a smaller lower bound that grows with d for every r ≥ 3, not only prime powers. A proof of the conjecture would replace that bound by ((r−1)!)^d. ",
+        {
+          "link": "arXiv:2610.32086",
+          "href": "https://arxiv.org/pdf/2610.32086"
+        }
+      ],
+      "headline": "A proof would give at least ((r−1)!)^d Tverberg partitions.",
+      "sentence": "Their 2026 theorem is a weaker count. It does not reach the factorial lower bound."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "(r−1)!",
+        "title": "Partitions",
+        "sentence": "The conjectured count is ((r−1)!)^d. The paper’s new bound applies for every r ≥ 3 and is still smaller than that count.",
+        "sourceLabel": "Blagojević and Blagojević ↗",
+        "sourceHref": "https://arxiv.org/pdf/2610.32086"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every affine image of that simplex would have at least ((r−1)!)^d unordered Tverberg partitions."
+          ],
+          [
+            "The prime-power bounds, and the smaller all-r bound in this paper, would remain partial estimates."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Matija Blagojević and Pavle V. M. Blagojević, “The number of Tverberg partitions beyond prime powers”, arXiv:2610.32086. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2610.32086"
+            },
+            ". The abstract states Sierksma’s count ((r−1)!)^d and proves a weaker lower bound for every r ≥ 3."
+          ]
+        ]
+      }
+    ]
+  },
+  "zariski-cancellation-affine-three-space": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n = 3",
+      "caption": [
+        "Chitayat states the cancellation question: if X × A^1 is isomorphic to A^{n+1}, is X isomorphic to A^n? The answer is yes for n = 1 and n = 2. His 2026 paper, extending an OpenAI preprint, gives counterexamples in characteristic zero for every dimension at least 4. Affine 3-space is the case the page asks, and this paper does not decide it. ",
+        {
+          "link": "arXiv:2611.38340",
+          "href": "https://arxiv.org/pdf/2611.38340"
+        }
+      ],
+      "headline": "A proof would decide cancellation for affine 3-space.",
+      "sentence": "Dimensions 1 and 2 are theorems. Dimension 4 and higher have characteristic-zero counterexamples in this paper."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "n = 3",
+        "title": "Affine 3-space",
+        "sentence": "X × A^1 ≅ A^4 would imply X ≅ A^3, if cancellation holds in dimension 3. The paper starts its counterexamples at dimension 4.",
+        "sourceLabel": "Chitayat ↗",
+        "sourceHref": "https://arxiv.org/pdf/2611.38340"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The three-dimensional case would be settled, yes or no."
+          ],
+          [
+            "The theorems for n = 1 and n = 2, and the counterexamples in dimension at least 4, would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Michael Chitayat, “Counterexamples to Zariski cancellation in characteristic zero in every dimension at least four”, arXiv:2611.38340. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2611.38340"
+            },
+            ". The introduction records the affirmative answers for n = 1 and n = 2 and constructs counterexamples of dimension at least 4."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-jacobi-bound-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the Jacobi number",
+      "caption": [
+        "Dupuy and Zureick-Brown state the Jacobi bound: for a differential system whose solution component has differential dimension 0, the transcendence degree is at most the Jacobi number J, the maximum over permutations of the sum of orders. They prove this assuming the dimension conjecture. Ritt had proved the linear case and left the general bound open. A proof would drop the dimension-conjecture hypothesis. ",
+        {
+          "link": "arXiv:2603.17992",
+          "href": "https://arxiv.org/pdf/2603.17992"
+        }
+      ],
+      "headline": "A proof would bound the order of a differential system by its Jacobi number.",
+      "sentence": "The 2026 paper proves an implication. It does not prove the bound unconditionally."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "implies",
+        "title": "Dimension conjecture",
+        "sentence": "The dimension conjecture implies the Jacobi bound. The page asks for the Jacobi bound itself.",
+        "sourceLabel": "Dupuy and Zureick-Brown ↗",
+        "sourceHref": "https://arxiv.org/pdf/2603.17992"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For a zero differential-dimension component, the transcendence degree would be at most J."
+          ],
+          [
+            "The conditional theorem, and Ritt’s linear case, would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Taylor Dupuy and David Zureick-Brown, “The dimension conjecture implies the Jacobi bound conjecture”, arXiv:2603.17992. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2603.17992"
+            },
+            ". Conjecture 1.1 is the bound by J. The title is the implication they prove."
+          ]
+        ]
+      }
+    ]
+  },
+  "cubic-lattice-dimer-constant": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.457547",
+      "caption": [
+        "He cites Lundow’s 2001 upper bound 0.457547 for the dimer constant of the cubic lattice, and his 2026 preprint proves an upper bound 0.452130. Neither value is the constant. In two dimensions the dimer constant is known in closed form; this page asks for the cubic lattice. A closed form would replace the upper bound. ",
+        {
+          "link": "arXiv:2607.28810",
+          "href": "https://arxiv.org/pdf/2607.28810"
+        }
+      ],
+      "headline": "A solution would give the cubic dimer constant, not only a tighter ceiling.",
+      "sentence": "The 2026 improvement is a preprint. The published ceiling it cites is 0.457547."
+    },
+    "cards": [
+      {
+        "icon": "cloud",
+        "figure": "≤ 0.457547",
+        "title": "Published ceiling",
+        "sentence": "Lundow’s upper bound is 0.457547. He’s preprint claims 0.452130. An exact value would identify the constant those inequalities only bound.",
+        "sourceLabel": "He, preprint ↗",
+        "sourceHref": "https://arxiv.org/pdf/2607.28810"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The entropy per site of perfect matchings on the cubic lattice would be an exact number."
+          ],
+          [
+            "Lundow’s bound would remain a proved inequality, and the preprint bound would remain a claimed improvement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Qidong He, “A new upper bound on the dimer constant of Z^3”, arXiv:2607.28810, preprint (2026). ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2607.28810"
+            },
+            ". The abstract: the new upper bound is 0.452130, and the previous bound is Lundow’s 0.457547 from 2001."
+          ]
+        ]
+      }
+    ]
+  },
+  "cubic-lattice-site-percolation-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "> 0.2522",
+      "caption": [
+        "Georgakopoulos and Panagiotis prove that the site percolation threshold of the cubic lattice is greater than 0.2522. Grimmett records the Campanino–Russo theorem that it is strictly less than 1/2, and writes that this may still be the best rigorous upper bound, while the expected value is about 0.31. That 0.31 is not a proof. An exact value would replace the interval. ",
+        {
+          "link": "arXiv:2107.06272",
+          "href": "https://arxiv.org/pdf/2107.06272"
+        }
+      ],
+      "headline": "A solution would pin the cubic site threshold inside (0.2522, 1/2).",
+      "sentence": "The expected value ≈ 0.31 is Grimmett’s report of the numerics, not a theorem."
+    },
+    "cards": [
+      {
+        "icon": "gap",
+        "figure": "> 0.2522",
+        "title": "Lower bound",
+        "sentence": "The site threshold on Z^3 is greater than 0.2522. An exact value would replace this floor.",
+        "sourceLabel": "Georgakopoulos and Panagiotis ↗",
+        "sourceHref": "https://arxiv.org/pdf/2107.06272"
+      },
+      {
+        "icon": "cluster",
+        "figure": "< 1/2",
+        "title": "Upper bound",
+        "sentence": "Campanino and Russo proved the threshold is strictly less than 1/2. Grimmett writes that this may still be the best rigorous ceiling.",
+        "sourceLabel": "Grimmett ↗",
+        "sourceHref": "https://arxiv.org/pdf/1604.04849"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The critical probability would be a specific number greater than 0.2522 and less than 1/2."
+          ],
+          [
+            "The numerical guess ≈ 0.31 would remain an estimate unless a proof evaluates it."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Agelos Georgakopoulos and Christoforos Panagiotis, “On the exponential growth rates of lattice animals and interfaces II”, arXiv:2107.06272. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2107.06272"
+            },
+            ". The abstract: the site threshold of Z^3 is greater than 0.2522."
+          ],
+          [
+            "Geoffrey R. Grimmett, “The work of Lucio Russo on percolation”, arXiv:1604.04849. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1604.04849"
+            },
+            ". Theorem 6.2: the site threshold on Z^3 is less than 1/2. He writes that this may still be the best rigorous upper bound, and that the expected value is about 0.31."
+          ]
+        ]
+      }
+    ]
+  },
+  "AgohGiuga.agoh_giuga": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "10^{19908}",
+      "caption": [
+        "Sauvaget studies Giuga’s congruence: if the sum of j^{n−1} from 1 to n − 1 is congruent to −1 modulo n, must n be prime? He records that any composite counterexample exceeds 10^{19908}, the bound of Borwein, Maitland, and Skerritt. A proof would say there is no composite counterexample. It would not be a faster primality test than tests already in use. ",
+        {
+          "link": "arXiv:1911.09492",
+          "href": "https://arxiv.org/pdf/1911.09492"
+        }
+      ],
+      "headline": "A proof would make Giuga’s congruence a primality criterion.",
+      "sentence": "The paper builds an interpolation with Wilson’s theorem. It does not prove the converse."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "10^{19908}",
+        "title": "Search bound",
+        "sentence": "Any composite satisfying Giuga’s congruence exceeds 10^{19908}. The conjecture is that no composite satisfies it.",
+        "sourceLabel": "Sauvaget ↗",
+        "sourceHref": "https://arxiv.org/pdf/1911.09492"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The congruence would hold if and only if n is prime."
+          ],
+          [
+            "The lower bound 10^{19908} would become unnecessary."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Thomas Sauvaget, “Remarks on an interpolation between Wilson’s theorem and Giuga’s conjecture”, arXiv:1911.09492. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1911.09492"
+            },
+            ". He states Giuga’s question and cites the bound 10^{19908} of Borwein, Maitland, and Skerritt."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-prouhet-tarry-escott": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n = 11",
+      "caption": [
+        "Coppersmith, Mossinghoff, Scheinerman, and Vanderkam write that ideal solutions of the Prouhet–Tarry–Escott problem over the integers are known for every size n ≤ 10 and for n = 12. A solution for every n would supply the missing sizes, beginning with n = 11. It would not change a numerical identity that is already known. ",
+        {
+          "link": "arXiv:2304.11254",
+          "href": "https://arxiv.org/pdf/2304.11254"
+        }
+      ],
+      "headline": "A solution would give an ideal solution of every size.",
+      "sentence": "Sizes through 10, and size 12, are already known. Size 11 is the first gap they record."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "n ≤ 10",
+        "title": "Known sizes",
+        "sentence": "Ideal solutions exist for n ≤ 10 and for n = 12. The page asks for every n, so n = 11 and every n ≥ 13 are the gap in this paper.",
+        "sourceLabel": "Coppersmith, Mossinghoff, Scheinerman, and Vanderkam ↗",
+        "sourceHref": "https://arxiv.org/pdf/2304.11254"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every n there would be two disjoint multisets of n integers with equal power sums through degree n − 1."
+          ],
+          [
+            "The known sizes n ≤ 10 and n = 12 would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Don Coppersmith, Michael J. Mossinghoff, Danny Scheinerman, and Jeffrey M. Vanderkam, “Ideal solutions in the Prouhet–Tarry–Escott problem”, arXiv:2304.11254. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2304.11254"
+            },
+            ". They write that ideal solutions over Z are known for n ≤ 10 and n = 12."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-dixmier-unitarizability": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "amenable",
+      "caption": [
+        "Pisier formulates Dixmier’s question: if every uniformly bounded representation of a discrete group on a Hilbert space is similar to a unitary representation, is the group amenable? He gives a new proof of Haagerup’s theorem that a non-abelian free group has a uniformly bounded representation that is not unitarizable. A positive answer would be the converse for every discrete group. ",
+        {
+          "link": "arXiv:math/0405282",
+          "href": "https://arxiv.org/pdf/math/0405282"
+        }
+      ],
+      "headline": "A proof would say that unitarizable discrete groups are exactly the amenable ones.",
+      "sentence": "Amenable groups are already unitarizable. Free groups are the obstruction Haagerup found."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "free groups",
+        "title": "Haagerup",
+        "sentence": "A non-abelian free group is not unitarizable. The open question is whether every non-amenable discrete group fails in the same way.",
+        "sourceLabel": "Pisier ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0405282"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A discrete group would be unitarizable if and only if it is amenable."
+          ],
+          [
+            "Haagerup’s free-group counterexample to unitarizability would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Gilles Pisier, “Are unitarizable groups amenable?”, arXiv:math/0405282. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/math/0405282"
+            },
+            ". The abstract states the question and announces a new proof of Haagerup’s theorem for free groups."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-morton-silverman": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "C(n, d, D)",
+      "caption": [
+        "Poonen states the Morton–Silverman conjecture: the number of rational preperiodic points of a degree-d self-map of projective n-space over a number field depends only on n, d, and the degree of the field. He notes that the multiplication-by-2 map on an elliptic curve is a special case, and that case of torsion is Merel’s theorem. A proof would bound preperiodic points for every rational map, not only that multiplication map. ",
+        {
+          "link": "arXiv:1206.7104",
+          "href": "https://arxiv.org/pdf/1206.7104"
+        }
+      ],
+      "headline": "A proof would bound rational preperiodic points uniformly.",
+      "sentence": "Merel’s torsion theorem is the elliptic multiplication map. It does not bound a general rational map."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "uniform",
+        "title": "Preperiodic points",
+        "sentence": "The conjectured bound depends only on the dimension, the degree, and the degree of the number field. Elliptic torsion is one map already covered by Merel.",
+        "sourceLabel": "Poonen ↗",
+        "sourceHref": "https://arxiv.org/pdf/1206.7104"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every rational map of degree d ≥ 2 on projective space over a number field of degree D would have at most C(n, d, D) rational preperiodic points."
+          ],
+          [
+            "Merel’s theorem would remain the elliptic case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Bjorn Poonen, “Uniform boundedness of rational points and preperiodic points”, arXiv:1206.7104. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1206.7104"
+            },
+            ". He states the Morton–Silverman bound and the observation that it specializes to uniform torsion for elliptic curves."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-exponential-closedness": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "rotund",
+      "caption": [
+        "Aslanyan and Gallinaro introduce Zilber’s exponential closedness conjecture: a free and rotund system of exponential-polynomial equations over the complex numbers has a solution. They write that it is open in full generality, and they prove a one-variable case, that an exponential sum such as e^{√2 z} + 3i e^{5z} + π has infinitely many zeros. A proof of the conjecture would cover every rotund system. Together with Schanuel’s conjecture it is a separate statement, already its own page. ",
+        {
+          "link": "arXiv:2409.12860",
+          "href": "https://arxiv.org/pdf/2409.12860"
+        }
+      ],
+      "headline": "A proof would solve every free rotund exponential-polynomial system.",
+      "sentence": "The one-variable exponential-sum case is a theorem in this paper. The general system is not."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "one variable",
+        "title": "A proved case",
+        "sentence": "Exponential sums in one variable have infinitely many zeros. The conjecture asks for systems in several variables that are free and rotund.",
+        "sourceLabel": "Aslanyan and Gallinaro ↗",
+        "sourceHref": "https://arxiv.org/pdf/2409.12860"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every free rotund exponential-polynomial system over C would have a complex solution."
+          ],
+          [
+            "The one-variable theorem would remain a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Vahagn Aslanyan and Francesco Gallinaro, “Exponential sums equations and the exponential closedness conjecture”, arXiv:2409.12860. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2409.12860"
+            },
+            ". The abstract: the conjecture is open in full generality, and they prove the one-variable exponential-sum case."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-syz-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "dual tori",
+      "caption": [
+        "Strominger, Yau, and Zaslow argue that a Calabi–Yau threefold with a mirror is fibered by supersymmetric 3-tori, and that the moduli space of those tori with flat connections is the mirror. The abstract presents this as an argument, not a theorem for every such threefold. A proof would make that identification a theorem. It would not by itself compute a Yukawa coupling. ",
+        {
+          "link": "hep-th/9606040",
+          "href": "https://arxiv.org/pdf/hep-th/9606040"
+        }
+      ],
+      "headline": "A proof would identify the mirror with the moduli of special Lagrangian tori.",
+      "sentence": "The 1996 paper argues the picture for threefolds. The page asks for the duality of the fibrations."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "3-tori",
+        "title": "Threefolds",
+        "sentence": "The paper argues that mirror symmetry for a Calabi–Yau threefold is T-duality on a family of supersymmetric 3-tori. A proof would replace that argument.",
+        "sourceLabel": "Strominger, Yau, and Zaslow ↗",
+        "sourceHref": "https://arxiv.org/pdf/hep-th/9606040"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A Calabi–Yau with a mirror would carry the dual special-Lagrangian torus fibration the page describes."
+          ],
+          [
+            "The 1996 argument would remain the proposed mechanism."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Andrew Strominger, Shing-Tung Yau, and Eric Zaslow, “Mirror symmetry is T-duality”, arXiv:hep-th/9606040. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/hep-th/9606040"
+            },
+            ". The abstract says it is argued that every Calabi–Yau with a mirror admits a family of supersymmetric toroidal 3-cycles whose moduli recover the mirror."
+          ]
+        ]
+      }
+    ]
+  },
+  "alspach-hamilton-decomposition-abelian-cayley": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "k cycles",
+      "caption": [
+        "Erde, Lehner, and Pitz state Alspach’s conjecture: a connected 2k-regular Cayley graph of a finitely generated abelian group has a decomposition into k Hamiltonian cycles. They prove an infinite analogue, for one-ended Cayley graphs with non-torsion generators. A proof of the finite conjecture would give the decomposition the page asks for. It would not rewrite the infinite theorem. ",
+        {
+          "link": "arXiv:1709.09463",
+          "href": "https://arxiv.org/pdf/1709.09463"
+        }
+      ],
+      "headline": "A proof would decompose those finite Cayley graphs into Hamiltonian cycles.",
+      "sentence": "The paper proves a decomposition into double-rays for a class of infinite graphs."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "infinite",
+        "title": "What is proved",
+        "sentence": "One-ended locally finite Cayley graphs with non-torsion generators decompose into Hamiltonian double-rays. The finite 2k-regular abelian case is the conjecture they name.",
+        "sourceLabel": "Erde, Lehner, and Pitz ↗",
+        "sourceHref": "https://arxiv.org/pdf/1709.09463"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every connected 2k-regular Cayley graph of a finite abelian group would be a union of k edge-disjoint Hamiltonian cycles."
+          ],
+          [
+            "The infinite double-ray theorem would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Joshua Erde, Florian Lehner, and Max Pitz, “Hamilton decompositions of one-ended Cayley graphs”, arXiv:1709.09463. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1709.09463"
+            },
+            ". The introduction states the finite 2k-regular conjecture and proves the infinite analogue in the abstract."
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-3-flow-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "4-edge",
+      "caption": [
+        "de Jong and Richter state Tutte’s 3-flow conjecture: every 4-edge-connected graph has a nowhere-zero 3-flow. They record that Lovász, Thomassen, Wu, and Zhang proved the statement when 4 is replaced by 6. Their paper proves a projective-planar case. A proof of Tutte’s conjecture would lower the connectivity hypothesis from 6 to 4. ",
+        {
+          "link": "arXiv:2011.00672",
+          "href": "https://arxiv.org/pdf/2011.00672"
+        }
+      ],
+      "headline": "A proof would give a nowhere-zero 3-flow in every 4-edge-connected graph.",
+      "sentence": "The 6-edge-connected case is a theorem. Projective-planar graphs are a class, not the general graph."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "6-edge",
+        "title": "Proved range",
+        "sentence": "Nowhere-zero 3-flows are known for 6-edge-connected graphs. Tutte’s conjecture asks for 4-edge-connected graphs.",
+        "sourceLabel": "de Jong and Richter ↗",
+        "sourceHref": "https://arxiv.org/pdf/2011.00672"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every 4-edge-connected graph would have a nowhere-zero 3-flow."
+          ],
+          [
+            "The 6-edge-connected theorem would remain the stronger connectivity case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "J. V. de Jong and R. B. Richter, “Strong 3-flow conjecture for projective planar graphs”, arXiv:2011.00672. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2011.00672"
+            },
+            ". The abstract states Tutte’s 4-edge-connected conjecture and records the 6-edge-connected theorem of Lovász, Thomassen, Wu, and Zhang."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-lang-trotter-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "√x / log x",
+      "caption": [
+        "Zywina states the Lang–Trotter conjecture for a non-CM elliptic curve over Q: the number of primes p ≤ x with a_p(E) equal to a fixed integer a is asymptotic to C_{E,a} √x / log x. Under GRH he proves an upper bound of order x^{4/5} / (log x)^{3/5}. A proof of the conjecture would replace that upper bound by the asymptotic. ",
+        {
+          "link": "arXiv:1508.07682",
+          "href": "https://arxiv.org/pdf/1508.07682"
+        }
+      ],
+      "headline": "A proof would give the Lang–Trotter asymptotic, not only an upper bound.",
+      "sentence": "The GRH bound is conditional and larger than √x / log x. It is not the conjecture."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "x^{4/5}",
+        "title": "GRH bound",
+        "sentence": "Under GRH, the count is ≪ x^{4/5} / (log x)^{3/5}. The conjecture is ∼ C √x / log x.",
+        "sourceLabel": "Zywina ↗",
+        "sourceHref": "https://arxiv.org/pdf/1508.07682"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The number of primes p ≤ x with a_p(E) = a would be asymptotic to C_{E,a} √x / log x."
+          ],
+          [
+            "Zywina’s GRH upper bound would remain an estimate short of that asymptotic."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "David Zywina, “Bounds for the Lang–Trotter conjectures”, arXiv:1508.07682. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1508.07682"
+            },
+            ". Conjecture 1.1 is the asymptotic C √x / log x. Theorem 1.2 is the GRH bound x^{4/5} / (log x)^{3/5}."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-local-langlands": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "L-packets",
+      "caption": [
+        "Fargues and Scholze attach an L-parameter to every irreducible smooth representation of G(E), for a reductive group over a p-adic field, inside their geometrization of the correspondence. The page asks for a finite-to-one map whose fibres are the L-packets, compatible with L-functions and ε-factors. Their construction does not, in the abstract, claim that packet description. A proof of the page would add it. ",
+        {
+          "link": "arXiv:2102.13459",
+          "href": "https://arxiv.org/pdf/2102.13459"
+        }
+      ],
+      "headline": "A proof would match representations with L-packets and with ε-factors.",
+      "sentence": "Attaching some L-parameter to each representation is a theorem in this paper. The packet description is the conjecture on the page."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "parameters",
+        "title": "What is constructed",
+        "sentence": "Every irreducible smooth representation of G(E) receives an L-parameter in their category. The page asks for the fibres and the ε-factor compatibility.",
+        "sourceLabel": "Fargues and Scholze ↗",
+        "sourceHref": "https://arxiv.org/pdf/2102.13459"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Irreducible smooth representations of G(F) would be grouped into L-packets indexed by L-parameters, compatibly with L-functions and ε-factors."
+          ],
+          [
+            "The Fargues–Scholze parameter map would remain the constructed shadow of that correspondence."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Laurent Fargues and Peter Scholze, “Geometrization of the local Langlands correspondence”, arXiv:2102.13459. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2102.13459"
+            },
+            ". The abstract: they define L-parameters associated with irreducible smooth representations of G(E), and study the stack of L-parameters."
+          ]
+        ]
+      }
+    ]
+  },
+  "square-lattice-heisenberg-ground-state-energy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "−0.66944",
+      "caption": [
+        "Sandvik’s 2026 preprint extrapolates quantum Monte Carlo data on the square-lattice spin-1/2 Heisenberg antiferromagnet to an energy density e_0 = −0.669441857(7), where the parenthesis is a statistical error. That is not a proof. The page asks for the exact thermodynamic energy. A certified value would replace this extrapolation. ",
+        {
+          "link": "arXiv:2601.20189",
+          "href": "https://arxiv.org/pdf/2601.20189"
+        }
+      ],
+      "headline": "A solution would replace the Monte Carlo digits by a proved energy.",
+      "sentence": "The preprint is a high-precision estimate. The error bar is statistical."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "−0.66944",
+        "title": "Monte Carlo",
+        "sentence": "The extrapolated energy density is −0.669441857(7), with a one-standard-deviation statistical error. An exact value would not be an extrapolation.",
+        "sourceLabel": "Sandvik, preprint ↗",
+        "sourceHref": "https://arxiv.org/pdf/2601.20189"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The ground-state energy per site would be a proved number."
+          ],
+          [
+            "The Monte Carlo table for finite lattices would remain a numerical check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Anders W. Sandvik, “High-precision ground state parameters of the two-dimensional spin-1/2 Heisenberg model on the square lattice”, arXiv:2601.20189, preprint (2026). ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2601.20189"
+            },
+            ". The abstract gives e_0 = −0.669441857(7) as a Monte Carlo extrapolation, with the parenthesis a statistical error."
+          ]
+        ]
+      }
+    ]
+  },
+  "graham-haggkvist-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "every 2m-regular",
+      "caption": [
+        "Montgomery, Pokrovskiy, and Sudakov prove Ringel’s conjecture for large n: any tree with n edges decomposes the complete graph K_{2n+1}. That complete graph is 2n-regular. The page asks for the same decomposition of every 2n-regular graph, not only the complete one. A proof would extend the theorem from K_{2n+1} to every such graph. ",
+        {
+          "link": "arXiv:2001.02665",
+          "href": "https://arxiv.org/pdf/2001.02665"
+        }
+      ],
+      "headline": "A proof would decompose every 2m-regular graph into copies of any tree with m edges.",
+      "sentence": "The complete-graph case is a theorem for large trees. It is one regular graph."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "K_{2n+1}",
+        "title": "Ringel",
+        "sentence": "For all large n, any tree with n edges decomposes K_{2n+1}. The page asks for every 2n-regular graph.",
+        "sourceLabel": "Montgomery, Pokrovskiy, and Sudakov ↗",
+        "sourceHref": "https://arxiv.org/pdf/2001.02665"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The edges of every finite 2m-regular graph would partition into subgraphs isomorphic to any prescribed tree with m edges."
+          ],
+          [
+            "The large-n theorem for the complete graph would remain the proved case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Richard Montgomery, Alexey Pokrovskiy, and Benny Sudakov, “A proof of Ringel’s conjecture”, arXiv:2001.02665. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2001.02665"
+            },
+            ". The abstract: any tree with n edges packs 2n+1 times into K_{2n+1}, for large n."
+          ]
+        ]
+      }
+    ]
+  },
+  "flatness-constant-dimension-three": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2 + √2",
+      "caption": [
+        "Codenotti and Santos construct a hollow tetrahedron in R^3 of lattice width 2 + √2, and they conjecture that no hollow convex body in R^3 is wider. A proof would say the flatness constant in dimension 3 equals 2 + √2. Their paper also builds hollow lattice polytopes in high dimension; that is a different construction. ",
+        {
+          "link": "arXiv:1812.00916",
+          "href": "https://arxiv.org/pdf/1812.00916"
+        }
+      ],
+      "headline": "A proof would set the 3-dimensional flatness constant at 2 + √2.",
+      "sentence": "The tetrahedron shows the constant is at least 2 + √2. The matching upper bound is the conjecture."
+    },
+    "cards": [
+      {
+        "icon": "small",
+        "figure": "2 + √2",
+        "title": "A tetrahedron",
+        "sentence": "There is a hollow tetrahedron of width 2 + √2. The conjecture is that every hollow convex body in R^3 has width at most that.",
+        "sourceLabel": "Codenotti and Santos ↗",
+        "sourceHref": "https://arxiv.org/pdf/1812.00916"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every hollow convex body in R^3 would have lattice width at most 2 + √2, and the constant would equal that number."
+          ],
+          [
+            "The high-dimensional hollow polytopes in the same paper would remain separate examples."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Giulia Codenotti and Francisco Santos, “Hollow polytopes of large width”, arXiv:1812.00916. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1812.00916"
+            },
+            ". The abstract: a hollow tetrahedron of width 2 + √2, and the conjecture that this is the maximum width in dimension 3."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-bloch-kato-l-values": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Tate motives",
+      "caption": [
+        "Dasgupta, Kakde, and Silliman prove the minus part of the equivariant Tamagawa-number conjecture for the Tate motive of an abelian CM extension of a totally real field, using their form of Brumer–Stark. The page asks for the leading-term formula for a general motive. A proof would extend that special case. It would include the Birch–Swinnerton-Dyer leading term as the elliptic case, which already has its own pages. ",
+        {
+          "link": "arXiv:2312.09849",
+          "href": "https://arxiv.org/pdf/2312.09849"
+        }
+      ],
+      "headline": "A proof would give the Tamagawa leading term for a general motive.",
+      "sentence": "The paper proves one Tate motive, the minus part, for CM extensions of totally real fields."
+    },
+    "cards": [
+      {
+        "icon": "sha",
+        "figure": "minus part",
+        "title": "A proved case",
+        "sentence": "For those CM extensions, the minus part of the equivariant Tamagawa-number conjecture for the Tate motive follows from their Brumer–Stark theorem. The page is the formula for a general motive.",
+        "sourceLabel": "Dasgupta, Kakde, and Silliman ↗",
+        "sourceHref": "https://arxiv.org/pdf/2312.09849"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The order of vanishing and the leading coefficient of L(M, s) would match the Bloch–Kato Selmer rank and the Tamagawa product for a general motive."
+          ],
+          [
+            "The Tate-motive case they prove would remain a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Samit Dasgupta, Mahesh Kakde, and Jesse Silliman, “On the minus part of the equivariant Tamagawa number conjecture for an abelian CM extension of a totally real field”, arXiv:2312.09849. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2312.09849"
+            },
+            ". The abstract: their Brumer–Stark theorem implies that minus part for the Tate motive."
+          ]
+        ]
+      }
+    ]
+  },
+  "kagome-heisenberg-ground-state-energy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no formula",
+      "caption": [
+        "Yan, Huse, and White study the spin-1/2 kagome Heisenberg antiferromagnet by DMRG on cylinders and state that they obtain a new rigorous upper bound on the energy of the infinite lattice, together with numerical evidence for a gapped spin liquid. They do not evaluate the exact energy. A solution of the page would replace that bound and those cylinder numbers by the thermodynamic value. ",
+        {
+          "link": "arXiv:1011.6114",
+          "href": "https://arxiv.org/pdf/1011.6114"
+        }
+      ],
+      "headline": "A solution would give the exact kagome Heisenberg energy per site.",
+      "sentence": "The rigorous upper bound and the cylinder energies are not a closed form."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "a bound",
+        "title": "Upper bound",
+        "sentence": "The paper states a new rigorous upper bound for the infinite lattice and reports cylinder energies. The exact energy per site is the question on the page.",
+        "sourceLabel": "Yan, Huse, and White ↗",
+        "sourceHref": "https://arxiv.org/pdf/1011.6114"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The ground-state energy per site of the nearest-neighbour spin-1/2 kagome Heisenberg model would be a proved number."
+          ],
+          [
+            "The DMRG evidence for a spin liquid would remain numerical evidence, not a consequence of the energy alone."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Simeng Yan, David A. Huse, and Steven R. White, “Spin liquid ground state of the S = 1/2 kagome Heisenberg model”, arXiv:1011.6114. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1011.6114"
+            },
+            ". The abstract: a new rigorous energy bound, and numerical evidence for a gapped spin liquid. It does not give a closed form."
+          ]
+        ]
+      }
+    ]
+  },
+  "RiemannZetaValues.irrational_seven": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "ζ(7)",
+      "caption": [
+        "Lai writes that no specific odd zeta value beyond ζ(3) is known to be irrational, while Zudilin proved that at least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational. A proof that ζ(7) is irrational would name ζ(7). It would not by itself prove transcendence. The same paper’s count of many irrational odd zeta values does not identify ζ(7). ",
+        {
+          "link": "arXiv:2501.05321",
+          "href": "https://arxiv.org/pdf/2501.05321"
+        }
+      ],
+      "headline": "A proof would make ζ(7) a specific irrational odd zeta value.",
+      "sentence": "Zudilin’s theorem does not say which of the four values is irrational. ζ(5) is a different page."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "one of four",
+        "title": "Unnamed",
+        "sentence": "At least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational. The page asks for ζ(7).",
+        "sourceLabel": "Lai ↗",
+        "sourceHref": "https://arxiv.org/pdf/2501.05321"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "ζ(7) would be irrational."
+          ],
+          [
+            "The unnamed alternative, and Lai’s count of many irrational odd zeta values, would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Li Lai, “A note on the number of irrational odd zeta values, II”, arXiv:2501.05321. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2501.05321"
+            },
+            ". The introduction: irrationality of ζ(5) remains open, no specific odd value beyond ζ(3) is known to be irrational, and Zudilin proved that at least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational."
+          ]
+        ]
+      }
+    ]
+  },
+  "cubic-lattice-saw-connective-constant": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "μ₃",
+      "caption": [
+        "He writes that the connective constant of a self-avoiding walk is known exactly only in a minimal number of cases, including the honeycomb lattice, and he lists the simple cubic lattice among the lattices for which one has bounds rather than a closed form. A solution would give μ_3, the growth rate of n-step walks on Z^3. It would not change the honeycomb constant, which is a different lattice. ",
+        {
+          "link": "arXiv:2508.01993",
+          "href": "https://arxiv.org/pdf/2508.01993"
+        }
+      ],
+      "headline": "A solution would give the cubic connective constant in closed form.",
+      "sentence": "Honeycomb is the solved lattice he names. The cubic lattice is one he treats by bounds."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "honeycomb",
+        "title": "The solved lattice",
+        "sentence": "Duminil-Copin and Smirnov evaluated the honeycomb connective constant. He writes that the cubic lattice is still in the class studied by bounds.",
+        "sourceLabel": "He ↗",
+        "sourceHref": "https://arxiv.org/pdf/2508.01993"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "μ_3 = lim c_n^{1/n} for self-avoiding walks on Z^3 would be an exact value."
+          ],
+          [
+            "The honeycomb evaluation would remain the two-dimensional case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Qidong He, “Upper bounds for the connective constant of weighted self-avoiding walks”, arXiv:2508.01993. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2508.01993"
+            },
+            ". The introduction: the exact value is known only in a few cases, including the honeycomb lattice of Duminil-Copin and Smirnov, and the simple cubic lattice is among the lattices treated by bounds."
+          ]
+        ]
+      }
+    ]
   }
 }
