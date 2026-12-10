@@ -18,8 +18,18 @@ const ORIGIN = "https://lefttosolve.com";
 // Fingerprint of the client build: every script and stylesheet a page links to (hashed file names). It is part of the
 // cache key, because a deploy that changes those files removes the old ones (404): a page stored before it would load
 // no script and possibly no styles. A deploy that leaves them as they were (catalogue, proofs) keeps the stored pages.
+// The section flags are part of it too: switching NEXT_PUBLIC_BIOLOGY or NEXT_PUBLIC_PHYSICS changes no client file, so
+// without them a rollback to "0" kept serving the stored /biology pages (a 404 is never stored over a page) for up to a
+// day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
+const SECTION_FLAGS = (() => {
+  try {
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}`;
+  } catch {
+    return "";
+  }
+})();
 const BUILD = (() => {
-  const s = JSON.stringify(clientAssets);
+  const s = JSON.stringify(clientAssets) + SECTION_FLAGS;
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
   return h.toString(36);
