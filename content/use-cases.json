@@ -5907,7 +5907,7 @@
         "icon": "list",
         "figure": "log-average",
         "title": "Two-point",
-        "sentence": "Tao proves that the logarithmically averaged product of two shifted Liouville values is o(log ω(x)). The conjecture on the page is the ordinary average, for every number of shifts.",
+        "sentence": "Tao proves that ∑ λ(a₁n+b₁)λ(a₂n+b₂)/n, summed over x/ω(x) < n ≤ x, is o(log ω(x)). The conjecture on the page is the ordinary average, for every number of shifts.",
         "sourceLabel": "Tao ↗",
         "sourceHref": "https://arxiv.org/pdf/1509.05422"
       }
@@ -5996,28 +5996,28 @@
       }
     ]
   },
-  "wpc-schur-number-6": {
+  "NavierStokes.navier_stokes_existence_and_smoothness_periodic": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "S(6)",
+      "figure": "R³/Z³",
       "caption": [
-        "Heule proves S(5) = 160, with a formally checked SAT proof, and records the lower bound S(6) ≥ 536 of Fredricksen and Sweet. A determination of S(6) would replace that lower bound by an exact integer. ",
+        "Fefferman states the periodic problem as (B): for zero force and any smooth divergence-free initial velocity on R³/Z³, the Navier–Stokes equations have a smooth solution for all positive time. The whole-space problem is a different page. ",
         {
-          "link": "Heule, arXiv:1711.08076",
-          "href": "https://arxiv.org/pdf/1711.08076"
+          "link": "Fefferman, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
         }
       ],
-      "headline": "A solution would give the exact Schur number S(6).",
-      "sentence": "S(5) = 160 would remain the last exact value in Heule’s paper."
+      "headline": "A proof would give smooth periodic solutions for every such initial velocity.",
+      "sentence": "The statement on the page is Fefferman’s (B). It does not describe a blowup."
     },
     "cards": [
       {
-        "icon": "proof",
-        "figure": "160",
-        "title": "S(5)",
-        "sentence": "Heule proves S(5) = 160 and cites S(6) ≥ 536. The page asks for the exact value of S(6).",
-        "sourceLabel": "Heule ↗",
-        "sourceHref": "https://arxiv.org/pdf/1711.08076"
+        "icon": "flow",
+        "figure": "R³/Z³",
+        "title": "Periodic",
+        "sentence": "Zero force and a smooth divergence-free periodic initial velocity would yield a smooth solution on R³ × [0, ∞).",
+        "sourceLabel": "Fefferman, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -6026,10 +6026,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "S(6) would be a specific integer."
+            "Every smooth divergence-free initial velocity on the torus R³/Z³, with no external force, would start a smooth solution for all t ≥ 0."
           ],
           [
-            "The proof that S(5) = 160 would remain."
+            "The whole-space problem, Fefferman’s (A) and (C), would remain a separate page."
           ]
         ]
       },
@@ -6039,12 +6039,12 @@
         "sources": true,
         "items": [
           [
-            "Marijn J. H. Heule, “Schur Number Five”, arXiv:1711.08076. ",
+            "Charles L. Fefferman, “Existence and smoothness of the Navier–Stokes equation”, Clay Mathematics Institute. ",
             {
               "link": "source",
-              "href": "https://arxiv.org/pdf/1711.08076"
+              "href": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf"
             },
-            ". He proves S(5) = 160 and records S(6) ≥ 536, citing Fredricksen and Sweet."
+            " Problem (B) is existence and smoothness on R³/Z³ with f = 0."
           ]
         ]
       }
@@ -6768,28 +6768,28 @@
       }
     ]
   },
-  "wpc-smale-7-log-energy": {
+  "Conjecture_1_3_to_2_3.conjecture_1_3_to_2_3": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "O(log N)",
+      "figure": "1/3",
       "caption": [
-        "Kabra and coauthors state Smale’s seventh problem as a polynomial-time placement of N points on S² whose logarithmic energy is within O(log N) of the minimum. Their 2026 preprint, under a locality assumption, proves a construction whose excess over a conjectural expansion E_BHS(N) is Θ(N^{2/3}), and they call it a step toward the problem rather than a solution. ",
+        "Olson and Sagan state the 1/3–2/3 conjecture: every finite poset that is not a chain has two elements whose order in a random linear extension has probability between 1/3 and 2/3. They prove the conjecture for Boolean lattices and several other families. ",
         {
-          "link": "arXiv:2611.15783",
-          "href": "https://arxiv.org/pdf/2611.15783"
+          "link": "arXiv:1706.04985",
+          "href": "https://arxiv.org/pdf/1706.04985"
         }
       ],
-      "headline": "A solution would be a polynomial-time point set within O(log N) of the minimum.",
-      "sentence": "The preprint’s proved excess is Θ(N^{2/3}) over E_BHS(N), and only under a locality assumption."
+      "headline": "A proof would give a 1/3-balanced pair in every finite non-chain.",
+      "sentence": "The paper settles named families. It does not settle every poset."
     },
     "cards": [
       {
-        "icon": "energy",
-        "figure": "N^{2/3}",
-        "title": "Preprint gap",
-        "sentence": "Under a locality assumption the construction exceeds E_BHS(N) by Θ(N^{2/3}). Smale’s problem asks for O(log N) above the true minimum, in polynomial time.",
-        "sourceLabel": "Kabra et al., preprint ↗",
-        "sourceHref": "https://arxiv.org/pdf/2611.15783"
+        "icon": "list",
+        "figure": "1/3",
+        "title": "Balanced pair",
+        "sentence": "A non-chain would have two elements x, y with the probability that x precedes y between 1/3 and 2/3. Boolean lattices are a case they already prove.",
+        "sourceLabel": "Olson and Sagan ↗",
+        "sourceHref": "https://arxiv.org/pdf/1706.04985"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -6798,10 +6798,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "An algorithm running in time polynomial in N would output points on S² whose logarithmic energy exceeds the minimum by at most c log N."
+            "Every finite poset that is not a total order would have a pair whose precedence probability lies in [1/3, 2/3]."
           ],
           [
-            "The Θ(N^{2/3}) excess over E_BHS(N) would remain a weaker, conditional estimate."
+            "Boolean lattices and the other families in the paper would remain the proved cases."
           ]
         ]
       },
@@ -6811,12 +6811,12 @@
         "sources": true,
         "items": [
           [
-            "Rishabh Kabra and coauthors, “A linear-time construction on S² achieving a sublinear energy gap on Smale’s seventh problem”, arXiv:2611.15783, preprint (2026). ",
+            "Emily J. Olson and Bruce E. Sagan, “On the 1/3–2/3 Conjecture”, arXiv:1706.04985. ",
             {
               "link": "source",
-              "href": "https://arxiv.org/pdf/2611.15783"
+              "href": "https://arxiv.org/pdf/1706.04985"
             },
-            ". The abstract states the O(log N) problem and proves a Θ(N^{2/3}) excess over E_BHS(N) under a locality assumption, describing it as a step toward the problem."
+            " The abstract states the conjecture and proves it for certain families, including Boolean lattices."
           ]
         ]
       }
@@ -7365,7 +7365,7 @@
   "wpc-jacobi-bound-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "the Jacobi number",
+      "figure": "≤ J",
       "caption": [
         "Dupuy and Zureick-Brown state the Jacobi bound: for a differential system whose solution component has differential dimension 0, the transcendence degree is at most the Jacobi number J, the maximum over permutations of the sum of orders. They prove this assuming the dimension conjecture. Ritt had proved the linear case and left the general bound open. A proof would drop the dimension-conjecture hypothesis. ",
         {
@@ -7648,28 +7648,28 @@
       }
     ]
   },
-  "wpc-dixmier-unitarizability": {
+  "BergeFulkersonConjecture.berge_fulkerson_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "amenable",
+      "figure": "six",
       "caption": [
-        "Pisier formulates Dixmier’s question: if every uniformly bounded representation of a discrete group on a Hilbert space is similar to a unitary representation, is the group amenable? He gives a new proof of Haagerup’s theorem that a non-abelian free group has a uniformly bounded representation that is not unitarizable. A positive answer would be the converse for every discrete group. ",
+        "Mkrtchyan and Vardanyan state the Berge–Fulkerson conjecture: every bridgeless cubic graph has six perfect matchings such that each edge lies in exactly two of them. They show that one consequence is equivalent to the Fan–Raspaud conjecture. ",
         {
-          "link": "arXiv:math/0405282",
-          "href": "https://arxiv.org/pdf/math/0405282"
+          "link": "arXiv:1805.06828",
+          "href": "https://arxiv.org/pdf/1805.06828"
         }
       ],
-      "headline": "A proof would say that unitarizable discrete groups are exactly the amenable ones.",
-      "sentence": "Amenable groups are already unitarizable. Free groups are the obstruction Haagerup found."
+      "headline": "A proof would supply those six perfect matchings.",
+      "sentence": "The note proves an equivalence of consequences. It does not prove the six matchings."
     },
     "cards": [
       {
-        "icon": "fields",
-        "figure": "free groups",
-        "title": "Haagerup",
-        "sentence": "A non-abelian free group is not unitarizable. The open question is whether every non-amenable discrete group fails in the same way.",
-        "sourceLabel": "Pisier ↗",
-        "sourceHref": "https://arxiv.org/pdf/math/0405282"
+        "icon": "route",
+        "figure": "six",
+        "title": "Matchings",
+        "sentence": "Each edge of a bridgeless cubic graph would lie in exactly two of six perfect matchings. One consequence they study is equivalent to Fan–Raspaud, which they do not prove either.",
+        "sourceLabel": "Mkrtchyan and Vardanyan ↗",
+        "sourceHref": "https://arxiv.org/pdf/1805.06828"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -7678,10 +7678,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "A discrete group would be unitarizable if and only if it is amenable."
+            "Every bridgeless cubic graph would have six perfect matchings covering each edge twice."
           ],
           [
-            "Haagerup’s free-group counterexample to unitarizability would remain."
+            "The equivalence with the Fan–Raspaud conjecture, for the consequence they isolate, would remain a theorem."
           ]
         ]
       },
@@ -7691,12 +7691,12 @@
         "sources": true,
         "items": [
           [
-            "Gilles Pisier, “Are unitarizable groups amenable?”, arXiv:math/0405282. ",
+            "Vahan V. Mkrtchyan and Gagik N. Vardanyan, “On two consequences of Berge-Fulkerson conjecture”, arXiv:1805.06828. ",
             {
               "link": "source",
-              "href": "https://arxiv.org/pdf/math/0405282"
+              "href": "https://arxiv.org/pdf/1805.06828"
             },
-            ". The abstract states the question and announces a new proof of Haagerup’s theorem for free groups."
+            " The abstract states the six-matching formulation."
           ]
         ]
       }
@@ -8026,28 +8026,28 @@
       }
     ]
   },
-  "wpc-local-langlands": {
+  "AndrewsCurtis.andrews_curtis_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "L-packets",
+      "figure": "balanced",
       "caption": [
-        "Fargues and Scholze attach an L-parameter to every irreducible smooth representation of G(E), for a reductive group over a p-adic field, inside their geometrization of the correspondence. The page asks for a finite-to-one map whose fibres are the L-packets, compatible with L-functions and ε-factors. Their construction does not, in the abstract, claim that packet description. A proof of the page would add it. ",
+        "Myasnikov, Myasnikov, and Shpilrain state the Andrews–Curtis conjecture: every balanced presentation of the trivial group reduces to the standard one by Nielsen moves and conjugations. They show that some previously proposed counterexamples are not counterexamples. ",
         {
-          "link": "arXiv:2102.13459",
-          "href": "https://arxiv.org/pdf/2102.13459"
+          "link": "arXiv:math/0302080",
+          "href": "https://arxiv.org/pdf/math/0302080"
         }
       ],
-      "headline": "A proof would match representations with L-packets and with ε-factors.",
-      "sentence": "Attaching some L-parameter to each representation is a theorem in this paper. The packet description is the conjecture on the page."
+      "headline": "A proof would reduce every balanced presentation of the trivial group.",
+      "sentence": "Removing a proposed counterexample is not a proof of the conjecture."
     },
     "cards": [
       {
-        "icon": "fields",
-        "figure": "parameters",
-        "title": "What is constructed",
-        "sentence": "Every irreducible smooth representation of G(E) receives an L-parameter in their category. The page asks for the fibres and the ε-factor compatibility.",
-        "sourceLabel": "Fargues and Scholze ↗",
-        "sourceHref": "https://arxiv.org/pdf/2102.13459"
+        "icon": "proof",
+        "figure": "examples",
+        "title": "Presentations",
+        "sentence": "Some presentations that had been offered as counterexamples do reduce. The conjecture asks for every balanced presentation of the trivial group.",
+        "sourceLabel": "Myasnikov, Myasnikov, and Shpilrain ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0302080"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -8056,10 +8056,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "Irreducible smooth representations of G(F) would be grouped into L-packets indexed by L-parameters, compatibly with L-functions and ε-factors."
+            "Every balanced presentation of the trivial group would be Andrews–Curtis equivalent to the standard generators."
           ],
           [
-            "The Fargues–Scholze parameter map would remain the constructed shadow of that correspondence."
+            "The presentations the paper reduces would remain examples, not a general proof."
           ]
         ]
       },
@@ -8069,12 +8069,12 @@
         "sources": true,
         "items": [
           [
-            "Laurent Fargues and Peter Scholze, “Geometrization of the local Langlands correspondence”, arXiv:2102.13459. ",
+            "Alexei D. Myasnikov, Alexei G. Myasnikov, and Vladimir Shpilrain, “On the Andrews-Curtis equivalence”, arXiv:math/0302080. ",
             {
               "link": "source",
-              "href": "https://arxiv.org/pdf/2102.13459"
+              "href": "https://arxiv.org/pdf/math/0302080"
             },
-            ". The abstract: they define L-parameters associated with irreducible smooth representations of G(E), and study the stack of L-parameters."
+            " The abstract: some previously proposed examples are not counterexamples."
           ]
         ]
       }
@@ -8137,7 +8137,7 @@
   "graham-haggkvist-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "every 2m-regular",
+      "figure": "2m-regular",
       "caption": [
         "Montgomery, Pokrovskiy, and Sudakov prove Ringel’s conjecture for large n: any tree with n edges decomposes the complete graph K_{2n+1}. That complete graph is 2n-regular. The page asks for the same decomposition of every 2n-regular graph, not only the complete one. A proof would extend the theorem from K_{2n+1} to every such graph. ",
         {
@@ -9106,28 +9106,28 @@
       }
     ]
   },
-  "wpc-hilbert-twelfth-problem": {
+  "wp-weinstein-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "totally real",
+      "figure": "dim 3",
       "caption": [
-        "Dasgupta and Kakde prove that Brumer–Stark units and n − 1 square roots generate the maximal abelian extension of any totally real field. The page asks for explicit generators over every number field. A proof would cover fields that are not totally real. ",
+        "Taubes proves that every contact form on a compact oriented 3-manifold has a closed Reeb orbit. The page asks for a closed Reeb orbit on a closed contact manifold of every odd dimension. ",
         {
-          "link": "arXiv:2103.02516",
-          "href": "https://arxiv.org/pdf/2103.02516"
+          "link": "arXiv:math/0611007",
+          "href": "https://arxiv.org/pdf/math/0611007"
         }
       ],
-      "headline": "A proof would describe abelian extensions of every number field.",
-      "sentence": "Totally real fields are the case this paper constructs."
+      "headline": "A proof would give a closed Reeb orbit in every dimension.",
+      "sentence": "Dimension 3 is Taubes’s theorem. Higher odd dimensions are the remaining quantifier on the page."
     },
     "cards": [
       {
-        "icon": "fields",
-        "figure": "totally real",
-        "title": "Proved base",
-        "sentence": "Brumer–Stark units and n − 1 square roots generate the maximal abelian extension of a totally real field. A general number field is the page.",
-        "sourceLabel": "Dasgupta and Kakde ↗",
-        "sourceHref": "https://arxiv.org/pdf/2103.02516"
+        "icon": "curve",
+        "figure": "dim 3",
+        "title": "Reeb orbit",
+        "sentence": "A compact oriented contact 3-manifold has a closed integral curve of the kernel of dα. The page also quantifies over contact manifolds of dimension 2n+1 for every n.",
+        "sourceLabel": "Taubes ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0611007"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -9136,10 +9136,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "Every number field would have an explicit construction of its abelian extensions."
+            "Every contact form on a nonempty closed manifold would have a Reeb orbit of positive period."
           ],
           [
-            "The totally real construction would remain."
+            "The 3-dimensional case would remain Taubes’s theorem."
           ]
         ]
       },
@@ -9149,12 +9149,12 @@
         "sources": true,
         "items": [
           [
-            "Samit Dasgupta and Mahesh Kakde, “Brumer–Stark units and explicit class field theory”, arXiv:2103.02516. ",
+            "Clifford Henry Taubes, “The Seiberg-Witten equations and the Weinstein conjecture”, arXiv:math/0611007. ",
             {
               "link": "source",
-              "href": "https://arxiv.org/pdf/2103.02516"
+              "href": "https://arxiv.org/pdf/math/0611007"
             },
-            ". The abstract states the generation theorem for totally real fields."
+            " The abstract proves a closed Reeb orbit on every compact oriented contact 3-manifold."
           ]
         ]
       }
@@ -9271,23 +9271,23 @@
   "Brocard.brocard_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "2^64",
+      "figure": "2^{32}",
       "caption": [
-        "Visser records that the same check below 2^64 covers Brocard’s conjecture. Brocard asks for at least four primes between the squares of consecutive primes, for every n ≥ 2. A proof would remove that ceiling. ",
+        "Visser records that the same check below 2^{32} ≈ 4.294×10^9 covers Brocard’s conjecture. Brocard asks for at least four primes between the squares of consecutive primes, for every n ≥ 2. A proof would remove that ceiling. ",
         {
           "link": "arXiv:1812.02762",
           "href": "https://arxiv.org/pdf/1812.02762"
         }
       ],
       "headline": "A proof would give at least four primes between consecutive prime squares.",
-      "sentence": "The verification is limited to primes below 2^64."
+      "sentence": "The verification is limited to primes below 2^{32} ≈ 4.294×10^9."
     },
     "cards": [
       {
         "icon": "digits",
         "figure": "four primes",
         "title": "Between squares",
-        "sentence": "Brocard’s four-prime claim is verified, through Visser’s inequality, below 2^64. A proof would cover every later pair.",
+        "sentence": "Brocard’s four-prime claim is verified, through Visser’s inequality, below 2^{32} ≈ 4.294×10^9. A proof would cover every later pair.",
         "sourceLabel": "Visser ↗",
         "sourceHref": "https://arxiv.org/pdf/1812.02762"
       }
@@ -9301,7 +9301,7 @@
             "For every n ≥ 2 the interval (p_n^2, p_{n+1}^2) would contain at least four primes."
           ],
           [
-            "The check below 2^64 would remain finite."
+            "The check below 2^{32} ≈ 4.294×10^9 would remain finite."
           ]
         ]
       },
@@ -9316,7 +9316,7 @@
               "link": "source",
               "href": "https://arxiv.org/pdf/1812.02762"
             },
-            ". The abstract: the standard and strong Brocard conjectures are verified for all primes p < 2^64."
+            ". The abstract: the standard and strong Brocard conjectures are verified for all primes p < 2^{32} ≈ 4.294×10^9."
           ]
         ]
       }
@@ -9703,7 +9703,7 @@
   "Erdos142.erdos_142": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "N/(log N)^{1+c}",
+      "figure": "r_k(N)",
       "caption": [
         "The page asks for an asymptotic formula for r_k(N), the size of the largest subset of {1,…,N} with no k-term arithmetic progression. For k = 3, Bloom and Sisask prove r_3(N) ≪ N/(log N)^{1+c}. That is an upper bound, not an asymptotic. ",
         {
@@ -9943,7 +9943,7 @@
         "icon": "energy",
         "figure": "0.5914",
         "title": "Lower bound",
-        "sentence": "A decomposition into clusters gives x_c ≥ 0.5914 for spin 1/2.",
+        "sentence": "Lanczos diagonalization of a 31-site cluster gives the lower bound x_c ≥ 0.5914 for spin 1/2.",
         "sourceLabel": "Löw and Müller-Hartmann ↗",
         "sourceHref": "https://arxiv.org/pdf/cond-mat/0104385"
       },
@@ -9951,7 +9951,7 @@
         "icon": "small",
         "figure": "0.7050",
         "title": "Upper bound",
-        "sentence": "A variational product of cluster ground states gives x_c ≤ 0.7050.",
+        "sentence": "A 32-site cluster gives the exact upper bound x_c ≤ 0.7050 for spin 1/2.",
         "sourceLabel": "Löw and Müller-Hartmann ↗",
         "sourceHref": "https://arxiv.org/pdf/cond-mat/0104385"
       }
@@ -10418,28 +10418,28 @@
       }
     ]
   },
-  "Irrational.irrational_e_times_pi": {
+  "Hilbert5.hilbert_smith_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "eπ",
+      "figure": "dim 3",
       "caption": [
-        "Waldschmidt lists eπ among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that eπ is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        "Pardon proves that every locally compact group acting faithfully on a connected 3-manifold is a Lie group, by ruling out a faithful action of the p-adic integers. The page asks for the same conclusion on a connected manifold of every finite dimension. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:1112.2324",
+          "href": "https://arxiv.org/pdf/1112.2324"
         }
       ],
-      "headline": "A proof would show that eπ is irrational.",
-      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+      "headline": "A proof would extend Pardon’s theorem past dimension 3.",
+      "sentence": "Dimension 3 is a theorem. The page is every dimension."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "eπ",
-        "title": "eπ",
-        "sentence": "The notes place eπ on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "dimension",
+        "figure": "dim 3",
+        "title": "Lie group",
+        "sentence": "A faithful continuous action on a connected 3-manifold forces the group to be a Lie group. The conjecture on the page has no dimension restriction.",
+        "sourceLabel": "Pardon ↗",
+        "sourceHref": "https://arxiv.org/pdf/1112.2324"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10448,10 +10448,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "eπ would be irrational."
+            "Every locally compact group acting continuously and faithfully on a connected finite-dimensional manifold would be a Lie group."
           ],
           [
-            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+            "The 3-manifold case would remain Pardon’s theorem."
           ]
         ]
       },
@@ -10461,39 +10461,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "John Pardon, “The Hilbert–Smith conjecture for three-manifolds”, arXiv:1112.2324. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/1112.2324"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract: every locally compact group acting faithfully on a connected three-manifold is a Lie group."
           ]
         ]
       }
     ]
   },
-  "Irrational.irrational_ln_pi": {
+  "wp-whitehead-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "ln π",
+      "figure": "p-adic",
       "caption": [
-        "Waldschmidt lists ln π among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that ln π is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        "Mikhovich proves rational and p-adic analogs: subpresentations of aspherical pro-unipotent presentations in characteristic zero, and of aspherical pro-p presentations, are aspherical. The page asks for connected subcomplexes of an aspherical 2-dimensional CW complex. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:2105.00281",
+          "href": "https://arxiv.org/pdf/2105.00281"
         }
       ],
-      "headline": "A proof would show that ln π is irrational.",
-      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+      "headline": "A proof would give asphericity for those subcomplexes.",
+      "sentence": "The rational and p-adic analogs are theorems. The 2-complex on the page is not one of them."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "ln π",
-        "title": "ln π",
-        "sentence": "The notes place ln π on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "proof",
+        "figure": "p-adic",
+        "title": "Subpresentations",
+        "sentence": "Aspherical pro-unipotent and pro-p presentations keep aspherical subpresentations. The page is a connected subcomplex of an aspherical 2-dimensional CW complex.",
+        "sourceLabel": "Mikhovich ↗",
+        "sourceHref": "https://arxiv.org/pdf/2105.00281"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10502,10 +10502,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "ln π would be irrational."
+            "Every connected subcomplex of a 2-dimensional aspherical CW complex would be aspherical."
           ],
           [
-            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+            "The rational and p-adic analogs would remain the cases Mikhovich proves."
           ]
         ]
       },
@@ -10515,39 +10515,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Andrey M. Mikhovich, “Rational and p-adic analogs of J.H.C. Whitehead’s conjecture”, arXiv:2105.00281. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/2105.00281"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract states those two analogs."
           ]
         ]
       }
     ]
   },
-  "Irrational.irrational_e_to_e": {
+  "wp-torsion-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "e^e",
+      "figure": "char 0",
       "caption": [
-        "Waldschmidt lists e^e among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that e^e is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        "Gao and Gu record that Looper and Yap prove the uniform boundedness conjecture for abelian varieties over function fields of characteristic zero, with an inexplicit bound. The page asks for a bound that depends only on a number field and the dimension. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:2608.22285",
+          "href": "https://arxiv.org/pdf/2608.22285"
         }
       ],
-      "headline": "A proof would show that e^e is irrational.",
-      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+      "headline": "A proof would bound rational torsion over number fields.",
+      "sentence": "Function fields of characteristic zero are the case Looper and Yap prove. Number fields are the page."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "e^e",
-        "title": "e^e",
-        "sentence": "The notes place e^e on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "rank",
+        "figure": "char 0",
+        "title": "Torsion",
+        "sentence": "Over a function field of characteristic zero, the number of rational torsion points is bounded by the dimension and the field. The page asks for the same uniformity over a number field.",
+        "sourceLabel": "Gao and Gu ↗",
+        "sourceHref": "https://arxiv.org/pdf/2608.22285"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10556,10 +10556,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "e^e would be irrational."
+            "For each number field K and each dimension g there would be a bound on the number of rational torsion points of any abelian variety of dimension g over K."
           ],
           [
-            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+            "The function-field theorem of Looper and Yap would remain the characteristic-zero function-field case."
           ]
         ]
       },
@@ -10569,39 +10569,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Ziyang Gao and Kaiyuan Gu, “Uniformity in rational torsion and small points on abelian varieties”, arXiv:2608.22285. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/2608.22285"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract attributes the function-field case to Looper and Yap, arXiv:2603.23396."
           ]
         ]
       }
     ]
   },
-  "Irrational.irrational_pi_to_e": {
+  "wp-vojta-s-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "π^e",
+      "figure": "singular",
       "caption": [
-        "Waldschmidt lists π^e among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that π^e is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        "Yasuda formulates Vojta’s conjecture for log pairs that may be singular, and proves that this form for a pair is equivalent to the original conjecture on a log resolution of the pair. A proof of the page would therefore prove the singular form. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:1610.03593",
+          "href": "https://arxiv.org/pdf/1610.03593"
         }
       ],
-      "headline": "A proof would show that π^e is irrational.",
-      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+      "headline": "A proof of the smooth case would prove Yasuda’s singular form.",
+      "sentence": "The paper proves the equivalence. It does not prove either conjecture."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "π^e",
-        "title": "π^e",
-        "sentence": "The notes place π^e on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "curve",
+        "figure": "log pair",
+        "title": "Singularities",
+        "sentence": "The generalized conjecture for a log pair is equivalent to the original conjecture on a log resolution. The page is the original height inequality.",
+        "sourceLabel": "Yasuda ↗",
+        "sourceHref": "https://arxiv.org/pdf/1610.03593"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10610,10 +10610,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "π^e would be irrational."
+            "The height inequality on the page would hold for the smooth variety it states."
           ],
           [
-            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+            "Yasuda’s equivalence would then give the same inequality for the singular log pairs he formulates."
           ]
         ]
       },
@@ -10623,39 +10623,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Takehiko Yasuda, “Vojta’s conjecture for singular varieties”, arXiv:1610.03593. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/1610.03593"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract: the generalized conjecture for a log pair is equivalent to the original conjecture on a log resolution."
           ]
         ]
       }
     ]
   },
-  "Irrational.irrational_pi_to_pi": {
+  "LovaszPlummerConjecture.sheehan_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "π^π",
+      "figure": "{4}",
       "caption": [
-        "Waldschmidt lists π^π among numbers whose algebraic independence would follow from Schanuel’s conjecture. He does not prove that π^π is irrational. A proof of this page would show that this one number is irrational. It would not prove Schanuel’s conjecture. ",
+        "Brinkmann and De Pauw construct uniquely Hamiltonian graphs for every degree set of minimum 4 except {4}, {4, 5}, and {4, 6}. Sheehan’s conjecture is the missing set {4}: a 4-regular graph with one Hamiltonian cycle has another. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:2304.08946",
+          "href": "https://arxiv.org/pdf/2304.08946"
         }
       ],
-      "headline": "A proof would show that π^π is irrational.",
-      "sentence": "This page asks only for irrationality of this number. Schanuel’s conjecture would imply the algebraic independence of a whole list."
+      "headline": "A proof would rule out a uniquely Hamiltonian 4-regular graph.",
+      "sentence": "The constructions stop short of degree set {4}. That set is the conjecture."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "π^π",
-        "title": "π^π",
-        "sentence": "The notes place π^π on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "route",
+        "figure": "{4}",
+        "title": "Second cycle",
+        "sentence": "Uniquely Hamiltonian graphs are built for other degree sets of minimum 4. Degree set {4} is the case the paper does not construct, and the case Sheehan’s conjecture forbids.",
+        "sourceLabel": "Brinkmann and De Pauw ↗",
+        "sourceHref": "https://arxiv.org/pdf/2304.08946"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10664,10 +10664,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "π^π would be irrational."
+            "Every 4-regular graph with a Hamiltonian cycle would have a second Hamiltonian cycle on a different edge set."
           ],
           [
-            "Schanuel’s conjecture, and the other numbers on the list, would remain separate."
+            "The constructions for degree sets other than {4}, {4, 5}, and {4, 6} would remain theorems."
           ]
         ]
       },
@@ -10677,39 +10677,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Gunnar Brinkmann and Matthias De Pauw, “Uniquely hamiltonian graphs for many sets of degrees”, arXiv:2304.08946. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/2304.08946"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract excludes {4}, {4, 5}, and {4, 6} from the minimum-4 constructions."
           ]
         ]
       }
     ]
   },
-  "Transcendental.exp_add_pi_transcendental": {
+  "wp-caratheodory-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "e+π",
+      "figure": "≥ 2",
       "caption": [
-        "Waldschmidt lists e + π among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle e + π alone. ",
+        "Cai records that Carathéodory’s conjecture, at least two umbilic points on every smooth closed convex surface, is established for every rotationally symmetric surface. The paper computes indices for two families without that symmetry and does not prove the general surface. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:2010.10259",
+          "href": "https://arxiv.org/pdf/2010.10259"
         }
       ],
-      "headline": "A proof would show that e + π is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would give two umbilics on every closed convex surface.",
+      "sentence": "Rotationally symmetric surfaces are the settled class in this paper."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "e+π",
-        "title": "e + π",
-        "sentence": "The notes place e + π on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "curve",
+        "figure": "≥ 2",
+        "title": "Umbilics",
+        "sentence": "A rotationally symmetric closed convex surface has at least two umbilic points. The page asks for every sufficiently smooth closed convex surface.",
+        "sourceLabel": "Cai ↗",
+        "sourceHref": "https://arxiv.org/pdf/2010.10259"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10718,10 +10718,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "e + π would be transcendental."
+            "Every sufficiently smooth closed convex surface in R³ would have at least two umbilic points."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "The rotationally symmetric case would remain a theorem."
           ]
         ]
       },
@@ -10731,39 +10731,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Jiaying Cai, “A Study of the Carathéodory Conjecture through Non-Rotationally Symmetric Surfaces”, arXiv:2010.10259. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/2010.10259"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract: the conjecture is established for all rotationally symmetric surfaces."
           ]
         ]
       }
     ]
   },
-  "Transcendental.exp_pow_pi_sq_transcendental": {
+  "wp-volume-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "e^{π^2}",
+      "figure": "volume",
       "caption": [
-        "Waldschmidt lists e^{π^2} among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle e^{π^2} alone. ",
+        "Murakami states the volume conjecture: a limit of the colored Jones polynomial of a knot equals the hyperbolic volume of the complement. The page asks for that identification for a braid closure. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:1002.0126",
+          "href": "https://arxiv.org/pdf/1002.0126"
         }
       ],
-      "headline": "A proof would show that e^{π^2} is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would read the volume of the complement from the colored Jones polynomial.",
+      "sentence": "The notes state the conjecture and compute examples. They do not prove it for every knot."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "e^{π^2}",
-        "title": "e^{π^2}",
-        "sentence": "The notes place e^{π^2} on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "curve",
+        "figure": "Jones",
+        "title": "Knot complement",
+        "sentence": "The growth rate of the colored Jones polynomial would equal the volume of the complement. Dehn-surgery deformations are a further conjecture in the same notes, not this page.",
+        "sourceLabel": "Murakami ↗",
+        "sourceHref": "https://arxiv.org/pdf/1002.0126"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10772,10 +10772,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "e^{π^2} would be transcendental."
+            "For a hyperbolic knot, the stated limit of the colored Jones polynomial would equal the volume of the complement."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "The deformed evaluation that Murakami also conjectures, mixing volume and the Chern–Simons invariant, would remain a separate statement."
           ]
         ]
       },
@@ -10785,39 +10785,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Hitoshi Murakami, “An Introduction to the Volume Conjecture”, arXiv:1002.0126. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/1002.0126"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract states the limit of the colored Jones polynomial as the volume of the complement."
           ]
         ]
       }
     ]
   },
-  "Transcendental.rlog_rlog_two_transcendental": {
+  "BingBorsuk.bing_borsuk_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "log log 2",
+      "figure": "dim 3",
       "caption": [
-        "Waldschmidt lists log log 2 among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle log log 2 alone. ",
+        "Halverson and Repovš state the Bing–Borsuk conjecture: every n-dimensional homogeneous ENR is an n-manifold. They write that the 3-dimensional case remains unsolved, and that it implied the Poincaré conjecture, which Perelman proved. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:0811.0886",
+          "href": "https://arxiv.org/pdf/0811.0886"
         }
       ],
-      "headline": "A proof would show that log log 2 is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would make every homogeneous ENR a manifold.",
+      "sentence": "The 3-dimensional case is still open in this survey, after Perelman’s theorem."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "log log 2",
-        "title": "log log 2",
-        "sentence": "The notes place log log 2 on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "dimension",
+        "figure": "dim 3",
+        "title": "Homogeneous",
+        "sentence": "A 3-dimensional homogeneous ENR would be a 3-manifold. That case implied Poincaré, which is now a theorem, and the survey still lists dimension 3 as unsolved.",
+        "sourceLabel": "Halverson and Repovš ↗",
+        "sourceHref": "https://arxiv.org/pdf/0811.0886"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10826,10 +10826,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "log log 2 would be transcendental."
+            "Every n-dimensional homogeneous absolute neighborhood retract would be a topological n-manifold."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "The 3-dimensional case would no longer sit apart from Perelman’s theorem as an open special case."
           ]
         ]
       },
@@ -10839,39 +10839,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Denise M. Halverson and Dušan Repovš, “The Bing-Borsuk and the Busemann Conjectures”, arXiv:0811.0886. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/0811.0886"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The introduction: the 3-dimensional Bing–Borsuk conjecture remains unsolved after Perelman’s proof of Poincaré."
           ]
         ]
       }
     ]
   },
-  "Transcendental.pi_pow_pi_pow_pi_transcendental": {
+  "wp-novikov-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "π^{π^π}",
+      "figure": "amenable",
       "caption": [
-        "Waldschmidt lists π^{π^π} among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle π^{π^π} alone. ",
+        "Yu’s survey states the Novikov conjecture as homotopy invariance of higher signatures. He records the Higson–Kasparov theorem for amenable groups and his theorem for groups of finite asymptotic dimension. The page asks for a general fundamental group. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:1905.12427",
+          "href": "https://arxiv.org/pdf/1905.12427"
         }
       ],
-      "headline": "A proof would show that π^{π^π} is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would make higher signatures homotopy invariants for every fundamental group.",
+      "sentence": "Amenable groups and groups of finite asymptotic dimension are cases the survey lists as known."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "π^{π^π}",
-        "title": "π^{π^π}",
-        "sentence": "The notes place π^{π^π} on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "proof",
+        "figure": "amenable",
+        "title": "Higher signatures",
+        "sentence": "Higson and Kasparov settle amenable groups. Yu settles groups of finite asymptotic dimension. The page is an arbitrary fundamental group.",
+        "sourceLabel": "Yu ↗",
+        "sourceHref": "https://arxiv.org/pdf/1905.12427"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10880,10 +10880,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "π^{π^π} would be transcendental."
+            "Higher signatures of a compact oriented smooth manifold would be invariant under orientation-preserving homotopy equivalences, for every fundamental group."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "The amenable case and the finite-asymptotic-dimension case would remain the theorems the survey cites."
           ]
         ]
       },
@@ -10893,39 +10893,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Guoliang Yu, “The Novikov Conjecture”, arXiv:1905.12427. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/1905.12427"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " Sections 1 and 3: the conjecture, the Higson–Kasparov theorem for amenable groups, and finite asymptotic dimension."
           ]
         ]
       }
     ]
   },
-  "Transcendental.exp_mul_pi_transcendental": {
+  "wp-quantum-unique-ergodicity-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "eπ trans.",
+      "figure": "entropy",
       "caption": [
-        "Waldschmidt lists eπ among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle eπ alone. ",
+        "Brooks and Lindenstrauss prove that quantum limits of joint eigenfunctions of the Laplacian and one Hecke operator, on a compact congruence surface, have positive entropy on almost every ergodic component. The page asks for equidistribution of every Laplace eigenfunction on every compact negatively curved manifold. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:1006.3583",
+          "href": "https://arxiv.org/pdf/1006.3583"
         }
       ],
-      "headline": "A proof would show that eπ is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would equidistribute every high-energy eigenfunction.",
+      "sentence": "Positive entropy for Hecke joint eigenfunctions on congruence surfaces is a theorem. It is not equidistribution on every negatively curved manifold."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "eπ trans.",
-        "title": "eπ",
-        "sentence": "The notes place eπ on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "energy",
+        "figure": "entropy",
+        "title": "Congruence",
+        "sentence": "On a compact congruence surface, those Hecke joint eigenfunctions have quantum limits of positive entropy. The page asks the matrix coefficient of |f|² to tend to the Riemannian volume, for every eigenfunction.",
+        "sourceLabel": "Brooks and Lindenstrauss ↗",
+        "sourceHref": "https://arxiv.org/pdf/1006.3583"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10934,10 +10934,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "eπ would be transcendental."
+            "On every compact negatively curved manifold, high-energy L²-normalized Laplace eigenfunctions would equidistribute with respect to the Riemannian volume."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "Positive entropy for Hecke joint eigenfunctions on congruence surfaces would remain the Brooks–Lindenstrauss theorem."
           ]
         ]
       },
@@ -10947,39 +10947,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Shimon Brooks and Elon Lindenstrauss, “Graph Eigenfunctions and Quantum Unique Ergodicity”, arXiv:1006.3583. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/1006.3583"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract states positive entropy on almost every ergodic component for those joint eigenfunctions."
           ]
         ]
       }
     ]
   },
-  "Transcendental.exp_exp_transcendental": {
+  "wp-baum-connes-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "e^e trans.",
+      "figure": "hyperbolic",
       "caption": [
-        "Waldschmidt lists e^e among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle e^e alone. ",
+        "Mineyev and Yu prove the Baum–Connes conjecture for hyperbolic groups and their subgroups. The page asks whether the assembly map is an isomorphism, without that restriction on the group. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:math/0105086",
+          "href": "https://arxiv.org/pdf/math/0105086"
         }
       ],
-      "headline": "A proof would show that e^e is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would make the assembly map an isomorphism for every group the page allows.",
+      "sentence": "Hyperbolic groups and their subgroups are the class this paper settles."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "e^e trans.",
-        "title": "e^e",
-        "sentence": "The notes place e^e on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "fields",
+        "figure": "hyperbolic",
+        "title": "Assembly map",
+        "sentence": "The assembly map is an isomorphism for hyperbolic groups and for their subgroups. The page states the isomorphism without restricting to that class.",
+        "sourceLabel": "Mineyev and Yu ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0105086"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -10988,10 +10988,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "e^e would be transcendental."
+            "The assembly map in the formulation on the page would be an isomorphism."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "Hyperbolic groups and their subgroups would remain the class Mineyev and Yu treat."
           ]
         ]
       },
@@ -11001,39 +11001,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Igor Mineyev and Guoliang Yu, “The Baum-Connes conjecture for hyperbolic groups”, arXiv:math/0105086. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/math/0105086"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract: the conjecture holds for hyperbolic groups and their subgroups."
           ]
         ]
       }
     ]
   },
-  "Transcendental.pi_pow_exp_transcendental": {
+  "wp-hopf-conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "π^e trans.",
+      "figure": "dim ≥ 6",
       "caption": [
-        "Waldschmidt lists π^e among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle π^e alone. ",
+        "The Hopf conjecture, as stated on the page and on Wikipedia: a compact even-dimensional manifold of positive sectional curvature has positive Euler characteristic, and in dimension 2d the sign under negative curvature is (−1)^d. Wikipedia records the surface case by Gauss–Bonnet, the 4-dimensional case by Synge and Poincaré duality, and dimension 6 and higher as open. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "Wikipedia",
+          "href": "https://en.wikipedia.org/wiki/Hopf_conjecture"
         }
       ],
-      "headline": "A proof would show that π^e is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would give the sign of the Euler characteristic from dimension 6 up.",
+      "sentence": "Dimensions 2 and 4 are the cases Wikipedia lists as known."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "π^e trans.",
-        "title": "π^e",
-        "sentence": "The notes place π^e on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "curve",
+        "figure": "dim ≥ 6",
+        "title": "Euler characteristic",
+        "sentence": "Positive sectional curvature would force a positive Euler characteristic in every even dimension. Negative curvature would force the sign (−1)^d. Dimension 6 and higher is the open range on the cited page.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Hopf_conjecture"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -11042,10 +11042,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "π^e would be transcendental."
+            "A compact manifold of even dimension 2d with positive sectional curvature would have positive Euler characteristic, and one with negative sectional curvature would have Euler characteristic of sign (−1)^d."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "The arguments Wikipedia cites for dimensions 2 and 4 would remain the low-dimensional cases."
           ]
         ]
       },
@@ -11055,39 +11055,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Wikipedia, “Hopf conjecture”. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://en.wikipedia.org/wiki/Hopf_conjecture"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The article states the conjecture, attributes dimensions 2 and 4 to Gauss–Bonnet, Synge, and Poincaré duality, and says dimension 6 and higher is open."
           ]
         ]
       }
     ]
   },
-  "Transcendental.pi_pow_pi_transcendental": {
+  "CernyConjecture.cerny_conjecture": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "π^π trans.",
+      "figure": "(n−1)²",
       "caption": [
-        "Waldschmidt lists π^π among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle π^π alone. ",
+        "Wikipedia records Černý’s conjecture: every complete n-state automaton has a synchronizing word of length at most (n−1)², and his 1964 examples meet that length. The same page gives the best proved upper bound as 0.1654 n³. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "Wikipedia",
+          "href": "https://en.wikipedia.org/wiki/Synchronizing_word"
         }
       ],
-      "headline": "A proof would show that π^π is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would replace the cubic upper bound by (n−1)².",
+      "sentence": "The bound 0.1654 n³ is a theorem on that page. The quadratic length is the conjecture."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "π^π trans.",
-        "title": "π^π",
-        "sentence": "The notes place π^π on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "clock",
+        "figure": "0.1654 n³",
+        "title": "Reset word",
+        "sentence": "A complete n-state automaton would have a synchronizing word of length at most (n−1)². The best upper bound the page records is 0.1654 n³.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Synchronizing_word"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -11096,10 +11096,13 @@
         "title": "What a solution would give",
         "items": [
           [
-            "π^π would be transcendental."
+            "Every synchronizing complete automaton with n states would have a synchronizing word of length at most (n−1)²."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "Černý’s examples of length (n−1)² would show the bound is sharp, as the page already records."
+          ],
+          [
+            "The upper bound 0.1654 n³ would remain a weaker theorem."
           ]
         ]
       },
@@ -11109,39 +11112,39 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "Wikipedia, “Synchronizing word”, section on length. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://en.wikipedia.org/wiki/Synchronizing_word"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " Černý’s conjecture is the upper bound (n−1)², tight for his 1964 examples. The best upper bound stated there is 0.1654 n³."
           ]
         ]
       }
     ]
   },
-  "Transcendental.rlog_pi_transcendental": {
+  "opg-smooth-4-dimensional-schoenflies-problem": {
     "overline": "Use cases if solved",
     "hero": {
-      "figure": "log π",
+      "figure": "S³",
       "caption": [
-        "Waldschmidt lists log π among numbers whose algebraic independence would follow from Schanuel’s conjecture, hence whose transcendence would follow. He does not prove that transcendence. A proof of this page would settle log π alone. ",
+        "Gabai offers an approach to the smooth 4-dimensional Schoenflies conjecture through pseudo-isotopy theory. He does not prove that every smooth embedding of S³ in R⁴ is the image of the round sphere under a diffeomorphism of R⁴, which is the statement on the page. ",
         {
-          "link": "Waldschmidt",
-          "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+          "link": "arXiv:2212.02004",
+          "href": "https://arxiv.org/pdf/2212.02004"
         }
       ],
-      "headline": "A proof would show that log π is transcendental.",
-      "sentence": "Transcendence of this one number is weaker than algebraic independence of the whole list."
+      "headline": "A proof would extend every smooth embedding of S³ to a diffeomorphism of R⁴.",
+      "sentence": "A pseudo-isotopy approach is not that diffeomorphism."
     },
     "cards": [
       {
-        "icon": "lambda",
-        "figure": "log π",
-        "title": "log π",
-        "sentence": "The notes place log π on the list of Schanuel consequences and do not prove the claim on this page.",
-        "sourceLabel": "Waldschmidt ↗",
-        "sourceHref": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+        "icon": "dimension",
+        "figure": "S³",
+        "title": "Smooth ball",
+        "sentence": "The page asks for a diffeomorphism of R⁴ carrying the round S³ onto the embedded sphere. Gabai’s paper sets up a pseudo-isotopy approach and does not construct that diffeomorphism.",
+        "sourceLabel": "Gabai ↗",
+        "sourceHref": "https://arxiv.org/pdf/2212.02004"
       }
     ],
     "detailsSummary": "Details and sources",
@@ -11150,10 +11153,10 @@
         "title": "What a solution would give",
         "items": [
           [
-            "log π would be transcendental."
+            "Every smooth embedding of S³ into R⁴ would be the image of the unit sphere under a diffeomorphism of R⁴, hence would bound a smooth 4-ball."
           ],
           [
-            "Schanuel’s conjecture would remain open."
+            "The pseudo-isotopy approach would remain a method, not a substitute for that diffeomorphism."
           ]
         ]
       },
@@ -11163,12 +11166,12 @@
         "sources": true,
         "items": [
           [
-            "Michel Waldschmidt, “Introduction to transcendental number theory”, part 8. ",
+            "David Gabai, “3-Spheres in the 4-Sphere and Pseudo-Isotopies of S¹×S³”, arXiv:2212.02004. ",
             {
               "link": "source",
-              "href": "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf"
+              "href": "https://arxiv.org/pdf/2212.02004"
             },
-            ". As consequences of Schanuel’s conjecture, not as theorems, he lists numbers beginning e + π, eπ, π^e, e^{π^2}, e^e, π^π, π^{π^π}, log π, and log log 2."
+            " The abstract: an approach to the smooth 4-dimensional Schoenflies conjecture via pseudo-isotopy theory."
           ]
         ]
       }
