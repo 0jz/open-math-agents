@@ -37,14 +37,18 @@ Write the partition as `hi ++ a :: a :: lo` (`decompose_unique_double`).
   `[5, 5, 2, 1]` is filled with cell sums `≤ 6`, with `6` but without `7` the block
   `[6, 5, 5, 2, 1]` with cell sums `≤ 7`; otherwise the chain `1, 2, 5, 5, 6, …, m` is filled like
   the `lo = [1, 4]` chain (same rule for the rows `≥ 13`, other fixed table; `chain12_case`).
-* So `a ≤ 5` is closed. What remains is `a = 6` (`H1`) and `a ≥ 7` (`H2`).
+* So `a ≤ 5` is closed.
+* `a = 6`: with `m + 1` the first missing part `≥ 7` (`Nat.find`), the parts `≤ m + 1` are known.
+  For the parts-below-`6` sets `{1, 4, 5}`, `{1, 2, 3, 4, 5}`, `{1, 2, 3, 4}`, `{1, 2, 3, 5}`, `{1, 2, 4, 5}`, `{1, 3, 4, 5}` every `m` is either excluded by the no-free-slot
+  hypothesis, filled by an explicit threshold table (`K = m + 1`), or not wide (`case6_lo*`).
+* What remains is `a = 6` with parts below `6` among `{1}`, `{1, 2}`, `{1, 3}`, `{1, 4}`, `{1, 5}`, `{1, 2, 3}`, `{1, 2, 4}`, `{1, 2, 5}`, `{1, 3, 4}`, `{1, 3, 5}` (`H1`) and `a ≥ 7` (`H2`).
 -/
 
 namespace OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
 
 open OMA.S_opg_wide_partition_conjecture OMA.R_opg_wide_partition_conjecture_R2_H2_R1
 
-/-- The residual with doubled part `a = 6`. -/
+/-- The residual with doubled part `a = 6` and parts below `6` one of the remaining sets. -/
 def H1 : Prop :=
   ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), a = 6 →
     lam.parts.count a = 2 →
@@ -53,6 +57,16 @@ def H1 : Prop :=
     (∃ b ∈ lam.parts, a < b) →
     (∀ v, 1 ≤ v → v < a → v ∈ lam.parts ∨ v + a ∈ lam.parts) →
     1 ∈ lam.parts →
+    ((2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∈ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∈ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∈ lam.parts) ∨
+      (2 ∈ lam.parts ∧ 3 ∈ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∈ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∈ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∈ lam.parts ∧ 4 ∈ lam.parts ∧ 5 ∉ lam.parts) ∨
+      (2 ∉ lam.parts ∧ 3 ∈ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∈ lam.parts)) →
     IsWide lam.parts → IsLatin lam.parts
 
 /-- The residual with doubled part `a ≥ 7`. -/
@@ -2748,6 +2762,426 @@ theorem case_a5 (n : ℕ) (lam : Nat.Partition n)
   · exact case_a5_lo14 n lam ha hrest hnf m1 m2 m3 m4
   · exact case_a5_lo1 n lam ha hrest hnf m1 m2 m3 m4
 
+/-- The case `a = 6` with parts below `6` equal to `{1, 4, 5}`. -/
+theorem case6_lo145 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (n2 : 2 ∉ lam.parts) (n3 : 3 ∉ lam.parts) (m4 : 4 ∈ lam.parts) (m5 : 5 ∈ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have f2 : 8 ∈ lam.parts := by
+    rcases hnf 2 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n2
+    · simpa using h
+  have f3 : 9 ∈ lam.parts := by
+    rcases hnf 3 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n3
+    · simpa using h
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have e2 : m + 1 ≠ 8 := fun h => hgn (by rw [h]; exact f2)
+  have e3 : m + 1 ≠ 9 := fun h => hgn (by rw [h]; exact f3)
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h|h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · rw [h]; exact le_antisymm (hrest 4 (by omega)) (one_le_count m4)
+      · rw [h]; exact le_antisymm (hrest 5 (by omega)) (one_le_count m5)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 2 ∨ d = 3 ∨ d = m + 1 by omega) with h|h|h
+    · exact n2 (h ▸ hd')
+    · exact n3 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hM : 11 ≤ m
+  · refine (not_wide_of lam [11, 10, 9, 8, 7, 6, 6, 5, 4, 1] 6 ?_ (by decide) (by decide) hw).elim
+    intro x
+    by_cases hx : x ≤ 11
+    · rw [hcnt x (by omega)]
+      interval_cases x <;> (split_ifs <;> first | decide | omega)
+    · rw [List.count_eq_zero.mpr (by simp; omega)]
+      exact Nat.zero_le _
+  have hm6 : 6 ≤ m := by omega
+  have hmh : m ≤ 10 := by omega
+  interval_cases m
+  · refine finish lam 7 [6, 6, 5, 4, 1] [[2, 6, 5, 4, 3, 1], [6, 5, 4, 3, 1, 2], [5, 4, 3, 1, 2], [4, 3, 1, 2], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · omega
+  · omega
+  · refine finish lam 10 [9, 8, 7, 6, 6, 5, 4, 1] [[8, 9, 3, 7, 6, 5, 4, 2, 1], [7, 1, 8, 6, 5, 4, 2, 3], [5, 7, 6, 4, 3, 2, 1], [4, 6, 5, 3, 2, 1], [6, 5, 4, 2, 1, 3], [2, 3, 1, 5, 4], [3, 4, 2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 11 [10, 9, 8, 7, 6, 6, 5, 4, 1] [[10, 2, 9, 8, 7, 6, 5, 4, 3, 1], [7, 9, 8, 4, 6, 5, 3, 1, 2], [8, 5, 6, 7, 3, 1, 4, 2], [5, 7, 2, 6, 4, 3, 1], [6, 3, 4, 5, 1, 2], [2, 6, 1, 3, 5, 4], [3, 4, 5, 1, 2], [4, 1, 3, 2], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+
+/-- The case `a = 6` with parts below `6` equal to `{1, 2, 3, 4, 5}`. -/
+theorem case6_lo12345 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (m2 : 2 ∈ lam.parts) (m3 : 3 ∈ lam.parts) (m4 : 4 ∈ lam.parts) (m5 : 5 ∈ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h|h|h|h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · rw [h]; exact le_antisymm (hrest 2 (by omega)) (one_le_count m2)
+      · rw [h]; exact le_antisymm (hrest 3 (by omega)) (one_le_count m3)
+      · rw [h]; exact le_antisymm (hrest 4 (by omega)) (one_le_count m4)
+      · rw [h]; exact le_antisymm (hrest 5 (by omega)) (one_le_count m5)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = m + 1 by omega) with h
+    · exact hgn (h ▸ hd')
+  by_cases hM : 6 ≤ m
+  · refine (not_wide_of lam [6, 6, 5, 4, 3, 2, 1] 1 ?_ (by decide) (by decide) hw).elim
+    intro x
+    by_cases hx : x ≤ 6
+    · rw [hcnt x (by omega)]
+      interval_cases x <;> (split_ifs <;> first | decide | omega)
+    · rw [List.count_eq_zero.mpr (by simp; omega)]
+      exact Nat.zero_le _
+  omega
+
+/-- The case `a = 6` with parts below `6` equal to `{1, 2, 3, 4}`. -/
+theorem case6_lo1234 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (m2 : 2 ∈ lam.parts) (m3 : 3 ∈ lam.parts) (m4 : 4 ∈ lam.parts) (n5 : 5 ∉ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have f5 : 11 ∈ lam.parts := by
+    rcases hnf 5 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n5
+    · simpa using h
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have e5 : m + 1 ≠ 11 := fun h => hgn (by rw [h]; exact f5)
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h|h|h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · rw [h]; exact le_antisymm (hrest 2 (by omega)) (one_le_count m2)
+      · rw [h]; exact le_antisymm (hrest 3 (by omega)) (one_le_count m3)
+      · rw [h]; exact le_antisymm (hrest 4 (by omega)) (one_le_count m4)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 5 ∨ d = m + 1 by omega) with h|h
+    · exact n5 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hM : 11 ≤ m
+  · refine (not_wide_of lam [11, 10, 9, 8, 7, 6, 6, 4, 3, 2, 1] 6 ?_ (by decide) (by decide) hw).elim
+    intro x
+    by_cases hx : x ≤ 11
+    · rw [hcnt x (by omega)]
+      interval_cases x <;> (split_ifs <;> first | decide | omega)
+    · rw [List.count_eq_zero.mpr (by simp; omega)]
+      exact Nat.zero_le _
+  have hm6 : 6 ≤ m := by omega
+  have hmh : m ≤ 10 := by omega
+  interval_cases m
+  · refine finish lam 7 [6, 6, 4, 3, 2, 1] [[6, 5, 4, 3, 2, 1], [5, 6, 3, 4, 1, 2], [4, 3, 2, 1], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 8 [7, 6, 6, 4, 3, 2, 1] [[7, 6, 5, 4, 3, 2, 1], [6, 5, 4, 3, 2, 1], [5, 4, 6, 2, 1, 3], [4, 3, 2, 1], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 9 [8, 7, 6, 6, 4, 3, 2, 1] [[8, 7, 3, 6, 5, 4, 2, 1], [7, 5, 6, 4, 2, 3, 1], [5, 6, 4, 2, 3, 1], [6, 4, 5, 3, 1, 2], [4, 3, 2, 1], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 10 [9, 8, 7, 6, 6, 4, 3, 2, 1] [[9, 8, 7, 4, 6, 5, 3, 2, 1], [8, 7, 5, 6, 3, 4, 2, 1], [7, 6, 3, 5, 4, 2, 1], [6, 5, 4, 3, 2, 1], [5, 4, 6, 2, 1, 3], [4, 3, 2, 1], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · omega
+
+/-- The case `a = 6` with parts below `6` equal to `{1, 2, 3, 5}`. -/
+theorem case6_lo1235 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (m2 : 2 ∈ lam.parts) (m3 : 3 ∈ lam.parts) (n4 : 4 ∉ lam.parts) (m5 : 5 ∈ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have f4 : 10 ∈ lam.parts := by
+    rcases hnf 4 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n4
+    · simpa using h
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have e4 : m + 1 ≠ 10 := fun h => hgn (by rw [h]; exact f4)
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h|h|h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · rw [h]; exact le_antisymm (hrest 2 (by omega)) (one_le_count m2)
+      · rw [h]; exact le_antisymm (hrest 3 (by omega)) (one_le_count m3)
+      · rw [h]; exact le_antisymm (hrest 5 (by omega)) (one_le_count m5)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 4 ∨ d = m + 1 by omega) with h|h
+    · exact n4 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hM : 10 ≤ m
+  · refine (not_wide_of lam [10, 9, 8, 7, 6, 6, 5, 3, 2, 1] 5 ?_ (by decide) (by decide) hw).elim
+    intro x
+    by_cases hx : x ≤ 10
+    · rw [hcnt x (by omega)]
+      interval_cases x <;> (split_ifs <;> first | decide | omega)
+    · rw [List.count_eq_zero.mpr (by simp; omega)]
+      exact Nat.zero_le _
+  have hm6 : 6 ≤ m := by omega
+  have hmh : m ≤ 9 := by omega
+  interval_cases m
+  · refine finish lam 7 [6, 6, 5, 3, 2, 1] [[4, 6, 5, 1, 3, 2], [6, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 8 [7, 6, 6, 5, 3, 2, 1] [[7, 6, 2, 5, 4, 3, 1], [5, 4, 6, 1, 3, 2], [6, 5, 4, 3, 2, 1], [4, 3, 5, 2, 1], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 9 [8, 7, 6, 6, 5, 3, 2, 1] [[8, 7, 3, 6, 5, 4, 2, 1], [7, 6, 5, 2, 4, 3, 1], [6, 3, 4, 5, 2, 1], [5, 4, 6, 3, 1, 2], [4, 5, 2, 1, 3], [3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · omega
+
+/-- The case `a = 6` with parts below `6` equal to `{1, 2, 4, 5}`. -/
+theorem case6_lo1245 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (m2 : 2 ∈ lam.parts) (n3 : 3 ∉ lam.parts) (m4 : 4 ∈ lam.parts) (m5 : 5 ∈ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have f3 : 9 ∈ lam.parts := by
+    rcases hnf 3 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n3
+    · simpa using h
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have e3 : m + 1 ≠ 9 := fun h => hgn (by rw [h]; exact f3)
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ d = 2 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ d = 2 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h|h|h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · rw [h]; exact le_antisymm (hrest 2 (by omega)) (one_le_count m2)
+      · rw [h]; exact le_antisymm (hrest 4 (by omega)) (one_le_count m4)
+      · rw [h]; exact le_antisymm (hrest 5 (by omega)) (one_le_count m5)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 3 ∨ d = m + 1 by omega) with h|h
+    · exact n3 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hM : 9 ≤ m
+  · refine (not_wide_of lam [9, 8, 7, 6, 6, 5, 4, 2, 1] 4 ?_ (by decide) (by decide) hw).elim
+    intro x
+    by_cases hx : x ≤ 9
+    · rw [hcnt x (by omega)]
+      interval_cases x <;> (split_ifs <;> first | decide | omega)
+    · rw [List.count_eq_zero.mpr (by simp; omega)]
+      exact Nat.zero_le _
+  have hm6 : 6 ≤ m := by omega
+  have hmh : m ≤ 8 := by omega
+  interval_cases m
+  · refine finish lam 7 [6, 6, 5, 4, 2, 1] [[6, 5, 4, 3, 2, 1], [5, 6, 3, 4, 1, 2], [4, 2, 5, 1, 3], [3, 4, 1, 2], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 8 [7, 6, 6, 5, 4, 2, 1] [[7, 6, 5, 4, 3, 2, 1], [6, 5, 4, 3, 2, 1], [5, 4, 6, 2, 1, 3], [3, 2, 1, 5, 4], [4, 3, 2, 1], [2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · omega
+
+/-- The case `a = 6` with parts below `6` equal to `{1, 3, 4, 5}`. -/
+theorem case6_lo1345 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (n2 : 2 ∉ lam.parts) (m3 : 3 ∈ lam.parts) (m4 : 4 ∈ lam.parts) (m5 : 5 ∈ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have f2 : 8 ∈ lam.parts := by
+    rcases hnf 2 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n2
+    · simpa using h
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have e2 : m + 1 ≠ 8 := fun h => hgn (by rw [h]; exact f2)
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h|h|h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · rw [h]; exact le_antisymm (hrest 3 (by omega)) (one_le_count m3)
+      · rw [h]; exact le_antisymm (hrest 4 (by omega)) (one_le_count m4)
+      · rw [h]; exact le_antisymm (hrest 5 (by omega)) (one_le_count m5)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 2 ∨ d = m + 1 by omega) with h|h
+    · exact n2 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hM : 8 ≤ m
+  · refine (not_wide_of lam [8, 7, 6, 6, 5, 4, 3, 1] 3 ?_ (by decide) (by decide) hw).elim
+    intro x
+    by_cases hx : x ≤ 8
+    · rw [hcnt x (by omega)]
+      interval_cases x <;> (split_ifs <;> first | decide | omega)
+    · rw [List.count_eq_zero.mpr (by simp; omega)]
+      exact Nat.zero_le _
+  have hm6 : 6 ≤ m := by omega
+  have hmh : m ≤ 7 := by omega
+  interval_cases m
+  · refine finish lam 7 [6, 6, 5, 4, 3, 1] [[2, 6, 5, 4, 3, 1], [6, 5, 4, 3, 1, 2], [5, 4, 3, 1, 2], [4, 3, 1, 2], [3, 1, 2], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · omega
+
+
+/-- The case `a = 6`, except the parts-below-`6` sets left in `H1`. -/
+theorem case_a6 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hsmall : ∃ b ∈ lam.parts, b < 6) (hbig : ∃ b ∈ lam.parts, 6 < b)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  by_cases m2 : 2 ∈ lam.parts <;> by_cases m3 : 3 ∈ lam.parts <;> by_cases m4 : 4 ∈ lam.parts <;>
+    by_cases m5 : 5 ∈ lam.parts
+  · exact case6_lo12345 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact case6_lo1234 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact case6_lo1235 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))))) hw
+  · exact case6_lo1245 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)) hw
+  · exact case6_lo1345 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨m2, m3, m4, m5⟩)))))))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))) hw
+  · exact case6_lo145 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inl ⟨m2, m3, m4, m5⟩) hw
+
 theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := by
   intro h₁ h₂ n lam a ha hrest hsmall hbig hnf h1 hw
   obtain ⟨b, hb, hba⟩ := hsmall
@@ -2759,7 +3193,8 @@ theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := 
   · exact case_a3 n lam ha hrest hnf h1 hw
   · exact case_a4 n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
   · exact case_a5 n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
-  · exact h₁ n lam a h6 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · subst h6
+    exact case_a6 h₁ n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
   · exact h₂ n lam a h7 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
 
 end OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
