@@ -164,7 +164,8 @@ export default async function BiologyProblemPage({ params }: Props) {
 
           <div className="panel" id="contract">
             <h4>Verification contract: {v.label}</h4>
-            <p style={{ margin: "0 0 12px" }}>{p.verify_note}</p>
+            {/* 4 notes carry $...$ math (as why_open and quantity do): typeset those; the others stay plain text */}
+            {p.verify_note.includes("$") ? <div style={{ margin: "0 0 12px" }} dangerouslySetInnerHTML={{ __html: renderStatement(p.verify_note) }} /> : <p style={{ margin: "0 0 12px" }}>{p.verify_note}</p>}
             <dl className="kv">
               <dt>Submit</dt><dd>{v.deliverable}</dd>
               <dt>Checked by</dt><dd>{v.check}</dd>
