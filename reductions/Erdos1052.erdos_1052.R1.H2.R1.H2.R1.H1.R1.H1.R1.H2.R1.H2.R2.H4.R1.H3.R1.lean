@@ -159,7 +159,7 @@ set_option maxRecDepth 16000 in
 theorem donor_distance {n r : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (pr : r.Prime) (dr : r∣n) (er : n.factorization r=1) (sup : 45592577∣1+r)
     (five : 5∣n) (no17 : ¬17∣n)
-    (no3sq : ¬3^2∣n) (no5sq : ¬5^2∣n) : 2917924927≤r := by
+    (no3sq : ¬3^2∣n) (no5sq : ¬5^2∣n) : 2917924927 ≤ r := by
   have hn := h.2.ne'
   have B := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul h
   have m := Nat.mem_primeFactors.mpr ⟨pr,dr,hn⟩
@@ -198,7 +198,7 @@ theorem distance_from_target {n r : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (S :
     (hs : ∀p, p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (thin : ∀p∈S,25000≤p)
     (five : 5∣n)
     (small : ∀ p : ℕ,p.Prime → p∣n → p<5057 → p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=19 ∨ p=31 ∨ p=223 ∨ p=607 ∨ p=3967)
-    (pr : r.Prime) (dr : r∣n) (er : n.factorization r=1) (sup : 45592577∣1+r) : 2917924927≤r := by
+    (pr : r.Prime) (dr : r∣n) (er : n.factorization r=1) (sup : 45592577∣1+r) : 2917924927 ≤ r := by
   have sq {p} (hp : Nat.Prime p) (odd : p≠2) (lo : p<25000) (d : p^2∣n) : False :=
     lo.not_ge (thin p ((hs p).mpr ⟨hp,odd,d⟩))
   exact donor_distance h pr dr er sup five (fun d => by
@@ -206,7 +206,7 @@ theorem distance_from_target {n r : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (S :
     (sq Nat.prime_three (by decide) (by decide)) (sq (by decide) (by decide) (by decide))
 
 lemma quotient_valuation {x q m r : ℕ} (rp : r.Prime) (ro : Odd r) (qo : Odd q)
-    (d : r∣x+1) (hm : x^q+1=(x+1)*m) (mp : 0<m) :
+    (d : r∣x+1) (hm : x^q+1=(x+1)*m) (mp : 0 < m) :
     m.factorization r = q.factorization r := by
   let _ : Fact r.Prime := ⟨rp⟩
   have nx : ¬r∣x := fun h => rp.not_dvd_one ((Nat.dvd_add_iff_right h).mpr d)
@@ -218,7 +218,7 @@ lemma quotient_valuation {x q m r : ℕ} (rp : r.Prime) (ro : Odd r) (qo : Odd q
 lemma fresh (choose3 : ∀N:ℕ,N%3=2 → ∃p,p.Prime ∧ p∣N ∧ p%3=2) {x q : ℕ} (qp : q.Prime) (qo : Odd q) (e : Even x)
     (d : q∣x+1) (qx : q%3=2) (xx1 : x%3=1) : ∃r:ℕ,r.Prime ∧ r≠2 ∧ r%3=2 ∧ r∣x^q+1 ∧ ¬r∣x+1 := by
   obtain ⟨m,hm⟩ := (show x+1∣x^q+1 by simpa only [one_pow] using qo.nat_add_dvd_pow_add_pow x 1)
-  have mp : 0<m := Nat.pos_of_ne_zero (fun z => by rw [z,mul_zero] at hm; omega)
+  have mp : 0 < m := Nat.pos_of_ne_zero (fun z => by rw [z,mul_zero] at hm; omega)
   have vm := quotient_valuation qp qo qo d hm mp
   rw [qp.factorization_self] at vm
   have dm := (qp.dvd_iff_one_le_factorization mp.ne').mpr vm.ge
@@ -287,7 +287,7 @@ set_option maxRecDepth 16000 in
 lemma towers (choose3 : ∀N:ℕ,N%3=2 → ∃p,p.Prime ∧ p∣N ∧ p%3=2)
     {a : ℕ} (res : a%2048=1024) (i : ℕ) (idx : i<a.factorization 45592577) :
     let q : ℕ := 45592577
-    ∃r:ℕ,r.Prime ∧ 5<r ∧ r%3=2 ∧ r∣2^a+1 ∧ r∣2^(1024*q^(i+1))+1 ∧
+    ∃r:ℕ,r.Prime ∧ 5 < r ∧ r%3=2 ∧ r∣2^a+1 ∧ r∣2^(1024*q^(i+1))+1 ∧
       ¬r∣2^(1024*q^i)+1 ∧ orderOf (2:ZMod r)=2048*q^(i+1) := by
   let q : ℕ := 45592577
   have qp : q.Prime := by norm_num [q]
@@ -306,7 +306,7 @@ lemma towers (choose3 : ∀N:ℕ,N%3=2 → ∃p,p.Prime ∧ p∣N ∧ p%3=2)
   have fiveN : ¬5∣2^(1024*q^(i+1))+1 := by
     rw [Nat.dvd_iff_mod_eq_zero,pow_mul,Nat.add_mod,Nat.pow_mod,show (2:ℕ)^1024%5=1 by decide +kernel,one_pow]
     decide
-  have big : 5<r := by
+  have big : 5 < r := by
     by_contra! lo
     have ch : r=2 ∨ r=5 := by omega
     rcases ch with b|b
@@ -329,7 +329,7 @@ lemma towers (choose3 : ∀N:ℕ,N%3=2 → ∃p,p.Prime ∧ p∣N ∧ p%3=2)
 
 theorem repeated_seed {n r : ℕ} (up : Erdos1052.IsUnitaryPerfect n) (S : Finset ℕ)
     (supp : ∀p, p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (large : ∀p∈S, 25000≤p)
-    (five : 5∣n) (a0 : padicValNat 2 n ≠ 0) (pr : r.Prime) (big : 5<r)
+    (five : 5∣n) (a0 : padicValNat 2 n ≠ 0) (pr : r.Prime) (big : 5 < r)
     (res : r%3=2) (seed : r∣2^padicValNat 2 n+1) : r∈S := by
   have hn := up.2.ne'
   have bal := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul up
@@ -367,9 +367,9 @@ theorem repeated_seed {n r : ℕ} (up : Erdos1052.IsUnitaryPerfect n) (S : Finse
     ((by decide : Nat.Coprime 9 2).dvd_of_dvd_mul_left d9)
 theorem layer_count {m q : ℕ} (T : ℕ → ℕ) (S : Finset ℕ) (qs : q∈S) (q0 : q∣T 0)
     (step : ∀ i, T i∣T (i+1))
-    (fresh : ∀ i<m, ∃ r∈S, r∣T (i+1) ∧ ¬r∣T i) : m+1 ≤ S.card := by
+    (fresh : ∀ i < m, ∃ r∈S, r∣T (i+1) ∧ ¬r∣T i) : m+1 ≤ S.card := by
   let D (i : ℕ) := S.filter (fun p => p∣T i)
-  have grow (i : ℕ) (hi : i<m) : (D i).card < (D (i+1)).card := by
+  have grow (i : ℕ) (hi : i < m) : (D i).card < (D (i+1)).card := by
     obtain ⟨r,rs,r1,r0⟩ := fresh i hi
     apply Finset.card_lt_card
     refine lt_of_le_of_ne ?_ ?_
@@ -380,7 +380,7 @@ theorem layer_count {m q : ℕ} (T : ℕ → ℕ) (S : Finset ℕ) (qs : q∈S) 
       have mem : r ∈ D (i+1) := mem_filter.mpr ⟨rs,r1⟩
       rw [←eq] at mem
       exact r0 (mem_filter.mp mem).2
-  have low : ∀ i≤m, i+1 ≤ (D i).card := by
+  have low : ∀ i ≤ m, i+1 ≤ (D i).card := by
     intro i
     induction i with
     | zero => exact fun _ => card_pos.mpr ⟨q,mem_filter.mpr ⟨qs,q0⟩⟩
@@ -506,7 +506,7 @@ def H2 : Prop :=
     (∀i<a.factorization q, ∃r∈S, r%3=2 ∧ r∣2^a+1 ∧ orderOf (2:ZMod r)=2048*q^(i+1)) →
     ¬q^32∣a → q^32∣O →
     (∃ r∈n.primeFactors.erase 2, q∣1+r^n.factorization r ∧
-        (r∈S ∨ (n.factorization r=1 ∧ 2917924927≤r))) → a/q^(a.factorization q)≤A
+        (r∈S ∨ (n.factorization r=1 ∧ 2917924927 ≤ r))) → a/q^(a.factorization q)≤A
 
 set_option maxRecDepth 16000 in
 theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R2_H4_R1.H3 := by
@@ -541,7 +541,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_
       exact (Nat.add_le_add_left v 1)
     exact (hA n up nonsq S supp admiss thin four three five seven nineteen universal sixteen mod64 thirtyone small p223 p607 p3967 a256 div256 thin5 large no8191 p7933 s7933 witness residue fermat qs div64 div256' ledger div63 rank size layers high extra).trans (le_max_left _ _)
   · obtain ⟨power,r,mr,donates⟩ := (donor az div63).resolve_left high
-    have split : r∈S ∨ (n.factorization r=1 ∧ 2917924927≤r) := by
+    have split : r∈S ∨ (n.factorization r=1 ∧ 2917924927 ≤ r) := by
       by_cases repeated : r∈S
       · exact Or.inl repeated
       have ⟨odd,mem⟩ := Finset.mem_erase.mp mr
