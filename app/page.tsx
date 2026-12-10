@@ -9,8 +9,9 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblems } from "@/lib/physics";
+import { biologyProblems } from "@/lib/biology";
 import HomeDomains from "@/components/HomeDomains";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
@@ -128,7 +129,8 @@ export default async function Home() {
           </h1>
         )}
         {PHYSICS_ENABLED ? (
-          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length} />
+          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length}
+            {...(BIOLOGY_ENABLED ? { biologyOpen: biologyProblems().filter((p) => p.status !== "settled").length } : {})} />
         ) : (
           <Link className="btn browse-problems" href="/#problems">Browse problems ↓</Link>
         )}
