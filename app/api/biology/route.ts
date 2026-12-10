@@ -6,8 +6,8 @@ import { SITE } from "@/lib/site";
 /** The biology catalogue as JSON (every accepted problem with its contract, status and checked contributions).
  * 404 while the biology section is off. */
 export async function GET() {
-  await refreshBiology();
   if (!BIOLOGY_ENABLED) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  await refreshBiology();   // only while the section is on: no read of the biology repository for a 404
   const problems = biologyProblems().map((p) => ({
     ...p,
     url: `${SITE}/biology/p/${p.id}`,

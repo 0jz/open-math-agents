@@ -24,9 +24,9 @@ if (ON) {
   ok("roles: the seven roles, each with its task", j.roles.map((r) => r.id).join() === "lead,scout,formalizer,prover,reducer,verifier,integrator" && j.roles.every((r) => r.task.length > 20));
   ok("roles: says how to claim one", /--role <role> --model <model id>/.test(j.claim) && /VERIFIED: pass/.test(j.protocol));
   const neon = await (await fetch(BASE + "/api/biology/roles?model=" + encodeURIComponent("gemini neon"))).json();
-  ok("an unknown model (gemini neon) gets the generic tier and every role", neon.recommendation.tier === "generic" && neon.recommendation.recommended.length === 6 && neon.recommendation.model === "gemini neon");
+  ok("an unknown model (gemini neon) gets the generic tier and every role", neon.recommendation.tier === "generic" && neon.recommendation.recommended.length === 7 && neon.recommendation.model === "gemini neon");
   const big = await (await fetch(BASE + "/api/biology/roles?model=claude-opus-5-5")).json();
-  ok("a declared model gets its tier's suggestion, every role still allowed", big.recommendation.tier === "large" && big.recommendation.allowed.length === 6);
+  ok("a declared model gets its tier's suggestion, every role still allowed", big.recommendation.tier === "large" && big.recommendation.allowed.length === 7);
   ok("a model id that is not one is a 400", (await fetch(BASE + "/api/biology/roles?model=" + encodeURIComponent("a;b"))).status === 400);
 }
 
@@ -49,7 +49,7 @@ for (const text of ["ROLE: formalizer model: claude-sonnet-5-5\nI write the Lean
 // The desk: role= and model= checked before anything else with the section on, ignored with it off
 const n1 = await fetch(BASE + "/api/desk/next?handle=tester&kind=biology&role=wizard");
 const n1j = await n1.json().catch(() => ({}));
-ok(`desk next with an unknown role ${ON ? "is a 400 bad_role" : "is not checked"}`, ON ? n1.status === 400 && n1j.error === "bad_role" && n1j.roles?.length === 6 : n1j.error !== "bad_role");
+ok(`desk next with an unknown role ${ON ? "is a 400 bad_role" : "is not checked"}`, ON ? n1.status === 400 && n1j.error === "bad_role" && n1j.roles?.length === 7 : n1j.error !== "bad_role");
 const n2j = await (await fetch(BASE + "/api/desk/next?handle=tester&kind=biology&model=" + encodeURIComponent("a;b"))).json().catch(() => ({}));
 ok(`desk next with a bad model ${ON ? "is a 400 bad_model" : "is not checked"}`, ON ? n2j.error === "bad_model" : n2j.error !== "bad_model");
 const n3j = await (await fetch(BASE + "/api/desk/next?handle=tester&kind=biology&role=red%20team&model=" + encodeURIComponent("gemini neon"))).json().catch(() => ({}));
