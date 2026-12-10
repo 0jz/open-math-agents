@@ -39,28 +39,24 @@ theorem num_four (s : ℤ) : num (4 * s) = 4 * s ^ 2 - 1 := by
   · subst hs
     unfold num
     norm_num
-  · have hn : 4 * s ≠ 0 := by omega
-    have hsq' : (s : ℚ) ≠ 0 := by exact_mod_cast hs
-    have hsq : 0 < s ^ 2 := lt_of_le_of_ne (sq_nonneg s) (Ne.symm (pow_ne_zero 2 hs))
-    have h4 : 4 * (s : ℚ) ≠ 0 := mul_ne_zero (by norm_num) hsq'
-    have hA : 4 * (4 * (s : ℚ)) ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 h4)
-    have hB : 16 * (s : ℚ) ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hsq')
-    refine num_eq (4 * s) (4 * s ^ 2 - 1) (16 * s ^ 2) hn (mul_pos (by norm_num) hsq)
+  · have hsq' : (s : ℚ) ≠ 0 := by exact_mod_cast hs
+    refine num_eq (4 * s) (4 * s ^ 2 - 1) (16 * s ^ 2) (by omega)
+      (mul_pos (by norm_num) (sq_pos_of_ne_zero hs))
       ⟨-(4 * s ^ 2 + 1), s ^ 2, by ring⟩ ?_
     push_cast
-    exact (key (4 * (s : ℚ)) h4).trans ((div_eq_div_iff hA hB).mpr (by ring))
+    field_simp <;> ring
 
 theorem num_two (s : ℤ) : num (4 * s + 2) = s * (s + 1) := by
-  have hn : 4 * s + 2 ≠ 0 := by omega
   have h1 : 2 * s + 1 ≠ 0 := by omega
-  have hq1 : (4 * (s : ℚ) + 2) ≠ 0 := by exact_mod_cast hn
+  have hq1 : (4 * (s : ℚ) + 2) ≠ 0 := by exact_mod_cast (show 4 * s + 2 ≠ 0 by omega)
   have hq2 : (2 * (s : ℚ) + 1) ≠ 0 := by exact_mod_cast h1
-  have hA : 4 * (4 * (s : ℚ) + 2) ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hq1)
-  have hB : (2 * (s : ℚ) + 1) ^ 2 ≠ 0 := pow_ne_zero 2 hq2
-  refine num_eq (4 * s + 2) (s * (s + 1)) ((2 * s + 1) ^ 2) hn
-    (lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 h1))) ⟨-4, 1, by ring⟩ ?_
+  refine num_eq (4 * s + 2) (s * (s + 1)) ((2 * s + 1) ^ 2) (by omega)
+    (sq_pos_of_ne_zero h1) ⟨-4, 1, by ring⟩ ?_
   push_cast
-  exact (key (4 * (s : ℚ) + 2) hq1).trans ((div_eq_div_iff hA hB).mpr (by ring))
+  rw [key _ hq1]
+  apply (div_eq_div_iff (mul_ne_zero (by norm_num) (pow_ne_zero 2 hq1))
+    (pow_ne_zero 2 hq2)).mpr
+  ring
 
 theorem odd_iff (m : ℕ) : IsOddNum m ↔ m % 4 ≠ 0 := by
   unfold IsOddNum
@@ -170,12 +166,7 @@ theorem series :
   · have hr := rec_main (n + 1) (by omega)
     rw [show n + 1 - 3 = n - 3 + 1 by omega, show n + 1 - 6 = n - 6 + 1 by omega,
       show n + 1 - 9 = n - 9 + 1 by omega] at hr
-    rw [if_pos (show 9 ≤ n by omega), if_pos (show 6 ≤ n by omega), if_pos (show 3 ≤ n by omega),
-      if_neg (show ¬ (n = 0) by omega), if_neg (show ¬ (n = 1) by omega),
-      if_neg (show ¬ (n = 2) by omega), if_neg (show ¬ (n = 3) by omega),
-      if_neg (show ¬ (n = 4) by omega), if_neg (show ¬ (n = 5) by omega),
-      if_neg (show ¬ (n = 6) by omega), if_neg (show ¬ (n = 7) by omega),
-      if_neg (show ¬ (n = 8) by omega)]
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
 
 end R173039

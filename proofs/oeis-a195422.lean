@@ -1,15 +1,4 @@
 import OMAStatements.S_oeis_a195422
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Nat.Cast.Field
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Data.Rat.Defs
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # Two recurrences for the cyclic permanent sequence A195422
@@ -37,10 +26,6 @@ def prev (x y : ℚ) : ℚ := -((x-1)*(x-y))/(2*x*(x+y-1))
 
 def forward (x y : ℚ) : ℚ := -(x^2-y^2)/(4*(2*y+1))
 
-end Perm195
-
-namespace Perm195
-
 open Finset
 
 private theorem fact_pos_q (n : ℕ) : (n.factorial : ℚ) ≠ 0 := by
@@ -67,7 +52,7 @@ theorem source_sum (n : ℕ) (hn : 0 < n) :
     fact_pred_q hp]
   field_simp [fact_pos_q, hp']
 
-theorem term_next (n j : ℕ) (hn : 0 < n) (hj : j ≤ n) :
+theorem term_next (n j : ℕ) (hj : j ≤ n) :
     term n (j+1) = (-(((n:ℚ)^2 - (j:ℚ)^2)) / (4*(2*(j:ℚ)+1))) * term n j := by
   rcases hj.eq_or_lt with rfl | hj
   · simp [term]
@@ -81,10 +66,6 @@ theorem term_next (n j : ℕ) (hn : 0 < n) (hj : j ≤ n) :
     simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one]
     field_simp [fact_pos_q]
     ring
-
-end Perm195
-
-namespace Perm195
 
 /-- The downward ratio includes the vanishing boundary term j=n and the
 zero extension for j>n, so all shifts can be summed over the same range. -/
@@ -118,10 +99,6 @@ theorem term_prev (n j : ℕ) (hn : 2≤n) :
       simp [term,prev,show ¬n≤n-1 by omega]
     · simp [term,show ¬j≤n-1 by omega,show ¬j≤n by omega]
 
-end Perm195
-
-namespace Perm195
-
 /-- The rational multiplier whose forward difference gives the third-order recurrence. -/
 def cert (x y : ℚ) : ℚ :=
   y*(2*y-1)*(x-2)*(2*x-2)*(2*x-3) /
@@ -136,19 +113,6 @@ theorem telescoping_algebra (x y : ℚ) (hx : 4 ≤ x) (hy : 0 ≤ y) :
   field_simp (disch := first | positivity | linarith)
   ring
 
-theorem cert_zero (x : ℚ) : cert x 0 = 0 := by
-  simp [cert]
-
-theorem cert_diagonal (x : ℚ) (hx : 4 ≤ x) : cert x x = x-2 := by
-  unfold cert
-  field_simp (disch := first | positivity | linarith)
-  ring
-
-end Perm195
-
-namespace Perm195
-
-open Finset
 open OMA.S_oeis_a195422 (a)
 
 theorem sum_padded (n m : ℕ) (hm : 0 < m) (h : m≤n) :
@@ -169,7 +133,7 @@ theorem local_step (n j : ℕ) (hn : 4≤n) (hj : j≤n) :
   have e₃ : term (n-3) j=prev ((n:ℚ)-2) j*term (n-2) j := by
     simpa only [show n-2-1=n-3 by omega,Nat.cast_sub (by omega : 2≤n),Nat.cast_ofNat]
       using term_prev (n-2) j (by omega)
-  have ff : term n (j+1)=forward n j*term n j := term_next n j (by omega) hj
+  have ff : term n (j+1)=forward n j*term n j := term_next n j hj
   rw [e₃,e₂,term_prev n j (by omega),ff]
   linear_combination term n j * telescoping_algebra (n:ℚ) (j:ℚ) (by exact_mod_cast hn) (by positivity)
 
@@ -177,149 +141,23 @@ theorem order_three (n : ℕ) (hn : 4≤n) :
     (-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
     2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)=0 := by
   let G (j : ℕ) := cert n j * term n j
-  have tel (m : ℕ) : ∑ j ∈ range m, (G (j+1)-G j) = G m-G 0 := by
-    induction m with
-    | zero => simp
-    | succ k ih => rw [sum_range_succ, ih]; ring
-  have h :
-      (∑ j ∈ range (n+1), ((-(n:ℚ)+2)*term n j+((n:ℚ)^2-4*n+6)*term (n-1) j+
-        2*((n:ℚ)^2-2*n+3)*term (n-2) j+8*((n:ℚ)-1)*term (n-3) j)) = G (n+1)-G 0 := by
-    rw [← tel]
-    apply sum_congr rfl
-    intro j hj
-    simpa only [G,Nat.cast_add,Nat.cast_one] using local_step n j hn (by simpa using hj)
-  have top : G (n+1) = 0 := by simp [G,term]
-  have bot : G 0 = 0 := by simp [G,cert_zero]
-  simp only [sum_add_distrib, ← mul_sum, top, bot, sub_zero] at h
-  rw [sum_padded n n (by omega) le_rfl,sum_padded n (n-1) (by omega) (by omega),
-    sum_padded n (n-2) (by omega) (by omega),sum_padded n (n-3) (by omega) (by omega)]
-  exact h
+  calc
+    _ = ∑ j ∈ range (n+1), (G (j+1) - G j) := by
+      simp (disch := omega) only [sum_padded n, mul_sum, ← sum_add_distrib]
+      apply sum_congr rfl
+      intro j hj
+      simpa only [G, Nat.cast_add, Nat.cast_one] using local_step n j hn (by simpa using hj)
+    _ = 0 := by rw [sum_range_sub]; simp [G, term, cert]
 
 end Perm195
 
-namespace Perm195
-
-theorem recurrence_identity (a : ℕ → ℚ) (n : ℕ) (hn : 1≤n) :
-    ((n:ℚ)-2) * (a n-(n:ℚ)*a (n-1)-8*a (n-2)+4*((n:ℚ)-4)*a (n-3)+16*a (n-4)) =
-    2*((-((n-1:ℕ):ℚ)+2)*a (n-1)+(((n-1:ℕ):ℚ)^2-4*((n-1:ℕ):ℚ)+6)*a (n-1-1)+
-      2*(((n-1:ℕ):ℚ)^2-2*((n-1:ℕ):ℚ)+3)*a (n-1-2)+8*(((n-1:ℕ):ℚ)-1)*a (n-1-3)) -
-    ((-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
-      2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)) := by
-  rw [Nat.cast_sub hn]
-  simp only [Nat.cast_one, Nat.sub_sub]
-  norm_num
-  ring
-
-theorem four_of_three (a : ℕ → ℚ)
-    (h3 : ∀ n : ℕ, 4≤n →
-      (-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
-      2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)=0)
-    (n : ℕ) (hn : 5≤n) :
-    a n-(n:ℚ)*a (n-1)-8*a (n-2)+4*((n:ℚ)-4)*a (n-3)+16*a (n-4)=0 := by
-  have h := recurrence_identity a n (by omega)
-  rw [h3 n (by omega),h3 (n-1) (by omega)] at h
-  have pos : (0:ℚ)<(n:ℚ)-2 := by
-    have : (5:ℚ)≤n := by exact_mod_cast hn
-    linarith
-  exact (mul_eq_zero.mp (by simpa using h)).resolve_left pos.ne'
-
-theorem three_of_four (a : ℕ → ℚ)
-    (base : -2*a 4+6*a 3+22*a 2+24*a 1=0)
-    (h4 : ∀ n : ℕ, 5≤n →
-      a n-(n:ℚ)*a (n-1)-8*a (n-2)+4*((n:ℚ)-4)*a (n-3)+16*a (n-4)=0)
-    (n : ℕ) (hn : 4≤n) :
-    (-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
-      2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)=0 := by
-  induction n, hn using Nat.le_induction with
-  | base => norm_num at *; linarith
-  | succ n hn ih =>
-    have h := recurrence_identity a (n+1) (by omega)
-    rw [h4 (n+1) (by omega),Nat.add_sub_cancel,ih] at h
-    rw [Nat.add_sub_cancel]
-    linarith only [h]
-
-end Perm195
-
-namespace Perm195
-open OMA.S_oeis_a195422
-
-theorem first_four :
-    a 1 = -3 ∧ a 2=2 ∧ a 3=2 ∧ a 4= -8 := by
-  norm_num [a,Finset.sum_range_succ,Nat.choose,Nat.factorial]
-
-theorem mathar_initial : -2*a 4+6*a 3+22*a 2+24*a 1=0 := by
-  obtain ⟨h1,h2,h3,h4⟩ := first_four
-  rw [h1,h2,h3,h4]
-  norm_num
-
-end Perm195
-
-namespace Perm195
-
-/-- In Kaplansky and Riordan's equation (31), set t = -1 and shift n once. -/
-theorem three_of_kaplansky_riordan (a : ℕ → ℚ)
-    (h : ∀ n : ℕ, 3 ≤ n →
-      ((n : ℚ) - 2) * a n - ((n : ℚ)^2 - 2*n) * a (n-1) -
-        4*n*a (n-2) = -4*(-2 : ℚ)^n)
-    (n : ℕ) (hn : 4 ≤ n) :
-    (-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
-      2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)=0 := by
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
-  have h₁ := h (m+1) (by omega)
-  have h₂ := h m (by omega)
-  have h₂₁ : m+1-2 = m-1 := by omega
-  have h₃₂ : m+1-3 = m-2 := by omega
-  simp only [Nat.cast_add_one, Nat.succ_eq_add_one, Nat.add_sub_cancel,
-    h₂₁, h₃₂, pow_succ (-2 : ℚ)] at h₁ ⊢
-  linear_combination -h₁ - 2 * h₂
-
-theorem kaplansky_riordan_of_three (a : ℕ → ℚ)
-    (base : a 3 - 3 * a 2 - 12 * a 1 = 32)
-    (h3 : ∀ n : ℕ, 4 ≤ n →
-      (-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
-        2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)=0)
-    (n : ℕ) (hn : 3 ≤ n) :
-    ((n : ℚ)-2)*a n - ((n:ℚ)^2-2*n)*a (n-1)-4*n*a (n-2) =
-      -4*(-2:ℚ)^n := by
-  induction n, hn using Nat.le_induction with
-  | base => norm_num at *; linarith
-  | succ m hm ih =>
-    have h := h3 (m+1) (by omega)
-    have h₂₁ : m+1-2 = m-1 := by omega
-    have h₃₂ : m+1-3 = m-2 := by omega
-    simp only [Nat.cast_add_one, Nat.add_sub_cancel,
-      h₂₁, h₃₂, pow_succ (-2 : ℚ)] at h ⊢
-    linear_combination -h - 2 * ih
-
-open OMA.S_oeis_a195422
-
-theorem kaplansky_riordan (h3 : ∀ n : ℕ, 4 ≤ n →
-      (-(n:ℚ)+2)*a n+((n:ℚ)^2-4*n+6)*a (n-1)+
-        2*((n:ℚ)^2-2*n+3)*a (n-2)+8*((n:ℚ)-1)*a (n-3)=0)
-    (n : ℕ) (hn : 3 ≤ n) :
-    ((n : ℚ)-2)*a n - ((n:ℚ)^2-2*n)*a (n-1)-4*n*a (n-2) =
-      -4*(-2:ℚ)^n := by
-  apply kaplansky_riordan_of_three a _ h3 n hn
-  obtain ⟨h1,h2,h3',_⟩ := first_four
-  rw [h1,h2,h3']
-  norm_num
-
-theorem kaplansky_riordan_small (n : ℕ) (hn : n<3) :
-    ((n : ℚ)-2)*a n - ((n:ℚ)^2-2*n)*a (n-1)-4*n*a (n-2) ≠
-      -4*(-2:ℚ)^n := by
-  interval_cases n <;> norm_num [a,Finset.sum_range_succ,Nat.choose,Nat.factorial]
-
-end Perm195
-
-open OMA.S_oeis_a195422 (a)
-
-theorem Perm195.kaplansky_riordan_iff (n : ℕ) :
-    ((n : ℚ)-2)*a n - ((n:ℚ)^2-2*n)*a (n-1)-4*n*a (n-2) = -4*(-2:ℚ)^n ↔ 3 ≤ n := by
-  constructor
-  · intro h
-    by_contra! small
-    exact kaplansky_riordan_small n small h
-  · exact kaplansky_riordan order_three n
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a195422.main :=
-  ⟨Perm195.order_three, Perm195.four_of_three OMA.S_oeis_a195422.a Perm195.order_three⟩
+open Perm195 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a195422.main := by
+  refine ⟨order_three, ?_⟩
+  intro n hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+  have h := order_three (m + 5) (by omega)
+  have k := order_three (m + 4) (by omega)
+  apply (mul_eq_zero.mp ?_).resolve_left (by positivity : (m : ℚ) + 3 ≠ 0)
+  push_cast at h k ⊢
+  linear_combination 2 * k - h

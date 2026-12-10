@@ -4,12 +4,9 @@ namespace OMA.S_oeis_a229442
 
 open PowerSeries Finset
 
-
 instance {m q : ℕ} : DecidableRel (@lexLE m q) := fun u v => by unfold lexLE; infer_instance
 
-
 instance {n : ℕ} : DecidablePred (@good n) := fun x => by unfold good; infer_instance
-
 
 /-! ## Lexicographic order on `Fin.cons` -/
 
@@ -655,6 +652,7 @@ lemma R_all (m : ℕ) : ∀ (t0 t1 t2 t3 : T2) (r : Fin (3 ^ 5)), reachB t0 t1 t
     · exact ih _ _ _ _ s (reach_next t0 t1 t2 t3 r h s hc)
     · simp
 
+
 /-! ## Barker's recurrence and g.f. -/
 
 lemma a_rel (n : ℕ) : a (n + 12) + 55 * a (n + 10) + 330 * a (n + 8) + 462 * a (n + 6) + 165 * a (n + 4) + 11 * a (n + 2) =
@@ -669,24 +667,24 @@ lemma a_rel (n : ℕ) : a (n + 12) + 55 * a (n + 10) + 330 * a (n + 8) + 462 * a
   · exact R_all n _ _ _ _ s (reach_init s hc)
   · simp
 
-lemma a_v1 : a 1 = 7 := (a_succ' 0).trans kernel_facts.1
-lemma a_v2 : a 2 = 19 := (a_succ' 1).trans kernel_facts.2.1
-lemma a_v3 : a 3 = 60 := (a_succ' 2).trans kernel_facts.2.2.1
-lemma a_v4 : a 4 = 212 := (a_succ' 3).trans kernel_facts.2.2.2.1
-lemma a_v5 : a 5 = 753 := (a_succ' 4).trans kernel_facts.2.2.2.2.1
-lemma a_v6 : a 6 = 2546 := (a_succ' 5).trans kernel_facts.2.2.2.2.2.1
-lemma a_v7 : a 7 = 8024 := (a_succ' 6).trans kernel_facts.2.2.2.2.2.2.1
-lemma a_v8 : a 8 = 23428 := (a_succ' 7).trans kernel_facts.2.2.2.2.2.2.2.1
-lemma a_v9 : a 9 = 63430 := (a_succ' 8).trans kernel_facts.2.2.2.2.2.2.2.2.1
-lemma a_v10 : a 10 = 159945 := (a_succ' 9).trans kernel_facts.2.2.2.2.2.2.2.2.2.1
-lemma a_v11 : a 11 = 377840 := (a_succ' 10).trans kernel_facts.2.2.2.2.2.2.2.2.2.2
+lemma v1 : a 1 = 7 := (a_succ' 0).trans kernel_facts.1
+lemma v2 : a 2 = 19 := (a_succ' 1).trans kernel_facts.2.1
+lemma v3 : a 3 = 60 := (a_succ' 2).trans kernel_facts.2.2.1
+lemma v4 : a 4 = 212 := (a_succ' 3).trans kernel_facts.2.2.2.1
+lemma v5 : a 5 = 753 := (a_succ' 4).trans kernel_facts.2.2.2.2.1
+lemma v6 : a 6 = 2546 := (a_succ' 5).trans kernel_facts.2.2.2.2.2.1
+lemma v7 : a 7 = 8024 := (a_succ' 6).trans kernel_facts.2.2.2.2.2.2.1
+lemma v8 : a 8 = 23428 := (a_succ' 7).trans kernel_facts.2.2.2.2.2.2.2.1
+lemma v9 : a 9 = 63430 := (a_succ' 8).trans kernel_facts.2.2.2.2.2.2.2.2.1
+lemma v10 : a 10 = 159945 := (a_succ' 9).trans kernel_facts.2.2.2.2.2.2.2.2.2.1
+lemma v11 : a 11 = 377840 := (a_succ' 10).trans kernel_facts.2.2.2.2.2.2.2.2.2.2
 
 /-- Barker's recurrence, for n > 11. -/
-theorem recurrence (n : ℕ) (hn : 11 < n) :
+theorem rec (n : ℕ) (hn : 11 < n) :
     (a n : ℤ) = 11 * a (n - 1) - 55 * a (n - 2) + 165 * a (n - 3) - 330 * a (n - 4) + 462 * a (n - 5) - 462 * a (n - 6) + 330 * a (n - 7) - 165 * a (n - 8) + 55 * a (n - 9) - 11 * a (n - 10) + a (n - 11) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 12 := ⟨n - 12, by omega⟩
   have h := a_rel k
-  simp only [show k + 12 - 1 = k + 11 by omega, show k + 12 - 2 = k + 10 by omega, show k + 12 - 3 = k + 9 by omega, show k + 12 - 4 = k + 8 by omega, show k + 12 - 5 = k + 7 by omega, show k + 12 - 6 = k + 6 by omega, show k + 12 - 7 = k + 5 by omega, show k + 12 - 8 = k + 4 by omega, show k + 12 - 9 = k + 3 by omega, show k + 12 - 10 = k + 2 by omega, show k + 12 - 11 = k + 1 by omega]
+  simp
   have h' : (a (k + 12) : ℤ) + 55 * a (k + 10) + 330 * a (k + 8) + 462 * a (k + 6) + 165 * a (k + 4) + 11 * a (k + 2) =
       11 * (a (k + 11) : ℤ) + 165 * a (k + 9) + 462 * a (k + 7) + 330 * a (k + 5) + 55 * a (k + 3) + a (k + 1) := by exact_mod_cast h
   linarith
@@ -706,167 +704,16 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℚ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow',
     hc]
-  have v1 := a_v1
-  have v2 := a_v2
-  have v3 := a_v3
-  have v4 := a_v4
-  have v5 := a_v5
-  have v6 := a_v6
-  have v7 := a_v7
-  have v8 := a_v8
-  have v9 := a_v9
-  have v10 := a_v10
-  have v11 := a_v11
   rcases Nat.lt_or_ge n 12 with hn | hn
-  · interval_cases n <;> simp_all <;> norm_num
+  · interval_cases n <;> simp_all [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11] <;> norm_num
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 12 := ⟨n - 12, by omega⟩
     have h := a_rel k
     have hq : (a (k + 12) : ℚ) + 55 * a (k + 10) + 330 * a (k + 8) + 462 * a (k + 6) + 165 * a (k + 4) + 11 * a (k + 2) =
         11 * (a (k + 11) : ℚ) + 165 * a (k + 9) + 462 * a (k + 7) + 330 * a (k + 5) + 55 * a (k + 3) + a (k + 1) := by exact_mod_cast h
-    simp only [show k + 12 - 1 = k + 11 by omega,
-      show k + 12 - 2 = k + 10 by omega,
-      show k + 12 - 3 = k + 9 by omega,
-      show k + 12 - 4 = k + 8 by omega,
-      show k + 12 - 5 = k + 7 by omega,
-      show k + 12 - 6 = k + 6 by omega,
-      show k + 12 - 7 = k + 5 by omega,
-      show k + 12 - 8 = k + 4 by omega,
-      show k + 12 - 9 = k + 3 by omega,
-      show k + 12 - 10 = k + 2 by omega,
-      show k + 12 - 11 = k + 1 by omega,
-      show ¬ k + 12 = 0 by omega,
-      show ¬ k + 11 = 0 by omega,
-      show ¬ k + 10 = 0 by omega,
-      show ¬ k + 9 = 0 by omega,
-      show ¬ k + 8 = 0 by omega,
-      show ¬ k + 7 = 0 by omega,
-      show ¬ k + 6 = 0 by omega,
-      show ¬ k + 5 = 0 by omega,
-      show ¬ k + 4 = 0 by omega,
-      show ¬ k + 3 = 0 by omega,
-      show ¬ k + 2 = 0 by omega,
-      show ¬ k + 1 = 0 by omega,
-      show 1 ≤ k + 12 by omega,
-      show 2 ≤ k + 12 by omega,
-      show 3 ≤ k + 12 by omega,
-      show 4 ≤ k + 12 by omega,
-      show 5 ≤ k + 12 by omega,
-      show 6 ≤ k + 12 by omega,
-      show 7 ≤ k + 12 by omega,
-      show 8 ≤ k + 12 by omega,
-      show 9 ≤ k + 12 by omega,
-      show 10 ≤ k + 12 by omega,
-      show 11 ≤ k + 12 by omega,
-      show ¬ k + 12 = 1 by omega,
-      show ¬ k + 12 = 2 by omega,
-      show ¬ k + 12 = 3 by omega,
-      show ¬ k + 12 = 4 by omega,
-      show ¬ k + 12 = 5 by omega,
-      show ¬ k + 12 = 6 by omega,
-      show ¬ k + 12 = 7 by omega,
-      show ¬ k + 12 = 8 by omega,
-      show ¬ k + 12 = 9 by omega,
-      show ¬ k + 12 = 10 by omega,
-      show ¬ k + 12 = 11 by omega, if_true, if_false]
+    simp
     linear_combination hq
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 11 =
-      X * (7 - 58 * X + 236 * X ^ 2 - 558 * X ^ 3 + 896 * X ^ 4 - 941 * X ^ 5 + 709 * X ^ 6 - 343 * X ^ 7 + 103 * X ^ 8 - 17 * X ^ 9 + X ^ 10) ∧
-    ∀ n : ℕ, 11 < n →
-      (a n : ℤ) = 11 * a (n - 1) - 55 * a (n - 2) + 165 * a (n - 3) - 330 * a (n - 4) + 462 * a (n - 5) - 462 * a (n - 6) + 330 * a (n - 7) - 165 * a (n - 8) + 55 * a (n - 9) - 11 * a (n - 10) + a (n - 11) :=
-  ⟨gf, recurrence⟩
-
-/-- Controls: the entry's data a(1..27), from a(1..11) and the relation (proved for an
-abstract sequence f, so that no tactic unfolds `a`). -/
-theorem controls :
-    a 1 = 7 ∧ a 2 = 19 ∧ a 3 = 60 ∧ a 4 = 212 ∧ a 5 = 753 ∧ a 6 = 2546 ∧ a 7 = 8024 ∧ a 8 = 23428 ∧
-    a 9 = 63430 ∧ a 10 = 159945 ∧ a 11 = 377840 ∧ a 12 = 841419 ∧ a 13 = 1777036 ∧ a 14 = 3578998 ∧
-    a 15 = 6908102 ∧ a 16 = 12834739 ∧ a 17 = 23041529 ∧ a 18 = 40103959 ∧ a 19 = 67871516 ∧
-    a 20 = 111976374 ∧ a 21 = 180501843 ∧ a 22 = 284848554 ∧ a 23 = 440842772 ∧ a 24 = 670138334 ∧
-    a 25 = 1001971536 ∧ a 26 = 1475336877 ∧ a 27 = 2141660944 := by
-  have key : ∀ f : ℕ → ℕ, f 1 = 7 → f 2 = 19 → f 3 = 60 → f 4 = 212 → f 5 = 753 → f 6 = 2546 → f 7 = 8024 → f 8 = 23428 → f 9 = 63430 → f 10 = 159945 → f 11 = 377840 →
-      (∀ n, f (n + 12) + 55 * f (n + 10) + 330 * f (n + 8) + 462 * f (n + 6) + 165 * f (n + 4) + 11 * f (n + 2) = 11 * f (n + 11) + 165 * f (n + 9) + 462 * f (n + 7) + 330 * f (n + 5) + 55 * f (n + 3) + f (n + 1)) →
-        f 1 = 7 ∧ f 2 = 19 ∧ f 3 = 60 ∧ f 4 = 212 ∧ f 5 = 753 ∧ f 6 = 2546 ∧ f 7 = 8024 ∧
-        f 8 = 23428 ∧ f 9 = 63430 ∧ f 10 = 159945 ∧ f 11 = 377840 ∧ f 12 = 841419 ∧ f 13 = 1777036 ∧
-        f 14 = 3578998 ∧ f 15 = 6908102 ∧ f 16 = 12834739 ∧ f 17 = 23041529 ∧ f 18 = 40103959 ∧
-        f 19 = 67871516 ∧ f 20 = 111976374 ∧ f 21 = 180501843 ∧ f 22 = 284848554 ∧ f 23 = 440842772 ∧
-        f 24 = 670138334 ∧ f 25 = 1001971536 ∧ f 26 = 1475336877 ∧ f 27 = 2141660944 := by
-    intro f h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 hr
-    have h12 : f 12 = 841419 := by
-      have r := hr 0
-      simp only [Nat.reduceAdd, Nat.reduceMul, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11] at r
-      omega
-    have h13 : f 13 = 1777036 := by
-      have r := hr 1
-      simp only [Nat.reduceAdd, Nat.reduceMul, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12] at r
-      omega
-    have h14 : f 14 = 3578998 := by
-      have r := hr 2
-      simp only [Nat.reduceAdd, Nat.reduceMul, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13] at r
-      omega
-    have h15 : f 15 = 6908102 := by
-      have r := hr 3
-      simp only [Nat.reduceAdd, Nat.reduceMul, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14] at r
-      omega
-    have h16 : f 16 = 12834739 := by
-      have r := hr 4
-      simp only [Nat.reduceAdd, Nat.reduceMul, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15] at r
-      omega
-    have h17 : f 17 = 23041529 := by
-      have r := hr 5
-      simp only [Nat.reduceAdd, Nat.reduceMul, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16] at r
-      omega
-    have h18 : f 18 = 40103959 := by
-      have r := hr 6
-      simp only [Nat.reduceAdd, Nat.reduceMul, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17] at r
-      omega
-    have h19 : f 19 = 67871516 := by
-      have r := hr 7
-      simp only [Nat.reduceAdd, Nat.reduceMul, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18] at r
-      omega
-    have h20 : f 20 = 111976374 := by
-      have r := hr 8
-      simp only [Nat.reduceAdd, Nat.reduceMul, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19] at r
-      omega
-    have h21 : f 21 = 180501843 := by
-      have r := hr 9
-      simp only [Nat.reduceAdd, Nat.reduceMul, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20] at r
-      omega
-    have h22 : f 22 = 284848554 := by
-      have r := hr 10
-      simp only [Nat.reduceAdd, Nat.reduceMul, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21] at r
-      omega
-    have h23 : f 23 = 440842772 := by
-      have r := hr 11
-      simp only [Nat.reduceAdd, Nat.reduceMul, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22] at r
-      omega
-    have h24 : f 24 = 670138334 := by
-      have r := hr 12
-      simp only [Nat.reduceAdd, Nat.reduceMul, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23] at r
-      omega
-    have h25 : f 25 = 1001971536 := by
-      have r := hr 13
-      simp only [Nat.reduceAdd, Nat.reduceMul, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24] at r
-      omega
-    have h26 : f 26 = 1475336877 := by
-      have r := hr 14
-      simp only [Nat.reduceAdd, Nat.reduceMul, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25] at r
-      omega
-    have h27 : f 27 = 2141660944 := by
-      have r := hr 15
-      simp only [Nat.reduceAdd, Nat.reduceMul, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26] at r
-      omega
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩
-  exact key a a_v1 a_v2 a_v3 a_v4 a_v5 a_v6 a_v7 a_v8 a_v9 a_v10 a_v11 a_rel
-
-/-- Control by direct enumeration of all arrays with 1 row(s): a(1) = 7. -/
-theorem control_direct :
-    ((univ : Finset (Fin 1 → Fin 5 → Fin 3)).filter good).card = 7 := by
-  decide +kernel
 
 end OMA.S_oeis_a229442
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a229442.main :=
-  OMA.S_oeis_a229442.conjecture
+  ⟨OMA.S_oeis_a229442.gf, OMA.S_oeis_a229442.rec⟩

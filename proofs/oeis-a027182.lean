@@ -5,63 +5,11 @@ namespace OMA.S_oeis_a027182
 
 /- Ratio lemmas for creative-telescoping term proofs (paste inside the helper namespace; needs `import Mathlib`).
    All in ℚ.  Atoms: x = C(N,k).  Typical use: express every binomial of the sum as (rational function)*x, then field_simp; ring. -/
-lemma ch_succ (N k : ℕ) (hk : k ≤ N + 1) :   -- C(N,k)*(N+1) = C(N+1,k)*(N+1-k)
-    (Nat.choose N k : ℚ) * ((N : ℚ) + 1) = Nat.choose (N + 1) k * (((N : ℚ) + 1) - k) := by
-  have h := Nat.choose_mul_succ_eq N k
-  have h' : ((Nat.choose N k * (N + 1) : ℕ) : ℚ) = ((Nat.choose (N + 1) k * (N + 1 - k) : ℕ) : ℚ) := by rw [h]
-  rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hk] at h'
-  push_cast at h'
-  exact h'
 
-lemma ch_up (N k : ℕ) :                      -- C(N+1,k+1)*(k+1) = (N+1)*C(N,k)
-    ((Nat.choose (N + 1) (k + 1) : ℚ)) * ((k : ℚ) + 1) = ((N : ℚ) + 1) * Nat.choose N k := by
-  have h := Nat.add_one_mul_choose_eq N k
-  have h' : (((N + 1) * Nat.choose N k : ℕ) : ℚ) = ((Nat.choose (N + 1) (k + 1) * (k + 1) : ℕ) : ℚ) := by rw [h]
-  push_cast at h'
-  linarith
 
-lemma ch_right (N k : ℕ) (hk : k ≤ N) :      -- C(N,k+1)*(k+1) = (N-k)*C(N,k)
-    (Nat.choose N (k + 1) : ℚ) * ((k : ℚ) + 1) = ((N : ℚ) - k) * (Nat.choose N k : ℚ) := by
-  have h := Nat.choose_succ_right_eq N k
-  have h' : ((Nat.choose N (k + 1) * (k + 1) : ℕ) : ℚ) = ((Nat.choose N k * (N - k) : ℕ) : ℚ) := by rw [h]
-  rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hk] at h'
-  push_cast at h'
-  linarith
 
-/-- C(N,k) = C(N+1,k)*(N+1-k)/(N+1), for all k (both sides vanish for k > N+1). -/
-lemma ch_down (N k : ℕ) :
-    (Nat.choose N k : ℚ) = (Nat.choose (N + 1) k : ℚ) * (((N : ℚ) + 1) - k) / ((N : ℚ) + 1) := by
-  rw [eq_div_iff (by positivity)]
-  rcases Nat.lt_or_ge (N + 1) k with h | h
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
-  · have := ch_succ N k h
-    linarith
 
-/-- C(N,k+1) = (N-k)*C(N,k)/(k+1), for all k. -/
-lemma ch_next (N k : ℕ) :
-    (Nat.choose N (k + 1) : ℚ) = ((N : ℚ) - k) * (Nat.choose N k : ℚ) / ((k : ℚ) + 1) := by
-  rw [eq_div_iff (by positivity)]
-  rcases Nat.lt_or_ge N k with h | h
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
-  · exact ch_right N k h
 
-/-- C(N+1,k) = C(N,k)*(N+1)/(N+1-k) for k ≤ N. -/
-lemma ch_upN (N k : ℕ) (hk : k ≤ N) :
-    (Nat.choose (N + 1) k : ℚ) = (Nat.choose N k : ℚ) * ((N : ℚ) + 1) / (((N : ℚ) + 1) - k) := by
-  have : ((N : ℚ) + 1) - k ≠ 0 := by
-    have : (k : ℚ) ≤ N := by exact_mod_cast hk
-    linarith
-  rw [eq_div_iff this]
-  have := ch_succ N k (by omega)
-  linarith
-
-/-- support extension: sum over range N of a term that vanishes for k > n equals the sum over range (n+1). -/
-lemma sum_ext {f : ℕ → ℚ} (n N : ℕ) (hN : n + 1 ≤ N) (hf : ∀ k, n < k → f k = 0) :
-    ∑ k ∈ Finset.range N, f k = ∑ k ∈ Finset.range (n + 1), f k := by
-  symm
-  apply Finset.sum_subset (Finset.range_subset_range.mpr hN)
-  intro k _ hk
-  exact hf k (by simpa using hk)
 
 lemma cb_succ (k : ℕ) : (Nat.choose (2 * (k + 1)) (k + 1) : ℚ) = 2 * (2 * (k : ℚ) + 1) * (Nat.choose (2 * k) k : ℚ) / ((k : ℚ) + 1) := by
   have := Nat.succ_mul_centralBinom_succ k
@@ -147,6 +95,7 @@ lemma a_closed (n : ℕ) : (a n : ℚ) = 4 * cbq (n + 2) + 4 * cbq (n + 1) + cbq
 
 end OMA.S_oeis_a027182
 
+open OMA.S_oeis_a027182 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a027182.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
@@ -154,17 +103,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027182.main := by
     show m + 6 - 4 = m + 2 by omega, show m + 6 - 5 = m + 1 by omega]
   apply Int.cast_injective (α := ℚ)
   push_cast
-  rw [OMA.S_oeis_a027182.a_closed (m + 6), OMA.S_oeis_a027182.a_closed (m + 5), OMA.S_oeis_a027182.a_closed (m + 4), OMA.S_oeis_a027182.a_closed (m + 3),
-    OMA.S_oeis_a027182.a_closed (m + 2), OMA.S_oeis_a027182.a_closed (m + 1)]
-  simp only [OMA.S_oeis_a027182.cbq_succ]
+  rw [a_closed (m + 6), a_closed (m + 5), a_closed (m + 4), a_closed (m + 3),
+    a_closed (m + 2), a_closed (m + 1)]
+  simp only [cbq_succ]
   push_cast
-  have h1 : ((m : ℚ) + 1) ≠ 0 := by positivity
-  have h2 : ((m : ℚ) + 2) ≠ 0 := by positivity
-  have h3 : ((m : ℚ) + 3) ≠ 0 := by positivity
-  have h4 : ((m : ℚ) + 4) ≠ 0 := by positivity
-  have h5 : ((m : ℚ) + 5) ≠ 0 := by positivity
-  have h6 : ((m : ℚ) + 6) ≠ 0 := by positivity
-  have h7 : ((m : ℚ) + 7) ≠ 0 := by positivity
-  have h8 : ((m : ℚ) + 8) ≠ 0 := by positivity
-  field_simp
+  field_simp (disch := positivity)
   ring

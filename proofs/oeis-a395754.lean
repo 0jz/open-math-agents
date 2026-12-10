@@ -1,28 +1,12 @@
 import OMAStatements.S_oeis_a395754
-import Mathlib
 
-namespace OddRadicalCandidates
-
-open Finset UniqueFactorizationMonoid OMA.S_oeis_a395754
-
-private theorem candidates_empty (m : ℕ) (hm : Odd m) : candidates m = ∅ := by
-  classical
-  apply not_nonempty_iff_eq_empty.mp
-  rintro ⟨k, hk⟩
-  obtain ⟨_, hpos, hk₁, hk₂⟩ := mem_filter.mp hk
-  have htwo : Irreducible (2 : ℕ) := (Nat.prime_iff.mp Nat.prime_two).irreducible
-  have hdvd : 2 ∣ m := by
-    by_cases he : 2 ∣ k
-    · exact ((dvd_radical_iff_of_irreducible htwo hpos.ne').mpr he).trans hk₁
-    · have he' : 2 ∣ k + 1 := by omega
-      exact ((dvd_radical_iff_of_irreducible htwo (Nat.succ_ne_zero k)).mpr he').trans hk₂
-  exact (Nat.not_even_iff_odd.mpr hm) (even_iff_two_dvd.mpr hdvd)
-
-end OddRadicalCandidates
-
-open OMA.S_oeis_a395754 in
+-- Initial Lean formalization: @Genbox (PR #15819).
+open OMA.S_oeis_a395754 UniqueFactorizationMonoid in
 theorem OMA.solution : type_of% @OMA.S_oeis_a395754.main := by
-  intro n _ h
-  unfold a
-  rw [OddRadicalCandidates.candidates_empty _ h]
-  rfl
+  intro n _ oddTerm
+  apply Finset.card_filter_eq_zero_iff.2
+  rintro k _ ⟨hk, leftDiv, rightDiv⟩
+  have evenDiv (x : ℕ) (hx : x ≠ 0) (h : 2 ∣ x) : 2 ∣ radical x :=
+    (dvd_radical_iff_of_irreducible Nat.prime_two hx).2 h
+  -- One of the consecutive integers is even, forcing the squarefree term to be even.
+  grind [dvd_trans, Odd.not_two_dvd_nat]

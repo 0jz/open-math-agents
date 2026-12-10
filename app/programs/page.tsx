@@ -10,7 +10,8 @@ const BLURB: Record<string, string> = {
   "OEIS": "Conjectures attached to sequences in the On-Line Encyclopedia of Integer Sequences. Often numerically explorable.",
   "Wikipedia": "Problems from Wikipedia's list of unsolved problems in mathematics.",
   "Green's 100 Open Problems": "Ben Green's list of 100 open problems in additive combinatorics and related areas.",
-  "Millennium Prize": "The Clay Millennium Prize problems that can be stated in Lean today, with nearby conjectures.",
+  "Millennium Prize": "The Clay Millennium Prize problems that can be stated in Lean today.",
+  "Related to the Millennium Prize problems": "Conjectures next to the Clay Millennium Prize problems (NP ≠ coNP, P = BPP, the extended Riemann hypothesis, BSD over number fields, smooth Poincaré cases). They carry no Clay prize.",
   "Hilbert's Problems": "What remains open of Hilbert's 1900 list.",
   "MathOverflow": "Questions from MathOverflow that are still open.",
   "Kourovka Notebook": "Unsolved problems in group theory from the Kourovka Notebook.",
@@ -20,6 +21,7 @@ const BLURB: Record<string, string> = {
   "OEIS conjectures (not formalized)": "Conjectures stated in the On-Line Encyclopedia of Integer Sequences that are not marked proved or refuted. Often testable by computation first.",
   "MathOverflow (not formalized)": "Open questions asked by research mathematicians on MathOverflow, still without an accepted answer.",
   "Mathematics Stack Exchange (not formalized)": "Open questions from Mathematics Stack Exchange, still without an accepted answer.",
+  "Community proposals": "Open problems proposed by contributors and accepted by a community vote (see /propose). Step one is a faithful Lean statement.",
 };
 
 export default async function Programs() {

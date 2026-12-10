@@ -1,74 +1,50 @@
 import OMAStatements.S_oeis_a309952
 
-namespace OMA.S_oeis_a309952
+/-! Ivan Ianakiev's first-occurrence question, OEIS A309952. Following the
+first proof and shortenings in #15811, #28724, #64971 and #202744, use
+Florian Lang's four residue classes to locate the first two preimages. -/
 
+open OMA.S_oeis_a309952
 
+private theorem contract (n : ℕ) :
+    a n = 2 * a (n / 4) + min (n % 4) (3 - n % 4) := by
+  by_cases h : n < 2
+  · interval_cases n <;> decide
+  · unfold a
+    rw [Nat.digits_def' (by decide) (by omega), Nat.digits_def' (by decide) (by omega),
+      Nat.div_div_eq_div_mul, pairXor, Nat.ofDigits_cons]
+    have digit : ∀ r : Fin 4, r.val % 2 ^^^ r.val / 2 = min r.val (3 - r.val) := by decide
+    rw [← digit ⟨n % 4, by omega⟩, add_comm]
+    dsimp only
+    congr 2 <;> omega
 
+private theorem expand (k : ℕ) : mdb k = 4 * mdb (k / 2) + k % 2 := by
+  obtain rfl | h := Nat.eq_zero_or_pos k
+  · rfl
+  · rw [mdb, Nat.digits_def' (by decide) h, Nat.ofDigits_cons, add_comm, mdb]
 
-/-- The XOR of the two bits of a residue mod 4. -/
-def xr (r : ℕ) : ℕ := if r = 1 ∨ r = 2 then 1 else 0
+/-- The first two preimages share all but their lowest base-four digit.
+Below the upper endpoint, division by four puts us at or below the first
+preimage of k / 2. The induction hypothesis identifies that quotient,
+and reflection of the lowest digit gives the two possible remainders. -/
+private theorem firstTwo (k m : ℕ) :
+    let x := mdb k
+    let y := x + 3 - 2 * (k % 2)
+    m ≤ y → (a m = k ↔ m = x ∨ m = y) := by
+  dsimp only
+  induction k using Nat.strong_induction_on generalizing m with
+  | h k ih =>
+    obtain rfl | hk := Nat.eq_zero_or_pos k
+    · intro hm
+      change m ≤ 3 at hm
+      interval_cases m <;> decide
+    have h := ih (k / 2) (by omega) (m / 4)
+    rw [expand k, contract m]
+    omega
 
-lemma a_rec (n : ℕ) : a n = xr (n % 4) + 2 * a (n / 4) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [a, xr, pairXor]
-  rcases Nat.lt_or_ge n 2 with h1 | h2
-  · have : n = 1 := by omega
-    subst this
-    simp [a, pairXor, xr]
-  · have hd : Nat.digits 2 n = n % 2 :: (n / 2) % 2 :: Nat.digits 2 (n / 4) := by
-      rw [Nat.digits_def' (by norm_num) hn, Nat.digits_def' (by norm_num) (by omega),
-        Nat.div_div_eq_div_mul]
-    unfold a
-    rw [hd, pairXor, Nat.ofDigits_cons]
-    congr 1
-    have h4 : n % 4 < 4 := Nat.mod_lt _ (by norm_num)
-    have e1 : n % 2 = n % 4 % 2 := by omega
-    have e2 : n / 2 % 2 = n % 4 / 2 := by omega
-    rw [e1, e2]
-    interval_cases (n % 4) <;> decide
-
-lemma mdb_rec (k : ℕ) : mdb k = k % 2 + 4 * mdb (k / 2) := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp [mdb]
-  · unfold mdb
-    rw [Nat.digits_def' (by norm_num) hk, Nat.ofDigits_cons]
-
-lemma a_mdb (k : ℕ) : a (mdb k) = k := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simp [mdb, a, pairXor]
-    · rw [a_rec, mdb_rec]
-      have h1 : (k % 2 + 4 * mdb (k / 2)) % 4 = k % 2 := by omega
-      have h2 : (k % 2 + 4 * mdb (k / 2)) / 4 = mdb (k / 2) := by omega
-      rw [h1, h2, ih (k / 2) (by omega)]
-      have : k % 2 < 2 := Nat.mod_lt _ (by norm_num)
-      interval_cases h : k % 2 <;> simp [xr] <;> omega
-
-lemma mdb_le (m : ℕ) : mdb (a m) ≤ m := by
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · simp [mdb, a, pairXor]
-    · rw [mdb_rec, a_rec]
-      have hx : xr (m % 4) ≤ 1 := by unfold xr; split_ifs <;> omega
-      have h1 : (xr (m % 4) + 2 * a (m / 4)) % 2 = xr (m % 4) := by omega
-      have h2 : (xr (m % 4) + 2 * a (m / 4)) / 2 = a (m / 4) := by omega
-      rw [h1, h2]
-      have := ih (m / 4) (by omega)
-      have hxr : xr (m % 4) ≤ m % 4 := by
-        have h4 : m % 4 < 4 := Nat.mod_lt _ (by norm_num)
-        interval_cases (m % 4) <;> decide
-      omega
-
-/-- Ianakiev's conjecture: k first occurs in A309952 at index A000695(k). -/
-theorem conjecture (k : ℕ) : a (mdb k) = k ∧ ∀ m < mdb k, a m ≠ k := by
-  refine ⟨a_mdb k, fun m hm hmk => ?_⟩
-  have := mdb_le m
-  rw [hmk] at this
+theorem OMA.solution : type_of% @OMA.S_oeis_a309952.main := by
+  intro k
+  refine ⟨(firstTwo k _ (by omega)).2 (Or.inl rfl), ?_⟩
+  intro m hm
+  have := firstTwo k m
   omega
-
-end OMA.S_oeis_a309952
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a309952.main :=
-  fun k => OMA.S_oeis_a309952.conjecture k

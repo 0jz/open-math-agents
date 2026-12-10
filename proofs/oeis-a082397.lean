@@ -7,53 +7,36 @@ namespace OMA.S_oeis_a082397
    All in ℚ.  Atoms: x = C(N,k).  Typical use: express every binomial of the sum as (rational function)*x, then field_simp; ring. -/
 lemma ch_succ (N k : ℕ) (hk : k ≤ N + 1) :   -- C(N,k)*(N+1) = C(N+1,k)*(N+1-k)
     (Nat.choose N k : ℚ) * ((N : ℚ) + 1) = Nat.choose (N + 1) k * (((N : ℚ) + 1) - k) := by
-  have h := Nat.choose_mul_succ_eq N k
-  have h' : ((Nat.choose N k * (N + 1) : ℕ) : ℚ) = ((Nat.choose (N + 1) k * (N + 1 - k) : ℕ) : ℚ) := by rw [h]
-  rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hk] at h'
-  push_cast at h'
-  exact h'
+  simpa [Nat.cast_add, Nat.cast_mul, Nat.cast_sub hk] using
+    congrArg (fun m : ℕ => (m : ℚ)) (Nat.choose_mul_succ_eq N k)
 
 lemma ch_up (N k : ℕ) :                      -- C(N+1,k+1)*(k+1) = (N+1)*C(N,k)
     ((Nat.choose (N + 1) (k + 1) : ℚ)) * ((k : ℚ) + 1) = ((N : ℚ) + 1) * Nat.choose N k := by
-  have h := Nat.add_one_mul_choose_eq N k
-  have h' : (((N + 1) * Nat.choose N k : ℕ) : ℚ) = ((Nat.choose (N + 1) (k + 1) * (k + 1) : ℕ) : ℚ) := by rw [h]
-  push_cast at h'
-  linarith
+  exact_mod_cast (Nat.add_one_mul_choose_eq N k).symm
 
 lemma ch_right (N k : ℕ) (hk : k ≤ N) :      -- C(N,k+1)*(k+1) = (N-k)*C(N,k)
     (Nat.choose N (k + 1) : ℚ) * ((k : ℚ) + 1) = ((N : ℚ) - k) * (Nat.choose N k : ℚ) := by
-  have h := Nat.choose_succ_right_eq N k
-  have h' : ((Nat.choose N (k + 1) * (k + 1) : ℕ) : ℚ) = ((Nat.choose N k * (N - k) : ℕ) : ℚ) := by rw [h]
-  rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hk] at h'
-  push_cast at h'
-  linarith
+  simpa [Nat.cast_add, Nat.cast_mul, Nat.cast_sub hk, mul_comm] using
+    congrArg (fun m : ℕ => (m : ℚ)) (Nat.choose_succ_right_eq N k)
 
 /-- C(N,k) = C(N+1,k)*(N+1-k)/(N+1), for all k (both sides vanish for k > N+1). -/
 lemma ch_down (N k : ℕ) :
     (Nat.choose N k : ℚ) = (Nat.choose (N + 1) k : ℚ) * (((N : ℚ) + 1) - k) / ((N : ℚ) + 1) := by
   rw [eq_div_iff (by positivity)]
-  rcases Nat.lt_or_ge (N + 1) k with h | h
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
-  · have := ch_succ N k h
-    linarith
+  by_cases h : k ≤ N + 1
+  · exact ch_succ N k h
+  · simp [Nat.choose_eq_zero_of_lt (show N < k by omega),
+      Nat.choose_eq_zero_of_lt (show N + 1 < k by omega)]
 
 /-- C(N,k+1) = (N-k)*C(N,k)/(k+1), for all k. -/
 lemma ch_next (N k : ℕ) :
     (Nat.choose N (k + 1) : ℚ) = ((N : ℚ) - k) * (Nat.choose N k : ℚ) / ((k : ℚ) + 1) := by
   rw [eq_div_iff (by positivity)]
-  rcases Nat.lt_or_ge N k with h | h
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
+  by_cases h : k ≤ N
   · exact ch_right N k h
+  · simp [Nat.choose_eq_zero_of_lt (show N < k by omega),
+      Nat.choose_eq_zero_of_lt (show N < k + 1 by omega)]
 
-/-- C(N+1,k) = C(N,k)*(N+1)/(N+1-k) for k ≤ N. -/
-lemma ch_upN (N k : ℕ) (hk : k ≤ N) :
-    (Nat.choose (N + 1) k : ℚ) = (Nat.choose N k : ℚ) * ((N : ℚ) + 1) / (((N : ℚ) + 1) - k) := by
-  have : ((N : ℚ) + 1) - k ≠ 0 := by
-    have : (k : ℚ) ≤ N := by exact_mod_cast hk
-    linarith
-  rw [eq_div_iff this]
-  have := ch_succ N k (by omega)
-  linarith
 
 /-- support extension: sum over range N of a term that vanishes for k > n equals the sum over range (n+1). -/
 lemma sum_ext {f : ℕ → ℚ} (n N : ℕ) (hN : n + 1 ≤ N) (hf : ∀ k, n < k → f k = 0) :
@@ -104,13 +87,6 @@ lemma term (m k : ℕ) :
   have cb := cb_succ k
   have e1 : 2 * (k + 1) + 1 = 2 * k + 1 + 1 + 1 := by ring
   have e2 : 2 * (k + 1) = 2 * k + 1 + 1 := by ring
-  have hk1 : ((k : ℚ) + 1) ≠ 0 := by positivity
-  have hk2 : ((k : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have hm2 : ((m : ℚ) + 2) ≠ 0 := by positivity
-  have hm3 : ((m : ℚ) + 3) ≠ 0 := by positivity
-  have hm4 : ((m : ℚ) + 4) ≠ 0 := by positivity
-  have h2k1 : (2 * (k : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have h2k2 : (2 * (k : ℚ) + 1 + 1 + 1) ≠ 0 := by positivity
   unfold GG Fq
   rw [e1, cb, n2, n1]
   rw [show m + 1 + 1 = m + 2 from rfl, show m + 2 + 1 = m + 3 from rfl, show m + 3 + 1 = m + 4 from rfl]
@@ -204,14 +180,9 @@ lemma a_cast (n : ℕ) : (a n : ℚ) = Aq n := by
         rw [eq_div_iff (by positivity)]
         push_cast at c3
         linarith
-      have hi1 : ((i : ℚ) + 1 + 1) ≠ 0 := by positivity
-      have hi2 : ((i : ℚ) + 1) ≠ 0 := by positivity
-      have hi3 : (2 * ((i : ℚ) + 1) + 1 + 1) ≠ 0 := by positivity
       have hi4 : (2 * ((i : ℚ) + 1) - i) ≠ 0 := by
         have : (0:ℚ) ≤ i := by positivity
         linarith
-      have hi5 : ((i : ℚ) + 2) ≠ 0 := by positivity
-      have hi6 : (2 + (i : ℚ)) ≠ 0 := by positivity
       rw [c1, c2, hy]
       push_cast
       generalize (Nat.choose (n + 1) (2 * (i + 1) + 1) : ℚ) = x

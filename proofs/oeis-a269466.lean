@@ -22,9 +22,9 @@ private theorem sum_two {α : Type} [Fintype α] [DecidableEq α] (p q : α) (h 
   have hq : q ∈ Finset.univ.erase p := Finset.mem_erase.2 ⟨h, Finset.mem_univ _⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p), if_pos rfl,
     ← Finset.add_sum_erase _ _ hq, if_neg h, if_pos rfl,
-    Finset.sum_congr rfl (fun c hc => by
-      rw [if_neg (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hc)),
-        if_neg (Finset.ne_of_mem_erase hc)]),
+    Finset.sum_congr rfl (g := fun _ => C) (fun _ h => by
+      simp only [Finset.mem_erase, Finset.mem_univ, and_true] at h
+      simp [h.1, h.2]),
     Finset.sum_const, Finset.card_erase_of_mem hq,
     Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, smul_eq_mul,
     Nat.sub_sub, add_assoc]
@@ -50,67 +50,50 @@ private theorem F_eq {α : Type} [Fintype α] [DecidableEq α] (n : ℕ) :
     intro r p
     cases r with
     | none => simp [F, ok, cls, cnt]
-    | some q => by_cases h : q = p <;> simp [F, ok, cls, cnt, h]
+    | some q => simp [F, ok, cls, cnt]
   | succ n ih =>
     intro r p
     have key : ∀ c : α, (Finset.univ.filter fun x : Fin n → α =>
         ok r p (c :: List.ofFn x) = true).card =
         if c = p then (if r = some c then 0 else F (some c) c n) else F r c n := by
       intro c
-      by_cases hc : c = p
-      · subst hc
-        by_cases hr : r = some c <;> simp [ok, hr, F]
-      · simp [ok, hc, F]
+      by_cases hc : c = p <;> by_cases hr : r = some c <;> simp_all [ok, F]
     rw [F, card_cons, Finset.sum_congr rfl (fun c _ => key c)]
     simp only [ih]
+    set V := cnt (Fintype.card α) n
     cases r with
-    | none =>
-      rw [Finset.sum_congr rfl (g := fun c => if c = p then (cnt (Fintype.card α) n).2.1
-          else (cnt (Fintype.card α) n).1) (by intro c _; by_cases hc : c = p <;> simp [hc, cls]),
-        sum_one]
-      simp only [cls, cnt]
-      ring
+    | none => simp [cls, cnt, sum_one, add_comm]
     | some q =>
       by_cases hq : q = p
-      · subst hq
-        rw [Finset.sum_congr rfl (g := fun c => if c = q then 0
-            else (cnt (Fintype.card α) n).2.2)
-            (by
-              intro c _
-              by_cases hc : c = q
-              · simp [hc]
-              · simp [hc, cls, Ne.symm hc]), sum_one]
-        simp [cls, cnt]
-      · rw [Finset.sum_congr rfl (g := fun c => if c = p then (cnt (Fintype.card α) n).2.1
-            else if c = q then (cnt (Fintype.card α) n).2.1 else (cnt (Fintype.card α) n).2.2)
-            (by
-              intro c _
-              by_cases hc : c = p
-              · subst hc; simp [cls, hq]
-              · by_cases hcq : c = q
-                · subst hcq; simp [cls, hc]
-                · simp [hc, hcq, cls, Ne.symm hcq]), sum_two p q hq]
-        simp only [cls, if_neg hq, cnt]
+      · subst q
+        rw [Finset.sum_congr rfl (g := fun c => if c = p then 0 else V.2.2)
+          (fun c _ => by
+            by_cases h : c = p
+            · subst c; simp
+            · simp [h, Ne.symm h, cls, V]), sum_one]
+        simp [cls, cnt, V]
+      · rw [Finset.sum_congr rfl
+          (g := fun c => if c = p then V.2.1 else if c = q then V.2.1 else V.2.2)
+          (fun c _ => by
+            by_cases h : c = p
+            · subst c; simp [hq, cls, V]
+            · by_cases h' : q = c
+              · subst c; simp [h, cls, V]
+              · simp [h, h', Ne.symm h', cls, V]),
+          sum_two p q hq]
+        simp only [cls, if_neg hq, cnt, V]
         ring
 
 private theorem a_succ (n : ℕ) : a (n + 1) = 8 * (cnt 8 n).1 := by
   rw [a, card_cons]
-  have h : ∀ c : Fin 8, (Finset.univ.filter fun x : Fin n → Fin 8 =>
-      valid (c :: List.ofFn x) = true).card = (cnt (Fintype.card (Fin 8)) n).1 :=
-    fun c => F_eq (α := Fin 8) n none c
-  simp [h]
-
-private theorem cnt_rec (n : ℕ) :
-    (cnt 8 (n + 3)).1 + 28 * (cnt 8 (n + 1)).1 + 98 * (cnt 8 n).1 = 13 * (cnt 8 (n + 2)).1 := by
-  simp only [cnt]
-  norm_num
-  ring
+  change (∑ c : Fin 8, F none c n) = _
+  simp [F_eq, cls]
 
 private theorem a_rec (n : ℕ) :
     a (n + 4) + 28 * a (n + 2) + 98 * a (n + 1) = 13 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
+  simp only [a_succ, cnt]
+  norm_num
+  ring
 
 private theorem a1 : a 1 = 8 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 64 := by rw [a_succ]; rfl
@@ -131,37 +114,18 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
+  | m + 4 => have := a_rec m; simp; omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   2 * (-92 * 7 ^ n + (345 - 67 * Real.sqrt 23) * (3 - Real.sqrt 23) ^ n +
     (3 + Real.sqrt 23) ^ n * (345 + 67 * Real.sqrt 23)) / 1127
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 6 * x + 14) (j : ℕ) :
-    x ^ (j + 3) = 13 * x ^ (j + 2) - 28 * x ^ (j + 1) - 98 * x ^ j := by
-  linear_combination (x ^ j * (x - 7)) * h
-
 private theorem R_rec (j : ℕ) :
     R (j + 4) = 13 * R (j + 3) - 28 * R (j + 2) - 98 * R (j + 1) := by
-  have hs : Real.sqrt 23 ^ 2 = 23 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (3 - Real.sqrt 23) (by linear_combination hs) (j + 1)
-  have h2 := root_step (3 + Real.sqrt 23) (by linear_combination hs) (j + 1)
-  have h3 : (7 : ℝ) ^ (j + 1 + 3) =
-      13 * 7 ^ (j + 1 + 2) - 28 * 7 ^ (j + 1 + 1) - 98 * 7 ^ (j + 1) := by ring
   unfold R
-  rw [show j + 4 = j + 1 + 3 by ring, show j + 3 = j + 1 + 2 by ring,
-    show j + 2 = j + 1 + 1 by ring, h1, h2, h3]
-  ring
+  linear_combination (2 * ((345 - 67 * √23) * (3 - √23) ^ (j + 1) * (-4 - √23) + (345 + 67 * √23) * (3 + √23) ^ (j + 1) * (√23 - 4)) / 1127) * Real.sq_sqrt (show (0:ℝ) ≤ 23 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by

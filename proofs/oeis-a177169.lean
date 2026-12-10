@@ -14,12 +14,6 @@ theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff
   · simp
   · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
 
-theorem two_ne : (2 : PowerSeries ℚ) ≠ 0 := by
-  intro h
-  have := congrArg constantCoeff h
-  rw [map_ofNat, map_zero] at this
-  norm_num at this
-
 noncomputable def cat : PowerSeries ℚ := map (Nat.castRingHom ℚ) catalanSeries
 
 noncomputable def A : PowerSeries ℚ := PowerSeries.mk fun n => (a n : ℚ)
@@ -70,23 +64,11 @@ theorem ode : (X - 6 * X ^ 2 - 15 * X ^ 3 + 52 * X ^ 4 - 32 * X ^ 5) * d⁄dX �
     rw [hSdef]; linear_combination (4 * (X * (1 - X) ^ 2)) * quad
   have hA : 2 * (X * (1 - X) ^ 2) * A = -(-(1 - X) ^ 2) + S := by rw [hSdef]; ring
   have hdD : d⁄dX ℚ ((-(1 - X) ^ 2) ^ 2 - 4 * (X * (1 - X) ^ 2) * (1 + 4 * X - 13 * X ^ 2 + 8 * X ^ 3)) = -8 - 4 * X + 228 * X ^ 2 - 604 * X ^ 3 + 580 * X ^ 4 - 192 * X ^ 5 := by
-    simp only [nC, Derivation.leibniz, derivative_C, derivative_X, smul_eq_mul, mul_zero,
-      add_zero, mul_one, map_sub, map_add, map_neg, derivative_pow, derivative_one]
-    try simp only [map_ofNat]
-    try push_cast
-    try ring
+    simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> push_cast <;> ring
   have hda : d⁄dX ℚ (2 * (X * (1 - X) ^ 2)) = 2 - 8 * X + 6 * X ^ 2 := by
-    simp only [nC, Derivation.leibniz, derivative_C, derivative_X, smul_eq_mul, mul_zero,
-      add_zero, mul_one, map_sub, map_add, map_neg, derivative_pow, derivative_one]
-    try simp only [map_ofNat]
-    try push_cast
-    try ring
+    simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> push_cast <;> ring
   have hdb : d⁄dX ℚ (-(1 - X) ^ 2) = 2 - 2 * X := by
-    simp only [nC, Derivation.leibniz, derivative_C, derivative_X, smul_eq_mul, mul_zero,
-      add_zero, mul_one, map_sub, map_add, map_neg, derivative_pow, derivative_one]
-    try simp only [map_ofNat]
-    try push_cast
-    try ring
+    simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> push_cast <;> ring
   have h1 : 2 * S * d⁄dX ℚ S = -8 - 4 * X + 228 * X ^ 2 - 604 * X ^ 3 + 580 * X ^ 4 - 192 * X ^ 5 := by
     have := congrArg (d⁄dX ℚ) hS
     rw [derivative_pow, hdD] at this
@@ -102,18 +84,7 @@ theorem ode : (X - 6 * X ^ 2 - 15 * X ^ 3 + 52 * X ^ 4 - 32 * X ^ 5) * d⁄dX �
     linear_combination (2 * ((-(1 - X) ^ 2) ^ 2 - 4 * (X * (1 - X) ^ 2) * (1 + 4 * X - 13 * X ^ 2 + 8 * X ^ 3)) * (X - 6 * X ^ 2 - 15 * X ^ 3 + 52 * X ^ 4 - 32 * X ^ 5)) * E1 +
       (X - 6 * X ^ 2 - 15 * X ^ 3 + 52 * X ^ 4 - 32 * X ^ 5) * E2 - ((X - 6 * X ^ 2 - 15 * X ^ 3 + 52 * X ^ 4 - 32 * X ^ 5) * (-8 - 4 * X + 228 * X ^ 2 - 604 * X ^ 3 + 580 * X ^ 4 - 192 * X ^ 5)) * hA
   have hne : ((2 : PowerSeries ℚ) * ((-(1 - X) ^ 2) ^ 2 - 4 * (X * (1 - X) ^ 2) * (1 + 4 * X - 13 * X ^ 2 + 8 * X ^ 3)) * (2 * (X * (1 - X) ^ 2))) ≠ 0 := by
-    refine mul_ne_zero (mul_ne_zero two_ne ?_) (mul_ne_zero two_ne ?_)
-    · intro h0
-      have := congrArg constantCoeff h0
-      simp only [map_ofNat, map_mul, map_sub, map_add, map_neg, map_pow, constantCoeff_X,
-        constantCoeff_one, map_one] at this
-      norm_num at this
-    · refine mul_ne_zero X_ne_zero ?_
-      intro h0
-      have := congrArg constantCoeff h0
-      simp only [map_ofNat, map_mul, map_sub, map_add, map_neg, map_pow, constantCoeff_X,
-        constantCoeff_one, map_one] at this
-      norm_num at this
+    simp [X_ne_zero, sub_eq_zero]; and_intros <;> intro h <;> simpa [nC] using congrArg constantCoeff h
   exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left hne)
 
 end Pa177169

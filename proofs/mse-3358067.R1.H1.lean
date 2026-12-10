@@ -8,20 +8,20 @@ import OMAReductions.R_mse_3358067_R1
 and `p`), and `p² ∤ j² + 1` (as `j² + 1 < p²`). So `p` divides `(1² + 1)⋯(n² + 1)` exactly once and
 the product is not a square. For each `4 ≤ n ≤ 200` an explicit pair `(j, p)` is given. -/
 
-namespace OMA.ArctanH1
+namespace A
 
 open Finset
 
-lemma not_sq (n j p : ℕ) (hp : p.Prime) (hj1 : 1 ≤ j) (hjn : j ≤ n) (hpn : 2 * n < p)
-    (hdvd : p ∣ j ^ 2 + 1) : ¬ IsSquare (∏ i ∈ Finset.Icc 1 n, (i ^ 2 + 1)) := by
-  have hjmem : j ∈ Finset.Icc 1 n := Finset.mem_Icc.2 ⟨hj1, hjn⟩
-  rw [← Finset.mul_prod_erase _ _ hjmem]
-  set R := ∏ i ∈ (Finset.Icc 1 n).erase j, (i ^ 2 + 1)
+lemma ns (n j p : ℕ) (hp : p.Prime) (hj1 : 1 ≤ j) (hjn : j ≤ n) (hpn : 2 * n < p)
+    (hdvd : p ∣ j ^ 2 + 1) : ¬ IsSquare (∏ i ∈ Icc 1 n, (i ^ 2 + 1)) := by
+  have hjmem : j ∈ Icc 1 n := mem_Icc.2 ⟨hj1, hjn⟩
+  rw [← mul_prod_erase _ _ hjmem]
+  set R := ∏ i ∈ (Icc 1 n).erase j, (i ^ 2 + 1)
   have hR : ¬ p ∣ R := by
     intro h
     obtain ⟨i, hi, hpi⟩ := (Prime.dvd_finsetProd_iff hp.prime _).1 h
-    obtain ⟨hij, hi'⟩ := Finset.mem_erase.1 hi
-    obtain ⟨hi1, hin⟩ := Finset.mem_Icc.1 hi'
+    obtain ⟨hij, hi'⟩ := mem_erase.1 hi
+    obtain ⟨hi1, hin⟩ := mem_Icc.1 hi'
     have hz : (p : ℤ) ∣ ((i : ℤ) - j) * ((i : ℤ) + j) := by
       have h1 : (p : ℤ) ∣ ((i ^ 2 + 1 : ℕ) : ℤ) := Int.natCast_dvd_natCast.2 hpi
       have h2 : (p : ℤ) ∣ ((j ^ 2 + 1 : ℕ) : ℤ) := Int.natCast_dvd_natCast.2 hdvd
@@ -56,43 +56,48 @@ lemma not_sq (n j p : ℕ) (hp : p.Prime) (hj1 : 1 ≤ j) (hjn : j ≤ n) (hpn :
   have hcop : Nat.Coprime (p ^ 2) R := Nat.Coprime.pow_left 2 ((Nat.Prime.coprime_iff_not_dvd hp).2 hR)
   exact hsq (hcop.dvd_of_dvd_mul_right hp2)
 
-theorem H1_proof : OMA.R_mse_3358067_R1.H1 := by
+theorem nd (n j p : ℕ) (hv : j ≤ n ∧ 2 * n < p)
+    (h : p.Prime ∧ 1 ≤ j ∧ p ∣ j ^ 2 + 1) :
+    ¬ IsSquare (∏ i ∈ Icc 1 n, (i ^ 2 + 1)) :=
+  ns n j p h.1 h.2.1 hv.1 hv.2 h.2.2
+
+theorem p : OMA.R_mse_3358067_R1.H1 := by
   intro n h4 h200
   rcases (show (4 ≤ n ∧ n ≤ 5) ∨ (6 ≤ n ∧ n ≤ 8) ∨ (9 ≤ n ∧ n ≤ 9) ∨ (10 ≤ n ∧ n ≤ 13) ∨ (14 ≤ n ∧ n ≤ 15) ∨ (16 ≤ n ∧ n ≤ 19) ∨ (20 ≤ n ∧ n ≤ 23) ∨ (24 ≤ n ∧ n ≤ 25) ∨ (26 ≤ n ∧ n ≤ 35) ∨ (36 ≤ n ∧ n ≤ 39) ∨ (40 ≤ n ∧ n ≤ 53) ∨ (54 ≤ n ∧ n ≤ 55) ∨ (56 ≤ n ∧ n ≤ 65) ∨ (66 ≤ n ∧ n ≤ 73) ∨ (74 ≤ n ∧ n ≤ 83) ∨ (84 ≤ n ∧ n ≤ 89) ∨ (90 ≤ n ∧ n ≤ 93) ∨ (94 ≤ n ∧ n ≤ 109) ∨ (110 ≤ n ∧ n ≤ 115) ∨ (116 ≤ n ∧ n ≤ 119) ∨ (120 ≤ n ∧ n ≤ 123) ∨ (124 ≤ n ∧ n ≤ 125) ∨ (126 ≤ n ∧ n ≤ 129) ∨ (130 ≤ n ∧ n ≤ 133) ∨ (134 ≤ n ∧ n ≤ 145) ∨ (146 ≤ n ∧ n ≤ 149) ∨ (150 ≤ n ∧ n ≤ 155) ∨ (156 ≤ n ∧ n ≤ 159) ∨ (160 ≤ n ∧ n ≤ 169) ∨ (170 ≤ n ∧ n ≤ 175) ∨ (176 ≤ n ∧ n ≤ 179) ∨ (180 ≤ n ∧ n ≤ 183) ∨ (184 ≤ n ∧ n ≤ 200) by omega) with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · refine not_sq n 4 17 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 6 37 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 9 41 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 10 101 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 14 197 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 16 257 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 20 401 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 24 577 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 26 677 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 36 1297 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 40 1601 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 54 2917 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 56 3137 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 66 4357 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 74 5477 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 84 7057 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 90 8101 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 94 8837 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 110 12101 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 116 13457 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 120 14401 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 124 15377 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 126 15877 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 130 16901 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 134 17957 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 146 21317 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 150 22501 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 156 24337 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 160 25601 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 170 28901 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 176 30977 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 180 32401 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
-  · refine not_sq n 184 33857 ?_ ?_ (by omega) (by omega) ?_ <;> norm_num
+  · exact nd n 4 17 (by omega) (by norm_num)
+  · exact nd n 6 37 (by omega) (by norm_num)
+  · exact nd n 9 41 (by omega) (by norm_num)
+  · exact nd n 10 101 (by omega) (by norm_num)
+  · exact nd n 14 197 (by omega) (by norm_num)
+  · exact nd n 16 257 (by omega) (by norm_num)
+  · exact nd n 20 401 (by omega) (by norm_num)
+  · exact nd n 24 577 (by omega) (by norm_num)
+  · exact nd n 26 677 (by omega) (by norm_num)
+  · exact nd n 36 1297 (by omega) (by norm_num)
+  · exact nd n 40 1601 (by omega) (by norm_num)
+  · exact nd n 54 2917 (by omega) (by norm_num)
+  · exact nd n 56 3137 (by omega) (by norm_num)
+  · exact nd n 66 4357 (by omega) (by norm_num)
+  · exact nd n 74 5477 (by omega) (by norm_num)
+  · exact nd n 84 7057 (by omega) (by norm_num)
+  · exact nd n 90 8101 (by omega) (by norm_num)
+  · exact nd n 94 8837 (by omega) (by norm_num)
+  · exact nd n 110 12101 (by omega) (by norm_num)
+  · exact nd n 116 13457 (by omega) (by norm_num)
+  · exact nd n 120 14401 (by omega) (by norm_num)
+  · exact nd n 124 15377 (by omega) (by norm_num)
+  · exact nd n 126 15877 (by omega) (by norm_num)
+  · exact nd n 130 16901 (by omega) (by norm_num)
+  · exact nd n 134 17957 (by omega) (by norm_num)
+  · exact nd n 146 21317 (by omega) (by norm_num)
+  · exact nd n 150 22501 (by omega) (by norm_num)
+  · exact nd n 156 24337 (by omega) (by norm_num)
+  · exact nd n 160 25601 (by omega) (by norm_num)
+  · exact nd n 170 28901 (by omega) (by norm_num)
+  · exact nd n 176 30977 (by omega) (by norm_num)
+  · exact nd n 180 32401 (by omega) (by norm_num)
+  · exact nd n 184 33857 (by omega) (by norm_num)
 
-end OMA.ArctanH1
+end A
 
-theorem OMA.solution : OMA.R_mse_3358067_R1.H1 := OMA.ArctanH1.H1_proof
+theorem OMA.solution : OMA.R_mse_3358067_R1.H1 := A.p

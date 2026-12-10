@@ -44,16 +44,6 @@ lemma g_pos (k r : ℕ) (hr : r ≤ 4 * k + 3) : 1 ≤ g k r := by unfold g; spl
 
 lemma g_end (k : ℕ) (hk : 1 ≤ k) : g k (4 * k + 3) = 1 := by unfold g; split_ifs <;> omega
 
-lemma g_occ (k r v : ℕ) (hr : r ≤ 4 * k + 3) (hv : 2 ≤ v) (hvk : v ≤ 2 * k) :
-    g k r = v ↔ r = 4 * k + 5 - 2 * v := by
-  unfold g; split_ifs <;> omega
-
-lemma g0 (k : ℕ) : g k 0 = 1 := by simp [g]
-lemma g1 (k : ℕ) : g k 1 = 2 * k + 2 := by simp [g]
-lemma g2 (k : ℕ) : g k 2 = 2 * k + 1 := by simp [g]
-lemma g3 (k : ℕ) : g k 3 = 2 * k + 3 := by simp [g]
-lemma g4 (k : ℕ) : g k 4 = 2 * k + 2 := by simp [g]
-
 lemma gA (k r : ℕ) (h4 : 4 ≤ r) (h : r % 4 = 0) : g k r = 2 * k + 2 := by
   unfold g; split_ifs <;> omega
 
@@ -62,26 +52,6 @@ lemma gB (k r : ℕ) (h4 : 4 ≤ r) (h : r % 4 = 2) : g k r = 2 * k + 3 := by
 
 lemma gV (k r : ℕ) (h5 : 5 ≤ r) (h : r % 2 = 1) : g k r = 2 * k + 1 - (r - 3) / 2 := by
   unfold g; split_ifs <;> omega
-
-lemma g_one (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) (h : g k r = 1) : r = 0 := by
-  by_contra hne
-  rcases (show r = 1 ∨ r = 2 ∨ r = 3 ∨ (4 ≤ r ∧ r % 4 = 0) ∨ (4 ≤ r ∧ r % 4 = 2) ∨
-      (5 ≤ r ∧ r % 2 = 1) by omega) with h' | h' | h' | h' | h' | h'
-  · subst h'
-    rw [g1] at h
-    omega
-  · subst h'
-    rw [g2] at h
-    omega
-  · subst h'
-    rw [g3] at h
-    omega
-  · rw [gA k r h'.1 h'.2] at h
-    omega
-  · rw [gB k r h'.1 h'.2] at h
-    omega
-  · rw [gV k r h'.1 h'.2] at h
-    omega
 
 lemma g_pair (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) :
     (r = 0 ∧ g k r = 1 ∧ g k (r + 1) = 2 * k + 2) ∨
@@ -94,24 +64,19 @@ lemma g_pair (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) :
     ((5 ≤ r ∧ r % 4 = 3) ∧ g k r = 2 * k + 1 - (r - 3) / 2 ∧ g k (r + 1) = 2 * k + 2) := by
   rcases (show r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ (4 ≤ r ∧ r % 4 = 0) ∨ (4 ≤ r ∧ r % 4 = 2) ∨
       (5 ≤ r ∧ r % 4 = 1) ∨ (5 ≤ r ∧ r % 4 = 3) by omega) with h | h | h | h | h | h | h | h
-  · subst h
-    exact Or.inl ⟨rfl, g0 k, g1 k⟩
-  · subst h
-    exact Or.inr <| Or.inl ⟨rfl, g1 k, g2 k⟩
-  · subst h
-    exact Or.inr <| Or.inr <| Or.inl ⟨rfl, g2 k, g3 k⟩
-  · subst h
-    exact Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨rfl, g3 k, g4 k⟩
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨h, gA k r h.1 h.2, ?_⟩
-    rw [gV k (r + 1) (by omega) (by omega)]
+  · subst r
+    simp [g]
+  · subst r
+    simp [g]
+  · subst r
+    simp [g]
+  · subst r
+    simp [g]
+  · rw [gA k r h.1 h.2, gV k (r + 1) (by omega) (by omega)] <;> omega
+  · rw [gB k r h.1 h.2, gV k (r + 1) (by omega) (by omega)] <;> omega
+  · rw [gV k r h.1 (by omega), gB k (r + 1) (by omega) (by omega)] <;> omega
+  · rw [gV k r h.1 (by omega), gA k (r + 1) (by omega) (by omega)]
     omega
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨h, gB k r h.1 h.2, ?_⟩
-    rw [gV k (r + 1) (by omega) (by omega)]
-    omega
-  · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨h, gV k r h.1 (by omega), gB k (r + 1) (by omega) (by omega)⟩
-  · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr
-      ⟨h, gV k r h.1 (by omega), gA k (r + 1) (by omega) (by omega)⟩
 
 /-! ## The time `T x y` at which the pair `{x, y}` is used: `{b (T x y), b (T x y + 1)} = {x, y}` -/
 
@@ -235,14 +200,13 @@ lemma f_blk' (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) : f (P k + r + 1)
 
 lemma e_blk (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) :
     T (g k r) (g k (r + 1)) = P k + r ∧ g k r ≠ g k (r + 1) ∧ 1 ≤ g k r ∧ 1 ≤ g k (r + 1) := by
-  have hm : max (g k r) (g k (r + 1)) = 2 * k + 2 ∨ max (g k r) (g k (r + 1)) = 2 * k + 3 := by
-    rcases g_pair k r hk hr with ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ |
-        ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ <;>
-    (rw [e1, e2]; omega)
-  rw [T_block k _ _ hk hm]
   rcases g_pair k r hk hr with ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ |
       ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ <;>
-  (rw [e1, e2]; refine ⟨?_, by omega, by omega, by omega⟩; unfold O; split_ifs <;> omega)
+    have hm : max (g k r) (g k (r + 1)) = 2 * k + 2 ∨
+        max (g k r) (g k (r + 1)) = 2 * k + 3 := by rw [e1, e2] <;> omega
+  all_goals rw [T_block k _ _ hk hm, e1, e2]
+  all_goals refine ⟨?_, by omega, by omega, by omega⟩
+  all_goals unfold O; split_ifs <;> omega
 
 lemma L_e (m : ℕ) (hm : 1 ≤ m) :
     T (f m) (f (m + 1)) = m ∧ f m ≠ f (m + 1) ∧ 1 ≤ f m ∧ 1 ≤ f (m + 1) := by
@@ -429,47 +393,9 @@ lemma b_eq (n : ℕ) (hn : 1 ≤ n) : b n = f n := by
   unfold b
   rw [pre_eq, L_last]
 
-lemma b_zero : b 0 = 0 := by
-  unfold b
-  rw [pre_eq]
-  rfl
-
 lemma b_blk (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 3) : b (P k + r) = g k r := by
   have := P_ge k
   rw [b_eq (P k + r) (by omega), f_blk k r hk hr]
-
-/-- The value `1` occurs exactly at the block starts `P k`. -/
-lemma ones (m : ℕ) : b m = 1 ↔ ∃ k, m = P k := by
-  constructor
-  · intro h
-    rcases Nat.eq_zero_or_pos m with h0 | h0
-    · subst h0
-      rw [b_zero] at h
-      omega
-    · rw [b_eq m h0] at h
-      by_cases h3 : m ≤ 3
-      · rw [f_small h3] at h
-        exact ⟨0, by simp only [P]; omega⟩
-      · obtain ⟨k, r, hk, hr, rfl⟩ := L_dec m (by omega)
-        rw [f_blk k r hk (by omega)] at h
-        have := g_one k r hk hr h
-        exact ⟨k, by omega⟩
-  · rintro ⟨k, rfl⟩
-    rcases Nat.eq_zero_or_pos k with h0 | h0
-    · subst h0
-      rw [show P 0 = 1 from rfl, b_eq 1 le_rfl, f1]
-    · have := b_blk k 0 h0 (by omega)
-      rw [Nat.add_zero] at this
-      rw [this]
-      simp [g]
-
-lemma next_occ (p q v : ℕ) (hpq : p < q) (hq : b q = v) (hne : ∀ m, p < m → m < q → b m ≠ v) :
-    sInf {m : ℕ | p < m ∧ b m = v} = q := by
-  apply IsLeast.csInf_eq
-  refine ⟨⟨hpq, hq⟩, ?_⟩
-  rintro m ⟨h1, h2⟩
-  by_contra hc
-  exact hne m h1 (by omega) h2
 
 /-! ## A100036 -/
 
@@ -492,8 +418,7 @@ lemma f_bound (k m : ℕ) (hm1 : 1 ≤ m) (hm : m ≤ P k) : f m ≤ 2 * k + 1 :
         omega
       · obtain rfl : j = k := by omega
         obtain rfl : r = 0 := by omega
-        rw [g0]
-        omega
+        simp [g]
 
 lemma a_val (q v : ℕ) (hq1 : 1 ≤ q) (hq : b q = v) (hne : ∀ m, 1 ≤ m → m < q → b m ≠ v) :
     a v = q := by
@@ -514,7 +439,8 @@ lemma a_small (n : ℕ) (h1 : 1 ≤ n) (h3 : n ≤ 3) : a n = n := by
 lemma a_even (j : ℕ) (hj : 1 ≤ j) : a (2 * j + 2) = P j + 1 := by
   have hP := P_ge j
   refine a_val (P j + 1) (2 * j + 2) (by omega) ?_ ?_
-  · rw [b_blk j 1 hj (by omega), g1]
+  · rw [b_blk j 1 hj (by omega)]
+    simp [g]
   · intro m hm1 hm hbm
     rw [b_eq m hm1] at hbm
     have := f_bound j m hm1 (by omega)
@@ -523,17 +449,18 @@ lemma a_even (j : ℕ) (hj : 1 ≤ j) : a (2 * j + 2) = P j + 1 := by
 lemma a_odd (j : ℕ) (hj : 1 ≤ j) : a (2 * j + 3) = P j + 3 := by
   have hP := P_ge j
   refine a_val (P j + 3) (2 * j + 3) (by omega) ?_ ?_
-  · rw [b_blk j 3 hj (by omega), g3]
+  · rw [b_blk j 3 hj (by omega)]
+    simp [g]
   · intro m hm1 hm hbm
     rcases Nat.lt_or_ge m (P j + 1) with h | h
     · rw [b_eq m hm1] at hbm
       have := f_bound j m hm1 (by omega)
       omega
     · rcases (show m = P j + 1 ∨ m = P j + 2 by omega) with rfl | rfl
-      · rw [b_blk j 1 hj (by omega), g1] at hbm
-        omega
-      · rw [b_blk j 2 hj (by omega), g2] at hbm
-        omega
+      · rw [b_blk j 1 hj (by omega)] at hbm
+        simp [g] at hbm
+      · rw [b_blk j 2 hj (by omega)] at hbm
+        simp [g] at hbm
 
 lemma sum_succ (n : ℕ) :
     ∑ i ∈ Finset.Icc 1 (n + 1), d i = ∑ i ∈ Finset.Icc 1 n, d i + d (n + 1) :=
@@ -550,7 +477,7 @@ lemma sum_main (k : ℕ) :
     ∑ i ∈ Finset.Icc 1 (2 * k + 4), d i = P (k + 1) + 1 ∧
     ∑ i ∈ Finset.Icc 1 (2 * k + 5), d i = P (k + 1) + 3 := by
   induction k with
-  | zero => first | decide | norm_num [Finset.sum_Icc_succ_top, d, P]
+  | zero => decide
   | succ k ih =>
     rw [show 2 * (k + 1) + 4 = 2 * k + 5 + 1 by ring,
       show 2 * (k + 1) + 5 = 2 * k + 5 + 1 + 1 by ring,
@@ -562,7 +489,7 @@ lemma sum_main (k : ℕ) :
 lemma a_formula (n : ℕ) (hn : 1 ≤ n) : a n = ∑ i ∈ Finset.Icc 1 n, d i := by
   rcases (show n ≤ 3 ∨ 4 ≤ n by omega) with h3 | h4
   · rw [a_small n hn h3]
-    interval_cases n <;> (first | decide | norm_num [Finset.sum_Icc_succ_top, d])
+    interval_cases n <;> decide
   · obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k + 4 ∨ n = 2 * k + 5 := ⟨(n - 4) / 2, by omega⟩
     · rw [(sum_main k).1, show 2 * k + 4 = 2 * (k + 1) + 2 by ring]
       exact a_even (k + 1) (by omega)

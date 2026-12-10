@@ -24,26 +24,18 @@ lemma pow_per : ∀ k : ℕ, 0 < k → ∀ a n d : ℕ, k ≤ n → k.totient �
     intro hk a n d hn hd
     rcases Nat.eq_or_lt_of_le (Nat.gcd_pos_of_pos_right a hk) with h | h
     · obtain ⟨t, rfl⟩ := hd
-      have h1 : a ^ k.totient ≡ 1 [MOD k] := Nat.ModEq.pow_totient h.symm
-      have h2 := (h1.pow t).mul_left (a ^ n)
-      rw [one_pow, mul_one, ← pow_mul, ← pow_add] at h2
-      exact h2
-    · obtain ⟨a', ha'⟩ := Nat.gcd_dvd_left a k
-      obtain ⟨k', hk'⟩ := Nat.gcd_dvd_right a k
-      generalize Nat.gcd a k = g at h ha' hk'
-      subst ha' hk'
-      have hk'pos : 0 < k' := by
-        rcases Nat.eq_zero_or_pos k' with h0 | h0
-        · simp [h0] at hk
-        · exact h0
-      have h2k : 2 * k' ≤ g * k' := Nat.mul_le_mul_right k' h
+      simpa only [one_pow, mul_one, ← pow_mul, ← pow_add] using
+        ((Nat.ModEq.pow_totient h.symm).pow t).mul_left (a ^ n)
+    · obtain ⟨a', ha⟩ := Nat.gcd_dvd_left a k
+      obtain ⟨q, hq⟩ := Nat.gcd_dvd_right a k
+      generalize a.gcd k = g at h ha hq
+      subst a k
+      have hq : 0 < q := Nat.pos_of_ne_zero (by rintro rfl; simp at hk)
+      have hle := Nat.mul_le_mul_right q h
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      have hdvd : k'.totient ∣ d := (Nat.totient_dvd_of_dvd (Dvd.intro_left g rfl)).trans hd
-      have h3 := ((ih k' (by omega) hk'pos (g * a') m d (by omega) hdvd).mul_left' g).mul_left a'
-      have e1 : (g * a') ^ (m + 1 + d) = a' * (g * (g * a') ^ (m + d)) := by ring
-      have e2 : (g * a') ^ (m + 1) = a' * (g * (g * a') ^ m) := by ring
-      rw [e1, e2]
-      exact h3
+      have hd' := (Nat.totient_dvd_of_dvd (dvd_mul_left q g)).trans hd
+      have hmod := ((ih q (by omega) hq (g*a') m d (by omega) hd').mul_left' g).mul_left a'
+      convert hmod using 1 <;> ring
 
 lemma chooseK (j i : ℕ) : (i : ℤ) * ((j + 1).choose i : ℤ) =
     (j + 1) * (((j + 1).choose i : ℤ) - (j.choose i : ℤ)) := by
@@ -53,7 +45,7 @@ lemma chooseK (j i : ℕ) : (i : ℤ) * ((j + 1).choose i : ℤ) =
     have h2 := Nat.choose_succ_succ j m
     zify at h1 h2
     push_cast
-    linear_combination (-1 : ℤ) * h1 - ((j : ℤ) + 1) * h2
+    linear_combination -h1 - (j + 1 : ℤ) * h2
 
 lemma surj (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0 = 0)
     (h0j : ∀ j, S 0 (j + 1) = 0)
@@ -64,12 +56,8 @@ lemma surj (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0
   induction n with
   | zero =>
     intro j
-    have e : ∀ i : ℕ, (-1 : ℤ) ^ (j + i) * (j.choose i : ℤ) * (i : ℤ) ^ 0 =
-        (-1) ^ j * ((-1) ^ i * (j.choose i : ℤ)) := fun i => by rw [pow_add]; ring
-    simp only [e, ← Finset.mul_sum, Int.alternating_sum_range_choose]
-    rcases j with _ | j
-    · simp [h00]
-    · simp [h0j]
+    simp_rw [pow_zero, mul_one, pow_add, mul_assoc, ← Finset.mul_sum, Int.alternating_sum_range_choose]
+    cases j <;> simp [h00, h0j]
   | succ n ih =>
     intro j
     rcases j with _ | j
@@ -96,21 +84,16 @@ lemma surj (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0
       rw [s, pow_succ]
       linear_combination (-((-1 : ℤ) ^ (j + 1 + i)) * (i : ℤ) ^ n) * K
 
-lemma sum_modEq {ι : Type*} (s : Finset ι) (f g : ι → ℤ) (m : ℤ)
-    (h : ∀ i ∈ s, f i ≡ g i [ZMOD m]) : ∑ i ∈ s, f i ≡ ∑ i ∈ s, g i [ZMOD m] := by
-  rw [Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
-  exact Finset.dvd_sum fun i hi => Int.modEq_iff_dvd.1 (h i hi)
-
 lemma genper2 (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0 = 0)
     (h0j : ∀ j, S 0 (j + 1) = 0)
     (hrec : ∀ n j, S (n + 1) (j + 1) = (j + 1) * S n (j + 1) + S n j)
     (k : ℕ) (hk : 1 ≤ k) (n d : ℕ) (hn : k ≤ n) (hd : k.totient ∣ d) (w w' : ℕ → ℤ)
-    (hw : ∀ j < k, w' j ≡ w j [ZMOD (k : ℤ)]) :
+    (hw : ∀ j < k, w' j ≡ w j [ZMOD k]) :
     (∑ j ∈ Finset.range (n + d + 1), w' j * ((S (n + d) j : ℤ) * (j.factorial : ℤ))) ≡
-      ∑ j ∈ Finset.range (n + 1), w j * ((S n j : ℤ) * (j.factorial : ℤ)) [ZMOD (k : ℤ)] := by
+      ∑ j ∈ Finset.range (n + 1), w j * ((S n j : ℤ) * (j.factorial : ℤ)) [ZMOD k] := by
   have trunc : ∀ (m : ℕ) (v : ℕ → ℤ), k ≤ m →
       (∑ j ∈ Finset.range (m + 1), v j * ((S m j : ℤ) * (j.factorial : ℤ))) ≡
-        ∑ j ∈ Finset.range k, v j * ((S m j : ℤ) * (j.factorial : ℤ)) [ZMOD (k : ℤ)] := by
+        ∑ j ∈ Finset.range k, v j * ((S m j : ℤ) * (j.factorial : ℤ)) [ZMOD k] := by
     intro m v hm
     rw [Finset.range_eq_Ico, Finset.range_eq_Ico,
       ← Finset.sum_Ico_consecutive _ (Nat.zero_le k) (by omega : k ≤ m + 1),
@@ -120,11 +103,10 @@ lemma genper2 (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1
     exact Dvd.dvd.mul_left
       (Dvd.dvd.mul_left (Int.natCast_dvd_natCast.2 (Nat.dvd_factorial hk hj')) _) _
   refine (trunc _ w' (by omega)).trans (Int.ModEq.trans ?_ (trunc n w hn).symm)
-  refine sum_modEq _ _ _ _ fun j hj => Int.ModEq.mul (hw j (Finset.mem_range.1 hj)) ?_
+  refine Int.ModEq.sum fun j hj => Int.ModEq.mul (hw j (Finset.mem_range.1 hj)) ?_
   rw [surj S h00 hn0 h0j hrec, surj S h00 hn0 h0j hrec]
-  refine sum_modEq _ _ _ _ fun i _ => Int.ModEq.mul_left _ ?_
-  have := pow_per k hk i n d hn hd
-  exact_mod_cast (Int.natCast_modEq_iff.2 this)
+  refine Int.ModEq.sum fun i _ => Int.ModEq.mul_left _ ?_
+  exact_mod_cast Int.natCast_modEq_iff.2 (pow_per k hk i n d hn hd)
 
 lemma main' (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 0 = 0)
     (h0j : ∀ j, S 0 (j + 1) = 0)
@@ -140,12 +122,12 @@ lemma main' (S : ℕ → ℕ → ℕ) (h00 : S 0 0 = 1) (hn0 : ∀ n, S (n + 1) 
   refine ⟨2 * k, fun n hn => ?_⟩
   refine genper2 S h00 hn0 h0j hrec k hk n k.totient (by omega) dvd_rfl _ _ fun j hj => ?_
   refine Int.ModEq.mul_right _ (Int.ModEq.mul ?_ ?_)
-  · have h0 : (-1 : ℤ) ≡ ((k - 1 : ℕ) : ℤ) [ZMOD (k : ℤ)] := by
+  · have h0 : (-1 : ℤ) ≡ ((k - 1 : ℕ) : ℤ) [ZMOD k] := by
       rw [Int.modEq_iff_dvd]
       exact ⟨1, by push_cast [Nat.cast_sub hk]; ring⟩
     have h1 := pow_per k hk (k - 1) (n + j) k.totient (by omega) dvd_rfl
     have h2 : ((k - 1 : ℕ) : ℤ) ^ (n + j + k.totient) ≡ ((k - 1 : ℕ) : ℤ) ^ (n + j)
-        [ZMOD (k : ℤ)] := by
+        [ZMOD k] := by
       exact_mod_cast (Int.natCast_modEq_iff.2 h1)
     rw [show n + k.totient + j = n + j + k.totient by ring]
     exact (h0.pow _).trans (h2.trans (h0.pow _).symm)

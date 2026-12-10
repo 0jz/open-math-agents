@@ -62,14 +62,6 @@ lemma floor_lemma_q (E1 E3 Tn k r : ℤ) (hE : 0 < E1) (h : 24 * E3 = E1 * Tn) (
   · have : E3 < (k + 1) * E1 := by nlinarith [mul_lt_mul_of_pos_right hr1 hE]
     exact_mod_cast this
 
-lemma floor_lemma (E1 E3 Tn k r : ℤ) (hE : 0 < E1) (h : 24 * E3 = E1 * Tn) (hk : Tn = 24 * k + r)
-    (hr0 : 0 ≤ r) (hr1 : r < 24) : E3 / E1 = k := by
-  have h1 : k ≤ E3 / E1 := by
-    rw [Int.le_ediv_iff_mul_le hE]; nlinarith [mul_nonneg hr0 hE.le]
-  have h2 : E3 / E1 < k + 1 := by
-    rw [Int.ediv_lt_iff_lt_mul hE]; nlinarith [mul_lt_mul_of_pos_right hr1 hE]
-  omega
-
 lemma a_closed (n : ℕ) : 24 * (a n : ℤ) = T n - 8 * ind n := by
   obtain ⟨h1, -, h3⟩ := closed (n + 2)
   obtain ⟨k, hk⟩ := T_mod n
@@ -121,9 +113,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a024399.main := by
       4 * OMA.S_oeis_a024399.a (n - 6) + OMA.S_oeis_a024399.a (n - 7) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-    simp only [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega,
-      show m + 7 - 3 = m + 4 by omega, show m + 7 - 4 = m + 3 by omega, show m + 7 - 5 = m + 2 by omega,
-      show m + 7 - 6 = m + 1 by omega, show m + 7 - 7 = m by omega]
+    simp only [Nat.reduceSubDiff]
     exact OMA.A024399.rec m
   refine ⟨hrec, ?_⟩
   have hco : ∀ (f : PowerSeries ℤ) (c : ℤ) (k n : ℕ),
@@ -151,11 +141,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a024399.main := by
     · subst hk; simp [v, OMA.A024399.T, OMA.A024399.ind]
     · rfl
   try simp only [hz]
-  simp only [show 7 ≤ m + 7 by omega, show 6 ≤ m + 7 by omega, show 5 ≤ m + 7 by omega,
-    show 4 ≤ m + 7 by omega, show 3 ≤ m + 7 by omega, show 2 ≤ m + 7 by omega, show 1 ≤ m + 7 by omega,
-    show 0 ≤ m + 7 by omega, if_true, show m + 7 - 7 = m by omega, show m + 7 - 6 = m + 1 by omega,
-    show m + 7 - 5 = m + 2 by omega, show m + 7 - 4 = m + 3 by omega, show m + 7 - 3 = m + 4 by omega,
-    show m + 7 - 2 = m + 5 by omega, show m + 7 - 1 = m + 6 by omega, Nat.sub_zero,
+  simp only [if_true, Nat.sub_zero,
     show m + 7 ≠ 1 by omega, show m + 7 ≠ 2 by omega, show m + 7 ≠ 3 by omega, show m + 7 ≠ 4 by omega,
-    show m + 7 ≠ 5 by omega, if_false]
+    show m + 7 ≠ 5 by omega, if_false, Nat.reduceLeDiff, Nat.reduceSubDiff]
   linear_combination -h

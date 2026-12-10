@@ -4,10 +4,6 @@ namespace OMA.S_oeis_a250141
 
 open PowerSeries
 
-
-
-
-
 section Patterns
 
 variable {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P]
@@ -18,67 +14,44 @@ def pc (j : ℕ) : ℕ :=
 
 variable {P}
 
+open Finset Function in
 /-- The arrays with image S correspond to the surjective patterns onto Fin S.card. -/
 theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
       P (fun i => e₁ (g i)) ↔ P (fun i => e₂ (g i)))
     {n : ℕ} (S : Finset (Fin (n + 1))) :
     ((Finset.univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).filter
       (fun x => Finset.univ.image x = S)).card = pc P S.card := by
+  classical
+  let e := S.orderEmbOfFin rfl
+  have image_iff (g : Fin k → Fin S.card) : univ.image (e ∘ g) = S ↔ Surjective g := by
+    rw [← image_image]
+    constructor
+    · intro h j
+      have himg := (image_inj e.injective).mp (h.trans (image_orderEmbOfFin_univ S rfl).symm)
+      obtain ⟨i, _, hi⟩ := mem_image.mp (himg ▸ (mem_univ j))
+      exact ⟨i, hi⟩
+    · intro hg
+      rw [image_univ_of_surjective hg]
+      exact image_orderEmbOfFin_univ S rfl
+  have pat (g : Fin k → Fin S.card) :
+      P (fun i => ((e (g i)) : ℕ)) ↔ P (fun i => (g i : ℕ)) :=
+    hP _ (e.trans (Fin.valOrderEmb _)) (Fin.valOrderEmb _) g
   symm
   unfold pc
-  apply Finset.card_bij (fun g _ => fun i => S.orderEmbOfFin rfl (g i))
-  · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
-    obtain ⟨hs, hp⟩ := hg
-    refine ⟨?_, ?_⟩
-    · have h := hP S.card ((S.orderEmbOfFin rfl).trans (Fin.valOrderEmb (n + 1)))
-        (Fin.valOrderEmb S.card) g
-      simp only [RelEmbedding.trans_apply, Fin.valOrderEmb_apply] at h
-      exact h.2 hp
-    · ext y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S rfl (g i)
-      · intro hy
-        have hy' : y ∈ Set.range (S.orderEmbOfFin rfl) := by
-          rw [Finset.range_orderEmbOfFin]
-          exact hy
-        obtain ⟨j, hj⟩ := hy'
-        obtain ⟨i, hi⟩ := hs j
-        exact ⟨i, by rw [hi, hj]⟩
-  · intro g₁ _ g₂ _ h
-    funext i
-    exact (S.orderEmbOfFin rfl).injective (congrFun h i)
+  refine card_bij (fun g _ => e ∘ g) ?_ ?_ ?_
+  · simpa only [mem_filter, mem_univ, true_and, image_iff, comp_apply, pat] using
+      fun _ h => h.symm
+  · intro g _ g' _ h
+    exact funext fun i => e.injective (congrFun h i)
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    obtain ⟨hp, himg⟩ := hx
-    have hmem : ∀ i, x i ∈ S := fun i => by
-      rw [← himg]
-      exact Finset.mem_image_of_mem x (Finset.mem_univ i)
-    have hx_eq : ∀ i, S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩) = x i := by
-      intro i
-      rw [← Finset.coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
-    refine ⟨fun i => (S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      refine ⟨?_, ?_⟩
-      · intro j
-        have hj : S.orderEmbOfFin rfl j ∈ Finset.univ.image x := by
-          rw [himg]
-          exact Finset.orderEmbOfFin_mem S rfl j
-        simp only [Finset.mem_image, Finset.mem_univ, true_and] at hj
-        obtain ⟨i, hi⟩ := hj
-        refine ⟨i, ?_⟩
-        apply (S.orderEmbOfFin rfl).injective
-        show S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩) = S.orderEmbOfFin rfl j
-        rw [hx_eq]
-        exact hi
-      · have h := hP S.card ((S.orderEmbOfFin rfl).trans (Fin.valOrderEmb (n + 1)))
-          (Fin.valOrderEmb S.card) (fun i => (S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩)
-        simp only [RelEmbedding.trans_apply, Fin.valOrderEmb_apply, hx_eq] at h
-        exact h.1 hp
-    · funext i
-      exact hx_eq i
+    simp only [mem_filter, mem_univ, true_and] at hx
+    let g (i : Fin k) := (S.orderIsoOfFin rfl).symm ⟨x i, hx.2 ▸ mem_image_of_mem x (mem_univ i)⟩
+    have hg : e ∘ g = x := by
+      funext i
+      simp [e, g, ← coe_orderIsoOfFin_apply]
+    refine ⟨g, ?_, hg⟩
+    simp only [mem_filter, mem_univ, true_and, ← image_iff, ← pat]
+    exact ⟨hg ▸ hx.2, by simpa [← hg, Function.comp_def] using hx.1⟩
 
 /-- The count of arrays as a sum over pattern sizes. -/
 theorem count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
@@ -117,40 +90,6 @@ end Patterns
 section Head
 
 variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
-
-/-- Splitting a count of functions on Fin (k + 1) by the value at 0. -/
-theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [DecidablePred Q] :
-    (Finset.univ.filter Q).card =
-      ∑ v : Fin j, (Finset.univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := Finset.univ)
-    (by intro x _; simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  symm
-  apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
-  · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
-    exact ⟨hh, by simp⟩
-  · intro h₁ _ h₂ _ e
-    simpa using congrArg Fin.tail e
-  · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    obtain ⟨hq, h0⟩ := hg
-    refine ⟨Fin.tail g, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← h0, Fin.cons_self_tail]
-      exact hq
-    · show Fin.cons v (Fin.tail g) = g
-      rw [← h0, Fin.cons_self_tail]
-
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
-
-theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
-  unfold pc pcs
-  exact card_by_head (fun g : Fin (k + 1) → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))
 
 end Head
 
@@ -267,22 +206,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       show ¬ q + 6 = 4 by omega, show ¬ q + 6 = 5 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = (2 / 3) * n ^ 4 + (10 / 3) * n ^ 3 + (16 / 3) * n ^ 2 + (11 / 3) * n + 1 := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..34). -/
-theorem controls : a 1 = 14 ∧ a 2 = 67 ∧ a 3 = 204 ∧ a 4 = 485 ∧ a 5 = 986 ∧ a 6 = 1799 ∧ a 7 = 3032
-    ∧ a 8 = 4809 ∧ a 9 = 7270 ∧ a 10 = 10571 ∧ a 11 = 14884 ∧ a 12 = 20397 ∧ a 13 = 27314 ∧ a 14 =
-    35855 ∧ a 15 = 46256 ∧ a 16 = 58769 ∧ a 17 = 73662 ∧ a 18 = 91219 ∧ a 19 = 111740 ∧ a 20 =
-    135541 ∧ a 21 = 162954 ∧ a 22 = 194327 ∧ a 23 = 230024 ∧ a 24 = 270425 ∧ a 25 = 315926 ∧ a 26 =
-    366939 ∧ a 27 = 423892 ∧ a 28 = 487229 ∧ a 29 = 557410 ∧ a 30 = 634911 ∧ a 31 = 720224 ∧ a 32 =
-    813857 ∧ a 33 = 916334 ∧ a 34 = 1028195 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :
