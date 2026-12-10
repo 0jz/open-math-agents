@@ -1,148 +1,126 @@
 import OMAReductions.R_oeis_a096017_R1
+import Mathlib
 
-private def hit (n a b : Nat) : Bool :=
-  if a < b then
-    let s := a*a + b*b
-    if s + b*b < n then
-      let c := (n-s).sqrt
-      decide (s+c*c = n)
-    else false
-  else false
+-- Step oeis-a096017.R1.H3: finite audit of the square partition counts for n <= 2062.
+-- Kernel evaluation with a structurally recursive integer square root, chunked by range.
 
-private def rowHits (n a : Nat) : Nat → Nat
-  | 0 => 0
-  | b+1 => rowHits n a b + (hit n a (b+1)).toNat
+namespace OMA.P_oeis_a096017_R1_H3
 
-private def gridHits (n top : Nat) : Nat → Nat
-  | 0 => 0
-  | a+1 => gridHits n top a + rowHits n (a+1) top
+def L : List ℕ := [14, 21, 26, 29, 30, 35, 38, 41, 42, 45, 46, 49, 50, 53, 54, 59, 61, 65, 66, 70, 75, 78, 81, 83, 91, 93, 106, 107, 109, 113, 114, 115, 118, 121, 133, 137, 139, 142, 145, 147, 153, 157, 162, 169, 171, 178, 190, 198, 202, 205, 211, 214, 219, 226, 235, 243, 253, 258, 262, 265, 277, 283, 289, 291, 298, 307, 313, 323, 331, 337, 358, 363, 379, 387, 397, 403, 418, 427, 438, 442, 445, 457, 466, 498, 499, 505, 547, 562, 577, 603, 643, 723, 793, 883, 907, 1003, 1227, 1243, 1387, 1411, 1467, 1507]
 
-private def single (n : Nat) : Bool :=
-  n % 4 != 0 && gridHits n n.sqrt n.sqrt == 1
+def isq0 (m : ℕ) : ℕ := Nat.findGreatest (fun r => r * r ≤ m) 46
 
-private def fits (n : ℕ) (p : ℕ × ℕ) : Prop :=
-  let c := Nat.sqrt (n - p.1 ^ 2 - p.2 ^ 2)
-  p.1 < p.2 ∧ p.2 < c ∧ p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = n
+def stp (m r d : ℕ) : ℕ := bif Nat.ble (Nat.mul (Nat.add r d) (Nat.add r d)) m then Nat.add r d else r
 
-private instance (n : ℕ) (p : ℕ × ℕ) : Decidable (fits n p) := by
-  unfold fits
-  infer_instance
+def sq (m : ℕ) : ℕ := stp m (stp m (stp m (stp m (stp m (stp m 0 32) 16) 8) 4) 2) 1
 
-private theorem hit_spec (n a b : ℕ) : hit n a b = true ↔ fits n (a,b) := by
-  simp only [fits, hit, pow_two, Nat.sub_sub]
-  by_cases hab : a < b
-  · simp only [hab, if_true, true_and]
-    by_cases h : a*a + b*b + b*b < n
-    · simp only [h, if_true, decide_eq_true_eq]
-      constructor
-      · intro he
-        refine ⟨Nat.mul_self_lt_mul_self_iff.mp ?_, he⟩
-        omega
-      · exact And.right
-    · simp only [h, if_false, Bool.false_eq_true, false_iff, not_and]
-      intro hbc he
-      have := Nat.mul_self_lt_mul_self_iff.mpr hbc
-      omega
-  · simp [hab]
+lemma sq_eq : ∀ m, m < 2116 → sq m = isq0 m := by decide +kernel
 
-private theorem row_eq (n a top : ℕ) : rowHits n a top =
-    ∑ b ∈ Finset.Icc 1 top, if fits n (a,b) then 1 else 0 := by
-  induction top with
-  | zero => simp [rowHits]
-  | succ k ih =>
-    rw [rowHits, ih, Finset.sum_Icc_succ_top (by omega : 1 ≤ k+1)]
-    by_cases h : fits n (a,k+1)
-    · simp [h, (hit_spec ..).mpr h]
-    · have h' : hit n a (k+1) = false := Bool.eq_false_iff.mpr (fun z => h ((hit_spec ..).mp z))
-      simp [h, h']
+lemma hs (m : ℕ) (hm : m ≤ 2115) : Nat.sqrt m = sq m := by
+  rw [sq_eq m (by omega)]
+  unfold isq0
+  symm
+  rw [Nat.findGreatest_eq_iff]
+  refine ⟨?_, fun _ => Nat.sqrt_le m, fun k hk _ => ?_⟩
+  · have : Nat.sqrt m < 47 := Nat.sqrt_lt'.mpr (by omega)
+    omega
+  · have := Nat.sqrt_lt.mp hk
+    omega
 
-private theorem grid_eq (n top k : ℕ) : gridHits n top k =
-    ∑ a ∈ Finset.Icc 1 k, ∑ b ∈ Finset.Icc 1 top, if fits n (a,b) then 1 else 0 := by
-  induction k with
-  | zero => simp [gridHits]
-  | succ k ih =>
-    rw [gridHits, ih, row_eq, Finset.sum_Icc_succ_top (by omega : 1 ≤ k+1)]
+def Q (n : ℕ) : Prop :=
+  (¬ 4 ∣ n ∧
+    (((Finset.Icc 1 (sq n)) ×ˢ (Finset.Icc 1 (sq n))).filter (fun p : ℕ × ℕ =>
+      p.1 < p.2 ∧ p.2 < sq (n - p.1 ^ 2 - p.2 ^ 2) ∧
+        p.1 ^ 2 + p.2 ^ 2 + (sq (n - p.1 ^ 2 - p.2 ^ 2)) ^ 2 = n)).card = 1) ↔ n ∈ L
 
-private theorem single_spec (n : ℕ) : single n = true ↔
-    ¬ 4 ∣ n ∧ (((Finset.Icc 1 n.sqrt) ×ˢ (Finset.Icc 1 n.sqrt)).filter (fits n)).card = 1 := by
-  simp only [single, Bool.and_eq_true, bne_iff_ne, beq_iff_eq,
-    Nat.dvd_iff_mod_eq_zero, Finset.card_filter, Finset.sum_product, grid_eq]
+instance (n : ℕ) : Decidable (Q n) := by unfold Q; infer_instance
 
-private def squareBits : ℕ := 3852487334169269478406295387849913975618391752862011134710704969921363067821387174130970147033073480429786194188319459308549396315388726667588760123967779934351249754627950149215013421437202280075665727665225256665469069549723815840402548304396468167681871587992660711675809846394616890187833297375967042218199868484156090441384074019801770724895101866875688620306941312630634264327441777622779502035062444897600782237996751709385117511762790270050198886838110059597584924272166117697772579901043533634371004363923857790197246699835499040234959135387465787926060706212363604117191354571241136098182547942474259
+theorem c0 : ∀ n, 0 ≤ n → n < 100 → Q n := by decide +kernel
+theorem c1 : ∀ n, 100 ≤ n → n < 200 → Q n := by decide +kernel
+theorem c2 : ∀ n, 200 ≤ n → n < 300 → Q n := by decide +kernel
+theorem c3 : ∀ n, 300 ≤ n → n < 400 → Q n := by decide +kernel
+theorem c4 : ∀ n, 400 ≤ n → n < 500 → Q n := by decide +kernel
+theorem c5 : ∀ n, 500 ≤ n → n < 600 → Q n := by decide +kernel
+theorem c6 : ∀ n, 600 ≤ n → n < 700 → Q n := by decide +kernel
+theorem c7 : ∀ n, 700 ≤ n → n < 800 → Q n := by decide +kernel
+theorem c8 : ∀ n, 800 ≤ n → n < 900 → Q n := by decide +kernel
+theorem c9 : ∀ n, 900 ≤ n → n < 1000 → Q n := by decide +kernel
+theorem c10 : ∀ n, 1000 ≤ n → n < 1100 → Q n := by decide +kernel
+theorem c11 : ∀ n, 1100 ≤ n → n < 1200 → Q n := by decide +kernel
+theorem c12 : ∀ n, 1200 ≤ n → n < 1300 → Q n := by decide +kernel
+theorem c13 : ∀ n, 1300 ≤ n → n < 1400 → Q n := by decide +kernel
+theorem c14 : ∀ n, 1400 ≤ n → n < 1500 → Q n := by decide +kernel
+theorem c15 : ∀ n, 1500 ≤ n → n < 1600 → Q n := by decide +kernel
+theorem c16 : ∀ n, 1600 ≤ n → n < 1700 → Q n := by decide +kernel
+theorem c17 : ∀ n, 1700 ≤ n → n < 1800 → Q n := by decide +kernel
+theorem c18 : ∀ n, 1800 ≤ n → n < 1900 → Q n := by decide +kernel
+theorem c19 : ∀ n, 1900 ≤ n → n < 2000 → Q n := by decide +kernel
+theorem c20 : ∀ n, 2000 ≤ n → n < 2063 → Q n := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 10000000 in
-private theorem squareBits_check :
-    (List.range 2063).all (fun k => squareBits.testBit k == (k.sqrt*k.sqrt == k)) = true := by
-  decide +kernel
+lemma Q_all (n : ℕ) (hn : n ≤ 2062) : Q n := by
+  by_cases h0 : n < 100
+  · exact c0 n (by omega) h0
+  by_cases h1 : n < 200
+  · exact c1 n (by omega) h1
+  by_cases h2 : n < 300
+  · exact c2 n (by omega) h2
+  by_cases h3 : n < 400
+  · exact c3 n (by omega) h3
+  by_cases h4 : n < 500
+  · exact c4 n (by omega) h4
+  by_cases h5 : n < 600
+  · exact c5 n (by omega) h5
+  by_cases h6 : n < 700
+  · exact c6 n (by omega) h6
+  by_cases h7 : n < 800
+  · exact c7 n (by omega) h7
+  by_cases h8 : n < 900
+  · exact c8 n (by omega) h8
+  by_cases h9 : n < 1000
+  · exact c9 n (by omega) h9
+  by_cases h10 : n < 1100
+  · exact c10 n (by omega) h10
+  by_cases h11 : n < 1200
+  · exact c11 n (by omega) h11
+  by_cases h12 : n < 1300
+  · exact c12 n (by omega) h12
+  by_cases h13 : n < 1400
+  · exact c13 n (by omega) h13
+  by_cases h14 : n < 1500
+  · exact c14 n (by omega) h14
+  by_cases h15 : n < 1600
+  · exact c15 n (by omega) h15
+  by_cases h16 : n < 1700
+  · exact c16 n (by omega) h16
+  by_cases h17 : n < 1800
+  · exact c17 n (by omega) h17
+  by_cases h18 : n < 1900
+  · exact c18 n (by omega) h18
+  by_cases h19 : n < 2000
+  · exact c19 n (by omega) h19
+  exact c20 n (by omega) (by omega)
 
-private def quickHit (n a b : ℕ) : Bool :=
-  if a < b then
-    let s := a*a+b*b
-    if s+b*b < n then squareBits.testBit (n-s) else false
-  else false
+end OMA.P_oeis_a096017_R1_H3
 
-private theorem quickHit_eq {n : ℕ} (hn : n ≤ 2062) (a b : ℕ) : quickHit n a b = hit n a b := by
-  simp only [quickHit, hit]
-  by_cases hab : a < b <;> simp only [hab, if_true, if_false]
-  · by_cases h : a*a+b*b+b*b < n <;> simp only [h, if_true, if_false]
-    · have hmem : n-(a*a+b*b) ∈ List.range 2063 := List.mem_range.mpr (by omega)
-      have := beq_iff_eq.mp (List.all_eq_true.mp squareBits_check _ hmem)
-      rw [this]
-      apply Bool.eq_iff_iff.mpr
-      simp only [beq_iff_eq, decide_eq_true_eq]
-      omega
-
-private def quickRow (n a : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | b+1 => quickRow n a b + (quickHit n a (b+1)).toNat
-
-private theorem quickRow_eq (n a b : ℕ) (hn : n ≤ 2062) : quickRow n a b = rowHits n a b := by
-  induction b with
-  | zero => rfl
-  | succ b ih => rw [quickRow, rowHits, ih, quickHit_eq hn]
-
-private def quickGrid (n top : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | a+1 =>
-    let acc := quickGrid n top a
-    if 2 ≤ acc then 2 else min 2 (acc + quickRow n (a+1) top)
-
-private theorem quickGrid_eq (n top k : ℕ) (hn : n ≤ 2062) :
-    quickGrid n top k = min 2 (gridHits n top k) := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [quickGrid, gridHits, ih, quickRow_eq _ _ _ hn]; split <;> omega
-
-private def quickSingle (n : ℕ) : Bool :=
-  n % 4 != 0 && quickGrid n n.sqrt n.sqrt == 1
-
-private theorem quickSingle_eq (n : ℕ) (hn : n ≤ 2062) : quickSingle n = single n := by
-  simp only [quickSingle, single, quickGrid_eq _ _ _ hn]
-  congr 1
-  apply Bool.eq_iff_iff.mpr
-  simp only [beq_iff_eq]
-  omega
-
-private def listed : List ℕ := [14, 21, 26, 29, 30, 35, 38, 41, 42, 45, 46, 49, 50, 53, 54, 59, 61, 65, 66,
-    70, 75, 78, 81, 83, 91, 93, 106, 107, 109, 113, 114, 115, 118, 121, 133, 137, 139, 142, 145,
-    147, 153, 157, 162, 169, 171, 178, 190, 198, 202, 205, 211, 214, 219, 226, 235, 243, 253, 258,
-    262, 265, 277, 283, 289, 291, 298, 307, 313, 323, 331, 337, 358, 363, 379, 387, 397, 403, 418,
-    427, 438, 442, 445, 457, 466, 498, 499, 505, 547, 562, 577, 603, 643, 723, 793, 883, 907, 1003,
-    1227, 1243, 1387, 1411, 1467, 1507]
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 80000000 in
-private theorem checked : (List.range 2063).all (fun n => quickSingle n == listed.contains n) = true := by
-  decide +kernel
-
-theorem OMA.solution :
-    OMA.R_oeis_a096017_R1.H3 := by
+theorem OMA.solution : OMA.R_oeis_a096017_R1.H3 := by
   intro n hn
-  have hn' : n ∈ List.range 2063 := List.mem_range.mpr (by omega)
-  have heq : quickSingle n = listed.contains n := beq_iff_eq.mp (List.all_eq_true.mp checked n hn')
-  rw [quickSingle_eq n hn] at heq
-  apply Iff.trans (single_spec n).symm
-  rw [heq, List.contains_iff_mem]
-  simp only [listed, List.mem_cons, List.not_mem_nil, or_false,
-    Set.mem_insert_iff, Set.mem_singleton_iff]
+  have h := OMA.P_oeis_a096017_R1_H3.Q_all n hn
+  unfold OMA.P_oeis_a096017_R1_H3.Q at h
+  have hq : n.sqrt = OMA.P_oeis_a096017_R1_H3.sq n :=
+    OMA.P_oeis_a096017_R1_H3.hs n (by omega)
+  have hF : (((Finset.Icc 1 n.sqrt) ×ˢ (Finset.Icc 1 n.sqrt)).filter (fun p : ℕ × ℕ =>
+      let c := Nat.sqrt (n - p.1 ^ 2 - p.2 ^ 2)
+      p.1 < p.2 ∧ p.2 < c ∧ p.1 ^ 2 + p.2 ^ 2 + c ^ 2 = n)) =
+      (((Finset.Icc 1 (OMA.P_oeis_a096017_R1_H3.sq n)) ×ˢ (Finset.Icc 1 (OMA.P_oeis_a096017_R1_H3.sq n))).filter (fun p : ℕ × ℕ =>
+      p.1 < p.2 ∧ p.2 < OMA.P_oeis_a096017_R1_H3.sq (n - p.1 ^ 2 - p.2 ^ 2) ∧
+        p.1 ^ 2 + p.2 ^ 2 + (OMA.P_oeis_a096017_R1_H3.sq (n - p.1 ^ 2 - p.2 ^ 2)) ^ 2 = n)) := by
+    rw [hq]
+    apply Finset.filter_congr
+    intro p _
+    dsimp only
+    rw [OMA.P_oeis_a096017_R1_H3.hs (n - p.1 ^ 2 - p.2 ^ 2) (by omega)]
+  rw [hF]
+  have e : n ∈ OMA.P_oeis_a096017_R1_H3.L ↔ n ∈ ({14, 21, 26, 29, 30, 35, 38, 41, 42, 45, 46, 49, 50, 53, 54, 59, 61, 65, 66, 70, 75, 78, 81, 83, 91, 93, 106, 107, 109, 113, 114, 115, 118, 121, 133, 137, 139, 142, 145, 147, 153, 157, 162, 169, 171, 178, 190, 198, 202, 205, 211, 214, 219, 226, 235, 243, 253, 258, 262, 265, 277, 283, 289, 291, 298, 307, 313, 323, 331, 337, 358, 363, 379, 387, 397, 403, 418, 427, 438, 442, 445, 457, 466, 498, 499, 505, 547, 562, 577, 603, 643, 723, 793, 883, 907, 1003, 1227, 1243, 1387, 1411, 1467, 1507} : Set ℕ) := by
+    simp [OMA.P_oeis_a096017_R1_H3.L]
+  exact h.trans e
+
