@@ -101,14 +101,16 @@ theorem main : H1 → H2 → OMA.R_oeis_a269304_R1_H1_R1_H1_R1.H1 := by
   have hnk : p*k = n := by
     simpa only [k, Nat.mul_comm] using Nat.div_mul_cancel hpn
   have ht : step n = n+k+1 := rfl
-  have hn' : 1 < step n := by rw [ht]; omega
+  have hn' : 1 < step n := by
+    rw [ht]
+    exact hnp.trans_le ((Nat.le_add_right n k).trans (Nat.le_add_right (n+k) 1))
   have hqn : q ∣ step n := largest_dvd hn'
   have hnr : q*r = n+k+1 := by
     rw [← ht]
     simpa only [r, Nat.mul_comm] using Nat.div_mul_cancel hqn
-  have hkDvd : k ∣ n := ⟨p, by rw [Nat.mul_comm, hnk]⟩
+  have hkDvd : k ∣ n := ⟨p, hnk.symm.trans (Nat.mul_comm p k)⟩
   have hkMem : k ∈ n.primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨hprime, hkDvd, by omega⟩
+    Nat.mem_primeFactors.mpr ⟨hprime, hkDvd, (Nat.zero_lt_one.trans hnp).ne'⟩
   have hkp : k ≤ p :=
     (Finset.le_sup hkMem : id k ≤ n.primeFactors.sup id).trans (le_max_right _ _)
   change ∃ i : ℕ, (max 1 (((step^[i]) n).primeFactors.sup id)) % 12 ≠ 1
