@@ -1,43 +1,40 @@
 import OMAStatements.S_arxiv_2104_15128
 import Mathlib
 
-open Polynomial
+open Polynomial OMA.S_arxiv_2104_15128
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2104_15128.main := by
   intro A B ι _ _ _ _ _ b T N
-  let P := OMA.S_arxiv_2104_15128.normPolynomial b T N
-  have h_eq : P.eval 0 - 4 * (P.divX.eval (-4)) = P.eval (-4) := by
-    have h1 := congr_arg (eval (-4)) (X_mul_divX_add P)
-    simp only [eval_add, eval_mul, eval_X, eval_C] at h1
-    rw [coeff_zero_eq_eval_zero] at h1
-    linear_combination h1
-  have h0 : P.eval 0 = Algebra.norm A T ^ 2 := by
-    change (evalRingHom (0 : A)) ((Matrix.of fun i j =>
-      X * C (Algebra.leftMulMatrix b N i j) + C (Algebra.leftMulMatrix b (T ^ 2) i j)).det) =
-      Algebra.norm A T ^ 2
-    rw [RingHom.map_det]
-    have hm : (evalRingHom (0 : A)).mapMatrix (Matrix.of fun i j =>
-        X * C (Algebra.leftMulMatrix b N i j) + C (Algebra.leftMulMatrix b (T ^ 2) i j)) =
-        Algebra.leftMulMatrix b (T ^ 2) := by
-      ext i j
-      simp
-    rw [hm, ← Algebra.norm_eq_matrix_det b, map_pow]
-  have hm4 : P.eval (-4) = Algebra.norm A (T ^ 2 - 4 * N) := by
-    change (evalRingHom (-4 : A)) ((Matrix.of fun i j =>
-      X * C (Algebra.leftMulMatrix b N i j) + C (Algebra.leftMulMatrix b (T ^ 2) i j)).det) =
-      Algebra.norm A (T ^ 2 - 4 * N)
-    rw [RingHom.map_det]
-    have hm : (evalRingHom (-4 : A)).mapMatrix (Matrix.of fun i j =>
-        X * C (Algebra.leftMulMatrix b N i j) + C (Algebra.leftMulMatrix b (T ^ 2) i j)) =
-        Algebra.leftMulMatrix b (T ^ 2 - 4 * N) := by
-      have hmat : Algebra.leftMulMatrix b (T ^ 2 - 4 * N) =
-          Algebra.leftMulMatrix b (T ^ 2) - (4 : A) • Algebra.leftMulMatrix b N := by
-        rw [map_sub, show (4 : B) * N = (4 : A) • N by rw [Algebra.smul_def, map_ofNat], map_smul]
-      rw [hmat]
-      ext i j
-      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, coe_evalRingHom,
-        eval_add, eval_mul, eval_X, eval_C, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-      ring
-    rw [hm, ← Algebra.norm_eq_matrix_det b]
-  rw [← h0, ← hm4]
-  exact h_eq
+  set p := normPolynomial b T N with hp
+  have hsplit : p.eval (-4) = -4 * p.divX.eval (-4) + p.eval 0 := by
+    have h := X_mul_divX_add p
+    have := congrArg (Polynomial.eval (-4 : A)) h
+    simp only [eval_add, eval_mul, eval_X, eval_C] at this
+    rw [← coeff_zero_eq_eval_zero]
+    linear_combination -this
+  have hev : ∀ a : A, p.eval a =
+      (Matrix.of fun i j => a * Algebra.leftMulMatrix b N i j + Algebra.leftMulMatrix b (T ^ 2) i j).det := by
+    intro a
+    rw [hp, normPolynomial, ← Polynomial.coe_evalRingHom, RingHom.map_det]
+    congr 1
+    ext i j
+    simp
+    ring
+  have h0 : p.eval 0 = Algebra.norm A T ^ 2 := by
+    rw [hev, Algebra.norm_eq_matrix_det b T, ← Matrix.det_pow, ← map_pow]
+    congr 1
+    ext i j
+    simp
+  have h4 : p.eval (-4) = Algebra.norm A (T ^ 2 - 4 * N) := by
+    rw [hev, Algebra.norm_eq_matrix_det b]
+    congr 1
+    ext i j
+    simp only [Matrix.of_apply, map_sub, map_mul, Matrix.sub_apply]
+    have h4' : Algebra.leftMulMatrix b (4 : B) = (4 : A) • (1 : Matrix ι ι A) := by
+      rw [show (4 : B) = algebraMap A B 4 by rw [map_ofNat], AlgHom.commutes, Matrix.algebraMap_eq_diagonal]
+      ext k l
+      simp [Matrix.diagonal_apply, Matrix.one_apply]
+    rw [h4', Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply, smul_eq_mul]
+    ring
+  rw [← h0, ← h4, hsplit]
+  ring
