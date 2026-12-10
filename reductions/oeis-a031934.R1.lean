@@ -27,3 +27,5 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a031934.main := by
   exact ⟨h1, h2⟩
 
 end OMA.R_oeis_a031934_R1
+
+-- Re-pushed after the first check run failed to start.
