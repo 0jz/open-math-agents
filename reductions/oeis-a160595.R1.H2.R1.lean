@@ -89,7 +89,7 @@ theorem totient_bound (m L : ℕ) (ho : Odd m) (hl : 2≤L)
     _ ≤ m.totient*(L*B) := Nat.mul_le_mul_left _ ratio
     _ = L*m.totient*B := by ring
 
-theorem cofactor_cutoff (m P : ℕ) (hm : 2<m) (ho : Odd m) (hP : 3≤P)
+theorem cofactor_cutoff (m P : ℕ) (hm : 2 < m) (ho : Odd m) (hP : 3≤P)
     (largest : ∀ q∈m.primeFactors, q<P) : m-1 < (P-1)*(m.totient/2) := by
   have t := totient_bound m (P-1) ho (by omega) (fun q h => by have := largest q h; omega)
   obtain ⟨v,hv⟩ := Nat.totient_even hm
@@ -126,7 +126,7 @@ theorem recover {m p c : ℕ} (hm : 2 < m) (hp : p.Prime) (cop : m.Coprime p)
   have posφ := Nat.totient_pos.mpr (by omega : 0 < m)
   have posh : 0 < h := by omega
   have pp := Nat.sub_add_cancel hp.one_lt.le
-  have npos := Nat.mul_pos (by omega : 0<m) hp.pos
+  have npos := Nat.mul_pos (by omega : 0 < m) hp.pos
   have nn : m*p-1+1=m*p := by omega
   rw [Nat.totient_mul cop, Nat.totient_prime hp, evenφ] at eq
   have base : h*c*(p-1) = m*(p-1)+(m-1) := by
