@@ -1,570 +1,126 @@
 import OMAStatements.S_oeis_a087847
+import Mathlib
 
-/-!
-The values a 0, ..., a 109 are computed one by one. A step lemma unfolds the recursion once; it
-needs the earlier values a (n - 1), a (n - a (n - 1)), a (n - 4), a (n - a (n - 4)) and two
-more nested values. The value A002024 k = c follows from (2 c - 1) ^ 2 <= 8 k < (2 c + 1) ^ 2.
-The two sequences agree for n from 4 to 108, and a 109 = 16 while A002024 106 = 15.
--/
-
+namespace OMA.W220
 open OMA.S_oeis_a087847
+theorem h0 : a 0 = 1 := by rw [a]; simp
+theorem h1 : a 1 = 1 := by rw [a]; simp
+theorem h2 : a 2 = 1 := by rw [a]; simp
+theorem h3 : a 3 = 1 := by rw [a]; simp
+theorem h4 : a 4 = 1 := by rw [a]; simp
+theorem h5 : a 5 = 2 := by rw [a]; simp [h1, h4]
+theorem h6 : a 6 = 2 := by rw [a]; simp [h1, h2, h4, h5]
+theorem h7 : a 7 = 3 := by rw [a]; simp [h1, h2, h3, h5, h6]
+theorem h8 : a 8 = 3 := by rw [a]; simp [h1, h3, h4, h5, h7]
+theorem h9 : a 9 = 3 := by rw [a]; simp [h1, h3, h5, h6, h7, h8]
+theorem h10 : a 10 = 4 := by rw [a]; simp [h1, h3, h6, h7, h8, h9]
+theorem h11 : a 11 = 4 := by rw [a]; simp [h1, h3, h7, h8, h10]
+theorem h12 : a 12 = 4 := by rw [a]; simp [h1, h3, h8, h9, h11]
+theorem h13 : a 13 = 4 := by rw [a]; simp [h1, h4, h9, h10, h12]
+theorem h14 : a 14 = 5 := by rw [a]; simp [h1, h4, h10, h13]
+theorem h15 : a 15 = 5 := by rw [a]; simp [h1, h4, h10, h11, h14]
+theorem h16 : a 16 = 5 := by rw [a]; simp [h1, h4, h11, h12, h15]
+theorem h17 : a 17 = 5 := by rw [a]; simp [h1, h4, h12, h13, h16]
+theorem h18 : a 18 = 5 := by rw [a]; simp [h1, h4, h13, h14, h17]
+theorem h19 : a 19 = 6 := by rw [a]; simp [h2, h5, h14, h15, h18]
+theorem h20 : a 20 = 6 := by rw [a]; simp [h2, h5, h14, h15, h16, h19]
+theorem h21 : a 21 = 6 := by rw [a]; simp [h2, h5, h15, h16, h17, h20]
+theorem h22 : a 22 = 6 := by rw [a]; simp [h2, h5, h16, h17, h18, h21]
+theorem h23 : a 23 = 6 := by rw [a]; simp [h2, h5, h17, h19, h22]
+theorem h24 : a 24 = 6 := by rw [a]; simp [h2, h5, h18, h20, h23]
+theorem h25 : a 25 = 7 := by rw [a]; simp [h2, h6, h19, h21, h24]
+theorem h26 : a 26 = 7 := by rw [a]; simp [h2, h6, h19, h20, h22, h25]
+theorem h27 : a 27 = 7 := by rw [a]; simp [h2, h6, h20, h21, h23, h26]
+theorem h28 : a 28 = 7 := by rw [a]; simp [h2, h6, h21, h22, h24, h27]
+theorem h29 : a 29 = 7 := by rw [a]; simp [h2, h6, h22, h25, h28]
+theorem h30 : a 30 = 7 := by rw [a]; simp [h2, h6, h23, h26, h29]
+theorem h31 : a 31 = 7 := by rw [a]; simp [h2, h6, h24, h27, h30]
+theorem h32 : a 32 = 8 := by rw [a]; simp [h3, h7, h25, h28, h31]
+theorem h33 : a 33 = 8 := by rw [a]; simp [h3, h7, h25, h26, h29, h32]
+theorem h34 : a 34 = 8 := by rw [a]; simp [h3, h7, h26, h27, h30, h33]
+theorem h35 : a 35 = 8 := by rw [a]; simp [h3, h7, h27, h28, h31, h34]
+theorem h36 : a 36 = 8 := by rw [a]; simp [h3, h7, h28, h32, h35]
+theorem h37 : a 37 = 8 := by rw [a]; simp [h3, h7, h29, h33, h36]
+theorem h38 : a 38 = 8 := by rw [a]; simp [h3, h7, h30, h34, h37]
+theorem h39 : a 39 = 8 := by rw [a]; simp [h3, h7, h31, h35, h38]
+theorem h40 : a 40 = 9 := by rw [a]; simp [h3, h8, h32, h36, h39]
+theorem h41 : a 41 = 9 := by rw [a]; simp [h3, h8, h32, h33, h37, h40]
+theorem h42 : a 42 = 9 := by rw [a]; simp [h3, h8, h33, h34, h38, h41]
+theorem h43 : a 43 = 9 := by rw [a]; simp [h3, h8, h34, h35, h39, h42]
+theorem h44 : a 44 = 9 := by rw [a]; simp [h3, h8, h35, h40, h43]
+theorem h45 : a 45 = 9 := by rw [a]; simp [h3, h8, h36, h41, h44]
+theorem h46 : a 46 = 9 := by rw [a]; simp [h3, h8, h37, h42, h45]
+theorem h47 : a 47 = 9 := by rw [a]; simp [h3, h8, h38, h43, h46]
+theorem h48 : a 48 = 9 := by rw [a]; simp [h3, h8, h39, h44, h47]
+theorem h49 : a 49 = 10 := by rw [a]; simp [h3, h9, h40, h45, h48]
+theorem h50 : a 50 = 10 := by rw [a]; simp [h3, h9, h40, h41, h46, h49]
+theorem h51 : a 51 = 10 := by rw [a]; simp [h3, h9, h41, h42, h47, h50]
+theorem h52 : a 52 = 10 := by rw [a]; simp [h3, h9, h42, h43, h48, h51]
+theorem h53 : a 53 = 10 := by rw [a]; simp [h3, h9, h43, h49, h52]
+theorem h54 : a 54 = 10 := by rw [a]; simp [h3, h9, h44, h50, h53]
+theorem h55 : a 55 = 10 := by rw [a]; simp [h3, h9, h45, h51, h54]
+theorem h56 : a 56 = 10 := by rw [a]; simp [h3, h9, h46, h52, h55]
+theorem h57 : a 57 = 10 := by rw [a]; simp [h3, h9, h47, h53, h56]
+theorem h58 : a 58 = 10 := by rw [a]; simp [h3, h9, h48, h54, h57]
+theorem h59 : a 59 = 11 := by rw [a]; simp [h4, h10, h49, h55, h58]
+theorem h60 : a 60 = 11 := by rw [a]; simp [h4, h10, h49, h50, h56, h59]
+theorem h61 : a 61 = 11 := by rw [a]; simp [h4, h10, h50, h51, h57, h60]
+theorem h62 : a 62 = 11 := by rw [a]; simp [h4, h10, h51, h52, h58, h61]
+theorem h63 : a 63 = 11 := by rw [a]; simp [h4, h10, h52, h59, h62]
+theorem h64 : a 64 = 11 := by rw [a]; simp [h4, h10, h53, h60, h63]
+theorem h65 : a 65 = 11 := by rw [a]; simp [h4, h10, h54, h61, h64]
+theorem h66 : a 66 = 11 := by rw [a]; simp [h4, h10, h55, h62, h65]
+theorem h67 : a 67 = 11 := by rw [a]; simp [h4, h10, h56, h63, h66]
+theorem h68 : a 68 = 11 := by rw [a]; simp [h4, h10, h57, h64, h67]
+theorem h69 : a 69 = 11 := by rw [a]; simp [h4, h10, h58, h65, h68]
+theorem h70 : a 70 = 12 := by rw [a]; simp [h4, h11, h59, h66, h69]
+theorem h71 : a 71 = 12 := by rw [a]; simp [h4, h11, h59, h60, h67, h70]
+theorem h72 : a 72 = 12 := by rw [a]; simp [h4, h11, h60, h61, h68, h71]
+theorem h73 : a 73 = 12 := by rw [a]; simp [h4, h11, h61, h62, h69, h72]
+theorem h74 : a 74 = 12 := by rw [a]; simp [h4, h11, h62, h70, h73]
+theorem h75 : a 75 = 12 := by rw [a]; simp [h4, h11, h63, h71, h74]
+theorem h76 : a 76 = 12 := by rw [a]; simp [h4, h11, h64, h72, h75]
+theorem h77 : a 77 = 12 := by rw [a]; simp [h4, h11, h65, h73, h76]
+theorem h78 : a 78 = 12 := by rw [a]; simp [h4, h11, h66, h74, h77]
+theorem h79 : a 79 = 12 := by rw [a]; simp [h4, h11, h67, h75, h78]
+theorem h80 : a 80 = 12 := by rw [a]; simp [h4, h11, h68, h76, h79]
+theorem h81 : a 81 = 12 := by rw [a]; simp [h4, h11, h69, h77, h80]
+theorem h82 : a 82 = 13 := by rw [a]; simp [h4, h12, h70, h78, h81]
+theorem h83 : a 83 = 13 := by rw [a]; simp [h4, h12, h70, h71, h79, h82]
+theorem h84 : a 84 = 13 := by rw [a]; simp [h4, h12, h71, h72, h80, h83]
+theorem h85 : a 85 = 13 := by rw [a]; simp [h4, h12, h72, h73, h81, h84]
+theorem h86 : a 86 = 13 := by rw [a]; simp [h4, h12, h73, h82, h85]
+theorem h87 : a 87 = 13 := by rw [a]; simp [h4, h12, h74, h83, h86]
+theorem h88 : a 88 = 13 := by rw [a]; simp [h4, h12, h75, h84, h87]
+theorem h89 : a 89 = 13 := by rw [a]; simp [h4, h12, h76, h85, h88]
+theorem h90 : a 90 = 13 := by rw [a]; simp [h4, h12, h77, h86, h89]
+theorem h91 : a 91 = 13 := by rw [a]; simp [h4, h12, h78, h87, h90]
+theorem h92 : a 92 = 13 := by rw [a]; simp [h4, h12, h79, h88, h91]
+theorem h93 : a 93 = 13 := by rw [a]; simp [h4, h12, h80, h89, h92]
+theorem h94 : a 94 = 13 := by rw [a]; simp [h4, h12, h81, h90, h93]
+theorem h95 : a 95 = 14 := by rw [a]; simp [h4, h13, h82, h91, h94]
+theorem h96 : a 96 = 14 := by rw [a]; simp [h4, h13, h82, h83, h92, h95]
+theorem h97 : a 97 = 14 := by rw [a]; simp [h4, h13, h83, h84, h93, h96]
+theorem h98 : a 98 = 14 := by rw [a]; simp [h4, h13, h84, h85, h94, h97]
+theorem h99 : a 99 = 14 := by rw [a]; simp [h4, h13, h85, h95, h98]
+theorem h100 : a 100 = 14 := by rw [a]; simp [h4, h13, h86, h96, h99]
+theorem h101 : a 101 = 14 := by rw [a]; simp [h4, h13, h87, h97, h100]
+theorem h102 : a 102 = 14 := by rw [a]; simp [h4, h13, h88, h98, h101]
+theorem h103 : a 103 = 14 := by rw [a]; simp [h4, h13, h89, h99, h102]
+theorem h104 : a 104 = 14 := by rw [a]; simp [h4, h13, h90, h100, h103]
+theorem h105 : a 105 = 14 := by rw [a]; simp [h4, h13, h91, h101, h104]
+theorem h106 : a 106 = 14 := by rw [a]; simp [h4, h13, h92, h102, h105]
+theorem h107 : a 107 = 14 := by rw [a]; simp [h4, h13, h93, h103, h106]
+theorem h108 : a 108 = 14 := by rw [a]; simp [h4, h13, h94, h104, h107]
+theorem h109 : a 109 = 16 := by rw [a]; simp [h5, h14, h95, h105, h108]
+end OMA.W220
 
-private lemma oeis_a087847_small (n : ℕ) (hn : n < 5) : a n = 1 := by
-  rw [a, dif_pos hn]
-
-private lemma oeis_a087847_step (n p q r s t u : ℕ) (hn : 5 ≤ n)
-    (h1 : a (n - 1) = p) (hp0 : 0 < p) (hp : p ≤ n) (hx : a (n - p) = q)
-    (h4 : a (n - 4) = r) (hr0 : 0 < r) (hr : r ≤ n) (hy : a (n - r) = s) (hs : s < n)
-    (hy2 : a s = t) (ht : t < n) (hy3 : a t = u) : a n = q + u := by
-  have e1 : Int.natAbs ((n : ℤ) - (p : ℤ)) = n - p := by omega
-  have e2 : Int.natAbs ((n : ℤ) - (r : ℤ)) = n - r := by omega
-  rw [a, dif_neg (by omega), h1, h4, e1, e2, dif_pos (by omega), dif_pos (by omega), hx, hy,
-    dif_pos hs, hy2, dif_pos ht, hy3]
-
-private lemma oeis_a087847_tri (k c : ℕ) (hc : 1 ≤ c) (h1 : (2 * c - 1) * (2 * c - 1) ≤ 8 * k)
-    (h2 : 8 * k < (2 * c + 1) * (2 * c + 1)) : A002024 k = c := by
-  unfold A002024
-  have ha : 2 * c - 1 ≤ Nat.sqrt (8 * k) := Nat.le_sqrt.2 h1
-  have hb : Nat.sqrt (8 * k) < 2 * c + 1 := Nat.sqrt_lt.2 h2
-  omega
-
-private lemma oeis_a087847_v0 : a 0 = 1 := oeis_a087847_small 0 (by norm_num)
-private lemma oeis_a087847_v1 : a 1 = 1 := oeis_a087847_small 1 (by norm_num)
-private lemma oeis_a087847_v2 : a 2 = 1 := oeis_a087847_small 2 (by norm_num)
-private lemma oeis_a087847_v3 : a 3 = 1 := oeis_a087847_small 3 (by norm_num)
-private lemma oeis_a087847_v4 : a 4 = 1 := oeis_a087847_small 4 (by norm_num)
-private lemma oeis_a087847_v5 : a 5 = 2 :=
-  oeis_a087847_step 5 1 1 1 1 1 1 (by norm_num) oeis_a087847_v4 (by norm_num) (by norm_num)
-    oeis_a087847_v4 oeis_a087847_v1 (by norm_num) (by norm_num) oeis_a087847_v4 (by norm_num)
-    oeis_a087847_v1 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v6 : a 6 = 2 :=
-  oeis_a087847_step 6 2 1 1 2 1 1 (by norm_num) oeis_a087847_v5 (by norm_num) (by norm_num)
-    oeis_a087847_v4 oeis_a087847_v2 (by norm_num) (by norm_num) oeis_a087847_v5 (by norm_num)
-    oeis_a087847_v2 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v7 : a 7 = 3 :=
-  oeis_a087847_step 7 2 2 1 2 1 1 (by norm_num) oeis_a087847_v6 (by norm_num) (by norm_num)
-    oeis_a087847_v5 oeis_a087847_v3 (by norm_num) (by norm_num) oeis_a087847_v6 (by norm_num)
-    oeis_a087847_v2 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v8 : a 8 = 3 :=
-  oeis_a087847_step 8 3 2 1 3 1 1 (by norm_num) oeis_a087847_v7 (by norm_num) (by norm_num)
-    oeis_a087847_v5 oeis_a087847_v4 (by norm_num) (by norm_num) oeis_a087847_v7 (by norm_num)
-    oeis_a087847_v3 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v9 : a 9 = 3 :=
-  oeis_a087847_step 9 3 2 2 3 1 1 (by norm_num) oeis_a087847_v8 (by norm_num) (by norm_num)
-    oeis_a087847_v6 oeis_a087847_v5 (by norm_num) (by norm_num) oeis_a087847_v7 (by norm_num)
-    oeis_a087847_v3 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v10 : a 10 = 4 :=
-  oeis_a087847_step 10 3 3 2 3 1 1 (by norm_num) oeis_a087847_v9 (by norm_num) (by norm_num)
-    oeis_a087847_v7 oeis_a087847_v6 (by norm_num) (by norm_num) oeis_a087847_v8 (by norm_num)
-    oeis_a087847_v3 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v11 : a 11 = 4 :=
-  oeis_a087847_step 11 4 3 3 3 1 1 (by norm_num) oeis_a087847_v10 (by norm_num) (by norm_num)
-    oeis_a087847_v7 oeis_a087847_v7 (by norm_num) (by norm_num) oeis_a087847_v8 (by norm_num)
-    oeis_a087847_v3 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v12 : a 12 = 4 :=
-  oeis_a087847_step 12 4 3 3 3 1 1 (by norm_num) oeis_a087847_v11 (by norm_num) (by norm_num)
-    oeis_a087847_v8 oeis_a087847_v8 (by norm_num) (by norm_num) oeis_a087847_v9 (by norm_num)
-    oeis_a087847_v3 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v13 : a 13 = 4 :=
-  oeis_a087847_step 13 4 3 3 4 1 1 (by norm_num) oeis_a087847_v12 (by norm_num) (by norm_num)
-    oeis_a087847_v9 oeis_a087847_v9 (by norm_num) (by norm_num) oeis_a087847_v10 (by norm_num)
-    oeis_a087847_v4 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v14 : a 14 = 5 :=
-  oeis_a087847_step 14 4 4 4 4 1 1 (by norm_num) oeis_a087847_v13 (by norm_num) (by norm_num)
-    oeis_a087847_v10 oeis_a087847_v10 (by norm_num) (by norm_num) oeis_a087847_v10 (by norm_num)
-    oeis_a087847_v4 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v15 : a 15 = 5 :=
-  oeis_a087847_step 15 5 4 4 4 1 1 (by norm_num) oeis_a087847_v14 (by norm_num) (by norm_num)
-    oeis_a087847_v10 oeis_a087847_v11 (by norm_num) (by norm_num) oeis_a087847_v11 (by norm_num)
-    oeis_a087847_v4 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v16 : a 16 = 5 :=
-  oeis_a087847_step 16 5 4 4 4 1 1 (by norm_num) oeis_a087847_v15 (by norm_num) (by norm_num)
-    oeis_a087847_v11 oeis_a087847_v12 (by norm_num) (by norm_num) oeis_a087847_v12 (by norm_num)
-    oeis_a087847_v4 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v17 : a 17 = 5 :=
-  oeis_a087847_step 17 5 4 4 4 1 1 (by norm_num) oeis_a087847_v16 (by norm_num) (by norm_num)
-    oeis_a087847_v12 oeis_a087847_v13 (by norm_num) (by norm_num) oeis_a087847_v13 (by norm_num)
-    oeis_a087847_v4 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v18 : a 18 = 5 :=
-  oeis_a087847_step 18 5 4 5 4 1 1 (by norm_num) oeis_a087847_v17 (by norm_num) (by norm_num)
-    oeis_a087847_v13 oeis_a087847_v14 (by norm_num) (by norm_num) oeis_a087847_v13 (by norm_num)
-    oeis_a087847_v4 (by norm_num) oeis_a087847_v1
-private lemma oeis_a087847_v19 : a 19 = 6 :=
-  oeis_a087847_step 19 5 5 5 5 2 1 (by norm_num) oeis_a087847_v18 (by norm_num) (by norm_num)
-    oeis_a087847_v14 oeis_a087847_v15 (by norm_num) (by norm_num) oeis_a087847_v14 (by norm_num)
-    oeis_a087847_v5 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v20 : a 20 = 6 :=
-  oeis_a087847_step 20 6 5 5 5 2 1 (by norm_num) oeis_a087847_v19 (by norm_num) (by norm_num)
-    oeis_a087847_v14 oeis_a087847_v16 (by norm_num) (by norm_num) oeis_a087847_v15 (by norm_num)
-    oeis_a087847_v5 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v21 : a 21 = 6 :=
-  oeis_a087847_step 21 6 5 5 5 2 1 (by norm_num) oeis_a087847_v20 (by norm_num) (by norm_num)
-    oeis_a087847_v15 oeis_a087847_v17 (by norm_num) (by norm_num) oeis_a087847_v16 (by norm_num)
-    oeis_a087847_v5 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v22 : a 22 = 6 :=
-  oeis_a087847_step 22 6 5 5 5 2 1 (by norm_num) oeis_a087847_v21 (by norm_num) (by norm_num)
-    oeis_a087847_v16 oeis_a087847_v18 (by norm_num) (by norm_num) oeis_a087847_v17 (by norm_num)
-    oeis_a087847_v5 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v23 : a 23 = 6 :=
-  oeis_a087847_step 23 6 5 6 5 2 1 (by norm_num) oeis_a087847_v22 (by norm_num) (by norm_num)
-    oeis_a087847_v17 oeis_a087847_v19 (by norm_num) (by norm_num) oeis_a087847_v17 (by norm_num)
-    oeis_a087847_v5 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v24 : a 24 = 6 :=
-  oeis_a087847_step 24 6 5 6 5 2 1 (by norm_num) oeis_a087847_v23 (by norm_num) (by norm_num)
-    oeis_a087847_v18 oeis_a087847_v20 (by norm_num) (by norm_num) oeis_a087847_v18 (by norm_num)
-    oeis_a087847_v5 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v25 : a 25 = 7 :=
-  oeis_a087847_step 25 6 6 6 6 2 1 (by norm_num) oeis_a087847_v24 (by norm_num) (by norm_num)
-    oeis_a087847_v19 oeis_a087847_v21 (by norm_num) (by norm_num) oeis_a087847_v19 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v26 : a 26 = 7 :=
-  oeis_a087847_step 26 7 6 6 6 2 1 (by norm_num) oeis_a087847_v25 (by norm_num) (by norm_num)
-    oeis_a087847_v19 oeis_a087847_v22 (by norm_num) (by norm_num) oeis_a087847_v20 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v27 : a 27 = 7 :=
-  oeis_a087847_step 27 7 6 6 6 2 1 (by norm_num) oeis_a087847_v26 (by norm_num) (by norm_num)
-    oeis_a087847_v20 oeis_a087847_v23 (by norm_num) (by norm_num) oeis_a087847_v21 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v28 : a 28 = 7 :=
-  oeis_a087847_step 28 7 6 6 6 2 1 (by norm_num) oeis_a087847_v27 (by norm_num) (by norm_num)
-    oeis_a087847_v21 oeis_a087847_v24 (by norm_num) (by norm_num) oeis_a087847_v22 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v29 : a 29 = 7 :=
-  oeis_a087847_step 29 7 6 7 6 2 1 (by norm_num) oeis_a087847_v28 (by norm_num) (by norm_num)
-    oeis_a087847_v22 oeis_a087847_v25 (by norm_num) (by norm_num) oeis_a087847_v22 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v30 : a 30 = 7 :=
-  oeis_a087847_step 30 7 6 7 6 2 1 (by norm_num) oeis_a087847_v29 (by norm_num) (by norm_num)
-    oeis_a087847_v23 oeis_a087847_v26 (by norm_num) (by norm_num) oeis_a087847_v23 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v31 : a 31 = 7 :=
-  oeis_a087847_step 31 7 6 7 6 2 1 (by norm_num) oeis_a087847_v30 (by norm_num) (by norm_num)
-    oeis_a087847_v24 oeis_a087847_v27 (by norm_num) (by norm_num) oeis_a087847_v24 (by norm_num)
-    oeis_a087847_v6 (by norm_num) oeis_a087847_v2
-private lemma oeis_a087847_v32 : a 32 = 8 :=
-  oeis_a087847_step 32 7 7 7 7 3 1 (by norm_num) oeis_a087847_v31 (by norm_num) (by norm_num)
-    oeis_a087847_v25 oeis_a087847_v28 (by norm_num) (by norm_num) oeis_a087847_v25 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v33 : a 33 = 8 :=
-  oeis_a087847_step 33 8 7 7 7 3 1 (by norm_num) oeis_a087847_v32 (by norm_num) (by norm_num)
-    oeis_a087847_v25 oeis_a087847_v29 (by norm_num) (by norm_num) oeis_a087847_v26 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v34 : a 34 = 8 :=
-  oeis_a087847_step 34 8 7 7 7 3 1 (by norm_num) oeis_a087847_v33 (by norm_num) (by norm_num)
-    oeis_a087847_v26 oeis_a087847_v30 (by norm_num) (by norm_num) oeis_a087847_v27 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v35 : a 35 = 8 :=
-  oeis_a087847_step 35 8 7 7 7 3 1 (by norm_num) oeis_a087847_v34 (by norm_num) (by norm_num)
-    oeis_a087847_v27 oeis_a087847_v31 (by norm_num) (by norm_num) oeis_a087847_v28 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v36 : a 36 = 8 :=
-  oeis_a087847_step 36 8 7 8 7 3 1 (by norm_num) oeis_a087847_v35 (by norm_num) (by norm_num)
-    oeis_a087847_v28 oeis_a087847_v32 (by norm_num) (by norm_num) oeis_a087847_v28 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v37 : a 37 = 8 :=
-  oeis_a087847_step 37 8 7 8 7 3 1 (by norm_num) oeis_a087847_v36 (by norm_num) (by norm_num)
-    oeis_a087847_v29 oeis_a087847_v33 (by norm_num) (by norm_num) oeis_a087847_v29 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v38 : a 38 = 8 :=
-  oeis_a087847_step 38 8 7 8 7 3 1 (by norm_num) oeis_a087847_v37 (by norm_num) (by norm_num)
-    oeis_a087847_v30 oeis_a087847_v34 (by norm_num) (by norm_num) oeis_a087847_v30 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v39 : a 39 = 8 :=
-  oeis_a087847_step 39 8 7 8 7 3 1 (by norm_num) oeis_a087847_v38 (by norm_num) (by norm_num)
-    oeis_a087847_v31 oeis_a087847_v35 (by norm_num) (by norm_num) oeis_a087847_v31 (by norm_num)
-    oeis_a087847_v7 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v40 : a 40 = 9 :=
-  oeis_a087847_step 40 8 8 8 8 3 1 (by norm_num) oeis_a087847_v39 (by norm_num) (by norm_num)
-    oeis_a087847_v32 oeis_a087847_v36 (by norm_num) (by norm_num) oeis_a087847_v32 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v41 : a 41 = 9 :=
-  oeis_a087847_step 41 9 8 8 8 3 1 (by norm_num) oeis_a087847_v40 (by norm_num) (by norm_num)
-    oeis_a087847_v32 oeis_a087847_v37 (by norm_num) (by norm_num) oeis_a087847_v33 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v42 : a 42 = 9 :=
-  oeis_a087847_step 42 9 8 8 8 3 1 (by norm_num) oeis_a087847_v41 (by norm_num) (by norm_num)
-    oeis_a087847_v33 oeis_a087847_v38 (by norm_num) (by norm_num) oeis_a087847_v34 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v43 : a 43 = 9 :=
-  oeis_a087847_step 43 9 8 8 8 3 1 (by norm_num) oeis_a087847_v42 (by norm_num) (by norm_num)
-    oeis_a087847_v34 oeis_a087847_v39 (by norm_num) (by norm_num) oeis_a087847_v35 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v44 : a 44 = 9 :=
-  oeis_a087847_step 44 9 8 9 8 3 1 (by norm_num) oeis_a087847_v43 (by norm_num) (by norm_num)
-    oeis_a087847_v35 oeis_a087847_v40 (by norm_num) (by norm_num) oeis_a087847_v35 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v45 : a 45 = 9 :=
-  oeis_a087847_step 45 9 8 9 8 3 1 (by norm_num) oeis_a087847_v44 (by norm_num) (by norm_num)
-    oeis_a087847_v36 oeis_a087847_v41 (by norm_num) (by norm_num) oeis_a087847_v36 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v46 : a 46 = 9 :=
-  oeis_a087847_step 46 9 8 9 8 3 1 (by norm_num) oeis_a087847_v45 (by norm_num) (by norm_num)
-    oeis_a087847_v37 oeis_a087847_v42 (by norm_num) (by norm_num) oeis_a087847_v37 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v47 : a 47 = 9 :=
-  oeis_a087847_step 47 9 8 9 8 3 1 (by norm_num) oeis_a087847_v46 (by norm_num) (by norm_num)
-    oeis_a087847_v38 oeis_a087847_v43 (by norm_num) (by norm_num) oeis_a087847_v38 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v48 : a 48 = 9 :=
-  oeis_a087847_step 48 9 8 9 8 3 1 (by norm_num) oeis_a087847_v47 (by norm_num) (by norm_num)
-    oeis_a087847_v39 oeis_a087847_v44 (by norm_num) (by norm_num) oeis_a087847_v39 (by norm_num)
-    oeis_a087847_v8 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v49 : a 49 = 10 :=
-  oeis_a087847_step 49 9 9 9 9 3 1 (by norm_num) oeis_a087847_v48 (by norm_num) (by norm_num)
-    oeis_a087847_v40 oeis_a087847_v45 (by norm_num) (by norm_num) oeis_a087847_v40 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v50 : a 50 = 10 :=
-  oeis_a087847_step 50 10 9 9 9 3 1 (by norm_num) oeis_a087847_v49 (by norm_num) (by norm_num)
-    oeis_a087847_v40 oeis_a087847_v46 (by norm_num) (by norm_num) oeis_a087847_v41 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v51 : a 51 = 10 :=
-  oeis_a087847_step 51 10 9 9 9 3 1 (by norm_num) oeis_a087847_v50 (by norm_num) (by norm_num)
-    oeis_a087847_v41 oeis_a087847_v47 (by norm_num) (by norm_num) oeis_a087847_v42 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v52 : a 52 = 10 :=
-  oeis_a087847_step 52 10 9 9 9 3 1 (by norm_num) oeis_a087847_v51 (by norm_num) (by norm_num)
-    oeis_a087847_v42 oeis_a087847_v48 (by norm_num) (by norm_num) oeis_a087847_v43 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v53 : a 53 = 10 :=
-  oeis_a087847_step 53 10 9 10 9 3 1 (by norm_num) oeis_a087847_v52 (by norm_num) (by norm_num)
-    oeis_a087847_v43 oeis_a087847_v49 (by norm_num) (by norm_num) oeis_a087847_v43 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v54 : a 54 = 10 :=
-  oeis_a087847_step 54 10 9 10 9 3 1 (by norm_num) oeis_a087847_v53 (by norm_num) (by norm_num)
-    oeis_a087847_v44 oeis_a087847_v50 (by norm_num) (by norm_num) oeis_a087847_v44 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v55 : a 55 = 10 :=
-  oeis_a087847_step 55 10 9 10 9 3 1 (by norm_num) oeis_a087847_v54 (by norm_num) (by norm_num)
-    oeis_a087847_v45 oeis_a087847_v51 (by norm_num) (by norm_num) oeis_a087847_v45 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v56 : a 56 = 10 :=
-  oeis_a087847_step 56 10 9 10 9 3 1 (by norm_num) oeis_a087847_v55 (by norm_num) (by norm_num)
-    oeis_a087847_v46 oeis_a087847_v52 (by norm_num) (by norm_num) oeis_a087847_v46 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v57 : a 57 = 10 :=
-  oeis_a087847_step 57 10 9 10 9 3 1 (by norm_num) oeis_a087847_v56 (by norm_num) (by norm_num)
-    oeis_a087847_v47 oeis_a087847_v53 (by norm_num) (by norm_num) oeis_a087847_v47 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v58 : a 58 = 10 :=
-  oeis_a087847_step 58 10 9 10 9 3 1 (by norm_num) oeis_a087847_v57 (by norm_num) (by norm_num)
-    oeis_a087847_v48 oeis_a087847_v54 (by norm_num) (by norm_num) oeis_a087847_v48 (by norm_num)
-    oeis_a087847_v9 (by norm_num) oeis_a087847_v3
-private lemma oeis_a087847_v59 : a 59 = 11 :=
-  oeis_a087847_step 59 10 10 10 10 4 1 (by norm_num) oeis_a087847_v58 (by norm_num) (by norm_num)
-    oeis_a087847_v49 oeis_a087847_v55 (by norm_num) (by norm_num) oeis_a087847_v49 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v60 : a 60 = 11 :=
-  oeis_a087847_step 60 11 10 10 10 4 1 (by norm_num) oeis_a087847_v59 (by norm_num) (by norm_num)
-    oeis_a087847_v49 oeis_a087847_v56 (by norm_num) (by norm_num) oeis_a087847_v50 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v61 : a 61 = 11 :=
-  oeis_a087847_step 61 11 10 10 10 4 1 (by norm_num) oeis_a087847_v60 (by norm_num) (by norm_num)
-    oeis_a087847_v50 oeis_a087847_v57 (by norm_num) (by norm_num) oeis_a087847_v51 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v62 : a 62 = 11 :=
-  oeis_a087847_step 62 11 10 10 10 4 1 (by norm_num) oeis_a087847_v61 (by norm_num) (by norm_num)
-    oeis_a087847_v51 oeis_a087847_v58 (by norm_num) (by norm_num) oeis_a087847_v52 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v63 : a 63 = 11 :=
-  oeis_a087847_step 63 11 10 11 10 4 1 (by norm_num) oeis_a087847_v62 (by norm_num) (by norm_num)
-    oeis_a087847_v52 oeis_a087847_v59 (by norm_num) (by norm_num) oeis_a087847_v52 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v64 : a 64 = 11 :=
-  oeis_a087847_step 64 11 10 11 10 4 1 (by norm_num) oeis_a087847_v63 (by norm_num) (by norm_num)
-    oeis_a087847_v53 oeis_a087847_v60 (by norm_num) (by norm_num) oeis_a087847_v53 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v65 : a 65 = 11 :=
-  oeis_a087847_step 65 11 10 11 10 4 1 (by norm_num) oeis_a087847_v64 (by norm_num) (by norm_num)
-    oeis_a087847_v54 oeis_a087847_v61 (by norm_num) (by norm_num) oeis_a087847_v54 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v66 : a 66 = 11 :=
-  oeis_a087847_step 66 11 10 11 10 4 1 (by norm_num) oeis_a087847_v65 (by norm_num) (by norm_num)
-    oeis_a087847_v55 oeis_a087847_v62 (by norm_num) (by norm_num) oeis_a087847_v55 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v67 : a 67 = 11 :=
-  oeis_a087847_step 67 11 10 11 10 4 1 (by norm_num) oeis_a087847_v66 (by norm_num) (by norm_num)
-    oeis_a087847_v56 oeis_a087847_v63 (by norm_num) (by norm_num) oeis_a087847_v56 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v68 : a 68 = 11 :=
-  oeis_a087847_step 68 11 10 11 10 4 1 (by norm_num) oeis_a087847_v67 (by norm_num) (by norm_num)
-    oeis_a087847_v57 oeis_a087847_v64 (by norm_num) (by norm_num) oeis_a087847_v57 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v69 : a 69 = 11 :=
-  oeis_a087847_step 69 11 10 11 10 4 1 (by norm_num) oeis_a087847_v68 (by norm_num) (by norm_num)
-    oeis_a087847_v58 oeis_a087847_v65 (by norm_num) (by norm_num) oeis_a087847_v58 (by norm_num)
-    oeis_a087847_v10 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v70 : a 70 = 12 :=
-  oeis_a087847_step 70 11 11 11 11 4 1 (by norm_num) oeis_a087847_v69 (by norm_num) (by norm_num)
-    oeis_a087847_v59 oeis_a087847_v66 (by norm_num) (by norm_num) oeis_a087847_v59 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v71 : a 71 = 12 :=
-  oeis_a087847_step 71 12 11 11 11 4 1 (by norm_num) oeis_a087847_v70 (by norm_num) (by norm_num)
-    oeis_a087847_v59 oeis_a087847_v67 (by norm_num) (by norm_num) oeis_a087847_v60 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v72 : a 72 = 12 :=
-  oeis_a087847_step 72 12 11 11 11 4 1 (by norm_num) oeis_a087847_v71 (by norm_num) (by norm_num)
-    oeis_a087847_v60 oeis_a087847_v68 (by norm_num) (by norm_num) oeis_a087847_v61 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v73 : a 73 = 12 :=
-  oeis_a087847_step 73 12 11 11 11 4 1 (by norm_num) oeis_a087847_v72 (by norm_num) (by norm_num)
-    oeis_a087847_v61 oeis_a087847_v69 (by norm_num) (by norm_num) oeis_a087847_v62 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v74 : a 74 = 12 :=
-  oeis_a087847_step 74 12 11 12 11 4 1 (by norm_num) oeis_a087847_v73 (by norm_num) (by norm_num)
-    oeis_a087847_v62 oeis_a087847_v70 (by norm_num) (by norm_num) oeis_a087847_v62 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v75 : a 75 = 12 :=
-  oeis_a087847_step 75 12 11 12 11 4 1 (by norm_num) oeis_a087847_v74 (by norm_num) (by norm_num)
-    oeis_a087847_v63 oeis_a087847_v71 (by norm_num) (by norm_num) oeis_a087847_v63 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v76 : a 76 = 12 :=
-  oeis_a087847_step 76 12 11 12 11 4 1 (by norm_num) oeis_a087847_v75 (by norm_num) (by norm_num)
-    oeis_a087847_v64 oeis_a087847_v72 (by norm_num) (by norm_num) oeis_a087847_v64 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v77 : a 77 = 12 :=
-  oeis_a087847_step 77 12 11 12 11 4 1 (by norm_num) oeis_a087847_v76 (by norm_num) (by norm_num)
-    oeis_a087847_v65 oeis_a087847_v73 (by norm_num) (by norm_num) oeis_a087847_v65 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v78 : a 78 = 12 :=
-  oeis_a087847_step 78 12 11 12 11 4 1 (by norm_num) oeis_a087847_v77 (by norm_num) (by norm_num)
-    oeis_a087847_v66 oeis_a087847_v74 (by norm_num) (by norm_num) oeis_a087847_v66 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v79 : a 79 = 12 :=
-  oeis_a087847_step 79 12 11 12 11 4 1 (by norm_num) oeis_a087847_v78 (by norm_num) (by norm_num)
-    oeis_a087847_v67 oeis_a087847_v75 (by norm_num) (by norm_num) oeis_a087847_v67 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v80 : a 80 = 12 :=
-  oeis_a087847_step 80 12 11 12 11 4 1 (by norm_num) oeis_a087847_v79 (by norm_num) (by norm_num)
-    oeis_a087847_v68 oeis_a087847_v76 (by norm_num) (by norm_num) oeis_a087847_v68 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v81 : a 81 = 12 :=
-  oeis_a087847_step 81 12 11 12 11 4 1 (by norm_num) oeis_a087847_v80 (by norm_num) (by norm_num)
-    oeis_a087847_v69 oeis_a087847_v77 (by norm_num) (by norm_num) oeis_a087847_v69 (by norm_num)
-    oeis_a087847_v11 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v82 : a 82 = 13 :=
-  oeis_a087847_step 82 12 12 12 12 4 1 (by norm_num) oeis_a087847_v81 (by norm_num) (by norm_num)
-    oeis_a087847_v70 oeis_a087847_v78 (by norm_num) (by norm_num) oeis_a087847_v70 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v83 : a 83 = 13 :=
-  oeis_a087847_step 83 13 12 12 12 4 1 (by norm_num) oeis_a087847_v82 (by norm_num) (by norm_num)
-    oeis_a087847_v70 oeis_a087847_v79 (by norm_num) (by norm_num) oeis_a087847_v71 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v84 : a 84 = 13 :=
-  oeis_a087847_step 84 13 12 12 12 4 1 (by norm_num) oeis_a087847_v83 (by norm_num) (by norm_num)
-    oeis_a087847_v71 oeis_a087847_v80 (by norm_num) (by norm_num) oeis_a087847_v72 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v85 : a 85 = 13 :=
-  oeis_a087847_step 85 13 12 12 12 4 1 (by norm_num) oeis_a087847_v84 (by norm_num) (by norm_num)
-    oeis_a087847_v72 oeis_a087847_v81 (by norm_num) (by norm_num) oeis_a087847_v73 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v86 : a 86 = 13 :=
-  oeis_a087847_step 86 13 12 13 12 4 1 (by norm_num) oeis_a087847_v85 (by norm_num) (by norm_num)
-    oeis_a087847_v73 oeis_a087847_v82 (by norm_num) (by norm_num) oeis_a087847_v73 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v87 : a 87 = 13 :=
-  oeis_a087847_step 87 13 12 13 12 4 1 (by norm_num) oeis_a087847_v86 (by norm_num) (by norm_num)
-    oeis_a087847_v74 oeis_a087847_v83 (by norm_num) (by norm_num) oeis_a087847_v74 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v88 : a 88 = 13 :=
-  oeis_a087847_step 88 13 12 13 12 4 1 (by norm_num) oeis_a087847_v87 (by norm_num) (by norm_num)
-    oeis_a087847_v75 oeis_a087847_v84 (by norm_num) (by norm_num) oeis_a087847_v75 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v89 : a 89 = 13 :=
-  oeis_a087847_step 89 13 12 13 12 4 1 (by norm_num) oeis_a087847_v88 (by norm_num) (by norm_num)
-    oeis_a087847_v76 oeis_a087847_v85 (by norm_num) (by norm_num) oeis_a087847_v76 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v90 : a 90 = 13 :=
-  oeis_a087847_step 90 13 12 13 12 4 1 (by norm_num) oeis_a087847_v89 (by norm_num) (by norm_num)
-    oeis_a087847_v77 oeis_a087847_v86 (by norm_num) (by norm_num) oeis_a087847_v77 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v91 : a 91 = 13 :=
-  oeis_a087847_step 91 13 12 13 12 4 1 (by norm_num) oeis_a087847_v90 (by norm_num) (by norm_num)
-    oeis_a087847_v78 oeis_a087847_v87 (by norm_num) (by norm_num) oeis_a087847_v78 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v92 : a 92 = 13 :=
-  oeis_a087847_step 92 13 12 13 12 4 1 (by norm_num) oeis_a087847_v91 (by norm_num) (by norm_num)
-    oeis_a087847_v79 oeis_a087847_v88 (by norm_num) (by norm_num) oeis_a087847_v79 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v93 : a 93 = 13 :=
-  oeis_a087847_step 93 13 12 13 12 4 1 (by norm_num) oeis_a087847_v92 (by norm_num) (by norm_num)
-    oeis_a087847_v80 oeis_a087847_v89 (by norm_num) (by norm_num) oeis_a087847_v80 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v94 : a 94 = 13 :=
-  oeis_a087847_step 94 13 12 13 12 4 1 (by norm_num) oeis_a087847_v93 (by norm_num) (by norm_num)
-    oeis_a087847_v81 oeis_a087847_v90 (by norm_num) (by norm_num) oeis_a087847_v81 (by norm_num)
-    oeis_a087847_v12 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v95 : a 95 = 14 :=
-  oeis_a087847_step 95 13 13 13 13 4 1 (by norm_num) oeis_a087847_v94 (by norm_num) (by norm_num)
-    oeis_a087847_v82 oeis_a087847_v91 (by norm_num) (by norm_num) oeis_a087847_v82 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v96 : a 96 = 14 :=
-  oeis_a087847_step 96 14 13 13 13 4 1 (by norm_num) oeis_a087847_v95 (by norm_num) (by norm_num)
-    oeis_a087847_v82 oeis_a087847_v92 (by norm_num) (by norm_num) oeis_a087847_v83 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v97 : a 97 = 14 :=
-  oeis_a087847_step 97 14 13 13 13 4 1 (by norm_num) oeis_a087847_v96 (by norm_num) (by norm_num)
-    oeis_a087847_v83 oeis_a087847_v93 (by norm_num) (by norm_num) oeis_a087847_v84 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v98 : a 98 = 14 :=
-  oeis_a087847_step 98 14 13 13 13 4 1 (by norm_num) oeis_a087847_v97 (by norm_num) (by norm_num)
-    oeis_a087847_v84 oeis_a087847_v94 (by norm_num) (by norm_num) oeis_a087847_v85 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v99 : a 99 = 14 :=
-  oeis_a087847_step 99 14 13 14 13 4 1 (by norm_num) oeis_a087847_v98 (by norm_num) (by norm_num)
-    oeis_a087847_v85 oeis_a087847_v95 (by norm_num) (by norm_num) oeis_a087847_v85 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v100 : a 100 = 14 :=
-  oeis_a087847_step 100 14 13 14 13 4 1 (by norm_num) oeis_a087847_v99 (by norm_num) (by norm_num)
-    oeis_a087847_v86 oeis_a087847_v96 (by norm_num) (by norm_num) oeis_a087847_v86 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v101 : a 101 = 14 :=
-  oeis_a087847_step 101 14 13 14 13 4 1 (by norm_num) oeis_a087847_v100 (by norm_num) (by norm_num)
-    oeis_a087847_v87 oeis_a087847_v97 (by norm_num) (by norm_num) oeis_a087847_v87 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v102 : a 102 = 14 :=
-  oeis_a087847_step 102 14 13 14 13 4 1 (by norm_num) oeis_a087847_v101 (by norm_num) (by norm_num)
-    oeis_a087847_v88 oeis_a087847_v98 (by norm_num) (by norm_num) oeis_a087847_v88 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v103 : a 103 = 14 :=
-  oeis_a087847_step 103 14 13 14 13 4 1 (by norm_num) oeis_a087847_v102 (by norm_num) (by norm_num)
-    oeis_a087847_v89 oeis_a087847_v99 (by norm_num) (by norm_num) oeis_a087847_v89 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v104 : a 104 = 14 :=
-  oeis_a087847_step 104 14 13 14 13 4 1 (by norm_num) oeis_a087847_v103 (by norm_num) (by norm_num)
-    oeis_a087847_v90 oeis_a087847_v100 (by norm_num) (by norm_num) oeis_a087847_v90 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v105 : a 105 = 14 :=
-  oeis_a087847_step 105 14 13 14 13 4 1 (by norm_num) oeis_a087847_v104 (by norm_num) (by norm_num)
-    oeis_a087847_v91 oeis_a087847_v101 (by norm_num) (by norm_num) oeis_a087847_v91 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v106 : a 106 = 14 :=
-  oeis_a087847_step 106 14 13 14 13 4 1 (by norm_num) oeis_a087847_v105 (by norm_num) (by norm_num)
-    oeis_a087847_v92 oeis_a087847_v102 (by norm_num) (by norm_num) oeis_a087847_v92 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v107 : a 107 = 14 :=
-  oeis_a087847_step 107 14 13 14 13 4 1 (by norm_num) oeis_a087847_v106 (by norm_num) (by norm_num)
-    oeis_a087847_v93 oeis_a087847_v103 (by norm_num) (by norm_num) oeis_a087847_v93 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v108 : a 108 = 14 :=
-  oeis_a087847_step 108 14 13 14 13 4 1 (by norm_num) oeis_a087847_v107 (by norm_num) (by norm_num)
-    oeis_a087847_v94 oeis_a087847_v104 (by norm_num) (by norm_num) oeis_a087847_v94 (by norm_num)
-    oeis_a087847_v13 (by norm_num) oeis_a087847_v4
-private lemma oeis_a087847_v109 : a 109 = 16 :=
-  oeis_a087847_step 109 14 14 14 14 5 2 (by norm_num) oeis_a087847_v108 (by norm_num) (by norm_num)
-    oeis_a087847_v95 oeis_a087847_v105 (by norm_num) (by norm_num) oeis_a087847_v95 (by norm_num)
-    oeis_a087847_v14 (by norm_num) oeis_a087847_v5
-
+open OMA.S_oeis_a087847 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a087847.main := by
-  constructor
-  · refine ⟨by norm_num, ?_⟩
-    rw [oeis_a087847_v109, oeis_a087847_tri 106 15 (by norm_num) (by norm_num) (by norm_num)]
-    norm_num
-  · rintro m ⟨hm3, hne⟩
+  refine ⟨⟨by norm_num, ?_⟩, ?_⟩
+  · rw [OMA.W220.h109]; unfold A002024; decide +kernel
+  · rintro n ⟨hn, hne⟩
     by_contra hlt
-    have hm : m < 109 := by omega
-    interval_cases m
-    · exact hne (oeis_a087847_v4.trans (oeis_a087847_tri 1 1 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v5.trans (oeis_a087847_tri 2 2 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v6.trans (oeis_a087847_tri 3 2 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v7.trans (oeis_a087847_tri 4 3 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v8.trans (oeis_a087847_tri 5 3 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v9.trans (oeis_a087847_tri 6 3 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v10.trans (oeis_a087847_tri 7 4 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v11.trans (oeis_a087847_tri 8 4 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v12.trans (oeis_a087847_tri 9 4 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v13.trans (oeis_a087847_tri 10 4 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v14.trans (oeis_a087847_tri 11 5 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v15.trans (oeis_a087847_tri 12 5 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v16.trans (oeis_a087847_tri 13 5 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v17.trans (oeis_a087847_tri 14 5 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v18.trans (oeis_a087847_tri 15 5 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v19.trans (oeis_a087847_tri 16 6 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v20.trans (oeis_a087847_tri 17 6 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v21.trans (oeis_a087847_tri 18 6 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v22.trans (oeis_a087847_tri 19 6 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v23.trans (oeis_a087847_tri 20 6 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v24.trans (oeis_a087847_tri 21 6 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v25.trans (oeis_a087847_tri 22 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v26.trans (oeis_a087847_tri 23 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v27.trans (oeis_a087847_tri 24 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v28.trans (oeis_a087847_tri 25 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v29.trans (oeis_a087847_tri 26 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v30.trans (oeis_a087847_tri 27 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v31.trans (oeis_a087847_tri 28 7 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v32.trans (oeis_a087847_tri 29 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v33.trans (oeis_a087847_tri 30 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v34.trans (oeis_a087847_tri 31 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v35.trans (oeis_a087847_tri 32 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v36.trans (oeis_a087847_tri 33 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v37.trans (oeis_a087847_tri 34 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v38.trans (oeis_a087847_tri 35 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v39.trans (oeis_a087847_tri 36 8 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v40.trans (oeis_a087847_tri 37 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v41.trans (oeis_a087847_tri 38 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v42.trans (oeis_a087847_tri 39 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v43.trans (oeis_a087847_tri 40 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v44.trans (oeis_a087847_tri 41 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v45.trans (oeis_a087847_tri 42 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v46.trans (oeis_a087847_tri 43 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v47.trans (oeis_a087847_tri 44 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v48.trans (oeis_a087847_tri 45 9 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v49.trans (oeis_a087847_tri 46 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v50.trans (oeis_a087847_tri 47 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v51.trans (oeis_a087847_tri 48 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v52.trans (oeis_a087847_tri 49 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v53.trans (oeis_a087847_tri 50 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v54.trans (oeis_a087847_tri 51 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v55.trans (oeis_a087847_tri 52 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v56.trans (oeis_a087847_tri 53 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v57.trans (oeis_a087847_tri 54 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v58.trans (oeis_a087847_tri 55 10 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v59.trans (oeis_a087847_tri 56 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v60.trans (oeis_a087847_tri 57 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v61.trans (oeis_a087847_tri 58 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v62.trans (oeis_a087847_tri 59 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v63.trans (oeis_a087847_tri 60 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v64.trans (oeis_a087847_tri 61 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v65.trans (oeis_a087847_tri 62 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v66.trans (oeis_a087847_tri 63 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v67.trans (oeis_a087847_tri 64 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v68.trans (oeis_a087847_tri 65 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v69.trans (oeis_a087847_tri 66 11 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v70.trans (oeis_a087847_tri 67 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v71.trans (oeis_a087847_tri 68 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v72.trans (oeis_a087847_tri 69 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v73.trans (oeis_a087847_tri 70 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v74.trans (oeis_a087847_tri 71 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v75.trans (oeis_a087847_tri 72 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v76.trans (oeis_a087847_tri 73 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v77.trans (oeis_a087847_tri 74 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v78.trans (oeis_a087847_tri 75 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v79.trans (oeis_a087847_tri 76 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v80.trans (oeis_a087847_tri 77 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v81.trans (oeis_a087847_tri 78 12 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v82.trans (oeis_a087847_tri 79 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v83.trans (oeis_a087847_tri 80 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v84.trans (oeis_a087847_tri 81 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v85.trans (oeis_a087847_tri 82 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v86.trans (oeis_a087847_tri 83 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v87.trans (oeis_a087847_tri 84 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v88.trans (oeis_a087847_tri 85 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v89.trans (oeis_a087847_tri 86 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v90.trans (oeis_a087847_tri 87 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v91.trans (oeis_a087847_tri 88 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v92.trans (oeis_a087847_tri 89 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v93.trans (oeis_a087847_tri 90 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v94.trans (oeis_a087847_tri 91 13 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v95.trans (oeis_a087847_tri 92 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v96.trans (oeis_a087847_tri 93 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v97.trans (oeis_a087847_tri 94 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v98.trans (oeis_a087847_tri 95 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v99.trans (oeis_a087847_tri 96 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v100.trans (oeis_a087847_tri 97 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v101.trans (oeis_a087847_tri 98 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v102.trans (oeis_a087847_tri 99 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v103.trans (oeis_a087847_tri 100 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v104.trans (oeis_a087847_tri 101 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v105.trans (oeis_a087847_tri 102 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v106.trans (oeis_a087847_tri 103 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v107.trans (oeis_a087847_tri 104 14 (by norm_num) (by norm_num) (by norm_num)).symm)
-    · exact hne (oeis_a087847_v108.trans (oeis_a087847_tri 105 14 (by norm_num) (by norm_num) (by norm_num)).symm)
+    push Not at hlt
+    apply hne
+    interval_cases n <;> simp only [OMA.W220.h4, OMA.W220.h5, OMA.W220.h6, OMA.W220.h7, OMA.W220.h8, OMA.W220.h9, OMA.W220.h10, OMA.W220.h11, OMA.W220.h12, OMA.W220.h13, OMA.W220.h14, OMA.W220.h15, OMA.W220.h16, OMA.W220.h17, OMA.W220.h18, OMA.W220.h19, OMA.W220.h20, OMA.W220.h21, OMA.W220.h22, OMA.W220.h23, OMA.W220.h24, OMA.W220.h25, OMA.W220.h26, OMA.W220.h27, OMA.W220.h28, OMA.W220.h29, OMA.W220.h30, OMA.W220.h31, OMA.W220.h32, OMA.W220.h33, OMA.W220.h34, OMA.W220.h35, OMA.W220.h36, OMA.W220.h37, OMA.W220.h38, OMA.W220.h39, OMA.W220.h40, OMA.W220.h41, OMA.W220.h42, OMA.W220.h43, OMA.W220.h44, OMA.W220.h45, OMA.W220.h46, OMA.W220.h47, OMA.W220.h48, OMA.W220.h49, OMA.W220.h50, OMA.W220.h51, OMA.W220.h52, OMA.W220.h53, OMA.W220.h54, OMA.W220.h55, OMA.W220.h56, OMA.W220.h57, OMA.W220.h58, OMA.W220.h59, OMA.W220.h60, OMA.W220.h61, OMA.W220.h62, OMA.W220.h63, OMA.W220.h64, OMA.W220.h65, OMA.W220.h66, OMA.W220.h67, OMA.W220.h68, OMA.W220.h69, OMA.W220.h70, OMA.W220.h71, OMA.W220.h72, OMA.W220.h73, OMA.W220.h74, OMA.W220.h75, OMA.W220.h76, OMA.W220.h77, OMA.W220.h78, OMA.W220.h79, OMA.W220.h80, OMA.W220.h81, OMA.W220.h82, OMA.W220.h83, OMA.W220.h84, OMA.W220.h85, OMA.W220.h86, OMA.W220.h87, OMA.W220.h88, OMA.W220.h89, OMA.W220.h90, OMA.W220.h91, OMA.W220.h92, OMA.W220.h93, OMA.W220.h94, OMA.W220.h95, OMA.W220.h96, OMA.W220.h97, OMA.W220.h98, OMA.W220.h99, OMA.W220.h100, OMA.W220.h101, OMA.W220.h102, OMA.W220.h103, OMA.W220.h104, OMA.W220.h105, OMA.W220.h106, OMA.W220.h107, OMA.W220.h108] <;> unfold A002024 <;> decide +kernel
