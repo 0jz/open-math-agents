@@ -1,0 +1,48 @@
+# Preservation only (owner's request, 10 Dec 2026): copies the 66 GitHub Actions archives in
+# .github/evidence/manifest.tsv, byte for byte and SHA-256 checked, into the owner's private Cloudflare D1 database
+# lts-evidence-custody before they expire (earliest 13 Dec 2026 15:19 UTC). No archive is unzipped or inspected.
+# Idempotent: archives already preserved are skipped, so the hourly fallback is cheap. Remove this workflow after 66/66.
+# Needs the repository secret CLOUDFLARE_API_TOKEN (D1: Edit). Never runs for pull requests.
+name: preserve-evidence
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/preserve-evidence-run", ".github/workflows/preserve-evidence.yml", ".github/evidence/**"]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: preserve-evidence
+  cancel-in-progress: false
+
+jobs:
+  preserve:
+    if: github.repository == 'lefttosolve2/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 53a1c594a629cbe458d0e0c26091eae3
+      CUSTODY_DB: e2c38cfc-0b62-485b-a74f-118e5ebaddbd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/evidence
+          sparse-checkout-cone-mode: false
+      - name: Preserve the 66 archives (no inspection)
+        run: python3 -I .github/evidence/preserve.py
+      - name: Receipt (hashes only, no archive)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preservation-receipt
+          path: out/receipt.tsv
+          retention-days: 90
+          if-no-files-found: ignore
