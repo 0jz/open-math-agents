@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a067016
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
 import Mathlib.Algebra.Ring.Commute
+
+-- Original Lean proof by @ivillar.
 
 open OMA.S_oeis_a067016 PowerSeries
 
@@ -18,10 +19,10 @@ private theorem e (n : ℕ) : a n = c n := by
       rw [a]
       refine le_antisymm (Finset.sup_le fun i _ => ?_) (le_trans ?_ (Finset.le_sup
         (f := fun i : Fin (k + 4) => a i + a (k + 3 - i)) (Finset.mem_univ ⟨(k + 3) % 2, by omega⟩)))
-      · have := i.isLt
-        rw [ih _ (by omega), ih _ (by omega)]; unfold c; split_ifs <;> (try contradiction) <;> omega
-      · simp only
-        rw [ih _ (by omega), ih _ (by omega)]; unfold c; split_ifs <;> (try contradiction) <;> omega
+      all_goals
+        first | have := i.isLt | simp only
+        rw [ih _ (by omega), ih _ (by omega)]
+        simp (disch := omega) [c] <;> split_ifs <;> omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a067016.main := by
   refine ⟨fun n hn => ?_, ?_⟩
@@ -31,8 +32,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a067016.main := by
     ext n
     simp only [map_add, map_sub, coeff_one, coeff_X_pow_mul', coeff_X_pow, coeff_X, ← map_ofNat C,
       coeff_C_mul, coeff_mk, sub_mul, add_mul, one_mul, e, c]
-    rcases Nat.lt_or_ge n 7 with h | h
-    · interval_cases n <;> norm_num
-    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-      simp
-      omega
+    rcases n with _|_|_|_|_|_|_|n <;> simp
+    omega
