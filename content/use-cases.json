@@ -8457,5 +8457,1355 @@
         ]
       }
     ]
+  },
+  "polycube-growth-constant-cubic-lattice-animals": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 9.3835",
+      "caption": [
+        "Barequet and Shalah prove λ_3 ≤ 9.3835 for the growth constant of polycubes, and write that λ_d is still unknown for every dimension d ≥ 2. A closed form on the cubic lattice would replace that ceiling. ",
+        {
+          "link": "arXiv:1906.11447",
+          "href": "https://arxiv.org/pdf/1906.11447"
+        }
+      ],
+      "headline": "A solution would give the exact polycube growth constant.",
+      "sentence": "The bound 9.3835 is a theorem. It is not the value of λ_3."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "9.3835",
+        "title": "Ceiling",
+        "sentence": "The number of n-cube polycubes grows at most like 9.3835^n. The exact constant is unknown.",
+        "sourceLabel": "Barequet and Shalah ↗",
+        "sourceHref": "https://arxiv.org/pdf/1906.11447"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "λ_3 would be a specific number at most 9.3835."
+          ],
+          [
+            "The paper’s statement that λ_d is unknown for every d ≥ 2 would remain for other dimensions."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Gill Barequet and Mira Shalah, “Improved upper bounds on the growth constants of polyominoes and polycubes”, arXiv:1906.11447. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1906.11447"
+            },
+            ". They prove λ_3 ≤ 9.3835 and write that λ_d is unknown for every d ≥ 2."
+          ]
+        ]
+      }
+    ]
+  },
+  "kagome-lattice-bond-percolation-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.522551",
+      "caption": [
+        "Scullard and Jacobsen quote the rigorous window 0.522551 < p_c < 0.526490 for bond percolation on the kagome lattice, beside a numerical estimate 0.52440499(2). An exact threshold would replace the window. ",
+        {
+          "link": "arXiv:1910.12376",
+          "href": "https://arxiv.org/pdf/1910.12376"
+        }
+      ],
+      "headline": "A solution would identify the kagome bond threshold.",
+      "sentence": "The numerical digits are not a proof. The proved statement is the inequality."
+    },
+    "cards": [
+      {
+        "icon": "gap",
+        "figure": "< 0.526490",
+        "title": "Rigorous window",
+        "sentence": "The quoted theorem is 0.522551 < p_c < 0.526490. An exact value would pick out p_c inside that interval.",
+        "sourceLabel": "Scullard and Jacobsen ↗",
+        "sourceHref": "https://arxiv.org/pdf/1910.12376"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The bond threshold would be a specific number between those endpoints."
+          ],
+          [
+            "The estimate 0.52440499(2) would remain numerical."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Christian R. Scullard and Jesper Lykke Jacobsen, “Bond percolation thresholds on Archimedean lattices from critical polynomial roots”, arXiv:1910.12376. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1910.12376"
+            },
+            ". Equation (1), citing Wierman: 0.522551 < p_c < 0.526490, with the numerical estimate 0.52440499(2)."
+          ]
+        ]
+      }
+    ]
+  },
+  "spin-two-heisenberg-chain-haldane-gap": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.0876 J",
+      "caption": [
+        "Wang, Qin, and Yu estimate the spin-2 Haldane gap as (0.0876 ± 0.0013) J by DMRG. The error bar is numerical. A solution would replace it by a proved gap. The spin-1 chain is a different problem. ",
+        {
+          "link": "arXiv:cond-mat/9903035",
+          "href": "https://arxiv.org/pdf/cond-mat/9903035"
+        }
+      ],
+      "headline": "A solution would give a proved spin-2 gap.",
+      "sentence": "The figure is an estimate from the states kept in the DMRG run."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "0.0876 J",
+        "title": "DMRG",
+        "sentence": "The estimate is (0.0876 ± 0.0013) J. A certified gap would not be that extrapolation.",
+        "sourceLabel": "Wang, Qin, and Yu ↗",
+        "sourceHref": "https://arxiv.org/pdf/cond-mat/9903035"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The gap of the spin-2 antiferromagnetic Heisenberg chain would be a proved multiple of the exchange J."
+          ],
+          [
+            "The DMRG estimate would remain a numerical check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Xiaoqun Wang, Shaojing Qin, and Lu Yu, “The Haldane gap for the S = 2 antiferromagnetic Heisenberg chain revisited”, arXiv:cond-mat/9903035. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/cond-mat/9903035"
+            },
+            ". They estimate Δ(2) = (0.0876 ± 0.0013) J."
+          ]
+        ]
+      }
+    ]
+  },
+  "ground-state-energy-spin-half-triangular-heisenberg-antiferromagnet": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "−0.5458",
+      "caption": [
+        "Mezzacapo and Cirac give a variational upper bound −0.5458(2) on the energy per site of the spin-1/2 triangular Heisenberg antiferromagnet. It is not an exact value. A solution would replace the bound by the energy. ",
+        {
+          "link": "arXiv:1006.4480",
+          "href": "https://arxiv.org/pdf/1006.4480"
+        }
+      ],
+      "headline": "A solution would give the exact triangular-lattice energy.",
+      "sentence": "The parenthesis is the uncertainty on a variational upper bound."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "−0.5458",
+        "title": "Upper bound",
+        "sentence": "Lattices up to 324 spins give the upper bound −0.5458(2) per site. The page asks for the exact infinite-lattice energy.",
+        "sourceLabel": "Mezzacapo and Cirac ↗",
+        "sourceHref": "https://arxiv.org/pdf/1006.4480"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The energy per site would be a proved number."
+          ],
+          [
+            "The variational bound would remain an inequality."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "F. Mezzacapo and J. I. Cirac, “Ground-state properties of the spin-1/2 antiferromagnetic Heisenberg model on the triangular lattice”, arXiv:1006.4480. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1006.4480"
+            },
+            ". The abstract gives the upper bound −0.5458(2)."
+          ]
+        ]
+      }
+    ]
+  },
+  "fewest-faces-homogeneous-monostable-polyhedron": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "14 faces",
+      "caption": [
+        "Lángi records Guy’s 19-face monostable polyhedron, Bezdek’s 18-face example, and Reshetov’s 14-face example, while the minimum number of faces remains the question of Conway and Guy. A proof would say whether 14 is minimal. ",
+        {
+          "link": "arXiv:2008.02090",
+          "href": "https://arxiv.org/pdf/2008.02090"
+        }
+      ],
+      "headline": "A solution would give the least number of faces.",
+      "sentence": "Fourteen is a construction, not a minimality proof."
+    },
+    "cards": [
+      {
+        "icon": "small",
+        "figure": "14",
+        "title": "Best known",
+        "sentence": "Reshetov’s search produced 14 faces. The page asks for the minimum.",
+        "sourceLabel": "Lángi ↗",
+        "sourceHref": "https://arxiv.org/pdf/2008.02090"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The minimal number of faces of a homogeneous monostable polyhedron would be a specific integer, at most 14."
+          ],
+          [
+            "The older 18-face and 19-face examples would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Zsolt Lángi, “A solution to some problems of Conway and Guy on monostable polyhedra”, arXiv:2008.02090. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2008.02090"
+            },
+            ". He records 19, 18, and 14 faces while discussing the minimum-face question."
+          ]
+        ]
+      }
+    ]
+  },
+  "gilbert-disk-model-critical-density": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1.128",
+      "caption": [
+        "Mertens and Moore quote the interval 1.127 ≤ η_c ≤ 1.12875 for the Gilbert disk critical density, obtained by Balister, Bollobás, and Walters at 99.99% confidence from a Monte Carlo integral. An exact density would replace that confidence interval. ",
+        {
+          "link": "arXiv:1209.4936",
+          "href": "https://arxiv.org/pdf/1209.4936"
+        }
+      ],
+      "headline": "A solution would give the Gilbert disk threshold exactly.",
+      "sentence": "The interval is a confidence estimate, not a closed form."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "1.128",
+        "title": "Confidence interval",
+        "sentence": "The cited window is 1.127 to 1.12875 at 99.99% confidence. An exact η_c would replace it.",
+        "sourceLabel": "Mertens and Moore ↗",
+        "sourceHref": "https://arxiv.org/pdf/1209.4936"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The critical reduced density of random disks in the plane would be a specific number."
+          ],
+          [
+            "The Monte Carlo interval would remain a numerical check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Stephan Mertens and Cristopher Moore, “Continuum percolation thresholds in two dimensions”, arXiv:1209.4936. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1209.4936"
+            },
+            ". They quote 1.127 ≤ η_c ≤ 1.12875 at 99.99% confidence."
+          ]
+        ]
+      }
+    ]
+  },
+  "henon-map-topological-entropy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "> 0.46469",
+      "caption": [
+        "The Banff list records a rigorous lower bound h > 0.46469 for the classical Hénon map, believed close to optimal, and says there is no algorithm for a rigorous nontrivial upper bound. A value of the entropy would replace the one-sided bound. ",
+        {
+          "link": "arXiv:2312.03907",
+          "href": "https://arxiv.org/pdf/2312.03907"
+        }
+      ],
+      "headline": "A solution would give the Hénon entropy, not only a floor.",
+      "sentence": "Question 29 in the list asks for an algorithm that certifies an upper bound."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "0.46469",
+        "title": "Lower bound",
+        "sentence": "Newhouse, Berz, Grote, and Makino proved h > 0.46469. No algorithm is recorded there for a matching upper bound.",
+        "sourceLabel": "Banff list ↗",
+        "sourceHref": "https://arxiv.org/pdf/2312.03907"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The topological entropy at a = 1.4, b = 0.3 would be a number greater than 0.46469."
+          ],
+          [
+            "The lower bound would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Julia Xénelkis de Hénon (ed.), “Hénon maps: a list of open problems”, arXiv:2312.03907. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2312.03907"
+            },
+            ". The entropy section states h > 0.46469 and Question 29."
+          ]
+        ]
+      }
+    ]
+  },
+  "one-dimensional-contact-process-critical-rate": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 1.942",
+      "caption": [
+        "Swart’s notes call Liggett’s inequality λ_c ≤ 1.942 the best rigorous upper bound on the critical rate of the one-dimensional contact process. They do not evaluate the rate. A solution would replace the ceiling. ",
+        {
+          "link": "arXiv:1703.10007",
+          "href": "https://arxiv.org/pdf/1703.10007"
+        }
+      ],
+      "headline": "A solution would give the exact critical infection rate.",
+      "sentence": "1.942 is an upper bound, not the value."
+    },
+    "cards": [
+      {
+        "icon": "time",
+        "figure": "1.942",
+        "title": "Upper bound",
+        "sentence": "The one-dimensional critical rate is at most 1.942. An exact value would lie at or below that ceiling.",
+        "sourceLabel": "Swart ↗",
+        "sourceHref": "https://arxiv.org/pdf/1703.10007"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "λ_c would be a specific number ≤ 1.942."
+          ],
+          [
+            "Liggett’s inequality would remain a proved bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Jan M. Swart, “A course in interacting particle systems”, arXiv:1703.10007. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1703.10007"
+            },
+            ". He writes that the best rigorous upper bound is λ_c(1) ≤ 1.942, due to Liggett."
+          ]
+        ]
+      }
+    ]
+  },
+  "smith-longest-cycles-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "k vertices",
+      "caption": [
+        "Gutiérrez states Smith’s conjecture: two longest cycles in a k-connected graph share at least k vertices. He proves they share at least min{k, 10k − n − 30}, so the conjecture holds when k ≥ (n+30)/9. A proof would give k vertices for every n. ",
+        {
+          "link": "arXiv:2611.07145",
+          "href": "https://arxiv.org/pdf/2611.07145"
+        }
+      ],
+      "headline": "A proof would force a k-vertex intersection.",
+      "sentence": "The 2026 bound is smaller than k when n is large."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "min{k, …}",
+        "title": "Proved overlap",
+        "sentence": "The proved intersection is min{k, 10k − n − 30}. The conjecture asks for k.",
+        "sourceLabel": "Gutiérrez ↗",
+        "sourceHref": "https://arxiv.org/pdf/2611.07145"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every pair of longest cycles in a k-connected graph would share at least k vertices."
+          ],
+          [
+            "The weaker minimum would remain a partial bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Juan Gutiérrez, “An improved bound for the intersection of two longest cycles in k-connected graphs”, arXiv:2611.07145. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2611.07145"
+            },
+            ". The abstract states the conjecture and the bound min{k, 10k − n − 30}."
+          ]
+        ]
+      }
+    ]
+  },
+  "vizing-independence-critical-graphs": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≤ 1/2",
+      "caption": [
+        "Steffen states Vizing’s conjecture that every edge-chromatic critical graph has independence ratio at most 1/2. For every ε > 0 he shows this is equivalent to the same claim on critical graphs with ratio less than 1/2 + ε. A proof would give the ratio 1/2 in general. ",
+        {
+          "link": "arXiv:1609.00808",
+          "href": "https://arxiv.org/pdf/1609.00808"
+        }
+      ],
+      "headline": "A proof would cap the independence ratio of every critical graph by 1/2.",
+      "sentence": "The paper proves a reduction. It does not prove the bound."
+    },
+    "cards": [
+      {
+        "icon": "factor",
+        "figure": "1/2",
+        "title": "Critical graphs",
+        "sentence": "The conjectured ratio is at most 1/2. The theorem reduces the claim to graphs whose ratio is only slightly larger.",
+        "sourceLabel": "Steffen ↗",
+        "sourceHref": "https://arxiv.org/pdf/1609.00808"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every edge-chromatic critical graph would satisfy α(G)/|V| ≤ 1/2."
+          ],
+          [
+            "The ε-reduction would remain a lemma."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Eckhard Steffen, “Approximating Vizing’s independence number conjecture”, arXiv:1609.00808. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1609.00808"
+            },
+            ". The abstract states the 1/2 conjecture and the equivalence for every ε > 0."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-generalized-ramanujan": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "GL(n)",
+      "caption": [
+        "Unterberger recalls that Deligne proved the Ramanujan conjecture for holomorphic modular forms, and that the Maass-form case still needs spectral arguments he does not complete. The page asks for every cuspidal representation of GL(n). A proof would give that temperedness. ",
+        {
+          "link": "arXiv:2004.00284",
+          "href": "https://arxiv.org/pdf/2004.00284"
+        }
+      ],
+      "headline": "A proof would make every cuspidal representation of GL(n) tempered.",
+      "sentence": "Holomorphic GL(2) forms are Deligne’s theorem. Maass forms and higher rank are the open part."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "Deligne",
+        "title": "Holomorphic case",
+        "sentence": "Ramanujan’s bound for holomorphic cusp forms is a theorem. The page includes Maass forms and GL(n) for n > 2.",
+        "sourceLabel": "Unterberger ↗",
+        "sourceHref": "https://arxiv.org/pdf/2004.00284"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Satake parameters of every cuspidal automorphic representation of GL(n) would lie on the unit circle."
+          ],
+          [
+            "Deligne’s theorem would remain the holomorphic case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "André Unterberger, “A unified scheme of approach to the Ramanujan conjecture”, arXiv:2004.00284. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2004.00284"
+            },
+            ". The abstract: Deligne proved the holomorphic case; the Maass case still needs spectral developments."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-thomas-yau-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "K3 spheres",
+      "caption": [
+        "Stoppa proves a Thomas–Yau–Joyce statement for certain Lagrangian spheres on K3 surfaces, assuming a strong form of homological mirror symmetry, and unconditionally for some quartics. The page asks for a general stable Lagrangian without that assumption. ",
+        {
+          "link": "arXiv:2609.39554",
+          "href": "https://arxiv.org/pdf/2609.39554"
+        }
+      ],
+      "headline": "A proof would produce a special Lagrangian from stability in general.",
+      "sentence": "The 2026 result is a conditional special case."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "assuming HMS",
+        "title": "Special case",
+        "sentence": "Stability yields a special Lagrangian sphere when mirror symmetry is assumed for that class of K3 surfaces. The general conjecture does not assume it.",
+        "sourceLabel": "Stoppa ↗",
+        "sourceHref": "https://arxiv.org/pdf/2609.39554"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A stable graded Lagrangian would converge, in the sense of the page, to a special Lagrangian in its Hamiltonian class."
+          ],
+          [
+            "The conditional K3 theorem would remain a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Jacopo Stoppa, “A Thomas–Yau–Joyce result for Lagrangian spheres in K3 surfaces”, arXiv:2609.39554. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2609.39554"
+            },
+            ". The abstract states the assumption of homological mirror symmetry and the unconditional quartic cases."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-hilbert-twelfth-problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "totally real",
+      "caption": [
+        "Dasgupta and Kakde prove that Brumer–Stark units and n − 1 square roots generate the maximal abelian extension of any totally real field. The page asks for explicit generators over every number field. A proof would cover fields that are not totally real. ",
+        {
+          "link": "arXiv:2103.02516",
+          "href": "https://arxiv.org/pdf/2103.02516"
+        }
+      ],
+      "headline": "A proof would describe abelian extensions of every number field.",
+      "sentence": "Totally real fields are the case this paper constructs."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "totally real",
+        "title": "Proved base",
+        "sentence": "Brumer–Stark units and n − 1 square roots generate the maximal abelian extension of a totally real field. A general number field is the page.",
+        "sourceLabel": "Dasgupta and Kakde ↗",
+        "sourceHref": "https://arxiv.org/pdf/2103.02516"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every number field would have an explicit construction of its abelian extensions."
+          ],
+          [
+            "The totally real construction would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Samit Dasgupta and Mahesh Kakde, “Brumer–Stark units and explicit class field theory”, arXiv:2103.02516. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2103.02516"
+            },
+            ". The abstract states the generation theorem for totally real fields."
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-4-flow-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Petersen",
+      "caption": [
+        "Pintér states Tutte’s conjecture: every bridgeless graph with no Petersen minor has a nowhere-zero 4-flow. He proves it when the excluded minor is a proper minor of the Petersen graph. A proof of the conjecture would let the excluded minor be the Petersen graph itself. ",
+        {
+          "link": "arXiv:2607.22267",
+          "href": "https://arxiv.org/pdf/2607.22267"
+        }
+      ],
+      "headline": "A proof would give a 4-flow in every Petersen-minor-free bridgeless graph.",
+      "sentence": "Excluding a proper minor is a stronger hypothesis than excluding Petersen."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "proper minor",
+        "title": "Proved range",
+        "sentence": "Graphs that exclude a proper minor of Petersen have a nowhere-zero 4-flow. Tutte’s conjecture excludes only Petersen.",
+        "sourceLabel": "Pintér ↗",
+        "sourceHref": "https://arxiv.org/pdf/2607.22267"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every finite bridgeless Petersen-minor-free graph would have a nowhere-zero 4-flow."
+          ],
+          [
+            "The theorem for proper minors would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "József Pintér, “Nowhere-zero 4-flows in graphs excluding a proper minor of the Petersen graph”, arXiv:2607.22267. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2607.22267"
+            },
+            ". The abstract states Tutte’s conjecture and the proper-minor theorem."
+          ]
+        ]
+      }
+    ]
+  },
+  "Oppermann.oppermann_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2^64",
+      "caption": [
+        "Visser’s verification below 2^64 ≈ 1.844×10^19 of a stronger gap inequality also verifies Oppermann’s conjecture in that range. Oppermann asks, for every integer x ≥ 2, for a prime between x(x−1) and x^2 and a prime between x^2 and x(x+1). A proof would remove the ceiling. ",
+        {
+          "link": "arXiv:1812.02762",
+          "href": "https://arxiv.org/pdf/1812.02762"
+        }
+      ],
+      "headline": "A proof would put a prime in both Oppermann intervals for every x.",
+      "sentence": "The check stops at 2^64. Legendre’s one-interval conjecture is a different page."
+    },
+    "cards": [
+      {
+        "icon": "gap",
+        "figure": "2^64",
+        "title": "Checked range",
+        "sentence": "Below 2^64 the stronger inequality implies Oppermann’s conjecture. A proof would cover every larger x.",
+        "sourceLabel": "Visser ↗",
+        "sourceHref": "https://arxiv.org/pdf/1812.02762"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every integer x ≥ 2 there would be a prime in (x(x−1), x^2) and in (x^2, x(x+1))."
+          ],
+          [
+            "The check up to 2^64 would become a finite lemma."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Matt Visser, “Strong version of Andrica’s conjecture”, arXiv:1812.02762. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1812.02762"
+            },
+            ". The abstract: the verified inequality implies Oppermann’s conjecture for all primes p < 2^64."
+          ]
+        ]
+      }
+    ]
+  },
+  "Brocard.brocard_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2^64",
+      "caption": [
+        "Visser records that the same check below 2^64 covers Brocard’s conjecture. Brocard asks for at least four primes between the squares of consecutive primes, for every n ≥ 2. A proof would remove that ceiling. ",
+        {
+          "link": "arXiv:1812.02762",
+          "href": "https://arxiv.org/pdf/1812.02762"
+        }
+      ],
+      "headline": "A proof would give at least four primes between consecutive prime squares.",
+      "sentence": "The verification is limited to primes below 2^64."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "four primes",
+        "title": "Between squares",
+        "sentence": "Brocard’s four-prime claim is verified, through Visser’s inequality, below 2^64. A proof would cover every later pair.",
+        "sourceLabel": "Visser ↗",
+        "sourceHref": "https://arxiv.org/pdf/1812.02762"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every n ≥ 2 the interval (p_n^2, p_{n+1}^2) would contain at least four primes."
+          ],
+          [
+            "The check below 2^64 would remain finite."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Matt Visser, “Strong version of Andrica’s conjecture”, arXiv:1812.02762. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1812.02762"
+            },
+            ". The abstract: the standard and strong Brocard conjectures are verified for all primes p < 2^64."
+          ]
+        ]
+      }
+    ]
+  },
+  "WieferichPrime.infinite_isWieferichPrimeBase": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "10^{18}",
+      "caption": [
+        "Bachmann records that 1093 and 3511 are the only Wieferich primes below 10^18, that infinitely many are expected, and he proves the complementary fact that infinitely many primes are not Wieferich. The page asks, for every base a > 1, for infinitely many primes with a^{p−1} ≡ 1 mod p^2. ",
+        {
+          "link": "arXiv:2612.09531",
+          "href": "https://arxiv.org/pdf/2612.09531"
+        }
+      ],
+      "headline": "A proof would give infinitely many Wieferich primes to every base.",
+      "sentence": "Infinitely many non-Wieferich primes is the theorem in this paper."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "two known",
+        "title": "Below 10^{18}",
+        "sentence": "Only 1093 and 3511 are known below 10^18. The paper proves infinitely many primes fail the base-2 congruence.",
+        "sourceLabel": "Bachmann ↗",
+        "sourceHref": "https://arxiv.org/pdf/2612.09531"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every integer a > 1 there would be infinitely many primes p with a^{p−1} ≡ 1 (mod p^2)."
+          ],
+          [
+            "The non-Wieferich infinitude for base 2 would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Henrik Bachmann, “There are infinitely many non-Wolstenholme and non-Wieferich primes”, arXiv:2612.09531. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2612.09531"
+            },
+            ". He records the two Wieferich primes below 10^18, says infinitely many are expected, and proves infinitely many non-Wieferich primes."
+          ]
+        ]
+      }
+    ]
+  },
+  "WolstenholmePrime.wolstenholme_prime_infinite": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "10^{11}",
+      "caption": [
+        "Bachmann records that the only Wolstenholme primes up to 10^11 are 16843 and 2124679, that infinitely many are expected, and he proves there are infinitely many primes that are not Wolstenholme. A proof of infinitude would be the statement the page asks for, which this theorem does not give. ",
+        {
+          "link": "arXiv:2612.09531",
+          "href": "https://arxiv.org/pdf/2612.09531"
+        }
+      ],
+      "headline": "A proof would give infinitely many Wolstenholme primes.",
+      "sentence": "The paper proves the complementary infinitude."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "two known",
+        "title": "Below 10^{11}",
+        "sentence": "16843 and 2124679 are the only Wolstenholme primes known up to 10^11. Infinitely many non-Wolstenholme primes is the theorem.",
+        "sourceLabel": "Bachmann ↗",
+        "sourceHref": "https://arxiv.org/pdf/2612.09531"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be infinitely many primes p ≥ 5 for which the Wolstenholme congruence holds modulo p^4."
+          ],
+          [
+            "The infinitude of non-Wolstenholme primes would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Henrik Bachmann, “There are infinitely many non-Wolstenholme and non-Wieferich primes”, arXiv:2612.09531. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2612.09531"
+            },
+            ". He records the two Wolstenholme primes up to 10^11 and proves infinitely many primes are not Wolstenholme."
+          ]
+        ]
+      }
+    ]
+  },
+  "RiemannZetaValues.irrational_nine": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "ζ(9)",
+      "caption": [
+        "Lai writes that no specific odd zeta value beyond ζ(3) is known to be irrational, while Zudilin proved that at least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational. A proof for ζ(9) would name it. ",
+        {
+          "link": "arXiv:2501.05321",
+          "href": "https://arxiv.org/pdf/2501.05321"
+        }
+      ],
+      "headline": "A proof would make ζ(9) a specific irrational odd zeta value.",
+      "sentence": "Zudilin’s theorem does not select which of the four is irrational."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "one of four",
+        "title": "Unnamed",
+        "sentence": "At least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational. The page asks for ζ(9).",
+        "sourceLabel": "Lai ↗",
+        "sourceHref": "https://arxiv.org/pdf/2501.05321"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "ζ(9) would be irrational."
+          ],
+          [
+            "The unnamed alternative would remain until ζ(9) is identified."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Li Lai, “A note on the number of irrational odd zeta values, II”, arXiv:2501.05321. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2501.05321"
+            },
+            ". The introduction records Zudilin’s four-value theorem and that no specific odd value beyond ζ(3) is known to be irrational."
+          ]
+        ]
+      }
+    ]
+  },
+  "RiemannZetaValues.irrational_eleven": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "ζ(11)",
+      "caption": [
+        "The same theorem of Zudilin, as Lai records it, leaves ζ(11) unnamed among ζ(5), ζ(7), ζ(9), and ζ(11). A proof that ζ(11) is irrational would select it. The other three values have their own pages. ",
+        {
+          "link": "arXiv:2501.05321",
+          "href": "https://arxiv.org/pdf/2501.05321"
+        }
+      ],
+      "headline": "A proof would make ζ(11) a specific irrational odd zeta value.",
+      "sentence": "The four-value theorem does not name ζ(11)."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "ζ(11)",
+        "title": "Unnamed",
+        "sentence": "At least one of the four values is irrational. The page asks for ζ(11).",
+        "sourceLabel": "Lai ↗",
+        "sourceHref": "https://arxiv.org/pdf/2501.05321"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "ζ(11) would be irrational."
+          ],
+          [
+            "A proof that some other one of the four is irrational would not answer this page."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Li Lai, “A note on the number of irrational odd zeta values, II”, arXiv:2501.05321. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2501.05321"
+            },
+            ". Zudilin’s theorem, quoted there, is that at least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational."
+          ]
+        ]
+      }
+    ]
+  },
+  "Fermat.infinite_fermat_composite": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "composites",
+      "caption": [
+        "Shlossberg writes that it is still open whether infinitely many Fermat numbers are composite. A proof would settle that infinitude. It would not exhibit a new composite Fermat number. Infinitely many Fermat primes is a different page. ",
+        {
+          "link": "arXiv:2204.08302",
+          "href": "https://arxiv.org/pdf/2204.08302"
+        }
+      ],
+      "headline": "A proof would decide infinitude of composite Fermat numbers.",
+      "sentence": "Known composite examples are finite. The open question is infinitude."
+    },
+    "cards": [
+      {
+        "icon": "factor",
+        "figure": "open",
+        "title": "Fermat numbers",
+        "sentence": "The paper states that infinitude of composite Fermat numbers is open.",
+        "sourceLabel": "Shlossberg ↗",
+        "sourceHref": "https://arxiv.org/pdf/2204.08302"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be infinitely many composite numbers 2^{2^n}+1, or a proof of only finitely many."
+          ],
+          [
+            "The paper’s minimality criteria would remain characterizations."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Menachem Shlossberg, “Minimality conditions equivalent to the finitude of Fermat and Mersenne primes”, arXiv:2204.08302. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2204.08302"
+            },
+            ". The abstract: infinitude of composite Fermat numbers is still open."
+          ]
+        ]
+      }
+    ]
+  },
+  "Catalan.pillais_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "f ≠ 1",
+      "caption": [
+        "Heintze records that Mihăilescu settled x^n − y^m = 1: the only perfect powers differing by 1 are 9 and 8. He writes that f ≠ 1 is still open. The page asks for finiteness of a x^n − b y^m = c for each fixed nonzero difference. ",
+        {
+          "link": "arXiv:2201.10964",
+          "href": "https://arxiv.org/pdf/2201.10964"
+        }
+      ],
+      "headline": "A proof would say only finitely many perfect powers differ by any fixed integer.",
+      "sentence": "Difference 1 is a theorem. Every other fixed difference is the open case."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "9 and 8",
+        "title": "Difference 1",
+        "sentence": "3^2 and 2^3 are the only perfect powers differing by 1. For any other fixed difference, finiteness is open.",
+        "sourceLabel": "Heintze ↗",
+        "sourceHref": "https://arxiv.org/pdf/2201.10964"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For each fixed nonzero c the equation on the page would have finitely many solutions."
+          ],
+          [
+            "Mihăilescu’s theorem would remain the case c = 1."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Sebastian Heintze, “Pillai’s conjecture for polynomials”, arXiv:2201.10964. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2201.10964"
+            },
+            ". He cites Mihăilescu for f = 1 and writes that f ≠ 1 is still open."
+          ]
+        ]
+      }
+    ]
+  },
+  "monostable-homogeneous-simplex-dimension-nine": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "d = 9",
+      "caption": [
+        "Lángi records Dawson’s theorems: no monostable simplex exists in dimension d ≤ 8, and a monostable 11-simplex exists. Dimension 9 is not settled there. The page asks whether a monostable homogeneous simplex exists in dimension 9. ",
+        {
+          "link": "arXiv:2008.02090",
+          "href": "https://arxiv.org/pdf/2008.02090"
+        }
+      ],
+      "headline": "A solution would decide dimension 9.",
+      "sentence": "Dimensions through 8 are impossible and dimension 11 exists."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "≤ 8",
+        "title": "Settled range",
+        "sentence": "No monostable simplex exists through dimension 8, and one exists in dimension 11. Dimension 9 is the gap on this page.",
+        "sourceLabel": "Lángi ↗",
+        "sourceHref": "https://arxiv.org/pdf/2008.02090"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Dimension 9 would be shown to contain a monostable simplex, or ruled out."
+          ],
+          [
+            "The theorems for d ≤ 8 and d = 11 would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Zsolt Lángi, “A solution to some problems of Conway and Guy on monostable polyhedra”, arXiv:2008.02090. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2008.02090"
+            },
+            ". He records no monostable d-simplex for d ≤ 8, and a monostable 11-simplex."
+          ]
+        ]
+      }
+    ]
+  },
+  "Erdos142.erdos_142": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "N/(log N)^{1+c}",
+      "caption": [
+        "The page asks for an asymptotic formula for r_k(N), the size of the largest subset of {1,…,N} with no k-term arithmetic progression. For k = 3, Bloom and Sisask prove r_3(N) ≪ N/(log N)^{1+c}. That is an upper bound, not an asymptotic. ",
+        {
+          "link": "arXiv:2007.03528",
+          "href": "https://arxiv.org/pdf/2007.03528"
+        }
+      ],
+      "headline": "A solution would match r_k(N) by a main term.",
+      "sentence": "An upper bound does not identify the asymptotic density of the extremal set."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "k = 3",
+        "title": "Roth bound",
+        "sentence": "Sets without a 3-term progression have size ≪ N/(log N)^{1+c}. The page asks for a function asymptotic to r_k(N) for every k.",
+        "sourceLabel": "Bloom and Sisask ↗",
+        "sourceHref": "https://arxiv.org/pdf/2007.03528"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For each k there would be an f_k with r_k(N)/f_k(N) → 1."
+          ],
+          [
+            "The Bloom–Sisask inequality would remain an upper bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Thomas F. Bloom and Olof Sisask, “Breaking the logarithmic barrier in Roth’s theorem on arithmetic progressions”, arXiv:2007.03528. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2007.03528"
+            },
+            ". Theorem 1.1 is the bound N/(log N)^{1+c}."
+          ]
+        ]
+      }
+    ]
+  },
+  "lennard-jones-eight-atom-cluster-minimum": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "N = 8",
+      "caption": [
+        "Li’s 2026 preprint proves the six-atom Lennard-Jones minimum is the rational number −3267/257, and the title includes seven atoms. The abstract calls N = 8 the frontier and does not give an exact eight-atom energy. The page asks for that minimum. ",
+        {
+          "link": "arXiv:2611.37098",
+          "href": "https://arxiv.org/pdf/2611.37098"
+        }
+      ],
+      "headline": "A solution would give the exact eight-atom Lennard-Jones energy.",
+      "sentence": "Six atoms have an exact rational minimum in this preprint. Eight atoms do not."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "−3267/257",
+        "title": "Six atoms",
+        "sentence": "E_6 = −3267/257 is proved in the preprint. The eight-atom global minimum is the open page.",
+        "sourceLabel": "Li, preprint ↗",
+        "sourceHref": "https://arxiv.org/pdf/2611.37098"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The global minimum energy of eight Lennard-Jones particles would be a proved number."
+          ],
+          [
+            "The six-atom value would remain a smaller case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Xinze Li, “Exact global optimality and uniqueness of six- and seven-particle Lennard-Jones clusters”, arXiv:2611.37098, preprint (2026). ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2611.37098"
+            },
+            ". Theorem 1.1 gives E_6 = −3267/257. The abstract treats N = 8 as the frontier without an exact energy."
+          ]
+        ]
+      }
+    ]
   }
 }
