@@ -1,46 +1,28 @@
 import OMAStatements.S_mo_137095
-
--- Crux: ∀ (N : ℕ) (w : (Fin N → ℝ) → ℝ), ContDiff ℝ 2 w → radial w →
---   ∀ i : Fin N, coordinateDeriv i w 0 = 0.
-
-open OMA.S_mo_137095
-
-private theorem coordinateDeriv_origin
-    (N : ℕ) (w : Point N → ℝ) (hw : ContDiff ℝ 2 w) (hradial : radial w)
-    (i : Fin N) : coordinateDeriv i w 0 = 0 := by
-  let e : Point N := Pi.single i 1
-  let f : ℝ → ℝ := fun t => w (t • e)
-  have hline : Differentiable ℝ (fun t : ℝ => t • e) :=
-    differentiable_id.smul_const e
-  have hf : HasDerivAt f (deriv f 0) 0 :=
-    ((hw.differentiable (by norm_num)).comp hline).differentiableAt.hasDerivAt
-  have heven : (fun t : ℝ => f (-t)) = f := by
-    funext t
-    apply hradial
-    simp only [Pi.smul_apply, smul_eq_mul, neg_mul, neg_sq]
-  have hf' : HasDerivAt f (deriv f 0) (-(0 : ℝ)) := by
-    simpa only [neg_zero] using hf
-  have hneg : HasDerivAt (fun t : ℝ => f (-t)) (-deriv f 0) 0 := by
-    simpa only [Function.comp_def, mul_neg, mul_one] using
-      hf'.comp 0 (hasDerivAt_neg (0 : ℝ))
-  rw [heven] at hneg
-  have hzero : deriv f 0 = 0 := by
-    linarith [hneg.deriv]
-  simpa only [coordinateDeriv, zero_add, f, e] using hzero
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_137095.main := by
-  intro N w hN hw _ hradial _ hwOne _
-  let evalOrigin : (Point N → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj 0
-  have hspan :
-      Submodule.span ℝ (Set.range (fun i : Fin N => coordinateDeriv i w)) ≤
-        evalOrigin.ker := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i, rfl⟩
-    change coordinateDeriv i w 0 = 0
-    exact coordinateDeriv_origin N w hw hradial i
-  intro hmem
-  have hzero : dilationMode w 0 = 0 := hspan hmem
-  have hvalue : dilationMode w 0 = ((N : ℝ) - 2) / 2 := by
-    simp [dilationMode, dilated, hwOne]
-  have hdim : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  intro N w hN hw hpos hrad hmax h0 heq hmem
+  have hz : ∀ f ∈ Submodule.span ℝ (Set.range (fun i : Fin N => OMA.S_mo_137095.coordinateDeriv i w)),
+      f 0 = 0 := by
+    intro f hf
+    refine Submodule.span_induction ?_ ?_ ?_ ?_ hf
+    · rintro _ ⟨i, rfl⟩
+      unfold OMA.S_mo_137095.coordinateDeriv
+      have : IsLocalMax (fun t : ℝ => w (0 + t • Pi.single i (1 : ℝ))) 0 := by
+        refine Filter.Eventually.of_forall (fun t => ?_)
+        simp only [zero_add, zero_smul]
+        simpa using hmax _
+      exact this.deriv_eq_zero
+    · rfl
+    · intro x y _ _ hx hy; simp [hx, hy]
+    · intro a x _ hx; simp [hx]
+  have h1 := hz _ hmem
+  unfold OMA.S_mo_137095.dilationMode OMA.S_mo_137095.dilated at h1
+  simp only [smul_zero, h0, mul_one] at h1
+  have hd : HasDerivAt (fun s : ℝ => Real.rpow s (((N : ℝ) - 2) / 2)) ((((N : ℝ) - 2) / 2) * (1:ℝ) ^ ((((N : ℝ) - 2) / 2) - 1)) 1 :=
+    Real.hasDerivAt_rpow_const (Or.inl one_ne_zero)
+  rw [hd.deriv] at h1
+  have : (3:ℝ) ≤ N := by exact_mod_cast hN
+  simp at h1
   linarith
