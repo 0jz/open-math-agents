@@ -41,7 +41,9 @@ private theorem derivative_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
   apply Finset.sum_congr rfl
   intro p _
   rw [Finsupp.add_apply, add_mul, distribute_term a b p]
-  exact congrArg (_ + ·) (by simpa only [Nat.mul_comm a b] using distribute_term b a p)
+  have h : b.factorization p * (a*b/p) = a * (b.factorization p * (b/p)) := by
+    simpa only [Nat.mul_comm b a] using distribute_term b a p
+  rw [h]
 
 private theorem derivative_prime {p : ℕ} (hp : p.Prime) : arithmeticDerivative p = 1 := by
   simp [arithmeticDerivative, hp, Nat.div_self hp.pos]
