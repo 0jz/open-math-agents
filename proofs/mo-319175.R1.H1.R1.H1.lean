@@ -9,9 +9,10 @@ import OMAReductions.R_mo_319175_R1_H1_R1
 -/
 
 open Finset
-open Classical
 
 namespace MoatLeaf
+
+open Classical
 
 lemma norm_eq (z : GaussianInt) : Zsqrtd.norm z = z.re ^ 2 + z.im ^ 2 := by
   simp [Zsqrtd.norm_def]; ring
