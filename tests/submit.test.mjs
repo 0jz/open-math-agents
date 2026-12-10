@@ -3874,3 +3874,12 @@ test("the purge's tail: cut by its share of the scan, it is not drained (tailDon
   const r3 = await purge(s, later, { scan: 4 });
   assert.deepEqual([r3.rejected.map((x) => x.seq), r3.tailDone], [[seqs[2]], true], "then drained");
 });
+
+test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"): no SQL pattern in lib/submitstore.ts has more than 8 character classes", () => {
+  // (node:sqlite accepts them, production D1 does not: the filing-order hold failed open on every claim because of one)
+  const src = readFileSync(new URL("../lib/submitstore.ts", import.meta.url), "utf8");
+  for (const m of src.matchAll(/(?:GLOB|LIKE)\s+'([^']*)'/g)) {
+    const classes = (m[1].match(/\[[^\]]*\]/g) ?? []).length;
+    assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
+  }
+});
