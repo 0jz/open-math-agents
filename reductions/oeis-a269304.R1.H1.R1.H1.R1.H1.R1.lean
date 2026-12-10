@@ -88,15 +88,14 @@ def H2 : Prop := ∀ n : ℕ,
     ∃ i : ℕ, (max 1 (((step^[i]) n).primeFactors.sup id)) % 12 ≠ 1
 
 theorem main : H1 → H2 → OMA.R_oeis_a269304_R1_H1_R1_H1_R1.H1 := by
-  intro close far n hn hp hq hl hprime
+  intro close far n
   let p := max 1 (n.primeFactors.sup id)
   let q := max 1 ((step n).primeFactors.sup id)
   let k := n / p
   let r := step n / q
-  change p % 12 = 1 at hp
-  change q % 12 = 1 at hq
-  change p < q at hl
-  change k.Prime at hprime
+  change n % 12 = 11 → p % 12 = 1 → q % 12 = 1 → p < q → k.Prime →
+    ∃ i : ℕ, (max 1 (((step^[i]) n).primeFactors.sup id)) % 12 ≠ 1
+  intro hn hp hq hl hprime
   have hnp : 1 < n := by omega
   have hpn : p ∣ n := largest_dvd hnp
   have hnk : p*k = n := by
