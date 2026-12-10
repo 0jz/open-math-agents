@@ -112,7 +112,7 @@ theorem smooth_pair {x : ℕ} (hx : 1<x) (odd : ¬2∣x) :
   dsimp [y] at res
   omega
 
-theorem five_run {m : ℕ} (hm : 1<m) :
+theorem five_run {m : ℕ} (hm : 1 < m) :
     ∃ t≤3, ((a^[t]) (5*m)).Prime ∨ ((a^[t]) (5*m)).Coprime 10 := by
   by_contra! fail
   let g := fun b : ℕ => 2*b+1
@@ -158,8 +158,8 @@ theorem ten_entry {n : ℕ} (hn : 1<n) :
   let m := n/p
   have pp : p.Prime := Nat.prime_maxPrimeFac_of_one_lt n hn
   have e : n=m*p := (Nat.div_mul_cancel Nat.maxPrimeFac_dvd).symm
-  have hm : 1<m := by
-    have pos : 0<m := Nat.div_pos Nat.maxPrimeFac_le pp.pos
+  have hm : 1 < m := by
+    have pos : 0 < m := Nat.div_pos Nat.maxPrimeFac_le pp.pos
     apply lt_of_le_of_ne (Nat.succ_le_of_lt pos)
     intro one
     change 1=m at one
@@ -228,7 +228,7 @@ theorem three_block {n : ℕ} (hn : 1<n) (unit : n.Coprime 10) (three : 3∣n)
     exact dp
   obtain ⟨m,hm⟩ := three
   have nm : n=m*3 := hm.trans (Nat.mul_comm 3 m)
-  have mbig : 1<m := by
+  have mbig : 1 < m := by
     by_contra! h
     rcases (show m=0 ∨ m=1 by omega) with h|h <;> rw [h] at hm <;> norm_num at hm
     · omega
