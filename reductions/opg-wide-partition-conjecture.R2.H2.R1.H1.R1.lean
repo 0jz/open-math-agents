@@ -39,9 +39,11 @@ Write the partition as `hi ++ a :: a :: lo` (`decompose_unique_double`).
   the `lo = [1, 4]` chain (same rule for the rows `≥ 13`, other fixed table; `chain12_case`).
 * So `a ≤ 5` is closed.
 * `a = 6`: with `m + 1` the first missing part `≥ 7` (`Nat.find`), the parts `≤ m + 1` are known.
-  For the parts-below-`6` sets `{1, 4, 5}`, `{1, 2, 3, 4, 5}`, `{1, 2, 3, 4}`, `{1, 2, 3, 5}`, `{1, 2, 4, 5}`, `{1, 3, 4, 5}` every `m` is either excluded by the no-free-slot
+  For the parts-below-`6` sets `{1, 4, 5}`, `{1, 2, 3, 4, 5}`, `{1, 2, 3, 4}`, `{1, 2, 3, 5}`, `{1, 2, 4, 5}`, `{1, 3, 4, 5}`, `{1}` every `m` is either excluded by the no-free-slot
   hypothesis, filled by an explicit threshold table (`K = m + 1`), or not wide (`case6_lo*`).
-* What remains is `a = 6` with parts below `6` among `{1}`, `{1, 2}`, `{1, 3}`, `{1, 4}`, `{1, 5}`, `{1, 2, 3}`, `{1, 2, 4}`, `{1, 2, 5}`, `{1, 3, 4}`, `{1, 3, 5}` (`H1`) and `a ≥ 7` (`H2`).
+  For `{1}` and `m ≥ 17` the table is a periodic chain: a fixed bottom block plus one row per
+  `L ∈ [15, m]` given by a shape-indexed formula; validity is proved once for all `m` (`c6P1`–`c6P3`).
+* What remains is `a = 6` with parts below `6` among `{1, 2}`, `{1, 3}`, `{1, 4}`, `{1, 5}`, `{1, 2, 3}`, `{1, 2, 4}`, `{1, 2, 5}`, `{1, 3, 4}`, `{1, 3, 5}` (`H1`) and `a ≥ 7` (`H2`).
 -/
 
 namespace OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
@@ -57,8 +59,7 @@ def H1 : Prop :=
     (∃ b ∈ lam.parts, a < b) →
     (∀ v, 1 ≤ v → v < a → v ∈ lam.parts ∨ v + a ∈ lam.parts) →
     1 ∈ lam.parts →
-    ((2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
-      (2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
+    ((2 ∈ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
       (2 ∉ lam.parts ∧ 3 ∈ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∉ lam.parts) ∨
       (2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∈ lam.parts ∧ 5 ∉ lam.parts) ∨
       (2 ∉ lam.parts ∧ 3 ∉ lam.parts ∧ 4 ∉ lam.parts ∧ 5 ∈ lam.parts) ∨
@@ -2762,6 +2763,262 @@ theorem case_a5 (n : ℕ) (lam : Nat.Partition n)
   · exact case_a5_lo14 n lam ha hrest hnf m1 m2 m3 m4
   · exact case_a5_lo1 n lam ha hrest hnf m1 m2 m3 m4
 
+theorem c6S (S : ℕ → ℕ → ℕ) (hS : ∀ m L, S m L = if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5) (m L : ℕ) :
+    S m L < 6 ∧ ((S m L = 0 ∧ m % 2 = 0 ∧ L = m) ∨ (S m L = 1 ∧ m % 2 = 0 ∧ L + 1 = m) ∨
+      (S m L = 2 ∧ m % 2 = 1 ∧ L = m) ∨ (S m L = 3 ∧ m % 2 = 1 ∧ L + 1 = m) ∨
+      (S m L = 4 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 2 = 0) ∨ (S m L = 5 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 2 = 1)) := by
+  rw [hS]
+  split_ifs <;> omega
+
+theorem c6P1 (HK HV TV : List (List ℕ)) (CC : List ℕ)
+    (S : ℕ → ℕ → ℕ) (hS : ∀ m L, S m L = if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5)
+    (E : ℕ → ℕ → ℕ → ℕ) (hE : ∀ m L j, E m L j = if j < 6 then (if (HK.getD (S m L) []).getD j 0 = 1 then (HV.getD (S m L) []).getD j 0 else L - (HV.getD (S m L) []).getD j 0) else if L ≤ j + 6 then (TV.getD (S m L) []).getD (j + 6 - L) 0 else L + CC.getD (S m L) 0 - j)
+    (fH : ∀ s < 6, ∀ j < 6, ((HK.getD s []).getD j 0 = 0 ∧ (HV.getD s []).getD j 0 ≤ 5 ∧ (HV.getD s []).getD j 0 + CC.getD s 0 ≤ 5 ∧ j ≤ (HV.getD s []).getD j 0 + 3 ∧ (s = 0 ∨ s = 2 → j ≤ (HV.getD s []).getD j 0 + 1) ∧ (s = 1 ∨ s = 3 → j ≤ (HV.getD s []).getD j 0 + 2)) ∨ ((HK.getD s []).getD j 0 = 1 ∧ 1 ≤ (HV.getD s []).getD j 0 ∧ (HV.getD s []).getD j 0 ≤ 8 ∧ (HV.getD s []).getD j 0 < 7 + CC.getD s 0 ∧ s < 4))
+    (fC : ∀ s < 6, CC.getD s 0 ≤ 2 ∧ (s = 0 ∨ s = 2 → CC.getD s 0 ≤ 1) ∧ (4 ≤ s → CC.getD s 0 = 0))
+    (fT : ∀ s < 6, ∀ r < 6, 1 ≤ (TV.getD s []).getD r 0 ∧ (TV.getD s []).getD r 0 ≤ 8 ∧ (TV.getD s []).getD r 0 < 7 + CC.getD s 0 ∧ (TV.getD s []).getD r 0 + r ≤ 9 ∧ (s = 0 ∨ s = 2 → (TV.getD s []).getD r 0 + r ≤ 7) ∧ (s = 1 ∨ s = 3 → (TV.getD s []).getD r 0 + r ≤ 8) ∧ (4 ≤ s → (TV.getD s []).getD r 0 ≤ 6))
+    (fHi : ∀ s < 6, ∀ j < 6, ∀ j' < 6, (HK.getD s []).getD j 0 = (HK.getD s []).getD j' 0 → (HV.getD s []).getD j 0 = (HV.getD s []).getD j' 0 → j = j')
+    (fTi : ∀ s < 6, ∀ r < 6, ∀ r' < 6, (TV.getD s []).getD r 0 = (TV.getD s []).getD r' 0 → r = r')
+    (fHT : ∀ s < 6, ∀ j < 6, ∀ r < 6, (HK.getD s []).getD j 0 = 1 → (HV.getD s []).getD j 0 ≠ (TV.getD s []).getD r 0)
+    (fP3a : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ j < 6, ((HK.getD s []).getD j 0 = 0 → (HK.getD s' []).getD j 0 = 0 → (HV.getD s []).getD j 0 ≠ (HV.getD s' []).getD j 0 + d) ∧ ((HK.getD s []).getD j 0 = 1 → (HK.getD s' []).getD j 0 = 1 → (HV.getD s []).getD j 0 ≠ (HV.getD s' []).getD j 0))
+    (fP3b : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → CC.getD s' 0 ≠ CC.getD s 0 + d)
+    (fP3c : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r' < 6, r' < d → (TV.getD s' []).getD r' 0 + r' ≠ CC.getD s 0 + d + 6)
+    (fP3d : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r < 6, ∀ r' < 6, r' = r + d → (TV.getD s []).getD r 0 ≠ (TV.getD s' []).getD r' 0)
+    (m L j : ℕ) (hm : 17 ≤ m) (hL : 15 ≤ L) (hLm : L ≤ m) (hj : j < L) :
+    1 ≤ E m L j ∧ E m L j ≤ L ∧ E m L j + j ≤ m + 1 := by
+  obtain ⟨hs, hsh⟩ := c6S S hS m L
+  have a : j < 6 → _ := fun h => fH _ hs j h
+  have b : j + 6 - L < 6 → _ := fun h => fT _ hs (j + 6 - L) h
+  have c := fC _ hs
+  rw [hE]
+  split_ifs <;> omega
+
+theorem c6S4 (S : ℕ → ℕ → ℕ) (hS : ∀ m L, S m L = if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5) (m L : ℕ) (h : L ≤ m) :
+    (S m L < 4 → m ≤ L + 1) ∧ (S m L = 1 ∨ S m L = 3 → L + 1 = m) ∧ (S m L = 0 ∨ S m L = 2 → L = m) := by
+  obtain ⟨-, h1⟩ := c6S S hS m L
+  omega
+
+theorem c6Pre (S : ℕ → ℕ → ℕ) (hS : ∀ m L, S m L = if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5) (m L L' : ℕ) (h : L' < L) (hLm : L ≤ m) :
+    (1 ≤ (L - L') ∧ S m L' ≠ 0 ∧ S m L' ≠ 2 ∧ (S m L' = 1 → S m L = 0 ∧ (L - L') = 1) ∧ (S m L' = 3 → S m L = 2 ∧ (L - L') = 1) ∧ (S m L = 0 ∧ (L - L') = 1 → S m L' = 1) ∧ (S m L = 2 ∧ (L - L') = 1 → S m L' = 3) ∧ (S m L + S m L / 2 + (L - L') + S m L' + S m L' / 2) % 2 = 0) := by
+  obtain ⟨-, h1⟩ := c6S S hS m L
+  obtain ⟨-, h2⟩ := c6S S hS m L'
+  omega
+
+theorem c6R (HK HV TV : List (List ℕ)) (CC : List ℕ) (S : ℕ → ℕ → ℕ)
+    (E : ℕ → ℕ → ℕ → ℕ) (hE : ∀ m L j, E m L j = if j < 6 then (if (HK.getD (S m L) []).getD j 0 = 1 then (HV.getD (S m L) []).getD j 0 else L - (HV.getD (S m L) []).getD j 0) else if L ≤ j + 6 then (TV.getD (S m L) []).getD (j + 6 - L) 0 else L + CC.getD (S m L) 0 - j) (m L j : ℕ) (hj : j < L) :
+    (j < 6 ∧ (HK.getD (S m L) []).getD j 0 = 1 ∧ E m L j = (HV.getD (S m L) []).getD j 0) ∨
+    (j < 6 ∧ (HK.getD (S m L) []).getD j 0 ≠ 1 ∧ E m L j = L - (HV.getD (S m L) []).getD j 0) ∨
+    (6 ≤ j ∧ ∃ r, r < 6 ∧ j + 6 = L + r ∧ E m L j = (TV.getD (S m L) []).getD r 0) ∨
+    (6 ≤ j ∧ j + 6 < L ∧ E m L j + j = L + CC.getD (S m L) 0) := by
+  by_cases h6 : j < 6
+  · by_cases hk : (HK.getD (S m L) []).getD j 0 = 1
+    · exact Or.inl ⟨h6, hk, by rw [hE, if_pos h6, if_pos hk]⟩
+    · exact Or.inr (Or.inl ⟨h6, hk, by rw [hE, if_pos h6, if_neg hk]⟩)
+  · by_cases hl : L ≤ j + 6
+    · refine Or.inr (Or.inr (Or.inl ⟨by omega, j + 6 - L, by omega, by omega, ?_⟩))
+      rw [hE, if_neg h6, if_pos hl]
+    · refine Or.inr (Or.inr (Or.inr ⟨by omega, by omega, ?_⟩))
+      rw [hE, if_neg h6, if_neg hl]
+      omega
+
+set_option maxHeartbeats 1000000 in
+theorem c6P2 (HK HV TV : List (List ℕ)) (CC : List ℕ)
+    (S : ℕ → ℕ → ℕ) (hS : ∀ m L, S m L = if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5)
+    (E : ℕ → ℕ → ℕ → ℕ) (hE : ∀ m L j, E m L j = if j < 6 then (if (HK.getD (S m L) []).getD j 0 = 1 then (HV.getD (S m L) []).getD j 0 else L - (HV.getD (S m L) []).getD j 0) else if L ≤ j + 6 then (TV.getD (S m L) []).getD (j + 6 - L) 0 else L + CC.getD (S m L) 0 - j)
+    (fH : ∀ s < 6, ∀ j < 6, ((HK.getD s []).getD j 0 = 0 ∧ (HV.getD s []).getD j 0 ≤ 5 ∧ (HV.getD s []).getD j 0 + CC.getD s 0 ≤ 5 ∧ j ≤ (HV.getD s []).getD j 0 + 3 ∧ (s = 0 ∨ s = 2 → j ≤ (HV.getD s []).getD j 0 + 1) ∧ (s = 1 ∨ s = 3 → j ≤ (HV.getD s []).getD j 0 + 2)) ∨ ((HK.getD s []).getD j 0 = 1 ∧ 1 ≤ (HV.getD s []).getD j 0 ∧ (HV.getD s []).getD j 0 ≤ 8 ∧ (HV.getD s []).getD j 0 < 7 + CC.getD s 0 ∧ s < 4))
+    (fC : ∀ s < 6, CC.getD s 0 ≤ 2 ∧ (s = 0 ∨ s = 2 → CC.getD s 0 ≤ 1) ∧ (4 ≤ s → CC.getD s 0 = 0))
+    (fT : ∀ s < 6, ∀ r < 6, 1 ≤ (TV.getD s []).getD r 0 ∧ (TV.getD s []).getD r 0 ≤ 8 ∧ (TV.getD s []).getD r 0 < 7 + CC.getD s 0 ∧ (TV.getD s []).getD r 0 + r ≤ 9 ∧ (s = 0 ∨ s = 2 → (TV.getD s []).getD r 0 + r ≤ 7) ∧ (s = 1 ∨ s = 3 → (TV.getD s []).getD r 0 + r ≤ 8) ∧ (4 ≤ s → (TV.getD s []).getD r 0 ≤ 6))
+    (fHi : ∀ s < 6, ∀ j < 6, ∀ j' < 6, (HK.getD s []).getD j 0 = (HK.getD s []).getD j' 0 → (HV.getD s []).getD j 0 = (HV.getD s []).getD j' 0 → j = j')
+    (fTi : ∀ s < 6, ∀ r < 6, ∀ r' < 6, (TV.getD s []).getD r 0 = (TV.getD s []).getD r' 0 → r = r')
+    (fHT : ∀ s < 6, ∀ j < 6, ∀ r < 6, (HK.getD s []).getD j 0 = 1 → (HV.getD s []).getD j 0 ≠ (TV.getD s []).getD r 0)
+    (fP3a : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ j < 6, ((HK.getD s []).getD j 0 = 0 → (HK.getD s' []).getD j 0 = 0 → (HV.getD s []).getD j 0 ≠ (HV.getD s' []).getD j 0 + d) ∧ ((HK.getD s []).getD j 0 = 1 → (HK.getD s' []).getD j 0 = 1 → (HV.getD s []).getD j 0 ≠ (HV.getD s' []).getD j 0))
+    (fP3b : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → CC.getD s' 0 ≠ CC.getD s 0 + d)
+    (fP3c : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r' < 6, r' < d → (TV.getD s' []).getD r' 0 + r' ≠ CC.getD s 0 + d + 6)
+    (fP3d : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r < 6, ∀ r' < 6, r' = r + d → (TV.getD s []).getD r 0 ≠ (TV.getD s' []).getD r' 0)
+    (m L j j' : ℕ) (hm : 17 ≤ m) (hL : 15 ≤ L) (hLm : L ≤ m) (hj : j < L) (hj' : j' < L)
+    (h0 : E m L j = E m L j') : j = j' := by
+  obtain ⟨hs, -⟩ := c6S S hS m L
+  have c := fC _ hs
+  rcases c6R HK HV TV CC S E hE m L j hj with ⟨u6, uk, ue⟩ | ⟨u6, uk, ue⟩ | ⟨u6, ur, ur6, urj, ue⟩ | ⟨u6, um, ue⟩ <;>
+    rcases c6R HK HV TV CC S E hE m L j' hj' with ⟨w6, wk, we⟩ | ⟨w6, wk, we⟩ | ⟨w6, wr, wr6, wrj, we⟩ | ⟨w6, wm, we⟩
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs j' w6
+    have g := fHi _ hs j u6 j' w6
+    omega
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs j' w6
+    have g := fHi _ hs j u6 j' w6
+    omega
+  · have uf := fH _ hs j u6
+    have wf := fT _ hs wr wr6
+    have g := fHT _ hs j u6 wr wr6 uk
+    omega
+  · have uf := fH _ hs j u6
+    omega
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs j' w6
+    have g := fHi _ hs j u6 j' w6
+    omega
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs j' w6
+    have g := fHi _ hs j u6 j' w6
+    omega
+  · have uf := fH _ hs j u6
+    have wf := fT _ hs wr wr6
+    omega
+  · have uf := fH _ hs j u6
+    omega
+  · have uf := fT _ hs ur ur6
+    have wf := fH _ hs j' w6
+    have g := fHT _ hs j' w6 ur ur6 wk
+    omega
+  · have uf := fT _ hs ur ur6
+    have wf := fH _ hs j' w6
+    omega
+  · have uf := fT _ hs ur ur6
+    have wf := fT _ hs wr wr6
+    have g := fTi _ hs ur ur6 wr wr6
+    omega
+  · have uf := fT _ hs ur ur6
+    omega
+  · have wf := fH _ hs j' w6
+    omega
+  · have wf := fH _ hs j' w6
+    omega
+  · have wf := fT _ hs wr wr6
+    omega
+  · omega
+
+set_option maxHeartbeats 1000000 in
+theorem c6P3 (HK HV TV : List (List ℕ)) (CC : List ℕ)
+    (S : ℕ → ℕ → ℕ) (hS : ∀ m L, S m L = if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5)
+    (E : ℕ → ℕ → ℕ → ℕ) (hE : ∀ m L j, E m L j = if j < 6 then (if (HK.getD (S m L) []).getD j 0 = 1 then (HV.getD (S m L) []).getD j 0 else L - (HV.getD (S m L) []).getD j 0) else if L ≤ j + 6 then (TV.getD (S m L) []).getD (j + 6 - L) 0 else L + CC.getD (S m L) 0 - j)
+    (fH : ∀ s < 6, ∀ j < 6, ((HK.getD s []).getD j 0 = 0 ∧ (HV.getD s []).getD j 0 ≤ 5 ∧ (HV.getD s []).getD j 0 + CC.getD s 0 ≤ 5 ∧ j ≤ (HV.getD s []).getD j 0 + 3 ∧ (s = 0 ∨ s = 2 → j ≤ (HV.getD s []).getD j 0 + 1) ∧ (s = 1 ∨ s = 3 → j ≤ (HV.getD s []).getD j 0 + 2)) ∨ ((HK.getD s []).getD j 0 = 1 ∧ 1 ≤ (HV.getD s []).getD j 0 ∧ (HV.getD s []).getD j 0 ≤ 8 ∧ (HV.getD s []).getD j 0 < 7 + CC.getD s 0 ∧ s < 4))
+    (fC : ∀ s < 6, CC.getD s 0 ≤ 2 ∧ (s = 0 ∨ s = 2 → CC.getD s 0 ≤ 1) ∧ (4 ≤ s → CC.getD s 0 = 0))
+    (fT : ∀ s < 6, ∀ r < 6, 1 ≤ (TV.getD s []).getD r 0 ∧ (TV.getD s []).getD r 0 ≤ 8 ∧ (TV.getD s []).getD r 0 < 7 + CC.getD s 0 ∧ (TV.getD s []).getD r 0 + r ≤ 9 ∧ (s = 0 ∨ s = 2 → (TV.getD s []).getD r 0 + r ≤ 7) ∧ (s = 1 ∨ s = 3 → (TV.getD s []).getD r 0 + r ≤ 8) ∧ (4 ≤ s → (TV.getD s []).getD r 0 ≤ 6))
+    (fHi : ∀ s < 6, ∀ j < 6, ∀ j' < 6, (HK.getD s []).getD j 0 = (HK.getD s []).getD j' 0 → (HV.getD s []).getD j 0 = (HV.getD s []).getD j' 0 → j = j')
+    (fTi : ∀ s < 6, ∀ r < 6, ∀ r' < 6, (TV.getD s []).getD r 0 = (TV.getD s []).getD r' 0 → r = r')
+    (fHT : ∀ s < 6, ∀ j < 6, ∀ r < 6, (HK.getD s []).getD j 0 = 1 → (HV.getD s []).getD j 0 ≠ (TV.getD s []).getD r 0)
+    (fP3a : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ j < 6, ((HK.getD s []).getD j 0 = 0 → (HK.getD s' []).getD j 0 = 0 → (HV.getD s []).getD j 0 ≠ (HV.getD s' []).getD j 0 + d) ∧ ((HK.getD s []).getD j 0 = 1 → (HK.getD s' []).getD j 0 = 1 → (HV.getD s []).getD j 0 ≠ (HV.getD s' []).getD j 0))
+    (fP3b : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → CC.getD s' 0 ≠ CC.getD s 0 + d)
+    (fP3c : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r' < 6, r' < d → (TV.getD s' []).getD r' 0 + r' ≠ CC.getD s 0 + d + 6)
+    (fP3d : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r < 6, ∀ r' < 6, r' = r + d → (TV.getD s []).getD r 0 ≠ (TV.getD s' []).getD r' 0)
+    (m L L' j : ℕ) (hm : 17 ≤ m) (hL : 15 ≤ L') (hLL : L' < L) (hLm : L ≤ m) (hj : j < L') :
+    E m L j ≠ E m L' j := by
+  obtain ⟨hs, -⟩ := c6S S hS m L
+  obtain ⟨hs', -⟩ := c6S S hS m L'
+  have z := c6S4 S hS m L hLm
+  have z' := c6S4 S hS m L' (by omega)
+  have c := fC _ hs
+  have c' := fC _ hs'
+  intro h0
+  rcases c6R HK HV TV CC S E hE m L j (by omega) with ⟨u6, uk, ue⟩ | ⟨u6, uk, ue⟩ | ⟨u6, ur, ur6, urj, ue⟩ | ⟨u6, um, ue⟩ <;>
+    rcases c6R HK HV TV CC S E hE m L' j hj with ⟨w6, wk, we⟩ | ⟨w6, wk, we⟩ | ⟨w6, wr, wr6, wrj, we⟩ | ⟨w6, wm, we⟩
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs' j w6
+    by_cases hd : L - L' < 6
+    · have q := fP3a _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm) j u6
+      omega
+    · omega
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs' j w6
+    by_cases hd : L - L' < 6
+    · have q := fP3a _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm) j u6
+      omega
+    · omega
+  · omega
+  · omega
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs' j w6
+    by_cases hd : L - L' < 6
+    · have q := fP3a _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm) j u6
+      omega
+    · omega
+  · have uf := fH _ hs j u6
+    have wf := fH _ hs' j w6
+    by_cases hd : L - L' < 6
+    · have q := fP3a _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm) j u6
+      omega
+    · omega
+  · omega
+  · omega
+  · omega
+  · omega
+  · have uf := fT _ hs ur ur6
+    have wf := fT _ hs' wr wr6
+    by_cases hd : L - L' < 6
+    · have q := fP3d _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm) ur ur6 wr wr6 (by omega)
+      omega
+    · omega
+  · omega
+  · omega
+  · omega
+  · have wf := fT _ hs' wr wr6
+    by_cases hd : L - L' < 6
+    · have q := fP3c _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm) wr wr6 (by omega)
+      omega
+    · omega
+  · by_cases hd : L - L' < 6
+    · have q := fP3b _ hs _ hs' _ hd (c6Pre S hS m L L' hLL hLm)
+      omega
+    · omega
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fH : ∀ s < 6, ∀ j < 6, ((([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 0 ∧ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ≤ 5 ∧ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 + ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 ≤ 5 ∧ j ≤ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 + 3 ∧ (s = 0 ∨ s = 2 → j ≤ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 + 1) ∧ (s = 1 ∨ s = 3 → j ≤ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 + 2)) ∨ ((([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 1 ∧ 1 ≤ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ∧ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ≤ 8 ∧ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 < 7 + ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 ∧ s < 4) := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fC : ∀ s < 6, ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 ≤ 2 ∧ (s = 0 ∨ s = 2 → ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 ≤ 1) ∧ (4 ≤ s → ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 = 0) := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fT : ∀ s < 6, ∀ r < 6, 1 ≤ (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 ∧ (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 ≤ 8 ∧ (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 < 7 + ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 ∧ (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 + r ≤ 9 ∧ (s = 0 ∨ s = 2 → (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 + r ≤ 7) ∧ (s = 1 ∨ s = 3 → (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 + r ≤ 8) ∧ (4 ≤ s → (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 ≤ 6) := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fHi : ∀ s < 6, ∀ j < 6, ∀ j' < 6, (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j' 0 → (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 = (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j' 0 → j = j' := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fTi : ∀ s < 6, ∀ r < 6, ∀ r' < 6, (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 = (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r' 0 → r = r' := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fHT : ∀ s < 6, ∀ j < 6, ∀ r < 6, (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 1 → (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ≠ (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fP3a : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ j < 6, ((([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 0 → (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s' []).getD j 0 = 0 → (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ≠ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s' []).getD j 0 + d) ∧ ((([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 1 → (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s' []).getD j 0 = 1 → (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ≠ (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s' []).getD j 0) := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fP3b : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ([1, 0, 0, 2, 0, 0] : List ℕ).getD s' 0 ≠ ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 + d := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fP3c : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r' < 6, r' < d → (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s' []).getD r' 0 + r' ≠ ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 + d + 6 := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_fP3d : ∀ s < 6, ∀ s' < 6, ∀ d < 6, (1 ≤ d ∧ s' ≠ 0 ∧ s' ≠ 2 ∧ (s' = 1 → s = 0 ∧ d = 1) ∧ (s' = 3 → s = 2 ∧ d = 1) ∧ (s = 0 ∧ d = 1 → s' = 1) ∧ (s = 2 ∧ d = 1 → s' = 3) ∧ (s + s / 2 + d + s' + s' / 2) % 2 = 0) → ∀ r < 6, ∀ r' < 6, r' = r + d → (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD r 0 ≠ (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s' []).getD r' 0 := by decide
+
+theorem c6lo1_T1 : ∀ i < 11, ∀ j < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0, 1 ≤ (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 ∧ (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 ≤ ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0 ∧ (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 + j ≤ 16 := by decide
+
+theorem c6lo1_T2 : ∀ i < 11, ∀ j < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0, ∀ j' < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0, (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 = (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j' 0 → j = j' := by decide
+
+theorem c6lo1_T3 : ∀ i < 11, ∀ i' < i, ∀ j < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0, j < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i' 0 → (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 ≠ (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i' []).getD j 0 := by decide
+
+theorem c6lo1_TLb : ∀ i < 11, ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0 ≤ 14 := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_HB : ∀ s < 6, ∀ j < 6, (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 1 → ∀ i < 11, j < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0 → (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 ≠ (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 := by decide
+
+set_option synthInstance.maxHeartbeats 400000 in
+set_option synthInstance.maxSize 4096 in
+theorem c6lo1_F4 : ∀ s < 6, ∀ L < 20, 15 ≤ L → (s + s / 2) % 2 = L % 2 → (s < 4 → 16 ≤ L) →
+    ∀ i < 11, ∀ j < ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD i 0, (j < 6 → (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 0) → (if j < 6 then (if (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD s []).getD j 0 = 1 then (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0 else L - (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD s []).getD j 0) else if L ≤ j + 6 then (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD s []).getD (j + 6 - L) 0 else L + ([1, 0, 0, 2, 0, 0] : List ℕ).getD s 0 - j) ≠ (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD i []).getD j 0 := by decide
+
 /-- The case `a = 6` with parts below `6` equal to `{1, 4, 5}`. -/
 theorem case6_lo145 (n : ℕ) (lam : Nat.Partition n)
     (ha : lam.parts.count 6 = 2)
@@ -3155,6 +3412,211 @@ theorem case6_lo1345 (n : ℕ) (lam : Nat.Partition n)
     interval_cases d <;> decide
   · omega
 
+set_option maxHeartbeats 4000000 in
+/-- The case `a = 6` with parts below `6` equal to `{1}`. -/
+theorem case6_lo1 (n : ℕ) (lam : Nat.Partition n)
+    (ha : lam.parts.count 6 = 2)
+    (hrest : ∀ b ≠ 6, lam.parts.count b ≤ 1)
+    (hnf : ∀ v, 1 ≤ v → v < 6 → v ∈ lam.parts ∨ v + 6 ∈ lam.parts)
+    (m1 : 1 ∈ lam.parts) (n2 : 2 ∉ lam.parts) (n3 : 3 ∉ lam.parts) (n4 : 4 ∉ lam.parts) (n5 : 5 ∉ lam.parts)
+    (hw : IsWide lam.parts) : IsLatin lam.parts := by
+  classical
+  have f2 : 8 ∈ lam.parts := by
+    rcases hnf 2 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n2
+    · simpa using h
+  have f3 : 9 ∈ lam.parts := by
+    rcases hnf 3 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n3
+    · simpa using h
+  have f4 : 10 ∈ lam.parts := by
+    rcases hnf 4 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n4
+    · simpa using h
+  have f5 : 11 ∈ lam.parts := by
+    rcases hnf 5 (by norm_num) (by norm_num) with h | h
+    · exact absurd h n5
+    · simpa using h
+  have hex : ∃ g, 7 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 7, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg7 : 7 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 7 ≤ d → d < Nat.find hex → d ∈ lam.parts :=
+    fun d h7 hd => by_contra fun hc => Nat.find_min hex hd ⟨h7, hc⟩
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg7 hgn hmem
+  have e2 : m + 1 ≠ 8 := fun h => hgn (by rw [h]; exact f2)
+  have e3 : m + 1 ≠ 9 := fun h => hgn (by rw [h]; exact f3)
+  have e4 : m + 1 ≠ 10 := fun h => hgn (by rw [h]; exact f4)
+  have e5 : m + 1 ≠ 11 := fun h => hgn (by rw [h]; exact f5)
+  have hcnt : ∀ d, d ≤ m + 1 → lam.parts.count d =
+      if d = 6 then 2 else if d = 1 ∨ (7 ≤ d ∧ d ≤ m) then 1 else 0 := by
+    intro d hd
+    by_cases d6 : d = 6
+    · rw [if_pos d6, d6, ha]
+    rw [if_neg d6]
+    by_cases hc : d = 1 ∨ (7 ≤ d ∧ d ≤ m)
+    · rw [if_pos hc]
+      rcases hc with h|h
+      · rw [h]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      · exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d h.1 (by omega)))
+    rw [if_neg hc]
+    apply Multiset.count_eq_zero.mpr
+    intro hd'
+    have := lam.parts_pos hd'
+    rcases (show d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ d = m + 1 by omega) with h|h|h|h|h
+    · exact n2 (h ▸ hd')
+    · exact n3 (h ▸ hd')
+    · exact n4 (h ▸ hd')
+    · exact n5 (h ▸ hd')
+    · exact hgn (h ▸ hd')
+  by_cases hM : 17 ≤ m
+  · obtain ⟨S, hS⟩ : ∃ S : ℕ → ℕ → ℕ, ∀ m L, S m L =
+        if m % 2 = 0 ∧ L = m then 0 else if m % 2 = 0 ∧ L + 1 = m then 1 else if m % 2 = 1 ∧ L = m then 2 else if m % 2 = 1 ∧ L + 1 = m then 3 else if L % 2 = 0 then 4 else 5 := ⟨_, fun _ _ => rfl⟩
+    obtain ⟨E, hE⟩ : ∃ E : ℕ → ℕ → ℕ → ℕ, ∀ m L j, E m L j =
+        if j < 6 then (if (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD (S m L) []).getD j 0 = 1 then (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD (S m L) []).getD j 0 else L - (([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)).getD (S m L) []).getD j 0) else if L ≤ j + 6 then (([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)).getD (S m L) []).getD (j + 6 - L) 0 else L + ([1, 0, 0, 2, 0, 0] : List ℕ).getD (S m L) 0 - j := ⟨_, fun _ _ _ => rfl⟩
+    have hm17 : 17 ≤ m := hM
+    have hlen : ((List.range (m - 14)).map (fun k => m - k)).length = m - 14 := by simp
+    have hnd : ((List.range (m - 14)).map (fun k => m - k)).Nodup := by
+      apply List.Nodup.map_on _ List.nodup_range
+      intro x hx y hy hxy
+      rw [List.mem_range] at hx hy
+      omega
+    have hrc : ∀ d, ((List.range (m - 14)).map (fun k => m - k)).count d = if 15 ≤ d ∧ d ≤ m then 1 else 0 := by
+      intro d
+      rw [hnd.count]
+      by_cases h : 15 ≤ d ∧ d ≤ m
+      · rw [if_pos h, if_pos]
+        exact List.mem_map.mpr ⟨m - d, List.mem_range.mpr (by omega), by omega⟩
+      · rw [if_neg h, if_neg]
+        intro hd
+        obtain ⟨k, hk, hkd⟩ := List.mem_map.mp hd
+        rw [List.mem_range] at hk
+        omega
+    have hTLc : ∀ d, ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).count d =
+        if d = 6 then 2 else if (7 ≤ d ∧ d ≤ 14) ∨ d = 1 then 1 else 0 := by
+      intro d
+      simp only [List.count_cons, List.count_nil, beq_iff_eq]
+      split_ifs <;> omega
+    have hBlen : (((List.range (m - 14)).map (fun k => m - k)) ++ ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ)).length = m - 14 + 11 := by simp
+    have hBget : ∀ k, (((List.range (m - 14)).map (fun k => m - k)) ++ ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ)).getD k 0 = if k < m - 14 then m - k else ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ).getD (k - (m - 14)) 0 := by
+      intro k
+      by_cases hk : k < m - 14
+      · rw [List.getD_append _ _ _ _ (by rw [hlen]; exact hk), if_pos hk,
+          List.getD_eq_getElem _ _ (by rw [hlen]; exact hk)]
+        simp
+      · rw [List.getD_append_right _ _ _ _ (by rw [hlen]; omega), hlen, if_neg hk]
+    refine finish_fun lam (m + 1) (((List.range (m - 14)).map (fun k => m - k)) ++ ([14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] : List ℕ))
+      (fun k j => if k < m - 14 then E m (m - k) j else (([[14, 12, 13, 9, 10, 11, 8, 7, 5, 2, 6, 1, 4, 3], [12, 13, 10, 11, 8, 9, 7, 1, 4, 6, 5, 3, 2], [7, 11, 12, 10, 9, 8, 5, 3, 6, 1, 4, 2], [9, 10, 11, 8, 5, 7, 4, 6, 1, 3, 2], [10, 8, 9, 1, 7, 4, 6, 2, 3, 5], [8, 9, 1, 7, 6, 5, 3, 4, 2], [6, 7, 8, 4, 3, 1, 2, 5], [4, 6, 7, 5, 2, 3, 1], [5, 4, 6, 3, 1, 2], [3, 1, 5, 2, 4, 6], [1]] : List (List ℕ)).getD (k - (m - 14)) []).getD j 0)
+      (fun d hd => hrest d (by omega)) ?_ ?_ ?_ ?_ ?_ ?_
+    · intro d hd
+      rw [hcnt d hd, List.count_append, hrc, hTLc]
+      split_ifs <;> omega
+    · intro d hd
+      rcases List.mem_append.mp hd with h | h
+      · obtain ⟨k, _, rfl⟩ := List.mem_map.mp h
+        omega
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        omega
+    · rw [List.pairwise_append]
+      refine ⟨List.pairwise_map.mpr (List.pairwise_lt_range.imp (fun h => by omega)), by decide, ?_⟩
+      intro a ha' b hb
+      obtain ⟨k, hk, rfl⟩ := List.mem_map.mp ha'
+      rw [List.mem_range] at hk
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+      omega
+    · intro k hk j hj
+      rw [hBlen] at hk
+      rw [hBget] at hj ⊢
+      try dsimp only
+      by_cases hk14 : k < m - 14
+      · simp only [if_pos hk14] at hj ⊢
+        exact c6P1 ([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)) ([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)) ([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)) ([1, 0, 0, 2, 0, 0] : List ℕ) S hS E hE c6lo1_fH c6lo1_fC c6lo1_fT c6lo1_fHi c6lo1_fTi c6lo1_fHT c6lo1_fP3a c6lo1_fP3b c6lo1_fP3c c6lo1_fP3d m (m - k) j hm17 (by omega) (by omega) hj
+      · simp only [if_neg hk14] at hj ⊢
+        have := c6lo1_T1 (k - (m - 14)) (by omega) j hj
+        omega
+    · intro k hk j hj j' hj' h
+      rw [hBlen] at hk
+      rw [hBget] at hj hj'
+      try dsimp only at h
+      by_cases hk14 : k < m - 14
+      · simp only [if_pos hk14] at hj hj' h
+        exact c6P2 ([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)) ([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)) ([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)) ([1, 0, 0, 2, 0, 0] : List ℕ) S hS E hE c6lo1_fH c6lo1_fC c6lo1_fT c6lo1_fHi c6lo1_fTi c6lo1_fHT c6lo1_fP3a c6lo1_fP3b c6lo1_fP3c c6lo1_fP3d m (m - k) j j' hm17 (by omega) (by omega) hj hj' h
+      · simp only [if_neg hk14] at hj hj' h
+        exact c6lo1_T2 (k - (m - 14)) (by omega) j hj j' hj' h
+    · intro k hk k' hk' j hj hj'
+      rw [hBlen] at hk
+      rw [hBget] at hj hj'
+      try dsimp only
+      by_cases hk14 : k < m - 14
+      · have hk14' : k' < m - 14 := by omega
+        simp only [if_pos hk14, if_pos hk14'] at hj hj' ⊢
+        exact (c6P3 ([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)) ([[1, 0, 2, 6, 3, 4], [2, 1, 0, 3, 4, 5], [1, 0, 2, 3, 4, 5], [1, 5, 0, 6, 2, 3], [0, 2, 1, 4, 5, 3], [4, 0, 1, 2, 3, 5]] : List (List ℕ)) ([[7, 5, 1, 4, 3, 2], [4, 3, 6, 5, 1, 2], [4, 6, 5, 3, 1, 2], [8, 7, 3, 4, 1, 2], [1, 5, 6, 2, 4, 3], [4, 3, 6, 5, 1, 2]] : List (List ℕ)) ([1, 0, 0, 2, 0, 0] : List ℕ) S hS E hE c6lo1_fH c6lo1_fC c6lo1_fT c6lo1_fHi c6lo1_fTi c6lo1_fHT c6lo1_fP3a c6lo1_fP3b c6lo1_fP3c c6lo1_fP3d m (m - k') (m - k) j hm17 (by omega) (by omega) (by omega) hj).symm
+      · simp only [if_neg hk14] at hj ⊢
+        by_cases hk14' : k' < m - 14
+        · simp only [if_pos hk14'] at hj' ⊢
+          rw [hE]
+          obtain ⟨hs, hsh⟩ := c6S S hS m (m - k')
+          have t1 := c6lo1_T1 (k - (m - 14)) (by omega) j hj
+          have tl := c6lo1_TLb (k - (m - 14)) (by omega)
+          by_cases hj6 : j < 6 ∧ (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD (S m (m - k')) []).getD j 0 = 1
+          · rw [if_pos hj6.1, if_pos hj6.2]
+            exact (c6lo1_HB _ hs j hj6.1 hj6.2 (k - (m - 14)) (by omega) hj).symm
+          · have hk0 : j < 6 → (([[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD (S m (m - k')) []).getD j 0 = 0 := fun h => by
+              rcases c6lo1_fH _ hs j h with h' | h'
+              · exact h'.1
+              · exact absurd ⟨h, h'.1⟩ hj6
+            by_cases hL19 : m - k' ≤ 19
+            · exact (c6lo1_F4 _ hs (m - k') (by omega) (by omega) (by omega) (by omega)
+                (k - (m - 14)) (by omega) j hj hk0).symm
+            · have a : j < 6 → _ := fun h => c6lo1_fH _ hs j h
+              have c := c6lo1_fC _ hs
+              split_ifs <;> omega
+        · simp only [if_neg hk14'] at hj' ⊢
+          exact c6lo1_T3 (k - (m - 14)) (by omega) (k' - (m - 14)) (by omega) j hj hj'
+  have hm6 : 6 ≤ m := by omega
+  have hmh : m ≤ 16 := by omega
+  interval_cases m
+  · refine finish lam 7 [6, 6, 1] [[2, 6, 5, 4, 3, 1], [6, 5, 4, 3, 1, 2], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · omega
+  · omega
+  · omega
+  · omega
+  · refine finish lam 12 [11, 10, 9, 8, 7, 6, 6, 1] [[11, 10, 1, 9, 8, 7, 6, 5, 4, 3, 2], [10, 9, 8, 7, 5, 6, 4, 3, 2, 1], [9, 8, 7, 4, 6, 5, 3, 2, 1], [8, 7, 5, 6, 3, 4, 2, 1], [7, 5, 6, 2, 4, 3, 1], [6, 4, 3, 5, 1, 2], [5, 6, 4, 3, 2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 13 [12, 11, 10, 9, 8, 7, 6, 6, 1] [[12, 9, 11, 10, 7, 8, 5, 6, 4, 1, 3, 2], [9, 11, 10, 1, 8, 6, 7, 4, 5, 3, 2], [10, 8, 7, 5, 9, 1, 6, 3, 2, 4], [8, 4, 9, 7, 6, 5, 3, 2, 1], [7, 1, 8, 6, 3, 2, 4, 5], [6, 3, 4, 2, 5, 7, 1], [2, 5, 6, 4, 1, 3], [5, 6, 1, 3, 2, 4], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 14 [13, 12, 11, 10, 9, 8, 7, 6, 6, 1] [[12, 13, 10, 11, 9, 2, 8, 7, 6, 5, 4, 3, 1], [6, 11, 12, 8, 10, 9, 7, 2, 5, 4, 3, 1], [10, 7, 11, 9, 8, 6, 5, 3, 4, 1, 2], [7, 6, 9, 10, 1, 8, 4, 5, 3, 2], [9, 8, 3, 7, 5, 4, 2, 6, 1], [8, 5, 4, 2, 3, 7, 6, 1], [2, 4, 7, 5, 6, 3, 1], [3, 1, 2, 6, 4, 5], [5, 3, 6, 4, 2, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 15 [14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] [[10, 14, 13, 12, 11, 9, 6, 8, 7, 2, 5, 4, 3, 1], [13, 11, 12, 6, 10, 8, 9, 7, 5, 4, 2, 3, 1], [12, 9, 11, 7, 8, 10, 5, 3, 4, 6, 1, 2], [11, 4, 9, 10, 2, 7, 8, 6, 1, 5, 3], [8, 10, 1, 4, 9, 5, 7, 2, 6, 3], [7, 8, 6, 9, 5, 1, 2, 4, 3], [5, 6, 8, 2, 7, 4, 3, 1], [3, 5, 7, 1, 6, 2, 4], [4, 2, 5, 3, 1, 6], [6, 1, 2, 5, 4, 3], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 16 [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] [[15, 9, 14, 13, 12, 11, 10, 7, 8, 6, 5, 3, 4, 2, 1], [14, 5, 13, 12, 11, 10, 9, 8, 6, 7, 4, 2, 3, 1], [4, 13, 12, 11, 10, 8, 7, 9, 3, 2, 6, 5, 1], [7, 12, 11, 10, 8, 9, 6, 2, 1, 5, 3, 4], [5, 11, 10, 2, 9, 6, 8, 4, 7, 3, 1], [10, 3, 9, 8, 1, 7, 2, 6, 5, 4], [9, 4, 8, 7, 6, 3, 1, 5, 2], [8, 6, 2, 3, 7, 5, 4, 1], [3, 7, 6, 1, 4, 2, 5], [2, 1, 5, 6, 3, 4], [6, 2, 3, 4, 5, 1], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+  · refine finish lam 17 [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 6, 1] [[2, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 1], [3, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1, 2], [4, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 2, 1, 3], [13, 2, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1, 3], [12, 3, 11, 10, 9, 8, 7, 6, 5, 1, 2, 4], [11, 4, 10, 9, 8, 7, 6, 5, 1, 2, 3], [10, 9, 4, 8, 7, 6, 5, 1, 2, 3], [9, 8, 5, 7, 6, 3, 1, 2, 4], [8, 7, 6, 2, 1, 5, 3, 4], [7, 6, 3, 4, 5, 1, 2], [6, 5, 1, 3, 4, 2], [5, 1, 2, 6, 3, 4], [1]]
+      (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
+    intro d hd
+    rw [hcnt d hd]
+    interval_cases d <;> decide
+
 
 /-- The case `a = 6`, except the parts-below-`6` sets left in `H1`. -/
 theorem case_a6 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
@@ -3168,19 +3630,19 @@ theorem case_a6 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
   · exact case6_lo12345 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
   · exact case6_lo1234 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
   · exact case6_lo1235 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))))) hw
-  · exact case6_lo1245 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))))) hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))))))) hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)) hw
-  · exact case6_lo1345 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))))))) hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨m2, m3, m4, m5⟩)))))))))) hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))) hw
-  · exact case6_lo145 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
-  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))) hw
   · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))) hw
+  · exact case6_lo1245 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))))))) hw
   · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inl ⟨m2, m3, m4, m5⟩) hw
+  · exact case6_lo1345 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨m2, m3, m4, m5⟩))))))))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)) hw
+  · exact case6_lo145 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩))) hw
+  · exact h₁ n lam 6 rfl ha hrest hsmall hbig hnf m1 (Or.inr (Or.inr (Or.inr (Or.inl ⟨m2, m3, m4, m5⟩)))) hw
+  · exact case6_lo1 n lam ha hrest hnf m1 m2 m3 m4 m5 hw
 
 theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := by
   intro h₁ h₂ n lam a ha hrest hsmall hbig hnf h1 hw
