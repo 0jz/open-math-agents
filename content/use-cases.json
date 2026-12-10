@@ -5719,5 +5719,1377 @@
         ]
       }
     ]
+  },
+  "WeierstrassCurve.Affine.Rat.weakBSD": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the rank",
+      "caption": [
+        "Wiles states the Millennium problem as L(C, s) = c(s − 1)^r + higher terms, with c ≠ 0 and r the rank of the rational points. He records Kolyvagin’s theorem: if L(C, 1) ≠ 0 then the rank is 0, and if L(C, 1) = 0 but L′(C, 1) ≠ 0 then the rank is 1. A proof would remove that restriction on the order of the zero. The refined formula that also predicts the order of Sha is the strong conjecture, a different page. ",
+        {
+          "link": "Wiles, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+        }
+      ],
+      "headline": "A proof would read every rank from the order of the zero.",
+      "sentence": "Kolyvagin already treats analytic rank 0 and 1. The conjecture is the same identity for every order. It does not evaluate Sha."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "order ≤ 1",
+        "title": "Rank",
+        "sentence": "If the L-function is nonzero at s = 1, the rank is 0; if it has a simple zero, the rank is 1. A proof of the weak conjecture would give the rank for every higher order of vanishing.",
+        "sourceLabel": "Wiles, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The algebraic rank would equal the order of vanishing of L(C, s) at s = 1, for every elliptic curve over Q."
+          ],
+          [
+            "Kolyvagin’s cases, analytic rank 0 and 1, would remain the proved range."
+          ],
+          [
+            "The leading-coefficient formula that includes the order of Sha is the strong conjecture, not this statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Andrew Wiles, “The Birch and Swinnerton-Dyer conjecture”, Clay Mathematics Institute. ",
+            {
+              "link": "source",
+              "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+            },
+            ". The conjecture is stated as L(C, s) = c(s − 1)^r with c ≠ 0 and r the rank. Kolyvagin: a non-zero value gives rank 0, and a simple zero gives rank 1."
+          ]
+        ]
+      }
+    ]
+  },
+  "PoincareConjecture.poincare_conjecture.variants.smooth_dimension_four": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "smooth S⁴",
+      "caption": [
+        "Milnor records Freedman’s theorem that a homotopy 4-sphere is homeomorphic to S⁴, and then writes that it is not known whether every smooth homotopy 4-sphere is diffeomorphic to S⁴. A proof would close that smooth case. It would not classify all smooth 4-manifolds. ",
+        {
+          "link": "Milnor, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/06/poincare.pdf"
+        }
+      ],
+      "headline": "A proof would identify every smooth homotopy 4-sphere with the standard sphere.",
+      "sentence": "The topological 4-dimensional Poincaré conjecture is Freedman’s theorem. This page is the diffeomorphism."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "smooth",
+        "title": "Dimension 4",
+        "sentence": "A homotopy 4-sphere is homeomorphic to S⁴. The open statement is that a smooth homotopy 4-sphere is diffeomorphic to S⁴.",
+        "sourceLabel": "Milnor, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/06/poincare.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every smooth manifold that is a homotopy 4-sphere would be diffeomorphic to the standard smooth 4-sphere."
+          ],
+          [
+            "Freedman’s homeomorphism theorem would remain the topological case."
+          ],
+          [
+            "The classification of other smooth 4-manifolds would remain a separate question. Milnor notes that R⁴ already has uncountably many smooth structures."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "John Milnor, “The Poincaré conjecture”, Clay Mathematics Institute. ",
+            {
+              "link": "source",
+              "href": "https://www.claymath.org/wp-content/uploads/2022/06/poincare.pdf"
+            },
+            ". After Freedman’s theorem he writes that it is not known whether every smooth homotopy 4-sphere is diffeomorphic to S⁴."
+          ]
+        ]
+      }
+    ]
+  },
+  "MontgomeryPairCorrelationConjecture.montgomery_pair_correlation_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "GUE",
+      "caption": [
+        "Carneiro, Chandee, Chirre, and Milinovich study three integrals tied to Montgomery’s 1973 pair-correlation conjecture, and they prove that the conjectured asymptotic for any one of the three is equivalent to the conjecture. A proof would give those asymptotics. It is a statement about zeros, not a new formula for π(x) by itself. ",
+        {
+          "link": "arXiv:2108.09258",
+          "href": "https://arxiv.org/pdf/2108.09258"
+        }
+      ],
+      "headline": "A proof would identify Montgomery’s pair correlation with those three asymptotics.",
+      "sentence": "The paper proves the equivalence. It does not prove the conjecture."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "equivalent",
+        "title": "Three integrals",
+        "sentence": "The conjectured asymptotic of Montgomery’s F(α, T) on bounded intervals, of a Selberg integral for primes in short intervals, and of a second moment of ζ′/ζ, are each equivalent to the pair-correlation conjecture.",
+        "sourceLabel": "Carneiro, Chandee, Chirre, Milinovich ↗",
+        "sourceHref": "https://arxiv.org/pdf/2108.09258"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Any one of the three asymptotics in the paper would be a theorem, and so would the other two."
+          ],
+          [
+            "The equivalence is what the paper proves. The conjecture itself remains the open input."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Emanuel Carneiro, Vorrapan Chandee, Andrés Chirre, and Micah B. Milinovich, “On Montgomery’s pair correlation conjecture: a tale of three integrals”, arXiv:2108.09258. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2108.09258"
+            },
+            ". Abstract: the conjectured asymptotic for any of the three integrals is equivalent to Montgomery’s pair correlation conjecture."
+          ]
+        ]
+      }
+    ]
+  },
+  "ChowlaLiouvilleConjecture.chowla_liouville_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "unweighted",
+      "caption": [
+        "The page asks for the Cesàro mean of a product of shifts of the Liouville function to tend to 0. Tao proves the logarithmically averaged two-point form of that statement. A proof of the page would remove the logarithmic weight and cover every number of shifts. It would not factor integers. ",
+        {
+          "link": "Tao, arXiv:1509.05422",
+          "href": "https://arxiv.org/pdf/1509.05422"
+        }
+      ],
+      "headline": "A proof would give the unweighted Chowla averages.",
+      "sentence": "The logarithmic two-point theorem would remain the proved case."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "log-average",
+        "title": "Two-point",
+        "sentence": "Tao proves that the logarithmically averaged product of two shifted Liouville values is o(log ω(x)). The conjecture on the page is the ordinary average, for every number of shifts.",
+        "sourceLabel": "Tao ↗",
+        "sourceHref": "https://arxiv.org/pdf/1509.05422"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The ordinary averages of every finite product of distinct shifts of λ would tend to 0."
+          ],
+          [
+            "Tao’s logarithmically averaged two-point theorem would remain a special case of the method, not the full statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Terence Tao, “The logarithmically averaged Chowla and Elliott conjectures for two-point correlations”, arXiv:1509.05422. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1509.05422"
+            },
+            ". The introduction states the unweighted two-point Chowla conjecture and proves the logarithmically averaged form."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-zeta-5-irrational": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "ζ(5)",
+      "caption": [
+        "Lai writes that the irrationality of ζ(5) remains open, while Apéry proved ζ(3) irrational and Zudilin proved that at least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational. A proof would name ζ(5). It would not by itself prove transcendence. ",
+        {
+          "link": "Lai, arXiv:2501.05321",
+          "href": "https://arxiv.org/pdf/2501.05321"
+        }
+      ],
+      "headline": "A proof would make ζ(5) a specific irrational odd zeta value.",
+      "sentence": "Zudilin’s theorem does not say which of the four values is irrational."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "one of four",
+        "title": "Odd zeta values",
+        "sentence": "At least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational. The page asks for ζ(5) itself. Lai’s 2025 bound counts many irrational odd zeta values without naming ζ(5).",
+        "sourceLabel": "Lai ↗",
+        "sourceHref": "https://arxiv.org/pdf/2501.05321"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "ζ(5) would be irrational."
+          ],
+          [
+            "Zudilin’s alternative, and Lai’s count of many irrational odd zeta values, would remain the unnamed results."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Li Lai, “A note on the number of irrational odd zeta values, II”, arXiv:2501.05321. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2501.05321"
+            },
+            ". The introduction states that irrationality of ζ(5) remains open, recalls Apéry’s theorem for ζ(3), and recalls Zudilin’s theorem that at least one of ζ(5), ζ(7), ζ(9), ζ(11) is irrational."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-schur-number-6": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "S(6)",
+      "caption": [
+        "Heule proves S(5) = 160, with a formally checked SAT proof, and records the lower bound S(6) ≥ 536 of Fredricksen and Sweet. A determination of S(6) would replace that lower bound by an exact integer. ",
+        {
+          "link": "Heule, arXiv:1711.08076",
+          "href": "https://arxiv.org/pdf/1711.08076"
+        }
+      ],
+      "headline": "A solution would give the exact Schur number S(6).",
+      "sentence": "S(5) = 160 would remain the last exact value in Heule’s paper."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "160",
+        "title": "S(5)",
+        "sentence": "Heule proves S(5) = 160 and cites S(6) ≥ 536. The page asks for the exact value of S(6).",
+        "sourceLabel": "Heule ↗",
+        "sourceHref": "https://arxiv.org/pdf/1711.08076"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "S(6) would be a specific integer."
+          ],
+          [
+            "The proof that S(5) = 160 would remain."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Marijn J. H. Heule, “Schur Number Five”, arXiv:1711.08076. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1711.08076"
+            },
+            ". He proves S(5) = 160 and records S(6) ≥ 536, citing Fredricksen and Sweet."
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-erdos-szekeres-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2^{n-2}+1",
+      "caption": [
+        "Erdős and Szekeres conjectured that ES(n) = 2^{n-2} + 1. Suk proves ES(n) ≤ 2^{n + 6 n^{2/3} log n} for all large n. A proof of the conjecture would replace that upper bound by 2^{n-2} + 1. ",
+        {
+          "link": "Suk, arXiv:1604.08657",
+          "href": "https://arxiv.org/pdf/1604.08657"
+        }
+      ],
+      "headline": "A proof would pin the convex-polygon number at 2^{n-2} + 1.",
+      "sentence": "Suk’s upper bound is still exponential with a larger exponent."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "2^{n+o(n)}",
+        "title": "Upper bound",
+        "sentence": "Suk’s theorem is ES(n) ≤ 2^{n + 6 n^{2/3} log n} for large n. The 1935 conjecture is ES(n) = 2^{n-2} + 1, and the matching lower bound is already proved.",
+        "sourceLabel": "Suk ↗",
+        "sourceHref": "https://arxiv.org/pdf/1604.08657"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Any general-position set of 2^{n-2} + 1 points in the plane would contain n in convex position, and that number would be sharp."
+          ],
+          [
+            "Suk’s upper bound would be replaced for large n."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Andrew Suk, “On the Erdős-Szekeres convex polygon problem”, arXiv:1604.08657. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1604.08657"
+            },
+            ". Theorem 1.1: ES(n) ≤ 2^{n + 6 n^{2/3} log n} for large n. The conjectured value 2^{n-2} + 1 is the 1960 lower bound of Erdős and Szekeres."
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-5-flow-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "5-flow",
+      "caption": [
+        "DeVos, Rollová, and Šámal state Tutte’s conjecture that every bridgeless graph has a nowhere-zero 5-flow, and they give a new proof of Seymour’s theorem that every such graph has a nowhere-zero 6-flow. A proof of the conjecture would replace 6 by 5. ",
+        {
+          "link": "arXiv:1512.06214",
+          "href": "https://arxiv.org/pdf/1512.06214"
+        }
+      ],
+      "headline": "A proof would lower the nowhere-zero flow number from 6 to 5.",
+      "sentence": "Seymour’s 6-flow theorem would remain the proved bound."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "6-flow",
+        "title": "Seymour",
+        "sentence": "Every bridgeless graph has a nowhere-zero 6-flow. Tutte’s conjecture, stated in the same paper, asks for a nowhere-zero 5-flow.",
+        "sourceLabel": "DeVos, Rollová, and Šámal ↗",
+        "sourceHref": "https://arxiv.org/pdf/1512.06214"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every bridgeless graph would have a nowhere-zero 5-flow."
+          ],
+          [
+            "The 6-flow theorem would remain true and would no longer be the best general integer."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Matt DeVos, Edita Rollová, and Robert Šámal, “A new proof of Seymour’s 6-flow theorem”, arXiv:1512.06214. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1512.06214"
+            },
+            ". The abstract states Tutte’s 5-flow conjecture and Seymour’s 6-flow theorem."
+          ]
+        ]
+      }
+    ]
+  },
+  "CarmichaelTotient.charmichaelTotient": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "≥ 2",
+      "caption": [
+        "Ford states Carmichael’s conjecture: for every m, φ(x) = m has either no solution or at least two. He writes that it remains open, and that a counterexample must exceed 10^{10^{10}}. A proof would remove that search bound. It would not factor integers. ",
+        {
+          "link": "Ford, arXiv:math/9907204",
+          "href": "https://arxiv.org/pdf/math/9907204"
+        }
+      ],
+      "headline": "A proof would say no totient has exactly one preimage.",
+      "sentence": "Ford’s paper proves a different statement, Sierpiński’s conjecture on multiplicities at least 2."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "10^{10^{10}}",
+        "title": "Counterexample",
+        "sentence": "Ford records that any counterexample to Carmichael’s conjecture exceeds 10^{10^{10}}. The conjecture is that there is no counterexample.",
+        "sourceLabel": "Ford ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/9907204"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every value of Euler’s totient would have either no preimage or at least two."
+          ],
+          [
+            "The lower bound 10^{10^{10}} on a hypothetical counterexample would become unnecessary."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Kevin Ford, “The number of solutions of φ(x) = m”, arXiv:math/9907204, Annals of Mathematics 150 (1999). ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/math/9907204"
+            },
+            ". The introduction states Carmichael’s conjecture, says it remains open, and cites the lower bound 10^{10^{10}} for a counterexample."
+          ]
+        ]
+      }
+    ]
+  },
+  "BusyBeaver.BB_6": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "S(6)",
+      "caption": [
+        "The bbchallenge collaboration’s 2025 preprint proves S(5) = 47,176,870 in Coq and lists S(6) > 2↑↑↑5 in its table of small values. A determination of S(6) would replace that lower bound by an exact integer. The preprint does not claim S(6). ",
+        {
+          "link": "arXiv:2509.12337",
+          "href": "https://arxiv.org/pdf/2509.12337"
+        }
+      ],
+      "headline": "A solution would give the exact 6-state Busy Beaver value.",
+      "sentence": "S(5) = 47,176,870 is the value the preprint proves. S(6) is a lower bound there."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "S(5)",
+        "title": "Five states",
+        "sentence": "The preprint proves S(5) = 47,176,870 and records S(6) > 2↑↑↑5. The page asks for the exact value of S(6).",
+        "sourceLabel": "bbchallenge, preprint ↗",
+        "sourceHref": "https://arxiv.org/pdf/2509.12337"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "S(6), the maximum steps of a halting 6-state 2-symbol Turing machine on a blank tape, would be a specific integer."
+          ],
+          [
+            "The Coq proof of S(5) would remain. The table’s lower bound on S(6) would be replaced."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "The bbchallenge Collaboration, “Determination of the fifth Busy Beaver value”, arXiv:2509.12337, preprint (2025). ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2509.12337"
+            },
+            ". The abstract proves S(5) = 47,176,870. Table 1 lists S(6) > 2↑↑↑5. This is a preprint, not a journal article."
+          ]
+        ]
+      }
+    ]
+  },
+  "regular-tetrahedra-packing-density-upper-bound": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "10^{-25}",
+      "caption": [
+        "Gravel, Elser, and Kallus prove that every packing of regular tetrahedra leaves a fraction at least 2.6…×10^{-25} of space empty. Torquato and Jiao record a packing of density 4000/4671 = 0.856347…. A determination of the maximum density would close the gap between those two figures. ",
+        {
+          "link": "arXiv:1008.2830",
+          "href": "https://arxiv.org/pdf/1008.2830"
+        }
+      ],
+      "headline": "A solution would replace a gap from about 0.856 to almost 1.",
+      "sentence": "The proved upper bound is only 2.6…×10^{-25} below 1. The known packing is not claimed to be optimal."
+    },
+    "cards": [
+      {
+        "icon": "small",
+        "figure": "10^{-25}",
+        "title": "Empty space",
+        "sentence": "At least a fraction 2.6…×10^{-25} of space is empty in any packing of regular tetrahedra. That is the proved ceiling on the density.",
+        "sourceLabel": "Gravel, Elser, and Kallus ↗",
+        "sourceHref": "https://arxiv.org/pdf/1008.2830"
+      },
+      {
+        "icon": "cluster",
+        "figure": "4000/4671",
+        "title": "Known packing",
+        "sentence": "A four-particle dimer crystal reaches density 4000/4671. Torquato and Jiao do not claim that no denser packing exists.",
+        "sourceLabel": "Torquato and Jiao ↗",
+        "sourceHref": "https://arxiv.org/pdf/1005.0011"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The maximum packing density of congruent regular tetrahedra would be a specific number between 4000/4671 and 1 − 2.6…×10^{-25}."
+          ],
+          [
+            "Aristotle’s claim that regular tetrahedra tile space is already false; the empty-space bound is a quantitative form of that fact."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Simon Gravel, Veit Elser, and Yoav Kallus, “Upper bound on the packing density of regular tetrahedra and octahedra”, arXiv:1008.2830. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1008.2830"
+            },
+            ". The abstract: the fraction of empty space is at least 2.6…×10^{-25}."
+          ],
+          [
+            "S. Torquato and Y. Jiao, “Exact constructions of a family of dense periodic packings of tetrahedra”, arXiv:1005.0011. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1005.0011"
+            },
+            ". They record the densest known packings in that family at density 4000/4671 = 0.856347…."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-strong-cosmic-censorship": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "L²",
+      "caption": [
+        "Dafermos and Luk prove that, for the interior data they consider, the metric extends continuously across a piece of the Cauchy horizon. They write that if the Kerr exterior is stable, the C⁰ formulation of strong cosmic censorship is false, while the horizons they construct are still weakly singular. The page asks for inextendibility with locally square-integrable Christoffel symbols. A proof of that form would not by itself change a measured waveform. ",
+        {
+          "link": "arXiv:1710.01722",
+          "href": "https://arxiv.org/pdf/1710.01722"
+        }
+      ],
+      "headline": "A proof would be the revised, L² form of strong cosmic censorship.",
+      "sentence": "The paper shows that the C⁰ formulation fails if the Kerr exterior is stable. It does not prove the L² form."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "C⁰",
+        "title": "Cauchy horizon",
+        "sentence": "Under their interior assumptions, the metric extends continuously through part of the Cauchy horizon. They say the C⁰ formulation is then false once exterior Kerr stability is known. The page asks for the stronger L² inextendibility.",
+        "sourceLabel": "Dafermos and Luk ↗",
+        "sourceHref": "https://arxiv.org/pdf/1710.01722"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Generic vacuum data, in the sense of the page, would have a maximal development that cannot be extended with Christoffel symbols merely in L²_loc."
+          ],
+          [
+            "Continuous extension of the metric across a Cauchy horizon would remain compatible with that statement, as in the Dafermos–Luk theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Mihalis Dafermos and Jonathan Luk, “The interior of dynamical vacuum black holes I: The C⁰-stability of the Kerr Cauchy horizon”, arXiv:1710.01722. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1710.01722"
+            },
+            ". The abstract: the metric extends continuously, so if the Kerr exterior is stable then the C⁰ formulation of strong cosmic censorship is false, while the horizons remain weakly singular."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-langlands-functoriality": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Symⁿ",
+      "caption": [
+        "Newton and Thorne recall Langlands’s functoriality prediction for an algebraic representation R of GL_n, and they prove the case R = Symⁿ for every cuspidal holomorphic Hecke eigenform of level 1, and for those attached to semistable elliptic curves over Q. A proof of the general conjecture would extend the transfer past those symmetric powers. It would not by itself evaluate a named L-function. ",
+        {
+          "link": "arXiv:1912.11261",
+          "href": "https://arxiv.org/pdf/1912.11261"
+        }
+      ],
+      "headline": "A proof would give the functorial transfer for every L-homomorphism.",
+      "sentence": "Symmetric powers of holomorphic forms are a theorem. The general L-homomorphism is the conjecture."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "Symⁿ",
+        "title": "Holomorphic forms",
+        "sentence": "Every symmetric power of a level-1 cuspidal holomorphic eigenform is automorphic. The page asks for the transfer along an arbitrary L-homomorphism of reductive groups.",
+        "sourceLabel": "Newton and Thorne ↗",
+        "sourceHref": "https://arxiv.org/pdf/1912.11261"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "An automorphic representation of H would have a functorial transfer to G along any L-homomorphism, in the sense of the page."
+          ],
+          [
+            "The Newton–Thorne theorem for holomorphic forms would remain the proved symmetric-power case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "James Newton and Jack A. Thorne, “Symmetric power functoriality for holomorphic modular forms”, arXiv:1912.11261. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1912.11261"
+            },
+            ". The introduction states Langlands’s prediction for any algebraic R : GL_n → GL_N and proves it for all symmetric powers of the holomorphic forms in the abstract."
+          ]
+        ]
+      }
+    ]
+  },
+  "Irrational.irrational_eulerMascheroniConstant": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "γ",
+      "caption": [
+        "Coffey and Sondow write that the irrationality of Euler’s constant γ has long been conjectured and remains open. They give the expansion γ = 0.577215664901532860606512090082402431042…. A proof would show that this number is irrational. It would not supply a closed form. ",
+        {
+          "link": "arXiv:1202.3093",
+          "href": "https://arxiv.org/pdf/1202.3093"
+        }
+      ],
+      "headline": "A proof would show that γ is irrational.",
+      "sentence": "The paper is a rebuttal of a claimed proof. It does not prove irrationality."
+    },
+    "cards": [
+      {
+        "icon": "lambda",
+        "figure": "open",
+        "title": "Euler’s constant",
+        "sentence": "γ = lim (H_n − log n) is not known to be irrational. A proof of irrationality would settle that question and would not evaluate a new series for γ.",
+        "sourceLabel": "Coffey and Sondow ↗",
+        "sourceHref": "https://arxiv.org/pdf/1202.3093"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "γ would be irrational."
+          ],
+          [
+            "Numerical expansions of γ would remain approximations, not a closed form."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Mark W. Coffey and Jonathan Sondow, “Rebuttal of Kowalenko’s paper as concerns the irrationality of Euler’s constant”, arXiv:1202.3093. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1202.3093"
+            },
+            ". The introduction: irrationality of γ has long been conjectured and remains open, and they display the decimal expansion."
+          ]
+        ]
+      }
+    ]
+  },
+  "Andrica.andrica_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2⁶⁴",
+      "caption": [
+        "Visser verifies a stronger gap inequality, √p_{n+1} − √p_n < 1/2 except for six small primes, for every prime p < 2⁶⁴ ≈ 1.844×10¹⁹. Andrica’s bound is 1, so it holds at least that far. A proof would remove the ceiling. ",
+        {
+          "link": "Visser, arXiv:1812.02762",
+          "href": "https://arxiv.org/pdf/1812.02762"
+        }
+      ],
+      "headline": "A proof would make Andrica’s inequality a theorem for every prime.",
+      "sentence": "The verification stops at 2⁶⁴. The stronger 1/2 bound is a different conjecture."
+    },
+    "cards": [
+      {
+        "icon": "gap",
+        "figure": "2⁶⁴",
+        "title": "Checked range",
+        "sentence": "Below 2⁶⁴, Visser checks a gap bound stricter than Andrica’s inequality of 1. A proof of Andrica’s conjecture would cover every larger prime.",
+        "sourceLabel": "Visser ↗",
+        "sourceHref": "https://arxiv.org/pdf/1812.02762"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "√p_{n+1} − √p_n < 1 would hold for every n."
+          ],
+          [
+            "The computer check up to 2⁶⁴ would become a finite lemma rather than the known range."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Matt Visser, “Strong version of Andrica’s conjecture”, arXiv:1812.02762. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1812.02762"
+            },
+            ". The abstract verifies √p_{n+1} − √p_n < 1/2, except for six listed primes, for all primes p < 2⁶⁴ ≈ 1.844×10¹⁹."
+          ]
+        ]
+      }
+    ]
+  },
+  "LehmerMahlerMeasureProblem.lehmer_mahler_measure_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1.176…",
+      "caption": [
+        "Smyth records Lehmer’s question: can monic integer polynomials with Mahler measure greater than 1 have measure arbitrarily close to 1? Lehmer’s example has measure 1.176280818…. Dobrowolski proved M(α) > 1 + (1/1200)(log log d / log d)³ for degree d ≥ 2, a bound that still tends to 1. A positive answer to the gap would replace that degree-dependent bound by a fixed μ > 1. ",
+        {
+          "link": "Smyth, arXiv:math/0701397",
+          "href": "https://arxiv.org/pdf/math/0701397"
+        }
+      ],
+      "headline": "A proof of the gap would separate 1 from the next Mahler measure.",
+      "sentence": "Dobrowolski’s bound, and later improvements of its constant, still tend to 1 as the degree grows."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "1.176…",
+        "title": "Lehmer’s polynomial",
+        "sentence": "The smallest measure Lehmer found above 1 is 1.176280818…. The conjecture, as Smyth formulates the question, is that some μ > 1 is a uniform lower bound.",
+        "sourceLabel": "Smyth ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0701397"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be a constant μ > 1 such that every non-cyclotomic algebraic integer has Mahler measure at least μ."
+          ],
+          [
+            "Dobrowolski’s bound would remain a proved estimate and would no longer be the shape of the best general gap."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Chris Smyth, “The Mahler measure of algebraic numbers: a survey”, arXiv:math/0701397. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/math/0701397"
+            },
+            ". He states Lehmer’s question, the value 1.176280818…, and Dobrowolski’s bound 1 + (1/1200)(log log d / log d)³. He notes later improvements of the constant."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-four-prime-squares": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "N^{11/32}",
+      "caption": [
+        "Kumchev and Zhao let E(N) be the number of n ≤ N with n ≡ 4 (mod 24) that are not a sum of four squares of primes. They prove E(N) ≪ N^{11/32}. The conjecture is that every sufficiently large such n is a sum of four squares of primes, which would replace that count of exceptions by finitely many. ",
+        {
+          "link": "arXiv:1503.01799",
+          "href": "https://arxiv.org/pdf/1503.01799"
+        }
+      ],
+      "headline": "A proof would turn the almost-all theorem into all large n ≡ 4 (mod 24).",
+      "sentence": "The paper’s bound still allows about N^{11/32} exceptions."
+    },
+    "cards": [
+      {
+        "icon": "factor",
+        "figure": "N^{11/32}",
+        "title": "Exceptions",
+        "sentence": "At most on the order of N^{11/32} integers n ≤ N with n ≡ 4 (mod 24) fail to be a sum of four prime squares. The conjecture says only finitely many fail.",
+        "sourceLabel": "Kumchev and Zhao ↗",
+        "sourceHref": "https://arxiv.org/pdf/1503.01799"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every sufficiently large integer n ≡ 4 (mod 24) would be a sum of four squares of primes."
+          ],
+          [
+            "The exponent 11/32 would no longer measure an infinite exceptional set."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Angel Kumchev and Lilu Zhao, “On sums of four squares of primes”, arXiv:1503.01799. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1503.01799"
+            },
+            ". They define E(N), conjecture that every sufficiently large n ≡ 4 (mod 24) is represented, and prove E(N) ≪ N^{11/32}."
+          ]
+        ]
+      }
+    ]
+  },
+  "Conway99Graph.conway99Graph": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "99 vertices",
+      "caption": [
+        "Zehavi and de Oliveira quote Conway’s question: is there a graph on 99 vertices in which every edge lies in a unique triangle and every non-edge lies in a unique 4-cycle? Their 2017 note lists it among his unsolved $1000 problems. A solution would decide existence. It would not by itself design a network. ",
+        {
+          "link": "arXiv:1707.08047",
+          "href": "https://arxiv.org/pdf/1707.08047"
+        }
+      ],
+      "headline": "A solution would decide whether Conway’s 99-graph exists.",
+      "sentence": "The note solves a different reading of the problem, which the authors name as not Conway’s problem."
+    },
+    "cards": [
+      {
+        "icon": "key",
+        "figure": "$1000",
+        "title": "Existence",
+        "sentence": "The 2017 note states the 99-vertex question and says it was still unsolved. An answer is a yes-or-no existence theorem for that strongly regular graph.",
+        "sourceLabel": "Zehavi and de Oliveira ↗",
+        "sourceHref": "https://arxiv.org/pdf/1707.08047"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Either a graph with those adjacency counts would be shown to exist, or the parameters would be ruled out."
+          ],
+          [
+            "The authors’ alternative problem, which they solve, would remain a different statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Sa’ar Zehavi and Ivo Fagundes David de Oliveira, “Not Conway’s 99-graph problem”, arXiv:1707.08047. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1707.08047"
+            },
+            ". They quote Conway’s 99-vertex question, list it among five $1000 problems of which four were then unsolved, and solve a different interpretation."
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-caccetta-haggkvist-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "⌈n/k⌉",
+      "caption": [
+        "Hompe and Spirkl state the Caccetta–Häggkvist conjecture: a digraph on n vertices with minimum out-degree k has a directed cycle of length at most ⌈n/k⌉. Their paper treats a rainbow generalization. A proof of the stated conjecture would give that cycle. ",
+        {
+          "link": "arXiv:2105.03373",
+          "href": "https://arxiv.org/pdf/2105.03373"
+        }
+      ],
+      "headline": "A proof would bound the shortest directed cycle by ⌈n/k⌉.",
+      "sentence": "The paper does not prove the conjecture. It studies Aharoni’s rainbow form."
+    },
+    "cards": [
+      {
+        "icon": "stops",
+        "figure": "⌈n/k⌉",
+        "title": "Directed cycle",
+        "sentence": "Minimum out-degree k would force a directed cycle of length at most ⌈n/k⌉. That is the conjecture as the paper states it.",
+        "sourceLabel": "Hompe and Spirkl ↗",
+        "sourceHref": "https://arxiv.org/pdf/2105.03373"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every digraph of order n and minimum out-degree k would contain a directed cycle of length at most ⌈n/k⌉."
+          ],
+          [
+            "Aharoni’s rainbow generalization would remain a separate statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Patrick Hompe and Sophie Spirkl, “Further approximations for Aharoni’s rainbow generalization of the Caccetta–Häggkvist conjecture”, arXiv:2105.03373. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2105.03373"
+            },
+            ". The abstract states the conjecture with the bound ⌈n/k⌉ and then turns to the rainbow generalization."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-smale-7-log-energy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "O(log N)",
+      "caption": [
+        "Kabra and coauthors state Smale’s seventh problem as a polynomial-time placement of N points on S² whose logarithmic energy is within O(log N) of the minimum. Their 2026 preprint, under a locality assumption, proves a construction whose excess over a conjectural expansion E_BHS(N) is Θ(N^{2/3}), and they call it a step toward the problem rather than a solution. ",
+        {
+          "link": "arXiv:2611.15783",
+          "href": "https://arxiv.org/pdf/2611.15783"
+        }
+      ],
+      "headline": "A solution would be a polynomial-time point set within O(log N) of the minimum.",
+      "sentence": "The preprint’s proved excess is Θ(N^{2/3}) over E_BHS(N), and only under a locality assumption."
+    },
+    "cards": [
+      {
+        "icon": "energy",
+        "figure": "N^{2/3}",
+        "title": "Preprint gap",
+        "sentence": "Under a locality assumption the construction exceeds E_BHS(N) by Θ(N^{2/3}). Smale’s problem asks for O(log N) above the true minimum, in polynomial time.",
+        "sourceLabel": "Kabra et al., preprint ↗",
+        "sourceHref": "https://arxiv.org/pdf/2611.15783"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "An algorithm running in time polynomial in N would output points on S² whose logarithmic energy exceeds the minimum by at most c log N."
+          ],
+          [
+            "The Θ(N^{2/3}) excess over E_BHS(N) would remain a weaker, conditional estimate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Rishabh Kabra and coauthors, “A linear-time construction on S² achieving a sublinear energy gap on Smale’s seventh problem”, arXiv:2611.15783, preprint (2026). ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2611.15783"
+            },
+            ". The abstract states the O(log N) problem and proves a Θ(N^{2/3}) excess over E_BHS(N) under a locality assumption, describing it as a step toward the problem."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-frame-stewart-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "p ≥ 5",
+      "caption": [
+        "Žerovnik writes that a proof of optimality for the Frame–Stewart algorithm was not known in general, and he argues the four-peg case. The page asks for five or more pegs. A proof would show that the Frame–Stewart recurrence is the minimum number of moves in that range. It would not change the algorithm people already run. ",
+        {
+          "link": "arXiv:1601.04298",
+          "href": "https://arxiv.org/pdf/1601.04298"
+        }
+      ],
+      "headline": "A proof would show the presumed multi-peg move count is minimal.",
+      "sentence": "The four-peg case is a separate argument. The page starts at five pegs."
+    },
+    "cards": [
+      {
+        "icon": "time",
+        "figure": "4 pegs",
+        "title": "Reve’s puzzle",
+        "sentence": "Žerovnik’s argument is for four pegs, and his introduction says the general optimality proof was not known. Five or more pegs are the statement on the page.",
+        "sourceLabel": "Žerovnik ↗",
+        "sourceHref": "https://arxiv.org/pdf/1601.04298"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For every p ≥ 5 and every number of disks, the Frame–Stewart recurrence would equal the minimum number of legal moves."
+          ],
+          [
+            "The four-peg theorem would remain the smaller case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Janez Žerovnik, “Self similarities of the Tower of Hanoi graphs and a proof of the Frame–Stewart conjecture”, arXiv:1601.04298. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/1601.04298"
+            },
+            ". The introduction says a proof of optimality in the general case was not known, and the abstract gives the argument for four pegs."
+          ]
+        ]
+      }
+    ]
+  },
+  "Fermat.infinite_fermat_primes": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Fermat",
+      "caption": [
+        "Shlossberg writes that it is still open whether infinitely many Fermat primes exist, and also whether infinitely many Fermat numbers are composite. A proof of infinitude would settle the first question. It would not exhibit a new Fermat prime. ",
+        {
+          "link": "arXiv:2204.08302",
+          "href": "https://arxiv.org/pdf/2204.08302"
+        }
+      ],
+      "headline": "A proof would decide the infinitude of Fermat primes.",
+      "sentence": "The same paper leaves infinitude of composite Fermat numbers open as well. Its contribution is a minimality criterion, not a new prime."
+    },
+    "cards": [
+      {
+        "icon": "factor",
+        "figure": "open",
+        "title": "Fermat primes",
+        "sentence": "The paper states that infinitude of Fermat primes is open, and characterizes those primes by topological minimality of certain matrix groups. A proof of infinitude would be an existence theorem, not a new explicit prime.",
+        "sourceLabel": "Shlossberg ↗",
+        "sourceHref": "https://arxiv.org/pdf/2204.08302"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "There would be infinitely many primes of the form 2^{2^n} + 1, or a proof that only finitely many exist, according to which answer holds."
+          ],
+          [
+            "The paper’s minimality criteria would remain characterizations, not a count of the primes."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Menachem Shlossberg, “Minimality conditions equivalent to the finitude of Fermat and Mersenne primes”, arXiv:2204.08302. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2204.08302"
+            },
+            ". The abstract: it is still open whether there are infinitely many Fermat primes, and whether there are infinitely many composite Fermat numbers."
+          ]
+        ]
+      }
+    ]
+  },
+  "AlgebraicNormality.irrational_algebraic_normal_in_some_base": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "base b",
+      "caption": [
+        "Kanado and Saito prove that a positive algebraic irrational is normal in base b if and only if a mean of ζ along a vertical arithmetic progression vanishes. They do not show that the mean vanishes. A proof that √2 is normal in base 10 would make that mean zero for α = √2 and b = 10. It would not give a digit algorithm. ",
+        {
+          "link": "arXiv:2412.02337",
+          "href": "https://arxiv.org/pdf/2412.02337"
+        }
+      ],
+      "headline": "A proof would give the first algebraic irrational normal in some base.",
+      "sentence": "The equivalence is a theorem. The limit is not evaluated."
+    },
+    "cards": [
+      {
+        "icon": "strength",
+        "figure": "a mean",
+        "title": "Zeta criterion",
+        "sentence": "Normality of a positive algebraic irrational in a fixed base is equivalent to the vanishing of their zeta mean. The page asks for at least one base. The criterion does not decide the limit.",
+        "sourceLabel": "Kanado and Saito ↗",
+        "sourceHref": "https://arxiv.org/pdf/2412.02337"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Some integer base b ≥ 2 would be a base of normality for every irrational algebraic real."
+          ],
+          [
+            "The equivalence with the zeta mean would remain the criterion for a fixed base."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Yuya Kanado and Kota Saito, “Normality of algebraic numbers and the Riemann zeta function”, arXiv:2412.02337. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2412.02337"
+            },
+            ". The abstract: a positive algebraic irrational is normal to base b if and only if their mean of ζ on a vertical arithmetic progression vanishes."
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-homological-mirror-symmetry": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "categories",
+      "caption": [
+        "Kontsevich’s 1994 talk proposes the homological form of mirror symmetry: a correspondence between symplectic and complex manifolds with vanishing first Chern class, identifying the structures he lists, including the derived category. A proof of the page would be that equivalence for a Calabi–Yau and its mirror. It would not by itself count curves. ",
+        {
+          "link": "arXiv:alg-geom/9411018",
+          "href": "https://arxiv.org/pdf/alg-geom/9411018"
+        }
+      ],
+      "headline": "A proof would identify the derived category with the Fukaya category of the mirror.",
+      "sentence": "Kontsevich proposes the correspondence. The curve-count predictions are a different reading of mirror symmetry, which he separates from the homological proposal."
+    },
+    "cards": [
+      {
+        "icon": "congruent",
+        "figure": "c₁ = 0",
+        "title": "Mirror pairs",
+        "sentence": "The talk proposes a correspondence between symplectic and complex manifolds with c₁ = 0, matching the structures he numbers, one of which is the derived category. The page asks for the equivalence with the Fukaya category.",
+        "sourceLabel": "Kontsevich ↗",
+        "sourceHref": "https://arxiv.org/pdf/alg-geom/9411018"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "For a Calabi–Yau and its mirror, the bounded derived category of coherent sheaves on one would be equivalent to the derived Fukaya category of the other, as the page states."
+          ],
+          [
+            "Numerical predictions for counts of rational curves would remain a separate consequence of the period relation he describes, not a corollary this entry claims from the category equivalence alone."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Maxim Kontsevich, “Homological algebra of mirror symmetry”, arXiv:alg-geom/9411018. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/alg-geom/9411018"
+            },
+            ". He proposes a correspondence between symplectic and complex manifolds with c₁ = 0 identifying the structures he lists, and he names the derived category among them."
+          ]
+        ]
+      }
+    ]
+  },
+  "diamond-lattice-ice-residual-entropy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no formula",
+      "caption": [
+        "Isaev, McKay, and Zhang write that the residual entropy of Eulerian orientations is known for the square lattice, the triangular lattice, and the hexagonal monolayer, and that other lattices have only approximate values. They propose a heuristic for the simple cubic lattice. The page asks for the diamond lattice, which is not in their list of exact cases. A closed form would add that constant. It would not replace Pauling’s estimate as a numerical approximation. ",
+        {
+          "link": "arXiv:2409.04989",
+          "href": "https://arxiv.org/pdf/2409.04989"
+        }
+      ],
+      "headline": "A solution would give the exact diamond-lattice ice constant.",
+      "sentence": "Three lattices already have exact values. The diamond lattice is not one of them in this paper."
+    },
+    "cards": [
+      {
+        "icon": "cloud",
+        "figure": "three lattices",
+        "title": "Exact cases",
+        "sentence": "They list exact values for the square lattice, the triangular lattice, and the hexagonal monolayer, and only approximations for other lattices. The diamond lattice on this page is not one of the three exact cases.",
+        "sourceLabel": "Isaev, McKay, and Zhang ↗",
+        "sourceHref": "https://arxiv.org/pdf/2409.04989"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The configuration constant of Eulerian orientations of the diamond lattice would be an exact value."
+          ],
+          [
+            "The three exact lattices in the paper would remain solved, and Pauling’s estimate would remain a heuristic."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Mikhail Isaev, Brendan D. McKay, and Rui-Ray Zhang, “Correlation between residual entropy and spanning tree entropy of ice-type models on graphs”, arXiv:2409.04989. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/2409.04989"
+            },
+            ". They write that the value is known for the square lattice, the triangular lattice, and the hexagonal monolayer, and that other lattices have approximate values. They propose a heuristic for the simple cubic lattice."
+          ]
+        ]
+      }
+    ]
   }
 }
