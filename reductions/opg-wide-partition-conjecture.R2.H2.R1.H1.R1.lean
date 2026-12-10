@@ -4,43 +4,43 @@ import OMAReductions.R_opg_wide_partition_conjecture_R2_H2_R1
 -- Credit: @saques
 
 /-!
-# The no-free-slot residual with `1` as a part: the case `a = 3` is closed
+# The no-free-slot residual with `1` as a part: the cases `a ≤ 4` are closed
 
 Write the partition as `hi ++ a :: a :: lo` (`decompose_unique_double`).
 
 * `a = 2` cannot occur: the subpartition `{2, 2, 1}` is not wide.
-* `a = 3` is proved here. The subpartition `{3, 3, 2, 1}` is not wide, so `lo = [1]`; the
-  no-free-slot hypothesis at `v = 2` then puts `5` among the parts, and the subpartition
-  `{5, 4, 3, 3, 1}` is not wide, so `4` is not a part. Every part of `hi` is therefore at least `5`.
-  The tableau fills each row of `hi` backwards (`T i j = λᵢ - j`, cell sum `λᵢ ≥ 5`) and the
-  three low rows with `[2, 3, 1]`, `[3, 1, 2]`, `[1]`, whose cell sums `T i j + j` are at most `4`.
-  So no column repeats an entry.
-* What remains is `a = 4` (`H1`) and `a ≥ 5` (`H2`), with the same hypotheses.
-
-Computer experiments (all wide members of the family with `n ≤ 31`) show that for `a ≥ 4` the rows
-of `hi` can no longer all be filled backwards: some of them need a cyclic shift.
+* `a = 3`: the subpartition `{3, 3, 2, 1}` is not wide, so `lo = [1]`; the no-free-slot
+  hypothesis at `v = 2` puts `5` among the parts, and `{5, 4, 3, 3, 1}` is not wide, so `4` is
+  not a part. The rows of `hi` are filled backwards (`T i j = λᵢ - j`, cell sum `λᵢ ≥ 5`) and the
+  three low rows with `[2, 3, 1]`, `[3, 1, 2]`, `[1]` (cell sums `T i j + j ≤ 4`).
+* `a = 4`: `{4, 4, 3, 2, 1}` is not wide, so the parts below `4` are `{1}`, `{2, 1}` or `{3, 1}`.
+  Every configuration of the parts `5, 6, 7, 8` is either not wide (an explicit sub-multiset
+  violates dominance) or Latin by the threshold lemma `finish`: the parts above a threshold `K`
+  are simple and filled backwards (cell sum `λᵢ > K`), the parts `≤ K` are filled by an explicit
+  table with cell sums `≤ K`. The remaining configuration is the consecutive chain
+  `1, 4, 4, 5, 6, …, m` with `m + 1` the first missing part (`m ≥ 8`); it is filled by the explicit
+  period-3 rule of `chain_case` with threshold `K = m + 1`.
+* What remains is `a = 5` (`H1`) and `a ≥ 6` (`H2`), with the same hypotheses.
 -/
 
 namespace OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
 
 open OMA.S_opg_wide_partition_conjecture OMA.R_opg_wide_partition_conjecture_R2_H2_R1
 
-/-- The residual with doubled part `a = 4`: the parts below `4` are exactly `{1}` and the
-parts `5` and `8` occur (then `6` and `7` occur too, by the no-free-slot hypothesis). -/
+/-- The residual with doubled part `a = 5`. -/
 def H1 : Prop :=
-  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), a = 4 →
+  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), a = 5 →
     lam.parts.count a = 2 →
     (∀ b ≠ a, lam.parts.count b ≤ 1) →
     (∃ b ∈ lam.parts, b < a) →
     (∃ b ∈ lam.parts, a < b) →
     (∀ v, 1 ≤ v → v < a → v ∈ lam.parts ∨ v + a ∈ lam.parts) →
     1 ∈ lam.parts →
-    IsWide lam.parts → 2 ∉ lam.parts → 3 ∉ lam.parts → 5 ∈ lam.parts → 8 ∈ lam.parts →
-    IsLatin lam.parts
+    IsWide lam.parts → IsLatin lam.parts
 
-/-- The residual with doubled part `a ≥ 5`. -/
+/-- The residual with doubled part `a ≥ 6`. -/
 def H2 : Prop :=
-  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), 5 ≤ a →
+  ∀ (n : ℕ) (lam : Nat.Partition n) (a : ℕ), 6 ≤ a →
     lam.parts.count a = 2 →
     (∀ b ≠ a, lam.parts.count b ≤ 1) →
     (∃ b ∈ lam.parts, b < a) →
@@ -258,16 +258,16 @@ theorem four_not_mem {n : ℕ} (lam : Nat.Partition n) (ha : lam.parts.count 3 =
 /-- A list `B` of parts at most `K`, filled by the rows of `F` with every cell sum
 `entry + column` at most `K`, glued under strictly decreasing parts `hi` all above `K` (each
 filled backwards, cell sum `λᵢ > K`) gives a Latin multiset. -/
-theorem latin_block (hi B : List ℕ) (F : List (List ℕ)) (K : ℕ)
+theorem latin_block (hi B : List ℕ) (G : ℕ → ℕ → ℕ) (K : ℕ)
     (hhi : hi.Pairwise (· > ·)) (hK : ∀ d ∈ hi, K < d)
     (hB : B.Pairwise (· ≥ ·)) (hBK : ∀ d ∈ B, d ≤ K)
     (h1 : ∀ k < B.length, ∀ j < B.getD k 0,
-      1 ≤ (F.getD k []).getD j 0 ∧ (F.getD k []).getD j 0 ≤ B.getD k 0 ∧
-        (F.getD k []).getD j 0 + j ≤ K)
+      1 ≤ G k j ∧ G k j ≤ B.getD k 0 ∧
+        G k j + j ≤ K)
     (h2 : ∀ k < B.length, ∀ j < B.getD k 0, ∀ j' < B.getD k 0,
-      (F.getD k []).getD j 0 = (F.getD k []).getD j' 0 → j = j')
+      G k j = G k j' → j = j')
     (h3 : ∀ k < B.length, ∀ k' < k, ∀ j < B.getD k 0, j < B.getD k' 0 →
-      (F.getD k []).getD j 0 ≠ (F.getD k' []).getD j 0) :
+      G k j ≠ G k' j) :
     IsLatin ((hi ++ B : List ℕ) : Multiset ℕ) := by
   classical
   set m : Multiset ℕ := ((hi ++ B : List ℕ) : Multiset ℕ) with hm
@@ -299,7 +299,7 @@ theorem latin_block (hi B : List ℕ) (F : List (List ℕ)) (K : ℕ)
     intro k hk
     rw [List.getD_eq_default _ _ hk]
   refine ⟨fun i j => if i < hi.length then hi.getD i 0 - j
-    else (F.getD (i - hi.length) []).getD j 0, ?_, ?_⟩
+    else G (i - hi.length) j, ?_, ?_⟩
   · intro i
     by_cases hi' : i < hi.length
     · rw [hlen_hi i hi']
@@ -374,19 +374,19 @@ theorem latin_block (hi B : List ℕ) (F : List (List ℕ)) (K : ℕ)
       · exact (h3 _ hk' _ h j hj' hj).symm
       · exact h3 _ hk _ h j hj hj'
 
-/-- If the parts up to `K` are exactly the list `B` (with multiplicity) and every part above `K`
+/-- (Function form.) If the parts up to `K` are exactly the list `B` (with multiplicity) and every part above `K`
 is simple, a filling of `B` with cell sums at most `K` makes the partition Latin. -/
-theorem finish {n : ℕ} (lam : Nat.Partition n) (K : ℕ) (B : List ℕ) (F : List (List ℕ))
+theorem finish_fun {n : ℕ} (lam : Nat.Partition n) (K : ℕ) (B : List ℕ) (G : ℕ → ℕ → ℕ)
     (hrest : ∀ d, K < d → lam.parts.count d ≤ 1)
     (hcount : ∀ d, d ≤ K → lam.parts.count d = B.count d)
     (hBK : ∀ d ∈ B, d ≤ K) (hB : B.Pairwise (· ≥ ·))
     (h1 : ∀ k < B.length, ∀ j < B.getD k 0,
-      1 ≤ (F.getD k []).getD j 0 ∧ (F.getD k []).getD j 0 ≤ B.getD k 0 ∧
-        (F.getD k []).getD j 0 + j ≤ K)
+      1 ≤ G k j ∧ G k j ≤ B.getD k 0 ∧
+        G k j + j ≤ K)
     (h2 : ∀ k < B.length, ∀ j < B.getD k 0, ∀ j' < B.getD k 0,
-      (F.getD k []).getD j 0 = (F.getD k []).getD j' 0 → j = j')
+      G k j = G k j' → j = j')
     (h3 : ∀ k < B.length, ∀ k' < k, ∀ j < B.getD k 0, j < B.getD k' 0 →
-      (F.getD k []).getD j 0 ≠ (F.getD k' []).getD j 0) :
+      G k j ≠ G k' j) :
     IsLatin lam.parts := by
   classical
   set s := sortedParts lam.parts with hsdef
@@ -419,7 +419,23 @@ theorem finish {n : ℕ} (lam : Nat.Partition n) (K : ℕ) (B : List ℕ) (F : L
       simp [h, this]
     · simp [h, hcount d (by omega)]
   rw [heq]
-  exact latin_block hi B F K hhi hK hB hBK h1 h2 h3
+  exact latin_block hi B G K hhi hK hB hBK h1 h2 h3
+
+/-- If the parts up to `K` are exactly the list `B` (with multiplicity) and every part above `K`
+is simple, a filling of `B` (rows of `F`) with cell sums at most `K` makes the partition Latin. -/
+theorem finish {n : ℕ} (lam : Nat.Partition n) (K : ℕ) (B : List ℕ) (F : List (List ℕ))
+    (hrest : ∀ d, K < d → lam.parts.count d ≤ 1)
+    (hcount : ∀ d, d ≤ K → lam.parts.count d = B.count d)
+    (hBK : ∀ d ∈ B, d ≤ K) (hB : B.Pairwise (· ≥ ·))
+    (h1 : ∀ k < B.length, ∀ j < B.getD k 0,
+      1 ≤ (F.getD k []).getD j 0 ∧ (F.getD k []).getD j 0 ≤ B.getD k 0 ∧
+        (F.getD k []).getD j 0 + j ≤ K)
+    (h2 : ∀ k < B.length, ∀ j < B.getD k 0, ∀ j' < B.getD k 0,
+      (F.getD k []).getD j 0 = (F.getD k []).getD j' 0 → j = j')
+    (h3 : ∀ k < B.length, ∀ k' < k, ∀ j < B.getD k 0, j < B.getD k' 0 →
+      (F.getD k []).getD j 0 ≠ (F.getD k' []).getD j 0) :
+    IsLatin lam.parts :=
+  finish_fun lam K B (fun k j => (F.getD k []).getD j 0) hrest hcount hBK hB h1 h2 h3
 
 /-- A sublist of the parts, given as a list, whose dominance fails at some prefix contradicts
 wideness. -/
@@ -482,8 +498,586 @@ theorem case_a3 (n : ℕ) (lam : Nat.Partition n)
   rw [hm, hlo_eq]
   exact latin_a3 hi hhi hhi5
 
-/-- The case `a = 4`, except the consecutive chain `1, 4, 4, 5, 6, 7, 8, …` (residual `H1`). -/
-theorem case_a4 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
+/-! ### The consecutive chain `1, 4, 4, 5, 6, …, m` (first missing part `m + 1 ≥ 9`)
+
+All parts `≤ m + 1` form the block `[m, m - 1, …, 5, 4, 4, 1]`, filled with cell sums
+`entry + column ≤ m + 1` by an explicit period-3 rule `E m L j` (row of length `L`):
+rows with `L % 3 = 0` swap columns `0, 3` of the reversed row, `L % 3 = 1` swap columns `1, 4`,
+`L % 3 = 2` swap columns `L - 4, L - 1`; the row `6` and the two top rows `m, m - 1` are patched
+(depending on `m % 3`). Every deviation changes a cell sum by `±3` inside a residue class or
+keeps it in the top band, so columns stay distinct. Parts above `m + 1` are reversed. -/
+
+theorem chainE_six (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : L = 6) :
+    E m L j = (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j) := by
+  rw [hE, if_pos (show L = 6 by omega)]
+
+theorem chainE_t1a (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : m % 3 = 1 ∧ L = m) :
+    E m L j = (if j = 1 then L - 4 else if j = 2 then L - 1 else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_pos (show m % 3 = 1 ∧ L = m by omega)]
+
+theorem chainE_t1b (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : m % 3 = 1 ∧ L + 1 = m) :
+    E m L j = (if j = 0 then L - 3 else if j = 1 then L else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_pos (show m % 3 = 1 ∧ L + 1 = m by omega)]
+
+theorem chainE_t2a (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : m % 3 = 2 ∧ L = m) :
+    E m L j = (if j + 4 = L then 1 else if j + 3 = L then 4 else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_pos (show m % 3 = 2 ∧ L = m by omega)]
+
+theorem chainE_t2b (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : m % 3 = 2 ∧ L + 1 = m) :
+    E m L j = (if j = 0 then L - 1 else if j = 1 then L - 4 else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L = m) by omega), if_pos (show m % 3 = 2 ∧ L + 1 = m by omega)]
+
+theorem chainE_t0a (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : m % 3 = 0 ∧ L = m) :
+    E m L j = (if j = 0 then L - 3 else if j = 1 then L else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3 else if j + 3 = L then 4 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L + 1 = m) by omega), if_pos (show m % 3 = 0 ∧ L = m by omega)]
+
+theorem chainE_t0b (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : m % 3 = 0 ∧ L + 1 = m) :
+    E m L j = (if j + 4 = L then 1 else if j + 3 = L then 4 else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L = m) by omega), if_pos (show m % 3 = 0 ∧ L + 1 = m by omega)]
+
+theorem chainE_m0 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : L ≠ 6 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 3 = 0) :
+    E m L j = (if j = 0 then L - 3 else if j = 3 then L else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L + 1 = m) by omega), if_pos (show L % 3 = 0 by omega)]
+
+theorem chainE_m1 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : L ≠ 6 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 3 = 1) :
+    E m L j = (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L + 1 = m) by omega), if_neg (show ¬(L % 3 = 0) by omega), if_pos (show L % 3 = 1 by omega)]
+
+theorem chainE_m2 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (h : L ≠ 6 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 3 = 2) :
+    E m L j = (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j) := by
+  rw [hE, if_neg (show ¬(L = 6) by omega), if_neg (show ¬(m % 3 = 1 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 1 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 2 ∧ L + 1 = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L = m) by omega), if_neg (show ¬(m % 3 = 0 ∧ L + 1 = m) by omega), if_neg (show ¬(L % 3 = 0) by omega), if_neg (show ¬(L % 3 = 1) by omega)]
+
+theorem chain_shape (m L : ℕ) :
+    (L = 6) ∨ (m % 3 = 1 ∧ L = m) ∨ (m % 3 = 1 ∧ L + 1 = m) ∨ (m % 3 = 2 ∧ L = m) ∨ (m % 3 = 2 ∧ L + 1 = m) ∨ (m % 3 = 0 ∧ L = m) ∨ (m % 3 = 0 ∧ L + 1 = m) ∨ (L ≠ 6 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 3 = 0) ∨ (L ≠ 6 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 3 = 1) ∨ (L ≠ 6 ∧ L ≠ m ∧ L + 1 ≠ m ∧ L % 3 = 2) := by
+  omega
+
+set_option maxHeartbeats 4000000 in
+theorem chainP1 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (hL : 5 ≤ L) (hLm : L ≤ m) (hj : j < L) :
+    1 ≤ E m L j ∧ E m L j ≤ L ∧ E m L j + j ≤ m + 1 := by
+  rcases chain_shape m L with h|h|h|h|h|h|h|h|h|h
+  all_goals
+    first
+      | rw [chainE_six E hE m L j hm h]
+      | rw [chainE_t1a E hE m L j hm h]
+      | rw [chainE_t1b E hE m L j hm h]
+      | rw [chainE_t2a E hE m L j hm h]
+      | rw [chainE_t2b E hE m L j hm h]
+      | rw [chainE_t0a E hE m L j hm h]
+      | rw [chainE_t0b E hE m L j hm h]
+      | rw [chainE_m0 E hE m L j hm h]
+      | rw [chainE_m1 E hE m L j hm h]
+      | rw [chainE_m2 E hE m L j hm h]
+    split_ifs <;> omega
+
+set_option maxHeartbeats 4000000 in
+theorem chainP2 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j j' : ℕ) (hm : 8 ≤ m) (hL : 5 ≤ L) (hLm : L ≤ m) (hj : j < L) (hj' : j' < L)
+    (h0 : E m L j = E m L j') : j = j' := by
+  revert h0
+  rcases chain_shape m L with h|h|h|h|h|h|h|h|h|h
+  all_goals
+    first
+      | rw [chainE_six E hE m L j hm h]
+      | rw [chainE_t1a E hE m L j hm h]
+      | rw [chainE_t1b E hE m L j hm h]
+      | rw [chainE_t2a E hE m L j hm h]
+      | rw [chainE_t2b E hE m L j hm h]
+      | rw [chainE_t0a E hE m L j hm h]
+      | rw [chainE_t0b E hE m L j hm h]
+      | rw [chainE_m0 E hE m L j hm h]
+      | rw [chainE_m1 E hE m L j hm h]
+      | rw [chainE_m2 E hE m L j hm h]
+    first
+      | rw [chainE_six E hE m L j' hm h]
+      | rw [chainE_t1a E hE m L j' hm h]
+      | rw [chainE_t1b E hE m L j' hm h]
+      | rw [chainE_t2a E hE m L j' hm h]
+      | rw [chainE_t2b E hE m L j' hm h]
+      | rw [chainE_t0a E hE m L j' hm h]
+      | rw [chainE_t0b E hE m L j' hm h]
+      | rw [chainE_m0 E hE m L j' hm h]
+      | rw [chainE_m1 E hE m L j' hm h]
+      | rw [chainE_m2 E hE m L j' hm h]
+    split_ifs <;> omega
+
+set_option maxHeartbeats 4000000 in
+theorem chainP3 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L L' j : ℕ) (hm : 8 ≤ m) (hL : 5 ≤ L') (hLL : L' < L) (hLm : L ≤ m) (hj : j < L') :
+    E m L j ≠ E m L' j := by
+  rcases chain_shape m L with h|h|h|h|h|h|h|h|h|h
+  all_goals rcases chain_shape m L' with h'|h'|h'|h'|h'|h'|h'|h'|h'|h'
+  all_goals
+    first
+    | omega
+    | (first
+        | rw [chainE_six E hE m L j hm h]
+        | rw [chainE_t1a E hE m L j hm h]
+        | rw [chainE_t1b E hE m L j hm h]
+        | rw [chainE_t2a E hE m L j hm h]
+        | rw [chainE_t2b E hE m L j hm h]
+        | rw [chainE_t0a E hE m L j hm h]
+        | rw [chainE_t0b E hE m L j hm h]
+        | rw [chainE_m0 E hE m L j hm h]
+        | rw [chainE_m1 E hE m L j hm h]
+        | rw [chainE_m2 E hE m L j hm h]
+       first
+        | rw [chainE_six E hE m L' j hm h']
+        | rw [chainE_t1a E hE m L' j hm h']
+        | rw [chainE_t1b E hE m L' j hm h']
+        | rw [chainE_t2a E hE m L' j hm h']
+        | rw [chainE_t2b E hE m L' j hm h']
+        | rw [chainE_t0a E hE m L' j hm h']
+        | rw [chainE_t0b E hE m L' j hm h']
+        | rw [chainE_m0 E hE m L' j hm h']
+        | rw [chainE_m1 E hE m L' j hm h']
+        | rw [chainE_m2 E hE m L' j hm h']
+       split_ifs <;> omega)
+
+set_option maxHeartbeats 4000000 in
+theorem chainP4 (E : ℕ → ℕ → ℕ → ℕ)
+    (hE : ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j))
+    (m L j : ℕ) (hm : 8 ≤ m) (hL : 5 ≤ L) (hLm : L ≤ m) (hj : j < 4) :
+    E m L j ≠ (if j = 0 then 3 else if j = 1 then 4 else if j = 2 then 2 else 1) ∧
+      E m L j ≠ (if j = 0 then 4 else if j = 1 then 2 else if j = 2 then 1 else 3) ∧
+      (j = 0 → E m L j ≠ 1) := by
+  rcases chain_shape m L with h|h|h|h|h|h|h|h|h|h
+  all_goals
+    first
+      | rw [chainE_six E hE m L j hm h]
+      | rw [chainE_t1a E hE m L j hm h]
+      | rw [chainE_t1b E hE m L j hm h]
+      | rw [chainE_t2a E hE m L j hm h]
+      | rw [chainE_t2b E hE m L j hm h]
+      | rw [chainE_t0a E hE m L j hm h]
+      | rw [chainE_t0b E hE m L j hm h]
+      | rw [chainE_m0 E hE m L j hm h]
+      | rw [chainE_m1 E hE m L j hm h]
+      | rw [chainE_m2 E hE m L j hm h]
+    split_ifs <;> omega
+
+/-- The consecutive chain: `1, 4, 4` and `5, 6, 7, 8` are parts, `2, 3` are not. -/
+theorem chain_case {n : ℕ} (lam : Nat.Partition n) (ha : lam.parts.count 4 = 2)
+    (hrest : ∀ b ≠ 4, lam.parts.count b ≤ 1) (m1 : 1 ∈ lam.parts) (n2 : 2 ∉ lam.parts)
+    (n3 : 3 ∉ lam.parts) (m5 : 5 ∈ lam.parts) (m6 : 6 ∈ lam.parts) (m7 : 7 ∈ lam.parts)
+    (m8 : 8 ∈ lam.parts) : IsLatin lam.parts := by
+  classical
+  obtain ⟨E, hE⟩ : ∃ E : ℕ → ℕ → ℕ → ℕ, ∀ m L j, E m L j =
+        if L = 6 then (if j = 0 then 2 else if j = 3 then 6 else if j = 4 then 3 else 6 - j)
+        else if m % 3 = 1 ∧ L = m then (if j = 1 then L - 4 else if j = 2 then L - 1
+          else if j = 3 then L - 2 else if j = 4 then L - 3 else L - j)
+        else if m % 3 = 1 ∧ L + 1 = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else L - j)
+        else if m % 3 = 2 ∧ L = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 3 else if j + 1 = L then 2 else L - j)
+        else if m % 3 = 2 ∧ L + 1 = m then (if j = 0 then L - 1 else if j = 1 then L - 4
+          else if j = 2 then L else if j = 3 then L - 3 else if j = 4 then L - 2 else L - j)
+        else if m % 3 = 0 ∧ L = m then (if j = 0 then L - 3 else if j = 1 then L
+          else if j = 2 then L - 1 else if j = 3 then L - 2 else if j + 4 = L then 3
+          else if j + 3 = L then 4 else L - j)
+        else if m % 3 = 0 ∧ L + 1 = m then (if j + 4 = L then 1 else if j + 3 = L then 4
+          else if j + 2 = L then 2 else if j + 1 = L then 3 else L - j)
+        else if L % 3 = 0 then (if j = 0 then L - 3 else if j = 3 then L else L - j)
+        else if L % 3 = 1 then (if j = 1 then L - 4 else if j = 4 then L - 1 else L - j)
+        else (if j + 4 = L then 1 else if j + 1 = L then 4 else L - j) := ⟨_, fun _ _ _ => rfl⟩
+  have hex : ∃ g, 9 ≤ g ∧ g ∉ lam.parts :=
+    ⟨n + 9, by omega, fun h => by have := Nat.Partition.le_of_mem_parts h; omega⟩
+  have hg9 : 9 ≤ Nat.find hex := (Nat.find_spec hex).1
+  have hgn : Nat.find hex ∉ lam.parts := (Nat.find_spec hex).2
+  have hmem : ∀ d, 5 ≤ d → d < Nat.find hex → d ∈ lam.parts := by
+    intro d h5 hd
+    by_contra hc
+    by_cases h9 : 9 ≤ d
+    · exact Nat.find_min hex hd ⟨h9, hc⟩
+    · interval_cases d <;> contradiction
+  obtain ⟨m, hgm⟩ : ∃ m, Nat.find hex = m + 1 := ⟨Nat.find hex - 1, by omega⟩
+  rw [hgm] at hg9 hgn hmem
+  have hm8 : 8 ≤ m := by omega
+  have hlen : ((List.range (m - 4)).map (fun k => m - k)).length = m - 4 := by simp
+  have hnd : ((List.range (m - 4)).map (fun k => m - k)).Nodup := by
+    apply List.Nodup.map_on _ List.nodup_range
+    intro x hx y hy hxy
+    rw [List.mem_range] at hx hy
+    omega
+  have hrc : ∀ d, ((List.range (m - 4)).map (fun k => m - k)).count d =
+      if 5 ≤ d ∧ d ≤ m then 1 else 0 := by
+    intro d
+    rw [hnd.count]
+    by_cases h : 5 ≤ d ∧ d ≤ m
+    · rw [if_pos h, if_pos]
+      exact List.mem_map.mpr ⟨m - d, List.mem_range.mpr (by omega), by omega⟩
+    · rw [if_neg h, if_neg]
+      intro hd
+      obtain ⟨k, hk, hkd⟩ := List.mem_map.mp hd
+      rw [List.mem_range] at hk
+      omega
+  have hBlen : ((List.range (m - 4)).map (fun k => m - k) ++ [4, 4, 1]).length = m - 1 := by
+    simp; omega
+  have hBget : ∀ k, ((List.range (m - 4)).map (fun k => m - k) ++ [4, 4, 1]).getD k 0 =
+      if k < m - 4 then m - k else if k = m - 4 then 4 else if k = m - 3 then 4
+      else if k = m - 2 then 1 else 0 := by
+    intro k
+    by_cases hk : k < m - 4
+    · rw [List.getD_append _ _ _ _ (by rw [hlen]; exact hk), if_pos hk,
+        List.getD_eq_getElem _ _ (by rw [hlen]; exact hk)]
+      simp
+    · rw [List.getD_append_right _ _ _ _ (by rw [hlen]; omega), hlen, if_neg hk]
+      rcases (show k - (m - 4) = 0 ∨ k - (m - 4) = 1 ∨ k - (m - 4) = 2 ∨ 3 ≤ k - (m - 4) by
+        omega) with h | h | h | h
+      · rw [h]; split_ifs <;> first | rfl | omega
+      · rw [h]; split_ifs <;> first | rfl | omega
+      · rw [h]; split_ifs <;> first | rfl | omega
+      · rw [List.getD_eq_default _ _ (by simp; omega)]; split_ifs <;> omega
+  refine finish_fun lam (m + 1) ((List.range (m - 4)).map (fun k => m - k) ++ [4, 4, 1])
+    (fun k j => if k < m - 4 then E m (m - k) j
+      else if k = m - 4 then (if j = 0 then 3 else if j = 1 then 4 else if j = 2 then 2 else 1)
+      else if k = m - 3 then (if j = 0 then 4 else if j = 1 then 2 else if j = 2 then 1 else 3)
+      else 1)
+    (fun d hd => hrest d (by omega)) ?_ ?_ ?_ ?_ ?_ ?_
+  · intro d hd
+    rw [List.count_append, hrc]
+    have h41 : List.count d [4, 4, 1] = if d = 4 then 2 else if d = 1 then 1 else 0 := by
+      simp only [List.count_cons, List.count_nil, beq_iff_eq]
+      split_ifs <;> omega
+    rw [h41]
+    have hl : lam.parts.count d = if d = 4 then 2 else if d = 1 then 1
+        else if 5 ≤ d ∧ d ≤ m then 1 else 0 := by
+      by_cases d4 : d = 4
+      · rw [if_pos d4, d4, ha]
+      rw [if_neg d4]
+      by_cases d1 : d = 1
+      · rw [if_pos d1, d1]; exact le_antisymm (hrest 1 (by omega)) (one_le_count m1)
+      rw [if_neg d1]
+      by_cases hc : 5 ≤ d ∧ d ≤ m
+      · rw [if_pos hc]
+        exact le_antisymm (hrest d (by omega)) (one_le_count (hmem d hc.1 (by omega)))
+      rw [if_neg hc]
+      apply Multiset.count_eq_zero.mpr
+      intro hd'
+      have := lam.parts_pos hd'
+      rcases (show d = 2 ∨ d = 3 ∨ d = m + 1 by omega) with h | h | h
+      · exact n2 (h ▸ hd')
+      · exact n3 (h ▸ hd')
+      · exact hgn (h ▸ hd')
+    rw [hl]
+    split_ifs <;> omega
+  · intro d hd
+    rcases List.mem_append.mp hd with h | h
+    · obtain ⟨k, _, rfl⟩ := List.mem_map.mp h
+      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      omega
+  · rw [List.pairwise_append]
+    refine ⟨List.pairwise_map.mpr (List.pairwise_lt_range.imp (fun h => by omega)), by decide, ?_⟩
+    intro a ha' b hb
+    obtain ⟨k, hk, rfl⟩ := List.mem_map.mp ha'
+    rw [List.mem_range] at hk
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+    omega
+  · intro k hk j hj
+    rw [hBlen] at hk
+    rw [hBget] at hj ⊢
+    try dsimp only
+    by_cases hk4 : k < m - 4
+    · simp only [if_pos hk4] at hj ⊢
+      exact chainP1 E hE m (m - k) j hm8 (by omega) (by omega) hj
+    · simp only [if_neg hk4] at hj ⊢
+      split_ifs at hj ⊢ <;> omega
+  · intro k hk j hj j' hj' h
+    rw [hBlen] at hk
+    rw [hBget] at hj hj'
+    try dsimp only at h
+    by_cases hk4 : k < m - 4
+    · simp only [if_pos hk4] at hj hj' h
+      exact chainP2 E hE m (m - k) j j' hm8 (by omega) (by omega) hj hj' h
+    · simp only [if_neg hk4] at hj hj' h
+      revert h
+      split_ifs at hj hj' ⊢ <;> omega
+  · intro k hk k' hk' j hj hj'
+    rw [hBlen] at hk
+    rw [hBget] at hj hj'
+    try dsimp only
+    by_cases hk4 : k < m - 4
+    · have hk4' : k' < m - 4 := by omega
+      simp only [if_pos hk4, if_pos hk4'] at hj hj' ⊢
+      exact (chainP3 E hE m (m - k') (m - k) j hm8 (by omega) (by omega) (by omega) hj).symm
+    · simp only [if_neg hk4] at hj ⊢
+      by_cases hk4' : k' < m - 4
+      · simp only [if_pos hk4'] at hj' ⊢
+        have hj4 : j < 4 := by split_ifs at hj <;> omega
+        obtain ⟨p1, p2, p3⟩ := chainP4 E hE m (m - k') j hm8 (by omega) (by omega) hj4
+        rcases (show k = m - 4 ∨ k = m - 3 ∨ k = m - 2 by omega) with h | h | h
+        · rw [if_pos h]; exact p1.symm
+        · rw [if_neg (by omega), if_pos h]; exact p2.symm
+        · have hj0 : j = 0 := by split_ifs at hj <;> omega
+          rw [if_neg (by omega), if_neg (by omega)]
+          exact fun e => p3 hj0 e.symm
+      · simp only [if_neg hk4'] at hj' ⊢
+        split_ifs at hj hj' ⊢ <;> omega
+
+/-- The case `a = 4`. -/
+theorem case_a4 (n : ℕ) (lam : Nat.Partition n)
     (ha : lam.parts.count 4 = 2)
     (hrest : ∀ b ≠ 4, lam.parts.count b ≤ 1)
     (hsmall : ∃ b ∈ lam.parts, b < 4) (hbig : ∃ b ∈ lam.parts, 4 < b)
@@ -626,7 +1220,7 @@ theorem case_a4 (h₁ : H1) (n : ℕ) (lam : Nat.Partition n)
         · simpa using h
       by_cases m5 : 5 ∈ lam.parts
       · by_cases m8 : 8 ∈ lam.parts
-        · exact h₁ n lam 4 rfl ha hrest hsmall hbig hnf m1 hw n2 n3 m5 m8
+        · exact chain_case lam ha hrest m1 n2 n3 m5 m6 m7 m8
         · have n8 := m8
           refine finish lam 8 [7, 6, 5, 4, 4, 1] [[7, 6, 5, 4, 3, 2, 1], [6, 5, 4, 3, 2, 1], [3, 1, 2, 5, 4], [4, 3, 1, 2], [2, 4, 3, 1], [1]] (fun d hd => hrest d (by omega)) ?_ (by decide) (by decide) (by decide) (by decide) (by decide)
           intro d hd
@@ -658,10 +1252,11 @@ theorem main : H1 → H2 → OMA.R_opg_wide_partition_conjecture_R2_H2_R1.H1 := 
   obtain ⟨b, hb, hba⟩ := hsmall
   have hb0 : 0 < b := lam.parts_pos hb
   have ha2 : 2 ≤ a := by omega
-  rcases (show a = 2 ∨ a = 3 ∨ a = 4 ∨ 5 ≤ a by omega) with rfl | rfl | rfl | h5
+  rcases (show a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ 6 ≤ a by omega) with rfl | rfl | rfl | rfl | h6
   · exact (a2_impossible lam ha h1 hw).elim
   · exact case_a3 n lam ha hrest hnf h1 hw
-  · exact case_a4 h₁ n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
-  · exact h₂ n lam a h5 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact case_a4 n lam ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact h₁ n lam 5 rfl ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
+  · exact h₂ n lam a h6 ha hrest ⟨b, hb, hba⟩ hbig hnf h1 hw
 
 end OMA.R_opg_wide_partition_conjecture_R2_H2_R1_H1_R1
