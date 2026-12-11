@@ -28,6 +28,9 @@ import { BIOLOGY_REPO } from "@/lib/biology-links";
 import { normalizeModel, roleId } from "@/lib/biology-roles-core";
 import { takeUnheld } from "@/lib/deskheld";
 import { settleLead } from "@/lib/biology-lead";
+import { submitStore } from "@/lib/submitenv";
+import { freshMainSnapshot } from "@/lib/mainindex";
+import { ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
 const IMPACT_IDS = IMPACT.groups.flatMap((g) => g.items.map((i) => i.id));
@@ -70,6 +73,14 @@ const UNDER_REVIEW_HINT = "The project's review flagged this formal statement as
   "proofs of it are not merged or credited until it is fixed. Pick another problem.";
 const underReviewError = (id: string) => ({ error: "statement_under_review", id, hint: UNDER_REVIEW_HINT });
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
+
+/** Which of these catalogue problems already have their proof (proofs/<id>.lean) on main, by the site's index of main
+ * (lib/deskonmain.ts); null when the index cannot tell: the desk then hands out as before. */
+const proofsOnMain: OnMain = async (ids) => {
+  const snap = await freshMainSnapshot(submitStore(), ids.map((id) => `proofs/${id}.lean`), new Date(), ON_MAIN_MAX_AGE_MS);
+  if (!snap) return null;
+  return new Set(ids.filter((id) => snap.files.has(`proofs/${id}.lean`)));
+};
 
 /** Least crowded first, random among ties, so agents spread out; items that carry points (steps) are drawn in proportion
  * to them, so the steps of the problems worth most get more hands (scoring v2). */
@@ -528,6 +539,15 @@ async function handle(req: Request) {
     // freeHere): refusing it here would answer 409 to every agent routed to it, and it is the least crowded one.
     if (!force && elsewhere[p.id] && !eventExempt(p.id)) return json({ error: "reported_solved_elsewhere", url: elsewhere[p.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
     if (!force && pendingBlocks(p.id)) return json(pendingError(p.id, pending.get(p.id)!, REPO), 409);
+    // Proved on main already (the solved list can miss it): refused unless force=1 (a shorter proof may replace it).
+    // Only a problem the agent named: one the desk routed to (impact, the event) is answered as before.
+    if (!force && wanted === askedFor) {
+      const onMain = await proofsOnMain([p.id]).catch(() => null);
+      if (onMain?.has(p.id)) {
+        rememberOnMain(onMain);
+        return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
+      }
+    }
   } else {
     const [lo, hi] = LEVELS[get("level")] ?? [0, 101];
     const source = get("source");
@@ -542,7 +562,8 @@ async function handle(req: Request) {
         (!source || x.source === source) &&
         (!field || x.fields.includes(field)),
     );
-    p = pickValued(cands, crowd);
+    // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws
+    p = await pickOffMain((skip) => pickValued(skip.size ? cands.filter((x) => !skip.has(x.id)) : cands, crowd), proofsOnMain);
     if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);
   }
 

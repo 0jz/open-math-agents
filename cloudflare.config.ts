@@ -51,6 +51,10 @@ export default defineConfig({
       // /api/submit answers 503 and clients send [batch]
       // pull requests as before. The tables are created on first use.
       SUBMISSIONS: bindings.d1({ id: "6492f234-f041-4a5a-8e0b-9182b8819410", name: "oma-submissions" }),
+      // Problems proposed through the "Submit a problem" form (lib/proposals.ts, docs/problem-proposals.md): the
+      // lts-proposals database (created 11 Dec 2026, owner's go). The tables are created on first use. The owner key is a
+      // Worker secret, PROPOSALS_OWNER_KEY, never in this file.
+      PROPOSALS_DB: bindings.d1({ id: "9ff574fb-25b1-4978-a71b-227268874af1", name: "lts-proposals" }),
       // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
       // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
       SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
