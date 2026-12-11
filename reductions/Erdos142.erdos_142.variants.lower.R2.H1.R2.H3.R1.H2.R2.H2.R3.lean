@@ -45,13 +45,13 @@ private theorem translate_ap {u : Set ℕ} {k : ℕ} (hu : u.IsAPOfLength k) (b 
       exact ⟨_,⟨i,hi,rfl⟩,(Nat.add_assoc _ _ _).symm⟩
 
 theorem split (k b c : ℕ) :
-    Set.IsAPOfLengthFree.maxCard k (b+c) ≤
+    Set.IsAPOfLengthFree.maxCard k (b+c) ≤ 
     Set.IsAPOfLengthFree.maxCard k b + Set.IsAPOfLengthFree.maxCard k c := by
   classical
   apply upper_by_sets
   intro s range free
-  let head := s.filter (fun x => x≤b)
-  let tail := s.filter (fun x => ¬ x≤b)
+  let head := s.filter (fun x => x ≤ b)
+  let tail := s.filter (fun x => ¬ x ≤ b)
   let rest := tail.image (fun x => x-b)
   have front : head.card ≤ Set.IsAPOfLengthFree.maxCard k b := by
     apply size_bound
@@ -93,7 +93,7 @@ theorem monotone (k : ℕ) : Monotone (Set.IsAPOfLengthFree.maxCard k) := by
   obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp (hs hx)
   exact Finset.mem_Icc.mpr ⟨lo,hi.trans h⟩
 
-theorem blocks (k m q : ℕ) : Set.IsAPOfLengthFree.maxCard k (q*m) ≤
+theorem blocks (k m q : ℕ) : Set.IsAPOfLengthFree.maxCard k (q*m) ≤ 
     q*Set.IsAPOfLengthFree.maxCard k m := by
   induction q with
   | zero =>
@@ -107,19 +107,19 @@ theorem blocks (k m q : ℕ) : Set.IsAPOfLengthFree.maxCard k (q*m) ≤
 
 open Filter Real
 
-theorem cover (k N m : ℕ) (pos : 0 < m) : Set.IsAPOfLengthFree.maxCard k N ≤
+theorem cover (k N m : ℕ) (pos : 0 < m) : Set.IsAPOfLengthFree.maxCard k N ≤ 
     (N/m+1)*Set.IsAPOfLengthFree.maxCard k m := by
   have h := Nat.mod_add_div N m
   have r := Nat.mod_lt N pos
-  have lim : N≤(N/m+1)*m := by rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm (N/m) m]; omega
+  have lim : N ≤ (N/m+1)*m := by rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm (N/m) m]; omega
   exact (monotone k lim).trans (blocks k m (N/m+1))
 
 theorem sparse_transfer (r : ℕ → ℕ → ℕ)
     (covering : ∀ k N m, 0 < m → r k N ≤ (N/m+1)*r k m)
-    (sparse : ∀ k : ℕ, 5≤k → ∀ᶠ j : ℕ in atTop,
+    (sparse : ∀ k : ℕ, 5 ≤ k → ∀ᶠ j : ℕ in atTop,
       let m : ℕ := 2^(2^j : ℕ)
       1024*(r k m : ℝ)*Real.log (m : ℝ)^4 ≤ (m : ℝ)) :
-    ∀ k : ℕ, 5≤k → ∀ᶠ N : ℕ in atTop,
+    ∀ k : ℕ, 5 ≤ k → ∀ᶠ N : ℕ in atTop,
       32*(r k N : ℝ)*Real.log (N : ℝ)^4 ≤ (N : ℝ) := by
   intro k hk
   obtain ⟨J,budget⟩ := eventually_atTop.mp (sparse k hk)
@@ -127,30 +127,30 @@ theorem sparse_transfer (r : ℕ → ℕ → ℕ)
   refine ⟨2^(2^J : ℕ),?_⟩
   intro N threshold
   have base : 1 < 2 := by decide
-  have one : 1≤2^J := Nat.one_le_pow _ _ (by decide)
-  have lower : 2≤N := (show 2^1≤2^(2^J : ℕ) from Nat.pow_le_pow_right (by decide) one).trans threshold
-  have nz : N≠0 := by omega
+  have one : 1 ≤ 2^J := Nat.one_le_pow _ _ (by decide)
+  have lower : 2 ≤ N := (show 2^1 ≤ 2^(2^J : ℕ) from Nat.pow_le_pow_right (by decide) one).trans threshold
+  have nz : N ≠ 0 := by omega
   let e := Nat.log 2 N
   let j := Nat.log 2 e
   let m : ℕ := 2^(2^j : ℕ)
-  have threshold_e : 2^J≤e := (Nat.le_log_iff_pow_le base nz).mpr threshold
-  have ez : e≠0 := by omega
-  have threshold_j : J≤j := (Nat.le_log_iff_pow_le base ez).mpr threshold_e
-  have le_exp : 2^j≤e := Nat.pow_log_le_self _ ez
+  have threshold_e : 2^J ≤ e := (Nat.le_log_iff_pow_le base nz).mpr threshold
+  have ez : e ≠ 0 := by omega
+  have threshold_j : J ≤ j := (Nat.le_log_iff_pow_le base ez).mpr threshold_e
+  have le_exp : 2^j ≤ e := Nat.pow_log_le_self _ ez
   have ge_exp : e < 2^(j+1) := Nat.lt_pow_succ_log_self base e
-  have m_le : m≤N := (Nat.pow_le_pow_right (by decide) le_exp).trans (Nat.pow_log_le_self 2 nz)
-  have N_le : N≤m^2 := by
+  have m_le : m ≤ N := (Nat.pow_le_pow_right (by decide) le_exp).trans (Nat.pow_log_le_self 2 nz)
+  have N_le : N ≤ m^2 := by
     have bound := Nat.lt_pow_succ_log_self base N
-    have upper : 2^(e+1)≤2^(2^(j+1) : ℕ) := Nat.pow_le_pow_right (by decide) ge_exp
+    have upper : 2^(e+1) ≤ 2^(2^(j+1) : ℕ) := Nat.pow_le_pow_right (by decide) ge_exp
     have ident : 2^(2^(j+1) : ℕ)=m^2 := by dsimp [m]; rw [←pow_mul, pow_succ (2:ℕ) j]
     exact bound.le.trans (upper.trans_eq ident)
   have pm : 0 < m := Nat.pow_pos (by decide)
   have mreal : 0 < (m:ℝ) := by exact_mod_cast pm
   have nreal : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
-  have lN : 0≤Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1≤N by omega))
-  have lM : 0≤Real.log (m:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1≤m by omega))
+  have lN : 0 ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
+  have lM : 0 ≤ Real.log (m:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ m by omega))
   have lbound : Real.log (N:ℝ) ≤ 2*Real.log (m:ℝ) := by
-    have h := Real.log_le_log nreal (show (N:ℝ)≤(m:ℝ)^2 by exact_mod_cast N_le)
+    have h := Real.log_le_log nreal (show (N:ℝ) ≤ (m:ℝ)^2 by exact_mod_cast N_le)
     simpa only [Real.log_pow,Nat.cast_ofNat] using h
   have l4 : Real.log (N:ℝ)^4 ≤ 16*Real.log (m:ℝ)^4 := by
     calc
@@ -167,13 +167,13 @@ theorem sparse_transfer (r : ℕ → ℕ → ℕ)
       _ ≤ 32*((q:ℝ)*(r k m:ℝ))*(16*Real.log (m:ℝ)^4) :=
         mul_le_mul (mul_le_mul_of_nonneg_left rq (by norm_num)) l4 (by positivity) (by positivity)
       _ = _ := by ring
-  have qb := mul_le_mul_of_nonneg_left bj (Nat.cast_nonneg q : (0:ℝ)≤q)
+  have qb := mul_le_mul_of_nonneg_left bj (Nat.cast_nonneg q : (0:ℝ) ≤ q)
   have qmn : (q:ℝ)*(m:ℝ) ≤ 2*(N:ℝ) := by exact_mod_cast qm
   linarith
 
 def H1 : Prop := ∀ k N m : ℕ, 0 < m → Erdos142.r k N ≤ (N/m+1)*Erdos142.r k m
 
-def H2 : Prop := ∀ k : ℕ, 5≤k → ∀ᶠ j : ℕ in atTop,
+def H2 : Prop := ∀ k : ℕ, 5 ≤ k → ∀ᶠ j : ℕ in atTop,
   let m : ℕ := 2^(2^j : ℕ)
   1024*(Erdos142.r k m : ℝ)*Real.log (m : ℝ)^4 ≤ (m : ℝ)
 
