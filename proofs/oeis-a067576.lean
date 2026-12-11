@@ -77,35 +77,32 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a067576.main := by
   constructor
   · refine ⟨by omega, ?_⟩
     intro i hi
-    have hji : j ≤ i := (Nat.le_max_right 1 j).trans hi
-    have hcount : j < Nat.count (row i) (bound i) := by rw [count_below_bound]; omega
+    have hc : j < Nat.count (row i) (bound i) := by rw [count_below_bound]; omega
     let a := Nat.nth (row i) j
-    have ha : a < bound i := Nat.nth_lt_of_lt_count hcount
-    have hcard (hf : (Set.ofPred (row i)).Finite) : j < hf.toFinset.card :=
-      hcount.trans_le (Nat.count_le_card hf (bound i))
+    have ha := Nat.nth_lt_of_lt_count hc
+    have hcard := fun hf => hc.trans_le (Nat.count_le_card hf _)
     have hrow : row i a := Nat.nth_mem j hcard
     have hrank : Nat.count (row i) a = j := Nat.count_nth hcard
     have hodd : row (i + 1) (2 * a + 1) := by simpa [row] using hrow
-    have hrank' : Nat.count (row (i + 1)) (2 * a + 1) = j := by
+    have hcnt : Nat.count (row (i + 1)) (2 * a + 1) = j := by
       rw [Nat.count_succ, if_neg (no_even ha), Nat.add_zero, count_double i a ha.le, hrank]
-    have hnth : Nat.nth (row (i + 1)) j = 2 * a + 1 := by
-      rw [← hrank', Nat.nth_count hodd]
+    have hnth := Nat.nth_count hodd
+    rw [hcnt] at hnth
     simp only [entry, Nat.add_sub_cancel, hnth]
     change 2 * a + 1 + 1 = 2 * (a + 1)
     omega
   · rintro m ⟨hm, h⟩
     by_contra! hlt
     let i := j - 1
-    have hij : i + 1 = j := by dsimp [i]; omega
-    have hmi : m ≤ i := by dsimp [i]; omega
+    have hmi : m ≤ i := by omega
     have hrow : row (i + 1) (2 * bound i) := by
       simp only [row, Nat.bitIndices_two_mul, List.length_map]
       rw [← card_bits, ← bitsValue_range, bitsValue, Finset.toFinset_bitIndices_sum_two_pow,
         Finset.card_range]
     have hrank : Nat.count (row (i + 1)) (2 * bound i) = j := by
-      rw [count_double i _ le_rfl, count_below_bound, hij]
-    have hnth : Nat.nth (row (i + 1)) j = 2 * bound i := by
-      rw [← hrank, Nat.nth_count hrow]
+      rw [count_double i _ le_rfl, count_below_bound]; omega
+    have hnth := Nat.nth_count hrow
+    rw [hrank] at hnth
     have hstep := h i hmi
     simp only [entry, Nat.add_sub_cancel, hnth] at hstep
     omega
