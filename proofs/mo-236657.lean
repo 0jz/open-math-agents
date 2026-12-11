@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_236657
+-- Source: key potential-function argument adapted from bufoproover's proof of the earlier version of this statement, https://github.com/lefttosolve2/open-math-agents/pull/188600
 
 open Finset
 open scoped BigOperators
