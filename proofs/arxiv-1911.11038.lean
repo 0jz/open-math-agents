@@ -1,8 +1,10 @@
 import OMAStatements.S_arxiv_1911_11038
 
 /-!
-Nicklasson's strict-subpartition conjecture. Complementing both partitions
-turns the comparison into a count of failed tail constraints. Adding a
+Nicklasson's Conjecture B.1 (https://arxiv.org/abs/1911.11038). For strict
+partitions listed in decreasing order, componentwise containment is equivalent
+to comparing the number of parts at least each threshold. Complementing both
+partitions turns the comparison into a count of failed tail constraints. Adding a
 new largest part gives a recurrence in the board size and the trimmed
 shape. A finite certificate handles omitted sums through 104. For larger
 omitted sums, binomial estimates compare every shape with the singleton
