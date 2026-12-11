@@ -325,101 +325,14 @@ main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph
         --depth "${HEAD_GRAPH_DEPTH:-20000}" origin "+$1:refs/graph/main"
   ) 9> "$HEAD_GRAPH.lock"
 }
-# One copy of main per runner, fetched from GitHub at most once per MERGER_MAIN_MIRROR_AGE seconds (default 15; 0 = off,
-# every slot fetches main from GitHub itself as before). 11 Dec: each group push released ~50 slots within seconds and
-# every one fetched main from GitHub at once: the head read took 45 s at the median (209 of 222 reviews over 30 s) and
-# GitHub answered "gitmon refuses to schedule us: fail-fast:network". Slots now read main from this mirror over the
-# local filesystem; only one fetch at a time goes to GitHub (single flight under the mirror's lock, bounded).
-MIRROR_RESULT=""  # the mirror's last attempt, "<started> <ended> ok|fail <commit|->" ($mirror.result), as last read
-main_mirror_read() {  # $1 mirror: MIRROR_RESULT from its result file ("" when there is none or it is malformed)
-  MIRROR_RESULT=""
-  [[ -s $1.result ]] && read -r MIRROR_RESULT < "$1.result" &&
-    [[ $MIRROR_RESULT =~ ^[1-9][0-9]{9}\ [1-9][0-9]{9}\ (ok\ [0-9a-f]{40}|fail\ -)$ ]] || MIRROR_RESULT=""
-}
-main_mirror_ok() {  # $1 mirror, $2 not-before, $3 called-at, $4 wanted commit (optional): the last good fetch holds
-  # $4, or started at or after $2 (so it holds main as of then or newer), or finished after $3 (it ran while this
-  # caller waited); and the mirror's main is still that fetch's commit
-  local started ended state commit
-  main_mirror_read "$1"; read -r started ended state commit <<< "$MIRROR_RESULT"
-  # Sharing a fetch by its completion time is only for callers that want no particular commit (head_files): a fetch
-  # that started before the caller's not-before time may hold an older main than a commit just advertised (lint).
-  [[ $state == ok ]] && { [[ -n ${4:-} && $commit == "$4" ]] || (( started >= $2 )) ||
-    { [[ -z ${4:-} ]] && (( $2 <= $3 && ended > $3 )); }; } &&
-    [[ $(git -C "$1" rev-parse -q --verify 'refs/mirror/main^{commit}' 2>/dev/null) == "$commit" ]]
-}
-main_mirror_failed() {  # $1 mirror, $2 since: the last attempt failed and ended at or after $2
-  local started ended state commit
-  main_mirror_read "$1"; read -r started ended state commit <<< "$MIRROR_RESULT"
-  [[ $state == fail ]] && (( ended >= $2 ))
-}
-main_mirror_seed() {  # $1 mirror: a new mirror starts from this slot's own copy of main (hard links, no download)
-  local git_dir head
-  rm -rf -- "$1.new"   # a seed killed half way
-  git_dir=$(git -C base rev-parse --path-format=absolute --git-dir) && head=$(git -C base rev-parse -q --verify 'HEAD^{commit}') &&
-    git init -q --bare "$1.new" && cp -al "$git_dir/objects/." "$1.new/objects/" &&
-    { [[ ! -f $git_dir/shallow ]] || cp "$git_dir/shallow" "$1.new/shallow"; } &&
-    git -C "$1.new" update-ref refs/mirror/main "$head" && mv -- "$1.new" "$1" || { rm -rf -- "$1.new"; return 1; }
-}
-main_mirror() {  # $1 not-before (epoch s), $2 wanted commit (optional): prints the path of a local mirror whose main
-  # is $2, or at least as new as GitHub's main at $1 (a fetch started then or later, or one that ran while this call
-  # waited); fails at once after a recent failed attempt, so the caller fetches from GitHub itself
-  local mirror age=${MERGER_MAIN_MIRROR_AGE:-15} config called need=$1 want=${2:-} cool=${MERGER_MAIN_MIRROR_COOLDOWN:-20}
-  [[ -n ${GITHUB_WORKSPACE:-} && $age =~ ^[0-9]{1,3}$ ]] && age=$(( 10#$age )) && (( age > 0 )) || return 1
-  [[ $need =~ ^[1-9][0-9]{9}$ && $cool =~ ^[0-9]{1,3}$ && ( -z $want || $want =~ ^[0-9a-f]{40}$ ) ]] || return 1
-  mirror="$GITHUB_WORKSPACE/main-mirror.git"; called=$(date +%s)
-  main_mirror_ok "$mirror" "$need" "$called" "$want" && { printf '%s\n' "$mirror"; return 0; }
-  main_mirror_failed "$mirror" $(( called - 10#$cool )) && return 1   # (cool 0: only a failure from this second)
-  config=$(git -C base rev-parse --path-format=absolute --git-path config) || return 1
-  # One attempt at a time; a waiter takes whatever the attempt it waited for found (good or failed), so ~50 slots that
-  # arrive together cause one GitHub fetch. The lock wait outlasts the bounded fetch (40 s + 5 s kill).
-  ( flock -w 50 9 || exit 1
-    main_mirror_ok "$mirror" "$need" "$called" "$want" && exit 0
-    main_mirror_failed "$mirror" "$called" && exit 1
-    # Never an empty mirror (a cold download of all of main would not fit the bounded fetch): a failed seed sends this
-    # caller to its own fetch, and the next caller seeds again.
-    if [[ ! -d $mirror ]]; then main_mirror_seed "$mirror" || exit 1; fi
-    # A fetch killed by its timeout can leave a lock file; nothing else writes this mirror outside this lock.
-    find "$mirror" -maxdepth 3 -name '*.lock' -type f -mmin +2 -delete 2>/dev/null || true
-    started=$(date +%s)
-    # No auto gc/maintenance (a detached gc would inherit fd 9 and hold this lock through a repack), no remote-tracking
-    # ref or reflog: the mirror holds only refs/mirror/main.
-    if timeout -k 5 40 git --git-dir="$mirror" -c include.path="$config" -c core.bare=true -c gc.auto=0 \
-        -c maintenance.auto=false -c core.logallrefupdates=false fetch -q --no-tags --refmap= --depth 2 origin \
-        "+refs/heads/main:refs/mirror/main" 9>&- &&
-        commit=$(git -C "$mirror" rev-parse -q --verify 'refs/mirror/main^{commit}'); then
-      result="$started $(date +%s) ok $commit"
-    else
-      result="$started $(date +%s) fail -"
-    fi
-    printf '%s\n' "$result" > "$mirror.result.tmp" && mv -- "$mirror.result.tmp" "$mirror.result"
-    [[ $result == *\ ok\ * ]]
-  ) 9> "$mirror.lock" || return 1
-  printf '%s\n' "$mirror"
-}
-main_from_mirror() {  # $1 ref to set in base, $2 not-before (epoch s; default now - MERGER_MAIN_MIRROR_AGE), $3 wanted
-  local mirror main age=${MERGER_MAIN_MIRROR_AGE:-15}  # commit: main from the runner's mirror (depth 2) into base,
-  [[ $age =~ ^[0-9]{1,3}$ ]] || return 1               # its commit on stdout
-  mirror=$(main_mirror "${2:-$(( $(date +%s) - 10#$age ))}" "${3:-}") || return 1
-  main=$(git -C "$mirror" rev-parse -q --verify 'refs/mirror/main^{commit}') || return 1
-  timeout 30 git -C base fetch -q --no-tags --no-write-fetch-head --refmap= --depth 2 "file://$mirror" \
-    "+$main:$1" 2>/dev/null && [[ $(git -C base rev-parse -q --verify "$1^{commit}") == "$main" ]] || return 1
-  printf '%s\n' "$main"
-}
 head_files() {
   local main
   [[ -r ${GITHUB_WORKSPACE:-}/base/.github/batch-head-routes ]] || return 1
-  # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot. Main comes from the
-  # runner's mirror when it can (main_mirror); only the pull request's head is read from GitHub then.
-  if main=$(main_from_mirror refs/oma/review/main); then
-    timeout 30 git -C base fetch -q --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
-      "+refs/pull/$PR/head:refs/oma/review/head" 2>/dev/null &&
-      [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] || return 1
-  else
-    timeout 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
-      "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null &&
-      [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
-      main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
-  fi
+  # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot.
+  timeout 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
+    "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null &&
+    [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
+    main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
   main_graph "$main" || return 1
   GIT_NO_LAZY_FETCH=1 python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
   mv head-files.json files.json && echo "$main" > mergebase.txt
@@ -641,21 +554,12 @@ if [ "$VERDICT" = "accepted" ]; then
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
   lint_base_ready=0; lint_main=""
-  advertised=$(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) || advertised=""
-  advertised_at=$(date +%s)   # after the read: a fetch started after this second holds the advertised main or newer
-  [[ $advertised =~ ^([0-9a-f]{40})$'\t'refs/heads/main$ ]] && advertised=${BASH_REMATCH[1]} || advertised=""
   if (( GITREF )) && read -r reviewed_main < mergebase.txt && [[ $reviewed_main =~ ^[0-9a-f]{40}$ ]] &&
-      [[ -n $advertised && $advertised == "$reviewed_main" ]]; then
+      [[ $(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) == "$reviewed_main"$'\t'refs/heads/main ]]; then
     lint_main=$reviewed_main
     tick lintreuse
-  elif [[ -n $advertised ]] && lint_main=$(main_from_mirror refs/oma/lint/main $(( advertised_at + 1 )) "$advertised"); then
-    # main as GitHub advertised it (or newer), read from the runner's mirror (fetched there once for all slots)
-    tick lintmirror
-  elif timeout -k 5 60 git -C base fetch -q --depth 1 origin main 2>/dev/null; then
-    # Bounded: unbounded, this fetch took up to ~167 s per review while ~50 slots fetched main at once (11 Dec).
+  elif git -C base fetch -q --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""
-  else
-    lint_main=""
   fi
   if [[ -n $lint_main ]]; then
     git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null && lint_base_ready=1
