@@ -711,7 +711,7 @@ theorem quadratics_proportional_on_five (p : Fin 5 → ℂ)
     obtain ⟨z,hz⟩ := nz
     have hz' : coeff f = 0 := congrArg Subtype.val h
     exact hz (by rw [←eval,hz',map_zero])
-  obtain ⟨r,hr⟩ := (finrank_eq_one_iff_of_ne_zero' F nonzero).mp one G
+  obtain ⟨r,hr⟩ := (finrank_eq_one_iff_of_nonzero' F nonzero).mp one G
   have hvec : r • coeff f = coeff g := congrArg Subtype.val hr
   exact ⟨r,fun z => by rw [←eval,←hvec,map_smul,smul_eq_mul,eval]⟩
 
@@ -4615,12 +4615,12 @@ private theorem edge_strip (b : ℕ) (S : Finset (ℕ×ℕ))
     apply le_trans _ (by simp : (range b).card*3 ≤ b*3)
     apply sum_cap
     intro i _
-    have contain : ((range b).filter fun j => i ≤ j+1 ∧ j ≤ i+1) ⊆ Icc (i-1) (i+1) := by
-      intro j h
-      obtain ⟨_,l,r⟩ := mem_filter.mp h
-      exact mem_Icc.mpr ⟨by omega,r⟩
     have bound : (Icc (i-1) (i+1)).card ≤ 3 := by rw [Nat.card_Icc]; omega
-    convert (card_le_card contain).trans bound using 2; ext; simp
+    apply le_trans (card_le_card ?_) bound
+    intro j h
+    obtain ⟨_,l,r⟩ := (@Finset.mem_filter ℕ (fun j => i ≤ j+1 ∧ j ≤ i+1)
+      (fun _ => Classical.propDecidable _) (range b) j).mp h
+    exact mem_Icc.mpr ⟨by omega,r⟩
   have axisCap : axis.card ≤ b+b := by
     simpa [axis] using (card_union_le (({0}:Finset ℕ) ×ˢ range b) (range b ×ˢ ({0}:Finset ℕ)))
   have pairCap := (card_le_card cover).trans (card_union_le ..)
@@ -5656,7 +5656,7 @@ lemma offDiag_dist_card_le_of_upper_rank (n : ℕ) :
       ((S.offDiag.image (fun p => dist p.1 p.2)).filter (fun d' => d < d')).card ≤ m →
       (S.offDiag.filter (fun p => dist p.1 p.2 = d)).card ≤ 2 * (4 * m + 1) * S.card := by
   induction n using Nat.strong_induction_on with
-  | ind n ih =>
+  | h n ih =>
     intro S d m hScard hd hm
     by_cases hdeg : ∀ v ∈ S, (S.filter (fun u => dist v u = d)).card ≤ 2
     · have hsum : (S.offDiag.filter (fun p => dist p.1 p.2 = d)).card =
@@ -6574,7 +6574,7 @@ def pinCoeff (r : ℝ) (q : ℂ) := (-2*(r:ℂ))*conj q
 theorem pin_projection (q : ℂ) (r : ℝ) (z : Circle) :
     sqDist q ((r:ℂ)*(z:ℂ)) = pinBase r q+(pinCoeff r q*(z:ℂ)).re := by
   rw [sq_formula]
-  simp [pinBase,pinCoeff,norm_mul,Complex.mul_re,Complex.mul_im]
+  simp [pinBase,pinCoeff,norm_mul,Circle.norm_coe,sq_abs,Complex.mul_re,Complex.mul_im]
   ring
 
 theorem pin_projection_reversed (o : ℂ) (r t : ℝ) (x y : Circle) :
@@ -6639,7 +6639,7 @@ theorem thin_circle_parameters (Y : Finset Circle) (o : ℂ) (t : ℝ) (no : o�
     apply le_trans _ (circle_degree (Z.image f) t (by
       intro p hp
       obtain ⟨y,hy,rfl⟩ := mem_image.mp hp
-      simp [f,norm_mul,abs_of_pos ht]) o no (‖V x‖^2))
+      simp [f,norm_mul,Circle.norm_coe,abs_of_pos ht]) o no (‖V x‖^2))
     apply card_le_card
     intro p hp
     obtain ⟨y,hy,rfl⟩ := mem_image.mp hp
@@ -6820,7 +6820,7 @@ theorem nonconcentric_collisions (X Y : Finset Circle) (o : ℂ) (r t : ℝ) (hr
       Circle.ext (mul_left_cancel₀ (by exact_mod_cast hr.ne' : (r:ℂ)≠0) eq)
     rw [← card_image_of_injective W inj]
     apply le_trans _ (circle_degree (W.image f) r (by
-      intro z hz; obtain ⟨w,hw,rfl⟩ := mem_image.mp hz; simp [f,abs_of_pos hr])
+      intro z hz; obtain ⟨w,hw,rfl⟩ := mem_image.mp hz; simp [f,norm_mul,Circle.norm_coe,abs_of_pos hr])
       (V y) (offY y hy) (L x y))
     apply card_le_card
     intro z hz
