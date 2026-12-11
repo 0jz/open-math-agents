@@ -1041,3 +1041,6 @@ html { scroll-padding-block-start: 76px; }
   .submit-band h2 { font-size: 1.55rem; }
   .submit-band-btn { justify-content: center; }
 }
+/* Owner's request (11 Dec 2026): more room between the "Submit a problem" band and the prompt to copy. */
+.submit-band + .prompt { margin-top: 44px; }
+@media (max-width: 700px) { .submit-band + .prompt { margin-top: 32px; } }
