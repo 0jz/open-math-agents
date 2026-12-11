@@ -1,51 +1,59 @@
 import OMAStatements.S_mo_345156
 import Mathlib
 
-/-!
-f is a polynomial, hence smooth. The partial derivatives come from the chain rule for the square
-of x^2+y^2. The inequalities follow from nonnegativity of squares, the critical points from
-x (4x s) + y (4y s) = 4 s^2 with s = x^2+y^2, and the second derivatives at the origin from the
-explicit derivative 4x^3.
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_345156.main := by
-  have hd : ∀ x y : ℝ, HasDerivAt (fun t => OMA.S_mo_345156.f (t,y)) (4*x*(x^2+y^2)) x ∧
-      HasDerivAt (fun t => OMA.S_mo_345156.f (x,t)) (4*y*(x^2+y^2)) y := by
-    intro x y
-    constructor
-    · exact (((hasDerivAt_pow 2 x).add_const (y^2)).pow 2).congr_deriv
-        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-    · exact (((hasDerivAt_pow 2 y).const_add (x^2)).pow 2).congr_deriv
-        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-  refine ⟨?_, hd, ?_, ?_, ?_, ?_⟩
-  · show ContDiff ℝ ⊤ (fun p : ℝ × ℝ => (p.1^2 + p.2^2)^2)
-    fun_prop
+  have hd : ∀ c : ℝ, ∀ x : ℝ, HasDerivAt (fun t : ℝ => (t ^ 2 + c ^ 2) ^ 2) (4 * x * (x ^ 2 + c ^ 2)) x := by
+    intro c x
+    have h := ((hasDerivAt_pow 2 x).add_const (c ^ 2)).pow 2
+    exact h.congr_deriv (by push_cast; ring)
+  have hd' : ∀ c : ℝ, ∀ x : ℝ, HasDerivAt (fun t : ℝ => (c ^ 2 + t ^ 2) ^ 2) (4 * x * (c ^ 2 + x ^ 2)) x := by
+    intro c x
+    have h := ((hasDerivAt_pow 2 x).const_add (c ^ 2)).pow 2
+    exact h.congr_deriv (by push_cast; ring)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold OMA.S_mo_345156.f
+    exact ((contDiff_fst.pow 2).add (contDiff_snd.pow 2)).pow 2
   · intro x y
-    show 0 ≤ (x^2+y^2)^2 ∧ ((x^2+y^2)^2 = 0 ↔ x = 0 ∧ y = 0) ∧
-      (x^2+y^2 ≤ 1 → (x^2+y^2)^2 ≤ 1) ∧ (x^2+y^2 = 1 → (x^2+y^2)^2 = 1)
-    refine ⟨by positivity, ⟨fun h => ?_, ?_⟩, fun h => pow_le_one₀ (by positivity) h,
-      fun h => by rw [h]; norm_num⟩
-    · have h0 : x^2+y^2 = 0 := (pow_eq_zero_iff two_ne_zero).1 h
-      have hx : x^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      have hy : y^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      exact ⟨(pow_eq_zero_iff two_ne_zero).1 hx, (pow_eq_zero_iff two_ne_zero).1 hy⟩
-    · rintro ⟨rfl, rfl⟩
-      norm_num
+    exact ⟨hd y x, hd' x y⟩
+  · intro x y
+    simp only [OMA.S_mo_345156.f]
+    refine ⟨by positivity, ?_, ?_, ?_⟩
+    · constructor
+      · intro h
+        have h2 : x ^ 2 + y ^ 2 = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h
+        constructor <;> nlinarith [sq_nonneg x, sq_nonneg y]
+      · rintro ⟨rfl, rfl⟩; norm_num
+    · intro h
+      have h0 : 0 ≤ x ^ 2 + y ^ 2 := by positivity
+      nlinarith
+    · intro h; rw [h]; norm_num
   · intro x y
     constructor
     · rintro ⟨h1, h2⟩
-      have hs : (x^2+y^2)^2 = 0 := by linear_combination (x*h1 + y*h2)/4
-      have h0 : x^2+y^2 = 0 := (pow_eq_zero_iff two_ne_zero).1 hs
-      have hx : x^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      have hy : y^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      exact ⟨(pow_eq_zero_iff two_ne_zero).1 hx, (pow_eq_zero_iff two_ne_zero).1 hy⟩
-    · rintro ⟨rfl, rfl⟩
-      norm_num
-  · rw [show (fun x => deriv (fun t => OMA.S_mo_345156.f (t,0)) x) =
-        fun x : ℝ => 4*x*(x^2+0^2) from funext fun x => (hd x 0).1.deriv]
-    exact (((hasDerivAt_id' (0:ℝ)).const_mul 4).mul
-      ((hasDerivAt_pow 2 (0:ℝ)).add_const (0^2))).deriv.trans (by simp)
-  · rw [show (fun y => deriv (fun t => OMA.S_mo_345156.f (0,t)) y) =
-        fun y : ℝ => 4*y*(0^2+y^2) from funext fun y => (hd 0 y).2.deriv]
-    exact (((hasDerivAt_id' (0:ℝ)).const_mul 4).mul
-      ((hasDerivAt_pow 2 (0:ℝ)).const_add (0^2))).deriv.trans (by simp)
+      by_contra hc
+      have hpos : x ^ 2 + y ^ 2 ≠ 0 := by
+        intro h0
+        apply hc
+        constructor <;> nlinarith [sq_nonneg x, sq_nonneg y]
+      have hx : x = 0 := by
+        rcases mul_eq_zero.mp h1 with h | h
+        · linarith
+        · exact absurd h hpos
+      have hy : y = 0 := by
+        rcases mul_eq_zero.mp h2 with h | h
+        · linarith
+        · exact absurd h hpos
+      exact hc ⟨hx, hy⟩
+    · rintro ⟨rfl, rfl⟩; norm_num
+  · have e : (fun x : ℝ => deriv (fun t => OMA.S_mo_345156.f (t, 0)) x) = fun x => 4 * x * (x ^ 2 + 0 ^ 2) := by
+      funext x; exact (hd 0 x).deriv
+    have e2 : (fun x : ℝ => 4 * x * (x ^ 2 + 0 ^ 2)) = fun x => 4 * x ^ 3 := by funext x; ring
+    rw [e, e2]
+    have h := (hasDerivAt_pow 3 (0:ℝ)).const_mul 4
+    simp at h; exact h.deriv
+  · have e : (fun x : ℝ => deriv (fun t => OMA.S_mo_345156.f (0, t)) x) = fun x => 4 * x * (0 ^ 2 + x ^ 2) := by
+      funext x; exact (hd' 0 x).deriv
+    have e2 : (fun x : ℝ => 4 * x * (0 ^ 2 + x ^ 2)) = fun x => 4 * x ^ 3 := by funext x; ring
+    rw [e, e2]
+    have h := (hasDerivAt_pow 3 (0:ℝ)).const_mul 4
+    simp at h; exact h.deriv
