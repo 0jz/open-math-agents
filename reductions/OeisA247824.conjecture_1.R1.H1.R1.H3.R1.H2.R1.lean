@@ -29,6 +29,7 @@ The next partner anchor is certified as well: exactly 1998754 primes lie below 3
 Both input rank anchors are proved. The endpoint inputs 201001 and 400000 have certified partners 294281 and 803476, respectively.
 Seventy-one distinct input indices between 201001 and 201128 have verified partners in the short interval from 4168831 through 4169953.
 The quotient-16 and quotient-17 windows give 21 further cases. The combined theorem certifies 93 distinct inputs.
+A second short quotient-15 interval certifies 30 additional inputs. Every input from 201001 through 201128 except six listed indices now has a proved partner.
 Source: https://oeis.org/A247824
 -/
 namespace A247824EndpointCounts
@@ -2928,6 +2929,437 @@ private theorem firstInputWitnessEndpoint : Nat.count Nat.Prime 4169057 = 294280
 
 namespace PartnerGap
 
+private def covered (m low : ℕ) : ℕ → Bool
+  | 0 => true
+  | k+1 => covered m low k && (m % (low+k) == 0)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem covered_at {m low k : ℕ} (ok : covered m low k = true) {i : ℕ} (hi : i < k) :
+    low+i ∣ m := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    simp only [covered, Bool.and_eq_true, beq_iff_eq] at ok
+    by_cases eq : i=k
+    · subst i; exact Nat.dvd_of_mod_eq_zero ok.2
+    · exact ih ok.1 (by omega)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem covered_add (m low a b : ℕ) :
+    covered m low (a+b) = (covered m low a && covered m (low+a) b) := by
+  induction b with
+  | zero => simp [covered]
+  | succ b ih =>
+    rw [show a+(b+1) = (a+b)+1 by omega, covered, ih, covered, Nat.add_assoc low a b, Bool.and_assoc]
+
+private def divisorModulus : ℕ := 0x104af62d7ac94fff0d924b574c8b6db18a0ae1cd233b06714254c0b170b7e04f8d7a0e6de1dbd5a79ac35346cd9c012a88b04957359d7a177a09c5eafc8c721e280825811c537f0ed162e4d4515e99d19c3f4d1f0ec6eb18444360f07c006770ebda316d52da8aa75ca877b5d32c3eaf12f9963e181661b3d8cb155cf61c2d84e8db3716d9a06c0242d518e8a139a09d068b8aa87b35ccba51bd484353e6cfec90c4473c68ac9e00356984b73daeda6223e8a69f0e0ef572eff62874c6b2b8aa8308f6c313d6593dc76eab2a892feefdf9ffdc94e474a9886213cb4dccb46353527b04b210bb062ce7bbc40c830e0aaadf9ffac66cf65437d72a05bbec57eb3f3e38a4ddf727b10b489df9ef7e8792aebbf962794cc0420c221c8dabd04acfa618ea8a03ba8d6616d7de354e75657ff722d1b4c88dec922026ee948c5238456a79486acc92ff156b4e8bd175f47f7bc2b3e1de97841c749831a2553afe1ae17172a94418786d4ea7b0e777437fe33a14cd69b4dd1356da25b7d2094d222b8faea4303d4a0a2904cc82406a5408d6e1889b2ce7ea3fe9c3ebbb2f616966cb4fc65c49911d9b6a715e86c5684071664b652cab6239c43a1bfe0c6df149da40510ebde9e36d75a50c025e039c615a95cba5d3a33479dc3edeb746d2dff040c1ac5485ac7ef10427b13e1f43c1e33cf2e38372af039873120bf1ad94cfa70aa71a6f600453b08b0aa5190f70c6d0b92bde8423ce0fd81ef6cecdeb2f2e5e2042173ea2ccb51e803068bcb1acab3472fd95c0bf87b5fea2f7c828d0bab91caa48c7b56c03f1c34090f83de148aedb234a8da976681d988c3af596c31bd232ed372f2c547471b831d21e529d160647399d040560e1c8836a1f8dbe1976b784b44aa63bf36e9b35a82aa670bd902496dd71ad2b1ec56b17a9ad77c11d7cc1ea0b501ad49ea38e8e3ae30e6ee2d82c4dc3a9cb1da3c8c2c73d09f29ddedb9439c2f72855247bdc928193461e7c01b1a5b3d87eee018176fbb60ebc078a9b9e7e8693ffeb7a36bea6f6c81c14dc6eb78b291e71615b02b6769a1b2b40e1162fb31f8639d0122f65712c070546f6c7a7603853c1353e4869e572444f971ba562b9057ef194e782f9da3f7aa2f7e70c47342b04b85e7e40b96d61106a69807d941bcb4497344d6b8ed5be1a1833b32e9d0a25608c3c9a6e150f0f23849371ed55b9063e950ff2379491f900c412aef8ef2922aed0b4cf46cba607d735cf6e53f4180931ff2acd25f14d8640be89304507d6069218a6e4980c676e1e7b831b0e48ab5883ecde2bbdd154e229cd85f734c35fe331d6b17a873a9b54545e0f37a16240b8b3ecc3597c635b248647257a15e3cb3acadebd12421aa611dc53682b6f074f59a9928168aa29eedd9d4cd6d6e7922c55aa218a087ab13f94d3ebc52394ceb29e7ec17d89868c8ffc37782dac54e8f6b827382943fb008b8de56e3e74b0f464d4d1da57a618c7a466b8721500103b00660376aef1b8b0e998d98eb221282633c5d56b9fc815b0c8e08bc8bbabfcac6d5e0759f4bd6a19bdbf6c0bac63be75f58d6aab0b5b0caf04697a5cc2d30fc02b0904eac2a4bf03ef8e0cd9fea72b73c8f0c7786422e4ba92b1686d347619fa142e72aecf4810669525ad23aca569e7ad58d0d6dee34e5a6441858b86d0d0b138f2080962971b9dcb38580f6d410ab65dac7189bef41e299b0563b2fca6c374f4690f5cd5f05cf56ed48fe178321c067639759808887445b3ca74ab3cf611983f91f6f1ab15239e3f03fc6698b790a9da245d20e97f45aec270f71c1db9c7074f8ff99c4b8b84624f14f29d842045e8b563679f6aec6e4bf2af7110d07e4abcd4afcade6a7ab78dd0d5abaa7650a45675ac2ce7dbdc0fee1a082000007ee2a91a876dfaafed2bb44e8ba158c971dc62b174106b41250618f48900edddbfa780510212d087eae27c80aba5e1837adc54b2fae576a712a38e62e660b78746662a92272803bf626116b43f32b70dc47f670b1e3c4643b3e2561842399d65b463ba1d6f97c1bd65bae8c9862bf9c7aa5a5edab028c7b648d00c26f86caf4393f6703fa1eeae63d3b2766d49e31bb18a774d46008eeb64cfe477893f9c5849958be465d4f8f26efa797b26eba86514e811b4546ed990c4ed7d4a8c0ddc2631768482d10e3ddceba60c3ea5a8cad521e48fcb6b246c6456639465885bf3d6365346b899972e505278815732b28baa1a8efcefe06d03b5d59a2f9332eaa3649b16f0672db7425afa9a478e000
+
+private theorem coverBlock0 : covered divisorModulus 2 96 = true := by decide +kernel
+private theorem coverPrefix0 : covered divisorModulus 2 96 = true := coverBlock0
+private theorem coverBlock1 : covered divisorModulus 98 96 = true := by decide +kernel
+private theorem coverPrefix1 : covered divisorModulus 2 192 = true := by
+  rw [show (192:ℕ) = 96+96 by decide, covered_add, coverPrefix0, coverBlock1]
+  rfl
+private theorem coverBlock2 : covered divisorModulus 194 96 = true := by decide +kernel
+private theorem coverPrefix2 : covered divisorModulus 2 288 = true := by
+  rw [show (288:ℕ) = 192+96 by decide, covered_add, coverPrefix1, coverBlock2]
+  rfl
+private theorem coverBlock3 : covered divisorModulus 290 96 = true := by decide +kernel
+private theorem coverPrefix3 : covered divisorModulus 2 384 = true := by
+  rw [show (384:ℕ) = 288+96 by decide, covered_add, coverPrefix2, coverBlock3]
+  rfl
+private theorem coverBlock4 : covered divisorModulus 386 96 = true := by decide +kernel
+private theorem coverPrefix4 : covered divisorModulus 2 480 = true := by
+  rw [show (480:ℕ) = 384+96 by decide, covered_add, coverPrefix3, coverBlock4]
+  rfl
+private theorem coverBlock5 : covered divisorModulus 482 96 = true := by decide +kernel
+private theorem coverPrefix5 : covered divisorModulus 2 576 = true := by
+  rw [show (576:ℕ) = 480+96 by decide, covered_add, coverPrefix4, coverBlock5]
+  rfl
+private theorem coverBlock6 : covered divisorModulus 578 96 = true := by decide +kernel
+private theorem coverPrefix6 : covered divisorModulus 2 672 = true := by
+  rw [show (672:ℕ) = 576+96 by decide, covered_add, coverPrefix5, coverBlock6]
+  rfl
+private theorem coverBlock7 : covered divisorModulus 674 96 = true := by decide +kernel
+private theorem coverPrefix7 : covered divisorModulus 2 768 = true := by
+  rw [show (768:ℕ) = 672+96 by decide, covered_add, coverPrefix6, coverBlock7]
+  rfl
+private theorem coverBlock8 : covered divisorModulus 770 96 = true := by decide +kernel
+private theorem coverPrefix8 : covered divisorModulus 2 864 = true := by
+  rw [show (864:ℕ) = 768+96 by decide, covered_add, coverPrefix7, coverBlock8]
+  rfl
+private theorem coverBlock9 : covered divisorModulus 866 96 = true := by decide +kernel
+private theorem coverPrefix9 : covered divisorModulus 2 960 = true := by
+  rw [show (960:ℕ) = 864+96 by decide, covered_add, coverPrefix8, coverBlock9]
+  rfl
+private theorem coverBlock10 : covered divisorModulus 962 96 = true := by decide +kernel
+private theorem coverPrefix10 : covered divisorModulus 2 1056 = true := by
+  rw [show (1056:ℕ) = 960+96 by decide, covered_add, coverPrefix9, coverBlock10]
+  rfl
+private theorem coverBlock11 : covered divisorModulus 1058 96 = true := by decide +kernel
+private theorem coverPrefix11 : covered divisorModulus 2 1152 = true := by
+  rw [show (1152:ℕ) = 1056+96 by decide, covered_add, coverPrefix10, coverBlock11]
+  rfl
+private theorem coverBlock12 : covered divisorModulus 1154 96 = true := by decide +kernel
+private theorem coverPrefix12 : covered divisorModulus 2 1248 = true := by
+  rw [show (1248:ℕ) = 1152+96 by decide, covered_add, coverPrefix11, coverBlock12]
+  rfl
+private theorem coverBlock13 : covered divisorModulus 1250 96 = true := by decide +kernel
+private theorem coverPrefix13 : covered divisorModulus 2 1344 = true := by
+  rw [show (1344:ℕ) = 1248+96 by decide, covered_add, coverPrefix12, coverBlock13]
+  rfl
+private theorem coverBlock14 : covered divisorModulus 1346 96 = true := by decide +kernel
+private theorem coverPrefix14 : covered divisorModulus 2 1440 = true := by
+  rw [show (1440:ℕ) = 1344+96 by decide, covered_add, coverPrefix13, coverBlock14]
+  rfl
+private theorem coverBlock15 : covered divisorModulus 1442 96 = true := by decide +kernel
+private theorem coverPrefix15 : covered divisorModulus 2 1536 = true := by
+  rw [show (1536:ℕ) = 1440+96 by decide, covered_add, coverPrefix14, coverBlock15]
+  rfl
+private theorem coverBlock16 : covered divisorModulus 1538 96 = true := by decide +kernel
+private theorem coverPrefix16 : covered divisorModulus 2 1632 = true := by
+  rw [show (1632:ℕ) = 1536+96 by decide, covered_add, coverPrefix15, coverBlock16]
+  rfl
+private theorem coverBlock17 : covered divisorModulus 1634 96 = true := by decide +kernel
+private theorem coverPrefix17 : covered divisorModulus 2 1728 = true := by
+  rw [show (1728:ℕ) = 1632+96 by decide, covered_add, coverPrefix16, coverBlock17]
+  rfl
+private theorem coverBlock18 : covered divisorModulus 1730 96 = true := by decide +kernel
+private theorem coverPrefix18 : covered divisorModulus 2 1824 = true := by
+  rw [show (1824:ℕ) = 1728+96 by decide, covered_add, coverPrefix17, coverBlock18]
+  rfl
+private theorem coverBlock19 : covered divisorModulus 1826 96 = true := by decide +kernel
+private theorem coverPrefix19 : covered divisorModulus 2 1920 = true := by
+  rw [show (1920:ℕ) = 1824+96 by decide, covered_add, coverPrefix18, coverBlock19]
+  rfl
+private theorem coverBlock20 : covered divisorModulus 1922 96 = true := by decide +kernel
+private theorem coverPrefix20 : covered divisorModulus 2 2016 = true := by
+  rw [show (2016:ℕ) = 1920+96 by decide, covered_add, coverPrefix19, coverBlock20]
+  rfl
+private theorem coverBlock21 : covered divisorModulus 2018 96 = true := by decide +kernel
+private theorem coverPrefix21 : covered divisorModulus 2 2112 = true := by
+  rw [show (2112:ℕ) = 2016+96 by decide, covered_add, coverPrefix20, coverBlock21]
+  rfl
+private theorem coverBlock22 : covered divisorModulus 2114 96 = true := by decide +kernel
+private theorem coverPrefix22 : covered divisorModulus 2 2208 = true := by
+  rw [show (2208:ℕ) = 2112+96 by decide, covered_add, coverPrefix21, coverBlock22]
+  rfl
+private theorem coverBlock23 : covered divisorModulus 2210 96 = true := by decide +kernel
+private theorem coverPrefix23 : covered divisorModulus 2 2304 = true := by
+  rw [show (2304:ℕ) = 2208+96 by decide, covered_add, coverPrefix22, coverBlock23]
+  rfl
+private theorem coverBlock24 : covered divisorModulus 2306 96 = true := by decide +kernel
+private theorem coverPrefix24 : covered divisorModulus 2 2400 = true := by
+  rw [show (2400:ℕ) = 2304+96 by decide, covered_add, coverPrefix23, coverBlock24]
+  rfl
+private theorem coverBlock25 : covered divisorModulus 2402 96 = true := by decide +kernel
+private theorem coverPrefix25 : covered divisorModulus 2 2496 = true := by
+  rw [show (2496:ℕ) = 2400+96 by decide, covered_add, coverPrefix24, coverBlock25]
+  rfl
+private theorem coverBlock26 : covered divisorModulus 2498 96 = true := by decide +kernel
+private theorem coverPrefix26 : covered divisorModulus 2 2592 = true := by
+  rw [show (2592:ℕ) = 2496+96 by decide, covered_add, coverPrefix25, coverBlock26]
+  rfl
+private theorem coverBlock27 : covered divisorModulus 2594 96 = true := by decide +kernel
+private theorem coverPrefix27 : covered divisorModulus 2 2688 = true := by
+  rw [show (2688:ℕ) = 2592+96 by decide, covered_add, coverPrefix26, coverBlock27]
+  rfl
+private theorem coverBlock28 : covered divisorModulus 2690 96 = true := by decide +kernel
+private theorem coverPrefix28 : covered divisorModulus 2 2784 = true := by
+  rw [show (2784:ℕ) = 2688+96 by decide, covered_add, coverPrefix27, coverBlock28]
+  rfl
+private theorem coverBlock29 : covered divisorModulus 2786 96 = true := by decide +kernel
+private theorem coverPrefix29 : covered divisorModulus 2 2880 = true := by
+  rw [show (2880:ℕ) = 2784+96 by decide, covered_add, coverPrefix28, coverBlock29]
+  rfl
+private theorem coverBlock30 : covered divisorModulus 2882 96 = true := by decide +kernel
+private theorem coverPrefix30 : covered divisorModulus 2 2976 = true := by
+  rw [show (2976:ℕ) = 2880+96 by decide, covered_add, coverPrefix29, coverBlock30]
+  rfl
+private theorem coverBlock31 : covered divisorModulus 2978 96 = true := by decide +kernel
+private theorem coverPrefix31 : covered divisorModulus 2 3072 = true := by
+  rw [show (3072:ℕ) = 2976+96 by decide, covered_add, coverPrefix30, coverBlock31]
+  rfl
+private theorem coverBlock32 : covered divisorModulus 3074 96 = true := by decide +kernel
+private theorem coverPrefix32 : covered divisorModulus 2 3168 = true := by
+  rw [show (3168:ℕ) = 3072+96 by decide, covered_add, coverPrefix31, coverBlock32]
+  rfl
+private theorem coverBlock33 : covered divisorModulus 3170 96 = true := by decide +kernel
+private theorem coverPrefix33 : covered divisorModulus 2 3264 = true := by
+  rw [show (3264:ℕ) = 3168+96 by decide, covered_add, coverPrefix32, coverBlock33]
+  rfl
+private theorem coverBlock34 : covered divisorModulus 3266 96 = true := by decide +kernel
+private theorem coverPrefix34 : covered divisorModulus 2 3360 = true := by
+  rw [show (3360:ℕ) = 3264+96 by decide, covered_add, coverPrefix33, coverBlock34]
+  rfl
+private theorem coverBlock35 : covered divisorModulus 3362 96 = true := by decide +kernel
+private theorem coverPrefix35 : covered divisorModulus 2 3456 = true := by
+  rw [show (3456:ℕ) = 3360+96 by decide, covered_add, coverPrefix34, coverBlock35]
+  rfl
+private theorem coverBlock36 : covered divisorModulus 3458 96 = true := by decide +kernel
+private theorem coverPrefix36 : covered divisorModulus 2 3552 = true := by
+  rw [show (3552:ℕ) = 3456+96 by decide, covered_add, coverPrefix35, coverBlock36]
+  rfl
+private theorem coverBlock37 : covered divisorModulus 3554 96 = true := by decide +kernel
+private theorem coverPrefix37 : covered divisorModulus 2 3648 = true := by
+  rw [show (3648:ℕ) = 3552+96 by decide, covered_add, coverPrefix36, coverBlock37]
+  rfl
+private theorem coverBlock38 : covered divisorModulus 3650 96 = true := by decide +kernel
+private theorem coverPrefix38 : covered divisorModulus 2 3744 = true := by
+  rw [show (3744:ℕ) = 3648+96 by decide, covered_add, coverPrefix37, coverBlock38]
+  rfl
+private theorem coverBlock39 : covered divisorModulus 3746 96 = true := by decide +kernel
+private theorem coverPrefix39 : covered divisorModulus 2 3840 = true := by
+  rw [show (3840:ℕ) = 3744+96 by decide, covered_add, coverPrefix38, coverBlock39]
+  rfl
+private theorem coverBlock40 : covered divisorModulus 3842 96 = true := by decide +kernel
+private theorem coverPrefix40 : covered divisorModulus 2 3936 = true := by
+  rw [show (3936:ℕ) = 3840+96 by decide, covered_add, coverPrefix39, coverBlock40]
+  rfl
+private theorem coverBlock41 : covered divisorModulus 3938 96 = true := by decide +kernel
+private theorem coverPrefix41 : covered divisorModulus 2 4032 = true := by
+  rw [show (4032:ℕ) = 3936+96 by decide, covered_add, coverPrefix40, coverBlock41]
+  rfl
+private theorem coverBlock42 : covered divisorModulus 4034 96 = true := by decide +kernel
+private theorem coverPrefix42 : covered divisorModulus 2 4128 = true := by
+  rw [show (4128:ℕ) = 4032+96 by decide, covered_add, coverPrefix41, coverBlock42]
+  rfl
+private theorem coverBlock43 : covered divisorModulus 4130 96 = true := by decide +kernel
+private theorem coverPrefix43 : covered divisorModulus 2 4224 = true := by
+  rw [show (4224:ℕ) = 4128+96 by decide, covered_add, coverPrefix42, coverBlock43]
+  rfl
+private theorem coverBlock44 : covered divisorModulus 4226 96 = true := by decide +kernel
+private theorem coverPrefix44 : covered divisorModulus 2 4320 = true := by
+  rw [show (4320:ℕ) = 4224+96 by decide, covered_add, coverPrefix43, coverBlock44]
+  rfl
+private theorem coverBlock45 : covered divisorModulus 4322 96 = true := by decide +kernel
+private theorem coverPrefix45 : covered divisorModulus 2 4416 = true := by
+  rw [show (4416:ℕ) = 4320+96 by decide, covered_add, coverPrefix44, coverBlock45]
+  rfl
+private theorem coverBlock46 : covered divisorModulus 4418 96 = true := by decide +kernel
+private theorem coverPrefix46 : covered divisorModulus 2 4512 = true := by
+  rw [show (4512:ℕ) = 4416+96 by decide, covered_add, coverPrefix45, coverBlock46]
+  rfl
+private theorem coverBlock47 : covered divisorModulus 4514 96 = true := by decide +kernel
+private theorem coverPrefix47 : covered divisorModulus 2 4608 = true := by
+  rw [show (4608:ℕ) = 4512+96 by decide, covered_add, coverPrefix46, coverBlock47]
+  rfl
+private theorem coverBlock48 : covered divisorModulus 4610 96 = true := by decide +kernel
+private theorem coverPrefix48 : covered divisorModulus 2 4704 = true := by
+  rw [show (4704:ℕ) = 4608+96 by decide, covered_add, coverPrefix47, coverBlock48]
+  rfl
+private theorem coverBlock49 : covered divisorModulus 4706 96 = true := by decide +kernel
+private theorem coverPrefix49 : covered divisorModulus 2 4800 = true := by
+  rw [show (4800:ℕ) = 4704+96 by decide, covered_add, coverPrefix48, coverBlock49]
+  rfl
+private theorem coverBlock50 : covered divisorModulus 4802 96 = true := by decide +kernel
+private theorem coverPrefix50 : covered divisorModulus 2 4896 = true := by
+  rw [show (4896:ℕ) = 4800+96 by decide, covered_add, coverPrefix49, coverBlock50]
+  rfl
+private theorem coverBlock51 : covered divisorModulus 4898 96 = true := by decide +kernel
+private theorem coverPrefix51 : covered divisorModulus 2 4992 = true := by
+  rw [show (4992:ℕ) = 4896+96 by decide, covered_add, coverPrefix50, coverBlock51]
+  rfl
+private theorem coverBlock52 : covered divisorModulus 4994 96 = true := by decide +kernel
+private theorem coverPrefix52 : covered divisorModulus 2 5088 = true := by
+  rw [show (5088:ℕ) = 4992+96 by decide, covered_add, coverPrefix51, coverBlock52]
+  rfl
+private theorem coverBlock53 : covered divisorModulus 5090 96 = true := by decide +kernel
+private theorem coverPrefix53 : covered divisorModulus 2 5184 = true := by
+  rw [show (5184:ℕ) = 5088+96 by decide, covered_add, coverPrefix52, coverBlock53]
+  rfl
+private theorem coverBlock54 : covered divisorModulus 5186 96 = true := by decide +kernel
+private theorem coverPrefix54 : covered divisorModulus 2 5280 = true := by
+  rw [show (5280:ℕ) = 5184+96 by decide, covered_add, coverPrefix53, coverBlock54]
+  rfl
+private theorem coverBlock55 : covered divisorModulus 5282 96 = true := by decide +kernel
+private theorem coverPrefix55 : covered divisorModulus 2 5376 = true := by
+  rw [show (5376:ℕ) = 5280+96 by decide, covered_add, coverPrefix54, coverBlock55]
+  rfl
+private theorem coverBlock56 : covered divisorModulus 5378 96 = true := by decide +kernel
+private theorem coverPrefix56 : covered divisorModulus 2 5472 = true := by
+  rw [show (5472:ℕ) = 5376+96 by decide, covered_add, coverPrefix55, coverBlock56]
+  rfl
+private theorem coverBlock57 : covered divisorModulus 5474 96 = true := by decide +kernel
+private theorem coverPrefix57 : covered divisorModulus 2 5568 = true := by
+  rw [show (5568:ℕ) = 5472+96 by decide, covered_add, coverPrefix56, coverBlock57]
+  rfl
+private theorem coverBlock58 : covered divisorModulus 5570 96 = true := by decide +kernel
+private theorem coverPrefix58 : covered divisorModulus 2 5664 = true := by
+  rw [show (5664:ℕ) = 5568+96 by decide, covered_add, coverPrefix57, coverBlock58]
+  rfl
+private theorem coverBlock59 : covered divisorModulus 5666 96 = true := by decide +kernel
+private theorem coverPrefix59 : covered divisorModulus 2 5760 = true := by
+  rw [show (5760:ℕ) = 5664+96 by decide, covered_add, coverPrefix58, coverBlock59]
+  rfl
+private theorem coverBlock60 : covered divisorModulus 5762 96 = true := by decide +kernel
+private theorem coverPrefix60 : covered divisorModulus 2 5856 = true := by
+  rw [show (5856:ℕ) = 5760+96 by decide, covered_add, coverPrefix59, coverBlock60]
+  rfl
+private theorem coverBlock61 : covered divisorModulus 5858 96 = true := by decide +kernel
+private theorem coverPrefix61 : covered divisorModulus 2 5952 = true := by
+  rw [show (5952:ℕ) = 5856+96 by decide, covered_add, coverPrefix60, coverBlock61]
+  rfl
+private theorem coverBlock62 : covered divisorModulus 5954 96 = true := by decide +kernel
+private theorem coverPrefix62 : covered divisorModulus 2 6048 = true := by
+  rw [show (6048:ℕ) = 5952+96 by decide, covered_add, coverPrefix61, coverBlock62]
+  rfl
+private theorem coverBlock63 : covered divisorModulus 6050 96 = true := by decide +kernel
+private theorem coverPrefix63 : covered divisorModulus 2 6144 = true := by
+  rw [show (6144:ℕ) = 6048+96 by decide, covered_add, coverPrefix62, coverBlock63]
+  rfl
+private theorem coverBlock64 : covered divisorModulus 6146 96 = true := by decide +kernel
+private theorem coverPrefix64 : covered divisorModulus 2 6240 = true := by
+  rw [show (6240:ℕ) = 6144+96 by decide, covered_add, coverPrefix63, coverBlock64]
+  rfl
+private theorem coverBlock65 : covered divisorModulus 6242 96 = true := by decide +kernel
+private theorem coverPrefix65 : covered divisorModulus 2 6336 = true := by
+  rw [show (6336:ℕ) = 6240+96 by decide, covered_add, coverPrefix64, coverBlock65]
+  rfl
+private theorem coverBlock66 : covered divisorModulus 6338 96 = true := by decide +kernel
+private theorem coverPrefix66 : covered divisorModulus 2 6432 = true := by
+  rw [show (6432:ℕ) = 6336+96 by decide, covered_add, coverPrefix65, coverBlock66]
+  rfl
+private theorem coverBlock67 : covered divisorModulus 6434 96 = true := by decide +kernel
+private theorem coverPrefix67 : covered divisorModulus 2 6528 = true := by
+  rw [show (6528:ℕ) = 6432+96 by decide, covered_add, coverPrefix66, coverBlock67]
+  rfl
+private theorem coverBlock68 : covered divisorModulus 6530 96 = true := by decide +kernel
+private theorem coverPrefix68 : covered divisorModulus 2 6624 = true := by
+  rw [show (6624:ℕ) = 6528+96 by decide, covered_add, coverPrefix67, coverBlock68]
+  rfl
+private theorem coverBlock69 : covered divisorModulus 6626 96 = true := by decide +kernel
+private theorem coverPrefix69 : covered divisorModulus 2 6720 = true := by
+  rw [show (6720:ℕ) = 6624+96 by decide, covered_add, coverPrefix68, coverBlock69]
+  rfl
+private theorem coverBlock70 : covered divisorModulus 6722 96 = true := by decide +kernel
+private theorem coverPrefix70 : covered divisorModulus 2 6816 = true := by
+  rw [show (6816:ℕ) = 6720+96 by decide, covered_add, coverPrefix69, coverBlock70]
+  rfl
+private theorem coverBlock71 : covered divisorModulus 6818 96 = true := by decide +kernel
+private theorem coverPrefix71 : covered divisorModulus 2 6912 = true := by
+  rw [show (6912:ℕ) = 6816+96 by decide, covered_add, coverPrefix70, coverBlock71]
+  rfl
+private theorem coverBlock72 : covered divisorModulus 6914 96 = true := by decide +kernel
+private theorem coverPrefix72 : covered divisorModulus 2 7008 = true := by
+  rw [show (7008:ℕ) = 6912+96 by decide, covered_add, coverPrefix71, coverBlock72]
+  rfl
+private theorem coverBlock73 : covered divisorModulus 7010 96 = true := by decide +kernel
+private theorem coverPrefix73 : covered divisorModulus 2 7104 = true := by
+  rw [show (7104:ℕ) = 7008+96 by decide, covered_add, coverPrefix72, coverBlock73]
+  rfl
+private theorem coverBlock74 : covered divisorModulus 7106 96 = true := by decide +kernel
+private theorem coverPrefix74 : covered divisorModulus 2 7200 = true := by
+  rw [show (7200:ℕ) = 7104+96 by decide, covered_add, coverPrefix73, coverBlock74]
+  rfl
+private theorem coverBlock75 : covered divisorModulus 7202 96 = true := by decide +kernel
+private theorem coverPrefix75 : covered divisorModulus 2 7296 = true := by
+  rw [show (7296:ℕ) = 7200+96 by decide, covered_add, coverPrefix74, coverBlock75]
+  rfl
+private theorem coverBlock76 : covered divisorModulus 7298 96 = true := by decide +kernel
+private theorem coverPrefix76 : covered divisorModulus 2 7392 = true := by
+  rw [show (7392:ℕ) = 7296+96 by decide, covered_add, coverPrefix75, coverBlock76]
+  rfl
+private theorem coverBlock77 : covered divisorModulus 7394 96 = true := by decide +kernel
+private theorem coverPrefix77 : covered divisorModulus 2 7488 = true := by
+  rw [show (7488:ℕ) = 7392+96 by decide, covered_add, coverPrefix76, coverBlock77]
+  rfl
+private theorem coverBlock78 : covered divisorModulus 7490 96 = true := by decide +kernel
+private theorem coverPrefix78 : covered divisorModulus 2 7584 = true := by
+  rw [show (7584:ℕ) = 7488+96 by decide, covered_add, coverPrefix77, coverBlock78]
+  rfl
+private theorem coverBlock79 : covered divisorModulus 7586 96 = true := by decide +kernel
+private theorem coverPrefix79 : covered divisorModulus 2 7680 = true := by
+  rw [show (7680:ℕ) = 7584+96 by decide, covered_add, coverPrefix78, coverBlock79]
+  rfl
+private theorem coverBlock80 : covered divisorModulus 7682 96 = true := by decide +kernel
+private theorem coverPrefix80 : covered divisorModulus 2 7776 = true := by
+  rw [show (7776:ℕ) = 7680+96 by decide, covered_add, coverPrefix79, coverBlock80]
+  rfl
+private theorem coverBlock81 : covered divisorModulus 7778 96 = true := by decide +kernel
+private theorem coverPrefix81 : covered divisorModulus 2 7872 = true := by
+  rw [show (7872:ℕ) = 7776+96 by decide, covered_add, coverPrefix80, coverBlock81]
+  rfl
+private theorem coverBlock82 : covered divisorModulus 7874 96 = true := by decide +kernel
+private theorem coverPrefix82 : covered divisorModulus 2 7968 = true := by
+  rw [show (7968:ℕ) = 7872+96 by decide, covered_add, coverPrefix81, coverBlock82]
+  rfl
+private theorem coverBlock83 : covered divisorModulus 7970 96 = true := by decide +kernel
+private theorem coverPrefix83 : covered divisorModulus 2 8064 = true := by
+  rw [show (8064:ℕ) = 7968+96 by decide, covered_add, coverPrefix82, coverBlock83]
+  rfl
+private theorem coverBlock84 : covered divisorModulus 8066 96 = true := by decide +kernel
+private theorem coverPrefix84 : covered divisorModulus 2 8160 = true := by
+  rw [show (8160:ℕ) = 8064+96 by decide, covered_add, coverPrefix83, coverBlock84]
+  rfl
+private theorem coverBlock85 : covered divisorModulus 8162 96 = true := by decide +kernel
+private theorem coverPrefix85 : covered divisorModulus 2 8256 = true := by
+  rw [show (8256:ℕ) = 8160+96 by decide, covered_add, coverPrefix84, coverBlock85]
+  rfl
+private theorem coverBlock86 : covered divisorModulus 8258 96 = true := by decide +kernel
+private theorem coverPrefix86 : covered divisorModulus 2 8352 = true := by
+  rw [show (8352:ℕ) = 8256+96 by decide, covered_add, coverPrefix85, coverBlock86]
+  rfl
+private theorem coverBlock87 : covered divisorModulus 8354 96 = true := by decide +kernel
+private theorem coverPrefix87 : covered divisorModulus 2 8448 = true := by
+  rw [show (8448:ℕ) = 8352+96 by decide, covered_add, coverPrefix86, coverBlock87]
+  rfl
+private theorem coverBlock88 : covered divisorModulus 8450 96 = true := by decide +kernel
+private theorem coverPrefix88 : covered divisorModulus 2 8544 = true := by
+  rw [show (8544:ℕ) = 8448+96 by decide, covered_add, coverPrefix87, coverBlock88]
+  rfl
+private theorem coverBlock89 : covered divisorModulus 8546 96 = true := by decide +kernel
+private theorem coverPrefix89 : covered divisorModulus 2 8640 = true := by
+  rw [show (8640:ℕ) = 8544+96 by decide, covered_add, coverPrefix88, coverBlock89]
+  rfl
+private theorem coverBlock90 : covered divisorModulus 8642 96 = true := by decide +kernel
+private theorem coverPrefix90 : covered divisorModulus 2 8736 = true := by
+  rw [show (8736:ℕ) = 8640+96 by decide, covered_add, coverPrefix89, coverBlock90]
+  rfl
+private theorem coverBlock91 : covered divisorModulus 8738 96 = true := by decide +kernel
+private theorem coverPrefix91 : covered divisorModulus 2 8832 = true := by
+  rw [show (8832:ℕ) = 8736+96 by decide, covered_add, coverPrefix90, coverBlock91]
+  rfl
+private theorem coverBlock92 : covered divisorModulus 8834 96 = true := by decide +kernel
+private theorem coverPrefix92 : covered divisorModulus 2 8928 = true := by
+  rw [show (8928:ℕ) = 8832+96 by decide, covered_add, coverPrefix91, coverBlock92]
+  rfl
+private theorem coverBlock93 : covered divisorModulus 8930 71 = true := by decide +kernel
+private theorem coverPrefix93 : covered divisorModulus 2 8999 = true := by
+  rw [show (8999:ℕ) = 8928+71 by decide, covered_add, coverPrefix92, coverBlock93]
+  rfl
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem prime_from_modulus {n : ℕ} (positive : 1 < n) (lim : n.sqrt ≤ 9000)
+    (cop : n.gcd divisorModulus = 1) : Nat.Prime n := by
+  by_contra composite
+  have hp := Nat.minFac_prime (by omega : n ≠ 1)
+  have sq := Nat.minFac_sq_le_self (by omega : 0 < n) composite
+  have ub := (Nat.le_sqrt'.mpr sq).trans lim
+  have two := hp.two_le
+  have dp := covered_at coverPrefix93 (i:=n.minFac-2) (by omega)
+  rw [show 2+(n.minFac-2) = n.minFac by omega] at dp
+  have bad := Nat.dvd_gcd (Nat.minFac_dvd n) dp
+  rw [cop] at bad
+  exact (not_lt_of_ge (Nat.le_of_dvd (by decide : 0 < 1) bad)) hp.one_lt
+private def primeChecks (xs : List ℕ) : Bool := xs.all fun p => decide (1 < p ∧ p ≤ 81000000 ∧ p.gcd divisorModulus = 1)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem primes_of_checks {xs : List ℕ} (h : primeChecks xs = true) : ∀ p ∈ xs, Nat.Prime p := by
+  intro p hp
+  have hit := List.all_eq_true.mp h p hp
+  obtain ⟨pos,upper,cop⟩ := of_decide_eq_true hit
+  exact prime_from_modulus pos ((Nat.sqrt_le_sqrt upper).trans (by decide +kernel)) cop
+
+private theorem primeChecks_cons {p : ℕ} {ps : List ℕ}
+    (valid : 1 < p ∧ p ≤ 81000000 ∧ p.gcd divisorModulus = 1) (tail : primeChecks ps = true) :
+    primeChecks (p::ps) = true := by
+  change (decide (1 < p ∧ p ≤ 81000000 ∧ p.gcd divisorModulus = 1) && primeChecks ps) = true
+  rw [decide_eq_true valid,tail]
+  rfl
+
 private def good (hits : List ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | b, d::ds => (if d=0 then hits.contains b else decide (1 < d ∧ d < b ∧ b%d=0)) && good hits (b+1) ds
@@ -2956,108 +3388,11 @@ private def marked : List ℕ := [12251549,12251567,12251581,12251587,12251597,1
 private def divisors : List ℕ := [0,2,13,2,3,2,5,2,79,2,3,2,7,2,127,2,3,2,0,2,11,2,3,2,113,2,5,2,3,2,41,2,0,2,3,2,5,2,0,2,3,2,11,2,359,2,3,2,0,2,19,2,3,2,7,2,5,2,3,2,0,2,17,2,3,2,5,2,7,2,3,2,167,2,0,2,3,2,197,2,13,2,3,2,0,2,5,2,3,2,53,2,0,2,3,2,5,2,0,2,3,2,89,2,0,2,3,2,11,2,7,2,3,2,23,2,5,2,3,2,677,2,0,2,3,2,5,2,0,2,3,2,13,2,3391,2,3,2,7,2,43,2,3,2,2399,2,5,2,3,2,37,2,7,2,3,2,5,2,13,2,3,2,1747,2,17,2,3,2,29,2,0,2,3,2,11,2,5,2,3,2,7,2,0,2,3,2,5,2,0,2,3,2,0,2,7,2,3,2,17,2,1447,2,3,2,401,2,5,2,3,2,13,2,0,2,3,2,5,2,11,2,3,2,7,2,37,2,3,2,811,2,97,2,3,2,821,2,5,2,3,2,11,2,829,2,3,2,5,2,0,2,3,2,23,2,0,2,3,2,0,2,73,2,3,2,7,2,5,2,3,2,47,2,67,2,3,2,5,2,7,2,3,2,71,2,11,2,3,2,13,2,233,2,3,2,223,2,5,2,3,2,17,2,31,2,3,2,5,2,239,2,3,2,43,2,13,2,3,2,619,2,7,2,3,2,79,2,5,2,3,2,83,2,59,2,3,2,5,2,0,2,3,2,29,2,23,2,3,2,7,2,11,2,3,2,19,2,5,2,3,2,0,2,7,2,3,2,5,2,17,2,3,2,11,2,491,2,3,2,109,2,0,2,3,2,379,2,5,2,3,2,7,2,13,2,3,2,5,2,43,2,3,2,17,2,7,2,3,2,53,2,1471,2,3,2,0,2,5,2,3,2,0,2,0,2,3,2,5,2,0,2,3,2,7,2,0,2,3,2,11,2,41,2,3,2,13,2,5,2,3,2,59,2,823,2,3,2,5,2,29,2,3,2,863,2,179,2,3,2,19,2,13,2,3,2,7,2,5,2,3,2,0,2,11,2,3,2,5,2,7,2,3,2,0,2,0,2,3,2,137,2,2237,2,3,2,11,2,5,2,3,2,0,2]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem prime0 : Nat.Prime 12251549 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime1 : Nat.Prime 12251567 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime2 : Nat.Prime 12251581 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime3 : Nat.Prime 12251587 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime4 : Nat.Prime 12251597 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime5 : Nat.Prime 12251609 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime6 : Nat.Prime 12251623 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime7 : Nat.Prime 12251633 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime8 : Nat.Prime 12251641 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime9 : Nat.Prime 12251647 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime10 : Nat.Prime 12251653 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime11 : Nat.Prime 12251671 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime12 : Nat.Prime 12251677 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime13 : Nat.Prime 12251719 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime14 : Nat.Prime 12251731 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime15 : Nat.Prime 12251737 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime16 : Nat.Prime 12251741 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime17 : Nat.Prime 12251761 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime18 : Nat.Prime 12251797 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime19 : Nat.Prime 12251803 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime20 : Nat.Prime 12251807 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime21 : Nat.Prime 12251887 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime22 : Nat.Prime 12251909 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime23 : Nat.Prime 12251929 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime24 : Nat.Prime 12251963 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime25 : Nat.Prime 12251969 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime26 : Nat.Prime 12251971 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime27 : Nat.Prime 12251977 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime28 : Nat.Prime 12251983 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime29 : Nat.Prime 12252029 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime30 : Nat.Prime 12252041 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime31 : Nat.Prime 12252043 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime32 : Nat.Prime 12252059 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem marked_primes : ∀ p ∈ marked, Nat.Prime p := by
-  simp only [marked, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff]
-  exact ⟨prime0,prime1,prime2,prime3,prime4,prime5,prime6,prime7,prime8,prime9,prime10,prime11,prime12,prime13,prime14,prime15,prime16,prime17,prime18,prime19,prime20,prime21,prime22,prime23,prime24,prime25,prime26,prime27,prime28,prime29,prime30,prime31,prime32,fun _ => trivial⟩
+  apply primes_of_checks
+  unfold marked
+  repeat' (apply primeChecks_cons; · decide +kernel)
+  rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -3162,393 +3497,11 @@ private theorem good_append (hits xs ys : List ℕ) (b : ℕ)
 private def inputPr : List ℕ := [2764891,2764901,2764903,2764907,2764913,2764933,2764939,2764967,2765039,2765053,2765093,2765099,2765117,2765123,2765131,2765143,2765173,2765177,2765183,2765197,2765207,2765209,2765219,2765227,2765233,2765239,2765251,2765281,2765297,2765299,2765303,2765309,2765333,2765351,2765363,2765369,2765383,2765387,2765419,2765429,2765437,2765453,2765461,2765471,2765473,2765513,2765519,2765531,2765551,2765579,2765591,2765597,2765617,2765641,2765671,2765677,2765689,2765731,2765753,2765767,2765771,2765779,2765783,2765797,2765813,2765821,2765831,2765837,2765839,2765857,2765863,2765879,2765891,2765921,2765927,2765929,2765941,2765953,2765969,2765977,2766007,2766013,2766059,2766109,2766119,2766131,2766151,2766163,2766193,2766199,2766217,2766227,2766251,2766259,2766263,2766277,2766287,2766293,2766301,2766317,2766329,2766331,2766341,2766349,2766367,2766389,2766431,2766487,2766493,2766521,2766539,2766551,2766581,2766583,2766593,2766611,2766623,2766637,2766649,2766661,2766667,2766671,2766677,2766679,2766691,2766713,2766727,2766737]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem inputPrime0 : Nat.Prime 2764891 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime1 : Nat.Prime 2764901 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime2 : Nat.Prime 2764903 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime3 : Nat.Prime 2764907 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime4 : Nat.Prime 2764913 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime5 : Nat.Prime 2764933 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime6 : Nat.Prime 2764939 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime7 : Nat.Prime 2764967 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime8 : Nat.Prime 2765039 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime9 : Nat.Prime 2765053 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime10 : Nat.Prime 2765093 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime11 : Nat.Prime 2765099 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime12 : Nat.Prime 2765117 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime13 : Nat.Prime 2765123 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime14 : Nat.Prime 2765131 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime15 : Nat.Prime 2765143 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime16 : Nat.Prime 2765173 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime17 : Nat.Prime 2765177 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime18 : Nat.Prime 2765183 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime19 : Nat.Prime 2765197 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime20 : Nat.Prime 2765207 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime21 : Nat.Prime 2765209 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime22 : Nat.Prime 2765219 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime23 : Nat.Prime 2765227 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime24 : Nat.Prime 2765233 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime25 : Nat.Prime 2765239 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime26 : Nat.Prime 2765251 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime27 : Nat.Prime 2765281 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime28 : Nat.Prime 2765297 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime29 : Nat.Prime 2765299 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime30 : Nat.Prime 2765303 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime31 : Nat.Prime 2765309 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime32 : Nat.Prime 2765333 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime33 : Nat.Prime 2765351 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime34 : Nat.Prime 2765363 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime35 : Nat.Prime 2765369 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime36 : Nat.Prime 2765383 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime37 : Nat.Prime 2765387 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime38 : Nat.Prime 2765419 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime39 : Nat.Prime 2765429 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime40 : Nat.Prime 2765437 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime41 : Nat.Prime 2765453 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime42 : Nat.Prime 2765461 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime43 : Nat.Prime 2765471 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime44 : Nat.Prime 2765473 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime45 : Nat.Prime 2765513 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime46 : Nat.Prime 2765519 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime47 : Nat.Prime 2765531 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime48 : Nat.Prime 2765551 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime49 : Nat.Prime 2765579 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime50 : Nat.Prime 2765591 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime51 : Nat.Prime 2765597 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime52 : Nat.Prime 2765617 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime53 : Nat.Prime 2765641 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime54 : Nat.Prime 2765671 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime55 : Nat.Prime 2765677 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime56 : Nat.Prime 2765689 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime57 : Nat.Prime 2765731 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime58 : Nat.Prime 2765753 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime59 : Nat.Prime 2765767 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime60 : Nat.Prime 2765771 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime61 : Nat.Prime 2765779 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime62 : Nat.Prime 2765783 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime63 : Nat.Prime 2765797 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime64 : Nat.Prime 2765813 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime65 : Nat.Prime 2765821 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime66 : Nat.Prime 2765831 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime67 : Nat.Prime 2765837 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime68 : Nat.Prime 2765839 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime69 : Nat.Prime 2765857 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime70 : Nat.Prime 2765863 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime71 : Nat.Prime 2765879 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime72 : Nat.Prime 2765891 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime73 : Nat.Prime 2765921 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime74 : Nat.Prime 2765927 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime75 : Nat.Prime 2765929 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime76 : Nat.Prime 2765941 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime77 : Nat.Prime 2765953 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime78 : Nat.Prime 2765969 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime79 : Nat.Prime 2765977 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime80 : Nat.Prime 2766007 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime81 : Nat.Prime 2766013 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime82 : Nat.Prime 2766059 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime83 : Nat.Prime 2766109 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime84 : Nat.Prime 2766119 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime85 : Nat.Prime 2766131 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime86 : Nat.Prime 2766151 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime87 : Nat.Prime 2766163 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime88 : Nat.Prime 2766193 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime89 : Nat.Prime 2766199 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime90 : Nat.Prime 2766217 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime91 : Nat.Prime 2766227 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime92 : Nat.Prime 2766251 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime93 : Nat.Prime 2766259 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime94 : Nat.Prime 2766263 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime95 : Nat.Prime 2766277 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime96 : Nat.Prime 2766287 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime97 : Nat.Prime 2766293 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime98 : Nat.Prime 2766301 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime99 : Nat.Prime 2766317 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime100 : Nat.Prime 2766329 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime101 : Nat.Prime 2766331 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime102 : Nat.Prime 2766341 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime103 : Nat.Prime 2766349 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime104 : Nat.Prime 2766367 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime105 : Nat.Prime 2766389 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime106 : Nat.Prime 2766431 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime107 : Nat.Prime 2766487 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime108 : Nat.Prime 2766493 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime109 : Nat.Prime 2766521 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime110 : Nat.Prime 2766539 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime111 : Nat.Prime 2766551 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime112 : Nat.Prime 2766581 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime113 : Nat.Prime 2766583 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime114 : Nat.Prime 2766593 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime115 : Nat.Prime 2766611 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime116 : Nat.Prime 2766623 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime117 : Nat.Prime 2766637 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime118 : Nat.Prime 2766649 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime119 : Nat.Prime 2766661 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime120 : Nat.Prime 2766667 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime121 : Nat.Prime 2766671 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime122 : Nat.Prime 2766677 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime123 : Nat.Prime 2766679 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime124 : Nat.Prime 2766691 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime125 : Nat.Prime 2766713 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime126 : Nat.Prime 2766727 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem inputPrime127 : Nat.Prime 2766737 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem inputPr_sound : ∀ p ∈ inputPr, Nat.Prime p := by
-  simp only [inputPr, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff]
-  exact ⟨inputPrime0,inputPrime1,inputPrime2,inputPrime3,inputPrime4,inputPrime5,inputPrime6,inputPrime7,inputPrime8,inputPrime9,inputPrime10,inputPrime11,inputPrime12,inputPrime13,inputPrime14,inputPrime15,inputPrime16,inputPrime17,inputPrime18,inputPrime19,inputPrime20,inputPrime21,inputPrime22,inputPrime23,inputPrime24,inputPrime25,inputPrime26,inputPrime27,inputPrime28,inputPrime29,inputPrime30,inputPrime31,inputPrime32,inputPrime33,inputPrime34,inputPrime35,inputPrime36,inputPrime37,inputPrime38,inputPrime39,inputPrime40,inputPrime41,inputPrime42,inputPrime43,inputPrime44,inputPrime45,inputPrime46,inputPrime47,inputPrime48,inputPrime49,inputPrime50,inputPrime51,inputPrime52,inputPrime53,inputPrime54,inputPrime55,inputPrime56,inputPrime57,inputPrime58,inputPrime59,inputPrime60,inputPrime61,inputPrime62,inputPrime63,inputPrime64,inputPrime65,inputPrime66,inputPrime67,inputPrime68,inputPrime69,inputPrime70,inputPrime71,inputPrime72,inputPrime73,inputPrime74,inputPrime75,inputPrime76,inputPrime77,inputPrime78,inputPrime79,inputPrime80,inputPrime81,inputPrime82,inputPrime83,inputPrime84,inputPrime85,inputPrime86,inputPrime87,inputPrime88,inputPrime89,inputPrime90,inputPrime91,inputPrime92,inputPrime93,inputPrime94,inputPrime95,inputPrime96,inputPrime97,inputPrime98,inputPrime99,inputPrime100,inputPrime101,inputPrime102,inputPrime103,inputPrime104,inputPrime105,inputPrime106,inputPrime107,inputPrime108,inputPrime109,inputPrime110,inputPrime111,inputPrime112,inputPrime113,inputPrime114,inputPrime115,inputPrime116,inputPrime117,inputPrime118,inputPrime119,inputPrime120,inputPrime121,inputPrime122,inputPrime123,inputPrime124,inputPrime125,inputPrime126,inputPrime127,fun _ => trivial⟩
+  apply primes_of_checks
+  unfold inputPr
+  repeat' (apply primeChecks_cons; · decide +kernel)
+  rfl
 private def inputSegment0 : List ℕ := [0,2,3,2,5,2,17,2,3,2,0,2,0,2,3,2,0,2,7,2,3,2,0,2,5,2,3,2,263,2,31,2,3,2,5,2,11,2,3,2,13,2,0,2,3,2,7,2,0,2,3,2,43,2,5,2,3,2,11,2,7,2,3,2,5,2,13,2,3,2,151,2,47,2,3,2,0,2,163,2,3,2,37,2,5,2,3,2,7,2,419,2,3,2,5,2]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -3732,231 +3685,11 @@ private theorem inputGood0 : good inputPr 2764891 inputSuffix0 = true :=
 private def partnerPr : List ℕ := [4168831,4168861,4168883,4168889,4168891,4168933,4168939,4168943,4168951,4168981,4168987,4169057,4169083,4169093,4169101,4169119,4169129,4169147,4169161,4169171,4169177,4169203,4169213,4169251,4169257,4169273,4169281,4169293,4169299,4169327,4169329,4169387,4169393,4169401,4169423,4169441,4169443,4169453,4169491,4169497,4169513,4169521,4169527,4169549,4169551,4169579,4169597,4169603,4169609,4169621,4169623,4169651,4169653,4169657,4169663,4169677,4169689,4169713,4169719,4169723,4169729,4169731,4169747,4169771,4169783,4169807,4169821,4169827,4169849,4169909,4169929,4169941,4169951,4169953]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem partnerPrime0 : Nat.Prime 4168831 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime1 : Nat.Prime 4168861 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime2 : Nat.Prime 4168883 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime3 : Nat.Prime 4168889 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime4 : Nat.Prime 4168891 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime5 : Nat.Prime 4168933 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime6 : Nat.Prime 4168939 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime7 : Nat.Prime 4168943 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime8 : Nat.Prime 4168951 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime9 : Nat.Prime 4168981 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime10 : Nat.Prime 4168987 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime11 : Nat.Prime 4169057 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime12 : Nat.Prime 4169083 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime13 : Nat.Prime 4169093 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime14 : Nat.Prime 4169101 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime15 : Nat.Prime 4169119 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime16 : Nat.Prime 4169129 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime17 : Nat.Prime 4169147 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime18 : Nat.Prime 4169161 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime19 : Nat.Prime 4169171 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime20 : Nat.Prime 4169177 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime21 : Nat.Prime 4169203 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime22 : Nat.Prime 4169213 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime23 : Nat.Prime 4169251 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime24 : Nat.Prime 4169257 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime25 : Nat.Prime 4169273 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime26 : Nat.Prime 4169281 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime27 : Nat.Prime 4169293 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime28 : Nat.Prime 4169299 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime29 : Nat.Prime 4169327 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime30 : Nat.Prime 4169329 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime31 : Nat.Prime 4169387 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime32 : Nat.Prime 4169393 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime33 : Nat.Prime 4169401 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime34 : Nat.Prime 4169423 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime35 : Nat.Prime 4169441 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime36 : Nat.Prime 4169443 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime37 : Nat.Prime 4169453 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime38 : Nat.Prime 4169491 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime39 : Nat.Prime 4169497 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime40 : Nat.Prime 4169513 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime41 : Nat.Prime 4169521 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime42 : Nat.Prime 4169527 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime43 : Nat.Prime 4169549 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime44 : Nat.Prime 4169551 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime45 : Nat.Prime 4169579 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime46 : Nat.Prime 4169597 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime47 : Nat.Prime 4169603 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime48 : Nat.Prime 4169609 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime49 : Nat.Prime 4169621 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime50 : Nat.Prime 4169623 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime51 : Nat.Prime 4169651 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime52 : Nat.Prime 4169653 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime53 : Nat.Prime 4169657 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime54 : Nat.Prime 4169663 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime55 : Nat.Prime 4169677 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime56 : Nat.Prime 4169689 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime57 : Nat.Prime 4169713 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime58 : Nat.Prime 4169719 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime59 : Nat.Prime 4169723 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime60 : Nat.Prime 4169729 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime61 : Nat.Prime 4169731 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime62 : Nat.Prime 4169747 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime63 : Nat.Prime 4169771 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime64 : Nat.Prime 4169783 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime65 : Nat.Prime 4169807 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime66 : Nat.Prime 4169821 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime67 : Nat.Prime 4169827 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime68 : Nat.Prime 4169849 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime69 : Nat.Prime 4169909 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime70 : Nat.Prime 4169929 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime71 : Nat.Prime 4169941 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime72 : Nat.Prime 4169951 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem partnerPrime73 : Nat.Prime 4169953 := by norm_num
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
 private theorem partnerPr_sound : ∀ p ∈ partnerPr, Nat.Prime p := by
-  simp only [partnerPr, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff]
-  exact ⟨partnerPrime0,partnerPrime1,partnerPrime2,partnerPrime3,partnerPrime4,partnerPrime5,partnerPrime6,partnerPrime7,partnerPrime8,partnerPrime9,partnerPrime10,partnerPrime11,partnerPrime12,partnerPrime13,partnerPrime14,partnerPrime15,partnerPrime16,partnerPrime17,partnerPrime18,partnerPrime19,partnerPrime20,partnerPrime21,partnerPrime22,partnerPrime23,partnerPrime24,partnerPrime25,partnerPrime26,partnerPrime27,partnerPrime28,partnerPrime29,partnerPrime30,partnerPrime31,partnerPrime32,partnerPrime33,partnerPrime34,partnerPrime35,partnerPrime36,partnerPrime37,partnerPrime38,partnerPrime39,partnerPrime40,partnerPrime41,partnerPrime42,partnerPrime43,partnerPrime44,partnerPrime45,partnerPrime46,partnerPrime47,partnerPrime48,partnerPrime49,partnerPrime50,partnerPrime51,partnerPrime52,partnerPrime53,partnerPrime54,partnerPrime55,partnerPrime56,partnerPrime57,partnerPrime58,partnerPrime59,partnerPrime60,partnerPrime61,partnerPrime62,partnerPrime63,partnerPrime64,partnerPrime65,partnerPrime66,partnerPrime67,partnerPrime68,partnerPrime69,partnerPrime70,partnerPrime71,partnerPrime72,partnerPrime73,fun _ => trivial⟩
+  apply primes_of_checks
+  unfold partnerPr
+  repeat' (apply primeChecks_cons; · decide +kernel)
+  rfl
 private def partnerSegment0 : List ℕ := [0,2,3,2,5,2,29,2,3,2,83,2,7,2,3,2,19,2,31,2,3,2,13,2,5,2,3,2,17,2,0,2,3,2,5,2,317,2,3,2,7,2,283,2,3,2,239,2,11,2,3,2,0,2,5,2,3,2,0,2,0,2,3,2,5,2,397,2,3,2,11,2,983,2,3,2,71,2,79,2,3,2,7,2,5,2,3,2,1609,2,41,2,3,2,5,2]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -5681,430 +5414,6 @@ private theorem third_partner_value : Nat.nth Nat.Prime 4696248 = 80488327 := by
 
 namespace PartnerGap
 
-private def covered (m low : ℕ) : ℕ → Bool
-  | 0 => true
-  | k+1 => covered m low k && (m % (low+k) == 0)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem covered_at {m low k : ℕ} (ok : covered m low k = true) {i : ℕ} (hi : i < k) :
-    low+i ∣ m := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    simp only [covered, Bool.and_eq_true, beq_iff_eq] at ok
-    by_cases eq : i=k
-    · subst i; exact Nat.dvd_of_mod_eq_zero ok.2
-    · exact ih ok.1 (by omega)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem covered_add (m low a b : ℕ) :
-    covered m low (a+b) = (covered m low a && covered m (low+a) b) := by
-  induction b with
-  | zero => simp [covered]
-  | succ b ih =>
-    rw [show a+(b+1) = (a+b)+1 by omega, covered, ih, covered, Nat.add_assoc low a b, Bool.and_assoc]
-
-private def divisorModulus : ℕ := 0x104af62d7ac94fff0d924b574c8b6db18a0ae1cd233b06714254c0b170b7e04f8d7a0e6de1dbd5a79ac35346cd9c012a88b04957359d7a177a09c5eafc8c721e280825811c537f0ed162e4d4515e99d19c3f4d1f0ec6eb18444360f07c006770ebda316d52da8aa75ca877b5d32c3eaf12f9963e181661b3d8cb155cf61c2d84e8db3716d9a06c0242d518e8a139a09d068b8aa87b35ccba51bd484353e6cfec90c4473c68ac9e00356984b73daeda6223e8a69f0e0ef572eff62874c6b2b8aa8308f6c313d6593dc76eab2a892feefdf9ffdc94e474a9886213cb4dccb46353527b04b210bb062ce7bbc40c830e0aaadf9ffac66cf65437d72a05bbec57eb3f3e38a4ddf727b10b489df9ef7e8792aebbf962794cc0420c221c8dabd04acfa618ea8a03ba8d6616d7de354e75657ff722d1b4c88dec922026ee948c5238456a79486acc92ff156b4e8bd175f47f7bc2b3e1de97841c749831a2553afe1ae17172a94418786d4ea7b0e777437fe33a14cd69b4dd1356da25b7d2094d222b8faea4303d4a0a2904cc82406a5408d6e1889b2ce7ea3fe9c3ebbb2f616966cb4fc65c49911d9b6a715e86c5684071664b652cab6239c43a1bfe0c6df149da40510ebde9e36d75a50c025e039c615a95cba5d3a33479dc3edeb746d2dff040c1ac5485ac7ef10427b13e1f43c1e33cf2e38372af039873120bf1ad94cfa70aa71a6f600453b08b0aa5190f70c6d0b92bde8423ce0fd81ef6cecdeb2f2e5e2042173ea2ccb51e803068bcb1acab3472fd95c0bf87b5fea2f7c828d0bab91caa48c7b56c03f1c34090f83de148aedb234a8da976681d988c3af596c31bd232ed372f2c547471b831d21e529d160647399d040560e1c8836a1f8dbe1976b784b44aa63bf36e9b35a82aa670bd902496dd71ad2b1ec56b17a9ad77c11d7cc1ea0b501ad49ea38e8e3ae30e6ee2d82c4dc3a9cb1da3c8c2c73d09f29ddedb9439c2f72855247bdc928193461e7c01b1a5b3d87eee018176fbb60ebc078a9b9e7e8693ffeb7a36bea6f6c81c14dc6eb78b291e71615b02b6769a1b2b40e1162fb31f8639d0122f65712c070546f6c7a7603853c1353e4869e572444f971ba562b9057ef194e782f9da3f7aa2f7e70c47342b04b85e7e40b96d61106a69807d941bcb4497344d6b8ed5be1a1833b32e9d0a25608c3c9a6e150f0f23849371ed55b9063e950ff2379491f900c412aef8ef2922aed0b4cf46cba607d735cf6e53f4180931ff2acd25f14d8640be89304507d6069218a6e4980c676e1e7b831b0e48ab5883ecde2bbdd154e229cd85f734c35fe331d6b17a873a9b54545e0f37a16240b8b3ecc3597c635b248647257a15e3cb3acadebd12421aa611dc53682b6f074f59a9928168aa29eedd9d4cd6d6e7922c55aa218a087ab13f94d3ebc52394ceb29e7ec17d89868c8ffc37782dac54e8f6b827382943fb008b8de56e3e74b0f464d4d1da57a618c7a466b8721500103b00660376aef1b8b0e998d98eb221282633c5d56b9fc815b0c8e08bc8bbabfcac6d5e0759f4bd6a19bdbf6c0bac63be75f58d6aab0b5b0caf04697a5cc2d30fc02b0904eac2a4bf03ef8e0cd9fea72b73c8f0c7786422e4ba92b1686d347619fa142e72aecf4810669525ad23aca569e7ad58d0d6dee34e5a6441858b86d0d0b138f2080962971b9dcb38580f6d410ab65dac7189bef41e299b0563b2fca6c374f4690f5cd5f05cf56ed48fe178321c067639759808887445b3ca74ab3cf611983f91f6f1ab15239e3f03fc6698b790a9da245d20e97f45aec270f71c1db9c7074f8ff99c4b8b84624f14f29d842045e8b563679f6aec6e4bf2af7110d07e4abcd4afcade6a7ab78dd0d5abaa7650a45675ac2ce7dbdc0fee1a082000007ee2a91a876dfaafed2bb44e8ba158c971dc62b174106b41250618f48900edddbfa780510212d087eae27c80aba5e1837adc54b2fae576a712a38e62e660b78746662a92272803bf626116b43f32b70dc47f670b1e3c4643b3e2561842399d65b463ba1d6f97c1bd65bae8c9862bf9c7aa5a5edab028c7b648d00c26f86caf4393f6703fa1eeae63d3b2766d49e31bb18a774d46008eeb64cfe477893f9c5849958be465d4f8f26efa797b26eba86514e811b4546ed990c4ed7d4a8c0ddc2631768482d10e3ddceba60c3ea5a8cad521e48fcb6b246c6456639465885bf3d6365346b899972e505278815732b28baa1a8efcefe06d03b5d59a2f9332eaa3649b16f0672db7425afa9a478e000
-
-private theorem coverBlock0 : covered divisorModulus 2 96 = true := by decide +kernel
-private theorem coverPrefix0 : covered divisorModulus 2 96 = true := coverBlock0
-private theorem coverBlock1 : covered divisorModulus 98 96 = true := by decide +kernel
-private theorem coverPrefix1 : covered divisorModulus 2 192 = true := by
-  rw [show (192:ℕ) = 96+96 by decide, covered_add, coverPrefix0, coverBlock1]
-  rfl
-private theorem coverBlock2 : covered divisorModulus 194 96 = true := by decide +kernel
-private theorem coverPrefix2 : covered divisorModulus 2 288 = true := by
-  rw [show (288:ℕ) = 192+96 by decide, covered_add, coverPrefix1, coverBlock2]
-  rfl
-private theorem coverBlock3 : covered divisorModulus 290 96 = true := by decide +kernel
-private theorem coverPrefix3 : covered divisorModulus 2 384 = true := by
-  rw [show (384:ℕ) = 288+96 by decide, covered_add, coverPrefix2, coverBlock3]
-  rfl
-private theorem coverBlock4 : covered divisorModulus 386 96 = true := by decide +kernel
-private theorem coverPrefix4 : covered divisorModulus 2 480 = true := by
-  rw [show (480:ℕ) = 384+96 by decide, covered_add, coverPrefix3, coverBlock4]
-  rfl
-private theorem coverBlock5 : covered divisorModulus 482 96 = true := by decide +kernel
-private theorem coverPrefix5 : covered divisorModulus 2 576 = true := by
-  rw [show (576:ℕ) = 480+96 by decide, covered_add, coverPrefix4, coverBlock5]
-  rfl
-private theorem coverBlock6 : covered divisorModulus 578 96 = true := by decide +kernel
-private theorem coverPrefix6 : covered divisorModulus 2 672 = true := by
-  rw [show (672:ℕ) = 576+96 by decide, covered_add, coverPrefix5, coverBlock6]
-  rfl
-private theorem coverBlock7 : covered divisorModulus 674 96 = true := by decide +kernel
-private theorem coverPrefix7 : covered divisorModulus 2 768 = true := by
-  rw [show (768:ℕ) = 672+96 by decide, covered_add, coverPrefix6, coverBlock7]
-  rfl
-private theorem coverBlock8 : covered divisorModulus 770 96 = true := by decide +kernel
-private theorem coverPrefix8 : covered divisorModulus 2 864 = true := by
-  rw [show (864:ℕ) = 768+96 by decide, covered_add, coverPrefix7, coverBlock8]
-  rfl
-private theorem coverBlock9 : covered divisorModulus 866 96 = true := by decide +kernel
-private theorem coverPrefix9 : covered divisorModulus 2 960 = true := by
-  rw [show (960:ℕ) = 864+96 by decide, covered_add, coverPrefix8, coverBlock9]
-  rfl
-private theorem coverBlock10 : covered divisorModulus 962 96 = true := by decide +kernel
-private theorem coverPrefix10 : covered divisorModulus 2 1056 = true := by
-  rw [show (1056:ℕ) = 960+96 by decide, covered_add, coverPrefix9, coverBlock10]
-  rfl
-private theorem coverBlock11 : covered divisorModulus 1058 96 = true := by decide +kernel
-private theorem coverPrefix11 : covered divisorModulus 2 1152 = true := by
-  rw [show (1152:ℕ) = 1056+96 by decide, covered_add, coverPrefix10, coverBlock11]
-  rfl
-private theorem coverBlock12 : covered divisorModulus 1154 96 = true := by decide +kernel
-private theorem coverPrefix12 : covered divisorModulus 2 1248 = true := by
-  rw [show (1248:ℕ) = 1152+96 by decide, covered_add, coverPrefix11, coverBlock12]
-  rfl
-private theorem coverBlock13 : covered divisorModulus 1250 96 = true := by decide +kernel
-private theorem coverPrefix13 : covered divisorModulus 2 1344 = true := by
-  rw [show (1344:ℕ) = 1248+96 by decide, covered_add, coverPrefix12, coverBlock13]
-  rfl
-private theorem coverBlock14 : covered divisorModulus 1346 96 = true := by decide +kernel
-private theorem coverPrefix14 : covered divisorModulus 2 1440 = true := by
-  rw [show (1440:ℕ) = 1344+96 by decide, covered_add, coverPrefix13, coverBlock14]
-  rfl
-private theorem coverBlock15 : covered divisorModulus 1442 96 = true := by decide +kernel
-private theorem coverPrefix15 : covered divisorModulus 2 1536 = true := by
-  rw [show (1536:ℕ) = 1440+96 by decide, covered_add, coverPrefix14, coverBlock15]
-  rfl
-private theorem coverBlock16 : covered divisorModulus 1538 96 = true := by decide +kernel
-private theorem coverPrefix16 : covered divisorModulus 2 1632 = true := by
-  rw [show (1632:ℕ) = 1536+96 by decide, covered_add, coverPrefix15, coverBlock16]
-  rfl
-private theorem coverBlock17 : covered divisorModulus 1634 96 = true := by decide +kernel
-private theorem coverPrefix17 : covered divisorModulus 2 1728 = true := by
-  rw [show (1728:ℕ) = 1632+96 by decide, covered_add, coverPrefix16, coverBlock17]
-  rfl
-private theorem coverBlock18 : covered divisorModulus 1730 96 = true := by decide +kernel
-private theorem coverPrefix18 : covered divisorModulus 2 1824 = true := by
-  rw [show (1824:ℕ) = 1728+96 by decide, covered_add, coverPrefix17, coverBlock18]
-  rfl
-private theorem coverBlock19 : covered divisorModulus 1826 96 = true := by decide +kernel
-private theorem coverPrefix19 : covered divisorModulus 2 1920 = true := by
-  rw [show (1920:ℕ) = 1824+96 by decide, covered_add, coverPrefix18, coverBlock19]
-  rfl
-private theorem coverBlock20 : covered divisorModulus 1922 96 = true := by decide +kernel
-private theorem coverPrefix20 : covered divisorModulus 2 2016 = true := by
-  rw [show (2016:ℕ) = 1920+96 by decide, covered_add, coverPrefix19, coverBlock20]
-  rfl
-private theorem coverBlock21 : covered divisorModulus 2018 96 = true := by decide +kernel
-private theorem coverPrefix21 : covered divisorModulus 2 2112 = true := by
-  rw [show (2112:ℕ) = 2016+96 by decide, covered_add, coverPrefix20, coverBlock21]
-  rfl
-private theorem coverBlock22 : covered divisorModulus 2114 96 = true := by decide +kernel
-private theorem coverPrefix22 : covered divisorModulus 2 2208 = true := by
-  rw [show (2208:ℕ) = 2112+96 by decide, covered_add, coverPrefix21, coverBlock22]
-  rfl
-private theorem coverBlock23 : covered divisorModulus 2210 96 = true := by decide +kernel
-private theorem coverPrefix23 : covered divisorModulus 2 2304 = true := by
-  rw [show (2304:ℕ) = 2208+96 by decide, covered_add, coverPrefix22, coverBlock23]
-  rfl
-private theorem coverBlock24 : covered divisorModulus 2306 96 = true := by decide +kernel
-private theorem coverPrefix24 : covered divisorModulus 2 2400 = true := by
-  rw [show (2400:ℕ) = 2304+96 by decide, covered_add, coverPrefix23, coverBlock24]
-  rfl
-private theorem coverBlock25 : covered divisorModulus 2402 96 = true := by decide +kernel
-private theorem coverPrefix25 : covered divisorModulus 2 2496 = true := by
-  rw [show (2496:ℕ) = 2400+96 by decide, covered_add, coverPrefix24, coverBlock25]
-  rfl
-private theorem coverBlock26 : covered divisorModulus 2498 96 = true := by decide +kernel
-private theorem coverPrefix26 : covered divisorModulus 2 2592 = true := by
-  rw [show (2592:ℕ) = 2496+96 by decide, covered_add, coverPrefix25, coverBlock26]
-  rfl
-private theorem coverBlock27 : covered divisorModulus 2594 96 = true := by decide +kernel
-private theorem coverPrefix27 : covered divisorModulus 2 2688 = true := by
-  rw [show (2688:ℕ) = 2592+96 by decide, covered_add, coverPrefix26, coverBlock27]
-  rfl
-private theorem coverBlock28 : covered divisorModulus 2690 96 = true := by decide +kernel
-private theorem coverPrefix28 : covered divisorModulus 2 2784 = true := by
-  rw [show (2784:ℕ) = 2688+96 by decide, covered_add, coverPrefix27, coverBlock28]
-  rfl
-private theorem coverBlock29 : covered divisorModulus 2786 96 = true := by decide +kernel
-private theorem coverPrefix29 : covered divisorModulus 2 2880 = true := by
-  rw [show (2880:ℕ) = 2784+96 by decide, covered_add, coverPrefix28, coverBlock29]
-  rfl
-private theorem coverBlock30 : covered divisorModulus 2882 96 = true := by decide +kernel
-private theorem coverPrefix30 : covered divisorModulus 2 2976 = true := by
-  rw [show (2976:ℕ) = 2880+96 by decide, covered_add, coverPrefix29, coverBlock30]
-  rfl
-private theorem coverBlock31 : covered divisorModulus 2978 96 = true := by decide +kernel
-private theorem coverPrefix31 : covered divisorModulus 2 3072 = true := by
-  rw [show (3072:ℕ) = 2976+96 by decide, covered_add, coverPrefix30, coverBlock31]
-  rfl
-private theorem coverBlock32 : covered divisorModulus 3074 96 = true := by decide +kernel
-private theorem coverPrefix32 : covered divisorModulus 2 3168 = true := by
-  rw [show (3168:ℕ) = 3072+96 by decide, covered_add, coverPrefix31, coverBlock32]
-  rfl
-private theorem coverBlock33 : covered divisorModulus 3170 96 = true := by decide +kernel
-private theorem coverPrefix33 : covered divisorModulus 2 3264 = true := by
-  rw [show (3264:ℕ) = 3168+96 by decide, covered_add, coverPrefix32, coverBlock33]
-  rfl
-private theorem coverBlock34 : covered divisorModulus 3266 96 = true := by decide +kernel
-private theorem coverPrefix34 : covered divisorModulus 2 3360 = true := by
-  rw [show (3360:ℕ) = 3264+96 by decide, covered_add, coverPrefix33, coverBlock34]
-  rfl
-private theorem coverBlock35 : covered divisorModulus 3362 96 = true := by decide +kernel
-private theorem coverPrefix35 : covered divisorModulus 2 3456 = true := by
-  rw [show (3456:ℕ) = 3360+96 by decide, covered_add, coverPrefix34, coverBlock35]
-  rfl
-private theorem coverBlock36 : covered divisorModulus 3458 96 = true := by decide +kernel
-private theorem coverPrefix36 : covered divisorModulus 2 3552 = true := by
-  rw [show (3552:ℕ) = 3456+96 by decide, covered_add, coverPrefix35, coverBlock36]
-  rfl
-private theorem coverBlock37 : covered divisorModulus 3554 96 = true := by decide +kernel
-private theorem coverPrefix37 : covered divisorModulus 2 3648 = true := by
-  rw [show (3648:ℕ) = 3552+96 by decide, covered_add, coverPrefix36, coverBlock37]
-  rfl
-private theorem coverBlock38 : covered divisorModulus 3650 96 = true := by decide +kernel
-private theorem coverPrefix38 : covered divisorModulus 2 3744 = true := by
-  rw [show (3744:ℕ) = 3648+96 by decide, covered_add, coverPrefix37, coverBlock38]
-  rfl
-private theorem coverBlock39 : covered divisorModulus 3746 96 = true := by decide +kernel
-private theorem coverPrefix39 : covered divisorModulus 2 3840 = true := by
-  rw [show (3840:ℕ) = 3744+96 by decide, covered_add, coverPrefix38, coverBlock39]
-  rfl
-private theorem coverBlock40 : covered divisorModulus 3842 96 = true := by decide +kernel
-private theorem coverPrefix40 : covered divisorModulus 2 3936 = true := by
-  rw [show (3936:ℕ) = 3840+96 by decide, covered_add, coverPrefix39, coverBlock40]
-  rfl
-private theorem coverBlock41 : covered divisorModulus 3938 96 = true := by decide +kernel
-private theorem coverPrefix41 : covered divisorModulus 2 4032 = true := by
-  rw [show (4032:ℕ) = 3936+96 by decide, covered_add, coverPrefix40, coverBlock41]
-  rfl
-private theorem coverBlock42 : covered divisorModulus 4034 96 = true := by decide +kernel
-private theorem coverPrefix42 : covered divisorModulus 2 4128 = true := by
-  rw [show (4128:ℕ) = 4032+96 by decide, covered_add, coverPrefix41, coverBlock42]
-  rfl
-private theorem coverBlock43 : covered divisorModulus 4130 96 = true := by decide +kernel
-private theorem coverPrefix43 : covered divisorModulus 2 4224 = true := by
-  rw [show (4224:ℕ) = 4128+96 by decide, covered_add, coverPrefix42, coverBlock43]
-  rfl
-private theorem coverBlock44 : covered divisorModulus 4226 96 = true := by decide +kernel
-private theorem coverPrefix44 : covered divisorModulus 2 4320 = true := by
-  rw [show (4320:ℕ) = 4224+96 by decide, covered_add, coverPrefix43, coverBlock44]
-  rfl
-private theorem coverBlock45 : covered divisorModulus 4322 96 = true := by decide +kernel
-private theorem coverPrefix45 : covered divisorModulus 2 4416 = true := by
-  rw [show (4416:ℕ) = 4320+96 by decide, covered_add, coverPrefix44, coverBlock45]
-  rfl
-private theorem coverBlock46 : covered divisorModulus 4418 96 = true := by decide +kernel
-private theorem coverPrefix46 : covered divisorModulus 2 4512 = true := by
-  rw [show (4512:ℕ) = 4416+96 by decide, covered_add, coverPrefix45, coverBlock46]
-  rfl
-private theorem coverBlock47 : covered divisorModulus 4514 96 = true := by decide +kernel
-private theorem coverPrefix47 : covered divisorModulus 2 4608 = true := by
-  rw [show (4608:ℕ) = 4512+96 by decide, covered_add, coverPrefix46, coverBlock47]
-  rfl
-private theorem coverBlock48 : covered divisorModulus 4610 96 = true := by decide +kernel
-private theorem coverPrefix48 : covered divisorModulus 2 4704 = true := by
-  rw [show (4704:ℕ) = 4608+96 by decide, covered_add, coverPrefix47, coverBlock48]
-  rfl
-private theorem coverBlock49 : covered divisorModulus 4706 96 = true := by decide +kernel
-private theorem coverPrefix49 : covered divisorModulus 2 4800 = true := by
-  rw [show (4800:ℕ) = 4704+96 by decide, covered_add, coverPrefix48, coverBlock49]
-  rfl
-private theorem coverBlock50 : covered divisorModulus 4802 96 = true := by decide +kernel
-private theorem coverPrefix50 : covered divisorModulus 2 4896 = true := by
-  rw [show (4896:ℕ) = 4800+96 by decide, covered_add, coverPrefix49, coverBlock50]
-  rfl
-private theorem coverBlock51 : covered divisorModulus 4898 96 = true := by decide +kernel
-private theorem coverPrefix51 : covered divisorModulus 2 4992 = true := by
-  rw [show (4992:ℕ) = 4896+96 by decide, covered_add, coverPrefix50, coverBlock51]
-  rfl
-private theorem coverBlock52 : covered divisorModulus 4994 96 = true := by decide +kernel
-private theorem coverPrefix52 : covered divisorModulus 2 5088 = true := by
-  rw [show (5088:ℕ) = 4992+96 by decide, covered_add, coverPrefix51, coverBlock52]
-  rfl
-private theorem coverBlock53 : covered divisorModulus 5090 96 = true := by decide +kernel
-private theorem coverPrefix53 : covered divisorModulus 2 5184 = true := by
-  rw [show (5184:ℕ) = 5088+96 by decide, covered_add, coverPrefix52, coverBlock53]
-  rfl
-private theorem coverBlock54 : covered divisorModulus 5186 96 = true := by decide +kernel
-private theorem coverPrefix54 : covered divisorModulus 2 5280 = true := by
-  rw [show (5280:ℕ) = 5184+96 by decide, covered_add, coverPrefix53, coverBlock54]
-  rfl
-private theorem coverBlock55 : covered divisorModulus 5282 96 = true := by decide +kernel
-private theorem coverPrefix55 : covered divisorModulus 2 5376 = true := by
-  rw [show (5376:ℕ) = 5280+96 by decide, covered_add, coverPrefix54, coverBlock55]
-  rfl
-private theorem coverBlock56 : covered divisorModulus 5378 96 = true := by decide +kernel
-private theorem coverPrefix56 : covered divisorModulus 2 5472 = true := by
-  rw [show (5472:ℕ) = 5376+96 by decide, covered_add, coverPrefix55, coverBlock56]
-  rfl
-private theorem coverBlock57 : covered divisorModulus 5474 96 = true := by decide +kernel
-private theorem coverPrefix57 : covered divisorModulus 2 5568 = true := by
-  rw [show (5568:ℕ) = 5472+96 by decide, covered_add, coverPrefix56, coverBlock57]
-  rfl
-private theorem coverBlock58 : covered divisorModulus 5570 96 = true := by decide +kernel
-private theorem coverPrefix58 : covered divisorModulus 2 5664 = true := by
-  rw [show (5664:ℕ) = 5568+96 by decide, covered_add, coverPrefix57, coverBlock58]
-  rfl
-private theorem coverBlock59 : covered divisorModulus 5666 96 = true := by decide +kernel
-private theorem coverPrefix59 : covered divisorModulus 2 5760 = true := by
-  rw [show (5760:ℕ) = 5664+96 by decide, covered_add, coverPrefix58, coverBlock59]
-  rfl
-private theorem coverBlock60 : covered divisorModulus 5762 96 = true := by decide +kernel
-private theorem coverPrefix60 : covered divisorModulus 2 5856 = true := by
-  rw [show (5856:ℕ) = 5760+96 by decide, covered_add, coverPrefix59, coverBlock60]
-  rfl
-private theorem coverBlock61 : covered divisorModulus 5858 96 = true := by decide +kernel
-private theorem coverPrefix61 : covered divisorModulus 2 5952 = true := by
-  rw [show (5952:ℕ) = 5856+96 by decide, covered_add, coverPrefix60, coverBlock61]
-  rfl
-private theorem coverBlock62 : covered divisorModulus 5954 96 = true := by decide +kernel
-private theorem coverPrefix62 : covered divisorModulus 2 6048 = true := by
-  rw [show (6048:ℕ) = 5952+96 by decide, covered_add, coverPrefix61, coverBlock62]
-  rfl
-private theorem coverBlock63 : covered divisorModulus 6050 96 = true := by decide +kernel
-private theorem coverPrefix63 : covered divisorModulus 2 6144 = true := by
-  rw [show (6144:ℕ) = 6048+96 by decide, covered_add, coverPrefix62, coverBlock63]
-  rfl
-private theorem coverBlock64 : covered divisorModulus 6146 96 = true := by decide +kernel
-private theorem coverPrefix64 : covered divisorModulus 2 6240 = true := by
-  rw [show (6240:ℕ) = 6144+96 by decide, covered_add, coverPrefix63, coverBlock64]
-  rfl
-private theorem coverBlock65 : covered divisorModulus 6242 96 = true := by decide +kernel
-private theorem coverPrefix65 : covered divisorModulus 2 6336 = true := by
-  rw [show (6336:ℕ) = 6240+96 by decide, covered_add, coverPrefix64, coverBlock65]
-  rfl
-private theorem coverBlock66 : covered divisorModulus 6338 96 = true := by decide +kernel
-private theorem coverPrefix66 : covered divisorModulus 2 6432 = true := by
-  rw [show (6432:ℕ) = 6336+96 by decide, covered_add, coverPrefix65, coverBlock66]
-  rfl
-private theorem coverBlock67 : covered divisorModulus 6434 96 = true := by decide +kernel
-private theorem coverPrefix67 : covered divisorModulus 2 6528 = true := by
-  rw [show (6528:ℕ) = 6432+96 by decide, covered_add, coverPrefix66, coverBlock67]
-  rfl
-private theorem coverBlock68 : covered divisorModulus 6530 96 = true := by decide +kernel
-private theorem coverPrefix68 : covered divisorModulus 2 6624 = true := by
-  rw [show (6624:ℕ) = 6528+96 by decide, covered_add, coverPrefix67, coverBlock68]
-  rfl
-private theorem coverBlock69 : covered divisorModulus 6626 96 = true := by decide +kernel
-private theorem coverPrefix69 : covered divisorModulus 2 6720 = true := by
-  rw [show (6720:ℕ) = 6624+96 by decide, covered_add, coverPrefix68, coverBlock69]
-  rfl
-private theorem coverBlock70 : covered divisorModulus 6722 96 = true := by decide +kernel
-private theorem coverPrefix70 : covered divisorModulus 2 6816 = true := by
-  rw [show (6816:ℕ) = 6720+96 by decide, covered_add, coverPrefix69, coverBlock70]
-  rfl
-private theorem coverBlock71 : covered divisorModulus 6818 96 = true := by decide +kernel
-private theorem coverPrefix71 : covered divisorModulus 2 6912 = true := by
-  rw [show (6912:ℕ) = 6816+96 by decide, covered_add, coverPrefix70, coverBlock71]
-  rfl
-private theorem coverBlock72 : covered divisorModulus 6914 96 = true := by decide +kernel
-private theorem coverPrefix72 : covered divisorModulus 2 7008 = true := by
-  rw [show (7008:ℕ) = 6912+96 by decide, covered_add, coverPrefix71, coverBlock72]
-  rfl
-private theorem coverBlock73 : covered divisorModulus 7010 96 = true := by decide +kernel
-private theorem coverPrefix73 : covered divisorModulus 2 7104 = true := by
-  rw [show (7104:ℕ) = 7008+96 by decide, covered_add, coverPrefix72, coverBlock73]
-  rfl
-private theorem coverBlock74 : covered divisorModulus 7106 96 = true := by decide +kernel
-private theorem coverPrefix74 : covered divisorModulus 2 7200 = true := by
-  rw [show (7200:ℕ) = 7104+96 by decide, covered_add, coverPrefix73, coverBlock74]
-  rfl
-private theorem coverBlock75 : covered divisorModulus 7202 96 = true := by decide +kernel
-private theorem coverPrefix75 : covered divisorModulus 2 7296 = true := by
-  rw [show (7296:ℕ) = 7200+96 by decide, covered_add, coverPrefix74, coverBlock75]
-  rfl
-private theorem coverBlock76 : covered divisorModulus 7298 96 = true := by decide +kernel
-private theorem coverPrefix76 : covered divisorModulus 2 7392 = true := by
-  rw [show (7392:ℕ) = 7296+96 by decide, covered_add, coverPrefix75, coverBlock76]
-  rfl
-private theorem coverBlock77 : covered divisorModulus 7394 96 = true := by decide +kernel
-private theorem coverPrefix77 : covered divisorModulus 2 7488 = true := by
-  rw [show (7488:ℕ) = 7392+96 by decide, covered_add, coverPrefix76, coverBlock77]
-  rfl
-private theorem coverBlock78 : covered divisorModulus 7490 96 = true := by decide +kernel
-private theorem coverPrefix78 : covered divisorModulus 2 7584 = true := by
-  rw [show (7584:ℕ) = 7488+96 by decide, covered_add, coverPrefix77, coverBlock78]
-  rfl
-private theorem coverBlock79 : covered divisorModulus 7586 96 = true := by decide +kernel
-private theorem coverPrefix79 : covered divisorModulus 2 7680 = true := by
-  rw [show (7680:ℕ) = 7584+96 by decide, covered_add, coverPrefix78, coverBlock79]
-  rfl
-private theorem coverBlock80 : covered divisorModulus 7682 96 = true := by decide +kernel
-private theorem coverPrefix80 : covered divisorModulus 2 7776 = true := by
-  rw [show (7776:ℕ) = 7680+96 by decide, covered_add, coverPrefix79, coverBlock80]
-  rfl
-private theorem coverBlock81 : covered divisorModulus 7778 96 = true := by decide +kernel
-private theorem coverPrefix81 : covered divisorModulus 2 7872 = true := by
-  rw [show (7872:ℕ) = 7776+96 by decide, covered_add, coverPrefix80, coverBlock81]
-  rfl
-private theorem coverBlock82 : covered divisorModulus 7874 96 = true := by decide +kernel
-private theorem coverPrefix82 : covered divisorModulus 2 7968 = true := by
-  rw [show (7968:ℕ) = 7872+96 by decide, covered_add, coverPrefix81, coverBlock82]
-  rfl
-private theorem coverBlock83 : covered divisorModulus 7970 96 = true := by decide +kernel
-private theorem coverPrefix83 : covered divisorModulus 2 8064 = true := by
-  rw [show (8064:ℕ) = 7968+96 by decide, covered_add, coverPrefix82, coverBlock83]
-  rfl
-private theorem coverBlock84 : covered divisorModulus 8066 96 = true := by decide +kernel
-private theorem coverPrefix84 : covered divisorModulus 2 8160 = true := by
-  rw [show (8160:ℕ) = 8064+96 by decide, covered_add, coverPrefix83, coverBlock84]
-  rfl
-private theorem coverBlock85 : covered divisorModulus 8162 96 = true := by decide +kernel
-private theorem coverPrefix85 : covered divisorModulus 2 8256 = true := by
-  rw [show (8256:ℕ) = 8160+96 by decide, covered_add, coverPrefix84, coverBlock85]
-  rfl
-private theorem coverBlock86 : covered divisorModulus 8258 96 = true := by decide +kernel
-private theorem coverPrefix86 : covered divisorModulus 2 8352 = true := by
-  rw [show (8352:ℕ) = 8256+96 by decide, covered_add, coverPrefix85, coverBlock86]
-  rfl
-private theorem coverBlock87 : covered divisorModulus 8354 96 = true := by decide +kernel
-private theorem coverPrefix87 : covered divisorModulus 2 8448 = true := by
-  rw [show (8448:ℕ) = 8352+96 by decide, covered_add, coverPrefix86, coverBlock87]
-  rfl
-private theorem coverBlock88 : covered divisorModulus 8450 96 = true := by decide +kernel
-private theorem coverPrefix88 : covered divisorModulus 2 8544 = true := by
-  rw [show (8544:ℕ) = 8448+96 by decide, covered_add, coverPrefix87, coverBlock88]
-  rfl
-private theorem coverBlock89 : covered divisorModulus 8546 96 = true := by decide +kernel
-private theorem coverPrefix89 : covered divisorModulus 2 8640 = true := by
-  rw [show (8640:ℕ) = 8544+96 by decide, covered_add, coverPrefix88, coverBlock89]
-  rfl
-private theorem coverBlock90 : covered divisorModulus 8642 96 = true := by decide +kernel
-private theorem coverPrefix90 : covered divisorModulus 2 8736 = true := by
-  rw [show (8736:ℕ) = 8640+96 by decide, covered_add, coverPrefix89, coverBlock90]
-  rfl
-private theorem coverBlock91 : covered divisorModulus 8738 96 = true := by decide +kernel
-private theorem coverPrefix91 : covered divisorModulus 2 8832 = true := by
-  rw [show (8832:ℕ) = 8736+96 by decide, covered_add, coverPrefix90, coverBlock91]
-  rfl
-private theorem coverBlock92 : covered divisorModulus 8834 96 = true := by decide +kernel
-private theorem coverPrefix92 : covered divisorModulus 2 8928 = true := by
-  rw [show (8928:ℕ) = 8832+96 by decide, covered_add, coverPrefix91, coverBlock92]
-  rfl
-private theorem coverBlock93 : covered divisorModulus 8930 71 = true := by decide +kernel
-private theorem coverPrefix93 : covered divisorModulus 2 8999 = true := by
-  rw [show (8999:ℕ) = 8928+71 by decide, covered_add, coverPrefix92, coverBlock93]
-  rfl
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem prime_from_modulus {n : ℕ} (positive : 1 < n) (lim : n.sqrt ≤ 9000)
-    (cop : n.gcd divisorModulus = 1) : Nat.Prime n := by
-  by_contra composite
-  have hp := Nat.minFac_prime (by omega : n ≠ 1)
-  have sq := Nat.minFac_sq_le_self (by omega : 0 < n) composite
-  have ub := (Nat.le_sqrt'.mpr sq).trans lim
-  have two := hp.two_le
-  have dp := covered_at coverPrefix93 (i:=n.minFac-2) (by omega)
-  rw [show 2+(n.minFac-2) = n.minFac by omega] at dp
-  have bad := Nat.dvd_gcd (Nat.minFac_dvd n) dp
-  rw [cop] at bad
-  exact (not_lt_of_ge (Nat.le_of_dvd (by decide : 0 < 1) bad)) hp.one_lt
-private def primeChecks (xs : List ℕ) : Bool := xs.all fun p => decide (1 < p ∧ p ≤ 81000000 ∧ p.gcd divisorModulus = 1)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem primes_of_checks {xs : List ℕ} (h : primeChecks xs = true) : ∀ p ∈ xs, Nat.Prime p := by
-  intro p hp
-  have hit := List.all_eq_true.mp h p hp
-  obtain ⟨pos,upper,cop⟩ := of_decide_eq_true hit
-  exact prime_from_modulus pos ((Nat.sqrt_le_sqrt upper).trans (by decide +kernel)) cop
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem window_step {hits ds : List ℕ} {base rank width delta : ℕ}
@@ -7172,6 +6481,488 @@ private theorem fifteen_witnesses (start : Nat.count Nat.Prime 2764891 = 201000)
 
 end PartnerGap
 
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed4 : aboveWheel cut4 12879858 = 2943967 := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed5 : aboveWheel cut5 12879858 = 2676334 :=
+  addPrime (p:=11) (q:=1170896) (prior:=2943967) (below:=267633) cut4 (by decide) (by decide) nearFifteenFixed4 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed6 : aboveWheel cut6 12879858 = 2470462 :=
+  addPrime (p:=13) (q:=990758) (prior:=2676334) (below:=205872) cut5 (by decide) (by decide) nearFifteenFixed5 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed7 : aboveWheel cut7 12879858 = 2325141 :=
+  addPrime (p:=17) (q:=757638) (prior:=2470462) (below:=145321) cut6 (by decide) (by decide) nearFifteenFixed6 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed8 : aboveWheel cut8 12879858 = 2202765 :=
+  addPrime (p:=19) (q:=677887) (prior:=2325141) (below:=122376) cut7 (by decide) (by decide) nearFifteenFixed7 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed9 : aboveWheel cut9 12879858 = 2106995 :=
+  addPrime (p:=23) (q:=559993) (prior:=2202765) (below:=95770) cut8 (by decide) (by decide) nearFifteenFixed8 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed10 : aboveWheel cut10 12879858 = 2034343 :=
+  addPrime (p:=29) (q:=444133) (prior:=2106995) (below:=72652) cut9 (by decide) (by decide) nearFifteenFixed9 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed11 : aboveWheel cut11 12879858 = 1968721 :=
+  addPrime (p:=31) (q:=415479) (prior:=2034343) (below:=65622) cut10 (by decide) (by decide) nearFifteenFixed10 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed12 : aboveWheel cut12 12879858 = 1915507 :=
+  addPrime (p:=37) (q:=348104) (prior:=1968721) (below:=53214) cut11 (by decide) (by decide) nearFifteenFixed11 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed13 : aboveWheel cut13 12879858 = 1868769 :=
+  addPrime (p:=41) (q:=314142) (prior:=1915507) (below:=46738) cut12 (by decide) (by decide) nearFifteenFixed12 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed14 : aboveWheel cut14 12879858 = 1825277 :=
+  addPrime (p:=43) (q:=299531) (prior:=1868769) (below:=43492) cut13 (by decide) (by decide) nearFifteenFixed13 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed15 : aboveWheel cut15 12879858 = 1786388 :=
+  addPrime (p:=47) (q:=274039) (prior:=1825277) (below:=38889) cut14 (by decide) (by decide) nearFifteenFixed14 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed16 : aboveWheel cut16 12879858 = 1752610 :=
+  addPrime (p:=53) (q:=243016) (prior:=1786388) (below:=33778) cut15 (by decide) (by decide) nearFifteenFixed15 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed17 : aboveWheel cut17 12879858 = 1722830 :=
+  addPrime (p:=59) (q:=218302) (prior:=1752610) (below:=29780) cut16 (by decide) (by decide) nearFifteenFixed16 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed18 : aboveWheel cut18 12879858 = 1694508 :=
+  addPrime (p:=61) (q:=211145) (prior:=1722830) (below:=28322) cut17 (by decide) (by decide) nearFifteenFixed17 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed19 : aboveWheel cut19 12879858 = 1669159 :=
+  addPrime (p:=67) (q:=192236) (prior:=1694508) (below:=25349) cut18 (by decide) (by decide) nearFifteenFixed18 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed20 : aboveWheel cut20 12879858 = 1645625 :=
+  addPrime (p:=71) (q:=181406) (prior:=1669159) (below:=23534) cut19 (by decide) (by decide) nearFifteenFixed19 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed21 : aboveWheel cut21 12879858 = 1623086 :=
+  addPrime (p:=73) (q:=176436) (prior:=1645625) (below:=22539) cut20 (by decide) (by decide) nearFifteenFixed20 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed22 : aboveWheel cut22 12879858 = 1602576 :=
+  addPrime (p:=79) (q:=163036) (prior:=1623086) (below:=20510) cut21 (by decide) (by decide) nearFifteenFixed21 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed23 : aboveWheel cut23 12879858 = 1583341 :=
+  addPrime (p:=83) (q:=155179) (prior:=1602576) (below:=19235) cut22 (by decide) (by decide) nearFifteenFixed22 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed24 : aboveWheel cut24 12879858 = 1565675 :=
+  addPrime (p:=89) (q:=144717) (prior:=1583341) (below:=17666) cut23 (by decide) (by decide) nearFifteenFixed23 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed25 : aboveWheel cut25 12879858 = 1549696 :=
+  addPrime (p:=97) (q:=132782) (prior:=1565675) (below:=15979) cut24 (by decide) (by decide) nearFifteenFixed24 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed26 : aboveWheel cut26 12879858 = 1534560 :=
+  addPrime (p:=101) (q:=127523) (prior:=1549696) (below:=15136) cut25 (by decide) (by decide) nearFifteenFixed25 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed27 : aboveWheel cut27 12879858 = 1519893 :=
+  addPrime (p:=103) (q:=125047) (prior:=1534560) (below:=14667) cut26 (by decide) (by decide) nearFifteenFixed26 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed28 : aboveWheel cut28 12879858 = 1505951 :=
+  addPrime (p:=107) (q:=120372) (prior:=1519893) (below:=13942) cut27 (by decide) (by decide) nearFifteenFixed27 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed29 : aboveWheel cut29 12879858 = 1492431 :=
+  addPrime (p:=109) (q:=118163) (prior:=1505951) (below:=13520) cut28 (by decide) (by decide) nearFifteenFixed28 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed30 : aboveWheel cut30 12879858 = 1479548 :=
+  addPrime (p:=113) (q:=113981) (prior:=1492431) (below:=12883) cut29 (by decide) (by decide) nearFifteenFixed29 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed31 : aboveWheel cut31 12879858 = 1468226 :=
+  addPrime (p:=127) (q:=101416) (prior:=1479548) (below:=11322) cut30 (by decide) (by decide) nearFifteenFixed30 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed32 : aboveWheel cut32 12879858 = 1457365 :=
+  addPrime (p:=131) (q:=98319) (prior:=1468226) (below:=10861) cut31 (by decide) (by decide) nearFifteenFixed31 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed33 : aboveWheel cut33 12879858 = 1447081 :=
+  addPrime (p:=137) (q:=94013) (prior:=1457365) (below:=10284) cut32 (by decide) (by decide) nearFifteenFixed32 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed34 : aboveWheel cut34 12879858 = 1437043 :=
+  addPrime (p:=139) (q:=92660) (prior:=1447081) (below:=10038) cut33 (by decide) (by decide) nearFifteenFixed33 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed35 : aboveWheel cut35 12879858 = 1427768 :=
+  addPrime (p:=149) (q:=86442) (prior:=1437043) (below:=9275) cut34 (by decide) (by decide) nearFifteenFixed34 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed36 : aboveWheel cut36 12879858 = 1418688 :=
+  addPrime (p:=151) (q:=85297) (prior:=1427768) (below:=9080) cut35 (by decide) (by decide) nearFifteenFixed35 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed37 : aboveWheel cut37 12879858 = 1410019 :=
+  addPrime (p:=157) (q:=82037) (prior:=1418688) (below:=8669) cut36 (by decide) (by decide) nearFifteenFixed36 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed38 : aboveWheel cut38 12879858 = 1401741 :=
+  addPrime (p:=163) (q:=79017) (prior:=1410019) (below:=8278) cut37 (by decide) (by decide) nearFifteenFixed37 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed39 : aboveWheel cut39 12879858 = 1393718 :=
+  addPrime (p:=167) (q:=77124) (prior:=1401741) (below:=8023) cut38 (by decide) (by decide) nearFifteenFixed38 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed40 : aboveWheel cut40 12879858 = 1386019 :=
+  addPrime (p:=173) (q:=74450) (prior:=1393718) (below:=7699) cut39 (by decide) (by decide) nearFifteenFixed39 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed41 : aboveWheel cut41 12879858 = 1378619 :=
+  addPrime (p:=179) (q:=71954) (prior:=1386019) (below:=7400) cut40 (by decide) (by decide) nearFifteenFixed40 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed42 : aboveWheel cut42 12879858 = 1371344 :=
+  addPrime (p:=181) (q:=71159) (prior:=1378619) (below:=7275) cut41 (by decide) (by decide) nearFifteenFixed41 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed43 : aboveWheel cut43 12879858 = 1364471 :=
+  addPrime (p:=191) (q:=67433) (prior:=1371344) (below:=6873) cut42 (by decide) (by decide) nearFifteenFixed42 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed44 : aboveWheel cut44 12879858 = 1357702 :=
+  addPrime (p:=193) (q:=66735) (prior:=1364471) (below:=6769) cut43 (by decide) (by decide) nearFifteenFixed43 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed45 : aboveWheel cut45 12879858 = 1351091 :=
+  addPrime (p:=197) (q:=65379) (prior:=1357702) (below:=6611) cut44 (by decide) (by decide) nearFifteenFixed44 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed46 : aboveWheel cut46 12879858 = 1344567 :=
+  addPrime (p:=199) (q:=64722) (prior:=1351091) (below:=6524) cut45 (by decide) (by decide) nearFifteenFixed45 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed47 : aboveWheel cut47 12879858 = 1338412 :=
+  addPrime (p:=211) (q:=61041) (prior:=1344567) (below:=6155) cut46 (by decide) (by decide) nearFifteenFixed46 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed48 : aboveWheel cut48 12879858 = 1332583 :=
+  addPrime (p:=223) (q:=57757) (prior:=1338412) (below:=5829) cut47 (by decide) (by decide) nearFifteenFixed47 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed49 : aboveWheel cut49 12879858 = 1326865 :=
+  addPrime (p:=227) (q:=56739) (prior:=1332583) (below:=5718) cut48 (by decide) (by decide) nearFifteenFixed48 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed50 : aboveWheel cut50 12879858 = 1321201 :=
+  addPrime (p:=229) (q:=56243) (prior:=1326865) (below:=5664) cut49 (by decide) (by decide) nearFifteenFixed49 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenFixed51 : aboveWheel cut51 12879858 = 1315634 :=
+  addPrime (p:=233) (q:=55278) (prior:=1321201) (below:=5567) cut50 (by decide) (by decide) nearFifteenFixed50 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenSurvivors : roughCount 234 12879858 = 1315634 := by
+  have valid := ordered_valid 234
+  have pr := fun p h => ((in_ordered 234 p).mp h).1
+  have count := phiEval_sound _ valid.2 pr 12879858
+  rw [ordered_set, survivors_at_cutoff (by decide : 0 < 12879858)] at count
+  have cut : orderedPrimes 234 = cut51++wheelBasis := by
+    have e := ordered_extend 230 4
+    have d : advanceCut 230 4 = [233] := by decide +kernel
+    rw [d, firstCut_exact] at e
+    exact e
+  rw [←count, ←shortPhi_correct _ valid.1 valid.2 pr, cut, ←aboveWheel_eq]
+  exact nearFifteenFixed51
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked0 : pairedTerms wideRank 12879858 235 128 = 94703 := by
+  let rows : List (ℕ × ℕ) := [(8,10836),(8,0),(8,10287),(8,4977),(8,9721),(8,9436),(8,4658),(8,4511),(8,0),(8,12837),(8,4193),(8,0),(8,7999),(8,0),(8,11508),(8,3740)]
+  have ok : pairChunksOK wideRank 12879858 (235+0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+0) 128 = 94703 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=0) (b:=128) (left:=0) (right:=94703) rfl here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked1 : pairedTerms wideRank 12879858 235 256 = 162092 := by
+  let rows : List (ℕ × ℕ) := [(8,3669),(8,3616),(8,7091),(8,3473),(8,6774),(8,3310),(8,0),(8,6456),(8,6297),(8,3104),(8,6114),(8,2986),(8,5908),(8,2920),(8,2858),(8,2813)]
+  have ok : pairChunksOK wideRank 12879858 (235+128) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+128) 128 = 67389 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=128) (b:=128) (left:=94703) (right:=67389) nearFifteenPacked0 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked2 : pairedTerms wideRank 12879858 235 384 = 211593 := by
+  let rows : List (ℕ × ℕ) := [(8,2789),(8,5472),(8,2694),(8,2639),(8,2630),(8,0),(8,2548),(8,2517),(8,2480),(8,4877),(8,4812),(8,0),(8,4682),(8,4600),(8,2275),(8,4486)]
+  have ok : pairChunksOK wideRank 12879858 (235+256) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+256) 128 = 49501 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=256) (b:=128) (left:=162092) (right:=49501) nearFifteenPacked1 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked3 : pairedTerms wideRank 12879858 235 512 = 250269 := by
+  let rows : List (ℕ × ℕ) := [(8,2230),(8,2193),(8,2156),(8,4283),(8,2114),(8,4189),(8,2049),(8,2039),(8,2024),(8,2006),(8,1980),(8,1955),(8,1926),(8,1906),(8,1890),(8,3736)]
+  have ok : pairChunksOK wideRank 12879858 (235+384) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+384) 128 = 38676 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=384) (b:=128) (left:=211593) (right:=38676) nearFifteenPacked2 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked4 : pairedTerms wideRank 12879858 235 1024 = 350837 := by
+  let rows : List (ℕ × ℕ) := [(32,9081),(32,5219),(32,10073),(32,6430),(32,6231),(32,7469),(32,5765),(32,6963),(32,8012),(32,6435),(32,6193),(32,6015),(32,2328),(32,5670),(32,4390),(32,4294)]
+  have ok : pairChunksOK wideRank 12879858 (235+512) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+512) 512 = 100568 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=512) (b:=512) (left:=250269) (right:=100568) nearFifteenPacked3 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked5 : pairedTerms wideRank 12879858 235 1664 = 419269 := by
+  let rows : List (ℕ × ℕ) := [(32,5158),(32,7029),(32,981),(32,3778),(32,1831),(32,5350),(32,4330),(32,5020),(32,2430),(32,3952),(32,4582),(32,3726),(64,4985),(64,5376),(64,5106),(64,4798)]
+  have ok : pairChunksOK wideRank 12879858 (235+1024) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+1024) 640 = 68432 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=1024) (b:=640) (left:=350837) (right:=68432) nearFifteenPacked4 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked6 : pairedTerms wideRank 12879858 235 2688 = 466942 := by
+  let rows : List (ℕ × ℕ) := [(64,3981),(64,4830),(64,5020),(64,4224),(64,2218),(64,3757),(64,3129),(64,3638),(64,3046),(64,1270),(64,2388),(64,2175),(64,3007),(64,1822),(64,1864),(64,1304)]
+  have ok : pairChunksOK wideRank 12879858 (235+1664) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+1664) 1024 = 47673 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=1664) (b:=1024) (left:=419269) (right:=47673) nearFifteenPacked5 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPacked7 : pairedTerms wideRank 12879858 235 3354 = 473702 := by
+  let rows : List (ℕ × ℕ) := [(64,1186),(64,1212),(64,803),(64,706),(64,812),(64,596),(64,667),(64,348),(64,240),(64,181),(26,9)]
+  have ok : pairChunksOK wideRank 12879858 (235+2688) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms wideRank 12879858 (235+2688) 666 = 6760 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact pairedTerms_join (a:=2688) (b:=666) (left:=466942) (right:=6760) nearFifteenPacked6 here (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPairs : ∃ rank : ℕ → ℕ, (∀ z < 102400, rank z = Nat.count Nat.Prime z) ∧
+    (∑ p ∈ Finset.Ico 235 (235+3354), if p.Prime then rank (12879858/p+1)-rank p else 0) = 473702 := by
+  exact ⟨wideRank, fun _ h => wideRank_sound h, (pairedTerms_sum wideRank 12879858 235 3354).symm.trans nearFifteenPacked7⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenEndpoint : Nat.count Nat.Prime 12879859 = 841982 := by
+  obtain ⟨rank,reads,total⟩ := nearFifteenPairs
+  have p := @rank_interval_transfer 12879858 235 3354 102400 473702 rank
+    (by decide) (by decide +kernel) (by decide +kernel) (by decide) reads total
+  exact @count_from_meissel_values 234 12879858 1315634 51 473702 841982
+    (by decide) (by decide) (by decide) nearFifteenSurvivors (by decide +kernel) p (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearFifteenPrime : Nat.nth Nat.Prime 841982 = 12879859 := by
+  rw [←nearFifteenEndpoint]
+  exact Nat.nth_count (by norm_num : Nat.Prime 12879859)
+
+namespace PartnerGap
+
+private def nearbyFifteenPr : List ℕ := [12879859,12879883,12879887,12879913,12879941,12879943,12879947,12879983,12880001,12880003,12880009,12880019,12880061,12880093,12880099,12880103,12880117,12880121,12880129,12880139,12880151,12880171,12880183,12880187,12880199,12880201,12880247,12880261,12880267,12880277,12880279,12880289,12880291,12880319,12880331,12880337,12880393,12880409,12880411,12880447,12880457,12880471,12880487,12880501,12880513,12880523,12880559,12880589,12880649,12880657,12880691,12880709,12880711,12880723,12880729,12880739,12880741,12880783,12880787,12880793,12880811,12880823,12880831,12880859,12880913,12880919,12880927,12880949,12880979,12880997,12880999]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem nearbyFifteenPr_sound : ∀ p ∈ nearbyFifteenPr, Nat.Prime p := by
+  apply primes_of_checks
+  unfold nearbyFifteenPr
+  repeat' (apply primeChecks_cons; · decide +kernel)
+  rfl
+private def q15Span0 : List ℕ := [0,2,3,2,17,2,5,2,3,2,3181,2,397,2,3,2,5,2,59,2,3,2,7,2,0,2,3,2,0,2,11,2,3,2,13,2,5,2,3,2,263,2,53,2,3,2,5,2,383,2,3,2,11,2,0,2,3,2,3037,2,13,2,3,2,7,2,5,2,3,2,19,2,17,2,3,2,5,2,7,2,3,2,0,2,0,2,3,2,0,2,239,2,3,2,1231,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK0 : good nearbyFifteenPr 12879859 q15Span0 = true := by decide +kernel
+private def q15Span1 : List ℕ := [5,2,3,2,37,2,2711,2,3,2,5,2,19,2,3,2,13,2,29,2,3,2,11,2,7,2,3,2,0,2,5,2,3,2,269,2,89,2,3,2,5,2,13,2,3,2,0,2,0,2,3,2,7,2,0,2,3,2,67,2,5,2,3,2,0,2,7,2,3,2,5,2,41,2,3,2,29,2,17,2,3,2,1283,2,71,2,3,2,11,2,5,2,3,2,7,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK1 : good nearbyFifteenPr 12879955 q15Span1 = true := by decide +kernel
+private def q15Span2 : List ℕ := [131,2,3,2,5,2,197,2,3,2,0,2,7,2,3,2,17,2,23,2,3,2,211,2,5,2,3,2,113,2,19,2,3,2,5,2,11,2,3,2,7,2,0,2,3,2,31,2,0,2,3,2,0,2,5,2,3,2,11,2,1493,2,3,2,5,2,0,2,3,2,0,2,157,2,3,2,13,2,0,2,3,2,7,2,5,2,3,2,0,2,181,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK2 : good nearbyFifteenPr 12880051 q15Span2 = true := by decide +kernel
+private def q15Span3 : List ℕ := [7,2,3,2,0,2,11,2,3,2,19,2,31,2,3,2,1153,2,5,2,3,2,17,2,0,2,3,2,5,2,43,2,3,2,37,2,0,2,3,2,0,2,7,2,3,2,73,2,5,2,3,2,0,2,0,2,3,2,5,2,23,2,3,2,61,2,127,2,3,2,7,2,11,2,3,2,277,2,5,2,3,2,1913,2,7,2,3,2,5,2,17,2,3,2,11,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK3 : good nearbyFifteenPr 12880147 q15Span3 = true := by decide +kernel
+private def q15Span4 : List ℕ := [997,2,3,2,0,2,983,2,3,2,23,2,5,2,3,2,7,2,0,2,3,2,5,2,0,2,3,2,17,2,7,2,3,2,0,2,0,2,3,2,13,2,5,2,3,2,0,2,0,2,3,2,5,2,599,2,3,2,7,2,47,2,3,2,11,2,13,2,3,2,131,2,5,2,3,2,0,2,29,2,3,2,5,2,467,2,3,2,0,2,61,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK4 : good nearbyFifteenPr 12880243 q15Span4 = true := by decide +kernel
+private def q15Span5 : List ℕ := [17,2,3,2,7,2,5,2,3,2,43,2,11,2,3,2,5,2,7,2,3,2,13,2,2039,2,3,2,3121,2,173,2,3,2,11,2,5,2,3,2,29,2,1069,2,3,2,5,2,13,2,3,2,23,2,0,2,3,2,47,2,7,2,3,2,37,2,5,2,3,2,0,2,0,2,3,2,5,2,11,2,3,2,109,2,19,2,3,2,7,2,101,2,3,2,1867,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK5 : good nearbyFifteenPr 12880339 q15Span5 = true := by decide +kernel
+private def q15Span6 : List ℕ := [5,2,3,2,11,2,7,2,3,2,5,2,0,2,3,2,151,2,569,2,3,2,0,2,103,2,3,2,449,2,5,2,3,2,7,2,0,2,3,2,5,2,37,2,3,2,3229,2,7,2,3,2,0,2,1439,2,3,2,2333,2,5,2,3,2,19,2,0,2,3,2,5,2,1297,2,3,2,7,2,0,2,3,2,13,2,41,2,3,2,0,2,5,2,3,2,23,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK6 : good nearbyFifteenPr 12880435 q15Span6 = true := by decide +kernel
+private def q15Span7 : List ℕ := [31,2,3,2,5,2,19,2,3,2,587,2,13,2,3,2,673,2,11,2,3,2,7,2,5,2,3,2,0,2,359,2,3,2,5,2,7,2,3,2,11,2,293,2,3,2,17,2,3343,2,3,2,257,2,5,2,3,2,0,2,3371,2,3,2,5,2,3571,2,3,2,41,2,137,2,3,2,43,2,7,2,3,2,19,2,5,2,3,2,2693,2,13,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK7 : good nearbyFifteenPr 12880531 q15Span7 = true := by decide +kernel
+private def q15Span8 : List ℕ := [193,2,3,2,73,2,2609,2,3,2,7,2,109,2,3,2,53,2,5,2,3,2,0,2,7,2,3,2,5,2,0,2,3,2,179,2,487,2,3,2,23,2,29,2,3,2,13,2,5,2,3,2,7,2,11,2,3,2,5,2,83,2,3,2,0,2,7,2,3,2,683,2,13,2,3,2,11,2,5,2,3,2,0,2,0,2,3,2,5,2,31,2,3,2,7,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK8 : good nearbyFifteenPr 12880627 q15Span8 = true := by decide +kernel
+private def q15Span9 : List ℕ := [0,2,3,2,19,2,0,2,3,2,1709,2,5,2,3,2,0,2,0,2,3,2,5,2,11,2,3,2,13,2,151,2,3,2,113,2,23,2,3,2,7,2,5,2,3,2,11,2,619,2,3,2,5,2,7,2,3,2,17,2,0,2,3,2,0,2,479,2,3,2,0,2,5,2,3,2,307,2,461,2,3,2,5,2,2281,2,3,2,0,2,11,2,3,2,67,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK9 : good nearbyFifteenPr 12880723 q15Span9 = true := by decide +kernel
+private def q15Span10 : List ℕ := [7,2,3,2,0,2,5,2,3,2,13,2,0,2,3,2,5,2,131,2,3,2,19,2,29,2,3,2,7,2,17,2,3,2,83,2,5,2,3,2,0,2,7,2,3,2,5,2,47,2,3,2,79,2,2339,2,3,2,137,2,11,2,3,2,17,2,5,2,3,2,7,2,71,2,3,2,5,2,23,2,3,2,11,2,7,2,3,2,13,2,1667,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK10 : good nearbyFifteenPr 12880819 q15Span10 = true := by decide +kernel
+private def q15Span11 : List ℕ := [5,2,3,2,0,2,37,2,3,2,5,2,0,2,3,2,7,2,13,2,3,2,1249,2,59,2,3,2,23,2,5,2,3,2,0,2,17,2,3,2,5,2,389,2,3,2,47,2,2377,2,3,2,11,2,613,2,3,2,7,2,5,2,3,2,0,2,107,2,3,2,5,2,7,2,3,2,139,2,19,2,3,2,0,2,0]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15SpanOK11 : good nearbyFifteenPr 12880915 q15Span11 = true := by decide +kernel
+private def q15Tail11 := q15Span11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good11 : good nearbyFifteenPr 12880915 q15Tail11 = true :=
+  q15SpanOK11
+private def q15Tail10 := q15Span10 ++ q15Tail11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good10 : good nearbyFifteenPr 12880819 q15Tail10 = true :=
+  good_append nearbyFifteenPr q15Span10 q15Tail11 12880819 q15SpanOK10 q15Good11
+private def q15Tail9 := q15Span9 ++ q15Tail10
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good9 : good nearbyFifteenPr 12880723 q15Tail9 = true :=
+  good_append nearbyFifteenPr q15Span9 q15Tail10 12880723 q15SpanOK9 q15Good10
+private def q15Tail8 := q15Span8 ++ q15Tail9
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good8 : good nearbyFifteenPr 12880627 q15Tail8 = true :=
+  good_append nearbyFifteenPr q15Span8 q15Tail9 12880627 q15SpanOK8 q15Good9
+private def q15Tail7 := q15Span7 ++ q15Tail8
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good7 : good nearbyFifteenPr 12880531 q15Tail7 = true :=
+  good_append nearbyFifteenPr q15Span7 q15Tail8 12880531 q15SpanOK7 q15Good8
+private def q15Tail6 := q15Span6 ++ q15Tail7
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good6 : good nearbyFifteenPr 12880435 q15Tail6 = true :=
+  good_append nearbyFifteenPr q15Span6 q15Tail7 12880435 q15SpanOK6 q15Good7
+private def q15Tail5 := q15Span5 ++ q15Tail6
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good5 : good nearbyFifteenPr 12880339 q15Tail5 = true :=
+  good_append nearbyFifteenPr q15Span5 q15Tail6 12880339 q15SpanOK5 q15Good6
+private def q15Tail4 := q15Span4 ++ q15Tail5
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good4 : good nearbyFifteenPr 12880243 q15Tail4 = true :=
+  good_append nearbyFifteenPr q15Span4 q15Tail5 12880243 q15SpanOK4 q15Good5
+private def q15Tail3 := q15Span3 ++ q15Tail4
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good3 : good nearbyFifteenPr 12880147 q15Tail3 = true :=
+  good_append nearbyFifteenPr q15Span3 q15Tail4 12880147 q15SpanOK3 q15Good4
+private def q15Tail2 := q15Span2 ++ q15Tail3
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good2 : good nearbyFifteenPr 12880051 q15Tail2 = true :=
+  good_append nearbyFifteenPr q15Span2 q15Tail3 12880051 q15SpanOK2 q15Good3
+private def q15Tail1 := q15Span1 ++ q15Tail2
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good1 : good nearbyFifteenPr 12879955 q15Tail1 = true :=
+  good_append nearbyFifteenPr q15Span1 q15Tail2 12879955 q15SpanOK1 q15Good2
+private def q15Tail0 := q15Span0 ++ q15Tail1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15Good0 : good nearbyFifteenPr 12879859 q15Tail0 = true :=
+  good_append nearbyFifteenPr q15Span0 q15Tail1 12879859 q15SpanOK0 q15Good1
+private def q15Rows0 : List (ℕ × ℕ × ℕ × ℕ) := [(201009,2765039,842021,12880411),(201010,2765053,842006,12880187),(201012,2765099,842008,12880201)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK0 : q15Rows0.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows1 : List (ℕ × ℕ × ℕ × ℕ) := [(201015,2765131,842007,12880199),(201016,2765143,842006,12880187),(201021,2765207,842005,12880183)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK1 : q15Rows1.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows2 : List (ℕ × ℕ × ℕ × ℕ) := [(201028,2765281,842030,12880589),(201047,2765519,842035,12880711),(201054,2765641,842038,12880739)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK2 : q15Rows2.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows3 : List (ℕ × ℕ × ℕ × ℕ) := [(201058,2765731,842030,12880589),(201059,2765753,841999,12880117),(201060,2765767,841990,12879983)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK3 : q15Rows3.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows4 : List (ℕ × ℕ × ℕ × ℕ) := [(201066,2765821,842038,12880739),(201068,2765837,842036,12880723),(201078,2765953,842052,12880997)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK4 : q15Rows4.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows5 : List (ℕ × ℕ × ℕ × ℕ) := [(201083,2766059,842035,12880711),(201085,2766119,842039,12880741),(201092,2766227,841996,12880093)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK5 : q15Rows5.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows6 : List (ℕ × ℕ × ℕ × ℕ) := [(201098,2766293,842032,12880657),(201099,2766301,842031,12880649),(201101,2766329,842035,12880711)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK6 : q15Rows6.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows7 : List (ℕ × ℕ × ℕ × ℕ) := [(201103,2766341,842053,12880999),(201105,2766367,842047,12880913),(201108,2766487,841990,12879983)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK7 : q15Rows7.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows8 : List (ℕ × ℕ × ℕ × ℕ) := [(201113,2766581,841983,12879859),(201115,2766593,841999,12880117),(201117,2766623,841999,12880117)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK8 : q15Rows8.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows9 : List (ℕ × ℕ × ℕ × ℕ) := [(201118,2766637,841990,12879983),(201119,2766649,841987,12879941),(201120,2766661,842030,12880589)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q15RowsOK9 : q15Rows9.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by decide +kernel
+private def q15Rows : List (ℕ × ℕ × ℕ × ℕ) := q15Rows0 ++ q15Rows1 ++ q15Rows2 ++ q15Rows3 ++ q15Rows4 ++ q15Rows5 ++ q15Rows6 ++ q15Rows7 ++ q15Rows8 ++ q15Rows9
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem thirty_witnesses (start : Nat.count Nat.Prime 2764891 = 201000) (base : Nat.count Nat.Prime 12879859 = 841982) :
+    ∀ r ∈ q15Rows, 0 < r.2.2.1 ∧ (r.2.2.1+r.1) ∣ (Nat.nth Nat.Prime (r.2.2.1-1)+Nat.nth Nat.Prime (r.1-1)) := by
+  have all : q15Rows.all (rowOK inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982) = true := by simp only [q15Rows, List.all_append, q15RowsOK0, q15RowsOK1, q15RowsOK2, q15RowsOK3, q15RowsOK4, q15RowsOK5, q15RowsOK6, q15RowsOK7, q15RowsOK8, q15RowsOK9, Bool.and_self]
+  rintro ⟨n,s,m,x⟩ mem
+  exact rowOK_sound inputPr nearbyFifteenPr inputSuffix0 q15Tail0 2764891 201000 12879859 841982
+    inputPr_sound nearbyFifteenPr_sound inputGood0 q15Good0 start base n s m x (List.all_eq_true.mp all (n,s,m,x) mem)
+
+end PartnerGap
+
 end A247824EndpointCounts
 
 namespace OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1_H2_R1
@@ -7399,6 +7190,45 @@ theorem verified_input_cases :
   · have eq : n = 400000 := by simpa using b
     subst n
     exact ⟨803476, boundary_witnesses.2⟩
+
+/-- The additional short quotient-15 window starts after exactly 841982 primes. -/
+theorem nearby_quotient_fifteen_rank : Nat.count Nat.Prime 12879859 = 841982 :=
+  A247824EndpointCounts.nearFifteenEndpoint
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem fifteen_indices_eq : ([201009,201010,201012,201015,201016,201021,201028,201047,201054,201058,201059,201060,201066,201068,201078,201083,201085,201092,201098,201099,201101,201103,201105,201108,201113,201115,201117,201118,201119,201120] : List ℕ) = A247824EndpointCounts.PartnerGap.q15Rows.map Prod.fst := by
+  decide +kernel
+
+theorem quotient_fifteen_partners : ∀ n ∈ ([201009,201010,201012,201015,201016,201021,201028,201047,201054,201058,201059,201060,201066,201068,201078,201083,201085,201092,201098,201099,201101,201103,201105,201108,201113,201115,201117,201118,201119,201120] : List ℕ), ({ m : ℕ | 0 < m ∧ (m+n) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (n-1)) }).Nonempty := by
+  intro n mem
+  rw [fifteen_indices_eq] at mem
+  obtain ⟨⟨i,s,m,x⟩,hr,eq⟩ := List.mem_map.mp mem
+  change i = n at eq
+  subst n
+  exact ⟨m, A247824EndpointCounts.PartnerGap.thirty_witnesses
+    input_endpoint_counts.1 nearby_quotient_fifteen_rank (i,s,m,x) hr⟩
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem first_window_routes : ∀ i : Fin 128,
+    let n := 201001+i.val
+    n ∈ ([201001,201002,201004,201005,201006,201007,201008,201013,201017,201018,201019,201020,201022,201024,201025,201026,201027,201029,201031,201033,201034,201035,201036,201037,201038,201039,201040,201041,201042,201043,201044,201045,201046,201048,201049,201051,201052,201053,201055,201056,201057,201061,201063,201064,201065,201067,201069,201070,201071,201072,201073,201075,201076,201077,201079,201080,201081,201082,201084,201087,201093,201095,201096,201100,201102,201104,201107,201125,201126,201127,201128] : List ℕ) ∨ n ∈ ([201009,201010,201012,201015,201016,201021,201028,201047,201054,201058,201059,201060,201066,201068,201078,201083,201085,201092,201098,201099,201101,201103,201105,201108,201113,201115,201117,201118,201119,201120] : List ℕ) ∨ n ∈ ([201014,201030,201032,201074,201090,201091,201097,201106,201109,201110,201111,201112,201114,201121,201123] : List ℕ) ∨
+      n ∈ ([201003,201011,201094,201116,201122,201124] : List ℕ) ∨ n ∈ ([201023,201050,201062,201086,201088,201089] : List ℕ) := by decide +kernel
+
+/-- Every input among the first 128 of the leased interval, with six explicitly listed exceptions, has a checked partner. -/
+theorem first_window_except_six (n : ℕ) (lo : 201001 ≤ n) (hi : n ≤ 201128)
+    (covered : n ∉ ([201023,201050,201062,201086,201088,201089] : List ℕ)) :
+    ({ m : ℕ | 0 < m ∧ (m+n) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (n-1)) }).Nonempty := by
+  have h := first_window_routes ⟨n-201001,by omega⟩
+  dsimp only at h
+  rw [show 201001 + (n-201001) = n by omega] at h
+  rcases h with a | b | c | d | e
+  · exact certified_input_partners n a
+  · exact quotient_fifteen_partners n b
+  · exact quotient_sixteen_partners n c
+  · exact quotient_seventeen_partners n d
+  · exact (covered e).elim
 
 theorem main : H1 → H2 → H3 → OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1.H2 := by
   intro anchors checks sieve n lower upper
