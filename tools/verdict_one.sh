@@ -11,12 +11,16 @@ if [[ -z ${PREPATH_SUBREAPER:-} && ${OMA_ORDER_MODE:-} =~ ^(use|settle)$ && ${ME
     command -v python3 >/dev/null; then
   export PREPATH_SUBREAPER=1
   exec python3 -I -c '
-import ctypes, os, sys
+import ctypes, os, signal, sys
 try:
-    ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0)  # PR_SET_CHILD_SUBREAPER
-except Exception:
-    pass
-os.execv("/bin/bash", ["bash", sys.argv[1]])' "${BASH_SOURCE[0]}"
+    if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
+        print("pre-path watchdog: prctl subreaper refused (errno %d)" % ctypes.get_errno(), file=sys.stderr)
+except Exception as e:
+    print("pre-path watchdog: no subreaper (%s)" % e, file=sys.stderr)
+for s in ("SIGPIPE", "SIGXFSZ"):  # Python ignores these; bash and its children must not inherit that
+    if hasattr(signal, s):
+        signal.signal(getattr(signal, s), signal.SIG_DFL)
+os.execv(sys.argv[1], ["bash", sys.argv[2]])' "${BASH:-/bin/bash}" "${BASH_SOURCE[0]}"
 fi
 source "$(dirname "${BASH_SOURCE[0]}")/gh_get.sh"
 if [[ -r base/tools/merger_spacing.sh ]]; then
@@ -107,13 +111,15 @@ prepath_kill_all() {  # KILL every recorded process and group still alive (KILL 
   local p g
   for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && { kill -KILL "$p" 2>/dev/null || :; }; done
   for g in "${!groups[@]}"; do kill -0 -- "-$g" 2>/dev/null && { kill -KILL -- "-$g" 2>/dev/null || :; }; done
+  return 0
 }
 prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, TERM it and its process group, then KILL what is left
-  local worker=$1 me=$BASHPID own p g t alive
+  local worker=$1 me=$BASHPID own="" p g t alive
   local -A procs=() groups=()
+  set +e   # a failed signal or a reaped sleep must not end the stop half way
   # Whatever ends the watchdog during the stop (the merger's own timeout sends TERM to the worker's group) must not
   # leave a read stopped: KILL everything recorded first.
-  trap 'prepath_freeze; prepath_kill_all; exit 0' TERM INT HUP
+  trap 'trap "" TERM INT HUP; prepath_freeze; prepath_kill_all; exit 0' TERM INT HUP
   own=$(ps -o pgid= -p "$worker" 2>/dev/null | tr -d ' ') || own=""
   [[ $own =~ ^[1-9][0-9]*$ ]] || own=""
   # Freeze first: a stopped process cannot start another, so a read a launcher starts during the stop is seen (its

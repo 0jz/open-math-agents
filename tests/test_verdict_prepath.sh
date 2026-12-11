@@ -34,7 +34,8 @@ case ${GH_STUB:-hang} in
   # in fresh sessions (each holding the lock and the worker's pipe)
   resistant) exec 9> "$PWD/held.lock"; flock 9
     setsid bash -c 'trap "" TERM; while :; do setsid sleep 300 & sleep 0.003; done' & wait ;;
-  closed) printf '{"state":"closed","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$HEAD_SHA" ;;
+  closed) awk '/^SigIgn:/ {print $2}' /proc/$$/status > "$PWD/sigign"
+    printf '{"state":"closed","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$HEAD_SHA" ;;
   title) sleep "${GH_DELAY:-0}"
     printf '{"state":"open","title":"%s x","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$GH_TITLE" "$HEAD_SHA" ;;
 esac
@@ -65,7 +66,7 @@ grep -q 'prepathstop=' "$T/hang/log.txt" || fail "no prepathstop tick"
 gone hang
 echo "ok 1 hung read gives the turn up"
 
-# 2. A read that ignores TERM (inside gh_get's own `timeout` process group): KILLed after the grace, still exit 75.
+# 2. A read that ignores TERM, in a session of its own whose parent dies: KILLed after the grace, still exit 75.
 setup stubborn; t0=$SECONDS
 rc=$(run "$T/stubborn" GH_STUB=stubborn MERGER_PREPATH_DEADLINE=2 timeout 60)
 (( rc == 75 )) || { cat "$T/stubborn/log.txt"; fail "stubborn read: exit $rc, want 75"; }
@@ -125,6 +126,7 @@ setup quick
 rc=$(run "$T/quick" GH_STUB=closed MERGER_PREPATH_DEADLINE=30)
 (( rc == 0 )) || { cat "$T/quick/log.txt"; fail "quick review: exit $rc"; }
 gone quick
+(( (16#$(cat "$T/quick/sigign") & 0x1000) == 0 )) || fail "the worker's children inherit an ignored SIGPIPE"
 ls -A "$T/quick" | grep -q prepath-token && fail "token left behind"
 echo "ok 5 quick review untouched"
 
