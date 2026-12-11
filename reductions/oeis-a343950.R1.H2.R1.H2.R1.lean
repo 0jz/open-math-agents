@@ -49,31 +49,24 @@ lemma odd_divisor_nine (a k : ℕ) (ha : a % 2 = 1)
   have ha9 : a ≤ 9 := Nat.le_of_dvd (by decide) h9
   interval_cases a <;> norm_num at *
 
-theorem family_nondiagonal (t : ℕ) :
-    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧
-      (40 * t ^ 2 + 64 * t + 35) + a = 4 * 2 ^ k + b) := by
+theorem diagonal_mod8_three_only43 (n : ℕ) (hn : n % 8 = 3) (h43 : n ≠ 43) :
+    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) := by
   rintro ⟨k, a, b, hab, hprod, heq⟩
   by_cases hk : k < 2
   · have ha : a ≤ 6 := by
       interval_cases k <;> norm_num at * <;> nlinarith
     interval_cases k <;> norm_num at * <;>
-      interval_cases a <;> norm_num at * <;>
-      by_cases ht : t = 0 <;> simp_all <;> omega
+      interval_cases a <;> norm_num at * <;> omega
   · have hk2 : 2 ≤ k := by omega
     have h4 : 4 ∣ 2 ^ k := by
       change 2 ^ 2 ∣ 2 ^ k
       exact Nat.pow_dvd_pow 2 hk2
     obtain ⟨u, hu⟩ := h4
+    have hu4 : 4 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 0 < 2) hk2
     have h16 : 16 ∣ (2 ^ k) ^ 2 := by
       rw [hu]
       refine ⟨u ^ 2, ?_⟩
       ring
-    have hpar : (t ^ 2) % 2 = t % 2 := by
-      rw [Nat.pow_mod]
-      have ht : t % 2 < 2 := Nat.mod_lt _ (by decide)
-      interval_cases h : t % 2 <;> norm_num [h]
-    have hm : (40 * t ^ 2 + 64 * t + 35) % 16 = 3 ∨
-        (40 * t ^ 2 + 64 * t + 35) % 16 = 11 := by omega
     have hab16 : 16 ∣ a * b := by rw [hprod]; exact dvd_mul_of_dvd_right h16 9
     have hodd : a % 2 = 1 ∨ b % 2 = 1 := by omega
     rcases hodd with ha | hb
@@ -83,6 +76,20 @@ theorem family_nondiagonal (t : ℕ) :
     · have hb9 := odd_divisor_nine b k hb ⟨a, by simpa [Nat.mul_comm] using hprod.symm⟩
       rcases hb9 with rfl | rfl | rfl <;> norm_num at * <;> nlinarith
 
+theorem diagonal_mod8_three_iff (n : ℕ) (hn : n % 8 = 3) :
+    (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) ↔ n = 43 := by
+  constructor
+  · intro h
+    by_contra h43
+    exact diagonal_mod8_three_only43 n hn h43 h
+  · rintro rfl
+    exact ⟨1, 1, 36, by decide, by decide, by decide⟩
+
+theorem family_nondiagonal (t : ℕ) :
+    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧
+      (40 * t ^ 2 + 64 * t + 35) + a = 4 * 2 ^ k + b) := by
+  apply diagonal_mod8_three_only43 _ (by omega)
+  by_cases ht : t = 0 <;> simp_all <;> omega
 
 lemma pow_two_mod33 (k : ℕ) : 2 ^ k % 33 = 2 ^ (k % 10) % 33 := by
   have hk : k = 10 * (k / 10) + k % 10 := by omega
@@ -170,8 +177,7 @@ theorem non_diagonal_seven_infinite :
   dsimp only
   exact ⟨by nlinarith, by omega, family_seven_nondiagonal t, quadratic_family_seven t⟩
 
-def H1 : Prop := ∀ n : ℕ, 7 < n → n % 8 = 3 →
-  ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) →
+def H1 : Prop := ∀ n : ℕ, 7 < n → n % 8 = 3 → n ≠ 43 →
   ¬ (∃ t : ℕ, n = 40 * t ^ 2 + 64 * t + 35) →
   ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
     (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
@@ -194,7 +200,10 @@ theorem main : H1 → H2 → OMA.R_oeis_a343950_R1_H2_R1.H2 := by
       exact quadratic_family_seven t
     · have hmod8 : n % 8 = 3 ∨ n % 8 = 7 := by omega
       rcases hmod8 with h3 | h7
-      · exact h1 n hn h3 hdiag hfamily
+      · have h43 : n ≠ 43 := by
+          intro heq
+          exact hdiag ((diagonal_mod8_three_iff n h3).mpr heq)
+        exact h1 n hn h3 h43 hfamily
       · exact h2 n hn h7 hdiag hfamily7
 
 end OMA.R_oeis_a343950_R1_H2_R1_H2_R1
