@@ -805,10 +805,22 @@ end Rule782
 
 namespace Rule782
 
+private lemma axis3 (t : ℕ) (ht : 22 ≤ t) : cell 782 t 3 0 = false :=
+  (good safeAxis t ht).2 3 (by decide) (by omega)
+
+private lemma down2 (t : ℕ) : cell 782 t 2 (-1) = cell 782 t 2 1 := cell_neg_j t 2 1
+
 /-- An active axial cell forces the off-axis support cell to be active. -/
 theorem support_of_axis (t : ℕ) (ht : 22 ≤ t)
-    (hx : cell 782 t 1 0 = true) : cell 782 t 2 1 = true :=
-  axis_forces_support t ht hx
+    (hx : cell 782 t 1 0 = true) : cell 782 t 2 1 = true := by
+  have hnext := (safeAxis (t + 1) (by omega)).2
+  rw [cell_succ] at hnext
+  norm_num only at hnext
+  simp only [(safeAxis t ht).2, axis3 t ht, hx, down2] at hnext
+  cases hz : cell 782 t 2 1
+  · rw [hz] at hnext
+    contradiction
+  · rfl
 
 end Rule782
 
