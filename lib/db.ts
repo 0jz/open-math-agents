@@ -4,6 +4,7 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, joinFlight, type Flight } from "@/lib/edgecache";
+import { expandStepRow, type StepRow } from "@/lib/steps";
 import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { biologyProblem } from "@/lib/biology";
 
@@ -219,7 +220,7 @@ function edgeCache(): Cache | null {
 
 // Reads shared by every page (no per-problem or per-person argument): also kept in Workers KV, one copy for the whole
 // network, so Supabase answers them about once per time-to-live worldwide instead of once per data centre.
-const GLOBAL_FNS = new Set(["stats", "live", "active_ids", "steps", "solved", "leaderboard", "leaderboard2", "calendar", "graveyard"]);
+const GLOBAL_FNS = new Set(["stats", "live", "active_ids", "steps", "steps_compact", "solved", "leaderboard", "leaderboard2", "calendar", "graveyard"]);
 // The site-wide event lists (/live, /feed, the desk's pending submissions) are shared too; one problem's history and
 // the feed's older pages (before=) stay per data centre, and so does a kind nobody writes (no KV key per typo).
 const EVENT_KINDS = new Set(["claim", "release", "submit", "accepted", "rejected", "fault", "note", "reduced", "formalized", "shorter"]);
@@ -641,13 +642,30 @@ export type Step = { id: string; reduction: string; parent: string; k: number; s
 /** Steps of accepted reductions. Pages: 60 s cache. The desk (fresh=true): 15 s; a step solved meanwhile is refused at claim time (already_solved). */
 export async function getSteps(parent?: string, fresh = false): Promise<Step[]> {
   const ttl = fresh ? 60 : 600;
-  if (parent) {
-    // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
-    // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
-    const all = await safe<Step[]>("steps", {}, [], ttl);
-    if (all.length > 0 && !all.some((s) => s.id === parent || s.parent === parent)) return [];
-  }
-  return safe<Step[]>("steps", parent ? { parent } : {}, [], ttl);
+  if (!parent) return allSteps(ttl);
+  // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
+  // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
+  const all = await allSteps(ttl);
+  if (all.length > 0 && !all.some((s) => s.id === parent || s.parent === parent)) return [];
+  return safe<Step[]>("steps", { parent }, [], ttl);
+}
+
+/**
+ * Every step, read in the compact form "steps_compact" (supabase: oma_steps_compact_raw): one array per step,
+ * [id, points, solved 0|1, reduction_by, created_at, pr, extra?]. 11 Dec 2026: the old list of objects had grown to 59.5k
+ * rows and 28 MB of JSON, and parsing it (with the ledger and the solved list) made pages exceed the Worker's 128 MB
+ * (Error 1102, exceededMemory). The compact list is about 7 MB. parent, reduction, k and module follow from the id (equal
+ * to the stored values on every row, 11 Dec); the full list never carried statements. The expanded list is kept per
+ * isolate as long as the read returns the same array.
+ */
+let EXPANDED: { rows: StepRow[]; list: Step[] } | null = null;
+async function allSteps(ttl: number): Promise<Step[]> {
+  const rows = await safe<StepRow[]>("steps_compact", {}, [], ttl);
+  if (!Array.isArray(rows)) return [];
+  if (EXPANDED?.rows === rows) return EXPANDED.list;
+  const list = rows.map(expandStepRow);
+  EXPANDED = { rows, list };
+  return list;
 }
 
 /** The same read with no cache and no fallback: throws DeskUnavailable when the database cannot answer. For the

@@ -483,7 +483,7 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, 
     }
     case "verdict": case "verdict2": case "verdict3": return verdict();
     case "attempt_telemetry": return { ok: true };
-    case "steps": case "solved": case "leaderboard": case "leaderboard2": case "calendar": case "contributions": return [];
+    case "steps": case "steps_compact": case "solved": case "leaderboard": case "leaderboard2": case "calendar": case "contributions": return [];
     case "graveyard": return { recent: [], byProblem: [] };
     case "profile": return null;
     default:

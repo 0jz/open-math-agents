@@ -65,6 +65,9 @@ function serve() {
         case "solved": return reply(200, solved);
         case "active_ids": return reply(200, Object.values(ids));
         case "steps": return reply(200, args.parent ? steps.filter(s => s.id === args.parent || s.parent === args.parent) : steps);
+        // the compact list of every step (lib/steps.ts StepRow); fields the id does not give travel in the 7th element
+        case "steps_compact": return reply(200, steps.map(s => [s.id, s.points, s.solved ? 1 : 0, s.reduction_by, s.created_at ?? "", s.reduction_pr,
+          { refuted: s.refuted, module: s.module, reduction: s.reduction, parent: s.parent, k: s.k }]));
         case "contributions":
           if (args.problem === ids.outage) {
             failures++;
