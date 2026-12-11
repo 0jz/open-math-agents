@@ -32,3 +32,5 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a339676_R1_H2_R1.H1 := by
     · exact h3 n k hn100 hk
 
 end OMA.R_oeis_a339676_R1_H2_R1_H1_R1
+
+-- CI cleanup: check-proof retrigger (2026-12-11T00:22Z)
