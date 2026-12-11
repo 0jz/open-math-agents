@@ -5,6 +5,10 @@ import Mathlib
 # Polarised random k-SAT
 Credit: @yamelton
 
+The polarised model and both conjectures are from Larsson Danielsson
+and Markström, arXiv:2204.06615, Section 1.4 and Conjectures 4 and 5.
+For the classical threshold theorem see also G. Carenini, ECCC TR26-229.
+
 The classical threshold and the finite averaging lemmas in OAI.FixedClauseThreshold
 come from OpenAI's Lean proof in lean/OAI/Probability/RandomSAT at
 https://github.com/openai/math/tree/231fff3d84657fd4e36282e32c099d048bbe6b68/lean/OAI/Probability/RandomSAT
@@ -4830,7 +4834,11 @@ transfer both sides of the classical threshold to every sign parameter.
 
 The main finite inequalities are Polarized.pairing_bound and
 Polarized.compare_formulas. The limiting statements for arbitrary
-sequences of counts are Polarized.below_limit and Polarized.above_limit.
+sequences of counts and sign parameters are Polarized.below_limit and
+Polarized.above_limit. Polarized.sharp_threshold gives the probability
+bounds of Conjecture 5 uniformly in the sign parameter. Applying it
+with probability gap one half gives Polarized.uniform_median, from
+which the exact median comparison of Conjecture 4 follows.
 -/
 
 namespace Polarized
@@ -6566,7 +6574,7 @@ open OMA.S_arxiv_2204_06615 OAI.FixedClauseThreshold Finset Filter
 open scoped Classical Topology
 noncomputable section
 
-variable {k : ℕ} {m s : ℕ → ℕ} {r p : ℝ}
+variable {k : ℕ} {m : ℕ → ℕ} {r : ℝ}
 
 /-! Transfer the two tails to arbitrary polarisation parameters. -/
 
@@ -6585,9 +6593,13 @@ lemma thinned_count (a : ℝ) (k : ℕ)
     Tendsto (fun n => (m n : ℝ) * a^k / n) atTop (𝓝 (r * a^k)) := by
   simpa only [div_mul_eq_mul_div] using hm.mul_const (a^k)
 
-theorem below_limit (hk : 3 ≤ k) (hp : 0 ≤ p) (hp' : p ≤ 1) (hr : r < limitingCenter k)
+variable {p : ℕ → ℝ}
+
+/-- The sign parameter may vary with the number of variables. -/
+theorem below_limit (hk : 3 ≤ k) (hp : ∀ n, 0 ≤ p n) (hp' : ∀ n, p n ≤ 1)
+    (hr : r < limitingCenter k)
     (hm : Tendsto (fun n => (m n : ℝ) / n) atTop (𝓝 r)) :
-    Tendsto (fun n => satProbability n k (m n) p) atTop (𝓝 1) := by
+    Tendsto (fun n => satProbability n k (m n) (p n)) atTop (𝓝 1) := by
   obtain ⟨t, hrt, ht⟩ :=
     _root_.exists_between (max_lt hr (limitingCenter_pos k hk))
   obtain ⟨l, hl, hpolar⟩ := polar_below_witness hk ((le_max_right r 0).trans hrt.le) ht
@@ -6597,23 +6609,24 @@ theorem below_limit (hk : 3 ≤ k) (hp : 0 ≤ p) (hp' : p ≤ 1) (hr : r < limi
   have hq : ∀ᶠ _ : ℕ in atTop, 0 ≤ a^k ∧ a^k ≤ 1 :=
     Eventually.of_forall fun _ => ⟨pow_nonneg ha k, pow_le_one₀ ha ha'.le⟩
   obtain ⟨j, _, hj, hj'⟩ := high_witness (q := fun _ => a^k) hq
-    (thinned_count a k hl) (fun n i => satProbability n k i p)
+    (thinned_count a k hl) (fun n i => satProbability n k i (p n))
     (by
       filter_upwards [eventually_ge_atTop k] with n hn
-      exact fun i _ => sat_bounds hn hp hp' i)
+      exact fun i _ => sat_bounds hn (hp n) (hp' n) i)
     hg (by
       filter_upwards [eventually_ge_atTop k] with n hn
       exact sub_le_iff_le_add.mpr
-        (compare_formulas hn (l n) le_rfl zero_le_one hp hp' (zero_dominates k hp hp') ha ha'))
+        (compare_formulas hn (l n) le_rfl zero_le_one (hp n) (hp' n) (zero_dominates k (hp n) (hp' n)) ha ha'))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hj' tendsto_const_nhds ?_ ?_
   · filter_upwards [eventually_ge_atTop k, density_lt (s := id) hslack hm hj] with n hn h
-    exact sat_antitone hn hp hp' h.le
+    exact sat_antitone hn (hp n) (hp' n) h.le
   · filter_upwards [eventually_ge_atTop k] with n hn
-    exact (sat_bounds hn hp hp' _).2
+    exact (sat_bounds hn (hp n) (hp' n) _).2
 
-theorem above_limit (hk : 3 ≤ k) (hp : 0 ≤ p) (hp' : p ≤ 1) (hr : limitingCenter k < r)
+theorem above_limit (hk : 3 ≤ k) (hp : ∀ n, 0 ≤ p n) (hp' : ∀ n, p n ≤ 1)
+    (hr : limitingCenter k < r)
     (hm : Tendsto (fun n => (m n : ℝ) / n) atTop (𝓝 r)) :
-    Tendsto (fun n => satProbability n k (m n) p) atTop (𝓝 0) := by
+    Tendsto (fun n => satProbability n k (m n) (p n)) atTop (𝓝 0) := by
   obtain ⟨a, ha, ha', hslack⟩ := choose_thinning k hr
   have hq : ∀ᶠ _ : ℕ in atTop, 0 ≤ a^k ∧ a^k ≤ 1 :=
     Eventually.of_forall fun _ => ⟨pow_nonneg ha k, pow_le_one₀ ha ha'.le⟩
@@ -6630,55 +6643,91 @@ theorem above_limit (hk : 3 ≤ k) (hp : 0 ≤ p) (hp' : p ≤ 1) (hr : limiting
   rw [add_zero] at h
   refine squeeze_zero' ?_ ?_ h
   · filter_upwards [eventually_ge_atTop k] with n hn
-    exact (sat_bounds hn hp hp' _).1
+    exact (sat_bounds hn (hp n) (hp' n) _).1
   · filter_upwards [eventually_ge_atTop k] with n hn
-    exact compare_formulas hn (m n) hp hp' hhalf.1 hhalf.2 (dominates_half k hp hp') ha ha'
+    exact compare_formulas hn (m n) (hp n) (hp' n) hhalf.1 hhalf.2 (dominates_half k (hp n) (hp' n)) ha ha'
 
-end
-end Polarized
+/-- If every sequence of sign parameters eventually has a property, the
+index after which it holds can be chosen independently of the parameter. -/
+lemma uniform_of_varying (R : ℕ → ℝ → Prop)
+    (h : ∀ q : ℕ → ℝ, (∀ n, 0 ≤ q n) → (∀ n, q n ≤ 1) → ∀ᶠ n in atTop, R n (q n)) :
+    ∀ᶠ n in atTop, ∀ t : ℝ, 0 ≤ t → t ≤ 1 → R n t := by
+  have hs (n : ℕ) : ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 ∧ (R n t → ∀ u : ℝ, 0 ≤ u → u ≤ 1 → R n u) := by
+    by_cases hgood : ∀ u : ℝ, 0 ≤ u → u ≤ 1 → R n u
+    · exact ⟨0, le_rfl, zero_le_one, fun _ => hgood⟩
+    · push Not at hgood
+      obtain ⟨t, ht, ht', hbad⟩ := hgood
+      exact ⟨t, ht, ht', fun ht => (hbad ht).elim⟩
+  choose q hq hq' he using hs
+  filter_upwards [h q hq hq'] with n hn
+  exact he n hn
 
-namespace Polarized
-open OMA.S_arxiv_2204_06615 OAI.FixedClauseThreshold Finset Filter
-open scoped Classical Topology
-noncomputable section
-
-variable {k : ℕ} {m s : ℕ → ℕ} {r p : ℝ}
-
-/-! Bracket the first count with probability at most one half. The
-supercritical tail also shows that this set of counts is eventually
-nonempty, so no convention for an empty infimum is needed. -/
-
-theorem median_limit (hk : 3 ≤ k) (hp : 0 ≤ p) (hp' : p ≤ 1) :
-    Tendsto (fun n => medianDensity n k p) atTop (𝓝 (limitingCenter k)) := by
-  let A (n : ℕ) := {m : ℕ | satProbability n k m p ≤ 1/2}
-  have hpos := limitingCenter_pos k hk
-  have high (t : ℝ) (ht : limitingCenter k < t) :
-      ∀ᶠ n in atTop, ⌊t * (n : ℝ)⌋₊ ∈ A n := by
-    have hu := above_limit hk hp hp' ht (floor_ratio (hpos.trans ht))
-    filter_upwards [hu.eventually_lt_const (by norm_num : (0:ℝ) < 1/2)] with n hn
-    exact hn.le
-  apply tendsto_order.mpr
+/-- Uniform sharp threshold, with arbitrary positive density and probability gaps. -/
+theorem sharp_threshold (hk : 3 ≤ k) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in atTop, ∀ t : ℝ, 0 ≤ t → t ≤ 1 → ∀ m : ℕ,
+      ((m : ℝ) ≤ (limitingCenter k - ε) * n → 1 - δ < satProbability n k m t) ∧
+      ((limitingCenter k + ε) * n ≤ (m : ℝ) → satProbability n k m t < δ) := by
+  apply uniform_of_varying
+  intro q hq hq'
+  have hc := limitingCenter_pos k hk
+  let l := max (limitingCenter k / 2) (limitingCenter k - ε)
+  have hl : 0 < l := lt_of_lt_of_le (by linarith : 0 < limitingCenter k / 2) (le_max_left _ _)
+  have hl' : l < limitingCenter k := max_lt (by linarith) (by linarith)
+  have hu : 0 < limitingCenter k + ε := by linarith
+  have hlo := below_limit hk hq hq' hl' (floor_ratio hl)
+  have hhi := above_limit hk hq hq' (lt_add_of_pos_right _ hε) (floor_ratio hu)
+  filter_upwards [eventually_ge_atTop k, hlo.eventually_const_lt (sub_lt_self 1 hδ),
+    hhi.eventually_lt_const hδ] with n hn hnlo hnhi
+  intro m
+  have hant := sat_antitone hn (hq n) (hq' n)
   constructor
-  · intro l hl
-    obtain ⟨t, hlt, ht⟩ := _root_.exists_between (max_lt hl hpos)
-    have ht0 := (le_max_right l 0).trans_lt hlt
-    have hf := floor_ratio ht0
-    have hlow := below_limit hk hp hp' ht hf
-    filter_upwards [eventually_ge_atTop k,
-      high (limitingCenter k + 1) (by linarith),
-      hlow.eventually_const_lt (by norm_num : (1:ℝ)/2 < 1),
-      hf.eventually_const_lt ((le_max_left l 0).trans_lt hlt)] with n hn hu hq hd
-    have he : (A n).Nonempty := ⟨_, hu⟩
-    have hmin : satProbability n k (sInf (A n)) p ≤ 1/2 := Nat.sInf_mem he
-    have hc : ⌊t * n⌋₊ < sInf (A n) := by
-      exact lt_of_not_ge fun h => hq.not_ge ((sat_antitone hn hp hp' h).trans hmin)
-    exact hd.trans_le (div_le_div_of_nonneg_right (by exact_mod_cast hc.le) (Nat.cast_nonneg n))
-  · intro u hu
-    obtain ⟨t, ht, htu⟩ := _root_.exists_between hu
-    have hf := floor_ratio (hpos.trans ht)
-    filter_upwards [high t ht, hf.eventually_lt_const htu] with n hn hd
-    have hc : sInf (A n) ≤ ⌊t * n⌋₊ := Nat.sInf_le hn
-    exact lt_of_le_of_lt (div_le_div_of_nonneg_right (by exact_mod_cast hc) (Nat.cast_nonneg n)) hd
+  · intro hm
+    have hm' : m ≤ ⌊l * n⌋₊ :=
+      Nat.le_floor (hm.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (Nat.cast_nonneg _)))
+    exact hnlo.trans_le (hant hm')
+  · intro hm
+    have hm' : ⌊(limitingCenter k + ε) * n⌋₊ ≤ m := by
+      exact_mod_cast (Nat.floor_le (mul_nonneg hu.le (Nat.cast_nonneg n : (0:ℝ) ≤ n))).trans hm
+    exact (hant hm').trans_lt hnhi
+
+/-- Uniform convergence of the median densities, including both endpoints. -/
+theorem uniform_median (hk : 3 ≤ k) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n in atTop, ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
+      |medianDensity n k t - limitingCenter k| < ε := by
+  have hd : 0 < ε/2 := by positivity
+  have ht := sharp_threshold hk hd (by norm_num : (0:ℝ) < 1/2)
+  have hn' := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop (1/(ε/2))
+  filter_upwards [ht, hn', eventually_gt_atTop 0] with n h hn hn0
+  intro t hp hp'
+  let A := {m : ℕ | satProbability n k m t ≤ 1/2}
+  let u := (limitingCenter k + ε/2) * n
+  have hu : 0 ≤ u := mul_nonneg (add_nonneg (limitingCenter_pos k hk).le hd.le) (Nat.cast_nonneg _)
+  have hhigh : ⌊u⌋₊ + 1 ∈ A := by
+    apply ((h t hp hp' _).2 _).le
+    push_cast
+    exact (Nat.lt_floor_add_one _).le
+  have hmin : satProbability n k (sInf A) t ≤ 1/2 := Nat.sInf_mem ⟨_, hhigh⟩
+  have hlo : (limitingCenter k - ε/2) * n < (↑(sInf A : ℕ) : ℝ) := by
+    by_contra! hle
+    linarith [(h t hp hp' (sInf A)).1 hle]
+  have hhi : (↑(sInf A : ℕ) : ℝ) ≤ u + 1 := by
+    have he : sInf A ≤ ⌊u⌋₊ + 1 := Nat.sInf_le hhigh
+    exact le_trans (by exact_mod_cast he : (↑(sInf A : ℕ) : ℝ) ≤ (⌊u⌋₊ : ℝ) + 1)
+      (by linarith [Nat.floor_le hu])
+  have hnpos : (0:ℝ) < n := by exact_mod_cast hn0
+  have hgap := (div_lt_iff₀ hd).mp hn
+  change |(↑(sInf A : ℕ) : ℝ) / n - limitingCenter k| < ε
+  rw [abs_lt, lt_sub_iff_add_lt, sub_lt_iff_lt_add, lt_div_iff₀ hnpos, div_lt_iff₀ hnpos]
+  unfold u at hhi
+  constructor <;> nlinarith
+
+theorem median_limit {t : ℝ} (hk : 3 ≤ k) (ht : 0 ≤ t) (ht' : t ≤ 1) :
+    Tendsto (fun n => medianDensity n k t) atTop (𝓝 (limitingCenter k)) := by
+  apply Metric.tendsto_nhds.mpr
+  intro ε hε
+  filter_upwards [uniform_median hk hε] with n hn
+  rw [Real.dist_eq]
+  exact hn t ht ht'
 
 end
 end Polarized
@@ -6686,7 +6735,7 @@ end Polarized
 theorem OMA.solution : type_of% @OMA.S_arxiv_2204_06615.main := by
   intro k p hk hp hp'
   simpa only [sub_self] using (Polarized.median_limit hk hp hp').sub
-    (Polarized.median_limit hk (p := 1 / 2) (by norm_num) (by norm_num))
+    (Polarized.median_limit hk (t := 1 / 2) (by norm_num) (by norm_num))
 
 /-
                                  Apache License
