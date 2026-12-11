@@ -26,7 +26,7 @@ def SemimodHasEnoughInjectives (R : Type u) [Semiring R] : Prop :=
     ∃ (I : Type u) (_ : AddCommMonoid I) (_ : Module R I),
       SemimoduleInjective R I ∧ ∃ i : M →ₗ[R] I, Function.Injective i
 
-theorem main (R : Type u) [Semiring R] :
+theorem main : ∀ (R : Type u) [Semiring R],
     SemimodHasEnoughInjectives R ↔ ∃ s : R, (1 : R) + 1 + s = 1 := by
   sorry
 
