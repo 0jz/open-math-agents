@@ -468,7 +468,7 @@ budget() {  # never let the repository run dry: other jobs (checks, deploys) nee
     free=$(review_disk_free) || free=""
     # Fetched objects accumulate even in already allocated slots. Leave room
     # for a checkout refresh and the 3 GiB reserve before issuing extra work.
-    if [[ $free =~ ^[0-9]+$ ]] && (( free >= SZ + 3072 )); then disk_ok=1; fi
+    if [[ $free =~ ^[0-9]+$ ]] && (( free >= $(review_copy_need "$TARGET_SLOTS") + 3072 )); then disk_ok=1; fi
     echo "$(date -u +%H:%M:%S) review disk: ${free:-unknown} MB free, checkout budget $MAXS" >> "$ROOT/merger_out.txt"
   fi
   echo "budget: core $rem, graphql $grem, queue $(wc -l < "$ROOT/queue.tsv"), busy slots $(cat "$ROOT/busy" 2>/dev/null || echo ?)/$TARGET_SLOTS, verdicts in 10 min $(awk -v t=$(( $(date -u +%s) - 600 )) '$1 >= t' "$ROOT/verdicts.log" 2>/dev/null | wc -l)"
@@ -646,12 +646,15 @@ dispatcher_refresh() {
   LAST_REFRESH=$(date -u +%s)
   return 0
 }
-declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=()
+declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=() SYNC_NEED=()
 COLD_SYNC=""
-sync_slot() {
+sync_slot() {  # $1 slot, $2 MiB this copy was admitted at (review_copy_need; a full copy without it)
   ( flock -s -w 300 7 || exit 1
-    # A waiting copy can acquire the lock after free space has changed.
-    review_disk_fits "$SZ" && copy_review_checkout "$1"
+    # A waiting copy can acquire the lock after free space or the sparse policy has changed. A copy that now costs
+    # more than it was admitted at gives up (the dispatcher admits it again at the new price).
+    local need admitted=${2:-$SZ}; need=$(review_copy_need "$1") && [[ $need =~ ^[0-9]+$ ]] || need=$SZ
+    (( need <= admitted )) || { echo "merger: slot $1 copy now costs $need MiB (admitted at $admitted), retrying" >&2; exit 1; }
+    review_disk_fits "$admitted" && copy_review_checkout "$1" "$admitted"
   ) 7> "$ROOT/base.lock" || return 1
 }
 # GitHub limits a filtered Actions listing to 1,000 runs even when it
@@ -1056,6 +1059,9 @@ SZ=$(du -sm "$ROOT/base" 2>/dev/null | cut -f1); SZ=$(( ${SZ:-500} + 20 ))
 HAVE=$(ls -d "$ROOT"/base_* 2>/dev/null | wc -l); FREE=$(review_disk_free) || FREE=""
 MAXS=$(( (${FREE:-0} + HAVE * SZ - 3072) / SZ )); [ "$MAXS" -lt 1 ] && MAXS=1
 # Sparse slot copies leave proofs/ out: count them at their real size (see review_slot_budget).
+# A new sparse slot copy at its real size (proofs/ left out), with review_slot_budget's 25% growth allowance.
+SPARSE_SZ=$(du -sm --exclude="$ROOT/base/proofs" "$ROOT/base" 2>/dev/null | cut -f1)
+if [[ $SPARSE_SZ =~ ^[1-9][0-9]*$ ]] && (( (SPARSE_SZ + 20) * 5 / 4 < SZ )); then SPARSE_SZ=$(( (SPARSE_SZ + 20) * 5 / 4 )); else SPARSE_SZ=$SZ; fi
 SPARSE_MAXS=$(review_slot_budget "$ROOT/base" "${FREE:-0}" "$SZ") && (( SPARSE_MAXS > MAXS )) && {
   echo "merger: disk for $SPARSE_MAXS sparse slots (full-copy estimate $MAXS)"; MAXS=$SPARSE_MAXS; }
 [ "$SLOTS" -gt "$MAXS" ] && { echo "merger: disk for $MAXS slots only (copy of main ${SZ} MB, ${FREE} MB free)"; SLOTS=$MAXS; }
