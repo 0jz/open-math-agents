@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a222945
-import Mathlib
 
 /-!
 Credit: @ivillar (PR #10520).
@@ -7,11 +6,9 @@ For n ≥ 2 the allowed sums fill the interval [-2n, 2n]. The numbers ending
 in 01 form the progression 5, 9, 13, …, indexed here by Nat.nth.
 -/
 
-namespace OMA
+open Finset OMA.S_oeis_a222945
 
-open Finset S_oeis_a222945
-
-private theorem sums_eq (n : ℕ) (hn : 2 ≤ n) : sums n = Icc (-(2*(n:ℤ))) (2*n:ℤ) := by
+theorem sums_eq (n : ℕ) (hn : 2 ≤ n) : sums n = Icc (-(2*(n:ℤ))) (2*n:ℤ) := by
   ext t
   simp only [sums, mem_image, mem_filter, mem_product, mem_Icc, Prod.exists]
   constructor
@@ -35,7 +32,7 @@ private theorem sums_eq (n : ℕ) (hn : 2 ≤ n) : sums n = Icc (-(2*(n:ℤ))) (
     refine ⟨x, t-x, 0, ⟨⟨?_,?_,by omega⟩,by simp⟩, by omega⟩
     all_goals dsimp [x]; omega
 
-private theorem ends_iff (m : ℕ) : endsIn01 m ↔ 5 ≤ m ∧ m % 4 = 1 := by
+theorem ends_iff (m : ℕ) : endsIn01 m ↔ 5 ≤ m ∧ m % 4 = 1 := by
   rcases lt_or_ge m 2 with h | h
   · interval_cases m <;> unfold endsIn01 <;> decide
   unfold endsIn01
@@ -44,7 +41,7 @@ private theorem ends_iff (m : ℕ) : endsIn01 m ↔ 5 ≤ m ∧ m % 4 = 1 := by
   simp only [List.take_succ_cons, List.take_zero, List.cons.injEq, and_true]
   omega
 
-private theorem nth_ends (n : ℕ) : Nat.nth endsIn01 n = 4*n+5 := by
+theorem nth_ends (n : ℕ) : Nat.nth endsIn01 n = 4*n+5 := by
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     rw [Nat.nth_eq_sInf]
@@ -58,9 +55,7 @@ private theorem nth_ends (n : ℕ) : Nat.nth endsIn01 n = 4*n+5 := by
       rw [ih _ (by omega)] at hl
       omega
 
-theorem solution : type_of% @S_oeis_a222945.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a222945.main := by
   intro n hn
   rw [a, sums_eq n hn, Int.card_Icc, A004766, nth_ends]
   omega
-
-end OMA
