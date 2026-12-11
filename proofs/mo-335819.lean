@@ -1,135 +1,136 @@
 import OMAStatements.S_mo_335819
-import Mathlib
-
-namespace OMA.P335819
 open OMA.S_mo_335819
 
-def zeroAns {n : ℕ} : (q : Query n) → Answer q
-  | .component _ => (0 : ℝ)
-  | .entry _ _ => (0 : ℝ)
-  | .rowSupport _ => (∅ : Finset (Fin n))
-
-def qidx {n : ℕ} : Query n → Fin n
+def moIndex {n : ℕ} : Query n → Fin n
   | .component i => i
   | .entry i _ => i
   | .rowSupport i => i
 
-def zrun {n : ℕ} : {k : ℕ} → Program n k → ℝ
-  | _, .stop v => v
-  | _, .ask q next => zrun (next (zeroAns q))
+lemma moTrace {n k : ℕ} (p : Program n k) :
+    ∃ t : Finset (Fin n), t.card ≤ k ∧
+      ∀ (M : Matrix (Fin n) (Fin n) ℝ) (u : Fin n → ℝ),
+        (∀ i ∈ t, u i = 0 ∧ ∀ j, M i j = 0) →
+        p.run M u = p.run 0 0 := by
+  classical
+  induction p with
+  | stop v =>
+    exact ⟨∅, by simp, fun _ _ _ => rfl⟩
+  | @ask k q next ih =>
+    obtain ⟨t, hcard, ht⟩ := ih (reply 0 0 q)
+    refine ⟨insert (moIndex q) t, ?_, ?_⟩
+    · exact (Finset.card_insert_le _ _).trans (Nat.succ_le_succ hcard)
+    · intro M u h
+      have hq := h (moIndex q) (Finset.mem_insert_self _ _)
+      have hr : reply M u q = reply 0 0 q := by
+        cases q with
+        | component i => exact hq.1
+        | entry i j => exact hq.2 j
+        | rowSupport i =>
+          change u i = 0 ∧ (∀ j, M i j = 0) at hq
+          simp [reply, hq.2] <;> rfl
+      simp only [Program.run, hr]
+      exact ht M u (fun i hi => h i (Finset.mem_insert_of_mem hi))
 
-def touched {n : ℕ} : {k : ℕ} → Program n k → Finset (Fin n)
-  | _, .stop _ => ∅
-  | _, .ask q next => insert (qidx q) (touched (next (zeroAns q)))
+noncomputable def moDiag {n : ℕ} (s : Finset (Fin n)) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  Matrix.diagonal (fun i => if i ∈ s then 1 else 0)
 
-theorem card_touched {n : ℕ} : ∀ {k : ℕ} (p : Program n k), (touched p).card ≤ k
-  | _, .stop _ => by simp [touched]
-  | _, .ask q next => by
-    have := card_touched (next (zeroAns q))
-    simp only [touched]
-    exact (Finset.card_insert_le _ _).trans (by omega)
+lemma moMul {n : ℕ} (s : Finset (Fin n)) (u : Fin n → ℝ) (i : Fin n) :
+    (moDiag s).mulVec u i = if i ∈ s then u i else 0 := by
+  by_cases h : i ∈ s <;> simp [moDiag, Matrix.mulVec_diagonal, h]
 
-theorem reply_eq {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (u : Fin n → ℝ) (q : Query n)
-    (h : u (qidx q) = 0 ∧ ∀ j, M (qidx q) j = 0) : reply M u q = zeroAns q := by
-  cases q with
-  | component i => exact h.1
-  | entry i j => exact h.2 j
-  | rowSupport i =>
-    show Finset.univ.filter (fun j => M i j ≠ 0) = ∅
-    exact Finset.filter_eq_empty_iff.2 (fun j _ hne => hne (h.2 j))
+lemma moEig {n : ℕ} (s : Finset (Fin n)) (u : Fin n → ℝ) :
+    u ∈ Module.End.eigenspace (moDiag s).toLin' 1 ↔ ∀ i ∉ s, u i = 0 := by
+  rw [Module.End.mem_eigenspace_iff]
+  simp only [one_smul, Matrix.toLin'_apply]
+  constructor
+  · intro h i hi
+    have hh := congrFun h i
+    rw [moMul, if_neg hi] at hh
+    exact hh.symm
+  · intro h
+    funext i
+    rw [moMul]
+    split_ifs with hi
+    · rfl
+    · exact (h i hi).symm
 
-theorem run_eq {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (u : Fin n → ℝ) :
-    ∀ {k : ℕ} (p : Program n k), (∀ i ∈ touched p, u i = 0 ∧ ∀ j, M i j = 0) →
-      p.run M u = zrun p
-  | _, .stop _, _ => rfl
-  | _, .ask q next, h => by
-    have hq : reply M u q = zeroAns q :=
-      reply_eq M u q (h _ (by simp [touched]))
-    show (next (reply M u q)).run M u = zrun (next (zeroAns q))
-    rw [hq]
-    exact run_eq M u (next (zeroAns q)) (fun i hi => h i (by
-      simp only [touched]; exact Finset.mem_insert_of_mem hi))
+lemma moRank {n : ℕ} (s : Finset (Fin n)) :
+    Module.finrank ℝ (Module.End.eigenspace (moDiag s).toLin' 1) = s.card := by
+  classical
+  let L : Module.End.eigenspace (moDiag s).toLin' 1 →ₗ[ℝ] (↥s → ℝ) :=
+    { toFun := fun u i => u.val i
+      map_add' := by intros; rfl
+      map_smul' := by intros; rfl }
+  have hb : Function.Bijective L := by
+    constructor
+    · intro u v huv
+      apply Subtype.ext
+      funext i
+      by_cases hi : i ∈ s
+      · exact congrFun huv ⟨i, hi⟩
+      · exact ((moEig s u.val).mp u.property i hi).trans
+          (((moEig s v.val).mp v.property i hi).symm)
+    · intro f
+      let u : Fin n → ℝ := fun i => if hi : i ∈ s then f ⟨i, hi⟩ else 0
+      have hu : u ∈ Module.End.eigenspace (moDiag s).toLin' 1 := by
+        apply (moEig s u).mpr
+        intro i hi
+        simp [u, hi]
+      refine ⟨⟨u, hu⟩, ?_⟩
+      funext i
+      change u i = f i
+      simp [u, i.property]
+  simpa using (LinearEquiv.ofBijective L hb).finrank_eq
 
-end OMA.P335819
-
-open OMA.P335819 OMA.S_mo_335819 in
 theorem OMA.solution : type_of% @OMA.S_mo_335819.main := by
   classical
   intro n m hm hmn p
-  have hT := card_touched p
-  have hc : m ≤ (touched p)ᶜ.card := by
-    rw [Finset.card_compl, Fintype.card_fin]; omega
-  obtain ⟨S, hS, hSc⟩ := Finset.exists_subset_card_eq hc
-  set c : ℝ := max (zrun p) 0 + 1 with hcdef
-  have hc0 : 0 < c := by have := le_max_right (zrun p) 0; linarith
-  have hcz : zrun p < c := by have := le_max_left (zrun p) 0; linarith
-  let d : Fin n → ℝ := fun i => if i ∈ S then 1 else 0
-  let u : Fin n → ℝ := fun i => if i ∈ S then c else 0
-  refine ⟨Matrix.diagonal d, u, Matrix.isSymm_diagonal d, ?_, ?_, ?_, ?_, ?_⟩
+  obtain ⟨t, ht, htrace⟩ := moTrace p
+  have hc : m ≤ tᶜ.card := by
+    rw [Finset.card_compl, Fintype.card_fin]
+    omega
+  obtain ⟨s, hs, hsc⟩ := Finset.exists_subset_card_eq hc
+  obtain ⟨a, ha⟩ : s.Nonempty := Finset.card_pos.mp (by omega)
+  let r : ℝ := |p.run 0 0| + 1
+  have hr : 0 < r := by dsimp [r]; linarith [abs_nonneg (p.run 0 0)]
+  have hlt : p.run 0 0 < r := by dsimp [r]; linarith [le_abs_self (p.run 0 0)]
+  let u : Fin n → ℝ := fun i => if i = a then r else 0
+  have hu : u a = r := by simp [u]
+  have hz : ∀ i ∉ s, u i = 0 := by
+    intro i hi
+    have hia : i ≠ a := fun e => hi (e ▸ ha)
+    simp [u, hia]
+  refine ⟨moDiag s, u, ?_, ?_, ?_, ?_, (moRank s).trans hsc, ?_⟩
+  · change (moDiag s).transpose = moDiag s
+    simp [moDiag]
   · intro i
-    apply Finset.card_le_one.2
-    intro a ha b hb
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-    have ha' : i = a := by
-      by_contra hne; exact ha (Matrix.diagonal_apply_ne d hne)
-    have hb' : i = b := by
-      by_contra hne; exact hb (Matrix.diagonal_apply_ne d hne)
-    rw [← ha', ← hb']
-  · obtain ⟨s, hs⟩ : S.Nonempty := by
-      rw [← Finset.card_pos, hSc]; omega
-    intro hu
-    have := congrFun hu s
-    simp only [u, hs, if_true, Pi.zero_apply] at this
-    linarith
-  · ext i
-    rw [Matrix.mulVec_diagonal]
-    simp only [d, u]
-    split_ifs <;> simp
-  · -- eigenspace
-    let E := Module.End.eigenspace (Matrix.toLin' (Matrix.diagonal d)) 1
-    have hmem : ∀ v : Fin n → ℝ, v ∈ E ↔ ∀ i, i ∉ S → v i = 0 := by
-      intro v
-      rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply, one_smul, funext_iff]
-      simp only [Matrix.mulVec_diagonal]
-      constructor
-      · intro h i hi
-        have := h i
-        simp only [d, hi, if_false, zero_mul] at this
-        exact this.symm
-      · intro h i
-        by_cases hi : i ∈ S
-        · simp [d, hi]
-        · simp [d, hi, h i hi]
-    let R : E →ₗ[ℝ] (S → ℝ) :=
-      (LinearMap.funLeft ℝ ℝ (Subtype.val : S → Fin n)).comp E.subtype
-    have hinj : Function.Injective R := by
-      intro v w hvw
-      apply Subtype.ext
-      funext i
-      by_cases hi : i ∈ S
-      · have := congrFun hvw ⟨i, hi⟩
-        simpa [R, LinearMap.funLeft] using this
-      · rw [(hmem v.1).1 v.2 i hi, (hmem w.1).1 w.2 i hi]
-    have hsurj : Function.Surjective R := by
-      intro g
-      refine ⟨⟨fun i => if h : i ∈ S then g ⟨i, h⟩ else 0, (hmem _).2 (fun i hi => by simp [hi])⟩, ?_⟩
-      funext x
-      simp [R, LinearMap.funLeft, x.2]
-    have e := LinearEquiv.ofBijective R ⟨hinj, hsurj⟩
-    show Module.finrank ℝ E = m
-    rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_coe, hSc]
-  · rintro ⟨_, hmax⟩
-    have hrun : p.run (Matrix.diagonal d) u = zrun p := by
-      apply run_eq
+    have hh : Finset.univ.filter (fun j => moDiag s i j ≠ 0) ⊆ {i} := by
+      intro j hj
+      have hh := (Finset.mem_filter.mp hj).2
+      by_contra hn
+      have hij : i ≠ j := by simpa [eq_comm] using hn
+      exact hh (Matrix.diagonal_apply_ne _ hij)
+    simpa using Finset.card_le_card hh
+  · intro h
+    have hh := congrFun h a
+    change u a = 0 at hh
+    rw [hu] at hh
+    exact (ne_of_gt hr) hh
+  · funext i
+    rw [moMul]
+    split_ifs with hi
+    · rfl
+    · exact (hz i hi).symm
+  · have he := htrace (moDiag s) u (by
       intro i hi
-      have hiS : i ∉ S := fun h => (Finset.mem_compl.1 (hS h)) hi
-      refine ⟨by simp [u, hiS], fun j => ?_⟩
+      have his : i ∉ s := fun h => (Finset.mem_compl.mp (hs h)) hi
+      refine ⟨hz i his, fun j => ?_⟩
       by_cases hij : i = j
-      · subst hij; simp [d, hiS]
-      · exact Matrix.diagonal_apply_ne d hij
-    obtain ⟨s, hs⟩ : S.Nonempty := by
-      rw [← Finset.card_pos, hSc]; omega
-    have := hmax ⟨s, rfl⟩
-    simp only [u, hs, if_true] at this
-    rw [hrun] at this
-    linarith
+      · subst j
+        simp [moDiag, his]
+      · exact Matrix.diagonal_apply_ne _ hij)
+    intro hg
+    have hh := hg.2 (show u a ∈ Set.range u from ⟨a, rfl⟩)
+    rw [hu, he] at hh
+    exact (not_le_of_gt hlt) hh
