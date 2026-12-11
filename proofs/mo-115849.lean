@@ -7,6 +7,9 @@ open OMA.S_mo_115849
 
 namespace OMA.Levinson
 
+private theorem vectorFourThree {α : Type*} (a b c d : α) :
+    (![a, b, c, d] : Fin 4 → α) 3 = d := rfl
+
 private theorem vectorFiveTwo {α : Type*} (a b c d e : α) :
     (![a, b, c, d, e] : Fin 5 → α) 2 = c := rfl
 
@@ -86,7 +89,9 @@ theorem probe_values (i : Fin 4) :
     (family i).val probeD = (![1, 1, 0, 0] : Fin 4 → ℂ) i := by
   fin_cases i <;>
     norm_num [family, levinsonIndicator, levinsonFacet, SCD, SC, SD, S, A, B, C, D,
-      probeC, probeD, probe, Fin.sum_univ_succ, Finset.forall_mem_insert,
+      probeC, probeD, probe, -Matrix.cons_val', Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, vectorFourThree, Fin.sum_univ_succ,
+      Finset.forall_mem_insert,
       Finset.sum_insert, Fin.ext_iff, vectorFiveTwo, vectorFiveThree]
 
 theorem family_injective : Function.Injective family := by
