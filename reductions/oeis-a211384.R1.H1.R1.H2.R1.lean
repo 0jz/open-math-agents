@@ -127,18 +127,64 @@ theorem prime_candidate_obstruction {n : ℕ} (hn : 2 ≤ n) (hnprime : ¬ n.Pri
   rcases (Nat.dvd_prime hcandidate).mp hd with heq | heq <;> omega
 
 
-/-- Odd indices not divisible by 3 whose proper-divisor terms are coprime to the previous term. -/
-def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → ¬ (a (n - 1) + 1).Prime → ¬ 3 ∣ n →
+lemma prime_dvd_large_divisor_of_power {r v k : ℕ} (hr : r.Prime)
+    (hv : 1 < v) (hvd : v ∣ r ^ k) : r ∣ v := by
+  obtain ⟨j, _, heq⟩ := (Nat.dvd_prime_pow hr).mp hvd
+  have hj : j ≠ 0 := by
+    intro hz
+    rw [hz, pow_zero] at heq
+    omega
+  rw [heq]
+  exact dvd_pow_self r hj
+
+theorem prime_power_coprime_obstruction {n d e : ℕ} (hn : 3 ≤ n)
+    (hd2 : 2 ≤ d) (he2 : 2 ≤ e) (hd : d ∣ n) (he : e ∣ n)
+    (hcop : Nat.Coprime (a d) (a e)) (hpow : IsPrimePow (a (n - 1) + 1)) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
+  by_contra hnone
+  have hall : ∀ p : ℕ, p.Prime → p ∣ n → a (n / p) ∣ a (n - 1) + 1 := by
+    intro p hp hpdiv
+    by_contra hbad
+    exact hnone ⟨p, hp, hpdiv, hbad⟩
+  have hunit := (unit_iff_prime_cofactors hn).mpr hall
+  have hda : a d ∣ a (n - 1) + 1 := by rw [← hunit]; exact term_dvd hd
+  have hea : a e ∣ a (n - 1) + 1 := by rw [← hunit]; exact term_dvd he
+  have ha2 : a 2 = 3 := by decide
+  have had : 1 < a d := by
+    have h := term_strictMono.monotone hd2
+    rw [ha2] at h
+    omega
+  have hae : 1 < a e := by
+    have h := term_strictMono.monotone he2
+    rw [ha2] at h
+    omega
+  obtain ⟨r, k, hr, _, hEq⟩ := (isPrimePow_nat_iff _).mp hpow
+  rw [← hEq] at hda hea
+  have hrd : r ∣ a d := prime_dvd_large_divisor_of_power hr had hda
+  have hre : r ∣ a e := prime_dvd_large_divisor_of_power hr hae hea
+  exact hr.ne_one (Nat.eq_one_of_dvd_coprimes hcop hrd hre)
+
+/-- Odd indices not divisible by 3 with a candidate that is not a prime power. -/
+def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
+  ¬ IsPrimePow (a (n - 1) + 1) → ¬ 3 ∣ n →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
-/-- Odd indices divisible by 3 whose proper-divisor terms are coprime to the previous term. -/
-def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → ¬ (a (n - 1) + 1).Prime → 3 ∣ n →
+/-- Odd indices divisible by 3 with a candidate that is not a prime power. -/
+def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
+  ¬ IsPrimePow (a (n - 1) + 1) → 3 ∣ n →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
-theorem main : H1 → H2 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
-  intro h1 h2 n hn hodd hpow
+/-- Composite prime-power candidates when the divisor terms are pairwise non-coprime. -/
+def H3 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
+  ¬ (a (n - 1) + 1).Prime → IsPrimePow (a (n - 1) + 1) →
+  (∀ d e : ℕ, 2 ≤ d → 2 ≤ e → d ∣ n → e ∣ n → ¬ Nat.Coprime (a d) (a e)) →
+  (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
+  ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
+
+theorem main : H1 → H2 → H3 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
+  intro h1 h2 h3 n hn hodd hpow
   by_cases hp : (a (n - 1) + 1).Prime
   · exact prime_candidate_obstruction (by omega) (fun h => hpow h.isPrimePow) hp
   · by_cases hbad : ∃ d : ℕ, d < n ∧ d ∣ n ∧ ¬ Nat.Coprime (a d) (a (n - 1))
@@ -148,8 +194,18 @@ theorem main : H1 → H2 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
         intro d hlt hdvd
         by_contra hcop
         exact hbad ⟨d, hlt, hdvd, hcop⟩
-      by_cases h3 : 3 ∣ n
-      · exact h2 n hn hodd hpow hp h3 hnone
-      · exact h1 n hn hodd hpow hp h3 hnone
+      by_cases hpw : IsPrimePow (a (n - 1) + 1)
+      · by_cases hcert : ∃ d e : ℕ, 2 ≤ d ∧ 2 ≤ e ∧ d ∣ n ∧ e ∣ n ∧
+            Nat.Coprime (a d) (a e)
+        · obtain ⟨d, e, hd2, he2, hd, he, hc⟩ := hcert
+          exact prime_power_coprime_obstruction (by omega) hd2 he2 hd he hc hpw
+        · have hpair : ∀ d e : ℕ, 2 ≤ d → 2 ≤ e → d ∣ n → e ∣ n →
+              ¬ Nat.Coprime (a d) (a e) := by
+            intro d e hd2 he2 hd he hc
+            exact hcert ⟨d, e, hd2, he2, hd, he, hc⟩
+          exact h3 n hn hodd hpow hp hpw hpair hnone
+      · by_cases h3div : 3 ∣ n
+        · exact h2 n hn hodd hpow hpw h3div hnone
+        · exact h1 n hn hodd hpow hpw h3div hnone
 
 end OMA.R_oeis_a211384_R1_H1_R1_H2_R1
