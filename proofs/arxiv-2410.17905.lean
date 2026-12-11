@@ -1,162 +1,153 @@
 import OMAStatements.S_arxiv_2410_17905
 import Mathlib
 
-section OMA_Helpers
+-- Problem: Key subgroups in the Polish group of all automorphisms of the rational circle
+-- Upstream: formal-conjectures statements/arxiv-2410.17905.lean:0 (declaration OMA.S_arxiv_2410_17905.main)
+-- Cech, Definition 2.8 and Remark 2.9: the standard circular relation of a linear order is a
+-- circular order, and the cut order at a point is a strict linear order with least element that
+-- induces the same circular order and keeps the circular intervals that avoid the cut point.
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 open OMA.S_arxiv_2410_17905
 
-private lemma circOfLt_cyc {X : Type*} {lt : X → X → Prop} {a b c : X}
-    (h : circOfLt lt a b c) : circOfLt lt b c a := by
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inr (Or.inr ⟨h1, h2⟩)
-  · exact Or.inl ⟨h1, h2⟩
-  · exact Or.inr (Or.inl ⟨h1, h2⟩)
+namespace CechCircular
 
-private lemma circOfLt_isCircularOrder {X : Type*} {lt : X → X → Prop}
-    (hirr : ∀ a, ¬ lt a a)
-    (htr : ∀ a b c, lt a b → lt b c → lt a c)
-    (htri : ∀ a b, lt a b ∨ a = b ∨ lt b a) :
-    IsCircularOrder (circOfLt lt) := by
-  have asym : ∀ {a b}, lt a b → lt b a → False :=
-    fun h1 h2 => hirr _ (htr _ _ _ h1 h2)
+variable {X : Type*}
+
+/-! ## Part 1: a linear order gives a circular order -/
+
+theorem isCircularOrder_of_linearOrder [LinearOrder X] :
+    IsCircularOrder (circOfLt (fun x y : X => x < y)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro a b c h
-    exact circOfLt_cyc h
+    simp only [circOfLt] at *
+    tauto
   · intro a b c h1 h2
-    rcases h1 with ⟨hab, hbc⟩ | ⟨hbc, hca⟩ | ⟨hca, hab⟩ <;>
-      rcases h2 with ⟨hba, hac⟩ | ⟨hac, hcb⟩ | ⟨hcb, hba⟩
-    · exact asym hab hba
-    · exact asym hbc hcb
-    · exact asym hbc hcb
-    · exact asym hca hac
-    · exact asym hca hac
-    · exact asym hbc hcb
-    · exact asym hab hba
-    · exact asym hca hac
-    · exact asym hab hba
+    simp only [circOfLt] at *
+    grind
   · intro a b c d h1 h2
-    rcases h1 with ⟨hab, hbc⟩ | ⟨hbc, hca⟩ | ⟨hca, hab⟩ <;>
-      rcases h2 with ⟨hac, hcd⟩ | ⟨hcd, hda⟩ | ⟨hda, hac⟩
-    · exact Or.inl ⟨hab, htr b c d hbc hcd⟩
-    · exact absurd (htr a b c hab hbc) (fun hac => asym hac (htr c d a hcd hda))
-    · exact Or.inr (Or.inr ⟨hda, hab⟩)
-    · exact absurd hca (fun h => asym h hac)
-    · exact Or.inr (Or.inl ⟨htr b c d hbc hcd, hda⟩)
-    · exact absurd hca (fun h => asym h hac)
-    · exact absurd hca (fun h => asym h hac)
-    · exact Or.inr (Or.inr ⟨hda, hab⟩)
-    · exact absurd hca (fun h => asym h hac)
+    simp only [circOfLt] at *
+    grind
   · intro a b c hab hbc hac
-    rcases htri a b with h1 | rfl | h1
-    · rcases htri b c with h2 | rfl | h2
-      · exact Or.inl (Or.inl ⟨h1, h2⟩)
-      · exact absurd rfl hbc
-      · rcases htri a c with h3 | rfl | h3
-        · exact Or.inr (Or.inl ⟨h3, h2⟩)
-        · exact absurd rfl hac
-        · exact Or.inl (Or.inr (Or.inr ⟨h3, h1⟩))
-    · exact absurd rfl hab
-    · rcases htri b c with h2 | rfl | h2
-      · rcases htri a c with h3 | rfl | h3
-        · exact Or.inr (Or.inr (Or.inr ⟨h1, h3⟩))
-        · exact absurd rfl hac
-        · exact Or.inl (Or.inr (Or.inl ⟨h2, h3⟩))
-      · exact absurd rfl hbc
-      · exact Or.inr (Or.inr (Or.inl ⟨h2, h1⟩))
+    simp only [circOfLt]
+    rcases lt_or_gt_of_ne hab with hab | hba <;>
+      rcases lt_or_gt_of_ne hbc with hbc | hcb <;>
+      rcases lt_or_gt_of_ne hac with hac | hca <;> tauto
 
-private lemma circ_cyc2 {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    {a b c : X} (h : R a b c) : R c a b :=
-  hR.1 b c a (hR.1 a b c h)
+/-! ## Part 2: the cut order of a circular order -/
 
-private lemma circ_ne_of {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    {a b c : X} (h : R a b c) : a ≠ b ∧ b ≠ c ∧ a ≠ c := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro rfl
-    exact hR.2.1 a a c h h
-  · rintro rfl
-    have h' := hR.1 a b b h
-    exact hR.2.1 b b a h' h'
-  · rintro rfl
-    have h' := circ_cyc2 hR h
-    exact hR.2.1 a a b h' h'
+section Circular
 
-private lemma cutLt_irrefl {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    (z a : X) : ¬ cutLt R z a a := by
-  rintro (⟨rfl, ha⟩ | ⟨_, _, h⟩)
-  · exact ha rfl
-  · exact (circ_ne_of hR h).2.1 rfl
+variable (R : X → X → X → Prop)
 
-private lemma cutLt_trans {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    (z a b c : X) (hab : cutLt R z a b) (hbc : cutLt R z b c) : cutLt R z a c := by
-  rcases hab with ⟨rfl, hb⟩ | ⟨ha, hb, h1⟩
-  · rcases hbc with ⟨hbz, _⟩ | ⟨_, hc, _⟩
-    · exact absurd hbz hb
-    · exact Or.inl ⟨rfl, hc⟩
-  · rcases hbc with ⟨rfl, _⟩ | ⟨_, hc, h2⟩
-    · exact absurd rfl hb
-    · exact Or.inr ⟨ha, hc, hR.2.2.1 z a b c h1 h2⟩
+/-- Nothing sits strictly between a point and itself. -/
+theorem not_self_self (hR : IsCircularOrder R) (a b : X) : ¬ R a a b := by
+  intro h
+  have h1 : R a b a := hR.1 a a b h
+  have h2 : R a a a := hR.2.2.1 a a b a h h1
+  exact hR.2.1 a a a h2 h2
 
-private lemma cutLt_trich {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    (z a b : X) : cutLt R z a b ∨ a = b ∨ cutLt R z b a := by
-  by_cases ha : a = z
-  · by_cases hb : b = z
-    · exact Or.inr (Or.inl (ha.trans hb.symm))
-    · exact Or.inl (Or.inl ⟨ha, hb⟩)
-  · by_cases hb : b = z
-    · exact Or.inr (Or.inr (Or.inl ⟨hb, ha⟩))
-    · by_cases hab : a = b
-      · exact Or.inr (Or.inl hab)
-      · rcases hR.2.2.2 z a b (Ne.symm ha) hab (Ne.symm hb) with h | h
-        · exact Or.inl (Or.inr ⟨ha, hb, h⟩)
-        · exact Or.inr (Or.inr (Or.inr ⟨hb, ha, h⟩))
+/-- The middle slot cannot repeat the first one. -/
+theorem not_mid_self (hR : IsCircularOrder R) (a b : X) : ¬ R a b a := by
+  intro h
+  have h1 : R b a a := hR.1 a b a h
+  exact not_self_self R hR a b (hR.1 b a a h1)
 
-private lemma circOfLt_cutLt_to_R {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    (z x y w : X) (h : circOfLt (cutLt R z) x y w) : R x y w := by
-  have step : ∀ a b c, cutLt R z a b → cutLt R z b c → R a b c := by
-    intro a b c hab hbc
-    rcases hab with ⟨rfl, hb⟩ | ⟨ha, hb, h1⟩
-    · rcases hbc with ⟨hbz, _⟩ | ⟨_, _, h2⟩
-      · exact absurd hbz hb
-      · exact h2
-    · rcases hbc with ⟨rfl, _⟩ | ⟨_, _, h2⟩
-      · exact absurd rfl hb
-      · exact circ_cyc2 hR (hR.2.2.1 b c z a (hR.1 z b c h2) (circ_cyc2 hR h1))
-  rcases h with ⟨hxy, hyw⟩ | ⟨hyw, hwx⟩ | ⟨hwx, hxy⟩
-  · exact step x y w hxy hyw
-  · exact circ_cyc2 hR (step y w x hyw hwx)
-  · exact hR.1 w x y (step w x y hwx hxy)
+/-- The last slot cannot repeat the first one. -/
+theorem not_tail_self (hR : IsCircularOrder R) (a b : X) : ¬ R a b b := by
+  intro h
+  exact not_self_self R hR b a (hR.1 a b b h)
 
-private lemma circOfLt_cutLt_iff {X : Type*} {R : X → X → X → Prop} (hR : IsCircularOrder R)
-    (z x y w : X) : circOfLt (cutLt R z) x y w ↔ R x y w := by
-  constructor
-  · exact circOfLt_cutLt_to_R hR z x y w
-  · intro h
-    have ⟨hxy, hyw, hxw⟩ := circ_ne_of hR h
-    have hcirc := circOfLt_isCircularOrder (cutLt_irrefl hR z) (cutLt_trans hR z) (cutLt_trich hR z)
-    rcases hcirc.2.2.2 x y w hxy hyw hxw with h1 | h2
-    · exact h1
-    · have hR' := circ_cyc2 hR (circOfLt_cutLt_to_R hR z x w y h2)
-      exact absurd hR' (hR.2.1 x y w h)
+/-- Two chained arcs starting at the same point give the arc joining the far endpoints. -/
+theorem four (hR : IsCircularOrder R) (z x y w : X) (h1 : R z x y) (h2 : R z y w) : R x y w := by
+  have a1 : R x y z := hR.1 z x y h1
+  have a2 : R y w z := hR.1 z y w h2
+  have a3 : R y z x := hR.1 x y z a1
+  have a4 : R y w x := hR.2.2.1 y w z x a2 a3
+  exact hR.1 w x y (hR.1 y w x a4)
 
-end OMA_Helpers
+/-- Irreflexivity of the cut order. -/
+theorem cut_no_self (hR : IsCircularOrder R) (z a : X) : ¬ cutLt R z a a := by
+  rintro (⟨h1, h2⟩ | ⟨-, -, h3⟩)
+  · exact h2 h1
+  · exact not_tail_self R hR z a h3
+
+/-- Transitivity of the cut order. -/
+theorem cut_trans (hR : IsCircularOrder R) (z a b c : X) (hab : cutLt R z a b)
+    (hbc : cutLt R z b c) : cutLt R z a c := by
+  rcases hab with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
+  · rcases hbc with ⟨h4, h5⟩ | ⟨h4, h5, h6⟩
+    · exact absurd h4 h2
+    · exact Or.inl ⟨h1, h5⟩
+  · rcases hbc with ⟨h4, h5⟩ | ⟨h4, h5, h6⟩
+    · exact absurd h4 h2
+    · exact Or.inr ⟨h1, h5, hR.2.2.1 z a b c h3 h6⟩
+
+/-- Trichotomy of the cut order. -/
+theorem cut_trichotomy (hR : IsCircularOrder R) (z a b : X) :
+    cutLt R z a b ∨ a = b ∨ cutLt R z b a := by
+  by_cases hab : a = b
+  · exact Or.inr (Or.inl hab)
+  by_cases haz : a = z
+  · exact Or.inl (Or.inl ⟨haz, fun h => hab (haz.trans h.symm)⟩)
+  by_cases hbz : b = z
+  · exact Or.inr (Or.inr (Or.inl ⟨hbz, fun h => hab (h.trans hbz.symm)⟩))
+  rcases hR.2.2.2 z a b (fun h => haz h.symm) hab (fun h => hbz h.symm) with h | h
+  · exact Or.inl (Or.inr ⟨haz, hbz, h⟩)
+  · exact Or.inr (Or.inr (Or.inr ⟨hbz, haz, h⟩))
+
+/-- The cut point is the least element. -/
+theorem cut_least (z x : X) (hx : x ≠ z) : cutLt R z z x := Or.inl ⟨rfl, hx⟩
+
+/-- Cutting at `z` and re-forming the circular order recovers the original one. -/
+theorem cut_circ (hR : IsCircularOrder R) (z x y w : X) :
+    circOfLt (cutLt R z) x y w ↔ R x y w := by
+  have hc := hR.1
+  have ha := hR.2.1
+  have ht := hR.2.2.1
+  have ho := hR.2.2.2
+  have n1 := not_self_self R hR
+  have n2 := not_mid_self R hR
+  have n3 := not_tail_self R hR
+  have f4 := four R hR
+  simp only [circOfLt, cutLt]
+  grind
+
+/-- Circular intervals that avoid the cut point are unchanged by the cut. -/
+theorem cut_interval (hR : IsCircularOrder R) (z c d : X) (hd : d ≠ z) (hnd : ¬ R c z d) (x : X) :
+    cutLt R z c x ∧ cutLt R z x d ↔ R c x d := by
+  have hc := hR.1
+  have ha := hR.2.1
+  have ht := hR.2.2.1
+  have ho := hR.2.2.2
+  have n1 := not_self_self R hR
+  have n2 := not_mid_self R hR
+  have n3 := not_tail_self R hR
+  have f4 := four R hR
+  simp only [cutLt]
+  grind
+
+/-- Remark 2.9 of the paper. -/
+theorem cut_main (hR : IsCircularOrder R) (z : X) :
+    ((∀ a, ¬ cutLt R z a a) ∧
+        (∀ a b c, cutLt R z a b → cutLt R z b c → cutLt R z a c) ∧
+        (∀ a b, cutLt R z a b ∨ a = b ∨ cutLt R z b a)) ∧
+      (∀ x, x ≠ z → cutLt R z z x) ∧
+      (∀ x y w, circOfLt (cutLt R z) x y w ↔ R x y w) ∧
+      (∀ c d, d ≠ z → ¬ R c z d → ∀ x, cutLt R z c x ∧ cutLt R z x d ↔ R c x d) :=
+  ⟨⟨fun a => cut_no_self R hR z a, fun a b c => cut_trans R hR z a b c,
+      fun a b => cut_trichotomy R hR z a b⟩,
+    fun x hx => cut_least R z x hx,
+    fun x y w => cut_circ R hR z x y w,
+    fun c d hd hnd x => cut_interval R hR z c d hd hnd x⟩
+
+end Circular
+
+end CechCircular
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2410_17905.main := by
-  refine ⟨fun X _ => circOfLt_isCircularOrder lt_irrefl (fun _ _ _ => lt_trans) lt_trichotomy, ?_⟩
-  intro X R hR z
-  refine ⟨⟨cutLt_irrefl hR z, cutLt_trans hR z, cutLt_trich hR z⟩, ?_, ?_, ?_⟩
-  · intro x hx
-    exact Or.inl ⟨rfl, hx⟩
-  · exact circOfLt_cutLt_iff hR z
-  · intro c d hd hczd x
-    constructor
-    · intro ⟨hcx, hxd⟩
-      exact (circOfLt_cutLt_iff hR z c x d).1 (Or.inl ⟨hcx, hxd⟩)
-    · intro hRcd
-      rcases (circOfLt_cutLt_iff hR z c x d).2 hRcd with h1 | ⟨_, hdc⟩ | ⟨hdc, _⟩
-      · exact h1
-      · rcases hdc with ⟨rfl, _⟩ | ⟨_, _, hRdc⟩
-        · exact absurd rfl hd
-        · exact absurd (circ_cyc2 hR hRdc) hczd
-      · rcases hdc with ⟨rfl, _⟩ | ⟨_, _, hRdc⟩
-        · exact absurd rfl hd
-        · exact absurd (circ_cyc2 hR hRdc) hczd
+  refine ⟨?_, ?_⟩
+  · intro X _
+    exact CechCircular.isCircularOrder_of_linearOrder
+  · intro X R hR z
+    exact CechCircular.cut_main R hR z
