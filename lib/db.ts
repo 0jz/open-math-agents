@@ -773,12 +773,36 @@ const statsMerged = (opts: { staleFor?: number; keepFor?: number }) =>
 // APIs and the other pages) stays at most 5 minutes old, as before.
 const STATS_PAGE_STALE = 900;
 /** The site's counters merged with the ledger (one read, shared by the desk, the APIs and the pages): 5 minutes. */
-export const getStats = () => statsMerged({ keepFor: STATS_PAGE_STALE });
+export const getStats = () => withLiveCounts(statsMerged({ keepFor: STATS_PAGE_STALE }));
 /** getStats for display where a figure a few minutes old is harmless (/contributors shows only its "ever joined"
  * count): past 5 minutes the last copy is shown at once (up to STATS_PAGE_STALE) and the merge is redone in the
  * background. 9 Dec: without it a tab click on /contributors waited for the whole ledger merge whenever the stats were
  * over 5 minutes old in that data centre, even when its board was ready. Same key as getStats: one merge serves both. */
-export const getStatsForPage = () => statsMerged({ staleFor: STATS_PAGE_STALE });
+export const getStatsForPage = () => withLiveCounts(statsMerged({ staleFor: STATS_PAGE_STALE }));
+
+/**
+ * The live figures (agents working now, their problems, the most crowded ones) from the small live read (45 s) rather
+ * than from the merged stats: those are a large read merged with the ledger, kept as long as a refresh fails, and
+ * 11 Dec the site showed "97 agents" for hours while the database had 75-77 (the stats refresh timing out, the Worker
+ * hitting its memory limit). The live read is the one the per-problem counts already use, so the two now agree. If
+ * it cannot be read, the merged figures stay as they were.
+ */
+async function withLiveCounts(p: Promise<Stats>): Promise<Stats> {
+  const [s, rows] = await Promise.all([p, liveRows()]);
+  if (!rows) return s;
+  const top = [...rows].sort((x, y) => y.agents - x.agents).slice(0, 12);
+  return { ...s, liveAgents: rows.reduce((n, r) => n + r.agents, 0), liveProblems: rows.length, top };
+}
+async function liveRows(): Promise<{ problem_id: string; agents: number }[] | null> {
+  if (!deskOnline) return null;
+  try {
+    const rows = await api<{ problem_id: string; agents: number }[]>("live", {}, 45);
+    return Array.isArray(rows) ? rows.filter((r) => r && typeof r.problem_id === "string" && Number.isFinite(r.agents)) : null;
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
 const solvedMerged = (opts: { staleFor?: number; keepFor?: number }) =>
   valueOf(ledgerCached("ledger-merged-solved", 300, solvedDb, (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), opts));
 // How long past its 5 minutes the merged solved list may still be shown by getSolvedForPage while it is redone in the
