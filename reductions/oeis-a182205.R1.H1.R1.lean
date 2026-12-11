@@ -290,7 +290,7 @@ private theorem mass_total (n : ℕ) : (∑ i ∈ range (4^n), mass n (score n i
     rw [mass_even,mass_odd (score_le n i)]
     ring
 
-private theorem mass_decreases {n s k : ℕ} (h : s≤k) (bound : k≤n) : mass n k≤mass n s := by
+private theorem mass_decreases {n s k : ℕ} (h : s≤k) (bound : k≤n) : mass n k ≤ mass n s := by
   let d := k-s
   have a : k=s+d := by dsimp [d]; omega
   have b : n-s=(n-k)+d := by dsimp [d]; omega
