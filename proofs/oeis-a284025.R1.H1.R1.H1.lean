@@ -807,7 +807,7 @@ end Rule782
 namespace Rule782
 
 /-- Every axis cell at least 17 behind the front is dark. -/
-theorem axis3 (t : ℕ) (ht : 19 ≤ t) : cell 782 t 3 0 = false := by
+theorem axis3 (t : ℕ) (ht : 22 ≤ t) : cell 782 t 3 0 = false := by
   exact (good safeAxis t (by omega)).2 3 (by decide) (by omega)
 
 end Rule782
