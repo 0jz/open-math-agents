@@ -10,6 +10,10 @@ open OMA.R_oeis_a211384_R1_H1_R1
 
 private theorem a2 : a 2 = 3 := by decide
 
+private theorem a3 : a 3 = 4 := by decide
+
+private theorem a4 : a 4 = 6 := by decide
+
 /-- Non-coprime terms at divisors of consecutive indices obstruct the next candidate. -/
 theorem non_coprime_divisor_obstruction {n d e : ℕ} (hlt : d < n)
     (hd : d ∣ n) (he : e ∣ n - 1) (hbad : ¬ Nat.Coprime (a d) (a e)) :
@@ -33,6 +37,13 @@ theorem non_coprime_divisor_obstruction {n d e : ℕ} (hlt : d < n)
   apply hbad
   have hcop : Nat.Coprime (a (n - 1) + 1) (a (n - 1)) := by simp
   exact hcop.of_dvd (dvd_trans hdterm h) heterm
+
+/-- A multiple of 3 immediately after a multiple of 4 cannot be a unit increase. -/
+theorem three_four_obstruction {n : ℕ} (hn : 4 ≤ n) (h3 : 3 ∣ n) (h4 : 4 ∣ n - 1) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
+  apply non_coprime_divisor_obstruction (d := 3) (e := 4) (by omega) h3 h4
+  rw [a3, a4]
+  decide
 
 /-- A proper divisor with a term divisible by 3 obstructs the next candidate. -/
 theorem divisible_term_obstruction {n d : ℕ} (hodd : ¬ 2 ∣ n) (hlt : d < n)
@@ -181,9 +192,6 @@ theorem incomparable_divisors_not_prime_power {n d e : ℕ} (hd : d ∣ n) (he :
   intro hpow
   exact hbad (prime_power_divisors_comparable hpow (term_dvd hd) (term_dvd he))
 
-set_option maxRecDepth 8192 in
-private theorem a3 : a 3 = 4 := by decide
-
 private theorem a5 : a 5 = 7 := by decide
 
 set_option maxRecDepth 8192 in
@@ -232,7 +240,7 @@ def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
 
 /-- Odd indices divisible by 3 with a candidate that is not a prime power. -/
 def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
-  ¬ IsPrimePow (a (n - 1) + 1) → 3 ∣ n →
+  ¬ IsPrimePow (a (n - 1) + 1) → 3 ∣ n → ¬ 4 ∣ n - 1 →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
@@ -273,7 +281,9 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
               (dvd_trans (by decide : 3 ∣ 33) h) (dvd_trans (by decide : 11 ∣ 33) h))
           exact h3 n hn hodd hpow hp hpw h15 h33 hpair hnone
       · by_cases h3div : 3 ∣ n
-        · exact h2 n hn hodd hpow hpw h3div hnone
+        · by_cases h4 : 4 ∣ n - 1
+          · exact three_four_obstruction (by omega) h3div h4
+          · exact h2 n hn hodd hpow hpw h3div h4 hnone
         · exact h1 n hn hodd hpow hpw h3div hnone
 
 end OMA.R_oeis_a211384_R1_H1_R1_H2_R1
