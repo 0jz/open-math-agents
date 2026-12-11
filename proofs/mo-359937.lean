@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_359937
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
 
 open OMA.S_mo_359937
 
@@ -9,16 +6,17 @@ open OMA.S_mo_359937
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_359937.main) := by
   intro h
   let A : Matrix (Fin 3) (Fin 3) ℝ :=
-    !![-1/3, 2/3, 2/3; 2/3, -1/3, 2/3; 2/3, 2/3, -1/3]
+    Matrix.of fun i j => if i = j then -1 / 3 else 2 / 3
   have ht : A.transpose = A := by
     ext i j
-    fin_cases i <;> fin_cases j <;> rfl
+    simp [A, eq_comm]
   have ho : A * A = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [A, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_three]
+      norm_num [A, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_three,
+        Fin.ext_iff, -Fin.val_eq_zero_iff]
   have hd (i j : Fin 3) : A i j ≠ 0 := by
-    fin_cases i <;> fin_cases j <;> norm_num [A]
+    by_cases e : i = j <;> norm_num [A, e]
   -- Every entry is nonzero, so a nonempty row block forces all columns into T.
   have hb : ¬ HasBlockDecomposition A := by
     rintro ⟨S, T, ⟨i, hi⟩, hs, hcard, hz⟩
@@ -28,8 +26,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_359937.main) := by
     rw [hu, Finset.card_univ, Fintype.card_fin] at hcard
     omega
   have hr (i j : Fin 3) : ∑ k, A i k ^ 3 * A j k = ∑ k, A j k ^ 3 * A i k := by
-    fin_cases i <;> fin_cases j <;> norm_num [A, Fin.sum_univ_three]
+    fin_cases i <;> fin_cases j <;>
+      norm_num [A, Fin.sum_univ_three, Fin.ext_iff, -Fin.val_eq_zero_iff]
   have hc (i j : Fin 3) : ∑ k, A k i ^ 3 * A k j = ∑ k, A k j ^ 3 * A k i := by
-    fin_cases i <;> fin_cases j <;> norm_num [A, Fin.sum_univ_three]
+    rw [← ht]
+    exact hr i j
   have hm := h 3 A (by rw [ht, ho]) (by rw [ht, ho]) hb hr hc 0 0 0 1 (hd 0 0) (hd 0 1)
   norm_num [A, abs_of_pos, abs_of_neg] at hm
