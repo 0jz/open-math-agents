@@ -5,6 +5,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Nat.Count
+import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Ring
@@ -24,6 +25,7 @@ x-q*pi(x)=q*n-p_n for remote partners. Independent Lehmer counts confirmed
 all 790 partners beyond the first 50000000 prime indices.
 The endpoint certificate below counts rough numbers at cube-root cutoffs and subtracts semiprimes. Every prime-count lookup is at most 67520065.
 The first nontrivial partner anchor is proved unconditionally: there are 803442 primes below 12251549.
+The next partner anchor is certified as well: exactly 1998754 primes lie below 32431181.
 Source: https://oeis.org/A247824
 -/
 namespace A247824EndpointCounts
@@ -809,8 +811,11 @@ private theorem first_survivor_certificate : roughCount 230 12251548 = 1256748 :
   firstCut_value ((aboveWheel_eq cut50 12251548).symm.trans fixed50)
 
 
+private def rankFactor : ℕ := 0x72b20ce22e5616f923901a946b02b2ad0417882d9172d88c1940fec763b0cdf02ca5862cfa70e47fb8fd10615bf61187cd564a017355802212a526453e1fb9791014f070d77f8ff4dd54a6d1d58969293734e0b6bc22f3ceea788aa33be35eed4bdc1c8ceb94084399d98e13e69a2b9fa6c5583836a15798ba1a10edd81160a15662cdf587df6b816c570f9b11a466d1b4c328180f614e964f3a5ec61c3f2b759b21687a122f9faefc86fe69a3efd14829639596eb7f2de6eab6b444d06233d34d0651e6fed17db4d0025e58db7cad8824c3e93ed24df588a0a4530be2676e995f870172b9e765ec2886bce140000000000000000000000000000000000000000000000000000000000000000000000000000000
+private theorem rankFactor_ok : rankFactor = Nat.factorial 320 := by decide +kernel
+
 private def smallPrimeFlag (n : ℕ) : Bool :=
-  if n ≤ 230 then decide n.Prime else if n ≤ 53360 then n.gcd (Nat.factorial 230) == 1 else decide n.Prime
+  if n ≤ 230 then decide n.Prime else if n ≤ 53360 then n.gcd (Nat.factorial 230) == 1 else if n ≤ 102400 then n.gcd rankFactor == 1 else decide n.Prime
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -831,7 +836,20 @@ private theorem smallFlag_iff (n : ℕ) : smallPrimeFlag n = true ↔ n.Prime :=
       exact (not_lt_of_ge h) hp.one_lt
     · intro hp
       exact hp.coprime_iff_not_dvd.mpr (fun dvd => little (hp.dvd_factorial.mp dvd))
-  · simp [smallPrimeFlag, little, range]
+  · by_cases upper : n ≤ 102400
+    · simp only [smallPrimeFlag, if_neg little, if_neg range, if_pos upper, rankFactor_ok, beq_iff_eq]
+      constructor
+      · intro cop
+        by_contra composite
+        have hp := Nat.minFac_prime (by omega : n ≠ 1)
+        have square := Nat.minFac_sq_le_self (by omega : 0 < n) composite
+        have lim : n.minFac ≤ 320 := (Nat.le_sqrt'.mpr (square.trans upper)).trans (by decide +kernel : Nat.sqrt 102400 ≤ 320)
+        have one := Nat.dvd_gcd (Nat.minFac_dvd n) (Nat.dvd_factorial hp.pos lim)
+        rw [cop] at one
+        exact (not_lt_of_ge (Nat.le_of_dvd (by decide : 0 < 1) one)) hp.one_lt
+      · intro hp
+        exact hp.coprime_iff_not_dvd.mpr (fun dvd => (by omega : ¬ n ≤ 320) (hp.dvd_factorial.mp dvd))
+    · simp [smallPrimeFlag, little, range, upper]
 
 private def localRank (start : ℕ) : ℕ → ℕ
   | 0 => 0
@@ -1960,6 +1978,1413 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem first_partner_endpoint : Nat.count Nat.Prime 12251549 = 803442 := first_partner_rank first_survivor_certificate
 
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed4 : aboveWheel cut4 32431180 = 7412841 := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed5 : aboveWheel cut5 32431180 = 6738947 :=
+  addPrime (p:=11) (q:=2948289) (prior:=7412841) (below:=673894) cut4 (by decide) (by decide) secondFixed4 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed6 : aboveWheel cut6 32431180 = 6220567 :=
+  addPrime (p:=13) (q:=2494706) (prior:=6738947) (below:=518380) cut5 (by decide) (by decide) secondFixed5 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed7 : aboveWheel cut7 32431180 = 5854649 :=
+  addPrime (p:=17) (q:=1907716) (prior:=6220567) (below:=365918) cut6 (by decide) (by decide) secondFixed6 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed8 : aboveWheel cut8 32431180 = 5546512 :=
+  addPrime (p:=19) (q:=1706904) (prior:=5854649) (below:=308137) cut7 (by decide) (by decide) secondFixed7 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed9 : aboveWheel cut9 32431180 = 5305357 :=
+  addPrime (p:=23) (q:=1410051) (prior:=5546512) (below:=241155) cut8 (by decide) (by decide) secondFixed8 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed10 : aboveWheel cut10 32431180 = 5122417 :=
+  addPrime (p:=29) (q:=1118316) (prior:=5305357) (below:=182940) cut9 (by decide) (by decide) secondFixed9 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed11 : aboveWheel cut11 32431180 = 4957186 :=
+  addPrime (p:=31) (q:=1046167) (prior:=5122417) (below:=165231) cut10 (by decide) (by decide) secondFixed10 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed12 : aboveWheel cut12 32431180 = 4823216 :=
+  addPrime (p:=37) (q:=876518) (prior:=4957186) (below:=133970) cut11 (by decide) (by decide) secondFixed11 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed13 : aboveWheel cut13 32431180 = 4705585 :=
+  addPrime (p:=41) (q:=791004) (prior:=4823216) (below:=117631) cut12 (by decide) (by decide) secondFixed12 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed14 : aboveWheel cut14 32431180 = 4596139 :=
+  addPrime (p:=43) (q:=754213) (prior:=4705585) (below:=109446) cut13 (by decide) (by decide) secondFixed13 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed15 : aboveWheel cut15 32431180 = 4498315 :=
+  addPrime (p:=47) (q:=690025) (prior:=4596139) (below:=97824) cut14 (by decide) (by decide) secondFixed14 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed16 : aboveWheel cut16 32431180 = 4413367 :=
+  addPrime (p:=53) (q:=611909) (prior:=4498315) (below:=84948) cut15 (by decide) (by decide) secondFixed15 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed17 : aboveWheel cut17 32431180 = 4338459 :=
+  addPrime (p:=59) (q:=549681) (prior:=4413367) (below:=74908) cut16 (by decide) (by decide) secondFixed16 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed18 : aboveWheel cut18 32431180 = 4267197 :=
+  addPrime (p:=61) (q:=531658) (prior:=4338459) (below:=71262) cut17 (by decide) (by decide) secondFixed17 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed19 : aboveWheel cut19 32431180 = 4203345 :=
+  addPrime (p:=67) (q:=484047) (prior:=4267197) (below:=63852) cut18 (by decide) (by decide) secondFixed18 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed20 : aboveWheel cut20 32431180 = 4143959 :=
+  addPrime (p:=71) (q:=456777) (prior:=4203345) (below:=59386) cut19 (by decide) (by decide) secondFixed19 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed21 : aboveWheel cut21 32431180 = 4087008 :=
+  addPrime (p:=73) (q:=444262) (prior:=4143959) (below:=56951) cut20 (by decide) (by decide) secondFixed20 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed22 : aboveWheel cut22 32431180 = 4035112 :=
+  addPrime (p:=79) (q:=410521) (prior:=4087008) (below:=51896) cut21 (by decide) (by decide) secondFixed21 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed23 : aboveWheel cut23 32431180 = 3986363 :=
+  addPrime (p:=83) (q:=390737) (prior:=4035112) (below:=48749) cut22 (by decide) (by decide) secondFixed22 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed24 : aboveWheel cut24 32431180 = 3941484 :=
+  addPrime (p:=89) (q:=364395) (prior:=3986363) (below:=44879) cut23 (by decide) (by decide) secondFixed23 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed25 : aboveWheel cut25 32431180 = 3900829 :=
+  addPrime (p:=97) (q:=334342) (prior:=3941484) (below:=40655) cut24 (by decide) (by decide) secondFixed24 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed26 : aboveWheel cut26 32431180 = 3862241 :=
+  addPrime (p:=101) (q:=321100) (prior:=3900829) (below:=38588) cut25 (by decide) (by decide) secondFixed25 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed27 : aboveWheel cut27 32431180 = 3824826 :=
+  addPrime (p:=103) (q:=314865) (prior:=3862241) (below:=37415) cut26 (by decide) (by decide) secondFixed26 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed28 : aboveWheel cut28 32431180 = 3789236 :=
+  addPrime (p:=107) (q:=303095) (prior:=3824826) (below:=35590) cut27 (by decide) (by decide) secondFixed27 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed29 : aboveWheel cut29 32431180 = 3754684 :=
+  addPrime (p:=109) (q:=297533) (prior:=3789236) (below:=34552) cut28 (by decide) (by decide) secondFixed28 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed30 : aboveWheel cut30 32431180 = 3721716 :=
+  addPrime (p:=113) (q:=287001) (prior:=3754684) (below:=32968) cut29 (by decide) (by decide) secondFixed29 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed31 : aboveWheel cut31 32431180 = 3692743 :=
+  addPrime (p:=127) (q:=255363) (prior:=3721716) (below:=28973) cut30 (by decide) (by decide) secondFixed30 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed32 : aboveWheel cut32 32431180 = 3664935 :=
+  addPrime (p:=131) (q:=247566) (prior:=3692743) (below:=27808) cut31 (by decide) (by decide) secondFixed31 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed33 : aboveWheel cut33 32431180 = 3638613 :=
+  addPrime (p:=137) (q:=236723) (prior:=3664935) (below:=26322) cut32 (by decide) (by decide) secondFixed32 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed34 : aboveWheel cut34 32431180 = 3612906 :=
+  addPrime (p:=139) (q:=233317) (prior:=3638613) (below:=25707) cut33 (by decide) (by decide) secondFixed33 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed35 : aboveWheel cut35 32431180 = 3589176 :=
+  addPrime (p:=149) (q:=217658) (prior:=3612906) (below:=23730) cut34 (by decide) (by decide) secondFixed34 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed36 : aboveWheel cut36 32431180 = 3565955 :=
+  addPrime (p:=151) (q:=214776) (prior:=3589176) (below:=23221) cut35 (by decide) (by decide) secondFixed35 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed37 : aboveWheel cut37 32431180 = 3543830 :=
+  addPrime (p:=157) (q:=206568) (prior:=3565955) (below:=22125) cut36 (by decide) (by decide) secondFixed36 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed38 : aboveWheel cut38 32431180 = 3522697 :=
+  addPrime (p:=163) (q:=198964) (prior:=3543830) (below:=21133) cut37 (by decide) (by decide) secondFixed37 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed39 : aboveWheel cut39 32431180 = 3502238 :=
+  addPrime (p:=167) (q:=194198) (prior:=3522697) (below:=20459) cut38 (by decide) (by decide) secondFixed38 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed40 : aboveWheel cut40 32431180 = 3482652 :=
+  addPrime (p:=173) (q:=187463) (prior:=3502238) (below:=19586) cut39 (by decide) (by decide) secondFixed39 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed41 : aboveWheel cut41 32431180 = 3463889 :=
+  addPrime (p:=179) (q:=181179) (prior:=3482652) (below:=18763) cut40 (by decide) (by decide) secondFixed40 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed42 : aboveWheel cut42 32431180 = 3445461 :=
+  addPrime (p:=181) (q:=179177) (prior:=3463889) (below:=18428) cut41 (by decide) (by decide) secondFixed41 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed43 : aboveWheel cut43 32431180 = 3428141 :=
+  addPrime (p:=191) (q:=169796) (prior:=3445461) (below:=17320) cut42 (by decide) (by decide) secondFixed42 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed44 : aboveWheel cut44 32431180 = 3411107 :=
+  addPrime (p:=193) (q:=168037) (prior:=3428141) (below:=17034) cut43 (by decide) (by decide) secondFixed43 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed45 : aboveWheel cut45 32431180 = 3394519 :=
+  addPrime (p:=197) (q:=164625) (prior:=3411107) (below:=16588) cut44 (by decide) (by decide) secondFixed44 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed46 : aboveWheel cut46 32431180 = 3378201 :=
+  addPrime (p:=199) (q:=162970) (prior:=3394519) (below:=16318) cut45 (by decide) (by decide) secondFixed45 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed47 : aboveWheel cut47 32431180 = 3362906 :=
+  addPrime (p:=211) (q:=153702) (prior:=3378201) (below:=15295) cut46 (by decide) (by decide) secondFixed46 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed48 : aboveWheel cut48 32431180 = 3348536 :=
+  addPrime (p:=223) (q:=145431) (prior:=3362906) (below:=14370) cut47 (by decide) (by decide) secondFixed47 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed49 : aboveWheel cut49 32431180 = 3334476 :=
+  addPrime (p:=227) (q:=142868) (prior:=3348536) (below:=14060) cut48 (by decide) (by decide) secondFixed48 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed50 : aboveWheel cut50 32431180 = 3320607 :=
+  addPrime (p:=229) (q:=141620) (prior:=3334476) (below:=13869) cut49 (by decide) (by decide) secondFixed49 (by decide +kernel) (by decide)
+private def cut51 := 233 :: cut50
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed51 : aboveWheel cut51 32431180 = 3307042 :=
+  addPrime (p:=233) (q:=139189) (prior:=3320607) (below:=13565) cut50 (by decide) (by decide) secondFixed50 (by decide +kernel) (by decide)
+private def cut52 := 239 :: cut51
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed52 : aboveWheel cut52 32431180 = 3293875 :=
+  addPrime (p:=239) (q:=135695) (prior:=3307042) (below:=13167) cut51 (by decide) (by decide) secondFixed51 (by decide +kernel) (by decide)
+private def cut53 := 241 :: cut52
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed53 : aboveWheel cut53 32431180 = 3280877 :=
+  addPrime (p:=241) (q:=134569) (prior:=3293875) (below:=12998) cut52 (by decide) (by decide) secondFixed52 (by decide +kernel) (by decide)
+private def cut54 := 251 :: cut53
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed54 : aboveWheel cut54 32431180 = 3268432 :=
+  addPrime (p:=251) (q:=129207) (prior:=3280877) (below:=12445) cut53 (by decide) (by decide) secondFixed53 (by decide +kernel) (by decide)
+private def cut55 := 257 :: cut54
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed55 : aboveWheel cut55 32431180 = 3256314 :=
+  addPrime (p:=257) (q:=126191) (prior:=3268432) (below:=12118) cut54 (by decide) (by decide) secondFixed54 (by decide +kernel) (by decide)
+private def cut56 := 263 :: cut55
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed56 : aboveWheel cut56 32431180 = 3244513 :=
+  addPrime (p:=263) (q:=123312) (prior:=3256314) (below:=11801) cut55 (by decide) (by decide) secondFixed55 (by decide +kernel) (by decide)
+private def cut57 := 269 :: cut56
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed57 : aboveWheel cut57 32431180 = 3233014 :=
+  addPrime (p:=269) (q:=120562) (prior:=3244513) (below:=11499) cut56 (by decide) (by decide) secondFixed56 (by decide +kernel) (by decide)
+private def cut58 := 271 :: cut57
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed58 : aboveWheel cut58 32431180 = 3221627 :=
+  addPrime (p:=271) (q:=119672) (prior:=3233014) (below:=11387) cut57 (by decide) (by decide) secondFixed57 (by decide +kernel) (by decide)
+private def cut59 := 277 :: cut58
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed59 : aboveWheel cut59 32431180 = 3210501 :=
+  addPrime (p:=277) (q:=117080) (prior:=3221627) (below:=11126) cut58 (by decide) (by decide) secondFixed58 (by decide +kernel) (by decide)
+private def cut60 := 281 :: cut59
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed60 : aboveWheel cut60 32431180 = 3199554 :=
+  addPrime (p:=281) (q:=115413) (prior:=3210501) (below:=10947) cut59 (by decide) (by decide) secondFixed59 (by decide +kernel) (by decide)
+private def cut61 := 283 :: cut60
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed61 : aboveWheel cut61 32431180 = 3188703 :=
+  addPrime (p:=283) (q:=114597) (prior:=3199554) (below:=10851) cut60 (by decide) (by decide) secondFixed60 (by decide +kernel) (by decide)
+private def cut62 := 293 :: cut61
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed62 : aboveWheel cut62 32431180 = 3178211 :=
+  addPrime (p:=293) (q:=110686) (prior:=3188703) (below:=10492) cut61 (by decide) (by decide) secondFixed61 (by decide +kernel) (by decide)
+private def cut63 := 307 :: cut62
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed63 : aboveWheel cut63 32431180 = 3168178 :=
+  addPrime (p:=307) (q:=105639) (prior:=3178211) (below:=10033) cut62 (by decide) (by decide) secondFixed62 (by decide +kernel) (by decide)
+private def cut64 := 311 :: cut63
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed64 : aboveWheel cut64 32431180 = 3158275 :=
+  addPrime (p:=311) (q:=104280) (prior:=3168178) (below:=9903) cut63 (by decide) (by decide) secondFixed63 (by decide +kernel) (by decide)
+private def cut65 := 313 :: cut64
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed65 : aboveWheel cut65 32431180 = 3148433 :=
+  addPrime (p:=313) (q:=103613) (prior:=3158275) (below:=9842) cut64 (by decide) (by decide) secondFixed64 (by decide +kernel) (by decide)
+private def cut66 := 317 :: cut65
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondFixed66 : aboveWheel cut66 32431180 = 3138697 :=
+  addPrime (p:=317) (q:=102306) (prior:=3148433) (below:=9736) cut65 (by decide) (by decide) secondFixed65 (by decide +kernel) (by decide)
+private def advanceCut (start : ℕ) : ℕ → List ℕ
+  | 0 => []
+  | j+1 => if (start+j+1).Prime then (start+j+1) :: advanceCut start j else advanceCut start j
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem ordered_extend (start j : ℕ) :
+    orderedPrimes (start+j) = advanceCut start j ++ orderedPrimes start := by
+  induction j with
+  | zero => simp [advanceCut]
+  | succ j ih =>
+    rw [show start+(j+1) = (start+j)+1 by omega, orderedPrimes, advanceCut]
+    split <;> simp_all
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondCut_exact : orderedPrimes 318 = cut66++wheelBasis := by
+  have e := ordered_extend 230 88
+  have small : advanceCut 230 88 = [317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233] := by decide +kernel
+  rw [small, firstCut_exact] at e
+  exact e
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem second_survivor_certificate : roughCount 318 32431180 = 3138697 := by
+  have valid := ordered_valid 318
+  have pr := fun p h => ((in_ordered 318 p).mp h).1
+  have count := phiEval_sound _ valid.2 pr 32431180
+  rw [ordered_set, survivors_at_cutoff (by decide : 0 < 32431180)] at count
+  rw [←count, ←shortPhi_correct _ valid.1 valid.2 pr, secondCut_exact, ←aboveWheel_eq]
+  exact secondFixed66
+private def upperBlock0 : List ℕ := [5432,5438,5442,5449,5453,5457,5466,5472,5477,5483,5489,5497,5503,5506,5512,5517]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect0 : sectionOK upperBlock0 53248 5432 5520 = true := by decide +kernel
+private def upperBlock1 : List ℕ := [5520,5527,5532,5541,5548,5556,5562,5567,5573,5577,5582,5588,5593,5600,5605,5612]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect1 : sectionOK upperBlock1 54272 5520 5616 = true := by decide +kernel
+private def upperBlock2 : List ℕ := [5616,5623,5627,5632,5637,5641,5650,5657,5662,5671,5679,5683,5688,5695,5700,5706]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect2 : sectionOK upperBlock2 55296 5616 5711 = true := by decide +kernel
+private def upperBlock3 : List ℕ := [5711,5716,5722,5731,5737,5743,5749,5755,5763,5768,5777,5782,5788,5796,5802,5809]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect3 : sectionOK upperBlock3 56320 5711 5814 = true := by decide +kernel
+private def upperBlock4 : List ℕ := [5814,5821,5825,5830,5835,5840,5848,5855,5862,5867,5872,5877,5885,5891,5900,5902]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect4 : sectionOK upperBlock4 57344 5814 5908 = true := by decide +kernel
+private def upperBlock5 : List ℕ := [5908,5916,5922,5926,5932,5937,5943,5948,5949,5958,5963,5972,5979,5985,5993,5995]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect5 : sectionOK upperBlock5 58368 5908 6003 = true := by decide +kernel
+private def upperBlock6 : List ℕ := [6003,6012,6018,6023,6028,6036,6042,6047,6050,6054,6060,6066,6073,6079,6083,6089]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect6 : sectionOK upperBlock6 59392 6003 6094 = true := by decide +kernel
+private def upperBlock7 : List ℕ := [6094,6098,6104,6107,6116,6122,6129,6132,6141,6145,6151,6154,6160,6163,6168,6174]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect7 : sectionOK upperBlock7 60416 6094 6179 = true := by decide +kernel
+private def upperBlock8 : List ℕ := [6179,6186,6194,6200,6208,6214,6217,6222,6226,6234,6240,6248,6253,6256,6263,6266]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect8 : sectionOK upperBlock8 61440 6179 6270 = true := by decide +kernel
+private def upperBlock9 : List ℕ := [6270,6277,6283,6290,6294,6300,6304,6310,6316,6322,6328,6332,6336,6340,6348,6357]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect9 : sectionOK upperBlock9 62464 6270 6363 = true := by decide +kernel
+private def upperBlock10 : List ℕ := [6363,6369,6377,6384,6393,6399,6406,6410,6413,6419,6424,6430,6434,6440,6444,6448]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect10 : sectionOK upperBlock10 63488 6363 6453 = true := by decide +kernel
+private def upperBlock11 : List ℕ := [6453,6456,6465,6470,6474,6479,6485,6491,6495,6501,6510,6517,6521,6526,6532,6538]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect11 : sectionOK upperBlock11 64512 6453 6542 = true := by decide +kernel
+private def upperBlock12 : List ℕ := [6542,6552,6559,6567,6572,6579,6582,6590,6595,6602,6606,6610,6613,6618,6624,6629]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect12 : sectionOK upperBlock12 65536 6542 6636 = true := by decide +kernel
+private def upperBlock13 : List ℕ := [6636,6642,6646,6654,6658,6664,6670,6676,6682,6687,6695,6702,6706,6711,6720,6726]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect13 : sectionOK upperBlock13 66560 6636 6734 = true := by decide +kernel
+private def upperBlock14 : List ℕ := [6734,6739,6743,6750,6757,6763,6771,6775,6780,6785,6791,6796,6799,6802,6808,6817]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect14 : sectionOK upperBlock14 67584 6734 6820 = true := by decide +kernel
+private def upperBlock15 : List ℕ := [6820,6825,6831,6838,6842,6851,6853,6859,6864,6869,6877,6880,6885,6893,6902,6904]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect15 : sectionOK upperBlock15 68608 6820 6906 = true := by decide +kernel
+private def upperBlock16 : List ℕ := [6906,6910,6914,6920,6927,6932,6938,6944,6951,6959,6965,6971,6976,6982,6987,6994]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect16 : sectionOK upperBlock16 69632 6906 6999 = true := by decide +kernel
+private def upperBlock17 : List ℕ := [6999,7005,7009,7013,7020,7028,7036,7040,7047,7050,7058,7067,7074,7082,7087,7091]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect17 : sectionOK upperBlock17 70656 6999 7095 = true := by decide +kernel
+private def upperBlock18 : List ℕ := [7095,7102,7106,7113,7120,7128,7133,7140,7145,7152,7158,7164,7166,7173,7177,7181]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect18 : sectionOK upperBlock18 71680 7095 7190 = true := by decide +kernel
+private def upperBlock19 : List ℕ := [7190,7197,7200,7206,7215,7221,7227,7232,7234,7238,7243,7249,7255,7260,7267,7273]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect19 : sectionOK upperBlock19 72704 7190 7281 = true := by decide +kernel
+private def upperBlock20 : List ℕ := [7281,7285,7289,7295,7300,7305,7311,7317,7325,7330,7336,7342,7347,7353,7361,7363]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect20 : sectionOK upperBlock20 73728 7281 7371 = true := by decide +kernel
+private def upperBlock21 : List ℕ := [7371,7376,7384,7392,7393,7399,7403,7409,7416,7421,7429,7434,7437,7447,7452,7460]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect21 : sectionOK upperBlock21 74752 7371 7465 = true := by decide +kernel
+private def upperBlock22 : List ℕ := [7465,7471,7474,7479,7487,7491,7498,7501,7508,7512,7517,7522,7531,7536,7540,7545]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect22 : sectionOK upperBlock22 75776 7465 7550 = true := by decide +kernel
+private def upperBlock23 : List ℕ := [7550,7556,7562,7567,7573,7577,7582,7588,7595,7602,7607,7613,7622,7629,7635,7643]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect23 : sectionOK upperBlock23 76800 7550 7649 = true := by decide +kernel
+private def upperBlock24 : List ℕ := [7649,7653,7658,7663,7669,7673,7681,7685,7691,7694,7698,7705,7712,7718,7722,7726]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect24 : sectionOK upperBlock24 77824 7649 7733 = true := by decide +kernel
+private def upperBlock25 : List ℕ := [7733,7740,7743,7748,7752,7759,7765,7770,7777,7784,7788,7792,7799,7805,7810,7814]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect25 : sectionOK upperBlock25 78848 7733 7824 = true := by decide +kernel
+private def upperBlock26 : List ℕ := [7824,7829,7837,7840,7844,7852,7859,7865,7870,7874,7879,7884,7890,7899,7904,7912]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect26 : sectionOK upperBlock26 79872 7824 7915 = true := by decide +kernel
+private def upperBlock27 : List ℕ := [7915,7923,7930,7938,7942,7949,7952,7959,7965,7970,7974,7980,7986,7994,7999,8004]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect27 : sectionOK upperBlock27 80896 7915 8009 = true := by decide +kernel
+private def upperBlock28 : List ℕ := [8009,8017,8025,8028,8034,8043,8048,8053,8057,8064,8070,8078,8081,8086,8095,8097]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect28 : sectionOK upperBlock28 81920 8009 8103 = true := by decide +kernel
+private def upperBlock29 : List ℕ := [8103,8107,8113,8118,8120,8129,8134,8139,8148,8152,8157,8164,8168,8173,8177,8183]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect29 : sectionOK upperBlock29 82944 8103 8187 = true := by decide +kernel
+private def upperBlock30 : List ℕ := [8187,8192,8198,8203,8211,8215,8222,8227,8235,8242,8245,8250,8257,8262,8267,8271]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect30 : sectionOK upperBlock30 83968 8187 8277 = true := by decide +kernel
+private def upperBlock31 : List ℕ := [8277,8282,8289,8293,8302,8305,8311,8316,8321,8326,8334,8340,8345,8349,8355,8360]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect31 : sectionOK upperBlock31 84992 8277 8363 = true := by decide +kernel
+private def upperBlock32 : List ℕ := [8363,8368,8375,8381,8388,8394,8403,8408,8413,8420,8423,8428,8434,8437,8441,8448]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect32 : sectionOK upperBlock32 86016 8363 8453 = true := by decide +kernel
+private def upperBlock33 : List ℕ := [8453,8458,8464,8470,8476,8482,8486,8491,8499,8506,8514,8522,8527,8531,8537,8543]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect33 : sectionOK upperBlock33 87040 8453 8548 = true := by decide +kernel
+private def upperBlock34 : List ℕ := [8548,8552,8555,8559,8563,8568,8572,8577,8580,8584,8591,8595,8605,8611,8616,8623]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect34 : sectionOK upperBlock34 88064 8548 8630 = true := by decide +kernel
+private def upperBlock35 : List ℕ := [8630,8636,8641,8647,8651,8657,8663,8671,8677,8684,8688,8693,8700,8706,8712,8720]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect35 : sectionOK upperBlock35 89088 8630 8727 = true := by decide +kernel
+private def upperBlock36 : List ℕ := [8727,8732,8740,8745,8748,8755,8760,8767,8771,8777,8782,8785,8791,8797,8802,8805]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect36 : sectionOK upperBlock36 90112 8727 8812 = true := by decide +kernel
+private def upperBlock37 : List ℕ := [8812,8821,8826,8831,8837,8843,8849,8855,8859,8863,8867,8874,8877,8885,8889,8894]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect37 : sectionOK upperBlock37 91136 8812 8899 = true := by decide +kernel
+private def upperBlock38 : List ℕ := [8899,8906,8912,8917,8928,8934,8937,8943,8951,8958,8965,8973,8978,8983,8987,8994]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect38 : sectionOK upperBlock38 92160 8899 9000 = true := by decide +kernel
+private def upperBlock39 : List ℕ := [9000,9005,9013,9018,9023,9031,9037,9041,9043,9047,9052,9056,9065,9072,9077,9082]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect39 : sectionOK upperBlock39 93184 9000 9087 = true := by decide +kernel
+private def upperBlock40 : List ℕ := [9087,9091,9098,9104,9111,9114,9123,9129,9132,9138,9146,9151,9155,9161,9168,9173]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect40 : sectionOK upperBlock40 94208 9087 9180 = true := by decide +kernel
+private def upperBlock41 : List ℕ := [9180,9188,9192,9198,9206,9211,9216,9221,9228,9235,9239,9246,9252,9258,9260,9266]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect41 : sectionOK upperBlock41 95232 9180 9271 = true := by decide +kernel
+private def upperBlock42 : List ℕ := [9271,9277,9283,9287,9295,9299,9303,9309,9315,9323,9327,9332,9340,9343,9347,9354]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect42 : sectionOK upperBlock42 96256 9271 9357 = true := by decide +kernel
+private def upperBlock43 : List ℕ := [9357,9361,9368,9374,9378,9386,9391,9394,9399,9405,9411,9417,9423,9426,9429,9434]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect43 : sectionOK upperBlock43 97280 9357 9439 = true := by decide +kernel
+private def upperBlock44 : List ℕ := [9439,9444,9452,9459,9463,9468,9473,9480,9485,9490,9499,9505,9510,9518,9524,9530]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect44 : sectionOK upperBlock44 98304 9439 9533 = true := by decide +kernel
+private def upperBlock45 : List ℕ := [9533,9539,9544,9547,9556,9560,9566,9572,9580,9585,9589,9594,9598,9603,9609,9613]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect45 : sectionOK upperBlock45 99328 9533 9618 = true := by decide +kernel
+private def upperBlock46 : List ℕ := [9618,9626,9630,9638,9642,9647,9652,9657,9663,9666,9672,9677,9685,9691,9696,9702]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect46 : sectionOK upperBlock46 100352 9618 9708 = true := by decide +kernel
+private def upperBlock47 : List ℕ := [9708,9714,9721,9727,9733,9738,9745,9749,9756,9761,9768,9777,9782,9789,9796,9801]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperCorrect47 : sectionOK upperBlock47 101376 9708 9805 = true := by decide +kernel
+private def upperSuffix47 := upperBlock47
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid47 : sectionOK upperSuffix47 101376 9708 9805 = true := upperCorrect47
+private def upperSuffix46 := upperBlock46 ++ upperSuffix47
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid46 : sectionOK upperSuffix46 100352 9618 9805 = true :=
+  section_append upperBlock46 upperSuffix47 _ _ _ _ upperCorrect46 upperValid47
+private def upperSuffix45 := upperBlock45 ++ upperSuffix46
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid45 : sectionOK upperSuffix45 99328 9533 9805 = true :=
+  section_append upperBlock45 upperSuffix46 _ _ _ _ upperCorrect45 upperValid46
+private def upperSuffix44 := upperBlock44 ++ upperSuffix45
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid44 : sectionOK upperSuffix44 98304 9439 9805 = true :=
+  section_append upperBlock44 upperSuffix45 _ _ _ _ upperCorrect44 upperValid45
+private def upperSuffix43 := upperBlock43 ++ upperSuffix44
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid43 : sectionOK upperSuffix43 97280 9357 9805 = true :=
+  section_append upperBlock43 upperSuffix44 _ _ _ _ upperCorrect43 upperValid44
+private def upperSuffix42 := upperBlock42 ++ upperSuffix43
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid42 : sectionOK upperSuffix42 96256 9271 9805 = true :=
+  section_append upperBlock42 upperSuffix43 _ _ _ _ upperCorrect42 upperValid43
+private def upperSuffix41 := upperBlock41 ++ upperSuffix42
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid41 : sectionOK upperSuffix41 95232 9180 9805 = true :=
+  section_append upperBlock41 upperSuffix42 _ _ _ _ upperCorrect41 upperValid42
+private def upperSuffix40 := upperBlock40 ++ upperSuffix41
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid40 : sectionOK upperSuffix40 94208 9087 9805 = true :=
+  section_append upperBlock40 upperSuffix41 _ _ _ _ upperCorrect40 upperValid41
+private def upperSuffix39 := upperBlock39 ++ upperSuffix40
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid39 : sectionOK upperSuffix39 93184 9000 9805 = true :=
+  section_append upperBlock39 upperSuffix40 _ _ _ _ upperCorrect39 upperValid40
+private def upperSuffix38 := upperBlock38 ++ upperSuffix39
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid38 : sectionOK upperSuffix38 92160 8899 9805 = true :=
+  section_append upperBlock38 upperSuffix39 _ _ _ _ upperCorrect38 upperValid39
+private def upperSuffix37 := upperBlock37 ++ upperSuffix38
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid37 : sectionOK upperSuffix37 91136 8812 9805 = true :=
+  section_append upperBlock37 upperSuffix38 _ _ _ _ upperCorrect37 upperValid38
+private def upperSuffix36 := upperBlock36 ++ upperSuffix37
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid36 : sectionOK upperSuffix36 90112 8727 9805 = true :=
+  section_append upperBlock36 upperSuffix37 _ _ _ _ upperCorrect36 upperValid37
+private def upperSuffix35 := upperBlock35 ++ upperSuffix36
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid35 : sectionOK upperSuffix35 89088 8630 9805 = true :=
+  section_append upperBlock35 upperSuffix36 _ _ _ _ upperCorrect35 upperValid36
+private def upperSuffix34 := upperBlock34 ++ upperSuffix35
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid34 : sectionOK upperSuffix34 88064 8548 9805 = true :=
+  section_append upperBlock34 upperSuffix35 _ _ _ _ upperCorrect34 upperValid35
+private def upperSuffix33 := upperBlock33 ++ upperSuffix34
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid33 : sectionOK upperSuffix33 87040 8453 9805 = true :=
+  section_append upperBlock33 upperSuffix34 _ _ _ _ upperCorrect33 upperValid34
+private def upperSuffix32 := upperBlock32 ++ upperSuffix33
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid32 : sectionOK upperSuffix32 86016 8363 9805 = true :=
+  section_append upperBlock32 upperSuffix33 _ _ _ _ upperCorrect32 upperValid33
+private def upperSuffix31 := upperBlock31 ++ upperSuffix32
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid31 : sectionOK upperSuffix31 84992 8277 9805 = true :=
+  section_append upperBlock31 upperSuffix32 _ _ _ _ upperCorrect31 upperValid32
+private def upperSuffix30 := upperBlock30 ++ upperSuffix31
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid30 : sectionOK upperSuffix30 83968 8187 9805 = true :=
+  section_append upperBlock30 upperSuffix31 _ _ _ _ upperCorrect30 upperValid31
+private def upperSuffix29 := upperBlock29 ++ upperSuffix30
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid29 : sectionOK upperSuffix29 82944 8103 9805 = true :=
+  section_append upperBlock29 upperSuffix30 _ _ _ _ upperCorrect29 upperValid30
+private def upperSuffix28 := upperBlock28 ++ upperSuffix29
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid28 : sectionOK upperSuffix28 81920 8009 9805 = true :=
+  section_append upperBlock28 upperSuffix29 _ _ _ _ upperCorrect28 upperValid29
+private def upperSuffix27 := upperBlock27 ++ upperSuffix28
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid27 : sectionOK upperSuffix27 80896 7915 9805 = true :=
+  section_append upperBlock27 upperSuffix28 _ _ _ _ upperCorrect27 upperValid28
+private def upperSuffix26 := upperBlock26 ++ upperSuffix27
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid26 : sectionOK upperSuffix26 79872 7824 9805 = true :=
+  section_append upperBlock26 upperSuffix27 _ _ _ _ upperCorrect26 upperValid27
+private def upperSuffix25 := upperBlock25 ++ upperSuffix26
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid25 : sectionOK upperSuffix25 78848 7733 9805 = true :=
+  section_append upperBlock25 upperSuffix26 _ _ _ _ upperCorrect25 upperValid26
+private def upperSuffix24 := upperBlock24 ++ upperSuffix25
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid24 : sectionOK upperSuffix24 77824 7649 9805 = true :=
+  section_append upperBlock24 upperSuffix25 _ _ _ _ upperCorrect24 upperValid25
+private def upperSuffix23 := upperBlock23 ++ upperSuffix24
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid23 : sectionOK upperSuffix23 76800 7550 9805 = true :=
+  section_append upperBlock23 upperSuffix24 _ _ _ _ upperCorrect23 upperValid24
+private def upperSuffix22 := upperBlock22 ++ upperSuffix23
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid22 : sectionOK upperSuffix22 75776 7465 9805 = true :=
+  section_append upperBlock22 upperSuffix23 _ _ _ _ upperCorrect22 upperValid23
+private def upperSuffix21 := upperBlock21 ++ upperSuffix22
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid21 : sectionOK upperSuffix21 74752 7371 9805 = true :=
+  section_append upperBlock21 upperSuffix22 _ _ _ _ upperCorrect21 upperValid22
+private def upperSuffix20 := upperBlock20 ++ upperSuffix21
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid20 : sectionOK upperSuffix20 73728 7281 9805 = true :=
+  section_append upperBlock20 upperSuffix21 _ _ _ _ upperCorrect20 upperValid21
+private def upperSuffix19 := upperBlock19 ++ upperSuffix20
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid19 : sectionOK upperSuffix19 72704 7190 9805 = true :=
+  section_append upperBlock19 upperSuffix20 _ _ _ _ upperCorrect19 upperValid20
+private def upperSuffix18 := upperBlock18 ++ upperSuffix19
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid18 : sectionOK upperSuffix18 71680 7095 9805 = true :=
+  section_append upperBlock18 upperSuffix19 _ _ _ _ upperCorrect18 upperValid19
+private def upperSuffix17 := upperBlock17 ++ upperSuffix18
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid17 : sectionOK upperSuffix17 70656 6999 9805 = true :=
+  section_append upperBlock17 upperSuffix18 _ _ _ _ upperCorrect17 upperValid18
+private def upperSuffix16 := upperBlock16 ++ upperSuffix17
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid16 : sectionOK upperSuffix16 69632 6906 9805 = true :=
+  section_append upperBlock16 upperSuffix17 _ _ _ _ upperCorrect16 upperValid17
+private def upperSuffix15 := upperBlock15 ++ upperSuffix16
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid15 : sectionOK upperSuffix15 68608 6820 9805 = true :=
+  section_append upperBlock15 upperSuffix16 _ _ _ _ upperCorrect15 upperValid16
+private def upperSuffix14 := upperBlock14 ++ upperSuffix15
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid14 : sectionOK upperSuffix14 67584 6734 9805 = true :=
+  section_append upperBlock14 upperSuffix15 _ _ _ _ upperCorrect14 upperValid15
+private def upperSuffix13 := upperBlock13 ++ upperSuffix14
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid13 : sectionOK upperSuffix13 66560 6636 9805 = true :=
+  section_append upperBlock13 upperSuffix14 _ _ _ _ upperCorrect13 upperValid14
+private def upperSuffix12 := upperBlock12 ++ upperSuffix13
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid12 : sectionOK upperSuffix12 65536 6542 9805 = true :=
+  section_append upperBlock12 upperSuffix13 _ _ _ _ upperCorrect12 upperValid13
+private def upperSuffix11 := upperBlock11 ++ upperSuffix12
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid11 : sectionOK upperSuffix11 64512 6453 9805 = true :=
+  section_append upperBlock11 upperSuffix12 _ _ _ _ upperCorrect11 upperValid12
+private def upperSuffix10 := upperBlock10 ++ upperSuffix11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid10 : sectionOK upperSuffix10 63488 6363 9805 = true :=
+  section_append upperBlock10 upperSuffix11 _ _ _ _ upperCorrect10 upperValid11
+private def upperSuffix9 := upperBlock9 ++ upperSuffix10
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid9 : sectionOK upperSuffix9 62464 6270 9805 = true :=
+  section_append upperBlock9 upperSuffix10 _ _ _ _ upperCorrect9 upperValid10
+private def upperSuffix8 := upperBlock8 ++ upperSuffix9
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid8 : sectionOK upperSuffix8 61440 6179 9805 = true :=
+  section_append upperBlock8 upperSuffix9 _ _ _ _ upperCorrect8 upperValid9
+private def upperSuffix7 := upperBlock7 ++ upperSuffix8
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid7 : sectionOK upperSuffix7 60416 6094 9805 = true :=
+  section_append upperBlock7 upperSuffix8 _ _ _ _ upperCorrect7 upperValid8
+private def upperSuffix6 := upperBlock6 ++ upperSuffix7
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid6 : sectionOK upperSuffix6 59392 6003 9805 = true :=
+  section_append upperBlock6 upperSuffix7 _ _ _ _ upperCorrect6 upperValid7
+private def upperSuffix5 := upperBlock5 ++ upperSuffix6
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid5 : sectionOK upperSuffix5 58368 5908 9805 = true :=
+  section_append upperBlock5 upperSuffix6 _ _ _ _ upperCorrect5 upperValid6
+private def upperSuffix4 := upperBlock4 ++ upperSuffix5
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid4 : sectionOK upperSuffix4 57344 5814 9805 = true :=
+  section_append upperBlock4 upperSuffix5 _ _ _ _ upperCorrect4 upperValid5
+private def upperSuffix3 := upperBlock3 ++ upperSuffix4
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid3 : sectionOK upperSuffix3 56320 5711 9805 = true :=
+  section_append upperBlock3 upperSuffix4 _ _ _ _ upperCorrect3 upperValid4
+private def upperSuffix2 := upperBlock2 ++ upperSuffix3
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid2 : sectionOK upperSuffix2 55296 5616 9805 = true :=
+  section_append upperBlock2 upperSuffix3 _ _ _ _ upperCorrect2 upperValid3
+private def upperSuffix1 := upperBlock1 ++ upperSuffix2
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid1 : sectionOK upperSuffix1 54272 5520 9805 = true :=
+  section_append upperBlock1 upperSuffix2 _ _ _ _ upperCorrect1 upperValid2
+private def upperSuffix0 := upperBlock0 ++ upperSuffix1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem upperValid0 : sectionOK upperSuffix0 53248 5432 9805 = true :=
+  section_append upperBlock0 upperSuffix1 _ _ _ _ upperCorrect0 upperValid1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem boundaryRank : Nat.count Nat.Prime 53248 = 5432 := by
+  have h := readRank_sound suffix0 0 5432 831 64 suffixValid0 (by decide +kernel)
+  have v : readRank suffix0 0 831 64 = 5432 := by decide +kernel
+  exact h.symm.trans v
+
+private def wideRank (z : ℕ) : ℕ :=
+  if z < 53248 then tabRank z else readRank upperSuffix0 53248 ((z-53248)/64) ((z-53248)%64)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem wideRank_sound {z : ℕ} (hz : z < 102400) : wideRank z = Nat.count Nat.Prime z := by
+  by_cases low : z < 53248
+  · simpa [wideRank, low] using (tabRank_sound low)
+  · have lengthEq : upperSuffix0.length = 768 := by decide +kernel
+    have good : (z-53248)/64 < upperSuffix0.length := by rw [lengthEq]; omega
+    have ok : sectionOK upperSuffix0 53248 (Nat.count Nat.Prime 53248) 9805 = true := by
+      rw [boundaryRank]
+      exact upperValid0
+    have h := readRank_sound upperSuffix0 53248 9805 ((z-53248)/64) ((z-53248)%64) ok good
+    have e : 53248+((z-53248)/64)*64+(z-53248)%64 = z := by omega
+    simpa only [wideRank, if_neg low, e] using h
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPairStart : pairedTerms wideRank 32431180 319 0 = 0 := rfl
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair8 : pairedTerms wideRank 32431180 319 8 = 0 :=
+  pairedTerms_join (a:=0) (b:=8) (left:=0) (right:=0) secondPairStart (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair16 : pairedTerms wideRank 32431180 319 16 = 9351 :=
+  pairedTerms_join (a:=8) (b:=8) (left:=0) (right:=9351) secondPair8 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair24 : pairedTerms wideRank 32431180 319 24 = 18555 :=
+  pairedTerms_join (a:=16) (b:=8) (left:=9351) (right:=9204) secondPair16 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair32 : pairedTerms wideRank 32431180 319 32 = 36418 :=
+  pairedTerms_join (a:=24) (b:=8) (left:=18555) (right:=17863) secondPair24 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair40 : pairedTerms wideRank 32431180 319 40 = 45225 :=
+  pairedTerms_join (a:=32) (b:=8) (left:=36418) (right:=8807) secondPair32 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair48 : pairedTerms wideRank 32431180 319 48 = 53900 :=
+  pairedTerms_join (a:=40) (b:=8) (left:=45225) (right:=8675) secondPair40 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair56 : pairedTerms wideRank 32431180 319 56 = 70767 :=
+  pairedTerms_join (a:=48) (b:=8) (left:=53900) (right:=16867) secondPair48 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair64 : pairedTerms wideRank 32431180 319 64 = 79019 :=
+  pairedTerms_join (a:=56) (b:=8) (left:=70767) (right:=8252) secondPair56 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair72 : pairedTerms wideRank 32431180 319 72 = 95256 :=
+  pairedTerms_join (a:=64) (b:=8) (left:=79019) (right:=16237) secondPair64 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair80 : pairedTerms wideRank 32431180 319 80 = 103169 :=
+  pairedTerms_join (a:=72) (b:=8) (left:=95256) (right:=7913) secondPair72 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair88 : pairedTerms wideRank 32431180 319 88 = 111006 :=
+  pairedTerms_join (a:=80) (b:=8) (left:=103169) (right:=7837) secondPair80 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair96 : pairedTerms wideRank 32431180 319 96 = 118697 :=
+  pairedTerms_join (a:=88) (b:=8) (left:=111006) (right:=7691) secondPair88 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair104 : pairedTerms wideRank 32431180 319 104 = 133711 :=
+  pairedTerms_join (a:=96) (b:=8) (left:=118697) (right:=15014) secondPair96 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair112 : pairedTerms wideRank 32431180 319 112 = 133711 :=
+  pairedTerms_join (a:=104) (b:=8) (left:=133711) (right:=0) secondPair104 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair120 : pairedTerms wideRank 32431180 319 120 = 148348 :=
+  pairedTerms_join (a:=112) (b:=8) (left:=133711) (right:=14637) secondPair112 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair128 : pairedTerms wideRank 32431180 319 128 = 162704 :=
+  pairedTerms_join (a:=120) (b:=8) (left:=148348) (right:=14356) secondPair120 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair136 : pairedTerms wideRank 32431180 319 136 = 169768 :=
+  pairedTerms_join (a:=128) (b:=8) (left:=162704) (right:=7064) secondPair128 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair144 : pairedTerms wideRank 32431180 319 144 = 183591 :=
+  pairedTerms_join (a:=136) (b:=8) (left:=169768) (right:=13823) secondPair136 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair152 : pairedTerms wideRank 32431180 319 152 = 197245 :=
+  pairedTerms_join (a:=144) (b:=8) (left:=183591) (right:=13654) secondPair144 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair160 : pairedTerms wideRank 32431180 319 160 = 197245 :=
+  pairedTerms_join (a:=152) (b:=8) (left:=197245) (right:=0) secondPair152 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair168 : pairedTerms wideRank 32431180 319 168 = 203896 :=
+  pairedTerms_join (a:=160) (b:=8) (left:=197245) (right:=6651) secondPair160 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair176 : pairedTerms wideRank 32431180 319 176 = 216946 :=
+  pairedTerms_join (a:=168) (b:=8) (left:=203896) (right:=13050) secondPair168 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair184 : pairedTerms wideRank 32431180 319 184 = 223344 :=
+  pairedTerms_join (a:=176) (b:=8) (left:=216946) (right:=6398) secondPair176 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair192 : pairedTerms wideRank 32431180 319 192 = 235992 :=
+  pairedTerms_join (a:=184) (b:=8) (left:=223344) (right:=12648) secondPair184 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair200 : pairedTerms wideRank 32431180 319 200 = 235992 :=
+  pairedTerms_join (a:=192) (b:=8) (left:=235992) (right:=0) secondPair192 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair208 : pairedTerms wideRank 32431180 319 208 = 248286 :=
+  pairedTerms_join (a:=200) (b:=8) (left:=235992) (right:=12294) secondPair200 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair216 : pairedTerms wideRank 32431180 319 216 = 248286 :=
+  pairedTerms_join (a:=208) (b:=8) (left:=248286) (right:=0) secondPair208 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair224 : pairedTerms wideRank 32431180 319 224 = 254239 :=
+  pairedTerms_join (a:=216) (b:=8) (left:=248286) (right:=5953) secondPair216 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair232 : pairedTerms wideRank 32431180 319 232 = 260134 :=
+  pairedTerms_join (a:=224) (b:=8) (left:=254239) (right:=5895) secondPair224 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair240 : pairedTerms wideRank 32431180 319 240 = 265930 :=
+  pairedTerms_join (a:=232) (b:=8) (left:=260134) (right:=5796) secondPair232 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair248 : pairedTerms wideRank 32431180 319 248 = 271664 :=
+  pairedTerms_join (a:=240) (b:=8) (left:=265930) (right:=5734) secondPair240 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair256 : pairedTerms wideRank 32431180 319 256 = 282996 :=
+  pairedTerms_join (a:=248) (b:=8) (left:=271664) (right:=11332) secondPair248 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair264 : pairedTerms wideRank 32431180 319 264 = 288592 :=
+  pairedTerms_join (a:=256) (b:=8) (left:=282996) (right:=5596) secondPair256 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair272 : pairedTerms wideRank 32431180 319 272 = 294100 :=
+  pairedTerms_join (a:=264) (b:=8) (left:=288592) (right:=5508) secondPair264 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair280 : pairedTerms wideRank 32431180 319 280 = 299558 :=
+  pairedTerms_join (a:=272) (b:=8) (left:=294100) (right:=5458) secondPair272 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair288 : pairedTerms wideRank 32431180 319 288 = 310351 :=
+  pairedTerms_join (a:=280) (b:=8) (left:=299558) (right:=10793) secondPair280 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair296 : pairedTerms wideRank 32431180 319 296 = 320977 :=
+  pairedTerms_join (a:=288) (b:=8) (left:=310351) (right:=10626) secondPair288 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair304 : pairedTerms wideRank 32431180 319 304 = 331474 :=
+  pairedTerms_join (a:=296) (b:=8) (left:=320977) (right:=10497) secondPair296 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair312 : pairedTerms wideRank 32431180 319 312 = 331474 :=
+  pairedTerms_join (a:=304) (b:=8) (left:=331474) (right:=0) secondPair304 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair320 : pairedTerms wideRank 32431180 319 320 = 336616 :=
+  pairedTerms_join (a:=312) (b:=8) (left:=331474) (right:=5142) secondPair312 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair328 : pairedTerms wideRank 32431180 319 328 = 346750 :=
+  pairedTerms_join (a:=320) (b:=8) (left:=336616) (right:=10134) secondPair320 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair336 : pairedTerms wideRank 32431180 319 336 = 356762 :=
+  pairedTerms_join (a:=328) (b:=8) (left:=346750) (right:=10012) secondPair328 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair344 : pairedTerms wideRank 32431180 319 344 = 366626 :=
+  pairedTerms_join (a:=336) (b:=8) (left:=356762) (right:=9864) secondPair336 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair352 : pairedTerms wideRank 32431180 319 352 = 366626 :=
+  pairedTerms_join (a:=344) (b:=8) (left:=366626) (right:=0) secondPair344 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair360 : pairedTerms wideRank 32431180 319 360 = 376280 :=
+  pairedTerms_join (a:=352) (b:=8) (left:=366626) (right:=9654) secondPair352 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair368 : pairedTerms wideRank 32431180 319 368 = 381050 :=
+  pairedTerms_join (a:=360) (b:=8) (left:=376280) (right:=4770) secondPair360 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair376 : pairedTerms wideRank 32431180 319 376 = 385774 :=
+  pairedTerms_join (a:=368) (b:=8) (left:=381050) (right:=4724) secondPair368 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair384 : pairedTerms wideRank 32431180 319 384 = 390433 :=
+  pairedTerms_join (a:=376) (b:=8) (left:=385774) (right:=4659) secondPair376 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair392 : pairedTerms wideRank 32431180 319 392 = 395045 :=
+  pairedTerms_join (a:=384) (b:=8) (left:=390433) (right:=4612) secondPair384 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair400 : pairedTerms wideRank 32431180 319 400 = 395045 :=
+  pairedTerms_join (a:=392) (b:=8) (left:=395045) (right:=0) secondPair392 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair408 : pairedTerms wideRank 32431180 319 408 = 399599 :=
+  pairedTerms_join (a:=400) (b:=8) (left:=395045) (right:=4554) secondPair400 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair416 : pairedTerms wideRank 32431180 319 416 = 408580 :=
+  pairedTerms_join (a:=408) (b:=8) (left:=399599) (right:=8981) secondPair408 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair424 : pairedTerms wideRank 32431180 319 424 = 413016 :=
+  pairedTerms_join (a:=416) (b:=8) (left:=408580) (right:=4436) secondPair416 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair432 : pairedTerms wideRank 32431180 319 432 = 417432 :=
+  pairedTerms_join (a:=424) (b:=8) (left:=413016) (right:=4416) secondPair424 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair440 : pairedTerms wideRank 32431180 319 440 = 426156 :=
+  pairedTerms_join (a:=432) (b:=8) (left:=417432) (right:=8724) secondPair432 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair448 : pairedTerms wideRank 32431180 319 448 = 430477 :=
+  pairedTerms_join (a:=440) (b:=8) (left:=426156) (right:=4321) secondPair440 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair456 : pairedTerms wideRank 32431180 319 456 = 438999 :=
+  pairedTerms_join (a:=448) (b:=8) (left:=430477) (right:=8522) secondPair448 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair464 : pairedTerms wideRank 32431180 319 464 = 438999 :=
+  pairedTerms_join (a:=456) (b:=8) (left:=438999) (right:=0) secondPair456 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair472 : pairedTerms wideRank 32431180 319 472 = 443175 :=
+  pairedTerms_join (a:=464) (b:=8) (left:=438999) (right:=4176) secondPair464 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair480 : pairedTerms wideRank 32431180 319 480 = 447297 :=
+  pairedTerms_join (a:=472) (b:=8) (left:=443175) (right:=4122) secondPair472 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair488 : pairedTerms wideRank 32431180 319 488 = 447297 :=
+  pairedTerms_join (a:=480) (b:=8) (left:=447297) (right:=0) secondPair480 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair496 : pairedTerms wideRank 32431180 319 496 = 455431 :=
+  pairedTerms_join (a:=488) (b:=8) (left:=447297) (right:=8134) secondPair488 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair504 : pairedTerms wideRank 32431180 319 504 = 459445 :=
+  pairedTerms_join (a:=496) (b:=8) (left:=455431) (right:=4014) secondPair496 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair512 : pairedTerms wideRank 32431180 319 512 = 471411 :=
+  pairedTerms_join (a:=504) (b:=8) (left:=459445) (right:=11966) secondPair504 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair544 : pairedTerms wideRank 32431180 319 544 = 486911 :=
+  pairedTerms_join (a:=512) (b:=32) (left:=471411) (right:=15500) secondPair512 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair576 : pairedTerms wideRank 32431180 319 576 = 505733 :=
+  pairedTerms_join (a:=544) (b:=32) (left:=486911) (right:=18822) secondPair544 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair608 : pairedTerms wideRank 32431180 319 608 = 516617 :=
+  pairedTerms_join (a:=576) (b:=32) (left:=505733) (right:=10884) secondPair576 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair640 : pairedTerms wideRank 32431180 319 640 = 534220 :=
+  pairedTerms_join (a:=608) (b:=32) (left:=516617) (right:=17603) secondPair608 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair672 : pairedTerms wideRank 32431180 319 672 = 547825 :=
+  pairedTerms_join (a:=640) (b:=32) (left:=534220) (right:=13605) secondPair640 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair704 : pairedTerms wideRank 32431180 319 704 = 567531 :=
+  pairedTerms_join (a:=672) (b:=32) (left:=547825) (right:=19706) secondPair672 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair736 : pairedTerms wideRank 32431180 319 736 = 583452 :=
+  pairedTerms_join (a:=704) (b:=32) (left:=567531) (right:=15921) secondPair704 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair768 : pairedTerms wideRank 32431180 319 768 = 592791 :=
+  pairedTerms_join (a:=736) (b:=32) (left:=583452) (right:=9339) secondPair736 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair800 : pairedTerms wideRank 32431180 319 800 = 613924 :=
+  pairedTerms_join (a:=768) (b:=32) (left:=592791) (right:=21133) secondPair768 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair832 : pairedTerms wideRank 32431180 319 832 = 619823 :=
+  pairedTerms_join (a:=800) (b:=32) (left:=613924) (right:=5899) secondPair800 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair864 : pairedTerms wideRank 32431180 319 864 = 634072 :=
+  pairedTerms_join (a:=832) (b:=32) (left:=619823) (right:=14249) secondPair832 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair896 : pairedTerms wideRank 32431180 319 896 = 645152 :=
+  pairedTerms_join (a:=864) (b:=32) (left:=634072) (right:=11080) secondPair864 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair928 : pairedTerms wideRank 32431180 319 928 = 658659 :=
+  pairedTerms_join (a:=896) (b:=32) (left:=645152) (right:=13507) secondPair896 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair960 : pairedTerms wideRank 32431180 319 960 = 666539 :=
+  pairedTerms_join (a:=928) (b:=32) (left:=658659) (right:=7880) secondPair928 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair992 : pairedTerms wideRank 32431180 319 992 = 687007 :=
+  pairedTerms_join (a:=960) (b:=32) (left:=666539) (right:=20468) secondPair960 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1024 : pairedTerms wideRank 32431180 319 1024 = 694523 :=
+  pairedTerms_join (a:=992) (b:=32) (left:=687007) (right:=7516) secondPair992 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1056 : pairedTerms wideRank 32431180 319 1056 = 701784 :=
+  pairedTerms_join (a:=1024) (b:=32) (left:=694523) (right:=7261) secondPair1024 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1088 : pairedTerms wideRank 32431180 319 1088 = 706541 :=
+  pairedTerms_join (a:=1056) (b:=32) (left:=701784) (right:=4757) secondPair1056 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1120 : pairedTerms wideRank 32431180 319 1120 = 718135 :=
+  pairedTerms_join (a:=1088) (b:=32) (left:=706541) (right:=11594) secondPair1088 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1152 : pairedTerms wideRank 32431180 319 1152 = 729507 :=
+  pairedTerms_join (a:=1120) (b:=32) (left:=718135) (right:=11372) secondPair1120 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1184 : pairedTerms wideRank 32431180 319 1184 = 744995 :=
+  pairedTerms_join (a:=1152) (b:=32) (left:=729507) (right:=15488) secondPair1152 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1216 : pairedTerms wideRank 32431180 319 1216 = 751453 :=
+  pairedTerms_join (a:=1184) (b:=32) (left:=744995) (right:=6458) secondPair1184 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1248 : pairedTerms wideRank 32431180 319 1248 = 759887 :=
+  pairedTerms_join (a:=1216) (b:=32) (left:=751453) (right:=8434) secondPair1216 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1280 : pairedTerms wideRank 32431180 319 1280 = 770227 :=
+  pairedTerms_join (a:=1248) (b:=32) (left:=759887) (right:=10340) secondPair1248 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1312 : pairedTerms wideRank 32431180 319 1312 = 784354 :=
+  pairedTerms_join (a:=1280) (b:=32) (left:=770227) (right:=14127) secondPair1280 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1344 : pairedTerms wideRank 32431180 319 1344 = 788298 :=
+  pairedTerms_join (a:=1312) (b:=32) (left:=784354) (right:=3944) secondPair1312 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1376 : pairedTerms wideRank 32431180 319 1376 = 796044 :=
+  pairedTerms_join (a:=1344) (b:=32) (left:=788298) (right:=7746) secondPair1344 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1408 : pairedTerms wideRank 32431180 319 1408 = 805502 :=
+  pairedTerms_join (a:=1376) (b:=32) (left:=796044) (right:=9458) secondPair1376 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1472 : pairedTerms wideRank 32431180 319 1472 = 821994 :=
+  pairedTerms_join (a:=1408) (b:=64) (left:=805502) (right:=16492) secondPair1408 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1536 : pairedTerms wideRank 32431180 319 1536 = 830801 :=
+  pairedTerms_join (a:=1472) (b:=64) (left:=821994) (right:=8807) secondPair1472 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1600 : pairedTerms wideRank 32431180 319 1600 = 847740 :=
+  pairedTerms_join (a:=1536) (b:=64) (left:=830801) (right:=16939) secondPair1536 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1664 : pairedTerms wideRank 32431180 319 1664 = 857495 :=
+  pairedTerms_join (a:=1600) (b:=64) (left:=847740) (right:=9755) secondPair1600 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1728 : pairedTerms wideRank 32431180 319 1728 = 873220 :=
+  pairedTerms_join (a:=1664) (b:=64) (left:=857495) (right:=15725) secondPair1664 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1792 : pairedTerms wideRank 32431180 319 1792 = 885283 :=
+  pairedTerms_join (a:=1728) (b:=64) (left:=873220) (right:=12063) secondPair1728 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1856 : pairedTerms wideRank 32431180 319 1856 = 898356 :=
+  pairedTerms_join (a:=1792) (b:=64) (left:=885283) (right:=13073) secondPair1792 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1920 : pairedTerms wideRank 32431180 319 1920 = 906693 :=
+  pairedTerms_join (a:=1856) (b:=64) (left:=898356) (right:=8337) secondPair1856 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair1984 : pairedTerms wideRank 32431180 319 1984 = 920105 :=
+  pairedTerms_join (a:=1920) (b:=64) (left:=906693) (right:=13412) secondPair1920 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2048 : pairedTerms wideRank 32431180 319 2048 = 930460 :=
+  pairedTerms_join (a:=1984) (b:=64) (left:=920105) (right:=10355) secondPair1984 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2112 : pairedTerms wideRank 32431180 319 2112 = 942940 :=
+  pairedTerms_join (a:=2048) (b:=64) (left:=930460) (right:=12480) secondPair2048 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2176 : pairedTerms wideRank 32431180 319 2176 = 951378 :=
+  pairedTerms_join (a:=2112) (b:=64) (left:=942940) (right:=8438) secondPair2112 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2240 : pairedTerms wideRank 32431180 319 2240 = 960610 :=
+  pairedTerms_join (a:=2176) (b:=64) (left:=951378) (right:=9232) secondPair2176 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2304 : pairedTerms wideRank 32431180 319 2304 = 967271 :=
+  pairedTerms_join (a:=2240) (b:=64) (left:=960610) (right:=6661) secondPair2240 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2368 : pairedTerms wideRank 32431180 319 2368 = 975852 :=
+  pairedTerms_join (a:=2304) (b:=64) (left:=967271) (right:=8581) secondPair2304 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2432 : pairedTerms wideRank 32431180 319 2432 = 988298 :=
+  pairedTerms_join (a:=2368) (b:=64) (left:=975852) (right:=12446) secondPair2368 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2496 : pairedTerms wideRank 32431180 319 2496 = 996255 :=
+  pairedTerms_join (a:=2432) (b:=64) (left:=988298) (right:=7957) secondPair2432 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2560 : pairedTerms wideRank 32431180 319 2560 = 1003008 :=
+  pairedTerms_join (a:=2496) (b:=64) (left:=996255) (right:=6753) secondPair2496 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2624 : pairedTerms wideRank 32431180 319 2624 = 1010454 :=
+  pairedTerms_join (a:=2560) (b:=64) (left:=1003008) (right:=7446) secondPair2560 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2688 : pairedTerms wideRank 32431180 319 2688 = 1016742 :=
+  pairedTerms_join (a:=2624) (b:=64) (left:=1010454) (right:=6288) secondPair2624 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2752 : pairedTerms wideRank 32431180 319 2752 = 1023675 :=
+  pairedTerms_join (a:=2688) (b:=64) (left:=1016742) (right:=6933) secondPair2688 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2816 : pairedTerms wideRank 32431180 319 2816 = 1028705 :=
+  pairedTerms_join (a:=2752) (b:=64) (left:=1023675) (right:=5030) secondPair2752 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2880 : pairedTerms wideRank 32431180 319 2880 = 1034352 :=
+  pairedTerms_join (a:=2816) (b:=64) (left:=1028705) (right:=5647) secondPair2816 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair2944 : pairedTerms wideRank 32431180 319 2944 = 1041347 :=
+  pairedTerms_join (a:=2880) (b:=64) (left:=1034352) (right:=6995) secondPair2880 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3008 : pairedTerms wideRank 32431180 319 3008 = 1046568 :=
+  pairedTerms_join (a:=2944) (b:=64) (left:=1041347) (right:=5221) secondPair2944 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3072 : pairedTerms wideRank 32431180 319 3072 = 1053054 :=
+  pairedTerms_join (a:=3008) (b:=64) (left:=1046568) (right:=6486) secondPair3008 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3136 : pairedTerms wideRank 32431180 319 3136 = 1056530 :=
+  pairedTerms_join (a:=3072) (b:=64) (left:=1053054) (right:=3476) secondPair3072 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3200 : pairedTerms wideRank 32431180 319 3200 = 1062531 :=
+  pairedTerms_join (a:=3136) (b:=64) (left:=1056530) (right:=6001) secondPair3136 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3264 : pairedTerms wideRank 32431180 319 3264 = 1068907 :=
+  pairedTerms_join (a:=3200) (b:=64) (left:=1062531) (right:=6376) secondPair3200 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3328 : pairedTerms wideRank 32431180 319 3328 = 1074393 :=
+  pairedTerms_join (a:=3264) (b:=64) (left:=1068907) (right:=5486) secondPair3264 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3392 : pairedTerms wideRank 32431180 319 3392 = 1079058 :=
+  pairedTerms_join (a:=3328) (b:=64) (left:=1074393) (right:=4665) secondPair3328 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3456 : pairedTerms wideRank 32431180 319 3456 = 1082958 :=
+  pairedTerms_join (a:=3392) (b:=64) (left:=1079058) (right:=3900) secondPair3392 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3520 : pairedTerms wideRank 32431180 319 3520 = 1086701 :=
+  pairedTerms_join (a:=3456) (b:=64) (left:=1082958) (right:=3743) secondPair3456 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3584 : pairedTerms wideRank 32431180 319 3584 = 1090302 :=
+  pairedTerms_join (a:=3520) (b:=64) (left:=1086701) (right:=3601) secondPair3520 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3648 : pairedTerms wideRank 32431180 319 3648 = 1094739 :=
+  pairedTerms_join (a:=3584) (b:=64) (left:=1090302) (right:=4437) secondPair3584 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3712 : pairedTerms wideRank 32431180 319 3712 = 1098929 :=
+  pairedTerms_join (a:=3648) (b:=64) (left:=1094739) (right:=4190) secondPair3648 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3776 : pairedTerms wideRank 32431180 319 3776 = 1102041 :=
+  pairedTerms_join (a:=3712) (b:=64) (left:=1098929) (right:=3112) secondPair3712 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3840 : pairedTerms wideRank 32431180 319 3840 = 1105436 :=
+  pairedTerms_join (a:=3776) (b:=64) (left:=1102041) (right:=3395) secondPair3776 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3904 : pairedTerms wideRank 32431180 319 3904 = 1107866 :=
+  pairedTerms_join (a:=3840) (b:=64) (left:=1105436) (right:=2430) secondPair3840 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair3968 : pairedTerms wideRank 32431180 319 3968 = 1111714 :=
+  pairedTerms_join (a:=3904) (b:=64) (left:=1107866) (right:=3848) secondPair3904 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4032 : pairedTerms wideRank 32431180 319 4032 = 1113872 :=
+  pairedTerms_join (a:=3968) (b:=64) (left:=1111714) (right:=2158) secondPair3968 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4096 : pairedTerms wideRank 32431180 319 4096 = 1115930 :=
+  pairedTerms_join (a:=4032) (b:=64) (left:=1113872) (right:=2058) secondPair4032 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4160 : pairedTerms wideRank 32431180 319 4160 = 1118222 :=
+  pairedTerms_join (a:=4096) (b:=64) (left:=1115930) (right:=2292) secondPair4096 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4224 : pairedTerms wideRank 32431180 319 4224 = 1120694 :=
+  pairedTerms_join (a:=4160) (b:=64) (left:=1118222) (right:=2472) secondPair4160 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4288 : pairedTerms wideRank 32431180 319 4288 = 1123021 :=
+  pairedTerms_join (a:=4224) (b:=64) (left:=1120694) (right:=2327) secondPair4224 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4352 : pairedTerms wideRank 32431180 319 4352 = 1125184 :=
+  pairedTerms_join (a:=4288) (b:=64) (left:=1123021) (right:=2163) secondPair4288 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4416 : pairedTerms wideRank 32431180 319 4416 = 1127193 :=
+  pairedTerms_join (a:=4352) (b:=64) (left:=1125184) (right:=2009) secondPair4352 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4480 : pairedTerms wideRank 32431180 319 4480 = 1128582 :=
+  pairedTerms_join (a:=4416) (b:=64) (left:=1127193) (right:=1389) secondPair4416 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4544 : pairedTerms wideRank 32431180 319 4544 = 1129896 :=
+  pairedTerms_join (a:=4480) (b:=64) (left:=1128582) (right:=1314) secondPair4480 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4608 : pairedTerms wideRank 32431180 319 4608 = 1131102 :=
+  pairedTerms_join (a:=4544) (b:=64) (left:=1129896) (right:=1206) secondPair4544 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4672 : pairedTerms wideRank 32431180 319 4672 = 1132944 :=
+  pairedTerms_join (a:=4608) (b:=64) (left:=1131102) (right:=1842) secondPair4608 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4736 : pairedTerms wideRank 32431180 319 4736 = 1134454 :=
+  pairedTerms_join (a:=4672) (b:=64) (left:=1132944) (right:=1510) secondPair4672 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4800 : pairedTerms wideRank 32431180 319 4800 = 1135653 :=
+  pairedTerms_join (a:=4736) (b:=64) (left:=1134454) (right:=1199) secondPair4736 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4864 : pairedTerms wideRank 32431180 319 4864 = 1136440 :=
+  pairedTerms_join (a:=4800) (b:=64) (left:=1135653) (right:=787) secondPair4800 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4928 : pairedTerms wideRank 32431180 319 4928 = 1137244 :=
+  pairedTerms_join (a:=4864) (b:=64) (left:=1136440) (right:=804) secondPair4864 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair4992 : pairedTerms wideRank 32431180 319 4992 = 1137940 :=
+  pairedTerms_join (a:=4928) (b:=64) (left:=1137244) (right:=696) secondPair4928 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair5056 : pairedTerms wideRank 32431180 319 5056 = 1138286 :=
+  pairedTerms_join (a:=4992) (b:=64) (left:=1137940) (right:=346) secondPair4992 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair5120 : pairedTerms wideRank 32431180 319 5120 = 1138991 :=
+  pairedTerms_join (a:=5056) (b:=64) (left:=1138286) (right:=705) secondPair5056 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair5184 : pairedTerms wideRank 32431180 319 5184 = 1139446 :=
+  pairedTerms_join (a:=5120) (b:=64) (left:=1138991) (right:=455) secondPair5120 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair5248 : pairedTerms wideRank 32431180 319 5248 = 1139779 :=
+  pairedTerms_join (a:=5184) (b:=64) (left:=1139446) (right:=333) secondPair5184 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair5312 : pairedTerms wideRank 32431180 319 5312 = 1139905 :=
+  pairedTerms_join (a:=5248) (b:=64) (left:=1139779) (right:=126) secondPair5248 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem secondPair5376 : pairedTerms wideRank 32431180 319 5376 = 1140008 :=
+  pairedTerms_join (a:=5312) (b:=64) (left:=1139905) (right:=103) secondPair5312 (by decide +kernel) (by decide)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem second_witness_sum : ∃ rank : ℕ → ℕ, (∀ z < 102400, rank z = Nat.count Nat.Prime z) ∧
+    (∑ p ∈ Finset.Ico 319 (319+5376), if p.Prime then rank (32431180/p+1)-rank p else 0) = 1140008 := by
+  exact ⟨wideRank, fun _ h => wideRank_sound h, (pairedTerms_sum wideRank 32431180 319 5376).symm.trans secondPair5376⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem rank_interval_transfer {x lo length cap correction : ℕ} (rank : ℕ → ℕ)
+    (hl : 0 < lo) (hroot : x.sqrt+1 = lo+length) (hi : x.sqrt < cap)
+    (hdiv : x/lo+1 < cap) (reads : ∀ z < cap, rank z = Nat.count Nat.Prime z)
+    (total : (∑ p ∈ Finset.Ico lo (lo+length), if p.Prime then rank (x/p+1)-rank p else 0) = correction) :
+    (∑ p ∈ primeInterval lo x.sqrt, (Nat.count Nat.Prime (x/p+1)-Nat.count Nat.Prime p)) = correction := by
+  have eqs : (∑ p ∈ primeInterval lo x.sqrt, (rank (x/p+1)-rank p)) =
+      ∑ p ∈ primeInterval lo x.sqrt, (Nat.count Nat.Prime (x/p+1)-Nat.count Nat.Prime p) := by
+    apply Finset.sum_congr rfl
+    intro p hp
+    obtain ⟨left,right⟩ := Finset.mem_Icc.mp (Finset.mem_filter.mp hp).1
+    have ub : x/p ≤ x/lo := Nat.div_le_div_left left hl
+    rw [reads p (by omega), reads _ (by omega)]
+  rw [←eqs, primeInterval, ←Finset.Ico_add_one_right_eq_Icc, Finset.sum_filter, hroot]
+  exact total
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem second_partner_endpoint : Nat.count Nat.Prime 32431181 = 1998754 := by
+  obtain ⟨rank,reads,total⟩ := second_witness_sum
+  have p := @rank_interval_transfer 32431180 319 5376 102400 1140008 rank
+    (by decide) (by decide +kernel) (by decide +kernel) (by decide) reads total
+  have h0 : Nat.count Nat.Prime 231 = 50 := by decide +kernel
+  have h1 : Nat.count (fun k => (231+k).Prime) 44 = 8 := by decide +kernel
+  have h2 : Nat.count (fun k => (275+k).Prime) 44 = 8 := by decide +kernel
+  have cut : Nat.count Nat.Prime 319 = 66 := by
+    rw [show (319:ℕ) = 275+44 by decide, Nat.count_add, h2,
+      show (275:ℕ) = 231+44 by decide, Nat.count_add, h1, h0]
+  exact @count_from_meissel_values 318 32431180 3138697 66 1140008 1998754
+    (by decide) (by decide) (by decide) second_survivor_certificate cut p (by decide)
+
 end A247824EndpointCounts
 
 namespace OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1_H2_R1
@@ -2077,6 +3502,24 @@ theorem anchors_from_bounded_counts (rank : ℕ → ℕ)
 /-- There are exactly 803442 primes below the first endpoint of the second partner interval. -/
 theorem first_partner_endpoint : Nat.count Nat.Prime 12251549 = 803442 :=
   A247824EndpointCounts.first_partner_endpoint
+
+/-- The second nontrivial partner interval starts after exactly 1998754 primes. -/
+theorem second_partner_endpoint : Nat.count Nat.Prime 32431181 = 1998754 :=
+  A247824EndpointCounts.second_partner_endpoint
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+/-- The 803443rd prime is the lower endpoint for quotient 15. -/
+theorem first_partner_value : Nat.nth Nat.Prime 803442 = 12251549 := by
+  rw [←first_partner_endpoint]
+  exact Nat.nth_count (by norm_num : Nat.Prime 12251549)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+/-- The 1998755th prime is the lower endpoint for quotient 16. -/
+theorem second_partner_value : Nat.nth Nat.Prime 1998754 = 32431181 := by
+  rw [←second_partner_endpoint]
+  exact Nat.nth_count (by norm_num : Nat.Prime 32431181)
 
 theorem main : H1 → H2 → H3 → OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1.H2 := by
   intro anchors checks sieve n lower upper
