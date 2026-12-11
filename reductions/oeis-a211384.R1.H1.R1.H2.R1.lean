@@ -55,27 +55,101 @@ theorem divisible_by_21 {n : ℕ} (hn : 26 ≤ n) (hodd : ¬ 2 ∣ n) (h21 : 21 
     ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
   exact divisible_term_obstruction hodd (by omega) h21 (by rw [a21]; decide)
 
+lemma term_pos (n : ℕ) (hn : 1 ≤ n) : 0 < a n := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn3 : 3 ≤ n
+    · let L := n.properDivisors.lcm a
+      have hL : 0 < L := by
+        apply Nat.pos_of_ne_zero
+        apply Finset.lcm_ne_zero_iff.mpr
+        intro d hd
+        have hdpos := Nat.pos_of_mem_properDivisors hd
+        have hdlt := (Nat.mem_properDivisors.mp hd).2
+        exact Nat.ne_of_gt (ih d hdlt hdpos)
+      rw [recurrence n hn3]
+      exact Nat.mul_pos (Nat.succ_pos _) hL
+    · have : n = 1 ∨ n = 2 := by omega
+      rcases this with rfl | rfl <;> decide
+
+lemma term_step (n : ℕ) : a n < a (n + 1) := by
+  by_cases hn : 2 ≤ n
+  · let L := (n + 1).properDivisors.lcm a
+    have hL : 0 < L := by
+      apply Nat.pos_of_ne_zero
+      apply Finset.lcm_ne_zero_iff.mpr
+      intro d hd
+      exact Nat.ne_of_gt (term_pos d (Nat.pos_of_mem_properDivisors hd))
+    have hmod := Nat.mod_lt (a n) hL
+    have hdiv := Nat.mod_add_div (a n) L
+    rw [Nat.mul_comm L (a n / L)] at hdiv
+    rw [recurrence (n + 1) (by omega), Nat.add_sub_cancel]
+    change a n < (a n / L + 1) * L
+    rw [Nat.add_mul, Nat.one_mul]
+    omega
+  · have : n = 0 ∨ n = 1 := by omega
+    rcases this with rfl | rfl <;> decide
+
+lemma term_strictMono : StrictMono a := strictMono_nat_of_lt_succ term_step
+
+theorem prime_candidate_obstruction {n : ℕ} (hn : 2 ≤ n) (hnprime : ¬ n.Prime)
+    (hcandidate : (a (n - 1) + 1).Prime) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
+  obtain ⟨p, hp, q, hq⟩ := Nat.exists_prime_and_dvd (show n ≠ 1 by omega)
+  have hpdiv : p ∣ n := ⟨q, hq⟩
+  have hq0 : q ≠ 0 := by
+    intro h
+    subst q
+    simp at hq
+    omega
+  have hq1 : q ≠ 1 := by
+    intro h
+    subst q
+    simp at hq
+    apply hnprime
+    rw [hq]
+    exact hp
+  have hqge : 2 ≤ q := by omega
+  have hdiv : n / p = q := by rw [hq, Nat.mul_comm, Nat.mul_div_cancel _ hp.pos]
+  have hqprev : q ≤ n - 1 := by
+    have hlt := Nat.div_lt_self (show 0 < n by omega) hp.one_lt
+    rw [hdiv] at hlt
+    omega
+  have hlow : 1 < a q := by
+    have h := term_strictMono.monotone hqge
+    have ha2 : a 2 = 3 := by decide
+    rw [ha2] at h
+    omega
+  have hupp : a q ≤ a (n - 1) := term_strictMono.monotone hqprev
+  refine ⟨p, hp, hpdiv, ?_⟩
+  intro hd
+  rw [hdiv] at hd
+  rcases (Nat.dvd_prime hcandidate).mp hd with heq | heq <;> omega
+
+
 /-- Odd indices not divisible by 3 whose proper-divisor terms are coprime to the previous term. -/
-def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → ¬ 3 ∣ n →
+def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → ¬ (a (n - 1) + 1).Prime → ¬ 3 ∣ n →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
 /-- Odd indices divisible by 3 whose proper-divisor terms are coprime to the previous term. -/
-def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → 3 ∣ n →
+def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → ¬ (a (n - 1) + 1).Prime → 3 ∣ n →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
 theorem main : H1 → H2 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
   intro h1 h2 n hn hodd hpow
-  by_cases hbad : ∃ d : ℕ, d < n ∧ d ∣ n ∧ ¬ Nat.Coprime (a d) (a (n - 1))
-  · obtain ⟨d, hlt, hdvd, hcop⟩ := hbad
-    exact non_coprime_divisor_obstruction hlt hdvd dvd_rfl hcop
-  · have hnone : ∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1)) := by
-      intro d hlt hdvd
-      by_contra hcop
-      exact hbad ⟨d, hlt, hdvd, hcop⟩
-    by_cases h3 : 3 ∣ n
-    · exact h2 n hn hodd hpow h3 hnone
-    · exact h1 n hn hodd hpow h3 hnone
+  by_cases hp : (a (n - 1) + 1).Prime
+  · exact prime_candidate_obstruction (by omega) (fun h => hpow h.isPrimePow) hp
+  · by_cases hbad : ∃ d : ℕ, d < n ∧ d ∣ n ∧ ¬ Nat.Coprime (a d) (a (n - 1))
+    · obtain ⟨d, hlt, hdvd, hcop⟩ := hbad
+      exact non_coprime_divisor_obstruction hlt hdvd dvd_rfl hcop
+    · have hnone : ∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1)) := by
+        intro d hlt hdvd
+        by_contra hcop
+        exact hbad ⟨d, hlt, hdvd, hcop⟩
+      by_cases h3 : 3 ∣ n
+      · exact h2 n hn hodd hpow hp h3 hnone
+      · exact h1 n hn hodd hpow hp h3 hnone
 
 end OMA.R_oeis_a211384_R1_H1_R1_H2_R1
