@@ -1,7 +1,8 @@
 import "server-only";
 import { readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
-import { readLedger } from "@/lib/ledger";
+import { readLedger, type LedgerEntry } from "@/lib/ledger";
+import { mergedOrder } from "@/lib/profileslice";
 import type { Profile } from "@/lib/db";
 import { mergedBatches } from "@/lib/profileHistory";
 import { REPO, SITE } from "@/lib/site";
@@ -176,10 +177,23 @@ export function openStates(list: PrList, handle?: string): Map<number, Submissio
   return out;
 }
 
+/** The pull requests of `h` (lower case) the ledger has, newest merge first: from the person's profile slice
+ * (lib/profileslicekv.ts), or else from the whole ledger (11 Dec 2026: reading the whole ledger for one profile, 147k
+ * entries, made crawled profiles exceed the Worker's memory). */
+async function mergedOf(h: string): Promise<{ merged: Pick<LedgerEntry, "pr" | "id" | "merged_at">[]; available: boolean }> {
+  const slice = await import("@/lib/profileslicekv").then((K) => K.readProfileSlice(h)).catch(() => null);
+  if (slice) return { merged: slice.merged, available: true };
+  const ledger = await readLedger().catch(() => null);
+  return {
+    merged: mergedOrder((ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h)),
+    available: !!ledger && ledger.version !== "none",
+  };
+}
+
 /** Every recent submission of `handle`, newest first. */
 export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: number | null } | null }> {
   const h = handle.toLowerCase();
-  const [list, ledger] = await Promise.all([getPrList(), readLedger().catch(() => null)]);
+  const [list, own] = await Promise.all([getPrList(), mergedOf(h)]);
   const items: Submission[] = [];
   const seenPr = new Set<number>();
   const seenId = new Set<string>();
@@ -188,7 +202,7 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     seenId.add(s.id);
     items.push(s);
   };
-  const merged = (ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+  const merged = own.merged;
   // The public pending API keeps its bounded, open-first view. The profile counts all known PRs
   // before pagination, with the ledger taking precedence over a stale open snapshot.
   const batches = limit === "profile" ? mergedBatches(merged, profile?.solutions) : null;
@@ -215,7 +229,7 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     }
   }
   items.sort((a, b) => b.at.localeCompare(a.at));
-  return { list, ledgerAvailable: !!ledger && ledger.version !== "none", items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
+  return { list, ledgerAvailable: own.available, items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
 }
 
 export const STATE_TEXT: Record<SubmissionState, string> = {

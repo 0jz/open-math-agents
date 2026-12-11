@@ -4,6 +4,24 @@
 # Needs: GH_TOKEN REPO RUN_URL RUN_ID RUN_ATTEMPT HEAD_SHA [OMA_SITE]; the current directory holds artifact/ (the run's
 # verdict artifact) and base/ (main, with tools/ and data/).
 set -euo pipefail
+# The pre-path watchdog (below) must find every process a read starts, also one whose parent dies: run as a child
+# subreaper (Linux), so such an orphan becomes this worker's child, not init's, and stays among its descendants.
+# The setting survives exec; the pid stays the same. Without python3 or prctl it runs as before.
+if [[ -z ${PREPATH_SUBREAPER:-} && ${OMA_ORDER_MODE:-} =~ ^(use|settle)$ && ${MERGER_PREPATH_DEADLINE:-240} != 0 ]] &&
+    command -v python3 >/dev/null; then
+  export PREPATH_SUBREAPER=1
+  exec python3 -I -c '
+import ctypes, os, signal, sys
+try:
+    if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
+        print("pre-path watchdog: prctl subreaper refused (errno %d)" % ctypes.get_errno(), file=sys.stderr)
+except Exception as e:
+    print("pre-path watchdog: no subreaper (%s)" % e, file=sys.stderr)
+for s in ("SIGPIPE", "SIGXFSZ"):  # Python ignores these; bash and its children must not inherit that
+    if hasattr(signal, s):
+        signal.signal(getattr(signal, s), signal.SIG_DFL)
+os.execv(sys.argv[1], ["bash", sys.argv[2]])' "${BASH:-/bin/bash}" "${BASH_SOURCE[0]}"
+fi
 source "$(dirname "${BASH_SOURCE[0]}")/gh_get.sh"
 if [[ -r base/tools/merger_spacing.sh ]]; then
   source base/tools/merger_spacing.sh
@@ -13,7 +31,7 @@ else
   writer_api_merge() { gh "$@"; }
 fi
 T0=$(date +%s); TL=""; tick() { TL="$TL $1=$(( $(date +%s) - T0 ))"; }
-trap 'tick end; echo "Tphases=${TL# }"' EXIT
+trap 'if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; tick end; echo "Tphases=${TL# }"' EXIT
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
 comment() { gh api "repos/$REPO/issues/$PR/comments" -f body="$1" >/dev/null; }
@@ -43,6 +61,147 @@ release_rejected_turn() {
   printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"
 }
 if release_rejected_turn; then tick nonwriter; fi
+# Pre-path deadline. Every later review waits for this one until it publishes its filing-order path
+# (tools/merger_turn.py). On 11 Dec (10:15-10:35Z) one review hung in its reads after prquery for the whole 1200 s worker
+# timeout while 78 later reviews gave up after 300 s each; merges stopped for 20 minutes. A watchdog now gives the turn
+# up once MERGER_PREPATH_DEADLINE seconds (default 240; 0 = off) pass with no path: it stops this worker's reads and the
+# worker exits 75, retried later like any worker that failed before a decision (its own backoff counts it).
+# Armed only where later reviews really wait (order mode use or settle).
+# Who wins is decided once, by mkdir of $PREPATH_TOKEN: the watchdog takes it before it stops anything, the worker takes
+# it (prepath_disarm) before it publishes any path. So a path is never published by a worker the watchdog is stopping,
+# and nothing after a publish (a comment, lint, a merge) is ever stopped by the watchdog. A worker that loses the race
+# waits for the watchdog to finish, then exits 75 without publishing.
+PREPATH_WATCH="" PREPATH_TOKEN="" PREPATH_ERR=""
+prepath_procs() {  # $1 the watchdog, $2 the worker, more roots: "pid pgid" of every live descendant of the roots (and
+  # each recorded root itself, the worker excepted) outside the watchdog's subtree. Recorded roots keep a read reachable
+  # after the worker is gone.
+  local spare=$1; shift
+  ps -e -o pid=,ppid=,pgid= 2>/dev/null | awk -v roots="$*" -v spare="$spare" '
+    BEGIN { n = split(roots, r, " "); worker = r[1]; for (i = 1; i <= n; i++) keep[r[i]] = 1; skip[spare] = 1 }
+    { pid[NR] = $1; parent[NR] = $2; group[NR] = $3 }
+    END {
+      do { added = 0
+        for (i = 1; i <= NR; i++) if (!(pid[i] in keep) && !(pid[i] in skip)) {
+          if (parent[i] in skip) { skip[pid[i]] = 1; added = 1 }
+          else if (parent[i] in keep) { keep[pid[i]] = 1; added = 1 }
+        }
+      } while (added)
+      for (i = 1; i <= NR; i++) if ((pid[i] in keep) && !(pid[i] in skip) && pid[i] != worker) print pid[i], group[i]
+    }'
+}
+prepath_freeze() {  # in prepath_stop: STOP every descendant of $worker and its process group until a scan finds nobody new
+  local p g t new
+  # what is recorded already (CONT since, after a TERM it ignored) is stopped again first
+  (( ${#procs[@]} == 0 )) || kill -STOP "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -STOP -- "-$g" 2>/dev/null || :; done
+  for (( t = 0; t < 40; t++ )); do
+    new=0
+    while read -r p g; do
+      [[ -n ${procs[$p]:-} ]] && continue
+      procs[$p]=1; new=1; kill -STOP "$p" 2>/dev/null || :
+      if [[ -n $own && $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" && -z ${groups[$g]:-} ]]; then
+        groups[$g]=1; kill -STOP -- "-$g" 2>/dev/null || :
+      fi
+    done < <(prepath_procs "$me" "$worker" "${!procs[@]}")
+    (( new )) || break
+    sleep 0.05
+  done
+}
+prepath_kill_all() {  # KILL every recorded process and group still alive (KILL also ends a stopped process)
+  local p g
+  for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && { kill -KILL "$p" 2>/dev/null || :; }; done
+  for g in "${!groups[@]}"; do kill -0 -- "-$g" 2>/dev/null && { kill -KILL -- "-$g" 2>/dev/null || :; }; done
+  return 0
+}
+prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, TERM it and its process group, then KILL what is left
+  local worker=$1 me=$BASHPID own="" p g t alive
+  local -A procs=() groups=()
+  set +e   # a failed signal or a reaped sleep must not end the stop half way
+  # Whatever ends the watchdog during the stop (the merger's own timeout sends TERM to the worker's group) must not
+  # leave a read stopped: KILL everything recorded first.
+  trap 'trap "" TERM INT HUP; prepath_freeze; prepath_kill_all; exit 0' TERM INT HUP
+  own=$(ps -o pgid= -p "$worker" 2>/dev/null | tr -d ' ') || own=""
+  [[ $own =~ ^[1-9][0-9]*$ ]] || own=""
+  # Freeze first: a stopped process cannot start another, so a read a launcher starts during the stop is seen (its
+  # parent is still alive and stopped, or it was reparented to the worker, a subreaper). Process groups (timeout makes
+  # its own) are frozen whole.
+  prepath_freeze
+  # TERM while frozen, then let them run to act on it (git removes its lock files on TERM)
+  (( ${#procs[@]} == 0 )) || kill -TERM "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -TERM -- "-$g" 2>/dev/null || :; done
+  (( ${#procs[@]} == 0 )) || kill -CONT "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -CONT -- "-$g" 2>/dev/null || :; done
+  for (( t = 0; t < 15; t++ )); do  # 3 s grace
+    alive=0
+    for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && { alive=1; break; }; done
+    (( alive )) || for g in "${!groups[@]}"; do kill -0 -- "-$g" 2>/dev/null && { alive=1; break; }; done
+    (( alive )) || break
+    sleep 0.2
+  done
+  # What is left ignored TERM and may have started more since: freeze again (orphans came back to the subreaper
+  # worker), then KILL all of it while nothing can run.
+  prepath_freeze
+  prepath_kill_all
+  trap - TERM INT HUP
+}
+prepath_gave_up() {  # in the worker, once the watchdog has the token: wait for its cleanup, then leave without a path
+  trap '' USR1
+  if [[ -n $PREPATH_WATCH ]]; then wait "$PREPATH_WATCH" 2>/dev/null || :; fi
+  PREPATH_WATCH=""
+  echo "filing order: no path published within ${PREPATH_LIMIT}s, gave up the turn; retried later" >&"${PREPATH_ERR:-2}"
+  tick prepathstop
+  exit 75
+}
+prepath_disarm() {  # before any path is published, and at exit: take the token, or learn the watchdog has it
+  [[ -n $PREPATH_TOKEN ]] || return 0
+  trap '' USR1
+  if mkdir -- "$PREPATH_TOKEN" 2>/dev/null; then
+    if [[ -n $PREPATH_WATCH ]]; then kill "$PREPATH_WATCH" 2>/dev/null || :; wait "$PREPATH_WATCH" 2>/dev/null || :; fi
+    PREPATH_WATCH=""
+  elif [[ ! -d $PREPATH_TOKEN ]]; then  # mkdir failed for another reason (a full disk): stop the watchdog all the same
+    if [[ -n $PREPATH_WATCH ]]; then kill "$PREPATH_WATCH" 2>/dev/null || :; wait "$PREPATH_WATCH" 2>/dev/null || :; fi
+    PREPATH_WATCH=""
+  elif [[ ${1:-} != --exit ]]; then
+    prepath_gave_up
+  else
+    if [[ -n $PREPATH_WATCH ]]; then wait "$PREPATH_WATCH" 2>/dev/null || :; fi
+    PREPATH_WATCH=""
+  fi
+  rmdir -- "$PREPATH_TOKEN" 2>/dev/null || :
+  PREPATH_TOKEN=""
+  if [[ -n $PREPATH_ERR ]]; then exec {PREPATH_ERR}>&- || :; fi
+  PREPATH_ERR=""
+  trap - USR1   # the watchdog is gone: later children must not inherit an ignored USR1
+}
+prepath_watchdog() {
+  local limit=${MERGER_PREPATH_DEADLINE:-240} worker=$$
+  [[ $limit =~ ^[0-9]{1,4}$ ]] && limit=$(( 10#$limit )) || limit=240
+  (( limit <= 900 )) || limit=900   # well inside the merger's 1200 s worker timeout, so the stop ends before it
+  (( limit > 0 )) && [[ ${OMA_ORDER_MODE:-} =~ ^(use|settle)$ && -n ${OMA_ORDER_TICKET:-} ]] || return 0
+  [[ -e $OMA_ORDER_TICKET.path ]] && return 0
+  PREPATH_LIMIT=$limit PREPATH_TOKEN="$PWD/.prepath-token.$$"
+  rmdir -- "$PREPATH_TOKEN" 2>/dev/null || :
+  # The give-up line goes to the worker's own stderr (the log), not to a read's redirection (read_pr 2> pr.err).
+  exec {PREPATH_ERR}>&2 || { PREPATH_TOKEN=""; return 0; }
+  # USR1, not TERM: the merger's own `timeout 1200` (no -k) must still end this worker with TERM's default action.
+  # bash runs the trap once the read it is blocked in ends, which the watchdog makes happen.
+  trap prepath_gave_up USR1
+  (
+    trap - EXIT USR1
+    exec {PREPATH_ERR}>&-
+    end=$(( SECONDS + limit ))
+    while (( SECONDS < end )); do
+      [[ -e $OMA_ORDER_TICKET.path ]] && exit 0
+      kill -0 "$worker" 2>/dev/null || exit 0
+      sleep 1
+    done
+    mkdir -- "$PREPATH_TOKEN" 2>/dev/null || exit 0   # the worker is publishing (or leaving): nothing to stop
+    kill -USR1 "$worker" 2>/dev/null || exit 0
+    prepath_stop "$worker"
+  ) </dev/null >/dev/null 2>&1 &
+  PREPATH_WATCH=$!
+}
+prepath_watchdog
 tick pr
 read_pr_rest() {
   gh_get "repos/$REPO/pulls/$PR" pr.json '
@@ -118,6 +277,7 @@ fi
 # (the marker sitetitle.<pr>, as the waiting comment's), with what to do: rename it and push again; while the comment
 # gate is closed the pull request is held (not given a verdict), so the comment is tried again at a later pass.
 if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' pr.json >/dev/null; then
+  prepath_disarm
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
   fi
@@ -151,14 +311,17 @@ main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph
   config=$(git -C base rev-parse --path-format=absolute --git-path config) || return 1
   # Every review comes here while the switch is on: when the graph already holds this main (main moves a few times a
   # minute, reviews come several times as often), answer without the lock, so the slots queue only for a real fetch.
-  [[ -d $HEAD_GRAPH ]] && git -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null && return 0
+  [[ -d $HEAD_GRAPH ]] && git --no-lazy-fetch -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null && return 0
   ( flock -w 60 9 || exit 1
     if [[ ! -d $HEAD_GRAPH ]]; then
       git init -q --bare "$HEAD_GRAPH" && git -C "$HEAD_GRAPH" config remote.origin.promisor true &&
         git -C "$HEAD_GRAPH" config remote.origin.partialclonefilter tree:0 || exit 1
     fi
-    git -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null ||
-      timeout 60 git --git-dir="$HEAD_GRAPH" -c include.path="$config" fetch -q --no-tags --filter=tree:0 \
+    # --no-lazy-fetch: the graph is a promisor (tree:0) clone, so a plain cat-file -e of a commit it lacks fetches it
+    # from GitHub with no time limit, under the lock every slot waits on (11 Dec: one review hung 1200 s here while
+    # GitHub throttled). Only the bounded fetch below may go to GitHub.
+    git --no-lazy-fetch -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null ||
+      timeout -k 5 60 git --git-dir="$HEAD_GRAPH" -c include.path="$config" fetch -q --no-tags --filter=tree:0 \
         --depth "${HEAD_GRAPH_DEPTH:-20000}" origin "+$1:refs/graph/main"
   ) 9> "$HEAD_GRAPH.lock"
 }
@@ -171,7 +334,7 @@ head_files() {
     [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
     main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
   main_graph "$main" || return 1
-  python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
+  GIT_NO_LAZY_FETCH=1 python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
   mv head-files.json files.json && echo "$main" > mergebase.txt
 }
 GITREF=0
@@ -214,6 +377,7 @@ mapfile -t D < decision.txt
 VERDICT="${D[0]}"; FPATH="${D[1]}"; KIND="${D[2]}"; POL="${D[3]}"; REASON="${D[4]}"; MODE="${D[5]:-new}"
 PID="$(basename "$FPATH" .lean)"
 publish_order_path() {
+  prepath_disarm
   [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]] || return 0
   if ! { printf '%s\n' "$1" > "$OMA_ORDER_TICKET.path.tmp" && mv "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; }; then
     [[ "$OMA_ORDER_MODE" = observe ]] || return 1
@@ -231,6 +395,7 @@ if [[ $VERDICT == accepted ]]; then publish_order_path "$FPATH"; fi
 # reductions and shorter replacements of a proof on main are not affected.
 if [[ $FPATH =~ ^proofs/ && $MODE == new ]] && source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" &&
    FLAG_HELD=$(flagged_hold "$PID" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base); then
+  prepath_disarm
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
   fi
@@ -328,6 +493,7 @@ if [[ $PREFILED == 1 ]]; then
   REASON="filed before its ${PREREQ:+prerequisite \`$PREREQ\` }statement/reduction was merged; open a new pull request once it is on main"
 fi
 if [[ $VERDICT != accepted ]]; then publish_order_path none; fi
+prepath_disarm   # every path is published by now (or the order is off): nothing later can hold the turn
 # The merger runs this script from work_<slot>. Its shared base is refreshed from main;
 # changing the rollout limit there takes effect without restarting the dispatcher.
 trusted_lint() {
@@ -670,7 +836,7 @@ case "$VERDICT" in
               LANDED=$LC
             fi
             break
-          done < <(git -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null || true)
+          done < <(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null || true)
         fi
         if [[ -n $LANDED ]]; then
           MERGED=1; MERGE_SHA="$LANDED"; touch merged-earlier.flag
