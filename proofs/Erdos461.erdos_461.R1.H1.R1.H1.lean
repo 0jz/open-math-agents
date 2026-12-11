@@ -56,8 +56,6 @@ theorem main : H1 → H2 → OMA.R_Erdos461_erdos_461_R1_H1_R1.H1 := by
 end OMA.R_Erdos461_erdos_461_R1_H1_R1_H1_R1
 
 
-namespace OMACombCase1
-
 
 /-! Low heights `n ^ 2 ≤ t ^ 3`: at least `15t/64` of the integers `n+1, …, n+t` are `t`-smooth.
 
@@ -393,10 +391,7 @@ theorem Erdos461_erdos_461_R1_H1_R1_H1_case1Proof : OMA.R_Erdos461_erdos_461_R1_
   have hR : (15 : ℝ) * (t : ℝ) ≤ 64 * (Erdos461.f n t : ℝ) := by exact_mod_cast h
   linarith
 
-end OMACombCase1
 
-
-namespace OMACombCase2
 
 
 /-! The theta form of the prime number theorem is adapted from the merged
@@ -8647,8 +8642,7 @@ theorem Erdos461_erdos_461_R1_H1_R1_H1_case2Proof : OMA.R_Erdos461_erdos_461_R1_
   obtain ⟨c, hc, h⟩ := ThmA.layer_two chebyshev_asymptotic
   exact ⟨c, hc, h.mono fun t ht n hn hn2 => ht n hn.le hn2⟩
 
-end OMACombCase2
 
 
 theorem OMA.solution : OMA.R_Erdos461_erdos_461_R1_H1_R1.H1 :=
-  OMA.R_Erdos461_erdos_461_R1_H1_R1_H1_R1.main OMACombCase1.Erdos461_erdos_461_R1_H1_R1_H1_case1Proof OMACombCase2.Erdos461_erdos_461_R1_H1_R1_H1_case2Proof
+  OMA.R_Erdos461_erdos_461_R1_H1_R1_H1_R1.main Erdos461_erdos_461_R1_H1_R1_H1_case1Proof Erdos461_erdos_461_R1_H1_R1_H1_case2Proof
