@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R2_H3_R1_H2_R2
 
-/-!
+/-
 # A sparse sequence of lengths for Erdős 142
 
 The extremal cardinality of a progression-free set is subadditive by cutting
@@ -107,7 +107,7 @@ theorem blocks (k m q : ℕ) : Set.IsAPOfLengthFree.maxCard k (q*m) ≤
 
 open Filter Real
 
-theorem cover (k N m : ℕ) (pos : 0<m) : Set.IsAPOfLengthFree.maxCard k N ≤
+theorem cover (k N m : ℕ) (pos : 0 < m) : Set.IsAPOfLengthFree.maxCard k N ≤
     (N/m+1)*Set.IsAPOfLengthFree.maxCard k m := by
   have h := Nat.mod_add_div N m
   have r := Nat.mod_lt N pos
@@ -115,7 +115,7 @@ theorem cover (k N m : ℕ) (pos : 0<m) : Set.IsAPOfLengthFree.maxCard k N ≤
   exact (monotone k lim).trans (blocks k m (N/m+1))
 
 theorem sparse_transfer (r : ℕ → ℕ → ℕ)
-    (covering : ∀ k N m, 0<m → r k N ≤ (N/m+1)*r k m)
+    (covering : ∀ k N m, 0 < m → r k N ≤ (N/m+1)*r k m)
     (sparse : ∀ k : ℕ, 5≤k → ∀ᶠ j : ℕ in atTop,
       let m : ℕ := 2^(2^j : ℕ)
       1024*(r k m : ℝ)*Real.log (m : ℝ)^4 ≤ (m : ℝ)) :
@@ -126,7 +126,7 @@ theorem sparse_transfer (r : ℕ → ℕ → ℕ)
   apply eventually_atTop.mpr
   refine ⟨2^(2^J : ℕ),?_⟩
   intro N threshold
-  have base : 1<2 := by decide
+  have base : 1 < 2 := by decide
   have one : 1≤2^J := Nat.one_le_pow _ _ (by decide)
   have lower : 2≤N := (show 2^1≤2^(2^J : ℕ) from Nat.pow_le_pow_right (by decide) one).trans threshold
   have nz : N≠0 := by omega
@@ -137,16 +137,16 @@ theorem sparse_transfer (r : ℕ → ℕ → ℕ)
   have ez : e≠0 := by omega
   have threshold_j : J≤j := (Nat.le_log_iff_pow_le base ez).mpr threshold_e
   have le_exp : 2^j≤e := Nat.pow_log_le_self _ ez
-  have ge_exp : e<2^(j+1) := Nat.lt_pow_succ_log_self base e
+  have ge_exp : e < 2^(j+1) := Nat.lt_pow_succ_log_self base e
   have m_le : m≤N := (Nat.pow_le_pow_right (by decide) le_exp).trans (Nat.pow_log_le_self 2 nz)
   have N_le : N≤m^2 := by
     have bound := Nat.lt_pow_succ_log_self base N
     have upper : 2^(e+1)≤2^(2^(j+1) : ℕ) := Nat.pow_le_pow_right (by decide) ge_exp
     have ident : 2^(2^(j+1) : ℕ)=m^2 := by dsimp [m]; rw [←pow_mul, pow_succ (2:ℕ) j]
     exact bound.le.trans (upper.trans_eq ident)
-  have pm : 0<m := Nat.pow_pos (by decide)
-  have mreal : 0<(m:ℝ) := by exact_mod_cast pm
-  have nreal : 0<(N:ℝ) := by exact_mod_cast (show 0<N by omega)
+  have pm : 0 < m := Nat.pow_pos (by decide)
+  have mreal : 0 < (m:ℝ) := by exact_mod_cast pm
+  have nreal : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
   have lN : 0≤Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1≤N by omega))
   have lM : 0≤Real.log (m:ℝ) := Real.log_nonneg (by exact_mod_cast (show 1≤m by omega))
   have lbound : Real.log (N:ℝ) ≤ 2*Real.log (m:ℝ) := by
@@ -171,7 +171,7 @@ theorem sparse_transfer (r : ℕ → ℕ → ℕ)
   have qmn : (q:ℝ)*(m:ℝ) ≤ 2*(N:ℝ) := by exact_mod_cast qm
   linarith
 
-def H1 : Prop := ∀ k N m : ℕ, 0<m → Erdos142.r k N ≤ (N/m+1)*Erdos142.r k m
+def H1 : Prop := ∀ k N m : ℕ, 0 < m → Erdos142.r k N ≤ (N/m+1)*Erdos142.r k m
 
 def H2 : Prop := ∀ k : ℕ, 5≤k → ∀ᶠ j : ℕ in atTop,
   let m : ℕ := 2^(2^j : ℕ)
