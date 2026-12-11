@@ -1,59 +1,52 @@
 import OMAStatements.S_mo_227711
 import Mathlib
 
-open OMA.S_mo_227711 in
-theorem OMA.aux227711a : ∀ v ∈ signs 5, ∀ w ∈ signs 5,
-    (!![1, 1, 1, -1, -1; 1, 1, -1, 1, -1; 1, -1, 1, 1, -1; 1, -1, -1, -1, 1; -1, 1, 1, 1, -1] : Matrix (Fin 5) (Fin 5) ℤ).mulVec v =
-    (!![1, 1, 1, -1, -1; 1, 1, -1, 1, -1; 1, -1, 1, 1, -1; 1, -1, -1, -1, 1; -1, 1, 1, 1, -1] : Matrix (Fin 5) (Fin 5) ℤ).mulVec w → v = w := by
-  decide
+namespace OMA.P_mo_227711
+open OMA.S_mo_227711
 
-open OMA.S_mo_227711 in
-theorem OMA.aux227711b {n : ℕ} (M : Matrix (Fin n) (Fin n) ℤ)
-    (hinj : ∀ v ∈ signs n, ∀ w ∈ signs n, M.mulVec v = M.mulVec w → v = w) :
+theorem card_signs (n : ℕ) : (signs n).card = 2 ^ n := by
+  unfold signs; rw [Fintype.card_piFinset]; simp
+
+theorem ent_inj (n : ℕ) (M : Matrix (Fin n) (Fin n) ℤ) (h : Set.InjOn M.mulVec (signs n)) :
     entropy M = n := by
-  have hcard : (signs n).card = 2 ^ n := by
-    unfold signs
-    rw [Fintype.card_piFinset]
-    simp
-  have himg : ((signs n).image M.mulVec).card = 2 ^ n := by
-    rw [Finset.card_image_of_injOn (fun v hv w hw h => hinj v hv w hw h), hcard]
-  have hp : ∀ y ∈ (signs n).image M.mulVec, prob M y = 1 / 2 ^ n := by
+  have hprob : ∀ y ∈ (signs n).image M.mulVec, prob M y = 1 / 2 ^ n := by
     intro y hy
     obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hy
     unfold prob
-    have : ((signs n).filter fun w => M.mulVec w = M.mulVec v).card = 1 := by
-      rw [Finset.card_eq_one]
-      refine ⟨v, ?_⟩
-      ext w
-      simp only [Finset.mem_filter, Finset.mem_singleton]
+    have : (signs n).filter (fun w => M.mulVec w = M.mulVec v) = {v} := by
+      ext w; simp only [Finset.mem_filter, Finset.mem_singleton]
       constructor
-      · rintro ⟨hw, h⟩
-        exact hinj w hw v hv h
-      · rintro rfl
-        exact ⟨hv, rfl⟩
-    rw [this]
-    simp
+      · rintro ⟨hw, he⟩; exact h hw hv he
+      · rintro rfl; exact ⟨hv, rfl⟩
+    rw [this]; simp
   unfold entropy
-  rw [Finset.sum_congr rfl (fun y hy => by rw [hp y hy]), Finset.sum_const, himg]
-  rw [nsmul_eq_mul, one_div, Real.logb_inv, Real.logb_pow, Real.logb_self_eq_one (by norm_num)]
-  push_cast
-  field_simp
+  rw [Finset.sum_congr rfl (g := fun _ => (1 / 2 ^ n : ℝ) * Real.logb 2 (1 / 2 ^ n))
+    (fun y hy => by rw [hprob y hy]), Finset.sum_const, Finset.card_image_of_injOn h, card_signs]
+  have hl : Real.logb 2 (1 / 2 ^ n) = -n := by
+    rw [one_div, Real.logb_inv, Real.logb_pow, Real.logb_self_eq_one (by norm_num)]; ring
+  rw [hl, nsmul_eq_mul]; push_cast; field_simp
 
-open OMA.S_mo_227711 in
+def M5 : Matrix (Fin 5) (Fin 5) ℤ :=
+  !![1,-1,-1,-1,1; -1,1,-1,-1,1; -1,-1,1,-1,1; -1,-1,-1,1,1; -1,1,1,1,-1]
+
+theorem M5_card : ((signs 5).image M5.mulVec).card = (signs 5).card := by
+  decide +kernel
+
+theorem M5_ker : M5.mulVec ![1,1,1,1,2] = 0 := by decide +kernel
+
+theorem M5_sign : IsSign M5 := by
+  intro i j; fin_cases i <;> fin_cases j <;> simp [M5]
+
+end OMA.P_mo_227711
+
+open OMA.S_mo_227711 OMA.P_mo_227711 in
 theorem OMA.solution : type_of% @OMA.S_mo_227711.main := by
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, M5, M5_sign, ?_, ?_⟩
   · intro n M _ hdet
-    apply OMA.aux227711b
-    intro v _ w _ h
-    have key : ∀ u : Fin n → ℤ, M.adjugate.mulVec (M.mulVec u) = M.det • u := by
-      intro u
-      rw [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec]
-    have h2 : M.det • v = M.det • w := by rw [← key, ← key, h]
-    exact smul_right_injective _ hdet h2
-  · refine ⟨!![1, 1, 1, -1, -1; 1, 1, -1, 1, -1; 1, -1, 1, 1, -1; 1, -1, -1, -1, 1; -1, 1, 1, 1, -1],
-      ?_, ?_, ?_⟩
-    · intro i j
-      fin_cases i <;> fin_cases j <;> simp
-    · exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨![1, 1, 1, 1, 2], by decide, by decide⟩
-    · exact_mod_cast OMA.aux227711b _ OMA.aux227711a
-
+    apply ent_inj
+    intro v _ w _ hvw
+    have h0 : M.mulVec (v - w) = 0 := by rw [Matrix.mulVec_sub, hvw, sub_self]
+    exact sub_eq_zero.mp (Matrix.eq_zero_of_mulVec_eq_zero hdet h0)
+  · rw [← Matrix.exists_mulVec_eq_zero_iff]
+    exact ⟨![1,1,1,1,2], by decide +kernel, M5_ker⟩
+  · rw [ent_inj 5 M5 (Finset.card_image_iff.mp M5_card)]; norm_num
