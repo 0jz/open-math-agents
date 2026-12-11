@@ -27,9 +27,9 @@ The endpoint certificate below counts rough numbers at cube-root cutoffs and sub
 The first nontrivial partner anchor is proved unconditionally: there are 803442 primes below 12251549.
 The next partner anchor is certified as well: exactly 1998754 primes lie below 32431181.
 Both input rank anchors are proved. The endpoint inputs 201001 and 400000 have certified partners 294281 and 803476, respectively.
-The theorem first_window_except_one gives a divisibility witness for 127 of the first 128 inputs in the leased interval.
-For n=201023 the partner is m=28048457, with quotient 19. Its prime value 533974901 is the 28048457th prime.
-The remaining input in this window, n=201089, has a conditional witness in remaining_two_partners.
+The theorem first_window gives explicit divisibility witnesses for all 128 inputs from 201001 through 201128.
+For n=201023 and n=201089 the partners are m=28048457 and m=70883561, with quotients 19 and 20.
+Their partner primes, 533974901 and 1418926807, have absolute ranks proved by the two sieve certificates.
 Source: https://oeis.org/A247824
 -/
 namespace A247824EndpointCounts
@@ -632,6 +632,53 @@ private theorem phiRows_value {base trail final : List ℕ} {x initial result : 
     aboveWheel final x = result := by
   rw [←last, ←difference]
   exact phiRows_sound base x rows trail initial previous ok
+
+private def lastPhi : ℕ → List ℕ → ℕ
+  | s, [] => s
+  | _, v::rest => lastPhi v rest
+
+private def phiSegments (y : ℕ) : List ℕ → ℕ → List ℕ → List ℕ → Bool
+  | _, _, primes, [] => primes.isEmpty
+  | base, s, primes, v::rest =>
+      (extendAt base y s (primes.take 8).reverse == v) &&
+      phiSegments y ((primes.take 8).reverse++base) v (primes.drop 8) rest
+
+private theorem phiSegments_cons {y s v : ℕ} {base primes rest : List ℕ}
+    (one : extendAt base y s (primes.take 8).reverse = v)
+    (tail : phiSegments y ((primes.take 8).reverse++base) v (primes.drop 8) rest = true) :
+    phiSegments y base s primes (v::rest) = true := by
+  simp [phiSegments,one,tail]
+
+private theorem phiSegments_sound (y s : ℕ) (base primes vals : List ℕ)
+    (start : aboveWheel base y = s) (ok : phiSegments y base s primes vals = true) :
+    aboveWheel (primes.reverse++base) y = lastPhi s vals := by
+  induction vals generalizing s base primes with
+  | nil =>
+    cases primes with
+    | nil => simpa [lastPhi] using start
+    | cons p rest => simp [phiSegments] at ok
+  | cons v vals ih =>
+    simp only [phiSegments, Bool.and_eq_true, beq_iff_eq] at ok
+    have step := (extendAt_sound base (primes.take 8).reverse y s start).symm.trans ok.1
+    have whole := ih v ((primes.take 8).reverse++base) (primes.drop 8) step ok.2
+    have split : (primes.drop 8).reverse ++ (primes.take 8).reverse = primes.reverse := by
+      rw [←List.reverse_append, List.take_append_drop]
+    simpa only [lastPhi, ←List.append_assoc, split] using whole
+
+private def checkedPhiRows (base : List ℕ) (x : ℕ) (trail : List ℕ) (rs : List (PhiRow × List ℕ)) : Prop :=
+  phiRowsOK base x trail (rs.map Prod.fst) = true
+
+private theorem checkedPhiRows_cons {base trail : List ℕ} {x p a b : ℕ} {vals : List ℕ} {rs : List (PhiRow × List ℕ)}
+    (pos : p < x) (initial : aboveWheel base (x/p) = a)
+    (ok : phiSegments (x/p) base a trail.reverse vals = true) (last : lastPhi a vals = b)
+    (tail : checkedPhiRows base x (p::trail) rs) :
+    checkedPhiRows base x trail (((p,a,b),vals)::rs) := by
+  have endCount := (phiSegments_sound (x/p) a base trail.reverse vals initial ok).trans last
+  rw [List.reverse_reverse] at endCount
+  apply phiRows_cons (base:=base) (trail:=trail) (x:=x) (row:=(p,a,b)) (rs:=rs.map Prod.fst) _ tail
+  exact decide_eq_true ⟨pos,initial,(extendAt_sound base trail (x/p) a initial).trans endCount⟩
+
+
 
 private def cut4 : List ℕ := []
 private def cut5 := 11 :: cut4
@@ -1714,7 +1761,7 @@ private theorem secondFixed66 : aboveWheel cut66 32431180 = 3138697 := batch3243
 
 private def advanceCut (start : ℕ) : ℕ → List ℕ
   | 0 => []
-  | j+1 => if (start+j+1).Prime then (start+j+1) :: advanceCut start j else advanceCut start j
+  | j+1 => if smallPrimeFlag (start+j+1) then (start+j+1) :: advanceCut start j else advanceCut start j
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -1724,6 +1771,7 @@ private theorem ordered_extend (start j : ℕ) :
   | zero => simp [advanceCut]
   | succ j ih =>
     rw [show start+(j+1) = (start+j)+1 by omega, orderedPrimes, advanceCut]
+    simp only [smallFlag_iff]
     split <;> simp_all
 
 set_option maxHeartbeats 0 in
@@ -3772,6 +3820,54 @@ private def cut138 := 787 :: cut137
 private def cut139 := 797 :: cut138
 private def cut140 := 809 :: cut139
 private def cut141 := 811 :: cut140
+private def cut142 := 821 :: cut141
+private def cut143 := 823 :: cut142
+private def cut144 := 827 :: cut143
+private def cut145 := 829 :: cut144
+private def cut146 := 839 :: cut145
+private def cut147 := 853 :: cut146
+private def cut148 := 857 :: cut147
+private def cut149 := 859 :: cut148
+private def cut150 := 863 :: cut149
+private def cut151 := 877 :: cut150
+private def cut152 := 881 :: cut151
+private def cut153 := 883 :: cut152
+private def cut154 := 887 :: cut153
+private def cut155 := 907 :: cut154
+private def cut156 := 911 :: cut155
+private def cut157 := 919 :: cut156
+private def cut158 := 929 :: cut157
+private def cut159 := 937 :: cut158
+private def cut160 := 941 :: cut159
+private def cut161 := 947 :: cut160
+private def cut162 := 953 :: cut161
+private def cut163 := 967 :: cut162
+private def cut164 := 971 :: cut163
+private def cut165 := 977 :: cut164
+private def cut166 := 983 :: cut165
+private def cut167 := 991 :: cut166
+private def cut168 := 997 :: cut167
+private def cut169 := 1009 :: cut168
+private def cut170 := 1013 :: cut169
+private def cut171 := 1019 :: cut170
+private def cut172 := 1021 :: cut171
+private def cut173 := 1031 :: cut172
+private def cut174 := 1033 :: cut173
+private def cut175 := 1039 :: cut174
+private def cut176 := 1049 :: cut175
+private def cut177 := 1051 :: cut176
+private def cut178 := 1061 :: cut177
+private def cut179 := 1063 :: cut178
+private def cut180 := 1069 :: cut179
+private def cut181 := 1087 :: cut180
+private def cut182 := 1091 :: cut181
+private def cut183 := 1093 :: cut182
+private def cut184 := 1097 :: cut183
+private def cut185 := 1103 :: cut184
+private def cut186 := 1109 :: cut185
+private def cut187 := 1117 :: cut186
+private def cut188 := 1123 :: cut187
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem q19Base : aboveWheel cut4 533974900 = 122051405 := by decide +kernel
@@ -4179,6 +4275,779 @@ private theorem q19_partner_endpoint : Nat.count Nat.Prime 533974901 = 28048456 
     (by decide) (by decide +kernel) (by decide +kernel) (by decide) reads sum
   exact @count_from_meissel_values 811 533974900 44845648 141 16797332 28048456
     (by decide) (by decide) (by decide) q19Survivors cut p (by decide)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20Base : aboveWheel cut4 1418926806 = 324326127 := by decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At12 : aboveWheel cut12 1418926806 = 211024220 := by
+  let rows : List PhiRow := [(11,29484193,29484193),(13,24948164,22680149),(17,19078007,16009517),(19,17069796,13481697),(23,14101136,10550898),(29,11183659,8004130),(31,10462133,7229530),(37,8765571,5861793)]
+  have ok : phiRowsOK cut4 1418926806 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=324326127) rows q20Base ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At20 : aboveWheel cut20 1418926806 = 181336685 := by
+  let rows : List PhiRow := [(41,5146952,5146952),(43,4907558,4787870),(47,4489899,4278512),(53,3981608,3713376),(59,3576694,3272712),(61,3459434,3111654),(67,3149634,2786405),(71,2972189,2590054)]
+  have ok : phiRowsOK cut12 1418926806 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=211024220) rows q20At12 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At32 : aboveWheel cut32 1418926806 = 160332755 := by
+  let rows : List PhiRow := [(73,2483498,2483498),(79,2294867,2263369),(83,2184266,2127006),(89,2037004,1959787),(97,1869003,1778099),(101,1794963,1690250),(103,1760111,1641215),(107,1694306,1564818),(109,1663221,1522042),(113,1604361,1455054),(127,1427507,1283718),(131,1383913,1235074)]
+  have ok : phiRowsOK cut20 1418926806 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=181336685) rows q20At20 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At44 : aboveWheel cut44 1418926806 = 148878073 := by
+  let rows : List PhiRow := [(137,1323336,1172400),(139,1304283,1147437),(149,1216741,1063210),(151,1200650,1042410),(157,1154775,996302),(163,1112270,953851),(167,1085637,925580),(173,1047992,888408),(179,1012872,853919),(181,1001692,839914),(191,949264,791732),(193,939429,779519)]
+  have ok : phiRowsOK cut20 1418926806 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=160332755) rows q20At32 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At52 : aboveWheel cut52 1418926806 = 143493005 := by
+  let cert : List (PhiRow × List ℕ) := [((197,920366,759783),[842927,794437,759783]),((199,911113,748354),[834457,786471,752153,748354]),((211,859298,702146),[787073,741804,709325,702146]),((223,813089,661118),[744794,701957,671139,661118]),((227,798774,646414),[731706,689622,659306,646414]),((229,791797,637822),[725314,683610,653544,637822]),((233,778202,623958),[712880,671888,642310,623958]),((239,758676,605473),[695025,655044,626163,605473])]
+  have ok : checkedPhiRows cut20 1418926806 (cut44.take 24) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=148878073)
+    (cert.map Prod.fst) q20At44 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At60 : aboveWheel cut60 1418926806 = 139178508 := by
+  let cert : List (PhiRow × List ℕ) := [((241,752384,597729),[689266,649604,620952,597729]),((251,722422,571230),[661860,623789,596181,573789,571230]),((257,705576,555420),[646455,609267,582263,560337,555420]),((263,689490,540376),[631738,595394,568967,547496,540376]),((269,674117,526029),[617670,582135,556253,535221,526029]),((271,669152,519960),[613135,577846,552125,531236,519960]),((277,654651,506526),[599873,565347,540149,519675,506526]),((281,645350,497227),[591353,557311,532448,512240,497227])]
+  have ok : checkedPhiRows cut20 1418926806 (cut52.take 32) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut52.take 32) (initial:=143493005)
+    (cert.map Prod.fst) q20At52 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At68 : aboveWheel cut68 1418926806 = 135644431 := by
+  let cert : List (PhiRow × List ℕ) := [((283,640784,491689),[587178,553366,528674,508599,491689]),((293,618930,472814),[567178,534502,510564,491111,474727,472814]),((307,590726,449254),[541362,510167,487215,468577,452868,449254]),((311,583137,441732),[534409,503616,480931,462509,446984,441732]),((313,579411,437233),[530999,500393,477843,459543,444099,437233]),((317,572104,430048),[524315,494096,471810,453710,438442,430048]),((331,547915,410061),[502175,473205,451764,434356,419673,410061]),((337,538174,401246),[493264,464812,443726,426593,412152,401246])]
+  have ok : checkedPhiRows cut20 1418926806 (cut60.take 40) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut60.take 40) (initial:=139178508)
+    (cert.map Prod.fst) q20At60 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At76 : aboveWheel cut76 1418926806 = 132715099 := by
+  let cert : List (PhiRow × List ℕ) := [((347,522678,388158),[479093,451426,430891,414212,400163,388158]),((349,519676,384548),[476328,448815,428393,411801,397826,385886,384548]),((353,513790,378800),[470949,443733,423510,407089,393262,381446,378800]),((359,505223,371117),[463106,436344,416428,400254,386641,375011,371117]),((367,494218,361661),[453024,426820,407302,391446,378105,366719,361661]),((373,486282,354524),[445741,419938,400707,385083,371932,360709,354524]),((379,478588,347682),[438715,413307,394364,378954,365992,354938,347682]),((383,473587,342842),[434134,408985,390226,374951,362115,351166,342842])]
+  have ok : checkedPhiRows cut20 1418926806 (cut68.take 48) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut68.take 48) (initial:=135644431)
+    (cert.map Prod.fst) q20At68 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At84 : aboveWheel cut84 1418926806 = 130203554 := by
+  let cert : List (PhiRow × List ℕ) := [((389,466286,336358),[427451,402673,384164,369102,356454,345668,336358]),((397,456901,328389),[418842,394549,376381,361598,349175,338577,329453,328389]),((401,452345,324022),[414686,390622,372607,357966,345653,335147,326107,324022]),((409,443520,316635),[406610,383007,365329,350955,338873,328555,319681,316635]),((419,432941,307976),[396911,373848,356543,342491,330673,320583,311911,307976]),((421,430893,305555),[395042,372078,354849,340851,329083,319032,310403,305555]),((431,420906,297451),[385902,363444,346577,332880,321379,311537,303104,297451]),((433,418968,295159),[384120,361766,344973,331332,319876,310069,301675,295159])]
+  have ok : checkedPhiRows cut20 1418926806 (cut76.take 56) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut76.take 56) (initial:=132715099)
+    (cert.map Prod.fst) q20At76 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At92 : aboveWheel cut92 1418926806 = 127997243 := by
+  let cert : List (PhiRow × List ℕ) := [((439,413235,290190),[378875,356812,340229,326753,315441,305763,297483,290190]),((443,409506,286663),[375468,353592,337138,323766,312550,302951,294740,287509,286663]),((449,404047,281886),[370450,348844,332587,319371,308289,298806,290697,283552,281886]),((457,396968,276058),[363964,342730,326723,313726,302830,293505,285529,278504,276058]),((461,393540,272824),[360825,339761,323870,310977,300158,290907,282997,276027,272824]),((463,391835,270835),[359261,338269,322442,309597,298823,289608,281738,274795,270835]),((467,388478,267719),[356197,335382,319683,306943,296250,287106,279294,272404,267719]),((479,378759,260136),[347294,326988,311642,299189,288735,279806,272177,265452,260136])]
+  have ok : checkedPhiRows cut20 1418926806 (cut84.take 64) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut84.take 64) (initial:=130203554)
+    (cert.map Prod.fst) q20At84 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At100 : aboveWheel cut100 1418926806 = 126062887 := by
+  let cert : List (PhiRow × List ℕ) := [((487,372549,255086),[341601,321616,306495,294231,283930,275148,267629,261015,255086]),((491,369530,252301),[338825,319002,303988,291827,281596,272883,265427,258866,252989,252301]),((499,363597,247522),[333405,313872,299083,287108,277034,268458,261118,254655,248864,247522]),((503,360713,244848),[330753,311364,296689,284802,274798,266278,258994,252579,246832,244848]),((509,356466,241240),[326857,307680,293154,281388,271490,263065,255856,249511,243839,241240]),((521,348271,234966),[319351,300584,286367,274855,265162,256926,249872,243665,238113,234966]),((523,346944,233455),[318133,299440,285269,273788,264127,255926,248895,242713,237184,233455]),((541,335401,224938),[307552,289438,275696,264562,255195,247242,240437,234458,229117,224938])]
+  have ok : checkedPhiRows cut20 1418926806 (cut92.take 72) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut92.take 72) (initial:=127997243)
+    (cert.map Prod.fst) q20At92 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At108 : aboveWheel cut108 1418926806 = 124375373 := by
+  let cert : List (PhiRow × List ℕ) := [((547,331734,221876),[304192,286263,272660,261631,252356,244483,237752,231840,226559,221876]),((557,325778,217254),[298743,281106,267721,256871,247755,240017,233393,227572,222382,217785,217254]),((563,322308,214378),[295564,278103,264839,254091,245071,237416,230853,225099,219972,215417,214378]),((569,318926,211580),[292453,275166,262031,251386,242444,234865,228372,222671,217604,213106,211580]),((571,317808,210318),[291423,274191,261099,250494,241585,234026,227550,221871,216817,212333,210318]),((577,314497,207611),[288393,271332,258374,247871,239049,231562,225146,219527,214525,210092,207611]),((587,309154,203523),[283500,266696,253930,243584,234916,227544,221231,215709,210789,206432,203523]),((593,306032,200974),[280631,263988,251351,241097,232508,225205,218963,213494,208620,204308,200974])]
+  have ok : checkedPhiRows cut20 1418926806 (cut100.take 80) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut100.take 80) (initial:=126062887)
+    (cert.map Prod.fst) q20At100 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At116 : aboveWheel cut116 1418926806 = 122842972 := by
+  let cert : List (PhiRow × List ℕ) := [((599,302960,198476),[277821,261335,248818,238655,230144,222912,216728,211315,206493,202219,198476]),((601,301948,197353),[276889,260453,247972,237842,229362,222152,215984,210588,205784,201523,197792,197353]),((607,298980,194948),[274164,257882,245510,235477,227075,219936,213829,208486,203723,199505,195811,194948]),((613,296060,192594),[271495,255356,243092,233141,224820,217748,211704,206415,201698,197524,193869,192594]),((617,294136,190906),[269735,253703,241510,231622,223345,216313,210303,205047,200358,196209,192583,190906]),((619,293196,189867),[268874,252880,240721,230856,222609,215597,209603,204363,199696,195562,191947,189867]),((631,287628,185796),[263765,248063,236127,226432,218328,211435,205544,200407,195825,191771,188229,185796]),((641,283147,182461),[259660,244175,232403,222844,214864,208072,202272,197207,192698,188709,185225,182461])]
+  have ok : checkedPhiRows cut20 1418926806 (cut108.take 88) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut108.take 88) (initial:=124375373)
+    (cert.map Prod.fst) q20At108 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At124 : aboveWheel cut124 1418926806 = 121442137 := by
+  let cert : List (PhiRow × List ℕ) := [((643,282266,181511),[258851,243419,231677,222144,214183,207411,201628,196578,192082,188105,184632,181511]),((647,280521,180012),[257257,241917,230235,220760,212845,206108,200362,195346,190879,186927,183477,180376,180012]),((653,277954,177982),[254894,239688,228104,218708,210858,204184,198493,193519,189092,185173,181761,178699,177982]),((659,275428,175981),[252574,237489,226009,216694,208909,202281,196644,191716,187331,183450,180068,177035,175981]),((661,274598,175102),[251811,236772,225324,216034,208270,201664,196040,191128,186759,182888,179518,176494,175102]),((673,269699,171606),[247329,232527,221265,212129,204494,198012,192484,187659,183359,179560,176256,173302,171606]),((677,268114,170240),[245871,231142,219933,210845,203253,196802,191310,186514,182240,178463,175184,172248,170240]),((683,265757,168401),[243716,229104,217982,208972,201446,195048,189594,184837,180604,176862,173614,170708,168401])]
+  have ok : checkedPhiRows cut20 1418926806 (cut116.take 96) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut116.take 96) (initial:=122842972)
+    (cert.map Prod.fst) q20At116 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At132 : aboveWheel cut132 1418926806 = 120174907 := by
+  let cert : List (PhiRow × List ℕ) := [((691,262689,166113),[240904,226446,215440,206529,199083,192751,187359,182655,178468,174772,171569,168699,166113]),((701,258944,163412),[237467,223197,212338,203539,196193,189946,184642,180000,175875,172234,169083,166261,163712,163412]),((709,256029,161231),[234789,220675,209918,201217,193938,187752,182501,177916,173830,170233,167122,164336,161816,161231]),((719,252472,158678),[231517,217587,206970,198379,191195,185089,179912,175388,171361,167813,164754,162014,159533,158678]),((727,249694,156652),[228976,215182,204671,196171,189055,183019,177893,173421,169442,165940,162921,160213,157765,156652]),((733,247663,155096),[227113,213421,202991,194556,187496,181510,176422,171984,168035,164562,161570,158882,156455,155096]),((739,245653,153567),[225261,211675,201319,192948,185940,180004,174955,170554,166634,163194,160229,157566,155159,153567]),((743,244335,152481),[224056,210532,200224,191894,184918,179014,173995,169614,165718,162298,159350,156699,154308,152481])]
+  have ok : checkedPhiRows cut20 1418926806 (cut124.take 104) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut124.take 104) (initial:=121442137)
+    (cert.map Prod.fst) q20At124 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At140 : aboveWheel cut140 1418926806 = 119014039 := by
+  let cert : List (PhiRow × List ℕ) := [((751,241739,150596),[221669,208283,198071,189815,182912,177066,172102,167768,163911,160532,157621,155002,152640,150596]),((757,239816,149151),[219907,206622,196482,188290,181440,175631,170706,166402,162579,159228,156346,153745,151406,149387,149151]),((761,238547,148120),[218749,205530,195440,187291,180471,174688,169792,165510,161710,158378,155507,152921,150596,148588,148120]),((769,236064,146320),[216468,203373,193374,185300,178544,172825,167970,163731,159971,156678,153840,151283,148988,147008,146320]),((773,234860,145349),[215364,202324,192375,184344,177623,171929,167099,162885,159144,155869,153047,150500,148223,146253,145349]),((787,230684,142517),[211523,198691,188898,180995,174388,168791,164040,159896,156225,153015,150251,147755,145536,143603,142517]),((797,227797,140540),[208880,196197,186511,178701,172166,166648,161955,157865,154243,151080,148349,145888,143709,141805,140540]),((809,224425,138275),[205792,193279,183726,176019,169577,164134,159513,155480,151915,148807,146116,143695,141566,139700,138275])]
+  have ok : checkedPhiRows cut20 1418926806 (cut132.take 112) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut132.take 112) (initial:=120174907)
+    (cert.map Prod.fst) q20At132 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At148 : aboveWheel cut148 1418926806 = 117945025 := by
+  let cert : List (PhiRow × List ℕ) := [((811,223872,137730),[205289,192804,183272,175582,169152,163720,159107,155082,151523,148421,145737,143325,141201,139341,137730]),((821,221154,135872),[202788,190440,181009,173409,167048,161675,157122,153151,149637,146579,143929,141552,139463,137635,136054,135872]),((823,220609,135358),[202286,189969,180560,172977,166630,161268,156723,152761,149254,146210,143565,141196,139115,137291,135715,135358]),((827,219536,134541),[201306,189042,179673,172129,165816,160485,155965,152020,148534,145504,142871,140517,138448,136634,135070,134541]),((829,219020,134058),[200831,188592,179243,171719,165421,160103,155593,151654,148176,145152,142528,140182,138119,136312,134751,134058]),((839,216412,132275),[198431,186325,177079,169635,163403,158146,153685,149796,146366,143377,140781,138471,136432,134656,133122,132275]),((853,212865,129961),[195171,183255,174160,166820,160688,155512,151120,147293,143919,140983,138433,136173,134173,132443,130941,129961]),((857,211872,129219),[194259,182394,173338,166030,159922,154777,150406,146597,143243,140327,137788,135545,133551,131833,130342,129219])]
+  have ok : checkedPhiRows cut20 1418926806 (cut140.take 120) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut140.take 120) (initial:=119014039)
+    (cert.map Prod.fst) q20At140 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At156 : aboveWheel cut156 1418926806 = 116946552 := by
+  let cert : List (PhiRow × List ℕ) := [((859,211378,128761),[193806,181966,172926,165631,159532,154403,150035,146235,142889,139977,137447,135211,133223,131511,130025,128761]),((863,210397,128024),[192898,181110,172112,164846,158780,153667,149321,145541,142212,139313,136798,134579,132600,130901,129424,128170,128024]),((877,207036,125847),[189817,178202,169329,162170,156195,151153,146879,143158,139890,137044,134570,132398,130456,128793,127349,126128,125847]),((881,206104,125168),[188973,177402,168569,161435,155485,150470,146214,142510,139260,136423,133964,131807,129876,128222,126791,125577,125168]),((883,205637,124757),[188544,176996,168180,161065,155126,150117,145869,142176,138933,136103,133653,131502,129577,127931,126507,125295,124757]),((887,204712,124051),[187683,176184,167403,160316,154400,149411,145178,141502,138273,135458,133019,130881,128967,127325,125911,124714,124051]),((907,200206,121250),[183560,172283,163688,156748,150962,146081,141941,138347,135193,132440,130069,127980,126125,124536,123171,122011,121250]),((911,199330,120615),[182758,171529,162968,156057,150296,145437,141314,137737,134599,131855,129501,127422,125577,123995,122640,121486,120615])]
+  have ok : checkedPhiRows cut20 1418926806 (cut148.take 128) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut148.take 128) (initial:=117945025)
+    (cert.map Prod.fst) q20At148 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At164 : aboveWheel cut164 1418926806 = 116019390 := by
+  let cert : List (PhiRow × List ℕ) := [((919,197596,119459),[181158,170018,161527,154666,148944,144129,140037,136494,133389,130670,128342,126283,124464,122904,121564,120429,119459]),((929,195477,118117),[179221,168184,159779,152983,147328,142562,138514,135010,131946,129258,126965,124927,123138,121599,120283,119171,118222,118117]),((937,193820,117038),[177701,166748,158400,151663,146057,141333,137318,133850,130813,128146,125877,123860,122092,120573,119278,118179,117244,117038]),((941,193002,116445),[176946,166030,157717,151005,145420,140711,136715,133264,130240,127588,125334,123325,121567,120054,118767,117673,116747,116445]),((947,191780,115614),[175823,164976,156709,150037,144484,139799,135824,132393,129385,126746,124507,122515,120773,119273,117999,116915,116001,115614]),((953,190568,114801),[174707,163914,155696,149064,143544,138890,134942,131536,128547,125926,123709,121727,119998,118511,117249,116177,115271,114801]),((967,187814,113119),[172181,161527,153420,146879,141438,136849,132964,129609,126668,124087,121904,119962,118263,116813,115576,114531,113651,113119]),((971,187034,112569),[171462,160846,152773,146252,140836,136262,132391,129046,126120,123550,121373,119443,117755,116316,115087,114047,113176,112569])]
+  have ok : checkedPhiRows cut20 1418926806 (cut156.take 136) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut156.take 136) (initial:=116946552)
+    (cert.map Prod.fst) q20At156 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At172 : aboveWheel cut172 1418926806 = 115147318 := by
+  let cert : List (PhiRow × List ℕ) := [((977,185887,111822),[170405,159855,151826,145340,139955,135407,131557,128238,125329,122781,120621,118709,117034,115607,114386,113356,112496,111822]),((983,184762,111087),[169373,158870,150892,144445,139087,134566,130736,127439,124547,122016,119872,117976,116312,114899,113690,112674,111818,111157,111087]),((991,183266,110140),[167995,157572,149653,143255,137932,133445,129653,126387,123514,121006,118877,117002,115356,113959,112766,111761,110921,110276,110140]),((997,182164,109419),[166982,156612,148736,142369,137076,132617,128844,125596,122740,120248,118132,116275,114639,113252,112070,111078,110253,109614,109419]),((1009,180005,108137),[165006,154755,146959,140666,135438,131028,127299,124096,121275,118819,116731,114903,113295,111930,110773,109799,108997,108379,108137]),((1013,179295,107697),[164358,154149,146379,140108,134898,130510,126799,123611,120803,118361,116280,114465,112865,111511,110361,109393,108597,107989,107697]),((1019,178232,107006),[163375,153216,145485,139248,134069,129705,126013,122843,120049,117625,115559,113754,112165,110822,109680,108725,107940,107343,107006]),((1021,177891,106764),[163063,152922,145206,138978,133806,129450,125768,122604,119814,117397,115338,113536,111953,110614,109475,108522,107742,107148,106764])]
+  have ok : checkedPhiRows cut20 1418926806 (cut164.take 144) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut164.take 144) (initial:=116019390)
+    (cert.map Prod.fst) q20At164 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At180 : aboveWheel cut180 1418926806 = 114316649 := by
+  let cert : List (PhiRow × List ℕ) := [((1031,176180,105727),[161490,151438,143784,137615,132492,128171,124522,121393,118630,116239,114203,112422,110862,109544,108419,107482,106723,106149,105727]),((1033,175830,105486),[161164,151131,143496,137338,132228,127919,124274,121151,118392,116007,113977,112203,110647,109332,108213,107279,106523,105953,105532,105486]),((1039,174817,104857),[160235,150251,142658,136532,131450,127158,123538,120436,117694,115324,113306,111546,110002,108701,107592,106670,105923,105363,104946,104857]),((1049,173161,103862),[158701,148806,141281,135206,130169,125921,122342,119262,116546,114206,112214,110475,108955,107670,106576,105668,104938,104397,103986,103862]),((1051,172828,103640),[158395,148518,141009,134946,129917,125675,122101,119030,116320,113987,111999,110263,108748,107465,106376,105470,104745,104206,103796,103640]),((1061,171207,102688),[156907,147115,139672,133663,128677,124469,120930,117888,115202,112893,110931,109214,107721,106454,105381,104494,103784,103259,102862,102688]),((1063,170880,102483),[156613,146840,139407,133409,128433,124234,120704,117668,114988,112684,110729,109015,107526,106262,105191,104308,103600,103079,102684,102483]),((1069,169918,101926),[155734,146012,138614,132651,127702,123526,120015,116999,114335,112051,110110,108405,106927,105674,104613,103745,103045,102534,102147,101926])]
+  have ok : checkedPhiRows cut20 1418926806 (cut172.take 152) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut172.take 152) (initial:=115147318)
+    (cert.map Prod.fst) q20At172 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20At188 : aboveWheel cut188 1418926806 = 113524909 := by
+  let cert : List (PhiRow × List ℕ) := [((1087,167107,100309),[153148,143567,136281,130412,125541,121435,117984,115016,112398,110157,108259,106591,105145,103921,102889,102052,101386,100894,100533,100309]),((1091,166498,99951),[152592,143048,135785,129936,125079,120986,117548,114590,111983,109751,107862,106201,104766,103548,102525,101694,101035,100544,100190,99968,99951]),((1093,166203,99771),[152320,142793,135539,129699,124853,120769,117335,114382,111779,109549,107665,106008,104576,103361,102340,101516,100861,100373,100022,99803,99771]),((1097,165591,99419),[151755,142260,135033,129220,124389,120319,116900,113958,111366,109146,107269,105620,104192,102986,101969,101150,100502,100018,99674,99462,99419]),((1103,164689,98904),[150921,141482,134291,128506,123701,119654,116255,113329,110753,108547,106682,105047,103632,102434,101427,100616,99975,99495,99159,98955,98904]),((1109,163801,98394),[150105,140709,133554,127795,123015,118984,115604,112694,110136,107943,106089,104470,103065,101877,100883,100082,99452,98980,98650,98450,98394]),((1117,162627,97743),[149038,139707,132591,126865,122114,118113,114760,111872,109334,107159,105324,103719,102332,101154,100171,99384,98769,98301,97986,97799,97743]),((1123,161762,97249),[148249,138951,131874,126178,121448,117468,114137,111262,108742,106577,104754,103163,101782,100614,99639,98862,98255,97794,97485,97305,97249])]
+  have ok : checkedPhiRows cut20 1418926806 (cut180.take 160) cert := by
+    dsimp only [cert]
+    iterate 8
+      apply checkedPhiRows_cons
+      · decide
+      · decide +kernel
+      · repeat' (apply phiSegments_cons; · decide +kernel)
+        rfl
+      · decide +kernel
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut180.take 160) (initial:=114316649)
+    (cert.map Prod.fst) q20At180 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20Cut : orderedPrimes 1123 = cut188++wheelBasis := by
+  have s0 := ordered_extend 811 30
+  have v0 : advanceCut 811 30 = [839,829,827,823,821] := by decide +kernel
+  rw [v0, q19Cut] at s0
+  have s1 := ordered_extend 841 30
+  have v1 : advanceCut 841 30 = [863,859,857,853] := by decide +kernel
+  rw [v1, s0] at s1
+  have s2 := ordered_extend 871 30
+  have v2 : advanceCut 871 30 = [887,883,881,877] := by decide +kernel
+  rw [v2, s1] at s2
+  have s3 := ordered_extend 901 30
+  have v3 : advanceCut 901 30 = [929,919,911,907] := by decide +kernel
+  rw [v3, s2] at s3
+  have s4 := ordered_extend 931 30
+  have v4 : advanceCut 931 30 = [953,947,941,937] := by decide +kernel
+  rw [v4, s3] at s4
+  have s5 := ordered_extend 961 30
+  have v5 : advanceCut 961 30 = [991,983,977,971,967] := by decide +kernel
+  rw [v5, s4] at s5
+  have s6 := ordered_extend 991 30
+  have v6 : advanceCut 991 30 = [1021,1019,1013,1009,997] := by decide +kernel
+  rw [v6, s5] at s6
+  have s7 := ordered_extend 1021 30
+  have v7 : advanceCut 1021 30 = [1051,1049,1039,1033,1031] := by decide +kernel
+  rw [v7, s6] at s7
+  have s8 := ordered_extend 1051 30
+  have v8 : advanceCut 1051 30 = [1069,1063,1061] := by decide +kernel
+  rw [v8, s7] at s8
+  have s9 := ordered_extend 1081 30
+  have v9 : advanceCut 1081 30 = [1109,1103,1097,1093,1091,1087] := by decide +kernel
+  rw [v9, s8] at s9
+  have s10 := ordered_extend 1111 12
+  have v10 : advanceCut 1111 12 = [1123,1117] := by decide +kernel
+  rw [v10, s9] at s10
+  exact s10
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20Survivors : roughCount 1123 1418926806 = 113524909 := by
+  have valid := ordered_valid 1123
+  have pr := fun p h => ((in_ordered 1123 p).mp h).1
+  have count := phiEval_sound _ valid.2 pr 1418926806
+  rw [ordered_set, survivors_at_cutoff (by decide : 0 < 1418926806)] at count
+  rw [←count, ←shortPhi_correct _ valid.1 valid.2 pr, q20Cut, ←aboveWheel_eq]
+  exact q20At188
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction1024 : pairedTerms (packedRank rankData) 1418926806 1124 1024 = 9583409 := by
+  let rows : List (ℕ × ℕ) := [(32,286715),(32,372979),(32,364226),(32,445584),(32,345938),(32,510047),(32,250662),(32,243153),(32,238433),(32,388532),(32,382222),(32,449393),(32,220234),(32,431164),(32,281945),(32,416558),(32,271439),(32,266485),(32,196817),(32,322949),(32,253347),(32,187279),(32,123140),(32,423420),(32,178570),(32,234274),(32,172506),(32,341236),(32,168374),(32,275834),(32,272128),(32,267826)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms (packedRank rankData) 1418926806 (1124+0) 1024 = 9583409 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact here
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction2048 : pairedTerms (packedRank rankData) 1418926806 1124 2048 = 15113734 := by
+  let rows : List (ℕ × ℕ) := [(32,158738),(32,103994),(32,257312),(32,203011),(32,201027),(32,198289),(32,244864),(32,289971),(32,143316),(32,235786),(32,93431),(32,137900),(32,227340),(32,134454),(32,133146),(32,175462),(32,260539),(32,257929),(32,212421),(32,84057),(32,249837),(32,164328),(32,122246),(32,161212),(32,119816),(32,197497),(32,116953),(32,154625),(32,114935),(32,114093),(32,150445),(32,111351)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+1024) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction1024 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction3072 : pairedTerms (packedRank rankData) 1418926806 1124 3072 = 19171576 := by
+  let rows : List (ℕ × ℕ) := [(32,147477),(32,146190),(32,144723),(32,71716),(32,248592),(32,140670),(32,139549),(32,69219),(32,102793),(32,170194),(32,101070),(32,200744),(32,165796),(32,131344),(32,130399),(32,129195),(32,128199),(32,127250),(32,126002),(32,93808),(32,93174),(32,123465),(32,122383),(32,182077),(32,90414),(32,89465),(32,148371),(32,88279),(32,145949),(32,86855),(32,143890),(32,28590)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+2048) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction2048 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction4096 : pairedTerms (packedRank rankData) 1418926806 1124 4096 = 22222806 := by
+  let rows : List (ℕ × ℕ) := [(32,113475),(32,169034),(32,139843),(32,27832),(32,110334),(32,82258),(32,81646),(32,134952),(32,107124),(32,79768),(32,105839),(32,78829),(32,104378),(32,103509),(32,128714),(32,76687),(32,101506),(32,50471),(32,150327),(32,74750),(32,24729),(32,73924),(32,97843),(32,121657),(32,120893),(32,144137),(32,71516),(32,71094),(32,117908),(32,46791),(32,69886),(32,69576)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+3072) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction3072 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction5120 : pairedTerms (packedRank rankData) 1418926806 1124 5120 = 24719897 := by
+  let rows : List (ℕ × ℕ) := [(32,92190),(32,91473),(32,68230),(32,67816),(32,22538),(32,111826),(32,155575),(32,44208),(32,131898),(32,87429),(32,65131),(32,64916),(32,21493),(32,149721),(32,85071),(32,63515),(32,84188),(32,62692),(32,103949),(32,103369),(32,102935),(32,61382),(32,61059),(32,40421),(32,40263),(32,80166),(32,79780),(32,79422),(32,79011),(32,58974),(32,78085),(32,58365)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+4096) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction4096 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction6144 : pairedTerms (packedRank rankData) 1418926806 1124 6144 = 26824830 := by
+  let rows : List (ℕ × ℕ) := [(32,96688),(32,76995),(32,95742),(32,95251),(32,75864),(32,37702),(32,37562),(32,74749),(32,37119),(32,73912),(32,73694),(32,55004),(32,54662),(32,90736),(32,72285),(32,35997),(32,71584),(32,53486),(32,88668),(32,88160),(32,52608),(32,34935),(32,104343),(32,69269),(32,86159),(32,34293),(32,34169),(32,68047),(32,33864),(32,50577),(32,83936),(32,66873)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+5120) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction5120 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction7168 : pairedTerms (packedRank rankData) 1418926806 1124 7168 = 28566617 := by
+  let rows : List (ℕ × ℕ) := [(32,33231),(32,66242),(32,49491),(32,32819),(32,32671),(32,65037),(32,64751),(32,64484),(32,80292),(32,79977),(32,63735),(32,63376),(32,47293),(32,62882),(32,62614),(32,46780),(32,31040),(32,61784),(32,46151),(32,76650),(32,60968),(32,45562),(32,15119),(32,45254),(32,45016),(32,74680),(32,59554),(32,29627),(32,59068),(32,44096),(32,58632),(32,72911)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+6144) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction6144 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction8192 : pairedTerms (packedRank rankData) 1418926806 1124 8192 = 30100105 := by
+  let rows : List (ℕ × ℕ) := [(32,58123),(32,28926),(32,57606),(32,28700),(32,71503),(32,28506),(32,28355),(32,70654),(32,28151),(32,56116),(32,55912),(32,41778),(32,83231),(32,55246),(32,55080),(32,41134),(32,54646),(32,81625),(32,27083),(32,26975),(32,53820),(32,26839),(32,66840),(32,66513),(32,26505),(32,26437),(32,52660),(32,65563),(32,39191),(32,52090),(32,51844),(32,25836)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+7168) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction7168 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction9216 : pairedTerms (packedRank rankData) 1418926806 1124 9216 = 31525213 := by
+  let rows : List (ℕ × ℕ) := [(32,64368),(32,38459),(32,38315),(32,89085),(32,50673),(32,37899),(32,50300),(32,25078),(32,24968),(32,62215),(32,37204),(32,49423),(32,24615),(32,49112),(32,61125),(32,36549),(32,72832),(32,36282),(32,36166),(32,48095),(32,23967),(32,23871),(32,23791),(32,47425),(32,59057),(32,35287),(32,58640),(32,35066),(32,23290),(32,69641),(32,34684),(32,57626)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+8192) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction8192 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction10240 : pairedTerms (packedRank rankData) 1418926806 1124 10240 = 32647889 := by
+  let rows : List (ℕ × ℕ) := [(32,34468),(32,22884),(32,34181),(32,45449),(32,33960),(32,45133),(32,11244),(32,22437),(32,55919),(32,44571),(32,44416),(32,33168),(32,44115),(32,21974),(32,21935),(32,32767),(32,54473),(32,43412),(32,21623),(32,43129),(32,32238),(32,10712),(32,53351),(32,31925),(32,42412),(32,42240),(32,31618),(32,10511),(32,52362),(32,41735),(32,41588),(32,20726)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+9216) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction9216 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction11264 : pairedTerms (packedRank rankData) 1418926806 1124 11264 = 33690153 := by
+  let rows : List (ℕ × ℕ) := [(32,31002),(32,30911),(32,30813),(32,51160),(32,30602),(32,30504),(32,20260),(32,30326),(32,20165),(32,30124),(32,30037),(32,39929),(32,19858),(32,39654),(32,59284),(32,19678),(32,29445),(32,48926),(32,48761),(32,19458),(32,19415),(32,38704),(32,28916),(32,48051),(32,47834),(32,0),(32,38089),(32,37954),(32,47265),(32,18847),(32,28195),(32,28097)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+10240) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction10240 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction12288 : pairedTerms (packedRank rankData) 1418926806 1124 12288 = 34690891 := by
+  let rows : List (ℕ × ℕ) := [(32,37372),(32,37261),(32,27849),(32,46307),(32,46148),(32,27582),(32,36684),(32,36580),(32,36466),(32,27246),(32,27177),(32,27105),(32,27013),(32,35919),(32,17905),(32,26772),(32,44521),(32,26624),(32,35403),(32,35299),(32,35160),(32,8773),(32,43712),(32,26131),(32,52093),(32,17311),(32,25917),(32,17240),(32,34345),(32,34249),(32,8531),(32,34043)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+11264) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction11264 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction13312 : pairedTerms (packedRank rankData) 1418926806 1124 13312 = 35519718 := by
+  let rows : List (ℕ × ℕ) := [(32,25471),(32,33850),(32,25318),(32,25246),(32,16771),(32,25093),(32,33355),(32,8313),(32,58033),(32,41314),(32,32957),(32,16438),(32,16413),(32,32728),(32,32616),(32,40626),(32,16211),(32,16164),(32,32206),(32,24075),(32,32003),(32,15969),(32,7953),(32,39700),(32,15831),(32,15787),(32,15761),(32,23561),(32,23492),(32,23427),(32,23341),(32,38804)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+12288) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction12288 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction14336 : pairedTerms (packedRank rankData) 1418926806 1124 14336 = 36356443 := by
+  let rows : List (ℕ × ℕ) := [(32,30951),(32,15438),(32,15398),(32,61400),(32,15294),(32,15259),(32,38069),(32,15177),(32,30267),(32,37730),(32,37631),(32,15007),(32,37409),(32,22367),(32,22327),(32,29641),(32,22183),(32,7378),(32,22066),(32,21986),(32,36545),(32,29128),(32,14541),(32,29001),(32,21674),(32,21620),(32,43119),(32,35779),(32,21396),(32,28451),(32,21275),(32,21218)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+13312) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction13312 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction15360 : pairedTerms (packedRank rankData) 1418926806 1124 15360 = 37066529 := by
+  let rows : List (ℕ × ℕ) := [(32,21175),(32,21125),(32,21053),(32,27980),(32,20925),(32,34779),(32,34681),(32,0),(32,34503),(32,27517),(32,34270),(32,13683),(32,6816),(32,40778),(32,27105),(32,13502),(32,20205),(32,13435),(32,26796),(32,33432),(32,20017),(32,13315),(32,26522),(32,13214),(32,26383),(32,13158),(32,13116),(32,19629),(32,26110),(32,13012),(32,32451),(32,19399)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+14336) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction14336 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction16384 : pairedTerms (packedRank rankData) 1418926806 1124 16384 = 37709083 := by
+  let rows : List (ℕ × ℕ) := [(32,12911),(32,19315),(32,25683),(32,12796),(32,19156),(32,31839),(32,25379),(32,6331),(32,25270),(32,6303),(32,25118),(32,6270),(32,24995),(32,31153),(32,18646),(32,24784),(32,18530),(32,30819),(32,6147),(32,30658),(32,6119),(32,18306),(32,30412),(32,12132),(32,6056),(32,18113),(32,30077),(32,17995),(32,29901),(32,23849),(32,17836),(32,29655)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+15360) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction15360 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction17408 : pairedTerms (packedRank rankData) 1418926806 1124 17408 = 38319431 := by
+  let rows : List (ℕ × ℕ) := [(32,17727),(32,11782),(32,29373),(32,17568),(32,11681),(32,17490),(32,17425),(32,23178),(32,17314),(32,11516),(32,17236),(32,17190),(32,28551),(32,11395),(32,34096),(32,11333),(32,22595),(32,16909),(32,11248),(32,33654),(32,11186),(32,22307),(32,22253),(32,22188),(32,22098),(32,16530),(32,21961),(32,16420),(32,16379),(32,27234),(32,10860),(32,21671)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+16384) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction16384 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction18432 : pairedTerms (packedRank rankData) 1418926806 1124 18432 = 38815121 := by
+  let rows : List (ℕ × ℕ) := [(32,16210),(32,16155),(32,5373),(32,5366),(32,21397),(32,16007),(32,15962),(32,15915),(32,15872),(32,5274),(32,10528),(32,15743),(32,15712),(32,15659),(32,10406),(32,15583),(32,15532),(32,15504),(32,10295),(32,15405),(32,10250),(32,25552),(32,20378),(32,10162),(32,15202),(32,5059),(32,25204),(32,25137),(32,25068),(32,29960),(32,9965),(32,19855)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+17408) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction17408 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction19456 : pairedTerms (packedRank rankData) 1418926806 1124 19456 = 39302910 := by
+  let rows : List (ℕ × ℕ) := [(32,19803),(32,14820),(32,0),(32,9830),(32,19606),(32,14661),(32,24351),(32,9709),(32,19377),(32,14491),(32,9629),(32,19194),(32,14353),(32,23857),(32,19010),(32,14219),(32,9462),(32,28292),(32,18792),(32,14062),(32,9347),(32,13980),(32,13938),(32,9262),(32,23094),(32,13829),(32,22996),(32,13749),(32,13707),(32,9112),(32,13641),(32,13616)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+18432) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction18432 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction20480 : pairedTerms (packedRank rankData) 1418926806 1124 20480 = 39756846 := by
+  let rows : List (ℕ × ℕ) := [(32,13567),(32,13529),(32,4498),(32,13465),(32,13427),(32,26780),(32,8908),(32,8889),(32,8863),(32,22091),(32,13213),(32,17556),(32,8759),(32,26186),(32,8697),(32,13016),(32,12975),(32,12930),(32,21491),(32,12861),(32,12820),(32,12773),(32,4247),(32,21193),(32,8442),(32,21061),(32,8409),(32,4193),(32,25093),(32,16677),(32,16615),(32,20712)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+19456) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction19456 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction21504 : pairedTerms (packedRank rankData) 1418926806 1124 21504 = 40155813 := by
+  let rows : List (ℕ × ℕ) := [(32,12392),(32,12339),(32,8209),(32,12274),(32,16322),(32,12207),(32,16214),(32,16160),(32,12088),(32,8040),(32,12032),(32,7995),(32,15954),(32,19882),(32,15857),(32,15814),(32,15768),(32,15728),(32,7845),(32,3912),(32,15599),(32,23310),(32,0),(32,15436),(32,11537),(32,7667),(32,11475),(32,11450),(32,11413),(32,11382),(32,11353),(32,11313)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+20480) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction20480 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction22528 : pairedTerms (packedRank rankData) 1418926806 1124 22528 = 40529969 := by
+  let rows : List (ℕ × ℕ) := [(32,15048),(32,11245),(32,18687),(32,14904),(32,14853),(32,11111),(32,0),(32,18431),(32,7340),(32,10987),(32,10961),(32,10928),(32,21776),(32,18074),(32,10808),(32,7186),(32,10747),(32,17864),(32,7127),(32,3555),(32,17729),(32,10598),(32,10576),(32,7029),(32,7004),(32,10476),(32,3486),(32,6957),(32,13869),(32,17288),(32,13779),(32,13733)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+21504) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction21504 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction23552 : pairedTerms (packedRank rankData) 1418926806 1124 23552 = 40856950 := by
+  let rows : List (ℕ × ℕ) := [(32,13679),(32,6829),(32,13614),(32,13572),(32,6761),(32,16856),(32,10074),(32,13390),(32,13342),(32,6646),(32,13257),(32,13204),(32,9866),(32,16379),(32,16329),(32,9776),(32,9741),(32,9714),(32,12909),(32,3217),(32,3206),(32,6404),(32,12771),(32,12711),(32,9504),(32,9469),(32,6296),(32,12558),(32,6259),(32,6232),(32,6217),(32,6199)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+22528) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction22528 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction24576 : pairedTerms (packedRank rankData) 1418926806 1124 24576 = 41147332 := by
+  let rows : List (ℕ × ℕ) := [(32,12370),(32,6168),(32,9222),(32,9189),(32,6111),(32,12174),(32,6066),(32,12092),(32,6020),(32,15005),(32,2989),(32,11923),(32,5939),(32,11838),(32,8839),(32,11746),(32,5857),(32,11678),(32,5825),(32,11595),(32,8671),(32,11530),(32,8608),(32,5715),(32,17095),(32,0),(32,5655),(32,5646),(32,16876),(32,8411),(32,11173),(32,8356)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+23552) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction23552 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction25600 : pairedTerms (packedRank rankData) 1418926806 1124 25600 = 41418097 := by
+  let rows : List (ℕ × ℕ) := [(32,5552),(32,13833),(32,5513),(32,8246),(32,8215),(32,8192),(32,8164),(32,13563),(32,5405),(32,10770),(32,8047),(32,5342),(32,10638),(32,5304),(32,10574),(32,10541),(32,5252),(32,13094),(32,5218),(32,10400),(32,7765),(32,7737),(32,10287),(32,7688),(32,7647),(32,5088),(32,7608),(32,5055),(32,5041),(32,7538),(32,10011),(32,17437)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+24576) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction24576 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction26624 : pairedTerms (packedRank rankData) 1418926806 1124 26624 = 41636540 := by
+  let rows : List (ℕ × ℕ) := [(32,7439),(32,7412),(32,4922),(32,9810),(32,9772),(32,7306),(32,7273),(32,7256),(32,9632),(32,7190),(32,9556),(32,9523),(32,4749),(32,2369),(32,7076),(32,2351),(32,9375),(32,11669),(32,2323),(32,4635),(32,2312),(32,9207),(32,9171),(32,6845),(32,2274),(32,11332),(32,4507),(32,4486),(32,4474),(32,4462),(32,8893),(32,8842)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+25600) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction25600 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction27648 : pairedTerms (packedRank rankData) 1418926806 1124 27648 = 41860214 := by
+  let rows : List (ℕ × ℕ) := [(32,13207),(32,10953),(32,6552),(32,4352),(32,6500),(32,4319),(32,12907),(32,6424),(32,6404),(32,4254),(32,10592),(32,6331),(32,4203),(32,4191),(32,6263),(32,2083),(32,8294),(32,8256),(32,4104),(32,2043),(32,8158),(32,8117),(32,4043),(32,6038),(32,8014),(32,9970),(32,7936),(32,9882),(32,9825),(32,5867),(32,5842),(32,7750)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+26624) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction26624 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction28672 : pairedTerms (packedRank rankData) 1418926806 1124 28672 = 42030101 := by
+  let rows : List (ℕ × ℕ) := [(32,3861),(32,5773),(32,7655),(32,3814),(32,7589),(32,5663),(32,1880),(32,9369),(32,3732),(32,3717),(32,3695),(32,9207),(32,5497),(32,7297),(32,7260),(32,1805),(32,7195),(32,7155),(32,1783),(32,10650),(32,7061),(32,3515),(32,3504),(32,5233),(32,3477),(32,6927),(32,5166),(32,3431),(32,5130),(32,3401),(32,6762),(32,1683)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+27648) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction27648 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction29696 : pairedTerms (packedRank rankData) 1418926806 1124 29696 = 42176754 := by
+  let rows : List (ℕ × ℕ) := [(32,3356),(32,5012),(32,8301),(32,3303),(32,3292),(32,3278),(32,4891),(32,3247),(32,3236),(32,9658),(32,6393),(32,3182),(32,7924),(32,3158),(32,6292),(32,3128),(32,4672),(32,4651),(32,4624),(32,3064),(32,3052),(32,6077),(32,4534),(32,6005),(32,2989),(32,0),(32,5941),(32,5905),(32,5875),(32,1462),(32,5817),(32,4334)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+28672) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction28672 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction30720 : pairedTerms (packedRank rankData) 1418926806 1124 30720 = 42307278 := by
+  let rows : List (ℕ × ℕ) := [(32,5751),(32,7152),(32,2845),(32,4251),(32,4224),(32,1404),(32,5585),(32,4166),(32,4145),(32,4122),(32,5466),(32,6790),(32,4052),(32,8052),(32,2671),(32,5301),(32,3953),(32,5242),(32,1307),(32,0),(32,5173),(32,3861),(32,5122),(32,3814),(32,2530),(32,3772),(32,3756),(32,2490),(32,6185),(32,3686),(32,2440),(32,1216)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+29696) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction29696 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction31744 : pairedTerms (packedRank rankData) 1418926806 1124 31744 = 42420105 := by
+  let rows : List (ℕ × ℕ) := [(32,4834),(32,3594),(32,0),(32,2381),(32,4732),(32,3534),(32,4672),(32,5802),(32,2304),(32,3438),(32,4547),(32,2261),(32,4484),(32,1116),(32,6632),(32,3295),(32,6549),(32,3246),(32,4301),(32,2136),(32,4252),(32,3164),(32,5218),(32,4145),(32,2062),(32,2054),(32,3055),(32,3039),(32,2016),(32,5999),(32,1985),(32,1980)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+30720) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction30720 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction32768 : pairedTerms (packedRank rankData) 1418926806 1124 32768 = 42512093 := by
+  let rows : List (ℕ × ℕ) := [(32,1967),(32,2934),(32,3888),(32,4813),(32,2865),(32,3786),(32,3754),(32,2794),(32,1849),(32,2754),(32,3644),(32,1805),(32,0),(32,3564),(32,4414),(32,3505),(32,2605),(32,1723),(32,2556),(32,3375),(32,2506),(32,2484),(32,4928),(32,4055),(32,2408),(32,796),(32,2376),(32,3136),(32,3107),(32,3069),(32,2275),(32,2253)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+31744) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction31744 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction33792 : pairedTerms (packedRank rankData) 1418926806 1124 33792 = 42573869 := by
+  let rows : List (ℕ × ℕ) := [(32,2230),(32,2214),(32,1466),(32,1451),(32,2165),(32,1432),(32,0),(32,3501),(32,2080),(32,1372),(32,2044),(32,3371),(32,2660),(32,2632),(32,2607),(32,1292),(32,1276),(32,1264),(32,3116),(32,2457),(32,1827),(32,1801),(32,1785),(32,1768),(32,2327),(32,1726),(32,1703),(32,2239),(32,1103),(32,2182),(32,1614),(32,1071)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+32768) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction32768 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction34816 : pairedTerms (packedRank rankData) 1418926806 1124 34816 = 42613523 := by
+  let rows : List (ℕ × ℕ) := [(32,1062),(32,1577),(32,521),(32,1029),(32,2025),(32,2493),(32,1476),(32,2431),(32,480),(32,954),(32,1414),(32,1397),(32,1834),(32,1352),(32,887),(32,1752),(32,1296),(32,853),(32,1259),(32,2069),(32,817),(32,1997),(32,0),(32,773),(32,0),(32,1132),(32,1116),(32,1461),(32,1074),(32,1059),(32,1042),(32,1022)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+33792) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction33792 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction35840 : pairedTerms (packedRank rankData) 1418926806 1124 35840 = 42637252 := by
+  let rows : List (ℕ × ℕ) := [(32,1005),(32,1314),(32,1289),(32,942),(32,921),(32,902),(32,888),(32,574),(32,564),(32,831),(32,812),(32,1305),(32,762),(32,497),(32,247),(32,480),(32,1165),(32,455),(32,880),(32,853),(32,826),(32,596),(32,384),(32,742),(32,710),(32,509),(32,817),(32,466),(32,304),(32,592),(32,830),(32,267)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+34816) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q20Correction34816 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q20Correction36545 : pairedTerms (packedRank rankData) 1418926806 1124 36545 = 42641536 := by
+  let rows : List (ℕ × ℕ) := [(32,260),(32,618),(32,341),(32,216),(32,306),(32,98),(32,274),(32,340),(32,161),(32,227),(32,207),(32,196),(32,283),(32,99),(32,94),(32,85),(32,172),(32,110),(32,99),(32,57),(32,29),(32,12),(1,0)]
+  have ok : pairChunksOK (packedRank rankData) 1418926806 (1124+35840) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=705) rows q20Correction35840 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q20_partner_endpoint : Nat.count Nat.Prime 1418926807 = 70883560 := by
+  let rank := packedRank rankData
+  have reads : ∀ z < 1262592, rank z = Nat.count Nat.Prime z := fun z hz => unifiedRank_sound z (by omega)
+  have cut : Nat.count Nat.Prime 1124 = 188 :=
+    (reads 1124 (by decide)).symm.trans (by decide +kernel : packedRank rankData 1124 = 188)
+  have sum := (pairedTerms_sum (packedRank rankData) 1418926806 1124 36545).symm.trans q20Correction36545
+  have p := @rank_interval_transfer 1418926806 1124 36545 1262592 42641536 rank
+    (by decide) (by decide +kernel) (by decide +kernel) (by decide) reads sum
+  exact @count_from_meissel_values 1123 1418926806 113524909 188 42641536 70883560
+    (by decide) (by decide) (by decide) q20Survivors cut p (by decide)
 
 namespace PartnerGap
 
@@ -6158,6 +7027,19 @@ theorem first_window_except_one (n : ℕ) (low : 201001 ≤ n) (high : n ≤ 201
   · subst n
     exact ⟨28048457,A247824EndpointCounts.PartnerGap.partner201023 input_endpoint_counts.1 quotient_nineteen_endpoint⟩
   · exact first_window_except_two n low high (by simp [first,excluded])
+
+/-- The absolute prime indices needed for the final two inputs. -/
+theorem last_two_ranks :
+    Nat.count Nat.Prime 533974901 = 28048456 ∧ Nat.count Nat.Prime 1418926807 = 70883560 :=
+  ⟨quotient_nineteen_endpoint, A247824EndpointCounts.q20_partner_endpoint⟩
+
+/-- Every one of the first 128 indices in the leased interval has a divisibility witness. -/
+theorem first_window (n : ℕ) (low : 201001 ≤ n) (high : n ≤ 201128) :
+    ({ m : ℕ | 0 < m ∧ (m+n) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (n-1)) }).Nonempty := by
+  by_cases exceptional : n = 201089
+  · subst n
+    exact ⟨70883561,(remaining_two_partners last_two_ranks.1 last_two_ranks.2).2⟩
+  · exact first_window_except_one n low high exceptional
 
 theorem main : H1 → H2 → H3 → OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1.H2 := by
   intro anchors checks sieve n lower upper
