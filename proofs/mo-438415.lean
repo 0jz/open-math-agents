@@ -1,61 +1,46 @@
 import OMAStatements.S_mo_438415
 import Mathlib
 
-namespace OMA.Aux438415
-
-theorem tan_id (t : ℝ) (ht : Real.cos t ≠ 0) : 1 + Real.tan t ^ 2 = 1 / Real.cos t ^ 2 := by
-  rw [Real.tan_eq_sin_div_cos]
-  field_simp
-  nlinarith [Real.sin_sq_add_cos_sq t]
-
-theorem d1 (a b C y : ℝ) (hb : b ≠ 0) (hy : Real.cos ((a + y) / (2 * b)) ≠ 0) :
-    HasDerivAt (OMA.S_mo_438415.h a b C) (Real.tan ((a + y) / (2 * b)) / b) y := by
-  have hθ : HasDerivAt (fun y : ℝ => (a + y) / (2 * b)) (1 / (2 * b)) y :=
-    ((hasDerivAt_id' y).const_add a).div_const (2 * b)
-  have hT0 := (Real.hasDerivAt_tan hy).comp y hθ
-  have hT : HasDerivAt (fun y : ℝ => Real.tan ((a + y) / (2 * b)))
-      (1 / Real.cos ((a + y) / (2 * b)) ^ 2 * (1 / (2 * b))) y := hT0
-  have hP := (hT.pow 2).const_add 1
-  have hpos : (1 : ℝ) + Real.tan ((a + y) / (2 * b)) ^ 2 ≠ 0 := by positivity
-  have hL := (hP.log hpos).sub_const (Real.log (2 * C * b ^ 2))
-  have hL' : HasDerivAt (OMA.S_mo_438415.h a b C)
-      (((2 : ℕ) : ℝ) * Real.tan ((a + y) / (2 * b)) ^ (2 - 1)
-          * (1 / Real.cos ((a + y) / (2 * b)) ^ 2 * (1 / (2 * b)))
-        / (1 + Real.tan ((a + y) / (2 * b)) ^ 2)) y := hL
-  have e : Real.tan ((a + y) / (2 * b)) / b
-      = ((2 : ℕ) : ℝ) * Real.tan ((a + y) / (2 * b)) ^ (2 - 1)
-          * (1 / Real.cos ((a + y) / (2 * b)) ^ 2 * (1 / (2 * b)))
-        / (1 + Real.tan ((a + y) / (2 * b)) ^ 2) := by
-    rw [tan_id _ hy]
-    simp only [Nat.reduceSub, pow_one, Nat.cast_ofNat]
-    field_simp
-  rw [e]
-  exact hL'
-
-end OMA.Aux438415
-
 theorem OMA.solution : type_of% @OMA.S_mo_438415.main := by
   intro a b C hb hC x hx
-  have hC' : C ≠ 0 := hC.ne'
-  have hev : deriv (OMA.S_mo_438415.h a b C) =ᶠ[nhds x] fun y => Real.tan ((a + y) / (2 * b)) / b := by
-    have hcont : ContinuousAt (fun y : ℝ => Real.cos ((a + y) / (2 * b))) x :=
-      (Real.continuous_cos.comp ((continuous_const.add continuous_id).div_const _)).continuousAt
-    filter_upwards [hcont.eventually_ne hx] with y hy
-    exact (OMA.Aux438415.d1 a b C y hb hy).deriv
+  set y : ℝ → ℝ := fun x => (a + x) / (2 * b) with hy
+  have hyd : ∀ x, HasDerivAt y (1 / (2 * b)) x := by
+    intro x
+    have := ((hasDerivAt_id x).const_add a).div_const (2 * b)
+    simpa [y] using this
+  have hd1 : ∀ x, Real.cos (y x) ≠ 0 →
+      HasDerivAt (OMA.S_mo_438415.h a b C) (Real.tan (y x) / b) x := by
+    intro x hx
+    have ht : HasDerivAt (fun x => Real.tan (y x)) (1 / Real.cos (y x) ^ 2 * (1 / (2 * b))) x :=
+      (Real.hasDerivAt_tan hx).comp x (hyd x)
+    have hpos : (0:ℝ) < 1 + Real.tan (y x) ^ 2 := by positivity
+    have hl := ((ht.pow 2).const_add 1).log hpos.ne'
+    have hl2 := hl.sub_const (Real.log (2 * C * b ^ 2))
+    refine hl2.congr_deriv ?_
+    have hc2 : Real.cos (y x) ^ 2 ≠ 0 := pow_ne_zero _ hx
+    simp only [Pi.pow_apply]
+    rw [Real.tan_eq_sin_div_cos]
+    have := Real.sin_sq_add_cos_sq (y x)
+    field_simp
+    norm_num
+    have hc : Real.cos (y x) * (Real.cos (y x))⁻¹ = 1 := mul_inv_cancel₀ hx
+    linear_combination (2 * Real.sin (y x)) * hc
+  have hopen : IsOpen {x | Real.cos (y x) ≠ 0} :=
+    isOpen_ne_fun (Real.continuous_cos.comp (by fun_prop)) continuous_const
+  have hev : deriv (OMA.S_mo_438415.h a b C) =ᶠ[nhds x] fun x => Real.tan (y x) / b := by
+    filter_upwards [hopen.mem_nhds hx] with z hz
+    exact (hd1 z hz).deriv
   rw [hev.deriv_eq]
-  have hθ : HasDerivAt (fun y : ℝ => (a + y) / (2 * b)) (1 / (2 * b)) x :=
-    ((hasDerivAt_id' x).const_add a).div_const (2 * b)
-  have hT0 := (Real.hasDerivAt_tan hx).comp x hθ
-  have hT : HasDerivAt (fun y : ℝ => Real.tan ((a + y) / (2 * b)))
-      (1 / Real.cos ((a + x) / (2 * b)) ^ 2 * (1 / (2 * b))) x := hT0
-  have h2 := hT.div_const b
-  rw [h2.deriv]
-  have hb2 : 0 < b ^ 2 := lt_of_le_of_ne (sq_nonneg b) (Ne.symm (pow_ne_zero 2 hb))
-  have hpos : 0 < 2 * C * b ^ 2 := by positivity
-  have hexp : Real.exp (OMA.S_mo_438415.h a b C x)
-      = (1 + Real.tan ((a + x) / (2 * b)) ^ 2) / (2 * C * b ^ 2) := by
-    show Real.exp (Real.log (1 + Real.tan ((a + x) / (2 * b)) ^ 2) - Real.log (2 * C * b ^ 2)) = _
-    rw [Real.exp_sub, Real.exp_log (by positivity), Real.exp_log hpos]
-  rw [hexp, OMA.Aux438415.tan_id _ hx]
+  have hx' : Real.cos (y x) ≠ 0 := hx
+  have ht0 := (Real.hasDerivAt_tan hx').comp x (hyd x)
+  have ht : HasDerivAt (fun x => Real.tan (y x) / b) _ x := ht0.div_const b
+  rw [ht.deriv]
+  unfold OMA.S_mo_438415.h
+  have hpos : (0:ℝ) < 1 + Real.tan (y x) ^ 2 := by positivity
+  have hpos2 : (0:ℝ) < 2 * C * b ^ 2 := by positivity
+  rw [Real.exp_sub, Real.exp_log hpos, Real.exp_log hpos2]
+  change _ = C * ((1 + Real.tan (y x) ^ 2) / (2 * C * b ^ 2))
+  rw [Real.tan_eq_sin_div_cos]
+  have := Real.sin_sq_add_cos_sq (y x)
   field_simp
-  try ring
+  linear_combination (-1 : ℝ) * this
