@@ -13,7 +13,7 @@ else
   writer_api_merge() { gh "$@"; }
 fi
 T0=$(date +%s); TL=""; tick() { TL="$TL $1=$(( $(date +%s) - T0 ))"; }
-trap 'tick end; echo "Tphases=${TL# }"' EXIT
+trap 'tick end; echo "Tphases=${TL# }"; if declare -F prepath_disarm >/dev/null; then prepath_disarm; fi' EXIT
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
 comment() { gh api "repos/$REPO/issues/$PR/comments" -f body="$1" >/dev/null; }
@@ -43,6 +43,55 @@ release_rejected_turn() {
   printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"
 }
 if release_rejected_turn; then tick nonwriter; fi
+# Pre-path deadline. Every later review waits for this one until it publishes its filing-order path
+# (tools/merger_turn.py). On 11 Dec (10:15-10:35Z) one review hung in its reads after prquery for the whole 1200 s worker
+# timeout while 78 later reviews gave up after 300 s each; merges stopped for 20 minutes. A watchdog now gives the turn
+# up once MERGER_PREPATH_DEADLINE seconds (default 240; 0 = off) pass with no path: it stops this worker's reads and the
+# worker exits 75, the same retry-later exit as a review that waited too long (its failure counts for its own backoff).
+# Only in "use" mode, where later reviews really wait; once the path is published the watchdog leaves at once.
+PREPATH_WATCH=""
+prepath_disarm() {
+  [[ -n $PREPATH_WATCH ]] || return 0
+  kill "$PREPATH_WATCH" 2>/dev/null || :
+  PREPATH_WATCH=""
+  trap - USR1
+}
+prepath_kill_tree() {  # $1 pid, $2 pid to spare (the watchdog): TERM $1's descendants, deepest first, then $1
+  local child
+  for child in $(ps -o pid= --ppid "$1" 2>/dev/null); do
+    [[ $child == "$2" ]] || prepath_kill_tree "$child" "$2"
+  done
+  kill -TERM "$1" 2>/dev/null || :
+}
+prepath_watchdog() {
+  local limit=${MERGER_PREPATH_DEADLINE:-240} worker=$$
+  [[ $limit =~ ^[0-9]{1,4}$ ]] || limit=240
+  (( limit > 0 )) && [[ ${OMA_ORDER_MODE:-} == use && -n ${OMA_ORDER_TICKET:-} ]] || return 0
+  [[ -e $OMA_ORDER_TICKET.path ]] && return 0
+  # USR1, not TERM: bash runs a trap only after its running command ends, and the merger's own `timeout 1200` (no -k)
+  # must still be able to end this worker with TERM.
+  # Its line goes to the worker's own stderr (the log), not to whatever a read redirected it to (read_pr 2> pr.err).
+  PREPATH_LIMIT=$limit; exec {PREPATH_ERR}>&2 || return 0
+  trap 'echo "filing order: no path published within ${PREPATH_LIMIT}s, gave up the turn; retried later" >&"$PREPATH_ERR"; tick prepathstop; exit 75' USR1
+  (
+    trap - EXIT USR1
+    me=$BASHPID end=$(( SECONDS + limit ))
+    while (( SECONDS < end )); do
+      [[ -e $OMA_ORDER_TICKET.path ]] && exit 0
+      kill -0 "$worker" 2>/dev/null || exit 0
+      sleep 1
+    done
+    [[ -e $OMA_ORDER_TICKET.path ]] && exit 0
+    kill -0 "$worker" 2>/dev/null || exit 0
+    # The trap is set first, so the worker leaves as soon as the read it is blocked in ends.
+    kill -USR1 "$worker" 2>/dev/null || exit 0
+    for child in $(ps -o pid= --ppid "$worker" 2>/dev/null); do
+      [[ $child == "$me" ]] || prepath_kill_tree "$child" "$me"
+    done
+  ) </dev/null &
+  PREPATH_WATCH=$!
+}
+prepath_watchdog
 tick pr
 read_pr_rest() {
   gh_get "repos/$REPO/pulls/$PR" pr.json '
@@ -151,13 +200,16 @@ main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph
   config=$(git -C base rev-parse --path-format=absolute --git-path config) || return 1
   # Every review comes here while the switch is on: when the graph already holds this main (main moves a few times a
   # minute, reviews come several times as often), answer without the lock, so the slots queue only for a real fetch.
-  [[ -d $HEAD_GRAPH ]] && git -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null && return 0
+  [[ -d $HEAD_GRAPH ]] && git --no-lazy-fetch -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null && return 0
   ( flock -w 60 9 || exit 1
     if [[ ! -d $HEAD_GRAPH ]]; then
       git init -q --bare "$HEAD_GRAPH" && git -C "$HEAD_GRAPH" config remote.origin.promisor true &&
         git -C "$HEAD_GRAPH" config remote.origin.partialclonefilter tree:0 || exit 1
     fi
-    git -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null ||
+    # --no-lazy-fetch: the graph is a promisor (tree:0) clone, so a plain cat-file -e of a commit it lacks fetches it
+    # from GitHub with no time limit, under the lock every slot waits on (11 Dec: one review hung 1200 s here while
+    # GitHub throttled). Only the bounded fetch below may go to GitHub.
+    git --no-lazy-fetch -C "$HEAD_GRAPH" cat-file -e "$1^{commit}" 2>/dev/null ||
       timeout 60 git --git-dir="$HEAD_GRAPH" -c include.path="$config" fetch -q --no-tags --filter=tree:0 \
         --depth "${HEAD_GRAPH_DEPTH:-20000}" origin "+$1:refs/graph/main"
   ) 9> "$HEAD_GRAPH.lock"
@@ -171,7 +223,7 @@ head_files() {
     [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
     main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
   main_graph "$main" || return 1
-  python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
+  GIT_NO_LAZY_FETCH=1 python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
   mv head-files.json files.json && echo "$main" > mergebase.txt
 }
 GITREF=0
@@ -328,6 +380,7 @@ if [[ $PREFILED == 1 ]]; then
   REASON="filed before its ${PREREQ:+prerequisite \`$PREREQ\` }statement/reduction was merged; open a new pull request once it is on main"
 fi
 if [[ $VERDICT != accepted ]]; then publish_order_path none; fi
+prepath_disarm   # every path is published by now (or the order is off): nothing later can hold the turn
 # The merger runs this script from work_<slot>. Its shared base is refreshed from main;
 # changing the rollout limit there takes effect without restarting the dispatcher.
 trusted_lint() {
