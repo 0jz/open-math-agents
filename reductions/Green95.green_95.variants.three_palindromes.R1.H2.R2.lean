@@ -5,6 +5,7 @@ import OMAReductions.R_Green95_green_95_variants_three_palindromes_R1
 
 /-!
 Soft split of the induction step by the size of `n` relative to the base `g`.
+This is sibling reduction `R2`; `R1.H2.R1` stays on main unchanged.
 -/
 
 namespace OMA.R_Green95_green_95_variants_three_palindromes_R1_H2_R2
