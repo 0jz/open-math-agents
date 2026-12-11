@@ -1,8 +1,9 @@
 import OMAStatements.S_mo_346399
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 /-! A 12-vertex counterexample to Question 2 at https://mathoverflow.net/questions/346399.
-Original formal disproof: @Genbox.
+The original disproof is in PR #33037.
 Any Hamiltonian cycle containing the first matching would have an involutive second neighbor.
 Each of the three possible second neighbors of vertex 4 forces a closed set omitting vertex 2. -/
 
@@ -29,14 +30,15 @@ private def N : G.Subgraph := SimpleGraph.toSubgraph (G := G) NG (le_sup_right.t
 private theorem mPerfect : M.IsPerfectMatching := ⟨fun v _ => ⟨m v, rfl, fun w h => (show m v = w from h).symm⟩, fun _ => Set.mem_univ _⟩
 private theorem nPerfect : N.IsPerfectMatching := ⟨fun v _ => ⟨n v, rfl, fun w h => (show n v = w from h).symm⟩, fun _ => Set.mem_univ _⟩
 
-private abbrev fC : cycleGraph 12 →g G := Hom.ofLE le_sup_left
-private abbrev C : G.Walk 0 0 := (cycleGraph.cycle 9).map fC
+private abbrev C : G.Walk 0 0 := (cycleGraph.cycle 9).mapLe le_sup_left
 
+-- Check the support, edges and length directly on the mapped walk.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c9629e0795124f9b80be6239d42bf7e285a05fa2/proofs/mo-346399.lean (via LTS Wiki)
 private theorem cHam : C.IsHamiltonianCycle := by
-  have h : (cycleGraph.cycle 9).IsHamiltonianCycle :=
-    isHamiltonianCycle_iff_isCycle_and_length_eq.mpr
-      ⟨cycleGraph.isCycle_cycle, by simp [cycleGraph.length_cycle]⟩
-  exact h.map (show Function.Bijective fC from Function.bijective_id)
+  rw [isHamiltonianCycle_iff_isCycle_and_length_eq, isCycle_def, isTrail_def]
+  refine ⟨⟨by decide +kernel, ?_, by decide +kernel⟩, by decide +kernel⟩
+  intro h
+  exact (show C.length ≠ (Walk.nil : G.Walk 0 0).length by decide +kernel) (congrArg Walk.length h)
 
 private theorem m_n_disjoint : Disjoint M.edgeSet N.edgeSet := by
   apply Set.disjoint_left.mpr
@@ -69,8 +71,8 @@ private theorem findCut (r : Fin 12 → Fin 12) (hr : Function.Involutive r)
       grind [Function.Involutive, Function.Injective]
     have h11 : r 11 = 0 := rev h0
     refine ⟨{0,3,4,11}, by decide, by decide, fun x hx => ?_⟩
-    simp at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> simp [h0,h3,h4,h11] <;> decide
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;> simp only [h0,h3,h4,h11] <;> decide
   · have h5 : r 5 = 4 := rev h4
     have h6 : r 6 = 7 := by
       have q : r 6 = 5 ∨ r 6 = 7 ∨ r 6 = 4 := nb 6
@@ -83,8 +85,8 @@ private theorem findCut (r : Fin 12 → Fin 12) (hr : Function.Involutive r)
       grind [Function.Injective]
     have h11 : r 11 = 10 := rev h10
     refine ⟨{4,5,10,11}, by decide, by decide, fun x hx => ?_⟩
-    simp at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> simp [h4,h5,h10,h11] <;> decide
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;> simp only [h4,h5,h10,h11] <;> decide
   · have h6 : r 6 = 4 := rev h4
     have h5 : r 5 = 8 := by
       have q : r 5 = 4 ∨ r 5 = 6 ∨ r 5 = 8 := nb 5
@@ -97,8 +99,8 @@ private theorem findCut (r : Fin 12 → Fin 12) (hr : Function.Involutive r)
       grind [Function.Injective]
     have h11 : r 11 = 9 := rev h9
     refine ⟨{4,6,9,11}, by decide, by decide, fun x hx => ?_⟩
-    simp at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> simp [h4,h6,h9,h11] <;> decide
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;> simp only [h4,h6,h9,h11] <;> decide
 
 private theorem noHam {a : Fin 12} (D : G.Walk a a) (hD : D.IsHamiltonianCycle)
     (hm : M.edgeSet ⊆ {e | e ∈ D.edges}) : False := by
