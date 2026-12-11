@@ -51,7 +51,7 @@ private lemma gf : mk (fun n : ℕ => P n) * (1 - X) ^ 7 = 23 + 54 * X + 13 * X 
     rcases n with _ | _ | n
     · norm_num [P, Nat.choose]
     · norm_num [P, Nat.choose]
-    · simp (disch := omega) only [ite_eq_left,
+    · simp (disch := omega) only [if_pos,
         show n + 1 + 1 - 1 = n + 1 by omega, show n + 1 + 1 - 2 = n by omega]
       norm_num [P, Nat.cast_choose_eq_descPochhammer_div, descPochhammer_succ_eval,
         descPochhammer_zero, Nat.factorial, Nat.cast_add]
@@ -74,4 +74,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027481.main := by
   · have e : mk (fun n => a (n + 3)) = mk (fun n : ℕ => P n) := congrArg mk (funext closed)
     rw [e]
     linear_combination -X ^ 3 * gf
-
