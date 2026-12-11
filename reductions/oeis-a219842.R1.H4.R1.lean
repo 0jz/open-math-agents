@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a219842_R1
 import Mathlib.Data.Nat.ChineseRemainder
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.NumberTheory.LucasPrimality
+import Mathlib.NumberTheory.Primorial
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.Tactic.ReduceModChar
 
@@ -23,6 +24,12 @@ multiples of three. For the other residue classes a modular decoding argument
 counts disjoint inputs from twelve further twin pairs. Two hundred additional
 splits, with both primes certified by the same Lucas criterion, cover every
 nonmultiple of three in the first interval of length 300.
+
+The growing sieve uses a primorial for the smallest primes and counts the
+forbidden residues of larger primes in dyadic intervals. For each input above
+100 million it gives eight splits where both candidates survive to a cutoff of
+order (log n)^(9/8). A short-summand version gives upper and lower bounds on the least prime factor
+of either candidate if it is composite.
 -/
 namespace OMA.R_oeis_a219842_R1_H4_R1
 
@@ -5894,6 +5901,389 @@ theorem simultaneous_sieve (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime ∧ 5 ≤
       have he := (ZMod.natCast_eq_zero_iff _ p).mpr hd
       rw [Nat.cast_add, hval, Nat.cast_one] at he
       exact hgf.2 (eq_neg_of_add_eq_zero_left he)
+
+/-- Between D=2^j and 2D the product of the primes divides (2D choose D).
+Taking powers of 2 bounds the number of these primes. -/
+theorem dyadic_prime_count (j : ℕ) :
+    j * (((Finset.Ioc (2^j) (2*2^j)).filter Nat.Prime).card) ≤ 2*2^j := by
+  let D := 2^j
+  let P := (Finset.Ioc D (2*D)).filter Nat.Prime
+  have hprod : (∏ p ∈ P, p) ∣ (D+D).choose D := by
+    apply Finset.prod_primes_dvd
+    · intro p hp; exact (Finset.mem_filter.mp hp).2.prime
+    · intro p hp
+      obtain ⟨hi,hp'⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hl,hu⟩ := Finset.mem_Ioc.mp hi
+      exact hp'.dvd_choose_add hl hl (by omega)
+  have bound : D^P.card ≤ ∏ p ∈ P, p :=
+    Finset.pow_card_le_prod P _ _ (fun p hp => (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1).1.le)
+  apply (pow_le_pow_iff_right₀ (by decide : 1 < (2:ℕ))).mp
+  change 2^(j*P.card) ≤ 2^(2*D)
+  rw [pow_mul]
+  exact bound.trans ((Nat.le_of_dvd (Nat.choose_pos (Nat.le_add_left D D)) hprod).trans
+    (by simpa only [two_mul] using Nat.choose_le_two_pow (D+D) D))
+
+/-- Bound hits in an initial interval by cutting it into blocks of length D.
+The residues of M*(t+1) are distinct within each block. -/
+private theorem progression_hits {p : ℕ} [Fact p.Prime] (M X D K : ℕ)
+    (hpM : ¬ p ∣ M) (hD : 0 < D) (hDp : D ≤ p) (hX : X ≤ K*D) (S : Finset (ZMod p)) :
+    ((Finset.range X).filter (fun t => ((M*(t+1) : ℕ) : ZMod p) ∈ S)).card ≤ K*S.card := by
+  classical
+  let block (j : ℕ) := (Finset.range D).filter
+    (fun i => ((M*(j*D+i+1) : ℕ) : ZMod p) ∈ S)
+  have hM : (M : ZMod p) ≠ 0 := fun h => hpM ((ZMod.natCast_eq_zero_iff M p).mp h)
+  have hc (j : ℕ) : (block j).card ≤ S.card := by
+    apply Finset.card_le_card_of_injOn (fun i => ((M*(j*D+i+1) : ℕ) : ZMod p))
+    · intro i hi; exact (Finset.mem_filter.mp hi).2
+    · intro a ha b hb he
+      change ((M*(j*D+a+1) : ℕ) : ZMod p) = ((M*(j*D+b+1) : ℕ) : ZMod p) at he
+      push_cast at he
+      have eq := add_left_cancel (add_right_cancel (mul_left_cancel₀ hM he))
+      have hab := (ZMod.natCast_eq_natCast_iff' a b p).mp eq
+      have lt (i : ℕ) (hi : i ∈ block j) : i < p :=
+        (Finset.mem_range.mp (Finset.mem_filter.mp hi).1).trans_le hDp
+      simpa [Nat.mod_eq_of_lt (lt a ha), Nat.mod_eq_of_lt (lt b hb)] using hab
+  let covered := (Finset.range K).biUnion (fun j => (block j).image (fun i => j*D+i))
+  have sub : (Finset.range X).filter (fun t => ((M*(t+1) : ℕ) : ZMod p) ∈ S) ⊆ covered := by
+    intro t ht
+    obtain ⟨hr,hv⟩ := Finset.mem_filter.mp ht
+    have hlt := Finset.mem_range.mp hr
+    have he : t/D*D+t%D=t := Nat.div_add_mod' t D
+    refine Finset.mem_biUnion.mpr ⟨t/D, Finset.mem_range.mpr ((Nat.div_lt_iff_lt_mul hD).mpr (by omega)), ?_⟩
+    exact Finset.mem_image.mpr ⟨t%D, Finset.mem_filter.mpr
+      ⟨Finset.mem_range.mpr (Nat.mod_lt _ hD), by simpa only [he] using hv⟩, he⟩
+  apply (Finset.card_le_card sub).trans
+  simpa only [Finset.card_range] using
+    Finset.card_biUnion_le_card_mul (Finset.range K) (fun j => (block j).image (fun i => j*D+i))
+      S.card (fun j _ => Finset.card_image_le.trans (hc j))
+
+/-- At most four residue classes of the split variable can be forbidden at a prime. -/
+private theorem bad_card {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (n : ℕ) :
+    {x : ZMod p | 6*x*((n : ZMod p)-3*x)=1 ∨ 6*x*((n : ZMod p)-3*x) = -1}.toFinset.card ≤ 4 := by
+  have hc := excluded_residues hp (n : ZMod p)
+  have bound (x : ZMod p) : quadraticChar (ZMod p) x ≤ 1 := by
+    rcases quadraticChar_isQuadratic (ZMod p) x with h|h|h <;> omega
+  have h₁ := bound ((n : ZMod p)^2-2)
+  have h₂ := bound ((n : ZMod p)^2+2)
+  omega
+
+/-- Presieve the multiples of M. Each further prime removes at most four
+residues per block. The surplus counts distinct surviving splits. -/
+theorem presieved_progression_count (n M X z : ℕ) (P : Finset ℕ)
+    (hM : 0 < M) (hroom : 3*M*X < n)
+    (hsmall : ∀ p, p.Prime → p ≤ z → p ∣ 6*M ∨ p ∈ P)
+    (hP : ∀ p ∈ P, p.Prime ∧ 5 ≤ p ∧ ¬ p ∣ M) :
+    ∃ A : Finset ℕ, X ≤ A.card + ∑ p ∈ P, 4*((X+p-1)/p) ∧
+      ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ a ≤ M*X ∧ ∀ p, p.Prime → p ≤ z →
+        ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  classical
+  let bad (p t : ℕ) :=
+    let x : ZMod p := (M*(t+1) : ℕ)
+    6*x*((n : ZMod p)-3*x)=1 ∨ 6*x*((n : ZMod p)-3*x) = -1
+  let hits (p : ℕ) := (Finset.range X).filter (bad p)
+  have bound (p : ℕ) (hp : p ∈ P) : (hits p).card ≤ 4*((X+p-1)/p) := by
+    obtain ⟨hprime,h5,hm⟩ := hP p hp
+    let inst : Fact p.Prime := ⟨hprime⟩
+    let S := {x : ZMod p | 6*x*((n : ZMod p)-3*x)=1 ∨ 6*x*((n : ZMod p)-3*x) = -1}.toFinset
+    let K := (X+p-1)/p
+    have hcap : X ≤ K*p := by
+      have h := Nat.mod_add_div (X+p-1) p
+      have := Nat.mod_lt (X+p-1) hprime.pos
+      dsimp [K]; rw [Nat.mul_comm _ p]; omega
+    have hb := progression_hits M X p K hm hprime.pos le_rfl hcap S
+    have eq : hits p = (Finset.range X).filter (fun t => ((M*(t+1):ℕ) : ZMod p) ∈ S) := by
+      ext; simp [hits,bad,S]
+    rw [eq]
+    exact hb.trans (by simpa only [Nat.mul_comm K] using Nat.mul_le_mul_left K (bad_card h5 n))
+  let T := Finset.range X \ P.biUnion hits
+  let f (t : ℕ) := M*(t+1)
+  have hinj : Function.Injective f := by
+    intro t u he
+    exact Nat.succ_inj.mp (Nat.eq_of_mul_eq_mul_left hM he)
+  refine ⟨T.image f, ?_, ?_⟩
+  · have hbad := Finset.card_biUnion_le.trans (Finset.sum_le_sum bound)
+    rw [Finset.card_image_of_injective _ hinj, Finset.card_sdiff_of_subset, Finset.card_range]
+    · omega
+    · intro t ht
+      obtain ⟨p,_,h⟩ := Finset.mem_biUnion.mp ht
+      exact (Finset.mem_filter.mp h).1
+  intro u hu
+  obtain ⟨t,hgood,rfl⟩ := Finset.mem_image.mp hu
+  obtain ⟨ht,htgood⟩ := Finset.mem_sdiff.mp hgood
+  have htx := Finset.mem_range.mp ht
+  let a := M*(t+1)
+  have ha : 0 < a := Nat.mul_pos hM (by omega)
+  have haX : a ≤ M*X := Nat.mul_le_mul_left M (by omega)
+  have hlt : 3*a < n := by rw [Nat.mul_assoc] at hroom; omega
+  let b := n-3*a
+  have hb : 0 < b := by dsimp [b]; omega
+  refine ⟨ha,hlt,haX,?_⟩
+  intro p hp hpz
+  let inst : Fact p.Prime := ⟨hp⟩
+  let v := 6*a*b
+  have hpos : 0 < v := by dsimp [v]; positivity
+  have safe : (v : ZMod p) ≠ 1 ∧ (v : ZMod p) ≠ -1 := by
+    rcases hsmall p hp hpz with hd | hmem
+    · have hv : p ∣ v := by
+        have he : v=(6*M)*((t+1)*b) := by dsimp [v,a]; ring
+        rw [he]; exact dvd_mul_of_dvd_left hd _
+      rw [(ZMod.natCast_eq_zero_iff ..).mpr hv]
+      simp
+    · have hg : ¬ bad p t := fun h => htgood (Finset.mem_biUnion.mpr
+          ⟨p,hmem,Finset.mem_filter.mpr ⟨ht,h⟩⟩)
+      change ¬ (6*(a : ZMod p)*((n : ZMod p)-3*a)=1 ∨ 6*(a : ZMod p)*((n : ZMod p)-3*a) = -1) at hg
+      have he : (v : ZMod p) = 6*(a : ZMod p)*((n : ZMod p)-3*a) := by
+        dsimp [v,b]; push_cast [Nat.cast_sub hlt.le]; rfl
+      rw [he]; exact not_or.mp hg
+  change ¬ p ∣ v-1 ∧ ¬ p ∣ v+1
+  constructor
+  · intro h
+    have he := (ZMod.natCast_eq_zero_iff _ p).mpr h
+    rw [Nat.cast_sub (by omega), Nat.cast_one, sub_eq_zero] at he
+    exact safe.1 he
+  · intro h
+    have he := (ZMod.natCast_eq_zero_iff _ p).mpr h
+    rw [Nat.cast_add, Nat.cast_one] at he
+    exact safe.2 (eq_neg_of_add_eq_zero_left he)
+
+/-- Sum the error budgets for dyadic prime intervals. A prime in (2^j,2^(j+1)]
+meets at most 2^(J-j) blocks when the progression has length 2^J. -/
+private theorem dyadic_budget (r s J : ℕ) (hJ : r+s ≤ J) :
+    r*(∑ p ∈ (Finset.Ioc (2^r) (2^(r+s))).filter Nat.Prime, 4*((2^J+p-1)/p)) ≤
+      8*s*2^J := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    let j := r+s
+    let D := 2^j
+    let K := 2^(J-j)
+    let P := (Finset.Ioc D (2*D)).filter Nat.Prime
+    have hj : j ≤ J := by dsimp [j]; omega
+    have he : D*K = 2^J := by dsimp [D,K]; rw [← pow_add, Nat.add_sub_of_le hj]
+    have hD : 0 < D := by dsimp [D]; positivity
+    have loc (p : ℕ) (hp : p ∈ P) : 4*((2^J+p-1)/p) ≤ 4*K := by
+      have hlt := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp).1).1
+      have hpos : 0 < p := by omega
+      apply Nat.mul_le_mul_left
+      apply Nat.le_of_lt_succ
+      apply (Nat.div_lt_iff_lt_mul hpos).mpr
+      have hprod := Nat.mul_le_mul_right K hlt.le
+      rw [he, Nat.mul_comm p K] at hprod
+      rw [Nat.succ_mul]; omega
+    have localSum : r*(∑ p ∈ P, 4*((2^J+p-1)/p)) ≤ 8*2^J := by
+      have hc : r*P.card ≤ 2*D :=
+        (Nat.mul_le_mul_right P.card (show r ≤ j by dsimp [j]; omega)).trans (dyadic_prime_count j)
+      calc
+        _ ≤ r*(∑ _p ∈ P, 4*K) := Nat.mul_le_mul_left _ (Finset.sum_le_sum loc)
+        _ = (r*P.card)*(4*K) := by simp [Nat.mul_assoc]
+        _ ≤ (2*D)*(4*K) := Nat.mul_le_mul_right _ hc
+        _ = _ := by rw [← he]; ring
+    have hu : 2^(r+(s+1)) = 2*D := by dsimp [D,j]; rw [← Nat.add_assoc, pow_succ, Nat.mul_comm]
+    have hi := ih (by omega)
+    rw [hu, ← Finset.Ioc_union_Ioc_eq_Ioc
+      (show 2^r ≤ D from Nat.pow_le_pow_right (by decide) (Nat.le_add_right r s)) (by omega : D ≤ 2*D),
+      Finset.filter_union, Finset.sum_union (Finset.disjoint_filter_filter
+        (Finset.Ioc_disjoint_Ioc_of_le (le_refl D))), Nat.mul_add]
+    change r*(∑ p ∈ (Finset.Ioc (2^r) (2^(r+s))).filter Nat.Prime, 4*((2^J+p-1)/p)) +
+      r*(∑ p ∈ P, 4*((2^J+p-1)/p)) ≤ 8*(s+1)*2^J
+    nlinarith only [hi,localSum]
+
+/-- The sieve reaches 2^(r+s) with only the primes through 2^r in its modulus.
+The total contribution of all s further dyadic bands is strictly below one full
+progression when 8s < r. -/
+theorem sieve_beyond_primorial (n r s : ℕ) (hr : 2 ≤ r) (hs : 8*s < r)
+    (hroom : 3*primorial (2^r)*2^(r+s) < n) :
+    ∃ A : Finset ℕ, (r-8*s)*2^(r+s) ≤ r*A.card ∧
+      ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ a ≤ primorial (2^r)*2^(r+s) ∧ ∀ p, p.Prime → p ≤ 2^(r+s) →
+        ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  let B := 2^r
+  let X := 2^(r+s)
+  let P := (Finset.Ioc B X).filter Nat.Prime
+  have hsmall (p : ℕ) (hp : p.Prime) (hz : p ≤ X) : p ∣ 6*primorial B ∨ p ∈ P := by
+    by_cases h : p ≤ B
+    · exact Or.inl (dvd_mul_of_dvd_right (hp.dvd_primorial_iff.mpr h) _)
+    · exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega,hz⟩,hp⟩)
+  have hP (p : ℕ) (hp : p ∈ P) : p.Prime ∧ 5 ≤ p ∧ ¬ p ∣ primorial B := by
+    obtain ⟨hrange,hprime⟩ := Finset.mem_filter.mp hp
+    have hlo := (Finset.mem_Ioc.mp hrange).1
+    have hB : 4 ≤ B := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hr
+    exact ⟨hprime,by omega,fun h => (Nat.not_le_of_gt hlo) (hprime.dvd_primorial_iff.mp h)⟩
+  obtain ⟨A,hcount,hw⟩ := presieved_progression_count n (primorial B) X X P (primorial_pos _) hroom hsmall hP
+  refine ⟨A,?_,hw⟩
+  have hsum := dyadic_budget r s (r+s) le_rfl
+  change r*(∑ p ∈ P, 4*((X+p-1)/p)) ≤ 8*s*X at hsum
+  have hmul := Nat.mul_le_mul_left r hcount
+  rw [Nat.mul_add] at hmul
+  have he : (r-8*s)*X + (8*s)*X = r*X := by rw [← Nat.add_mul, Nat.sub_add_cancel hs.le]
+  change (r-8*s)*X ≤ r*A.card
+  omega
+
+/-- The small-input floor of the growing bound. The 360 multiples of 85085
+are presieved through 17, and the seven remaining primes remove at most 352. -/
+private theorem sieve_through_46 (n : ℕ) (hn : 100000000 < n) :
+    ∃ A : Finset ℕ, 8 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ ∀ p, p.Prime → p ≤ 46 →
+      ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  let P : Finset ℕ := {19,23,29,31,37,41,43}
+  have hsmall (p : ℕ) (hp : p.Prime) (hl : p ≤ 46) : p ∣ 6*85085 ∨ p ∈ P := by
+    have h : ∀ p ∈ Finset.range 47, p.Prime → p ∣ 6*85085 ∨ p ∈ P := by decide
+    exact h p (Finset.mem_range.mpr (by omega)) hp
+  obtain ⟨A,hc,hw⟩ := presieved_progression_count n 85085 360 46 P (by decide) (by omega) hsmall (by decide)
+  have hs : (∑ p ∈ P, 4*((360+p-1)/p)) = 352 := by decide
+  rw [hs] at hc
+  refine ⟨A,by omega,?_⟩
+  intro a ha
+  obtain ⟨h₁,h₂,_,h₃⟩ := hw a ha
+  exact ⟨h₁,h₂,h₃⟩
+
+private theorem eight_of_surplus {r s c : ℕ} (hr : 6 ≤ r) (hs : 8*s < r)
+    (hc : (r-8*s)*2^(r+s) ≤ r*c) : 8 ≤ c := by
+  have dbl (k : ℕ) (hk : 6 ≤ k) : 8*k ≤ 2^k := by
+    induction k, hk using Nat.le_induction with
+    | base => decide
+    | succ k hk ih => rw [pow_succ]; omega
+  have hz := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) (Nat.le_add_right r s)
+  have hcoef := Nat.le_mul_of_pos_left (2^(r+s)) (by omega : 0 < r-8*s)
+  have hcard : 8*r ≤ r*c := (dbl r hr).trans (hz.trans (hcoef.trans hc))
+  exact Nat.le_of_mul_le_mul_left (by simpa only [Nat.mul_comm 8 r] using hcard) (by omega : 0 < r)
+
+/-- An input-dependent cutoff for simultaneous roughness. The parameter r is
+the floor of the base-two logarithm of one quarter of the binary logarithm of n. -/
+theorem growing_cutoff (n : ℕ) (hn : 100000000 < n) :
+    let r := Nat.log 2 (Nat.log 2 n / 4)
+    let z := max 46 (2^(r+(r-1)/8))
+    ∃ A : Finset ℕ, 8 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ ∀ p, p.Prime → p ≤ z →
+      ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  let L := Nat.log 2 n
+  let r := Nat.log 2 (L/4)
+  let B := 2^r
+  let s := (r-1)/8
+  have hL : 16 ≤ L := (Nat.le_log_iff_pow_le (by decide) (by omega : n ≠ 0)).mpr (by omega)
+  have hr : 2 ≤ r := (Nat.le_log_iff_pow_le (by decide) (by omega : L/4 ≠ 0)).mpr (by omega)
+  have hB : B ≤ L/4 := Nat.pow_log_le_self 2 (by omega)
+  have hs : 8*s < r := by dsimp [s]; omega
+  have hb : r < B := Nat.lt_two_pow_self
+  have hexp : 2+2*B+(r+s) ≤ L := by omega
+  have hsize : 3*primorial B*2^(r+s) < n := by
+    calc
+      _ ≤ 3*4^B*2^(r+s) := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (primorial_le_four_pow _))
+      _ < 4*4^B*2^(r+s) := by gcongr; norm_num
+      _ = 2^(2+2*B+(r+s)) := by rw [pow_add 2 (2+2*B), pow_add 2 2 (2*B), pow_mul 2 2 B]; rfl
+      _ ≤ 2^L := Nat.pow_le_pow_right (by decide) hexp
+      _ ≤ n := Nat.pow_log_le_self 2 (by omega)
+  change ∃ A : Finset ℕ, 8 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ ∀ p, p.Prime →
+    p ≤ max 46 (2^(r+s)) → ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1
+  rcases le_total 46 (2^(r+s)) with h|h
+  · rw [max_eq_right h]
+    obtain ⟨A,hc,hw⟩ := sieve_beyond_primorial n r s hr hs hsize
+    have hr6 : 6 ≤ r := by
+      by_contra! hsmall
+      have h0 : s=0 := by dsimp [s]; omega
+      have hh := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) (show r ≤ 5 by omega)
+      rw [h0,Nat.add_zero] at h; omega
+    refine ⟨A,eight_of_surplus hr6 hs hc,?_⟩
+    intro a ha
+    obtain ⟨h₁,h₂,_,h₃⟩ := hw a ha
+    exact ⟨h₁,h₂,h₃⟩
+  · rw [max_eq_left h]; exact sieve_through_46 n hn
+
+/-- A common integer rate bound for both choices of the summand size. -/
+theorem parameterized_cutoff_rate (L k : ℕ) (hk : 0 < k) :
+    let r := Nat.log 2 (L/(4*k))
+    let z := 2^(r+(r-1)/8)
+    L^9 ≤ 2^35*k^9*z^8 := by
+  intro r z
+  have h := Nat.lt_pow_succ_log_self (by decide : 1 < 2) (L/(4*k))
+  have hh := (Nat.div_lt_iff_lt_mul (by omega : 0 < 4*k)).mp h
+  change L < 2^(r+1)*(4*k) at hh
+  have hB : L ≤ k*(8*2^r) := hh.le.trans (by rw [pow_succ]; ring_nf; rfl)
+  have he : 3*9+r*9 ≤ 35+(r+(r-1)/8)*8 := by omega
+  have hpow : (8*2^r)^9 ≤ 2^35*z^8 := calc
+    _ = 2^(3*9+r*9) := by rw [mul_pow, pow_add, pow_mul, pow_mul]; rfl
+    _ ≤ 2^(35+(r+(r-1)/8)*8) := Nat.pow_le_pow_right (by decide) he
+    _ = _ := by rw [pow_add, pow_mul]
+  calc
+    _ ≤ (k*(8*2^r))^9 := Nat.pow_le_pow_left hB _
+    _ = k^9*(8*2^r)^9 := mul_pow ..
+    _ ≤ k^9*(2^35*z^8) := Nat.mul_le_mul_left _ hpow
+    _ = _ := by ring
+
+/-- The cutoff in growing_cutoff is at least (floor(log₂ n))^(9/8) / 2^(35/8). -/
+theorem cutoff_rate (n : ℕ) :
+    let L := Nat.log 2 n
+    let r := Nat.log 2 (L/4)
+    let z := max 46 (2^(r+(r-1)/8))
+    L^9 ≤ 2^35*z^8 := by
+  intro L r z
+  have h := parameterized_cutoff_rate L 1 (by decide)
+  simp only [mul_one, one_pow] at h
+  exact h.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (le_max_right ..) 8))
+
+/-- Allow any fixed k ≥ 1. Keeping the first original summand 3a below
+the kth root of n still permits a cutoff of order (log n)^(9/8). -/
+theorem short_summand_sieve (n k : ℕ) (hk : 0 < k) (hn : 256*k ≤ Nat.log 2 n) :
+    let r := Nat.log 2 (Nat.log 2 n / (4*k))
+    let z := 2^(r+(r-1)/8)
+    ∃ A : Finset ℕ, 8 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ (3*a)^k < n ∧
+      ∀ p, p.Prime → p ≤ z → ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  intro r z
+  let B := 2^r
+  let s := (r-1)/8
+  let L := Nat.log 2 n
+  have h4 : 0 < 4*k := by omega
+  have hlarge : 64 ≤ L/(4*k) := (Nat.le_div_iff_mul_le h4).mpr (by dsimp [L]; omega)
+  have hr : 6 ≤ r := (Nat.le_log_iff_pow_le (by decide) (by omega : L/(4*k) ≠ 0)).mpr hlarge
+  have hB : B ≤ L/(4*k) := Nat.pow_log_le_self 2 (by omega : L/(4*k) ≠ 0)
+  have hBL := (Nat.le_div_iff_mul_le h4).mp hB
+  have hpow : (4*B)*k ≤ L := by simpa only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using hBL
+  have hs : 8*s < r := by dsimp [s]; omega
+  have hb : r < B := Nat.lt_two_pow_self
+  have hexp : 2+2*B+(r+s) ≤ 4*B := by omega
+  have hcap : 3*primorial B*z < 2^(4*B) := by
+    calc
+      _ ≤ 3*4^B*z := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (primorial_le_four_pow _))
+      _ < 4*4^B*z := by dsimp [z]; gcongr; norm_num
+      _ = 2^(2+2*B+(r+s)) := by rw [pow_add 2 (2+2*B), pow_add 2 2 (2*B), pow_mul 2 2 B]; rfl
+      _ ≤ _ := Nat.pow_le_pow_right (by decide) hexp
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn; omega
+  have hp : (3*primorial B*z)^k < n := calc
+    _ < (2^(4*B))^k := Nat.pow_lt_pow_left hcap (by omega)
+    _ = 2^((4*B)*k) := (pow_mul ..).symm
+    _ ≤ 2^L := Nat.pow_le_pow_right (by decide) hpow
+    _ ≤ n := Nat.pow_log_le_self _ hn0
+  have hroom : 3*primorial B*z < n := (Nat.le_self_pow hk.ne' _).trans_lt hp
+  obtain ⟨A,hc,hw⟩ := sieve_beyond_primorial n r s (by omega) hs hroom
+  refine ⟨A,eight_of_surplus hr hs hc,?_⟩
+  intro a ha
+  obtain ⟨ha,hlt,hshort,hrough⟩ := hw a ha
+  have he : 3*a ≤ 3*primorial B*z := by rw [Nat.mul_assoc]; exact Nat.mul_le_mul_left _ hshort
+  exact ⟨ha,hlt,(Nat.pow_le_pow_left he _).trans_lt hp,hrough⟩
+
+/-- If one of the two sifted candidates is composite, it has a prime factor
+strictly above z whose 2k-th power is at most 3^k n^(k+1). -/
+theorem residual_factor {n a k z v : ℕ} (ha : 0 < a) (hb : 3*a < n) (hshort : (3*a)^k < n)
+    (hv : v = 6*a*(n-3*a)-1 ∨ v = 6*a*(n-3*a)+1)
+    (hsift : ∀ p, p.Prime → p ≤ z → ¬ p ∣ v) (hc : ¬ v.Prime) :
+    ∃ p, p.Prime ∧ p ∣ v ∧ z < p ∧ p^(2*k) ≤ 3^k*n^(k+1) := by
+  let x := 3*a
+  have hx : 0 < x := by dsimp [x]; omega
+  have hp := Nat.mul_pos hx (show 0 < n-3*a by omega)
+  have hm : 6*a*(n-3*a)=2*(x*(n-3*a)) := by dsimp [x]; ring
+  have hlow : 1 < v := by
+    have h3 : 3 ≤ x*(n-3*a) :=
+      (show 3 ≤ x by dsimp [x]; omega).trans (Nat.le_mul_of_pos_right _ (by omega))
+    rcases hv with h|h <;> omega
+  have hle := Nat.mul_le_mul_left x (Nat.sub_le n (3*a))
+  have hxn := Nat.mul_pos hx (show 0 < n by omega)
+  have hupper : v ≤ 3*(x*n) := by rcases hv with h|h <;> omega
+  have hp' := Nat.minFac_prime (by omega : v ≠ 1)
+  have hd := Nat.minFac_dvd v
+  refine ⟨v.minFac,hp',hd,by by_contra! h; exact hsift _ hp' h hd,?_⟩
+  calc
+    v.minFac^(2*k) = (v.minFac^2)^k := pow_mul ..
+    _ ≤ (3*(x*n))^k := Nat.pow_le_pow_left ((Nat.minFac_sq_le_self (by omega) hc).trans hupper) _
+    _ = 3^k*(x^k*n^k) := by simp only [mul_pow]
+    _ ≤ 3^k*(n*n^k) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hshort.le)
+    _ = _ := by rw [pow_succ']
 
 /-- The remaining nonmultiples of three, after removing the initial interval
 and the twelve disjoint divisor families. Membership is decoded by a remainder. -/
