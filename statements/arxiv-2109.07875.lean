@@ -15,7 +15,7 @@ private def cylinder (m n : ℕ) : SimpleGraph (GridVertex m n) :=
 
 /-- Count undirected edge sets, so the starting vertex and direction of a walk
 do not affect the count. -/
-private noncomputable def cycleCount (G : SimpleGraph (GridVertex m n))
+private noncomputable def cycleCount {m n : ℕ} (G : SimpleGraph (GridVertex m n))
     (condition : ∀ x, G.Walk x x → Prop) : ℕ :=
   {E : Set (Sym2 (GridVertex m n)) |
     ∃ (x : GridVertex m n) (w : G.Walk x x),
