@@ -31,7 +31,7 @@ Reading decisions (recorded per the formalize rules):
   any element of `[n] \ Q` together with `r` points of `Q` — nonempty since `r > d ≥ 1` —
   would form an `r`-subset not contained in `Q`), and then `|Q| = r + d` becomes `r + d = n`.
 - The source's `d ≥ 1` is the hypothesis `1 ≤ d`; `n` is an arbitrary integer (`ℕ`).
-- The theorem body stays `sorry`: this is a statement, not a proof. -/
+- The theorem body is left unproved: this is a statement, not a proof. -/
 theorem main :
     ∀ (n d : ℕ) (hd : 1 ≤ d) (𝒜 : Finset (Finset (Fin n))),
       𝒜.Nonempty →
