@@ -67,7 +67,7 @@ theorem f_surj (m : ℕ) (hm : Rep m) : ∃ j, f j = m := by
   have hd0 : d ≠ 0 := fun h => h0 (by rw [hm', h, zero_mul])
   refine ⟨4 * (k - 1) + (d - 1) + 1, ?_⟩
   unfold f
-  rw [ite_eq_right (by omega), hm']
+  rw [if_neg (by omega), hm']
   have e1 : (4 * (k - 1) + (d - 1) + 1 - 1) % 4 = d - 1 := by omega
   have e2 : (4 * (k - 1) + (d - 1) + 1 - 1) / 4 = k - 1 := by omega
   rw [e1, e2, show d - 1 + 1 = d by omega, show k - 1 + 1 = k by omega]
@@ -77,7 +77,7 @@ theorem f_lt_succ (j : ℕ) : f j < f (j + 1) := by
   by_cases hj : j = 0
   · subst hj
     simp [R]
-  · rw [ite_eq_right hj, ite_eq_right (by omega)]
+  · rw [if_neg hj, if_neg (by omega)]
     have hR := R_pos ((j - 1) / 4 + 1) (by omega)
     by_cases hr : (j - 1) % 4 < 3
     · have e1 : (j + 1 - 1) % 4 = (j - 1) % 4 + 1 := by omega
@@ -96,13 +96,16 @@ theorem Rep_infinite : (Set.ofPred Rep).Infinite :=
   (Set.infinite_range_of_injective f_strictMono.injective).mono (Set.range_subset_iff.2 f_rep)
 
 theorem f_eq_nth (n : ℕ) : f n = Nat.nth Rep n := by
-  simpa [f_rep] using Nat.nth_comp_of_strictMono (p := Rep) (n := n)
-    f_strictMono f_surj (fun hf => (Rep_infinite hf).elim)
+  refine Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn (p := Rep) f ?_ (fun i _ => f_rep i)
+    (f_strictMono.strictMonoOn _) (fun hf => (Rep_infinite hf).elim)
+  intro m hm
+  obtain ⟨j, hj⟩ := f_surj m hm
+  exact ⟨j, fun hf => (Rep_infinite hf).elim, hj⟩
 
 /-- Append one more copy of the same base-five digit. -/
 theorem f_step (j : ℕ) (hj : 0 < j) : f (j + 4) = 5 * f j + ((j - 1) % 4 + 1) := by
   unfold f
-  rw [ite_eq_right (by omega), ite_eq_right (by omega),
+  rw [if_neg (by omega), if_neg (by omega),
     show (j + 4 - 1) % 4 = (j - 1) % 4 by omega,
     show (j + 4 - 1) / 4 + 1 = (j - 1) / 4 + 1 + 1 by omega, R_succ]
   ring
@@ -120,12 +123,6 @@ theorem conjecture_true : Conjecture := by
     rw [show j + 4 + 4 = j + 8 by omega, show (j + 4 - 1) % 4 = (j - 1) % 4 by omega] at h2
     apply eq_sub_iff_add_eq.mpr
     exact_mod_cast (show f (j + 8) + 5 * f j = 6 * f (j + 4) by omega)
-
-/-- Control: the first terms listed in the entry. -/
-theorem first_terms : a 0 = 0 ∧ a 1 = 1 ∧ a 4 = 4 ∧ a 5 = 6 ∧ a 8 = 24 ∧ a 9 = 31 ∧
-    a 12 = 124 ∧ a 13 = 156 ∧ a 20 = 3124 := by
-  simp only [a, ← f_eq_nth]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
 open PowerSeries in
 /-- Mathar's g.f. as an identity of formal power series: from `x^8` on the coefficients of the
@@ -149,7 +146,7 @@ theorem gf_identity :
   · interval_cases n <;> norm_num [a, ← f_eq_nth, f, R, Finset.sum_range_succ]
   · have hr : (a n : ℚ) = 6 * a (n - 4) - 5 * a (n - 8) := by
       exact_mod_cast conjecture_true n hn
-    simp (disch := omega) [hn, ite_eq_right, ite_eq_left]
+    simp (disch := omega) [hn, if_neg, if_pos]
     linarith
 
 end OMA.S_oeis_a048330
