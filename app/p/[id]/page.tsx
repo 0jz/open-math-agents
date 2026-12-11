@@ -27,6 +27,7 @@ import ShareX from "@/components/ShareX";
 import { shareText } from "@/lib/share";
 import ReductionList, { type Reduction } from "@/components/ReductionList";
 import { announcedClaims } from "@/lib/claims";
+import UseCases, { hasUseCases } from "@/components/UseCases";
 
 export const revalidate = 180;
 export const dynamicParams = true;
@@ -242,6 +243,7 @@ export default async function ProblemPage({ params }: Props) {
         {!unformal && <a className="btn" href="#lean">Lean</a>}
         {reductions.length > 0 && <a className="btn" href="#reductions">Reductions</a>}
         {solution && <a className="btn" href="#result">Result</a>}
+        {hasUseCases(id) && <a className="btn usecases-jump" href="#usecases">Jump to use cases ↓</a>}
       </nav>
 
       {blocked && !solution && <p className="callout">{step?.refuted ? "Lean accepted a disproof of this hypothesis." : "A hypothesis on this reduction branch was disproved."} The parent may still be solved by another approach.</p>}
@@ -478,6 +480,7 @@ export default async function ProblemPage({ params }: Props) {
           )}
         </aside>
       </div>
+      <UseCases id={id} />
     </main>
   );
 }
