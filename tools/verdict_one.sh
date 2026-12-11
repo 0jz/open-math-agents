@@ -13,7 +13,7 @@ else
   writer_api_merge() { gh "$@"; }
 fi
 T0=$(date +%s); TL=""; tick() { TL="$TL $1=$(( $(date +%s) - T0 ))"; }
-trap 'tick end; echo "Tphases=${TL# }"; if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi' EXIT
+trap 'if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; tick end; echo "Tphases=${TL# }"' EXIT
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
 comment() { gh api "repos/$REPO/issues/$PR/comments" -f body="$1" >/dev/null; }
@@ -68,18 +68,31 @@ prepath_procs() {  # $1 worker, $2 watchdog: "pid pgid" of every live descendant
       for (i = 1; i <= NR; i++) if ((pid[i] in keep) && pid[i] != root) print pid[i], group[i]
     }'
 }
-prepath_stop() {  # in the watchdog: $1 worker. TERM every read and its own process group (timeout makes one), then KILL
-  local worker=$1 me=$BASHPID own p g t alive
+prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, then TERM it and its process group, then KILL
+  local worker=$1 me=$BASHPID own p g t new alive
   local -A procs=() groups=()
-  own=$(ps -o pgid= -p "$worker" 2>/dev/null | tr -d ' ')
-  for t in 1 2 3; do  # a fallback a killed read lets start (`|| timeout 60 git fetch`) is caught by the next scan
+  own=$(ps -o pgid= -p "$worker" 2>/dev/null | tr -d ' ') || own=""
+  [[ $own =~ ^[1-9][0-9]*$ ]] || own=""
+  # Freeze first (STOP), scanning again until a scan finds nobody new: a stopped process cannot start another, so a
+  # read a launcher starts during the stop is seen (its parent is still alive and stopped) and never orphaned by a
+  # TERM to that launcher. Process groups (timeout makes its own) are frozen whole.
+  for (( t = 0; t < 20; t++ )); do
+    new=0
     while read -r p g; do
-      procs[$p]=1; [[ -n $own && $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" ]] && groups[$g]=1
+      [[ -n ${procs[$p]:-} ]] && continue
+      procs[$p]=1; new=1; kill -STOP "$p" 2>/dev/null || :
+      if [[ -n $own && $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" && -z ${groups[$g]:-} ]]; then
+        groups[$g]=1; kill -STOP -- "-$g" 2>/dev/null || :
+      fi
     done < <(prepath_procs "$worker" "$me")
-    (( ${#procs[@]} == 0 )) || kill -TERM "${!procs[@]}" 2>/dev/null || :
-    for g in "${!groups[@]}"; do kill -TERM -- "-$g" 2>/dev/null || :; done
-    sleep 0.2
+    (( new )) || break
+    sleep 0.05
   done
+  # TERM while frozen, then let them run to act on it
+  (( ${#procs[@]} == 0 )) || kill -TERM "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -TERM -- "-$g" 2>/dev/null || :; done
+  (( ${#procs[@]} == 0 )) || kill -CONT "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -CONT -- "-$g" 2>/dev/null || :; done
   for (( t = 0; t < 15; t++ )); do  # 3 s grace
     alive=0
     for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && { alive=1; break; }; done
@@ -87,10 +100,11 @@ prepath_stop() {  # in the watchdog: $1 worker. TERM every read and its own proc
     (( alive )) || break
     sleep 0.2
   done
+  # what is left (a process that ignored TERM, and anything it started since): KILL, live ones only
   while read -r p g; do
     procs[$p]=1; [[ -n $own && $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" ]] && groups[$g]=1
   done < <(prepath_procs "$worker" "$me")
-  (( ${#procs[@]} == 0 )) || kill -KILL "${!procs[@]}" 2>/dev/null || :
+  for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && kill -KILL "$p" 2>/dev/null || :; done
   for g in "${!groups[@]}"; do kill -KILL -- "-$g" 2>/dev/null || :; done
 }
 prepath_gave_up() {  # in the worker, once the watchdog has the token: wait for its cleanup, then leave without a path
@@ -107,6 +121,9 @@ prepath_disarm() {  # before any path is published, and at exit: take the token,
   if mkdir -- "$PREPATH_TOKEN" 2>/dev/null; then
     if [[ -n $PREPATH_WATCH ]]; then kill "$PREPATH_WATCH" 2>/dev/null || :; wait "$PREPATH_WATCH" 2>/dev/null || :; fi
     PREPATH_WATCH=""
+  elif [[ ! -d $PREPATH_TOKEN ]]; then  # mkdir failed for another reason (a full disk): stop the watchdog all the same
+    if [[ -n $PREPATH_WATCH ]]; then kill "$PREPATH_WATCH" 2>/dev/null || :; wait "$PREPATH_WATCH" 2>/dev/null || :; fi
+    PREPATH_WATCH=""
   elif [[ ${1:-} != --exit ]]; then
     prepath_gave_up
   else
@@ -117,6 +134,7 @@ prepath_disarm() {  # before any path is published, and at exit: take the token,
   PREPATH_TOKEN=""
   if [[ -n $PREPATH_ERR ]]; then exec {PREPATH_ERR}>&- || :; fi
   PREPATH_ERR=""
+  trap - USR1   # the watchdog is gone: later children must not inherit an ignored USR1
 }
 prepath_watchdog() {
   local limit=${MERGER_PREPATH_DEADLINE:-240} worker=$$
@@ -132,6 +150,7 @@ prepath_watchdog() {
   trap prepath_gave_up USR1
   (
     trap - EXIT USR1
+    exec {PREPATH_ERR}>&-
     end=$(( SECONDS + limit ))
     while (( SECONDS < end )); do
       [[ -e $OMA_ORDER_TICKET.path ]] && exit 0

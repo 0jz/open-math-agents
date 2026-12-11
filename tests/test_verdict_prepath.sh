@@ -18,7 +18,11 @@ if [[ " $* " == *"/comments "* ]]; then
 fi
 case ${GH_STUB:-hang} in
   hang) exec bash -c 'sleep 300; :' "gh-stub:$PWD" ;;
-  stubborn) exec bash -c 'trap "" TERM; sleep 300; :' "gh-stub:$PWD" ;;   # TERM is ignored (inherited by sleep)
+  # TERM ignored (inherited by sleep), in a session of its own under a parent gh_get's timeout kills first: only the
+  # watchdog's freeze keeps it from being orphaned, and only its KILL ends it.
+  stubborn) setsid bash -c 'trap "" TERM; sleep 3001; :' "gh-stub:$PWD" & wait ;;
+  # a launcher that keeps starting reads, each in a session of its own
+  spawner) exec bash -c 'while :; do setsid sleep 3002 & sleep 0.003; done' "gh-stub:$PWD" ;;
   closed) printf '{"state":"closed","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$HEAD_SHA" ;;
   title) sleep "${GH_DELAY:-0}"
     printf '{"state":"open","title":"%s x","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$GH_TITLE" "$HEAD_SHA" ;;
@@ -54,9 +58,19 @@ echo "ok 1 hung read gives the turn up"
 setup stubborn; t0=$SECONDS
 rc=$(run "$T/stubborn" GH_STUB=stubborn MERGER_PREPATH_DEADLINE=2 timeout 60)
 (( rc == 75 )) || { cat "$T/stubborn/log.txt"; fail "stubborn read: exit $rc, want 75"; }
-(( SECONDS - t0 <= 14 )) || fail "stubborn read took $(( SECONDS - t0 ))s"
+(( SECONDS - t0 <= 11 )) || fail "stubborn read took $(( SECONDS - t0 ))s (the watchdog's KILL comes ~5 s after the deadline, gh_get's own at 16 s)"
 gone stubborn
+! pgrep -f "sleep 3001" >/dev/null || fail "stubborn: its sleep is left running"
 echo "ok 2 a read that ignores TERM is killed"
+
+# 2b. A launcher starting reads while it is being stopped: none of them is left behind.
+setup spawner; t0=$SECONDS
+rc=$(run "$T/spawner" GH_STUB=spawner MERGER_PREPATH_DEADLINE=1 timeout 60)
+(( rc == 75 )) || { cat "$T/spawner/log.txt"; fail "spawner: exit $rc, want 75"; }
+(( SECONDS - t0 <= 14 )) || fail "spawner took $(( SECONDS - t0 ))s"
+gone spawner
+! pgrep -f "sleep 3002" >/dev/null || { pgrep -af "sleep 3002" | head -3; fail "spawner: a read it started is left running"; }
+echo "ok 2b reads started during the stop are stopped too"
 
 # 3. Path already published (an early rejection release): no watchdog, the slow read is the worker timeout's.
 setup published; : > "$T/published/ticket.path"
@@ -90,6 +104,7 @@ echo "ok 5 quick review untouched"
 
 # 6. Publish against the deadline, around the moment it passes: either the path is published and the review goes on
 #    (exit 0, "skip: infrastructure"), or the turn is given up with no path (exit 75). Never a path and exit 75.
+seen0=0 seen75=0
 for d in 0.6 0.8 0.9 1.0 1.1 1.2 1.4 1.7; do
   setup "race$d"
   rc=$(run "$T/race$d" GH_STUB=title GH_TITLE='[infra]' GH_DELAY=$d MERGER_PREPATH_DEADLINE=1 timeout 30)
@@ -99,7 +114,9 @@ for d in 0.6 0.8 0.9 1.0 1.1 1.2 1.4 1.7; do
     (( rc == 75 )) || { cat "$T/race$d/log.txt"; fail "race $d: no path and exit $rc"; }
   fi
   gone "race$d"; echo "  race $d: exit $rc"
+  (( rc == 0 )) && seen0=1 || seen75=1
 done
+(( seen0 && seen75 )) || fail "race: did not see both outcomes (0: $seen0, 75: $seen75)"
 echo "ok 6 never a path and a give-up together"
 
 # 7. Path published ([site] title), then the deadline passes while its comment is being sent: the comment finishes.
