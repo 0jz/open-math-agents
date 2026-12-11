@@ -26,9 +26,6 @@ carries its own advice, which is what makes a *single* fixed language hard: a ci
 polynomial-size circuits and `H3` names a length where none exists.
 -/
 
-set_option autoImplicit false
-set_option relaxedAutoImplicit false
-
 namespace OMA.R_ComplexityTheory_P_ne_NP_R7
 
 open ComplexityTheory
