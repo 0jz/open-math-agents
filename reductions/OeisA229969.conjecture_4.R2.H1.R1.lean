@@ -37,3 +37,5 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_OeisA229969_conjecture_4_R2.H1 
   exact h4 n (by omega) hq0
 
 end OMA.R_OeisA229969_conjecture_4_R2_H1_R1
+
+-- CI cleanup: check-proof retrigger (2026-12-11T00:24Z)
