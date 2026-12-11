@@ -27,6 +27,7 @@ The endpoint certificate below counts rough numbers at cube-root cutoffs and sub
 The first nontrivial partner anchor is proved unconditionally: there are 803442 primes below 12251549.
 The next partner anchor is certified as well: exactly 1998754 primes lie below 32431181.
 Both input rank anchors are proved. The endpoint inputs 201001 and 400000 have certified partners 294281 and 803476, respectively.
+Seventy-one distinct input indices between 201001 and 201128 have verified partners in the short interval from 4168831 through 4169953.
 Source: https://oeis.org/A247824
 -/
 namespace A247824EndpointCounts
@@ -4790,6 +4791,1072 @@ private theorem boundary_partners
 
 end PartnerGap
 
+namespace PartnerGap
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem good_take (hits ds : List ℕ) (b k : ℕ) (ok : good hits b ds = true) :
+    good hits b (ds.take k) = true := by
+  induction ds generalizing b k with
+  | nil => simp [good]
+  | cons d ds ih =>
+    cases k with
+    | zero => simp [good]
+    | succ k =>
+      simp only [good, Bool.and_eq_true] at ok
+      simp only [List.take_succ_cons, good, Bool.and_eq_true]
+      exact ⟨ok.1, ih (b+1) k ok.2⟩
+
+private def rankAt (ds : List ℕ) (b a z : ℕ) : ℕ := a+(ds.take (z-b)).count 0
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem rankAt_sound (hits ds : List ℕ) (b a z : ℕ)
+    (hp : ∀ p ∈ hits, Nat.Prime p) (ok : good hits b ds = true)
+    (low : b ≤ z) (high : z ≤ b+ds.length) (anchor : Nat.count Nat.Prime b = a) :
+    rankAt ds b a z = Nat.count Nat.Prime z := by
+  have h := certify hits (ds.take (z-b)) b hp (good_take hits ds b (z-b) ok)
+  have len : (ds.take (z-b)).length = z-b := by rw [List.length_take, min_eq_left (by omega)]
+  rw [len, show b+(z-b) = z by omega, anchor] at h
+  exact h.symm
+
+private def rowOK (nPr mPr nDs mDs : List ℕ) (nb na mb ma : ℕ) (r : ℕ × ℕ × ℕ × ℕ) : Bool :=
+  let (n,s,m,x) := r
+  decide (0 < m ∧ nb ≤ s ∧ s ≤ nb+nDs.length ∧ mb ≤ x ∧ x ≤ mb+mDs.length ∧
+    s ∈ nPr ∧ x ∈ mPr ∧ rankAt nDs nb na s = n-1 ∧ rankAt mDs mb ma x = m-1 ∧ (x+s)%(m+n)=0)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem rowOK_sound (nPr mPr nDs mDs : List ℕ) (nb na mb ma : ℕ)
+    (pn : ∀ p ∈ nPr, Nat.Prime p) (pm : ∀ p ∈ mPr, Nat.Prime p)
+    (gn : good nPr nb nDs = true) (gm : good mPr mb mDs = true)
+    (an : Nat.count Nat.Prime nb = na) (am : Nat.count Nat.Prime mb = ma)
+    (n s m x : ℕ) (checked : rowOK nPr mPr nDs mDs nb na mb ma (n,s,m,x) = true) :
+    0 < m ∧ (m+n) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (n-1)) := by
+  obtain ⟨mp,slo,shi,xlo,xhi,sp,xp,nr,mr,div⟩ := of_decide_eq_true checked
+  have ca := rankAt_sound nPr nDs nb na s pn gn slo shi an
+  have cb := rankAt_sound mPr mDs mb ma x pm gm xlo xhi am
+  have a : Nat.nth Nat.Prime (n-1) = s := (ca.symm.trans nr) ▸ Nat.nth_count (pn s sp)
+  have b : Nat.nth Nat.Prime (m-1) = x := (cb.symm.trans mr) ▸ Nat.nth_count (pm x xp)
+  rw [a,b]
+  exact ⟨mp,Nat.dvd_of_mod_eq_zero div⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem good_append (hits xs ys : List ℕ) (b : ℕ)
+    (left : good hits b xs = true) (right : good hits (b+xs.length) ys = true) :
+    good hits b (xs++ys) = true := by
+  induction xs generalizing b with
+  | nil => simpa using right
+  | cons d xs ih =>
+    simp only [good, Bool.and_eq_true] at left
+    simp only [List.cons_append, good, Bool.and_eq_true]
+    refine ⟨left.1, ih (b+1) left.2 ?_⟩
+    simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using right
+
+private def inputPr : List ℕ := [2764891,2764901,2764903,2764907,2764913,2764933,2764939,2764967,2765039,2765053,2765093,2765099,2765117,2765123,2765131,2765143,2765173,2765177,2765183,2765197,2765207,2765209,2765219,2765227,2765233,2765239,2765251,2765281,2765297,2765299,2765303,2765309,2765333,2765351,2765363,2765369,2765383,2765387,2765419,2765429,2765437,2765453,2765461,2765471,2765473,2765513,2765519,2765531,2765551,2765579,2765591,2765597,2765617,2765641,2765671,2765677,2765689,2765731,2765753,2765767,2765771,2765779,2765783,2765797,2765813,2765821,2765831,2765837,2765839,2765857,2765863,2765879,2765891,2765921,2765927,2765929,2765941,2765953,2765969,2765977,2766007,2766013,2766059,2766109,2766119,2766131,2766151,2766163,2766193,2766199,2766217,2766227,2766251,2766259,2766263,2766277,2766287,2766293,2766301,2766317,2766329,2766331,2766341,2766349,2766367,2766389,2766431,2766487,2766493,2766521,2766539,2766551,2766581,2766583,2766593,2766611,2766623,2766637,2766649,2766661,2766667,2766671,2766677,2766679,2766691,2766713,2766727,2766737]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime0 : Nat.Prime 2764891 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime1 : Nat.Prime 2764901 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime2 : Nat.Prime 2764903 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime3 : Nat.Prime 2764907 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime4 : Nat.Prime 2764913 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime5 : Nat.Prime 2764933 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime6 : Nat.Prime 2764939 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime7 : Nat.Prime 2764967 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime8 : Nat.Prime 2765039 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime9 : Nat.Prime 2765053 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime10 : Nat.Prime 2765093 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime11 : Nat.Prime 2765099 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime12 : Nat.Prime 2765117 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime13 : Nat.Prime 2765123 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime14 : Nat.Prime 2765131 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime15 : Nat.Prime 2765143 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime16 : Nat.Prime 2765173 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime17 : Nat.Prime 2765177 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime18 : Nat.Prime 2765183 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime19 : Nat.Prime 2765197 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime20 : Nat.Prime 2765207 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime21 : Nat.Prime 2765209 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime22 : Nat.Prime 2765219 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime23 : Nat.Prime 2765227 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime24 : Nat.Prime 2765233 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime25 : Nat.Prime 2765239 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime26 : Nat.Prime 2765251 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime27 : Nat.Prime 2765281 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime28 : Nat.Prime 2765297 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime29 : Nat.Prime 2765299 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime30 : Nat.Prime 2765303 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime31 : Nat.Prime 2765309 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime32 : Nat.Prime 2765333 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime33 : Nat.Prime 2765351 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime34 : Nat.Prime 2765363 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime35 : Nat.Prime 2765369 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime36 : Nat.Prime 2765383 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime37 : Nat.Prime 2765387 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime38 : Nat.Prime 2765419 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime39 : Nat.Prime 2765429 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime40 : Nat.Prime 2765437 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime41 : Nat.Prime 2765453 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime42 : Nat.Prime 2765461 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime43 : Nat.Prime 2765471 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime44 : Nat.Prime 2765473 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime45 : Nat.Prime 2765513 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime46 : Nat.Prime 2765519 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime47 : Nat.Prime 2765531 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime48 : Nat.Prime 2765551 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime49 : Nat.Prime 2765579 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime50 : Nat.Prime 2765591 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime51 : Nat.Prime 2765597 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime52 : Nat.Prime 2765617 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime53 : Nat.Prime 2765641 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime54 : Nat.Prime 2765671 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime55 : Nat.Prime 2765677 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime56 : Nat.Prime 2765689 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime57 : Nat.Prime 2765731 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime58 : Nat.Prime 2765753 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime59 : Nat.Prime 2765767 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime60 : Nat.Prime 2765771 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime61 : Nat.Prime 2765779 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime62 : Nat.Prime 2765783 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime63 : Nat.Prime 2765797 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime64 : Nat.Prime 2765813 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime65 : Nat.Prime 2765821 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime66 : Nat.Prime 2765831 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime67 : Nat.Prime 2765837 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime68 : Nat.Prime 2765839 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime69 : Nat.Prime 2765857 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime70 : Nat.Prime 2765863 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime71 : Nat.Prime 2765879 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime72 : Nat.Prime 2765891 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime73 : Nat.Prime 2765921 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime74 : Nat.Prime 2765927 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime75 : Nat.Prime 2765929 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime76 : Nat.Prime 2765941 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime77 : Nat.Prime 2765953 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime78 : Nat.Prime 2765969 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime79 : Nat.Prime 2765977 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime80 : Nat.Prime 2766007 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime81 : Nat.Prime 2766013 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime82 : Nat.Prime 2766059 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime83 : Nat.Prime 2766109 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime84 : Nat.Prime 2766119 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime85 : Nat.Prime 2766131 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime86 : Nat.Prime 2766151 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime87 : Nat.Prime 2766163 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime88 : Nat.Prime 2766193 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime89 : Nat.Prime 2766199 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime90 : Nat.Prime 2766217 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime91 : Nat.Prime 2766227 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime92 : Nat.Prime 2766251 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime93 : Nat.Prime 2766259 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime94 : Nat.Prime 2766263 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime95 : Nat.Prime 2766277 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime96 : Nat.Prime 2766287 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime97 : Nat.Prime 2766293 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime98 : Nat.Prime 2766301 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime99 : Nat.Prime 2766317 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime100 : Nat.Prime 2766329 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime101 : Nat.Prime 2766331 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime102 : Nat.Prime 2766341 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime103 : Nat.Prime 2766349 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime104 : Nat.Prime 2766367 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime105 : Nat.Prime 2766389 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime106 : Nat.Prime 2766431 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime107 : Nat.Prime 2766487 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime108 : Nat.Prime 2766493 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime109 : Nat.Prime 2766521 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime110 : Nat.Prime 2766539 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime111 : Nat.Prime 2766551 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime112 : Nat.Prime 2766581 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime113 : Nat.Prime 2766583 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime114 : Nat.Prime 2766593 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime115 : Nat.Prime 2766611 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime116 : Nat.Prime 2766623 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime117 : Nat.Prime 2766637 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime118 : Nat.Prime 2766649 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime119 : Nat.Prime 2766661 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime120 : Nat.Prime 2766667 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime121 : Nat.Prime 2766671 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime122 : Nat.Prime 2766677 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime123 : Nat.Prime 2766679 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime124 : Nat.Prime 2766691 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime125 : Nat.Prime 2766713 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime126 : Nat.Prime 2766727 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPrime127 : Nat.Prime 2766737 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputPr_sound : ∀ p ∈ inputPr, Nat.Prime p := by
+  simp only [inputPr, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff]
+  exact ⟨inputPrime0,inputPrime1,inputPrime2,inputPrime3,inputPrime4,inputPrime5,inputPrime6,inputPrime7,inputPrime8,inputPrime9,inputPrime10,inputPrime11,inputPrime12,inputPrime13,inputPrime14,inputPrime15,inputPrime16,inputPrime17,inputPrime18,inputPrime19,inputPrime20,inputPrime21,inputPrime22,inputPrime23,inputPrime24,inputPrime25,inputPrime26,inputPrime27,inputPrime28,inputPrime29,inputPrime30,inputPrime31,inputPrime32,inputPrime33,inputPrime34,inputPrime35,inputPrime36,inputPrime37,inputPrime38,inputPrime39,inputPrime40,inputPrime41,inputPrime42,inputPrime43,inputPrime44,inputPrime45,inputPrime46,inputPrime47,inputPrime48,inputPrime49,inputPrime50,inputPrime51,inputPrime52,inputPrime53,inputPrime54,inputPrime55,inputPrime56,inputPrime57,inputPrime58,inputPrime59,inputPrime60,inputPrime61,inputPrime62,inputPrime63,inputPrime64,inputPrime65,inputPrime66,inputPrime67,inputPrime68,inputPrime69,inputPrime70,inputPrime71,inputPrime72,inputPrime73,inputPrime74,inputPrime75,inputPrime76,inputPrime77,inputPrime78,inputPrime79,inputPrime80,inputPrime81,inputPrime82,inputPrime83,inputPrime84,inputPrime85,inputPrime86,inputPrime87,inputPrime88,inputPrime89,inputPrime90,inputPrime91,inputPrime92,inputPrime93,inputPrime94,inputPrime95,inputPrime96,inputPrime97,inputPrime98,inputPrime99,inputPrime100,inputPrime101,inputPrime102,inputPrime103,inputPrime104,inputPrime105,inputPrime106,inputPrime107,inputPrime108,inputPrime109,inputPrime110,inputPrime111,inputPrime112,inputPrime113,inputPrime114,inputPrime115,inputPrime116,inputPrime117,inputPrime118,inputPrime119,inputPrime120,inputPrime121,inputPrime122,inputPrime123,inputPrime124,inputPrime125,inputPrime126,inputPrime127,fun _ => trivial⟩
+private def inputSegment0 : List ℕ := [0,2,3,2,5,2,17,2,3,2,0,2,0,2,3,2,0,2,7,2,3,2,0,2,5,2,3,2,263,2,31,2,3,2,5,2,11,2,3,2,13,2,0,2,3,2,7,2,0,2,3,2,43,2,5,2,3,2,11,2,7,2,3,2,5,2,13,2,3,2,151,2,47,2,3,2,0,2,163,2,3,2,37,2,5,2,3,2,7,2,419,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified0 : good inputPr 2764891 inputSegment0 = true := by decide +kernel
+private def inputSegment1 : List ℕ := [107,2,3,2,23,2,7,2,3,2,113,2,17,2,3,2,109,2,5,2,3,2,13,2,233,2,3,2,5,2,131,2,3,2,7,2,67,2,3,2,1481,2,43,2,3,2,17,2,5,2,3,2,0,2,293,2,3,2,5,2,37,2,3,2,19,2,0,2,3,2,47,2,11,2,3,2,7,2,5,2,3,2,61,2,137,2,3,2,5,2,7,2,3,2,11,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified1 : good inputPr 2764987 inputSegment1 = true := by decide +kernel
+private def inputSegment2 : List ℕ := [23,2,3,2,13,2,19,2,3,2,0,2,5,2,3,2,0,2,17,2,3,2,5,2,31,2,3,2,193,2,13,2,3,2,0,2,7,2,3,2,0,2,5,2,3,2,23,2,0,2,3,2,5,2,181,2,3,2,89,2,0,2,3,2,7,2,307,2,3,2,59,2,5,2,3,2,593,2,7,2,3,2,5,2,73,2,3,2,127,2,0,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified2 : good inputPr 2765083 inputSegment2 = true := by decide +kernel
+private def inputSegment3 : List ℕ := [29,2,3,2,0,2,5,2,3,2,7,2,11,2,3,2,5,2,0,2,3,2,43,2,7,2,3,2,0,2,0,2,3,2,11,2,5,2,3,2,0,2,23,2,3,2,5,2,0,2,3,2,7,2,0,2,3,2,17,2,0,2,3,2,13,2,5,2,3,2,409,2,0,2,3,2,5,2,11,2,3,2,439,2,151,2,3,2,23,2,13,2,3,2,7,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified3 : good inputPr 2765179 inputSegment3 = true := by decide +kernel
+private def inputSegment4 : List ℕ := [5,2,3,2,11,2,0,2,3,2,5,2,7,2,3,2,67,2,31,2,3,2,0,2,0,2,3,2,0,2,5,2,3,2,0,2,83,2,3,2,5,2,19,2,3,2,13,2,11,2,3,2,41,2,7,2,3,2,0,2,5,2,3,2,17,2,1033,2,3,2,5,2,13,2,3,2,0,2,29,2,3,2,7,2,23,2,3,2,0,2,5,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified4 : good inputPr 2765275 inputSegment4 = true := by decide +kernel
+private def inputSegment5 : List ℕ := [7,2,3,2,5,2,359,2,3,2,53,2,0,2,3,2,0,2,11,2,3,2,19,2,5,2,3,2,7,2,389,2,3,2,5,2,17,2,3,2,11,2,7,2,3,2,31,2,0,2,3,2,223,2,5,2,3,2,0,2,19,2,3,2,5,2,0,2,3,2,7,2,907,2,3,2,103,2,113,2,3,2,0,2,5,2,3,2,43,2,0,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified5 : good inputPr 2765371 inputSegment5 = true := by decide +kernel
+private def inputSegment6 : List ℕ := [683,2,3,2,0,2,0,2,3,2,11,2,31,2,3,2,7,2,5,2,3,2,191,2,37,2,3,2,5,2,7,2,3,2,1583,2,13,2,3,2,19,2,17,2,3,2,0,2,5,2,3,2,0,2,11,2,3,2,5,2,29,2,3,2,0,2,1657,2,3,2,1097,2,7,2,3,2,11,2,5,2,3,2,421,2,0,2,3,2,5,2,61,2,3,2,577,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified6 : good inputPr 2765467 inputSegment6 = true := by decide +kernel
+private def inputSegment7 : List ℕ := [379,2,3,2,7,2,1663,2,3,2,41,2,5,2,3,2,0,2,7,2,3,2,5,2,11,2,3,2,0,2,53,2,3,2,0,2,941,2,3,2,31,2,5,2,3,2,7,2,17,2,3,2,5,2,0,2,3,2,19,2,7,2,3,2,293,2,107,2,3,2,13,2,5,2,3,2,37,2,0,2,3,2,5,2,1607,2,3,2,7,2,11,2,3,2,109,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified7 : good inputPr 2765563 inputSegment7 = true := by decide +kernel
+private def inputSegment8 : List ℕ := [13,2,3,2,71,2,5,2,3,2,1009,2,0,2,3,2,5,2,0,2,3,2,23,2,101,2,3,2,167,2,0,2,3,2,7,2,5,2,3,2,53,2,29,2,3,2,5,2,7,2,3,2,13,2,17,2,3,2,43,2,11,2,3,2,311,2,5,2,3,2,179,2,0,2,3,2,5,2,13,2,3,2,11,2,59,2,3,2,17,2,7,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified8 : good inputPr 2765659 inputSegment8 = true := by decide +kernel
+private def inputSegment9 : List ℕ := [5,2,3,2,29,2,97,2,3,2,5,2,0,2,3,2,0,2,19,2,3,2,7,2,0,2,3,2,0,2,5,2,3,2,13,2,7,2,3,2,5,2,0,2,3,2,61,2,43,2,3,2,11,2,47,2,3,2,0,2,5,2,3,2,7,2,0,2,3,2,5,2,67,2,3,2,0,2,7,2,3,2,0,2,0,2,3,2,107,2,5,2,3,2,17,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified9 : good inputPr 2765755 inputSegment9 = true := by decide +kernel
+private def inputSegment10 : List ℕ := [11,2,3,2,5,2,0,2,3,2,7,2,0,2,3,2,13,2,79,2,3,2,11,2,5,2,3,2,0,2,991,2,3,2,5,2,19,2,3,2,0,2,13,2,3,2,73,2,397,2,3,2,7,2,5,2,3,2,569,2,23,2,3,2,5,2,7,2,3,2,0,2,61,2,3,2,0,2,0,2,3,2,29,2,5,2,3,2,11,2,0,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified10 : good inputPr 2765851 inputSegment10 = true := by decide +kernel
+private def inputSegment11 : List ℕ := [71,2,3,2,17,2,0,2,3,2,23,2,7,2,3,2,19,2,5,2,3,2,0,2,13,2,3,2,5,2,0,2,3,2,313,2,11,2,3,2,7,2,521,2,3,2,719,2,5,2,3,2,211,2,7,2,3,2,5,2,0,2,3,2,617,2,0,2,3,2,53,2,17,2,3,2,13,2,5,2,3,2,7,2,89,2,3,2,5,2,31,2,3,2,467,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified11 : good inputPr 2765947 inputSegment11 = true := by decide +kernel
+private def inputSegment12 : List ℕ := [7,2,3,2,1153,2,11,2,3,2,17,2,5,2,3,2,0,2,43,2,3,2,5,2,409,2,3,2,7,2,691,2,3,2,19,2,367,2,3,2,37,2,5,2,3,2,71,2,47,2,3,2,5,2,59,2,3,2,13,2,823,2,3,2,29,2,0,2,3,2,7,2,5,2,3,2,0,2,17,2,3,2,5,2,7,2,3,2,0,2,541,2,3,2,11,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified12 : good inputPr 2766043 inputSegment12 = true := by decide +kernel
+private def inputSegment13 : List ℕ := [439,2,3,2,1381,2,5,2,3,2,97,2,0,2,3,2,5,2,37,2,3,2,31,2,0,2,3,2,61,2,7,2,3,2,1031,2,5,2,3,2,13,2,11,2,3,2,5,2,23,2,3,2,19,2,0,2,3,2,7,2,0,2,3,2,11,2,5,2,3,2,89,2,7,2,3,2,5,2,0,2,3,2,457,2,17,2,3,2,0,2,19,2,3,2,23,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified13 : good inputPr 2766139 inputSegment13 = true := by decide +kernel
+private def inputSegment14 : List ℕ := [5,2,3,2,7,2,1217,2,3,2,5,2,11,2,3,2,0,2,7,2,3,2,13,2,0,2,3,2,0,2,5,2,3,2,11,2,103,2,3,2,5,2,0,2,3,2,7,2,13,2,3,2,0,2,61,2,3,2,0,2,5,2,3,2,199,2,0,2,3,2,5,2,83,2,3,2,41,2,11,2,3,2,0,2,43,2,3,2,7,2,5,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified14 : good inputPr 2766235 inputSegment14 = true := by decide +kernel
+private def inputSegment15 : List ℕ := [0,2,3,2,5,2,7,2,3,2,0,2,19,2,3,2,31,2,0,2,3,2,113,2,5,2,3,2,17,2,13,2,3,2,5,2,0,2,3,2,23,2,47,2,3,2,307,2,7,2,3,2,1093,2,5,2,3,2,0,2,421,2,3,2,5,2,29,2,3,2,11,2,601,2,3,2,7,2,31,2,3,2,13,2,5,2,3,2,19,2,7,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified15 : good inputPr 2766331 inputSegment15 = true := by decide +kernel
+private def inputSegment16 : List ℕ := [17,2,3,2,0,2,337,2,3,2,433,2,13,2,3,2,173,2,5,2,3,2,7,2,59,2,3,2,5,2,19,2,3,2,17,2,7,2,3,2,11,2,613,2,3,2,83,2,5,2,3,2,1229,2,73,2,3,2,5,2,0,2,3,2,7,2,0,2,3,2,67,2,401,2,3,2,1013,2,5,2,3,2,23,2,11,2,3,2,5,2,13,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified16 : good inputPr 2766427 inputSegment16 = true := by decide +kernel
+private def inputSegment17 : List ℕ := [349,2,3,2,37,2,17,2,3,2,7,2,5,2,3,2,0,2,373,2,3,2,5,2,7,2,3,2,0,2,887,2,3,2,41,2,953,2,3,2,17,2,5,2,3,2,13,2,19,2,3,2,5,2,11,2,3,2,0,2,0,2,3,2,967,2,7,2,3,2,0,2,5,2,3,2,11,2,23,2,3,2,5,2,313,2,3,2,0,2,1291,2,3,2,7,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified17 : good inputPr 2766523 inputSegment17 = true := by decide +kernel
+private def inputSegment18 : List ℕ := [557,2,3,2,0,2,5,2,3,2,29,2,7,2,3,2,5,2,0,2,3,2,1511,2,11,2,3,2,13,2,0,2,3,2,53,2,5,2,3,2,7,2,0,2,3,2,5,2,0,2,3,2,0,2,7,2,3,2,0,2,0,2,3,2,103,2,5,2,3,2,167,2,0,2,3,2,5,2,199,2,3,2,7,2,673,2,3,2,911,2,11,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified18 : good inputPr 2766619 inputSegment18 = true := by decide +kernel
+private def inputSegment19 : List ℕ := [5,2,3,2,31,2,41,2,3,2,5,2,0,2,3,2,11,2,17,2,3,2,0]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputVerified19 : good inputPr 2766715 inputSegment19 = true := by decide +kernel
+private def inputSuffix19 := inputSegment19
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood19 : good inputPr 2766715 inputSuffix19 = true :=
+  inputVerified19
+private def inputSuffix18 := inputSegment18 ++ inputSuffix19
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood18 : good inputPr 2766619 inputSuffix18 = true :=
+  good_append inputPr inputSegment18 inputSuffix19 2766619 inputVerified18 inputGood19
+private def inputSuffix17 := inputSegment17 ++ inputSuffix18
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood17 : good inputPr 2766523 inputSuffix17 = true :=
+  good_append inputPr inputSegment17 inputSuffix18 2766523 inputVerified17 inputGood18
+private def inputSuffix16 := inputSegment16 ++ inputSuffix17
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood16 : good inputPr 2766427 inputSuffix16 = true :=
+  good_append inputPr inputSegment16 inputSuffix17 2766427 inputVerified16 inputGood17
+private def inputSuffix15 := inputSegment15 ++ inputSuffix16
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood15 : good inputPr 2766331 inputSuffix15 = true :=
+  good_append inputPr inputSegment15 inputSuffix16 2766331 inputVerified15 inputGood16
+private def inputSuffix14 := inputSegment14 ++ inputSuffix15
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood14 : good inputPr 2766235 inputSuffix14 = true :=
+  good_append inputPr inputSegment14 inputSuffix15 2766235 inputVerified14 inputGood15
+private def inputSuffix13 := inputSegment13 ++ inputSuffix14
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood13 : good inputPr 2766139 inputSuffix13 = true :=
+  good_append inputPr inputSegment13 inputSuffix14 2766139 inputVerified13 inputGood14
+private def inputSuffix12 := inputSegment12 ++ inputSuffix13
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood12 : good inputPr 2766043 inputSuffix12 = true :=
+  good_append inputPr inputSegment12 inputSuffix13 2766043 inputVerified12 inputGood13
+private def inputSuffix11 := inputSegment11 ++ inputSuffix12
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood11 : good inputPr 2765947 inputSuffix11 = true :=
+  good_append inputPr inputSegment11 inputSuffix12 2765947 inputVerified11 inputGood12
+private def inputSuffix10 := inputSegment10 ++ inputSuffix11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood10 : good inputPr 2765851 inputSuffix10 = true :=
+  good_append inputPr inputSegment10 inputSuffix11 2765851 inputVerified10 inputGood11
+private def inputSuffix9 := inputSegment9 ++ inputSuffix10
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood9 : good inputPr 2765755 inputSuffix9 = true :=
+  good_append inputPr inputSegment9 inputSuffix10 2765755 inputVerified9 inputGood10
+private def inputSuffix8 := inputSegment8 ++ inputSuffix9
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood8 : good inputPr 2765659 inputSuffix8 = true :=
+  good_append inputPr inputSegment8 inputSuffix9 2765659 inputVerified8 inputGood9
+private def inputSuffix7 := inputSegment7 ++ inputSuffix8
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood7 : good inputPr 2765563 inputSuffix7 = true :=
+  good_append inputPr inputSegment7 inputSuffix8 2765563 inputVerified7 inputGood8
+private def inputSuffix6 := inputSegment6 ++ inputSuffix7
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood6 : good inputPr 2765467 inputSuffix6 = true :=
+  good_append inputPr inputSegment6 inputSuffix7 2765467 inputVerified6 inputGood7
+private def inputSuffix5 := inputSegment5 ++ inputSuffix6
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood5 : good inputPr 2765371 inputSuffix5 = true :=
+  good_append inputPr inputSegment5 inputSuffix6 2765371 inputVerified5 inputGood6
+private def inputSuffix4 := inputSegment4 ++ inputSuffix5
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood4 : good inputPr 2765275 inputSuffix4 = true :=
+  good_append inputPr inputSegment4 inputSuffix5 2765275 inputVerified4 inputGood5
+private def inputSuffix3 := inputSegment3 ++ inputSuffix4
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood3 : good inputPr 2765179 inputSuffix3 = true :=
+  good_append inputPr inputSegment3 inputSuffix4 2765179 inputVerified3 inputGood4
+private def inputSuffix2 := inputSegment2 ++ inputSuffix3
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood2 : good inputPr 2765083 inputSuffix2 = true :=
+  good_append inputPr inputSegment2 inputSuffix3 2765083 inputVerified2 inputGood3
+private def inputSuffix1 := inputSegment1 ++ inputSuffix2
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood1 : good inputPr 2764987 inputSuffix1 = true :=
+  good_append inputPr inputSegment1 inputSuffix2 2764987 inputVerified1 inputGood2
+private def inputSuffix0 := inputSegment0 ++ inputSuffix1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem inputGood0 : good inputPr 2764891 inputSuffix0 = true :=
+  good_append inputPr inputSegment0 inputSuffix1 2764891 inputVerified0 inputGood1
+private def partnerPr : List ℕ := [4168831,4168861,4168883,4168889,4168891,4168933,4168939,4168943,4168951,4168981,4168987,4169057,4169083,4169093,4169101,4169119,4169129,4169147,4169161,4169171,4169177,4169203,4169213,4169251,4169257,4169273,4169281,4169293,4169299,4169327,4169329,4169387,4169393,4169401,4169423,4169441,4169443,4169453,4169491,4169497,4169513,4169521,4169527,4169549,4169551,4169579,4169597,4169603,4169609,4169621,4169623,4169651,4169653,4169657,4169663,4169677,4169689,4169713,4169719,4169723,4169729,4169731,4169747,4169771,4169783,4169807,4169821,4169827,4169849,4169909,4169929,4169941,4169951,4169953]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime0 : Nat.Prime 4168831 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime1 : Nat.Prime 4168861 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime2 : Nat.Prime 4168883 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime3 : Nat.Prime 4168889 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime4 : Nat.Prime 4168891 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime5 : Nat.Prime 4168933 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime6 : Nat.Prime 4168939 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime7 : Nat.Prime 4168943 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime8 : Nat.Prime 4168951 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime9 : Nat.Prime 4168981 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime10 : Nat.Prime 4168987 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime11 : Nat.Prime 4169057 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime12 : Nat.Prime 4169083 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime13 : Nat.Prime 4169093 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime14 : Nat.Prime 4169101 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime15 : Nat.Prime 4169119 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime16 : Nat.Prime 4169129 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime17 : Nat.Prime 4169147 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime18 : Nat.Prime 4169161 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime19 : Nat.Prime 4169171 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime20 : Nat.Prime 4169177 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime21 : Nat.Prime 4169203 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime22 : Nat.Prime 4169213 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime23 : Nat.Prime 4169251 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime24 : Nat.Prime 4169257 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime25 : Nat.Prime 4169273 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime26 : Nat.Prime 4169281 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime27 : Nat.Prime 4169293 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime28 : Nat.Prime 4169299 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime29 : Nat.Prime 4169327 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime30 : Nat.Prime 4169329 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime31 : Nat.Prime 4169387 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime32 : Nat.Prime 4169393 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime33 : Nat.Prime 4169401 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime34 : Nat.Prime 4169423 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime35 : Nat.Prime 4169441 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime36 : Nat.Prime 4169443 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime37 : Nat.Prime 4169453 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime38 : Nat.Prime 4169491 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime39 : Nat.Prime 4169497 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime40 : Nat.Prime 4169513 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime41 : Nat.Prime 4169521 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime42 : Nat.Prime 4169527 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime43 : Nat.Prime 4169549 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime44 : Nat.Prime 4169551 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime45 : Nat.Prime 4169579 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime46 : Nat.Prime 4169597 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime47 : Nat.Prime 4169603 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime48 : Nat.Prime 4169609 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime49 : Nat.Prime 4169621 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime50 : Nat.Prime 4169623 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime51 : Nat.Prime 4169651 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime52 : Nat.Prime 4169653 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime53 : Nat.Prime 4169657 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime54 : Nat.Prime 4169663 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime55 : Nat.Prime 4169677 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime56 : Nat.Prime 4169689 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime57 : Nat.Prime 4169713 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime58 : Nat.Prime 4169719 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime59 : Nat.Prime 4169723 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime60 : Nat.Prime 4169729 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime61 : Nat.Prime 4169731 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime62 : Nat.Prime 4169747 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime63 : Nat.Prime 4169771 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime64 : Nat.Prime 4169783 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime65 : Nat.Prime 4169807 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime66 : Nat.Prime 4169821 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime67 : Nat.Prime 4169827 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime68 : Nat.Prime 4169849 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime69 : Nat.Prime 4169909 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime70 : Nat.Prime 4169929 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime71 : Nat.Prime 4169941 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime72 : Nat.Prime 4169951 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPrime73 : Nat.Prime 4169953 := by norm_num
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerPr_sound : ∀ p ∈ partnerPr, Nat.Prime p := by
+  simp only [partnerPr, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff]
+  exact ⟨partnerPrime0,partnerPrime1,partnerPrime2,partnerPrime3,partnerPrime4,partnerPrime5,partnerPrime6,partnerPrime7,partnerPrime8,partnerPrime9,partnerPrime10,partnerPrime11,partnerPrime12,partnerPrime13,partnerPrime14,partnerPrime15,partnerPrime16,partnerPrime17,partnerPrime18,partnerPrime19,partnerPrime20,partnerPrime21,partnerPrime22,partnerPrime23,partnerPrime24,partnerPrime25,partnerPrime26,partnerPrime27,partnerPrime28,partnerPrime29,partnerPrime30,partnerPrime31,partnerPrime32,partnerPrime33,partnerPrime34,partnerPrime35,partnerPrime36,partnerPrime37,partnerPrime38,partnerPrime39,partnerPrime40,partnerPrime41,partnerPrime42,partnerPrime43,partnerPrime44,partnerPrime45,partnerPrime46,partnerPrime47,partnerPrime48,partnerPrime49,partnerPrime50,partnerPrime51,partnerPrime52,partnerPrime53,partnerPrime54,partnerPrime55,partnerPrime56,partnerPrime57,partnerPrime58,partnerPrime59,partnerPrime60,partnerPrime61,partnerPrime62,partnerPrime63,partnerPrime64,partnerPrime65,partnerPrime66,partnerPrime67,partnerPrime68,partnerPrime69,partnerPrime70,partnerPrime71,partnerPrime72,partnerPrime73,fun _ => trivial⟩
+private def partnerSegment0 : List ℕ := [0,2,3,2,5,2,29,2,3,2,83,2,7,2,3,2,19,2,31,2,3,2,13,2,5,2,3,2,17,2,0,2,3,2,5,2,317,2,3,2,7,2,283,2,3,2,239,2,11,2,3,2,0,2,5,2,3,2,0,2,0,2,3,2,5,2,397,2,3,2,11,2,983,2,3,2,71,2,79,2,3,2,7,2,5,2,3,2,1609,2,41,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified0 : good partnerPr 4168831 partnerSegment0 = true := by decide +kernel
+private def partnerSegment1 : List ℕ := [7,2,3,2,13,2,0,2,3,2,409,2,0,2,3,2,0,2,5,2,3,2,1973,2,0,2,3,2,5,2,13,2,3,2,17,2,97,2,3,2,11,2,7,2,3,2,31,2,5,2,3,2,43,2,0,2,3,2,5,2,0,2,3,2,839,2,193,2,3,2,7,2,19,2,3,2,23,2,5,2,3,2,13,2,7,2,3,2,5,2,631,2,3,2,373,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified1 : good partnerPr 4168927 partnerSegment1 = true := by decide +kernel
+private def partnerSegment2 : List ℕ := [1889,2,3,2,89,2,17,2,3,2,11,2,5,2,3,2,7,2,47,2,3,2,5,2,137,2,3,2,163,2,7,2,3,2,0,2,241,2,3,2,17,2,5,2,3,2,29,2,1787,2,3,2,5,2,11,2,3,2,7,2,0,2,3,2,13,2,179,2,3,2,0,2,5,2,3,2,11,2,0,2,3,2,5,2,797,2,3,2,197,2,13,2,3,2,59,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified2 : good partnerPr 4169023 partnerSegment2 = true := by decide +kernel
+private def partnerSegment3 : List ℕ := [0,2,3,2,7,2,5,2,3,2,0,2,17,2,3,2,5,2,7,2,3,2,23,2,11,2,3,2,0,2,211,2,3,2,863,2,5,2,3,2,31,2,0,2,3,2,5,2,41,2,3,2,0,2,83,2,3,2,0,2,7,2,3,2,439,2,5,2,3,2,19,2,13,2,3,2,5,2,37,2,3,2,1823,2,0,2,3,2,7,2,11,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified3 : good partnerPr 4169119 partnerSegment3 = true := by decide +kernel
+private def partnerSegment4 : List ℕ := [5,2,3,2,509,2,7,2,3,2,5,2,19,2,3,2,11,2,17,2,3,2,43,2,1381,2,3,2,13,2,5,2,3,2,7,2,0,2,3,2,5,2,0,2,3,2,151,2,7,2,3,2,17,2,13,2,3,2,0,2,5,2,3,2,23,2,0,2,3,2,5,2,1951,2,3,2,7,2,0,2,3,2,11,2,0,2,3,2,19,2,5,2,3,2,227,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified4 : good partnerPr 4169215 partnerSegment4 = true := by decide +kernel
+private def partnerSegment5 : List ℕ := [257,2,3,2,5,2,1051,2,3,2,13,2,43,2,3,2,0,2,0,2,3,2,7,2,5,2,3,2,83,2,11,2,3,2,5,2,7,2,3,2,53,2,59,2,3,2,433,2,29,2,3,2,11,2,5,2,3,2,17,2,23,2,3,2,5,2,163,2,3,2,101,2,79,2,3,2,0,2,7,2,3,2,0,2,5,2,3,2,13,2,0,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified5 : good partnerPr 4169311 partnerSegment5 = true := by decide +kernel
+private def partnerSegment6 : List ℕ := [11,2,3,2,61,2,41,2,3,2,7,2,37,2,3,2,0,2,5,2,3,2,11,2,7,2,3,2,5,2,17,2,3,2,0,2,0,2,3,2,179,2,157,2,3,2,0,2,5,2,3,2,7,2,587,2,3,2,5,2,149,2,3,2,17,2,7,2,3,2,13,2,907,2,3,2,607,2,5,2,3,2,167,2,0,2,3,2,5,2,0,2,3,2,7,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified6 : good partnerPr 4169407 partnerSegment6 = true := by decide +kernel
+private def partnerSegment7 : List ℕ := [13,2,3,2,1039,2,23,2,3,2,0,2,5,2,3,2,761,2,0,2,3,2,5,2,0,2,3,2,19,2,29,2,3,2,127,2,11,2,3,2,7,2,5,2,3,2,0,2,0,2,3,2,5,2,7,2,3,2,11,2,53,2,3,2,37,2,19,2,3,2,17,2,5,2,3,2,0,2,13,2,3,2,5,2,113,2,3,2,29,2,31,2,3,2,0,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified7 : good partnerPr 4169503 partnerSegment7 = true := by decide +kernel
+private def partnerSegment8 : List ℕ := [7,2,3,2,0,2,5,2,3,2,0,2,67,2,3,2,5,2,71,2,3,2,0,2,0,2,3,2,7,2,709,2,3,2,13,2,5,2,3,2,599,2,7,2,3,2,5,2,23,2,3,2,0,2,0,2,3,2,0,2,13,2,3,2,0,2,5,2,3,2,7,2,11,2,3,2,5,2,0,2,3,2,277,2,7,2,3,2,73,2,0,2,3,2,11,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified8 : good partnerPr 4169599 partnerSegment8 = true := by decide +kernel
+private def partnerSegment9 : List ℕ := [5,2,3,2,47,2,337,2,3,2,5,2,29,2,3,2,7,2,0,2,3,2,31,2,0,2,3,2,0,2,5,2,3,2,0,2,0,2,3,2,5,2,11,2,3,2,41,2,17,2,3,2,0,2,103,2,3,2,7,2,5,2,3,2,11,2,1117,2,3,2,5,2,7,2,3,2,0,2,881,2,3,2,17,2,31,2,3,2,0,2,5,2,3,2,13,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified9 : good partnerPr 4169695 partnerSegment9 = true := by decide +kernel
+private def partnerSegment10 : List ℕ := [127,2,3,2,5,2,19,2,3,2,1373,2,11,2,3,2,0,2,7,2,3,2,113,2,5,2,3,2,173,2,0,2,3,2,5,2,0,2,3,2,23,2,73,2,3,2,7,2,43,2,3,2,467,2,5,2,3,2,0,2,7,2,3,2,5,2,79,2,3,2,131,2,37,2,3,2,13,2,11,2,3,2,19,2,5,2,3,2,7,2,29,2,3,2,5,2]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified10 : good partnerPr 4169791 partnerSegment10 = true := by decide +kernel
+private def partnerSegment11 : List ℕ := [47,2,3,2,11,2,7,2,3,2,107,2,61,2,3,2,31,2,5,2,3,2,0,2,19,2,3,2,5,2,89,2,3,2,7,2,23,2,3,2,1237,2,0,2,3,2,97,2,5,2,3,2,29,2,0,2,3,2,5,2,17,2,3,2,0,2,0]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerVerified11 : good partnerPr 4169887 partnerSegment11 = true := by decide +kernel
+private def partnerSuffix11 := partnerSegment11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood11 : good partnerPr 4169887 partnerSuffix11 = true :=
+  partnerVerified11
+private def partnerSuffix10 := partnerSegment10 ++ partnerSuffix11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood10 : good partnerPr 4169791 partnerSuffix10 = true :=
+  good_append partnerPr partnerSegment10 partnerSuffix11 4169791 partnerVerified10 partnerGood11
+private def partnerSuffix9 := partnerSegment9 ++ partnerSuffix10
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood9 : good partnerPr 4169695 partnerSuffix9 = true :=
+  good_append partnerPr partnerSegment9 partnerSuffix10 4169695 partnerVerified9 partnerGood10
+private def partnerSuffix8 := partnerSegment8 ++ partnerSuffix9
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood8 : good partnerPr 4169599 partnerSuffix8 = true :=
+  good_append partnerPr partnerSegment8 partnerSuffix9 4169599 partnerVerified8 partnerGood9
+private def partnerSuffix7 := partnerSegment7 ++ partnerSuffix8
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood7 : good partnerPr 4169503 partnerSuffix7 = true :=
+  good_append partnerPr partnerSegment7 partnerSuffix8 4169503 partnerVerified7 partnerGood8
+private def partnerSuffix6 := partnerSegment6 ++ partnerSuffix7
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood6 : good partnerPr 4169407 partnerSuffix6 = true :=
+  good_append partnerPr partnerSegment6 partnerSuffix7 4169407 partnerVerified6 partnerGood7
+private def partnerSuffix5 := partnerSegment5 ++ partnerSuffix6
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood5 : good partnerPr 4169311 partnerSuffix5 = true :=
+  good_append partnerPr partnerSegment5 partnerSuffix6 4169311 partnerVerified5 partnerGood6
+private def partnerSuffix4 := partnerSegment4 ++ partnerSuffix5
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood4 : good partnerPr 4169215 partnerSuffix4 = true :=
+  good_append partnerPr partnerSegment4 partnerSuffix5 4169215 partnerVerified4 partnerGood5
+private def partnerSuffix3 := partnerSegment3 ++ partnerSuffix4
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood3 : good partnerPr 4169119 partnerSuffix3 = true :=
+  good_append partnerPr partnerSegment3 partnerSuffix4 4169119 partnerVerified3 partnerGood4
+private def partnerSuffix2 := partnerSegment2 ++ partnerSuffix3
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood2 : good partnerPr 4169023 partnerSuffix2 = true :=
+  good_append partnerPr partnerSegment2 partnerSuffix3 4169023 partnerVerified2 partnerGood3
+private def partnerSuffix1 := partnerSegment1 ++ partnerSuffix2
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood1 : good partnerPr 4168927 partnerSuffix1 = true :=
+  good_append partnerPr partnerSegment1 partnerSuffix2 4168927 partnerVerified1 partnerGood2
+private def partnerSuffix0 := partnerSegment0 ++ partnerSuffix1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem partnerGood0 : good partnerPr 4168831 partnerSuffix0 = true :=
+  good_append partnerPr partnerSegment0 partnerSuffix1 4168831 partnerVerified0 partnerGood1
+private def portion0 : List (ℕ × ℕ × ℕ × ℕ) := [(201001,2764891,294281,4169057),(201002,2764901,294298,4169299),(201004,2764907,294293,4169251),(201005,2764913,294318,4169609)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK0 : portion0.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion1 : List (ℕ × ℕ × ℕ × ℕ) := [(201006,2764933,294343,4169953),(201007,2764939,294303,4169401),(201008,2764967,294322,4169653),(201013,2765117,294277,4168943)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK1 : portion1.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion2 : List (ℕ × ℕ × ℕ × ℕ) := [(201017,2765173,294277,4168943),(201018,2765177,294272,4168883),(201019,2765183,294275,4168933),(201020,2765197,294275,4168933)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK2 : portion2.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion3 : List (ℕ × ℕ × ℕ × ℕ) := [(201022,2765209,294332,4169747),(201024,2765227,294330,4169729),(201025,2765233,294290,4169177),(201026,2765239,294284,4169101)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK3 : portion3.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion4 : List (ℕ × ℕ × ℕ × ℕ) := [(201027,2765251,294298,4169299),(201029,2765297,294330,4169729),(201031,2765303,294283,4169093),(201033,2765333,294285,4169119)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK4 : portion4.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion5 : List (ℕ × ℕ × ℕ × ℕ) := [(201034,2765351,294284,4169101),(201035,2765363,294298,4169299),(201036,2765369,294282,4169083),(201037,2765383,294282,4169083)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK5 : portion5.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion6 : List (ℕ × ℕ × ℕ × ℕ) := [(201038,2765387,294322,4169653),(201039,2765419,294298,4169299),(201040,2765429,294283,4169093),(201041,2765437,294296,4169281)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK6 : portion6.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion7 : List (ℕ × ℕ × ℕ × ℕ) := [(201042,2765453,294282,4169083),(201043,2765461,294294,4169257),(201044,2765471,294322,4169653),(201045,2765473,294318,4169609)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK7 : portion7.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion8 : List (ℕ × ℕ × ℕ × ℕ) := [(201046,2765513,294283,4169093),(201048,2765531,294294,4169257),(201049,2765551,294282,4169083),(201051,2765591,294281,4169057)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK8 : portion8.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion9 : List (ℕ × ℕ × ℕ × ℕ) := [(201052,2765597,294283,4169093),(201053,2765617,294284,4169101),(201055,2765671,294332,4169747),(201056,2765677,294334,4169783)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK9 : portion9.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion10 : List (ℕ × ℕ × ℕ × ℕ) := [(201057,2765689,294330,4169729),(201061,2765771,294275,4168933),(201063,2765783,294332,4169747),(201064,2765797,294332,4169747)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK10 : portion10.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion11 : List (ℕ × ℕ × ℕ × ℕ) := [(201065,2765813,294331,4169731),(201067,2765831,294334,4169783),(201069,2765839,294298,4169299),(201070,2765857,294281,4169057)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK11 : portion11.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion12 : List (ℕ × ℕ × ℕ × ℕ) := [(201071,2765863,294283,4169093),(201072,2765879,294285,4169119),(201073,2765891,294283,4169093),(201075,2765927,294281,4169057)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK12 : portion12.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion13 : List (ℕ × ℕ × ℕ × ℕ) := [(201076,2765929,294282,4169083),(201077,2765941,294296,4169281),(201079,2765969,294296,4169281),(201080,2765977,294295,4169273)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK13 : portion13.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion14 : List (ℕ × ℕ × ℕ × ℕ) := [(201081,2766007,294298,4169299),(201082,2766013,294282,4169083),(201084,2766109,294271,4168861),(201087,2766151,294271,4168861)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK14 : portion14.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion15 : List (ℕ × ℕ × ℕ × ℕ) := [(201093,2766251,294270,4168831),(201095,2766263,294271,4168861),(201096,2766277,294271,4168861),(201100,2766317,294275,4168933)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK15 : portion15.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion16 : List (ℕ × ℕ × ℕ × ℕ) := [(201102,2766331,294331,4169731),(201104,2766349,294334,4169783),(201107,2766431,294271,4168861),(201125,2766691,294278,4168951)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK16 : portion16.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def portion17 : List (ℕ × ℕ × ℕ × ℕ) := [(201126,2766713,294270,4168831),(201127,2766727,294270,4168831),(201128,2766737,294274,4168891)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem portionOK17 : portion17.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by decide +kernel
+private def verifiedRows : List (ℕ × ℕ × ℕ × ℕ) := portion0 ++ portion1 ++ portion2 ++ portion3 ++ portion4 ++ portion5 ++ portion6 ++ portion7 ++ portion8 ++ portion9 ++ portion10 ++ portion11 ++ portion12 ++ portion13 ++ portion14 ++ portion15 ++ portion16 ++ portion17
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem rows_checked : verifiedRows.all (rowOK inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269) = true := by
+  simp only [verifiedRows, List.all_append, portionOK0, portionOK1, portionOK2, portionOK3, portionOK4, portionOK5, portionOK6, portionOK7, portionOK8, portionOK9, portionOK10, portionOK11, portionOK12, portionOK13, portionOK14, portionOK15, portionOK16, portionOK17, Bool.and_self]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem near_interval_witnesses (start : Nat.count Nat.Prime 2764891 = 201000)
+    (pivot : Nat.count Nat.Prime 4169057 = 294280) :
+    ∀ r ∈ verifiedRows, 0 < r.2.2.1 ∧ (r.2.2.1+r.1) ∣
+      (Nat.nth Nat.Prime (r.2.2.1-1)+Nat.nth Nat.Prime (r.1-1)) := by
+  have extra := certify partnerPr (partnerSuffix0.take 226) 4168831 partnerPr_sound
+    (good_take partnerPr partnerSuffix0 4168831 226 partnerGood0)
+  have len : (partnerSuffix0.take 226).length = 226 := by decide +kernel
+  have num : (partnerSuffix0.take 226).count 0 = 11 := by decide +kernel
+  rw [len,num] at extra
+  change Nat.count Nat.Prime 4169057 = Nat.count Nat.Prime 4168831 + 11 at extra
+  rw [pivot] at extra
+  have anchor : Nat.count Nat.Prime 4168831 = 294269 := by omega
+  rintro ⟨n,s,m,x⟩ mem
+  exact rowOK_sound inputPr partnerPr inputSuffix0 partnerSuffix0 2764891 201000 4168831 294269
+    inputPr_sound partnerPr_sound inputGood0 partnerGood0 start anchor n s m x
+    (List.all_eq_true.mp rows_checked (n,s,m,x) mem)
+
+end PartnerGap
+
 end A247824EndpointCounts
 
 namespace OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1_H2_R1
@@ -4939,6 +6006,27 @@ theorem boundary_witnesses :
   A247824EndpointCounts.PartnerGap.boundary_partners input_endpoint_counts.1 input_endpoint_counts.2
     A247824EndpointCounts.firstInputWitnessEndpoint first_partner_endpoint
     A247824EndpointCounts.PartnerGap.partner_gap
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem certified_indices_eq : ([201001,201002,201004,201005,201006,201007,201008,201013,201017,201018,201019,201020,201022,201024,201025,201026,201027,201029,201031,201033,201034,201035,201036,201037,201038,201039,201040,201041,201042,201043,201044,201045,201046,201048,201049,201051,201052,201053,201055,201056,201057,201061,201063,201064,201065,201067,201069,201070,201071,201072,201073,201075,201076,201077,201079,201080,201081,201082,201084,201087,201093,201095,201096,201100,201102,201104,201107,201125,201126,201127,201128] : List ℕ) = A247824EndpointCounts.PartnerGap.verifiedRows.map Prod.fst := by
+  decide +kernel
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+theorem certified_input_count :
+    let indices := ([201001,201002,201004,201005,201006,201007,201008,201013,201017,201018,201019,201020,201022,201024,201025,201026,201027,201029,201031,201033,201034,201035,201036,201037,201038,201039,201040,201041,201042,201043,201044,201045,201046,201048,201049,201051,201052,201053,201055,201056,201057,201061,201063,201064,201065,201067,201069,201070,201071,201072,201073,201075,201076,201077,201079,201080,201081,201082,201084,201087,201093,201095,201096,201100,201102,201104,201107,201125,201126,201127,201128] : List ℕ)
+    indices.length = 71 ∧ indices.Nodup := by decide +kernel
+
+theorem certified_input_partners : ∀ n ∈ ([201001,201002,201004,201005,201006,201007,201008,201013,201017,201018,201019,201020,201022,201024,201025,201026,201027,201029,201031,201033,201034,201035,201036,201037,201038,201039,201040,201041,201042,201043,201044,201045,201046,201048,201049,201051,201052,201053,201055,201056,201057,201061,201063,201064,201065,201067,201069,201070,201071,201072,201073,201075,201076,201077,201079,201080,201081,201082,201084,201087,201093,201095,201096,201100,201102,201104,201107,201125,201126,201127,201128] : List ℕ),
+    ({ m : ℕ | 0 < m ∧ (m+n) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (n-1)) }).Nonempty := by
+  intro n mem
+  rw [certified_indices_eq] at mem
+  obtain ⟨⟨i,s,m,x⟩,hr,eq⟩ := List.mem_map.mp mem
+  change i = n at eq
+  subst n
+  exact ⟨m, A247824EndpointCounts.PartnerGap.near_interval_witnesses
+    input_endpoint_counts.1 A247824EndpointCounts.firstInputWitnessEndpoint (i,s,m,x) hr⟩
 
 theorem main : H1 → H2 → H3 → OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1.H2 := by
   intro anchors checks sieve n lower upper
