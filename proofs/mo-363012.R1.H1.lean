@@ -1,1123 +1,878 @@
 import OMAReductions.R_mo_363012_R1
-open OMA.S_mo_363012 Finset
 
-private def twin (n : ℕ) : Prop := n.Prime ∧ (n+2).Prime
-private instance (n : ℕ) : Decidable (twin n) := inferInstanceAs (Decidable (n.Prime ∧ (n+2).Prime))
+-- Step mo-363012.R1.H1: hypothesis H1 of reduction mo-363012.R1
+-- Credit: @green-notes
 
-private def wheel (ps : List ℕ) (k : ℕ) : Prop :=
-  ps.all (fun p => decide ((6*k+5)%p ≠ 0 ∧ (6*k+7)%p ≠ 0)) = true
-private instance (ps : List ℕ) (k : ℕ) : Decidable (wheel ps k) :=
-  inferInstanceAs (Decidable (_ = true))
+open OMA.S_mo_363012
 
-private def span (ps : List ℕ) (a n : ℕ) : ℕ := Nat.count (fun i => wheel ps (a+i)) n
+private def twinP (n : ℕ) : Prop := n.Prime ∧ (n + 2).Prime
+private instance (n : ℕ) : Decidable (twinP n) := by unfold twinP; infer_instance
 
-private theorem span_le_span (ps : List ℕ) {a b n m : ℕ}
-    (hab : a ≤ b) (hend : b+n ≤ a+m) : span ps b n ≤ span ps a m := by
-  have e : a + (b-a) = b := by omega
-  have e' : (b-a)+n ≤ m := by omega
-  have h := Nat.count_monotone (fun i => wheel ps (a+i)) e'
-  rw [Nat.count_add] at h
-  simp only [← Nat.add_assoc, e] at h
-  unfold span
-  omega
+private lemma pi2_step (n : ℕ) : pi2 (n + 1) = pi2 n + if twinP (n + 1) then 1 else 0 := by
+  unfold pi2
+  rw [Finset.range_add_one, Finset.filter_insert]
+  by_cases h : twinP (n + 1)
+  · simp [twinP] at h
+    simp [twinP, h, Finset.mem_filter]
+  · change ¬ ((n + 1).Prime ∧ (n + 1 + 2).Prime) at h
+    simp [twinP, h]
 
-private def valid (ps : List ℕ) (n b : ℕ) : ℕ → List ℕ → Bool
-  | _, [] => true
-  | a, d::ds => decide (span ps a (d+n-1) ≤ b) && valid ps n b (a+d) ds
+private def twins : List ℕ :=
+  [3, 5, 11, 17, 29, 41, 59, 71, 101, 107, 137, 149, 179, 191, 197, 227, 239, 269, 281, 311, 347]
 
-private theorem valid_implies (ps : List ℕ) (n b : ℕ) (ds : List ℕ)
-    (a x : ℕ) (h : valid ps n b a ds = true) (hlo : a ≤ x) (hhi : x < a+ds.sum) :
-    span ps x n ≤ b := by
-  induction ds generalizing a with
-  | nil => simp at hhi; omega
-  | cons d ds ih =>
-    simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at h
-    by_cases hx : x < a+d
-    · exact (span_le_span ps hlo (by omega)).trans h.1
-    · apply ih (a+d) h.2 (by omega)
-      simp only [List.sum_cons] at hhi
-      omega
+private lemma twins_nodup : twins.Nodup := by decide
 
-private theorem period (ps : List ℕ) (W a n : ℕ) (hp : ∀ p ∈ ps, p ∣ W) :
-    span ps a n = span ps (a%W) n := by
-  have hw (i : ℕ) : wheel ps (a+i) ↔ wheel ps ((a%W)+i) := by
-    simp only [wheel,List.all_eq_true,decide_eq_true_eq]
-    apply forall_congr' (fun p => ?_)
-    apply imp_congr_right
-    intro hmem
-    have hm : a%W ≡ a [MOD p] := Nat.mod_mod_of_dvd _ (hp p hmem)
-    have he := ((hm.add_right i).mul_left 6)
-    rw [(he.add_right 5 : _ % p = _ % p), (he.add_right 7 : _ % p = _ % p)]
-  unfold span
-  exact Nat.le_antisymm (Nat.count_mono_left (fun i _ => (hw i).mp))
-    (Nat.count_mono_left (fun i _ => (hw i).mpr))
+private lemma twins_ok_bool : twins.all (fun p => decide (p.Prime ∧ (p + 2).Prime)) = true := by
+  decide +kernel
 
-private theorem forbid {p z : ℕ} (p1 : p ≠ 1) (hz : z.Prime) (hp : p < z) : z % p ≠ 0 := by
-  intro h
-  have := (hz.dvd_iff_eq p1).mp (Nat.dvd_iff_mod_eq_zero.mpr h)
-  omega
+private lemma twins_ok : ∀ p ∈ twins, twinP p := by
+  intro p hp
+  have h := twins_ok_bool
+  rw [List.all_eq_true] at h
+  exact of_decide_eq_true (h p hp)
 
-private theorem residue (z : ℕ) (hz : 17 < z) (ht : twin z) : z % 6 = 5 := by
-  have a := forbid (p:=2) (by decide) ht.1 (by omega)
-  have b := forbid (p:=3) (by decide) ht.1 (by omega)
-  have c := forbid (p:=3) (by decide) ht.2 (by omega)
-  have lt : z%6 < 6 := Nat.mod_lt _ (by decide)
-  have e : (z%6)%2 = z%2 := Nat.mod_mod_of_dvd _ (by decide)
-  have e' : (z%6)%3 = z%3 := Nat.mod_mod_of_dvd _ (by decide)
-  have e'' : (z%6+2)%3 = (z+2)%3 := by
-    simpa [Nat.ModEq] using (show z%6 ≡ z [MOD 3] from e').add_right 2
-  have ar : (z%6)%2 ≠ 0 := by simpa only [e] using a
-  have br : (z%6)%3 ≠ 0 := by simpa only [e'] using b
-  have cr : (z%6+2)%3 ≠ 0 := by simpa only [e''] using c
-  generalize z % 6 = r at ar br cr lt ⊢
-  interval_cases r <;> simp_all
+private def twBound (y : ℕ) : ℕ := twins.countP (fun p => decide (p ≤ y))
 
-private def twins (x : ℕ) : Finset ℕ := (range (x+1)).filter twin
+private lemma twBound_mono {a b : ℕ} (hab : a ≤ b) : twBound a ≤ twBound b := by
+  unfold twBound
+  rw [List.countP_eq_length_filter, List.countP_eq_length_filter]
+  generalize twins = L
+  induction L with
+  | nil => simp
+  | cons hd tl ih =>
+    simp only [List.filter_cons]
+    by_cases ha : hd ≤ a <;> by_cases hb : hd ≤ b <;> simp [ha, hb] <;> omega
 
-private theorem count_le (ps : List ℕ) (hp : ∀ p ∈ ps, 2 ≤ p ∧ p ≤ 17)
-    (x y : ℕ) (hx : 17 < x) : pi2 (x+y) ≤ pi2 x + span ps ((x+1)/6) ((y+5)/6) := by
-  let a := (x+1)/6
-  let n := (y+5)/6
-  have hsub : twins x ⊆ twins (x+y) := by
-    intro z hz
-    simp only [twins, mem_filter, mem_range] at hz ⊢
-    exact ⟨by omega, hz.2⟩
-  have bound : ((twins (x+y)) \ twins x).card ≤ ((range n).filter (fun j => wheel ps (a+j))).card := by
-    apply card_le_card_of_injOn (fun z : ℕ => z/6-a)
-    · intro z hz
-      change z ∈ twins (x+y) \ twins x at hz
-      simp only [mem_sdiff, twins, mem_filter, mem_range] at hz
-      obtain ⟨⟨hzy, ht⟩, hzx⟩ := hz
-      have hxz : x < z := by by_contra! h; exact hzx ⟨by omega,ht⟩
-      have hr := residue z (by omega) ht
-      have ha : a ≤ z/6 := by dsimp [a]; omega
-      have hi : z/6 < a+n := by dsimp [a,n]; omega
-      have e : 6 * (a + (z/6-a)) + 5 = z := by omega
-      have e' : 6 * (a + (z/6-a)) + 7 = z+2 := by omega
-      change z/6-a ∈ (range n).filter (fun j => wheel ps (a+j))
-      simp only [mem_filter, mem_range, wheel, List.all_eq_true, decide_eq_true_eq]
-      refine ⟨by omega, ?_⟩
-      intro p hmem
-      obtain ⟨hl,hu⟩ := hp p hmem
-      rw [e,e']
-      exact ⟨forbid (by omega) ht.1 (by omega), forbid (by omega) ht.2 (by omega)⟩
-    · intro z hz t ht he
-      change z ∈ twins (x+y) \ twins x at hz
-      change t ∈ twins (x+y) \ twins x at ht
-      simp only [mem_sdiff, twins, mem_filter, mem_range] at hz ht
-      have hz1 : x < z := by by_contra! h; exact hz.2 ⟨by omega,hz.1.2⟩
-      have ht1 : x < t := by by_contra! h; exact ht.2 ⟨by omega,ht.1.2⟩
-      have rz := residue z (by omega) hz.1.2
-      have rt := residue t (by omega) ht.1.2
-      change z/6-a = t/6-a at he
-      dsimp [a] at he
-      omega
-  rw [← Nat.count_eq_card_filter_range] at bound
-  have split := card_sdiff_add_card_eq_card hsub
-  change (twins (x+y)).card ≤ (twins x).card + span ps a n
-  unfold span
-  omega
+private lemma twBound_le_pi2 (y : ℕ) : twBound y ≤ pi2 y := by
+  unfold twBound pi2
+  have hsub : (twins.filter (fun p => decide (p ≤ y))).toFinset ⊆
+      (Finset.range (y + 1)).filter (fun p => p.Prime ∧ (p + 2).Prime) := by
+    intro p hp
+    rw [List.mem_toFinset, List.mem_filter, decide_eq_true_eq] at hp
+    have ht := twins_ok p hp.1
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ht.1, ht.2⟩
+  have hcard := Finset.card_le_card hsub
+  have hnodup : (twins.filter (fun p => decide (p ≤ y))).Nodup := twins_nodup.filter _
+  rw [List.toFinset_card_of_nodup hnodup] at hcard
+  rw [← List.countP_eq_length_filter] at hcard
+  exact hcard
 
-private theorem pi2_mono : Monotone pi2 := by
-  have e (x : ℕ) : pi2 x = Nat.count twin (x+1) := (Nat.count_eq_card_filter_range twin (x+1)).symm
-  intro x y h
-  rw [e,e]
-  exact Nat.count_monotone twin (by omega)
+private def s1 : ℕ := 4469269309980865699858008332735282042493121940197464459241187147907254676691182325600624766055634475896677286062162016951251294270648856648811216335361365
+private def s2 : ℕ := 2681561585988519419914804999641169225495873164118478675544712288744352806014709395360374859633380685538006371637297210170750776562389313989286729801216819
+private def s4 : ℕ := 788694584114270417622001470482696831028197989446611375160209496689515531180796880988345546950994319275884226952146238285514934283055680585084332294475535
+private def s8 : ℕ := 52170458871371973150093482483291230068013096578180518979469110675960171323243373450590950576524916061050707619402669458574917831953099493954994743214335
+private def s16 : ℕ := 204583791292591926691396081575382549208529011407180575518006033900266475884974090617542369930984076593222635430161375266700549045759594884514604711935
+private def s32 : ℕ := 3121748549589153507255220667214744133005063442417264435278786581112765113115492710770662312255297115872319494912905282327171554901817584187867135
+private def s64 : ℕ := 726838724295606890509921801691610055143498307623095356558689689527106077364635040561028680485123622079561121241075102686324128571457535
+private def s128 : ℕ := 39402006196394479212279040100143613804963947181228130472524722419237033863644280909115546629308921431406146628878335
+private def s256 : ℕ := 115792089237316195423570985008687907853269984665640564039457584007913129639935
 
-private def trial (p d : ℕ) : ℕ → Bool
-  | 0 => true
-  | k+1 => if p < d*d then true else decide (p % d ≠ 0) && trial p (d+1) k
+private def laneStep (x s w : ℕ) : ℕ := (x &&& s) + ((x >>> w) &&& s)
 
-private theorem trial_ok (p d k : ℕ) : trial p d k = true ↔
-    ∀ m : ℕ, d ≤ m → m < d+k → m*m ≤ p → p % m ≠ 0 := by
-  induction k generalizing d with
-  | zero =>
-    simp only [trial, Nat.add_zero, true_iff]
-    intro m hm hn
-    omega
+private def pop512 (x : ℕ) : ℕ :=
+  let x := laneStep x s1 1
+  let x := laneStep x s2 2
+  let x := laneStep x s4 4
+  let x := laneStep x s8 8
+  let x := laneStep x s16 16
+  let x := laneStep x s32 32
+  let x := laneStep x s64 64
+  let x := laneStep x s128 128
+  (laneStep x s256 256) &&& 511
+
+private def bitCount (n w : ℕ) : ℕ :=
+  match n with
+  | 0 => 0
+  | k + 1 => bitCount k w + if w.testBit k then 1 else 0
+
+private lemma bitCount_congr {n a b : ℕ} (h : ∀ i < n, a.testBit i = b.testBit i) :
+    bitCount n a = bitCount n b := by
+  induction n with
+  | zero => rfl
   | succ k ih =>
-    simp only [trial]
-    split
-    · rename_i h
-      constructor
-      · intro _ m hm _ hs
-        exact False.elim ((not_le_of_gt h) (le_trans (Nat.mul_le_mul hm hm) hs))
-      · intro _
-        rfl
-    · rename_i h
-      rw [Bool.and_eq_true, decide_eq_true_eq, ih]
-      constructor
-      · rintro ⟨hd, hr⟩ m hm hk hs
-        by_cases he : m = d
-        · simpa only [he] using hd
-        · exact hr m (by omega) (by omega) hs
-      · intro ha
-        exact ⟨ha d (by omega) (by omega) (by omega),
-          fun m hm hk hs => ha m (by omega) (by omega) hs⟩
+    simp only [bitCount]
+    rw [ih (fun i hi => h i (by omega)), h k (by omega)]
 
-private def fp (p : ℕ) : Prop := 2 ≤ p ∧ trial p 2 178 = true
-private instance (p : ℕ) : Decidable (fp p) :=
-  inferInstanceAs (Decidable (2 ≤ p ∧ trial p 2 178 = true))
-
-private theorem fp_ok {p : ℕ} (h : p < 32400) : fp p ↔ p.Prime := by
-  unfold fp
-  rw [Nat.prime_def_le_sqrt, trial_ok]
-  constructor
-  · rintro ⟨hp, ht⟩
-    refine ⟨hp, fun m hm hs hd => ?_⟩
-    have he : m*m ≤ p := Nat.le_sqrt.mp hs
-    have hb : m < 2+178 := by
-      by_contra hn
-      have hh := Nat.mul_le_mul (show 180 ≤ m by omega) (show 180 ≤ m by omega)
+private lemma bitCount_mono {a b : ℕ} (hab : a ≤ b) (w : ℕ) :
+    bitCount a w ≤ bitCount b w := by
+  induction b with
+  | zero =>
+    have ha : a = 0 := by omega
+    subst ha
+    exact le_rfl
+  | succ b ih =>
+    rcases Nat.eq_or_lt_of_le hab with rfl | hlt
+    · exact le_rfl
+    · have := ih (by omega)
+      simp only [bitCount]
       omega
-    exact ht m hm hb he (Nat.dvd_iff_mod_eq_zero.mp hd)
-  · rintro ⟨hp, ht⟩
-    exact ⟨hp, fun m hm _ hs hd => ht m hm (Nat.le_sqrt.mpr hs) (Nat.dvd_iff_mod_eq_zero.mpr hd)⟩
 
-private def twinFast (z : ℕ) : Prop := fp z ∧ fp (z+2)
-private instance (z : ℕ) : Decidable (twinFast z) := inferInstanceAs (Decidable (fp z ∧ fp (z+2)))
-private def piFast (x : ℕ) : ℕ := Nat.count twinFast (x+1)
-private theorem piFast_eq (x : ℕ) (hx : x ≤ 407) : piFast x = pi2 x := by
-  change Nat.count twinFast (x+1) = ((Finset.range (x+1)).filter twin).card
-  rw [← Nat.count_eq_card_filter_range]
-  refine Nat.le_antisymm (Nat.count_mono_left fun z hz => ?_) (Nat.count_mono_left fun z hz => ?_)
-  · exact (and_congr (fp_ok (by omega)) (fp_ok (by omega))).mp
-  · exact (and_congr (fp_ok (by omega)) (fp_ok (by omega))).mpr
+private lemma bitCount_add (a b w : ℕ) :
+    bitCount (a + b) w = bitCount a w + bitCount b (w >>> a) := by
+  induction b with
+  | zero => simp [bitCount]
+  | succ b ih =>
+    rw [← Nat.add_assoc, bitCount, ih, Nat.add_assoc]
+    congr 1
+    simp [bitCount, Nat.testBit_shiftRight]
 
-private theorem small_transfer (y : ℕ) (hy : y ≤ 390)
-    (h : ∀ i : Fin 18, piFast (i.val+y) ≤ piFast i.val + piFast y + 1)
-    (x : ℕ) (hx : x < 18) : pi2 (x+y) ≤ pi2 x + pi2 y + 1 := by
-  have j := h ⟨x,hx⟩
-  change piFast (x+y) ≤ piFast x + piFast y + 1 at j
-  simpa only [piFast_eq (x+y) (by omega), piFast_eq x (by omega), piFast_eq y (by omega)] using j
+private lemma bitCount_le (n w : ℕ) : bitCount n w ≤ n := by
+  induction n with
+  | zero => simp [bitCount]
+  | succ k ih =>
+    simp only [bitCount]
+    split <;> omega
 
-private theorem noChange (l y h : ℕ) (hy : h ≤ 390) (hle : l ≤ y) (hge : y ≤ h)
-    (he : piFast l = piFast h) : pi2 y = pi2 h := by
-  rw [piFast_eq l (by omega), piFast_eq h (by omega)] at he
-  exact Nat.le_antisymm (pi2_mono hge) (he ▸ pi2_mono hle)
+private lemma lt_pow_of_testBit_false {a n m : ℕ} (hn : n ≤ m)
+    (h : ∀ i, n ≤ i → i < m → a.testBit i = false) : a % 2 ^ m < 2 ^ n := by
+  induction m with
+  | zero =>
+    have hn0 : n = 0 := by omega
+    subst hn0
+    exact Nat.mod_lt _ (by decide)
+  | succ m ih =>
+    rcases Nat.eq_or_lt_of_le hn with rfl | hlt
+    · exact Nat.mod_lt _ (by positivity)
+    · have hm : a.testBit m = false := h m (by omega) (by omega)
+      have hdiv : (a / 2 ^ m) % 2 = 0 := by
+        simp [Nat.testBit, Nat.shiftRight_eq_div_pow] at hm
+        omega
+      have heq : a % 2 ^ (m + 1) = a % 2 ^ m := by
+        rw [Nat.pow_succ, Nat.mod_mul, hdiv, mul_zero, add_zero]
+      rw [heq]
+      exact ih (by omega) (fun i hi1 hi2 => h i hi1 (by omega))
 
-private theorem wheelMod (ps : List ℕ) (W a j : ℕ) (hp : ∀ p ∈ ps, p ∣ W) :
-    wheel ps (a+j) ↔ wheel ps ((a%W)+j) := by
-  simp only [wheel,List.all_eq_true,decide_eq_true_eq]
-  apply forall_congr' (fun p => ?_)
-  apply imp_congr_right
-  intro hmem
-  have hm : a%W ≡ a [MOD p] := Nat.mod_mod_of_dvd _ (hp p hmem)
-  have he := ((hm.add_right j).mul_left 6)
-  rw [(he.add_right 5 : _ % p = _ % p), (he.add_right 7 : _ % p = _ % p)]
+private lemma add_div_eq_of_mod_lt {a b M : ℕ} (hM : 0 < M) (hlt : a % M + b % M < M) :
+    (a + b) / M = a / M + b / M := by
+  have heq : a + b = (a % M + b % M) + M * (a / M + b / M) := by
+    have ha := Nat.div_add_mod a M
+    have hb := Nat.div_add_mod b M
+    linarith
+  rw [heq, Nat.add_mul_div_left _ _ hM, Nat.div_eq_of_lt hlt, zero_add]
 
-private theorem wheel_conjoin (ps : List ℕ) (a : ℕ) :
-    wheel (17::ps) a ↔ wheel [17] a ∧ wheel ps a := by
-  simp [wheel, Bool.and_eq_true, decide_eq_true_eq]
+private lemma add_mod_eq_of_mod_lt {a b M : ℕ} (hlt : a % M + b % M < M) :
+    (a + b) % M = a % M + b % M := by
+  have heq : a + b = (a % M + b % M) + M * (a / M + b / M) := by
+    have ha := Nat.div_add_mod a M
+    have hb := Nat.div_add_mod b M
+    linarith
+  rw [heq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
 
-private theorem strip (ps : List ℕ) (a n : ℕ) :
-    span (17::ps) a n ≤ span ps a n :=
-  Nat.count_mono_left (fun j _ h => ((wheel_conjoin ps (a+j)).mp h).2)
+private lemma mod_eq_of_testBit_lt {a b n : ℕ} (h : ∀ i < n, a.testBit i = b.testBit i) :
+    a % 2 ^ n = b % 2 ^ n := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.testBit_mod_two_pow]
+  by_cases hi : i < n
+  · simp [hi, h i hi]
+  · simp [hi]
 
-private theorem strip_strict (ps : List ℕ) (a n j b : ℕ) (hb : span ps a n ≤ b+1)
-    (hj : j < n) (hp : wheel ps (a+j)) (hq : ¬wheel [17] (a+j)) : span (17::ps) a n ≤ b := by
-  let S := (Finset.range n).filter fun k => wheel ps (a+k)
-  let T := (Finset.range n).filter fun k => wheel (17::ps) (a+k)
-  have hm : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj,hp⟩
-  have hsub : T ⊆ S.erase j := by
-    intro k hk
-    have hk0 := Finset.mem_filter.mp hk
-    have hk1 := (wheel_conjoin ps (a+k)).mp hk0.2
-    apply Finset.mem_erase.mpr
-    exact ⟨fun h => hq (h ▸ hk1.1), Finset.mem_filter.mpr ⟨hk0.1,hk1.2⟩⟩
-  have he : T.card ≤ (S.erase j).card := Finset.card_le_card hsub
-  have hf : span (17::ps) a n = T.card := Nat.count_eq_card_filter_range _ _
-  have hg : span ps a n = S.card := Nat.count_eq_card_filter_range _ _
-  rw [Finset.card_erase_of_mem hm, ←hf, ←hg] at he
+private lemma laneStep_spec {x s w k : ℕ} (hw : 0 < w)
+    (hs : ∀ i, i < 512 → s.testBit i = decide ((i / w) % 2 = 0))
+    (hk : (2 * k + 2) * w ≤ 512) :
+    ((laneStep x s w) >>> (2 * k * w)) % 2 ^ (2 * w) =
+      (x >>> (2 * k * w)) % 2 ^ w + (x >>> ((2 * k + 1) * w)) % 2 ^ w := by
+  unfold laneStep
+  set a := x &&& s
+  set b := (x >>> w) &&& s
+  set m := 2 * k * w
+  have hm_div : (a + b) / 2 ^ m = a / 2 ^ m + b / 2 ^ m := by
+    rcases k with _ | k'
+    · simp [m]
+    · apply add_div_eq_of_mod_lt (by positivity)
+      have hm_eq : m = (2 * k' + 2) * w := by dsimp [m]; ring
+      have hmw : m - w = (2 * k' + 1) * w := by
+        rw [hm_eq, show 2 * k' + 2 = (2 * k' + 1) + 1 by omega, Nat.add_mul, Nat.one_mul, Nat.add_sub_cancel]
+      have hodd : ∀ i, m - w ≤ i → i < m → s.testBit i = false := by
+        intro i hi1 hi2
+        have hi512 : i < 512 := by
+          have : m ≤ (2 * (k' + 1) + 2) * w := by dsimp [m]; nlinarith
+          omega
+        rw [hs i hi512]
+        have hidiv : i / w = 2 * k' + 1 :=
+          Nat.div_eq_of_lt_le (by rw [← hmw]; exact hi1) (by rw [← hm_eq]; exact hi2)
+        rw [hidiv]
+        simp [Nat.add_mod]
+      have ha_lt : a % 2 ^ m < 2 ^ (m - w) :=
+        lt_pow_of_testBit_false (Nat.sub_le m w) (fun i hi1 hi2 => by
+          simp [a, hodd i hi1 hi2])
+      have hb_lt : b % 2 ^ m < 2 ^ (m - w) :=
+        lt_pow_of_testBit_false (Nat.sub_le m w) (fun i hi1 hi2 => by
+          simp [b, hodd i hi1 hi2])
+      have hpow : 2 ^ (m - w) + 2 ^ (m - w) ≤ 2 ^ m := by
+        have h1 : 2 ^ (m - w) + 2 ^ (m - w) = 2 ^ (m - w + 1) := by rw [Nat.pow_succ]; omega
+        rw [h1]
+        have hwle : w ≤ m := by rw [hm_eq]; nlinarith
+        exact Nat.pow_le_pow_right (by decide) (by omega)
+      omega
+  rw [Nat.shiftRight_eq_div_pow, hm_div]
+  have hodd2 : ∀ i, w ≤ i → i < 2 * w → s.testBit (m + i) = false := by
+    intro i hi1 hi2
+    have hi512 : m + i < 512 := by
+      have : m + 2 * w = (2 * k + 2) * w := by dsimp [m]; ring
+      omega
+    rw [hs (m + i) hi512]
+    have h1 : (2 * k + 1) * w ≤ m + i := by dsimp [m]; nlinarith
+    have h2 : m + i < (2 * k + 2) * w := by dsimp [m]; nlinarith
+    have hidiv : (m + i) / w = 2 * k + 1 := Nat.div_eq_of_lt_le h1 h2
+    rw [hidiv]
+    simp [Nat.add_mod]
+  have ha2 : (a / 2 ^ m) % 2 ^ (2 * w) < 2 ^ w :=
+    lt_pow_of_testBit_false (by omega) (fun i hi1 hi2 => by
+      rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
+      simp [a, hodd2 i hi1 hi2])
+  have hb2 : (b / 2 ^ m) % 2 ^ (2 * w) < 2 ^ w :=
+    lt_pow_of_testBit_false (by omega) (fun i hi1 hi2 => by
+      rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
+      simp [b, hodd2 i hi1 hi2])
+  have hsum_lt : (a / 2 ^ m) % 2 ^ (2 * w) + (b / 2 ^ m) % 2 ^ (2 * w) < 2 ^ (2 * w) := by
+    have hp : 2 ^ w + 2 ^ w ≤ 2 ^ (2 * w) := by
+      have h1 : 2 ^ w + 2 ^ w = 2 ^ (w + 1) := by rw [Nat.pow_succ]; omega
+      rw [h1]
+      exact Nat.pow_le_pow_right (by decide) (by omega)
+    omega
+  rw [add_mod_eq_of_mod_lt hsum_lt]
+  have ha_w : (a / 2 ^ m) % 2 ^ (2 * w) = (x >>> m) % 2 ^ w := by
+    have hlt_w : (a / 2 ^ m) % 2 ^ (2 * w) = (a / 2 ^ m) % 2 ^ w := by
+      have hd : 2 ^ w ∣ 2 ^ (2 * w) := Nat.pow_dvd_pow 2 (by omega)
+      rw [← Nat.mod_mod_of_dvd (a / 2 ^ m) hd, Nat.mod_eq_of_lt ha2]
+    rw [hlt_w]
+    apply mod_eq_of_testBit_lt
+    intro i hi
+    have hi512 : m + i < 512 := by
+      have : m + 2 * w = (2 * k + 2) * w := by dsimp [m]; ring
+      omega
+    have heven : s.testBit (m + i) = true := by
+      rw [hs (m + i) hi512]
+      have hidiv : (m + i) / w = 2 * k :=
+        Nat.div_eq_of_lt_le (by dsimp [m]; omega) (by dsimp [m]; nlinarith)
+      simp [hidiv]
+    rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight, Nat.testBit_shiftRight]
+    simp [a, heven]
+  have hb_w : (b / 2 ^ m) % 2 ^ (2 * w) = (x >>> ((2 * k + 1) * w)) % 2 ^ w := by
+    have hlt_w : (b / 2 ^ m) % 2 ^ (2 * w) = (b / 2 ^ m) % 2 ^ w := by
+      have hd : 2 ^ w ∣ 2 ^ (2 * w) := Nat.pow_dvd_pow 2 (by omega)
+      rw [← Nat.mod_mod_of_dvd (b / 2 ^ m) hd, Nat.mod_eq_of_lt hb2]
+    rw [hlt_w]
+    apply mod_eq_of_testBit_lt
+    intro i hi
+    have hi512 : m + i < 512 := by
+      have : m + 2 * w = (2 * k + 2) * w := by dsimp [m]; ring
+      omega
+    have heven : s.testBit (m + i) = true := by
+      rw [hs (m + i) hi512]
+      have hidiv : (m + i) / w = 2 * k :=
+        Nat.div_eq_of_lt_le (by dsimp [m]; omega) (by dsimp [m]; nlinarith)
+      simp [hidiv]
+    have hmw : w + (m + i) = (2 * k + 1) * w + i := by dsimp [m]; ring
+    rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight, Nat.testBit_shiftRight]
+    simp [b, Nat.testBit_shiftRight, heven, hmw]
+  rw [ha_w, hb_w]
+
+private lemma lane_inv {x x_in s w : ℕ} (hw : 0 < w)
+    (hs : ∀ i, i < 512 → s.testBit i = decide ((i / w) % 2 = 0))
+    (hin : ∀ k, (k + 1) * w ≤ 512 → (x_in >>> (k * w)) % 2 ^ w = bitCount w (x >>> (k * w))) :
+    ∀ k, (k + 1) * (2 * w) ≤ 512 →
+      ((laneStep x_in s w) >>> (k * (2 * w))) % 2 ^ (2 * w) = bitCount (2 * w) (x >>> (k * (2 * w))) := by
+  intro k hk
+  have hk2 : (2 * k + 2) * w ≤ 512 := by linarith
+  have h1 : (2 * k + 1) * w ≤ 512 := by linarith
+  have h2 : (2 * k + 1 + 1) * w ≤ 512 := by linarith
+  have hkm : k * (2 * w) = 2 * k * w := by ring
+  rw [hkm, laneStep_spec hw hs hk2, hin (2 * k) h1, hin (2 * k + 1) h2]
+  rw [show 2 * w = w + w by omega, bitCount_add]
+  simp only [Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← pow_add]
+  have heq : 2 * k * w + w = (2 * k + 1) * w := by ring
+  rw [heq]
+
+private lemma s1_spec : ∀ i, i < 512 → s1.testBit i = decide ((i / 1) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s1.testBit j.1 = decide ((j.1 / 1) % 2 = 0)) ⟨i, hi⟩
+private lemma s2_spec : ∀ i, i < 512 → s2.testBit i = decide ((i / 2) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s2.testBit j.1 = decide ((j.1 / 2) % 2 = 0)) ⟨i, hi⟩
+private lemma s4_spec : ∀ i, i < 512 → s4.testBit i = decide ((i / 4) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s4.testBit j.1 = decide ((j.1 / 4) % 2 = 0)) ⟨i, hi⟩
+private lemma s8_spec : ∀ i, i < 512 → s8.testBit i = decide ((i / 8) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s8.testBit j.1 = decide ((j.1 / 8) % 2 = 0)) ⟨i, hi⟩
+private lemma s16_spec : ∀ i, i < 512 → s16.testBit i = decide ((i / 16) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s16.testBit j.1 = decide ((j.1 / 16) % 2 = 0)) ⟨i, hi⟩
+private lemma s32_spec : ∀ i, i < 512 → s32.testBit i = decide ((i / 32) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s32.testBit j.1 = decide ((j.1 / 32) % 2 = 0)) ⟨i, hi⟩
+private lemma s64_spec : ∀ i, i < 512 → s64.testBit i = decide ((i / 64) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s64.testBit j.1 = decide ((j.1 / 64) % 2 = 0)) ⟨i, hi⟩
+private lemma s128_spec : ∀ i, i < 512 → s128.testBit i = decide ((i / 128) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s128.testBit j.1 = decide ((j.1 / 128) % 2 = 0)) ⟨i, hi⟩
+private lemma s256_spec : ∀ i, i < 512 → s256.testBit i = decide ((i / 256) % 2 = 0) := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 512, s256.testBit j.1 = decide ((j.1 / 256) % 2 = 0)) ⟨i, hi⟩
+
+private lemma land_511_eq_mod (y : ℕ) : y &&& 511 = y % 2 ^ 9 := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_land, Nat.testBit_mod_two_pow]
+  by_cases hi : i < 9
+  · have hb : (511 : ℕ).testBit i = true :=
+      (by decide +kernel : ∀ j : Fin 9, (511 : ℕ).testBit j.1 = true) ⟨i, hi⟩
+    simp [hi, hb]
+  · have hb : (511 : ℕ).testBit i = false := by
+      apply Nat.testBit_lt_two_pow
+      calc 511 < 2 ^ 9 := by decide
+        _ ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) (by omega)
+    simp [hi, hb]
+
+private lemma pop512_eq_bitCount {x : ℕ} (hx : x < 2 ^ 390) :
+    pop512 x = bitCount 390 x := by
+  have h0 : ∀ k, (k + 1) * 1 ≤ 512 → (x >>> (k * 1)) % 2 ^ 1 = bitCount 1 (x >>> (k * 1)) := by
+    intro k _
+    simp only [bitCount, Nat.testBit, Nat.shiftRight_zero, Nat.pow_one, Nat.zero_add,
+      Nat.land_comm 1, Nat.and_one_is_mod, Nat.mul_one]
+    rcases Nat.mod_two_eq_zero_or_one (x >>> k) with h | h <;> simp [h]
+  have h1 := lane_inv (by decide) s1_spec h0
+  have h2 := lane_inv (by decide) s2_spec h1
+  have h3 := lane_inv (by decide) s4_spec h2
+  have h4 := lane_inv (by decide) s8_spec h3
+  have h5 := lane_inv (by decide) s16_spec h4
+  have h6 := lane_inv (by decide) s32_spec h5
+  have h7 := lane_inv (by decide) s64_spec h6
+  have h8 := lane_inv (by decide) s128_spec h7
+  have h9 := lane_inv (by decide) s256_spec h8 0 (by decide)
+  simp only [Nat.zero_mul, Nat.shiftRight_zero] at h9
+  have hbc : bitCount 512 x = bitCount 390 x := by
+    rw [show (512 : ℕ) = 390 + 122 by decide, bitCount_add]
+    have hz : bitCount 122 (x >>> 390) = 0 := by
+      rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hx]
+      clear hx h9 h8 h7 h6 h5 h4 h3 h2 h1 h0
+      induction 122 with
+      | zero => rfl
+      | succ n ih => simp [bitCount, ih]
+    omega
+  have hle : bitCount 390 x ≤ 390 := bitCount_le 390 x
+  unfold pop512
+  rw [land_511_eq_mod]
+  have hd : 2 ^ 9 ∣ 2 ^ 512 := Nat.pow_dvd_pow 2 (by decide)
+  rw [← Nat.mod_mod_of_dvd _ hd]
+  change (laneStep (laneStep (laneStep (laneStep (laneStep (laneStep (laneStep (laneStep (laneStep x s1 1) s2 2) s4 4) s8 8) s16 16) s32 32) s64 64) s128 128) s256 256) % 2 ^ 512 % 2 ^ 9 = _
+  rw [h9, hbc]
+  exact Nat.mod_eq_of_lt (by omega)
+
+private lemma testBit_two_pow_sub_one (n i : ℕ) : (2 ^ n - 1).testBit i = decide (i < n) := by
+  induction n generalizing i with
+  | zero => simp
+  | succ n ih =>
+    have hpow : 2 ^ (n + 1) - 1 = 2 * (2 ^ n - 1) + 1 := by
+      have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
+      rw [Nat.pow_succ']
+      omega
+    rw [hpow]
+    cases i with
+    | zero => simp [Nat.testBit]
+    | succ i =>
+      rw [Nat.testBit_succ, show (2 * (2 ^ n - 1) + 1) / 2 = 2 ^ n - 1 by omega, ih]
+      simp
+
+private lemma land_mask_eq_mod (w hi : ℕ) : w &&& ((1 <<< hi) - 1) = w % 2 ^ hi := by
+  rw [Nat.shiftLeft_eq, one_mul]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_land, Nat.testBit_mod_two_pow, testBit_two_pow_sub_one, Bool.and_comm]
+
+private lemma pop512_mask_eq_bitCount {w hi : ℕ} (hhi : hi ≤ 390) :
+    pop512 (w &&& ((1 <<< hi) - 1)) = bitCount hi w := by
+  rw [land_mask_eq_mod]
+  have hlt : w % 2 ^ hi < 2 ^ 390 :=
+    (Nat.mod_lt w (by positivity)).trans_le (Nat.pow_le_pow_right (by decide) hhi)
+  rw [pop512_eq_bitCount hlt]
+  have hsplit : 390 = hi + (390 - hi) := by omega
+  rw [hsplit, bitCount_add]
+  have h1 : bitCount hi (w % 2 ^ hi) = bitCount hi w :=
+    bitCount_congr (fun i hlti => by simp [Nat.testBit_mod_two_pow, hlti])
+  have h2 : bitCount (390 - hi) ((w % 2 ^ hi) >>> hi) = 0 := by
+    rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt (Nat.mod_lt w (by positivity))]
+    clear h1 hlt hsplit
+    induction 390 - hi with
+    | zero => rfl
+    | succ k ih => simp [bitCount, ih]
+  rw [h1]
+  change bitCount hi w + bitCount (390 - hi) ((w % 2 ^ hi) >>> hi) = bitCount hi w
+  rw [h2, add_zero]
+
+private def ok7 (n : ℕ) : Bool :=
+  Nat.blt 0 (n % 2) && Nat.blt 0 (n % 3) && Nat.blt 0 ((n + 2) % 3) &&
+  Nat.blt 0 (n % 5) && Nat.blt 0 ((n + 2) % 5) &&
+  Nat.blt 0 (n % 7) && Nat.blt 0 ((n + 2) % 7)
+
+private def ok11 (n : ℕ) : Bool :=
+  ok7 n && Nat.blt 0 (n % 11) && Nat.blt 0 ((n + 2) % 11)
+
+private def okp13 (n : ℕ) : Bool :=
+  Nat.blt 0 (n % 13) && Nat.blt 0 ((n + 2) % 13)
+
+private def okp17 (n : ℕ) : Bool :=
+  Nat.blt 0 (n % 17) && Nat.blt 0 ((n + 2) % 17)
+
+private lemma mod_eq_mod_of_dvd {a b M : ℕ} (hd : b ∣ M) : a % b = (a % M) % b :=
+  (Nat.mod_mod_of_dvd a hd).symm
+
+private lemma add2_mod_eq_of_dvd {a b M : ℕ} (hd : b ∣ M) : (a + 2) % b = (a % M + 2) % b := by
+  rw [Nat.add_mod, Nat.add_mod (a % M), Nat.mod_mod_of_dvd a hd]
+
+private lemma ok7_mod (n : ℕ) : ok7 n = ok7 (n % 210) := by
+  unfold ok7
+  rw [mod_eq_mod_of_dvd (by decide : 2 ∣ 210),
+      mod_eq_mod_of_dvd (by decide : 3 ∣ 210),
+      add2_mod_eq_of_dvd (by decide : 3 ∣ 210),
+      mod_eq_mod_of_dvd (by decide : 5 ∣ 210),
+      add2_mod_eq_of_dvd (by decide : 5 ∣ 210),
+      mod_eq_mod_of_dvd (by decide : 7 ∣ 210),
+      add2_mod_eq_of_dvd (by decide : 7 ∣ 210)]
+
+private lemma ok11_mod (n : ℕ) : ok11 n = ok11 (n % 2310) := by
+  unfold ok11
+  have h7 : ok7 n = ok7 (n % 2310) := by
+    rw [ok7_mod n, ok7_mod (n % 2310), Nat.mod_mod_of_dvd n (by decide : 210 ∣ 2310)]
+  rw [h7,
+      mod_eq_mod_of_dvd (by decide : 11 ∣ 2310),
+      add2_mod_eq_of_dvd (by decide : 11 ∣ 2310)]
+
+private lemma okp13_mod (n : ℕ) : okp13 n = okp13 (n % 13) := by
+  unfold okp13
+  rw [Nat.mod_mod, add2_mod_eq_of_dvd (by decide : 13 ∣ 13)]
+
+private lemma okp17_mod (n : ℕ) : okp17 n = okp17 (n % 17) := by
+  unfold okp17
+  rw [Nat.mod_mod, add2_mod_eq_of_dvd (by decide : 17 ∣ 17)]
+
+private lemma prime_mod_ne_zero {q p : ℕ} (hq : q.Prime) (hp : p.Prime) (hqp : q < p) :
+    Nat.blt 0 (p % q) = true := by
+  have hne : p % q ≠ 0 := by
+    intro h
+    have hd : q ∣ p := Nat.dvd_of_mod_eq_zero h
+    rcases hp.eq_one_or_self_of_dvd q hd with h1 | h2
+    · exact hq.ne_one h1
+    · omega
+  simp [Nat.blt_eq, Nat.pos_of_ne_zero hne]
+
+private lemma twin_ok7 {p : ℕ} (hp : 7 < p) (ht : twinP p) : ok7 p = true := by
+  have h2 := prime_mod_ne_zero (by decide : Nat.Prime 2) ht.1 (by omega)
+  have h3 := prime_mod_ne_zero (by decide : Nat.Prime 3) ht.1 (by omega)
+  have h3' := prime_mod_ne_zero (by decide : Nat.Prime 3) ht.2 (by omega)
+  have h5 := prime_mod_ne_zero (by decide : Nat.Prime 5) ht.1 (by omega)
+  have h5' := prime_mod_ne_zero (by decide : Nat.Prime 5) ht.2 (by omega)
+  have h7 := prime_mod_ne_zero (by decide : Nat.Prime 7) ht.1 (by omega)
+  have h7' := prime_mod_ne_zero (by decide : Nat.Prime 7) ht.2 (by omega)
+  unfold ok7
+  simp [h2, h3, h3', h5, h5', h7, h7']
+
+private lemma twin_ok11 {p : ℕ} (hp : 11 < p) (ht : twinP p) : ok11 p = true := by
+  have h7 := twin_ok7 (by omega) ht
+  have h11 := prime_mod_ne_zero (by decide : Nat.Prime 11) ht.1 (by omega)
+  have h11' := prime_mod_ne_zero (by decide : Nat.Prime 11) ht.2 (by omega)
+  unfold ok11
+  simp [h7, h11, h11']
+
+private lemma twin_okp13 {p : ℕ} (hp : 13 < p) (ht : twinP p) : okp13 p = true := by
+  have h13 := prime_mod_ne_zero (by decide : Nat.Prime 13) ht.1 (by omega)
+  have h13' := prime_mod_ne_zero (by decide : Nat.Prime 13) ht.2 (by omega)
+  unfold okp13
+  simp [h13, h13']
+
+private lemma twin_okp17 {p : ℕ} (hp : 17 < p) (ht : twinP p) : okp17 p = true := by
+  have h17 := prime_mod_ne_zero (by decide : Nat.Prime 17) ht.1 (by omega)
+  have h17' := prime_mod_ne_zero (by decide : Nat.Prime 17) ht.2 (by omega)
+  unfold okp17
+  simp [h17, h17']
+
+private def m7 : ℕ := 271170229173533074160921366708417164432363268249308306142318889215453462651155155706341922834432
+private def m11 : ℕ := 302039896985956506451350216851350480690173456482539878308429854804237907674937171454531651875008571335978282998174463000037596994843037010256464579066039508232528780641074182295379353200667663048964897148408946959604933209768041990335674343851380489040249491261065842963359521146512435585671887059886746433553150908942913321254584728521815157021267522401281963518261410199575605561499325201532937312968488979670695719067413269408696266169987862389167437795647898692368261095226360408864403481307108147831157981855400349555772339526285793088564398442307305108596413321100854778370564357236429530166291998114583372095099090073935523260843448845385384232831301223029617561526759884931703574583546395295902345080328039760056116537152346052542700662615428771177321575444228402300077933676237475782953694204877370163200
+private def m13 : ℕ := 15490346723193546631831674329818091985968065417709281714863542686238708528313943222966945925866542850132406086931134273534
+private def m17 : ℕ := 165257687828472207563518497155402738031581524855605897350981107570391752245306709439777389841177154984387068450060866781182
+
+private lemma m7_spec : ∀ i < 342, m7.testBit i = ok7 i := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 342, m7.testBit j.1 = ok7 j.1) ⟨i, hi⟩
+private lemma m11_spec : ∀ i < 2700, m11.testBit i = ok11 i := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 2700, m11.testBit j.1 = ok11 j.1) ⟨i, hi⟩
+private lemma m13_spec : ∀ i < 403, m13.testBit i = okp13 i := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 403, m13.testBit j.1 = okp13 j.1) ⟨i, hi⟩
+private lemma m17_spec : ∀ i < 407, m17.testBit i = okp17 i := by
+  intro i hi; exact (by decide +kernel : ∀ j : Fin 407, m17.testBit j.1 = okp17 j.1) ⟨i, hi⟩
+
+private lemma pi2_add_le_bitCount (x w y : ℕ)
+    (hw : ∀ i < y, twinP (x + 1 + i) → w.testBit i = true) :
+    pi2 (x + y) ≤ pi2 x + bitCount y w := by
+  induction y with
+  | zero => simp [bitCount]
+  | succ y ih =>
+    have ih' := ih (fun i hi => hw i (by omega))
+    rw [show x + (y + 1) = (x + y) + 1 by omega, pi2_step, bitCount]
+    by_cases ht : twinP (x + y + 1)
+    · have hw1 : w.testBit y = true := hw y (by omega) (by convert ht using 1; omega)
+      rw [if_pos ht, if_pos hw1]
+      omega
+    · rw [if_neg ht]
+      omega
+
+private def mask132 : ℕ := (1 <<< 132) - 1
+private def mask264 : ℕ := (1 <<< 264) - 1
+private def mask342 : ℕ := (1 <<< 342) - 1
+private def mask390 : ℕ := (1 <<< 390) - 1
+
+private def t1 : List (ℕ × ℕ × ℕ) :=
+  [(2,2,0),(3,4,1),(5,10,2),(11,16,3),(17,28,4),(29,40,5),(41,58,6),(59,70,7),(71,100,8),(101,106,9),(107,132,10)]
+private def t2 : List (ℕ × ℕ × ℕ) :=
+  [(133,136,10),(137,148,11),(149,178,12),(179,190,13),(191,196,14),(197,226,15),(227,238,16),(239,264,17)]
+private def t3 : List (ℕ × ℕ × ℕ) :=
+  [(265,268,17),(269,280,18),(281,310,19),(311,342,20)]
+private def t4 : List (ℕ × ℕ × ℕ) :=
+  [(343,346,20),(347,390,21)]
+
+private def chkPairs (w : ℕ) (ps : List (ℕ × ℕ × ℕ)) : Bool :=
+  ps.all fun p => Nat.ble (pop512 (w &&& ((1 <<< p.2.1) - 1))) (p.2.2 + 1)
+
+private lemma pairs_tw_ok :
+    (t1 ++ t2 ++ t3 ++ t4).all (fun p => Nat.ble p.2.2 (twBound p.1) && Nat.ble p.2.1 390) = true := by
+  decide +kernel
+
+private lemma chkPairs_bound {w y lo hi tv : ℕ} {ps : List (ℕ × ℕ × ℕ)}
+    (hps : ∀ p ∈ ps, p.2.2 ≤ twBound p.1 ∧ p.2.1 ≤ 390)
+    (hchk : chkPairs w ps = true)
+    (hmem : (lo, hi, tv) ∈ ps) (hlo : lo ≤ y) (hhi : y ≤ hi) :
+    bitCount y w ≤ pi2 y + 1 := by
+  have h1 := hps (lo, hi, tv) hmem
+  change tv ≤ twBound lo ∧ hi ≤ 390 at h1
+  unfold chkPairs at hchk
+  rw [List.all_eq_true] at hchk
+  have h2 := hchk (lo, hi, tv) hmem
+  change Nat.ble (pop512 (w &&& ((1 <<< hi) - 1))) (tv + 1) = true at h2
+  rw [Nat.ble_eq, pop512_mask_eq_bitCount h1.2] at h2
+  have hbm := bitCount_mono hhi w
+  have htm := twBound_mono hlo
+  have htp := twBound_le_pi2 y
   omega
 
-private inductive Cell where
-  | keep (width : ℕ)
-  | cut (offsets : List ℕ)
+private def allN (n : ℕ) (f : ℕ → Bool) : Bool :=
+  match n with
+  | 0 => true
+  | k + 1 => allN k f && f k
 
-private def width : Cell → ℕ
-  | .keep d => d
-  | .cut _ => 1
+private lemma allN_spec {n : ℕ} {f : ℕ → Bool} (h : allN n f = true) :
+    ∀ k < n, f k = true := by
+  induction n with
+  | zero => intro k hk; omega
+  | succ n ih =>
+    simp only [allN, Bool.and_eq_true] at h
+    intro k hk
+    rcases Nat.eq_or_lt_of_le (Nat.lt_succ_iff.mp hk) with rfl | hlt
+    · exact h.2
+    · exact ih h.1 k hlt
 
-private def lossCert (ps : List ℕ) (n r : ℕ) (xs : List ℕ) : Prop :=
-  ∀ t : Fin 17, let j := xs.getD t.val n
-    j < n ∧ wheel ps (r+j) ∧ ¬wheel [17] (t.val+j)
-private instance (ps : List ℕ) (n r : ℕ) (xs : List ℕ) : Decidable (lossCert ps n r xs) :=
-  inferInstanceAs (Decidable (∀ t : Fin 17, let j := xs.getD t.val n
-    j < n ∧ wheel ps (r+j) ∧ ¬wheel [17] (t.val+j)))
-
-private def refineOk (ps : List ℕ) (n cap : ℕ) : ℕ → List Cell → Bool
-  | _, [] => true
-  | a, .keep d :: rest => decide (span ps a (d+n-1) ≤ cap) && refineOk ps n cap (a+d) rest
-  | a, .cut js :: rest => decide (span ps a n ≤ cap+1 ∧ lossCert ps n a js) && refineOk ps n cap (a+1) rest
-
-private theorem refine_bound (ps : List ℕ) (W n cap : ℕ) (pdiv : ∀ p ∈ ps, p ∣ W)
-    (cells : List Cell) (r a : ℕ) (h : refineOk ps n cap r cells = true)
-    (hlo : r ≤ a%W) (hhi : a%W < r+(cells.map width).sum) : span (17::ps) a n ≤ cap := by
-  have hp := period ps W a n pdiv
-  induction cells generalizing r with
-  | nil => simp at hhi; omega
-  | cons c cs ih =>
-    cases c with
-    | keep d =>
-      simp only [refineOk, Bool.and_eq_true, decide_eq_true_eq] at h
-      simp only [List.map_cons, List.sum_cons, width] at hhi
-      by_cases hk : a%W < r+d
-      · have hb := span_le_span ps hlo (by omega : a%W+n ≤ r+(d+n-1))
-        exact (strip ps a n).trans (hp.symm ▸ (hb.trans h.1))
-      · exact ih (r+d) h.2 (by omega) (by omega)
-    | cut js =>
-      simp only [refineOk, Bool.and_eq_true, decide_eq_true_eq] at h
-      simp only [List.map_cons, List.sum_cons, width] at hhi
-      by_cases hk : a%W = r
-      · let t : Fin 17 := ⟨a%17, Nat.mod_lt _ (by decide)⟩
-        obtain ⟨hj,hj0,hj1⟩ := h.1.2 t
-        let j := js.getD t.val n
-        have hspan : span ps a n ≤ cap+1 := by rw [hp,hk]; exact h.1.1
-        apply strip_strict ps a n j cap hspan hj
-        · apply (wheelMod ps W a j pdiv).mpr
-          rw [hk]
-          exact hj0
-        · exact fun hz => hj1 ((wheelMod [17] 17 a j (by simp)).mp hz)
-      · exact ih (r+1) h.2 (by omega) (by omega)
-
-private def covers_2_0 : List ℕ := [1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_2_0 : valid [] 1 1 0 covers_2_0 = true := by decide +kernel
-private theorem length_2_0 : 0 + covers_2_0.sum = 1 := by decide +kernel
-
-private theorem case_2 (a : ℕ) (ha : a < 1) : span [] a 1 ≤ 1 := by
-  exact valid_implies [] 1 1 covers_2_0 0 a check_2_0 (by omega) (by rw [length_2_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_2 : ∀ i : Fin 18, piFast (i.val+2) ≤ piFast i.val + piFast 2+1 := by
+private lemma tier1_ok :
+    allN 210 (fun r => chkPairs ((m7 >>> r) &&& mask132) t1) = true := by
   decide +kernel
-private theorem upper_2 (x : ℕ) : pi2 (x+2) ≤ pi2 x + pi2 2+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 2 (by decide) small_2 x hx
-  · have hb := count_le [] (by simp <;> omega) x 2 (by omega)
-    change pi2 (x+2) ≤ pi2 x + span [] ((x+1)/6) 1 at hb
-    have hp : ∀ p ∈ ([] : List ℕ), p ∣ 1 := by simp <;> omega
-    have he := period [] 1 ((x+1)/6) 1 hp
-    rw [he] at hb
-    have hc := case_2 (((x+1)/6)%1) (Nat.mod_lt _ (by decide))
-    have hd : piFast 2+1 = 1 := by decide +kernel
-    rw [piFast_eq 2 (by decide)] at hd
-    omega
 
-private def covers_4_0 : List ℕ := [1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_4_0 : valid [] 1 2 0 covers_4_0 = true := by decide +kernel
-private theorem length_4_0 : 0 + covers_4_0.sum = 1 := by decide +kernel
-
-private theorem case_4 (a : ℕ) (ha : a < 1) : span [] a 1 ≤ 2 := by
-  exact valid_implies [] 1 2 covers_4_0 0 a check_4_0 (by omega) (by rw [length_4_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_4 : ∀ i : Fin 18, piFast (i.val+4) ≤ piFast i.val + piFast 4+1 := by
+private lemma tier2_ok :
+    allN 2310 (fun r => chkPairs ((m11 >>> r) &&& mask264) t2) = true := by
   decide +kernel
-private theorem upper_4 (x : ℕ) : pi2 (x+4) ≤ pi2 x + pi2 4+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 4 (by decide) small_4 x hx
-  · have hb := count_le [] (by simp <;> omega) x 4 (by omega)
-    change pi2 (x+4) ≤ pi2 x + span [] ((x+1)/6) 1 at hb
-    have hp : ∀ p ∈ ([] : List ℕ), p ∣ 1 := by simp <;> omega
-    have he := period [] 1 ((x+1)/6) 1 hp
-    rw [he] at hb
-    have hc := case_4 (((x+1)/6)%1) (Nat.mod_lt _ (by decide))
-    have hd : piFast 4+1 = 2 := by decide +kernel
-    rw [piFast_eq 4 (by decide)] at hd
-    omega
 
-private def covers_10_0 : List ℕ := [1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_10_0 : valid [] 2 3 0 covers_10_0 = true := by decide +kernel
-private theorem length_10_0 : 0 + covers_10_0.sum = 1 := by decide +kernel
-
-private theorem case_10 (a : ℕ) (ha : a < 1) : span [] a 2 ≤ 3 := by
-  exact valid_implies [] 2 3 covers_10_0 0 a check_10_0 (by omega) (by rw [length_10_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_10 : ∀ i : Fin 18, piFast (i.val+10) ≤ piFast i.val + piFast 10+1 := by
+private lemma tier3_ok :
+    allN 2310 (fun r0 =>
+      let w0 := (m11 >>> r0) &&& mask342
+      chkPairs w0 t3 || allN 13 (fun k1 =>
+        let r1 := r0 + k1 * 2310
+        chkPairs (w0 &&& (m13 >>> (r1 % 13))) t3)) = true := by
   decide +kernel
-private theorem upper_10 (x : ℕ) : pi2 (x+10) ≤ pi2 x + pi2 10+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 10 (by decide) small_10 x hx
-  · have hb := count_le [] (by simp <;> omega) x 10 (by omega)
-    change pi2 (x+10) ≤ pi2 x + span [] ((x+1)/6) 2 at hb
-    have hp : ∀ p ∈ ([] : List ℕ), p ∣ 1 := by simp <;> omega
-    have he := period [] 1 ((x+1)/6) 2 hp
-    rw [he] at hb
-    have hc := case_10 (((x+1)/6)%1) (Nat.mod_lt _ (by decide))
-    have hd : piFast 10+1 = 3 := by decide +kernel
-    rw [piFast_eq 10 (by decide)] at hd
-    omega
 
-private def covers_16_0 : List ℕ := [1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_16_0 : valid [] 3 4 0 covers_16_0 = true := by decide +kernel
-private theorem length_16_0 : 0 + covers_16_0.sum = 1 := by decide +kernel
-
-private theorem case_16 (a : ℕ) (ha : a < 1) : span [] a 3 ≤ 4 := by
-  exact valid_implies [] 3 4 covers_16_0 0 a check_16_0 (by omega) (by rw [length_16_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_16 : ∀ i : Fin 18, piFast (i.val+16) ≤ piFast i.val + piFast 16+1 := by
+private lemma tier4_ok :
+    allN 2310 (fun r0 =>
+      let w0 := (m11 >>> r0) &&& mask390
+      chkPairs w0 t4 || allN 13 (fun k1 =>
+        let r1 := r0 + k1 * 2310
+        let w1 := w0 &&& (m13 >>> (r1 % 13))
+        chkPairs w1 t4 || allN 17 (fun k2 =>
+          let r2 := r1 + k2 * 30030
+          chkPairs (w1 &&& (m17 >>> (r2 % 17))) t4))) = true := by
   decide +kernel
-private theorem upper_16 (x : ℕ) : pi2 (x+16) ≤ pi2 x + pi2 16+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 16 (by decide) small_16 x hx
-  · have hb := count_le [] (by simp <;> omega) x 16 (by omega)
-    change pi2 (x+16) ≤ pi2 x + span [] ((x+1)/6) 3 at hb
-    have hp : ∀ p ∈ ([] : List ℕ), p ∣ 1 := by simp <;> omega
-    have he := period [] 1 ((x+1)/6) 3 hp
-    rw [he] at hb
-    have hc := case_16 (((x+1)/6)%1) (Nat.mod_lt _ (by decide))
-    have hd : piFast 16+1 = 4 := by decide +kernel
-    rw [piFast_eq 16 (by decide)] at hd
-    omega
 
-private def covers_28_0 : List ℕ := [1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_28_0 : valid [] 5 5 0 covers_28_0 = true := by decide +kernel
-private theorem length_28_0 : 0 + covers_28_0.sum = 1 := by decide +kernel
+private def twinB (n : ℕ) : Bool := decide (n.Prime ∧ (n + 2).Prime)
 
-private theorem case_28 (a : ℕ) (ha : a < 1) : span [] a 5 ≤ 5 := by
-  exact valid_implies [] 5 5 covers_28_0 0 a check_28_0 (by omega) (by rw [length_28_0]; omega)
+private def pi2ListAux : ℕ → List ℕ × ℕ
+  | 0 => ([0], 0)
+  | n + 1 =>
+    let p := pi2ListAux n
+    let nxt := p.2 + if twinB (n + 1) then 1 else 0
+    (p.1 ++ [nxt], nxt)
 
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_28 : ∀ i : Fin 18, piFast (i.val+28) ≤ piFast i.val + piFast 28+1 := by
+private def pi2List (n : ℕ) : List ℕ := (pi2ListAux n).1
+
+private def checkFinite : Bool :=
+  let tbl := pi2List 408
+  (List.range 16).all fun dx =>
+    let x := dx + 2
+    (List.range 389).all fun dy =>
+      let y := dy + 2
+      Nat.ble tbl[x + y]! (tbl[x]! + tbl[y]! + 1)
+
+private lemma pi2ListAux_snd (n : ℕ) : (pi2ListAux n).2 = pi2 n := by
+  induction n with
+  | zero => exact (by decide : 0 = pi2 0)
+  | succ n ih =>
+    simp only [pi2ListAux, ih, pi2_step, twinB, twinP, decide_eq_true_eq]
+
+private lemma pi2ListAux_length (n : ℕ) : (pi2ListAux n).1.length = n + 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [pi2ListAux, ih]
+
+private lemma pi2List_length (n : ℕ) : (pi2List n).length = n + 1 := pi2ListAux_length n
+
+private lemma pi2List_getElem_lt (n : ℕ) :
+    ∀ i (hi : i ≤ n), (pi2List n)[i]'(by rw [pi2List_length]; omega) = pi2 i := by
+  unfold pi2List
+  induction n with
+  | zero =>
+    intro i hi
+    have : i = 0 := by omega
+    subst this
+    have h0 : pi2 0 = 0 := by decide
+    simp [pi2ListAux, h0]
+  | succ n ih =>
+    intro i hi
+    rcases Nat.eq_or_lt_of_le hi with rfl | hlt
+    · simp only [pi2ListAux]
+      rw [List.getElem_append_right (by rw [pi2ListAux_length])]
+      have hidx : n + 1 - (pi2ListAux n).1.length = 0 := by rw [pi2ListAux_length]; omega
+      simp only [hidx, List.getElem_cons_zero]
+      simp only [pi2ListAux_snd, pi2_step, twinB, twinP, decide_eq_true_eq]
+    · simp only [pi2ListAux]
+      rw [List.getElem_append_left (by rw [pi2ListAux_length]; omega)]
+      exact ih i (by omega)
+
+private lemma finite_ok : checkFinite = true := by
   decide +kernel
-private theorem upper_28 (x : ℕ) : pi2 (x+28) ≤ pi2 x + pi2 28+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 28 (by decide) small_28 x hx
-  · have hb := count_le [] (by simp <;> omega) x 28 (by omega)
-    change pi2 (x+28) ≤ pi2 x + span [] ((x+1)/6) 5 at hb
-    have hp : ∀ p ∈ ([] : List ℕ), p ∣ 1 := by simp <;> omega
-    have he := period [] 1 ((x+1)/6) 5 hp
-    rw [he] at hb
-    have hc := case_28 (((x+1)/6)%1) (Nat.mod_lt _ (by decide))
-    have hd : piFast 28+1 = 5 := by decide +kernel
-    rw [piFast_eq 28 (by decide)] at hd
+
+private lemma m7_shift_testBit {x y i : ℕ} (hy : y ≤ 132) (hi : i < y) :
+    (((m7 >>> ((x + 1) % 210)) &&& mask132).testBit i) = ok7 (x + 1 + i) := by
+  have hi132 : i < 132 := by omega
+  have hm : mask132 = 2 ^ 132 - 1 := by simp [mask132, Nat.shiftLeft_eq]
+  rw [Nat.testBit_land, hm, testBit_two_pow_sub_one, decide_eq_true hi132, Bool.and_true]
+  rw [Nat.testBit_shiftRight]
+  have hlt : (x + 1) % 210 + i < 342 := by
+    have := Nat.mod_lt (x + 1) (by decide : 0 < 210)
     omega
+  rw [m7_spec _ hlt, ok7_mod (x + 1 + i)]
+  have heq : (x + 1 + i) % 210 = ((x + 1) % 210 + i) % 210 := by
+    simp [Nat.add_mod]
+  rw [ok7_mod ((x + 1) % 210 + i), heq]
 
-private def covers_40_0 : List ℕ := [5]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_40_0 : valid [5] 7 6 0 covers_40_0 = true := by decide +kernel
-private theorem length_40_0 : 0 + covers_40_0.sum = 5 := by decide +kernel
-
-private theorem case_40 (a : ℕ) (ha : a < 5) : span [5] a 7 ≤ 6 := by
-  exact valid_implies [5] 7 6 covers_40_0 0 a check_40_0 (by omega) (by rw [length_40_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_40 : ∀ i : Fin 18, piFast (i.val+40) ≤ piFast i.val + piFast 40+1 := by
-  decide +kernel
-private theorem upper_40 (x : ℕ) : pi2 (x+40) ≤ pi2 x + pi2 40+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 40 (by decide) small_40 x hx
-  · have hb := count_le [5] (by simp <;> omega) x 40 (by omega)
-    change pi2 (x+40) ≤ pi2 x + span [5] ((x+1)/6) 7 at hb
-    have hp : ∀ p ∈ ([5] : List ℕ), p ∣ 5 := by simp <;> omega
-    have he := period [5] 5 ((x+1)/6) 7 hp
-    rw [he] at hb
-    have hc := case_40 (((x+1)/6)%5) (Nat.mod_lt _ (by decide))
-    have hd : piFast 40+1 = 6 := by decide +kernel
-    rw [piFast_eq 40 (by decide)] at hd
+private lemma m11_shift_testBit {x y M : ℕ} {mask : ℕ} (hm : mask = 2 ^ M - 1)
+    (hM : M ≤ 390) (hy : y ≤ M) (i : ℕ) (hi : i < y) :
+    (((m11 >>> ((x + 1) % 2310)) &&& mask).testBit i) = ok11 (x + 1 + i) := by
+  have hiM : i < M := by omega
+  rw [Nat.testBit_land, hm, testBit_two_pow_sub_one, decide_eq_true hiM, Bool.and_true]
+  rw [Nat.testBit_shiftRight]
+  have hlt : (x + 1) % 2310 + i < 2700 := by
+    have := Nat.mod_lt (x + 1) (by decide : 0 < 2310)
     omega
+  rw [m11_spec _ hlt, ok11_mod (x + 1 + i)]
+  have heq : (x + 1 + i) % 2310 = ((x + 1) % 2310 + i) % 2310 := by
+    simp [Nat.add_mod]
+  rw [ok11_mod ((x + 1) % 2310 + i), heq]
 
-private def covers_58_0 : List ℕ := [3, 2]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_58_0 : valid [5] 10 7 0 covers_58_0 = true := by decide +kernel
-private theorem length_58_0 : 0 + covers_58_0.sum = 5 := by decide +kernel
-
-private theorem case_58 (a : ℕ) (ha : a < 5) : span [5] a 10 ≤ 7 := by
-  exact valid_implies [5] 10 7 covers_58_0 0 a check_58_0 (by omega) (by rw [length_58_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_58 : ∀ i : Fin 18, piFast (i.val+58) ≤ piFast i.val + piFast 58+1 := by
-  decide +kernel
-private theorem upper_58 (x : ℕ) : pi2 (x+58) ≤ pi2 x + pi2 58+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 58 (by decide) small_58 x hx
-  · have hb := count_le [5] (by simp <;> omega) x 58 (by omega)
-    change pi2 (x+58) ≤ pi2 x + span [5] ((x+1)/6) 10 at hb
-    have hp : ∀ p ∈ ([5] : List ℕ), p ∣ 5 := by simp <;> omega
-    have he := period [5] 5 ((x+1)/6) 10 hp
-    rw [he] at hb
-    have hc := case_58 (((x+1)/6)%5) (Nat.mod_lt _ (by decide))
-    have hd : piFast 58+1 = 7 := by decide +kernel
-    rw [piFast_eq 58 (by decide)] at hd
+private lemma m13_shift_testBit {x y i : ℕ} (hy : y ≤ 390) (hi : i < y) :
+    ((m13 >>> (((x + 1) % 30030) % 13)).testBit i) = okp13 (x + 1 + i) := by
+  rw [Nat.testBit_shiftRight]
+  have hmod13 : ((x + 1) % 30030) % 13 = (x + 1) % 13 :=
+    Nat.mod_mod_of_dvd (x + 1) (by decide : 13 ∣ 30030)
+  rw [hmod13]
+  have hlt : (x + 1) % 13 + i < 403 := by
+    have := Nat.mod_lt (x + 1) (by decide : 0 < 13)
     omega
+  rw [m13_spec _ hlt, okp13_mod (x + 1 + i)]
+  have heq : (x + 1 + i) % 13 = ((x + 1) % 13 + i) % 13 := by
+    simp [Nat.add_mod]
+  rw [okp13_mod ((x + 1) % 13 + i), heq]
 
-private def covers_70_0 : List ℕ := [3, 2]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_70_0 : valid [5] 12 8 0 covers_70_0 = true := by decide +kernel
-private theorem length_70_0 : 0 + covers_70_0.sum = 5 := by decide +kernel
-
-private theorem case_70 (a : ℕ) (ha : a < 5) : span [5] a 12 ≤ 8 := by
-  exact valid_implies [5] 12 8 covers_70_0 0 a check_70_0 (by omega) (by rw [length_70_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_70 : ∀ i : Fin 18, piFast (i.val+70) ≤ piFast i.val + piFast 70+1 := by
-  decide +kernel
-private theorem upper_70 (x : ℕ) : pi2 (x+70) ≤ pi2 x + pi2 70+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 70 (by decide) small_70 x hx
-  · have hb := count_le [5] (by simp <;> omega) x 70 (by omega)
-    change pi2 (x+70) ≤ pi2 x + span [5] ((x+1)/6) 12 at hb
-    have hp : ∀ p ∈ ([5] : List ℕ), p ∣ 5 := by simp <;> omega
-    have he := period [5] 5 ((x+1)/6) 12 hp
-    rw [he] at hb
-    have hc := case_70 (((x+1)/6)%5) (Nat.mod_lt _ (by decide))
-    have hd : piFast 70+1 = 8 := by decide +kernel
-    rw [piFast_eq 70 (by decide)] at hd
+private lemma m17_shift_testBit {x y i : ℕ} (hy : y ≤ 390) (hi : i < y) :
+    ((m17 >>> (((x + 1) % 510510) % 17)).testBit i) = okp17 (x + 1 + i) := by
+  rw [Nat.testBit_shiftRight]
+  have hmod17 : ((x + 1) % 510510) % 17 = (x + 1) % 17 :=
+    Nat.mod_mod_of_dvd (x + 1) (by decide : 17 ∣ 510510)
+  rw [hmod17]
+  have hlt : (x + 1) % 17 + i < 407 := by
+    have := Nat.mod_lt (x + 1) (by decide : 0 < 17)
     omega
+  rw [m17_spec _ hlt, okp17_mod (x + 1 + i)]
+  have heq : (x + 1 + i) % 17 = ((x + 1) % 17 + i) % 17 := by
+    simp [Nat.add_mod]
+  rw [okp17_mod ((x + 1) % 17 + i), heq]
 
-private def covers_100_0 : List ℕ := [8, 8, 4, 3, 2, 3, 2, 5]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_100_0 : valid [5, 7] 17 9 0 covers_100_0 = true := by decide +kernel
-private theorem length_100_0 : 0 + covers_100_0.sum = 35 := by decide +kernel
+private lemma all_tw_ok : ∀ p ∈ t1 ++ t2 ++ t3 ++ t4, p.2.2 ≤ twBound p.1 ∧ p.2.1 ≤ 390 := by
+  intro p hp
+  have h := pairs_tw_ok
+  rw [List.all_eq_true] at h
+  have hp' := h p hp
+  simp only [Bool.and_eq_true, Nat.ble_eq] at hp'
+  exact hp'
 
-private theorem case_100 (a : ℕ) (ha : a < 35) : span [5, 7] a 17 ≤ 9 := by
-  exact valid_implies [5, 7] 17 9 covers_100_0 0 a check_100_0 (by omega) (by rw [length_100_0]; omega)
+private lemma cover_t1 {y : ℕ} (hy1 : 2 ≤ y) (hy2 : y ≤ 132) :
+    ∃ lo hi tv, (lo, hi, tv) ∈ t1 ∧ lo ≤ y ∧ y ≤ hi := by
+  rcases (by omega : y ≤ 2 ∨ (3 ≤ y ∧ y ≤ 4) ∨ (5 ≤ y ∧ y ≤ 10) ∨ (11 ≤ y ∧ y ≤ 16) ∨
+    (17 ≤ y ∧ y ≤ 28) ∨ (29 ≤ y ∧ y ≤ 40) ∨ (41 ≤ y ∧ y ≤ 58) ∨ (59 ≤ y ∧ y ≤ 70) ∨
+    (71 ≤ y ∧ y ≤ 100) ∨ (101 ≤ y ∧ y ≤ 106) ∨ (107 ≤ y ∧ y ≤ 132)) with
+    h | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩
+  · exact ⟨2, 2, 0, by simp [t1], hy1, h⟩
+  · exact ⟨3, 4, 1, by simp [t1], h1, h2⟩
+  · exact ⟨5, 10, 2, by simp [t1], h1, h2⟩
+  · exact ⟨11, 16, 3, by simp [t1], h1, h2⟩
+  · exact ⟨17, 28, 4, by simp [t1], h1, h2⟩
+  · exact ⟨29, 40, 5, by simp [t1], h1, h2⟩
+  · exact ⟨41, 58, 6, by simp [t1], h1, h2⟩
+  · exact ⟨59, 70, 7, by simp [t1], h1, h2⟩
+  · exact ⟨71, 100, 8, by simp [t1], h1, h2⟩
+  · exact ⟨101, 106, 9, by simp [t1], h1, h2⟩
+  · exact ⟨107, 132, 10, by simp [t1], h1, h2⟩
 
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_100 : ∀ i : Fin 18, piFast (i.val+100) ≤ piFast i.val + piFast 100+1 := by
-  decide +kernel
-private theorem upper_100 (x : ℕ) : pi2 (x+100) ≤ pi2 x + pi2 100+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 100 (by decide) small_100 x hx
-  · have hb := count_le [5, 7] (by simp <;> omega) x 100 (by omega)
-    change pi2 (x+100) ≤ pi2 x + span [5, 7] ((x+1)/6) 17 at hb
-    have hp : ∀ p ∈ ([5, 7] : List ℕ), p ∣ 35 := by simp <;> omega
-    have he := period [5, 7] 35 ((x+1)/6) 17 hp
-    rw [he] at hb
-    have hc := case_100 (((x+1)/6)%35) (Nat.mod_lt _ (by decide))
-    have hd : piFast 100+1 = 9 := by decide +kernel
-    rw [piFast_eq 100 (by decide)] at hd
-    omega
+private lemma cover_t2 {y : ℕ} (hy1 : 133 ≤ y) (hy2 : y ≤ 264) :
+    ∃ lo hi tv, (lo, hi, tv) ∈ t2 ∧ lo ≤ y ∧ y ≤ hi := by
+  rcases (by omega : (133 ≤ y ∧ y ≤ 136) ∨ (137 ≤ y ∧ y ≤ 148) ∨ (149 ≤ y ∧ y ≤ 178) ∨
+    (179 ≤ y ∧ y ≤ 190) ∨ (191 ≤ y ∧ y ≤ 196) ∨ (197 ≤ y ∧ y ≤ 226) ∨ (227 ≤ y ∧ y ≤ 238) ∨
+    (239 ≤ y ∧ y ≤ 264)) with
+    ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩
+  · exact ⟨133, 136, 10, by simp [t2], h1, h2⟩
+  · exact ⟨137, 148, 11, by simp [t2], h1, h2⟩
+  · exact ⟨149, 178, 12, by simp [t2], h1, h2⟩
+  · exact ⟨179, 190, 13, by simp [t2], h1, h2⟩
+  · exact ⟨191, 196, 14, by simp [t2], h1, h2⟩
+  · exact ⟨197, 226, 15, by simp [t2], h1, h2⟩
+  · exact ⟨227, 238, 16, by simp [t2], h1, h2⟩
+  · exact ⟨239, 264, 17, by simp [t2], h1, h2⟩
 
-private def covers_106_0 : List ℕ := [10, 9, 5, 3, 2, 5, 1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_106_0 : valid [5, 7] 18 10 0 covers_106_0 = true := by decide +kernel
-private theorem length_106_0 : 0 + covers_106_0.sum = 35 := by decide +kernel
+private lemma cover_t3 {y : ℕ} (hy1 : 265 ≤ y) (hy2 : y ≤ 342) :
+    ∃ lo hi tv, (lo, hi, tv) ∈ t3 ∧ lo ≤ y ∧ y ≤ hi := by
+  rcases (by omega : (265 ≤ y ∧ y ≤ 268) ∨ (269 ≤ y ∧ y ≤ 280) ∨ (281 ≤ y ∧ y ≤ 310) ∨
+    (311 ≤ y ∧ y ≤ 342)) with ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩ | ⟨h1,h2⟩
+  · exact ⟨265, 268, 17, by simp [t3], h1, h2⟩
+  · exact ⟨269, 280, 18, by simp [t3], h1, h2⟩
+  · exact ⟨281, 310, 19, by simp [t3], h1, h2⟩
+  · exact ⟨311, 342, 20, by simp [t3], h1, h2⟩
 
-private theorem case_106 (a : ℕ) (ha : a < 35) : span [5, 7] a 18 ≤ 10 := by
-  exact valid_implies [5, 7] 18 10 covers_106_0 0 a check_106_0 (by omega) (by rw [length_106_0]; omega)
+private lemma cover_t4 {y : ℕ} (hy1 : 343 ≤ y) (hy2 : y ≤ 390) :
+    ∃ lo hi tv, (lo, hi, tv) ∈ t4 ∧ lo ≤ y ∧ y ≤ hi := by
+  by_cases hy : y ≤ 346
+  · exact ⟨343, 346, 20, by simp [t4], hy1, hy⟩
+  · exact ⟨347, 390, 21, by simp [t4], by omega, hy2⟩
 
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_106 : ∀ i : Fin 18, piFast (i.val+106) ≤ piFast i.val + piFast 106+1 := by
-  decide +kernel
-private theorem upper_106 (x : ℕ) : pi2 (x+106) ≤ pi2 x + pi2 106+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 106 (by decide) small_106 x hx
-  · have hb := count_le [5, 7] (by simp <;> omega) x 106 (by omega)
-    change pi2 (x+106) ≤ pi2 x + span [5, 7] ((x+1)/6) 18 at hb
-    have hp : ∀ p ∈ ([5, 7] : List ℕ), p ∣ 35 := by simp <;> omega
-    have he := period [5, 7] 35 ((x+1)/6) 18 hp
-    rw [he] at hb
-    have hc := case_106 (((x+1)/6)%35) (Nat.mod_lt _ (by decide))
-    have hd : piFast 106+1 = 10 := by decide +kernel
-    rw [piFast_eq 106 (by decide)] at hd
-    omega
-
-private def covers_136_0 : List ℕ := [9, 6, 7, 7, 11, 14, 10, 8, 8, 7, 7, 11, 14, 15, 11, 12, 12, 11, 12, 12, 11, 12, 13, 12, 15, 7, 6, 9, 8, 7, 11, 14, 10, 6, 7, 7, 8, 7, 6, 5]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_136_0 : valid [5, 7, 11] 23 11 0 covers_136_0 = true := by decide +kernel
-private theorem length_136_0 : 0 + covers_136_0.sum = 385 := by decide +kernel
-
-private theorem case_136 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 23 ≤ 11 := by
-  exact valid_implies [5, 7, 11] 23 11 covers_136_0 0 a check_136_0 (by omega) (by rw [length_136_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_136 : ∀ i : Fin 18, piFast (i.val+136) ≤ piFast i.val + piFast 136+1 := by
-  decide +kernel
-private theorem upper_136 (x : ℕ) : pi2 (x+136) ≤ pi2 x + pi2 136+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 136 (by decide) small_136 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 136 (by omega)
-    change pi2 (x+136) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 23 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 23 hp
-    rw [he] at hb
-    have hc := case_136 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 136+1 = 11 := by decide +kernel
-    rw [piFast_eq 136 (by decide)] at hd
-    omega
-
-private def covers_148_0 : List ℕ := [8, 7, 7, 11, 14, 15, 8, 8, 7, 7, 11, 14, 16, 12, 12, 11, 12, 12, 11, 14, 15, 13, 13, 14, 8, 8, 9, 11, 14, 13, 8, 7, 7, 10, 10, 8]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_148_0 : valid [5, 7, 11] 25 12 0 covers_148_0 = true := by decide +kernel
-private theorem length_148_0 : 0 + covers_148_0.sum = 385 := by decide +kernel
-
-private theorem case_148 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 25 ≤ 12 := by
-  exact valid_implies [5, 7, 11] 25 12 covers_148_0 0 a check_148_0 (by omega) (by rw [length_148_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_148 : ∀ i : Fin 18, piFast (i.val+148) ≤ piFast i.val + piFast 148+1 := by
-  decide +kernel
-private theorem upper_148 (x : ℕ) : pi2 (x+148) ≤ pi2 x + pi2 148+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 148 (by decide) small_148 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 148 (by omega)
-    change pi2 (x+148) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 25 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 25 hp
-    rw [he] at hb
-    have hc := case_148 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 148+1 = 12 := by decide +kernel
-    rw [piFast_eq 148 (by decide)] at hd
-    omega
-
-private def covers_178_0 : List ℕ := [7, 8, 7, 8, 10, 12, 11, 7, 5, 5, 7, 11, 10, 12, 15, 8, 14, 11, 10, 9, 11, 14, 8, 18, 12, 12, 6, 7, 7, 6, 7, 8, 12, 10, 12, 6, 5, 7, 7, 10, 6, 7]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_178_0 : valid [5, 7, 11] 30 13 0 covers_178_0 = true := by decide +kernel
-private theorem length_178_0 : 0 + covers_178_0.sum = 385 := by decide +kernel
-
-private theorem case_178 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 30 ≤ 13 := by
-  exact valid_implies [5, 7, 11] 30 13 covers_178_0 0 a check_178_0 (by omega) (by rw [length_178_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_178 : ∀ i : Fin 18, piFast (i.val+178) ≤ piFast i.val + piFast 178+1 := by
-  decide +kernel
-private theorem upper_178 (x : ℕ) : pi2 (x+178) ≤ pi2 x + pi2 178+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 178 (by decide) small_178 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 178 (by omega)
-    change pi2 (x+178) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 30 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 30 hp
-    rw [he] at hb
-    have hc := case_178 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 178+1 = 13 := by decide +kernel
-    rw [piFast_eq 178 (by decide)] at hd
-    omega
-
-private def covers_190_0 : List ℕ := [6, 7, 13, 9, 10, 11, 7, 7, 5, 8, 13, 10, 12, 18, 7, 17, 13, 10, 13, 14, 8, 18, 12, 12, 11, 9, 6, 7, 13, 10, 9, 11, 7, 5, 8, 7, 8, 7, 7]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_190_0 : valid [5, 7, 11] 32 14 0 covers_190_0 = true := by decide +kernel
-private theorem length_190_0 : 0 + covers_190_0.sum = 385 := by decide +kernel
-
-private theorem case_190 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 32 ≤ 14 := by
-  exact valid_implies [5, 7, 11] 32 14 covers_190_0 0 a check_190_0 (by omega) (by rw [length_190_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_190 : ∀ i : Fin 18, piFast (i.val+190) ≤ piFast i.val + piFast 190+1 := by
-  decide +kernel
-private theorem upper_190 (x : ℕ) : pi2 (x+190) ≤ pi2 x + pi2 190+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 190 (by decide) small_190 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 190 (by omega)
-    change pi2 (x+190) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 32 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 32 hp
-    rw [he] at hb
-    have hc := case_190 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 190+1 = 14 := by decide +kernel
-    rw [piFast_eq 190 (by decide)] at hd
-    omega
-
-private def covers_196_0 : List ℕ := [4, 3, 5, 7, 6, 5, 4, 1]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_196_0 : valid [5, 7] 33 15 0 covers_196_0 = true := by decide +kernel
-private theorem length_196_0 : 0 + covers_196_0.sum = 35 := by decide +kernel
-
-private theorem case_196 (a : ℕ) (ha : a < 35) : span [5, 7] a 33 ≤ 15 := by
-  exact valid_implies [5, 7] 33 15 covers_196_0 0 a check_196_0 (by omega) (by rw [length_196_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_196 : ∀ i : Fin 18, piFast (i.val+196) ≤ piFast i.val + piFast 196+1 := by
-  decide +kernel
-private theorem upper_196 (x : ℕ) : pi2 (x+196) ≤ pi2 x + pi2 196+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 196 (by decide) small_196 x hx
-  · have hb := count_le [5, 7] (by simp <;> omega) x 196 (by omega)
-    change pi2 (x+196) ≤ pi2 x + span [5, 7] ((x+1)/6) 33 at hb
-    have hp : ∀ p ∈ ([5, 7] : List ℕ), p ∣ 35 := by simp <;> omega
-    have he := period [5, 7] 35 ((x+1)/6) 33 hp
-    rw [he] at hb
-    have hc := case_196 (((x+1)/6)%35) (Nat.mod_lt _ (by decide))
-    have hd : piFast 196+1 = 15 := by decide +kernel
-    rw [piFast_eq 196 (by decide)] at hd
-    omega
-
-private def covers_226_0 : List ℕ := [7, 13, 9, 6, 9, 11, 7, 3, 4, 3, 7, 11, 10, 9, 18, 8, 7, 13, 12, 7, 8, 18, 9, 5, 16, 14, 8, 15, 7, 3, 3, 4, 5, 11, 10, 7, 7, 11, 7, 5, 5, 5, 8, 7, 5, 3, 5]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_226_0 : valid [5, 7, 11] 38 16 0 covers_226_0 = true := by decide +kernel
-private theorem length_226_0 : 0 + covers_226_0.sum = 385 := by decide +kernel
-
-private theorem case_226 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 38 ≤ 16 := by
-  exact valid_implies [5, 7, 11] 38 16 covers_226_0 0 a check_226_0 (by omega) (by rw [length_226_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_226 : ∀ i : Fin 18, piFast (i.val+226) ≤ piFast i.val + piFast 226+1 := by
-  decide +kernel
-private theorem upper_226 (x : ℕ) : pi2 (x+226) ≤ pi2 x + pi2 226+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 226 (by decide) small_226 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 226 (by omega)
-    change pi2 (x+226) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 38 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 38 hp
-    rw [he] at hb
-    have hc := case_226 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 226+1 = 16 := by decide +kernel
-    rw [piFast_eq 226 (by decide)] at hd
-    omega
-
-private def covers_238_0 : List ℕ := [7, 13, 10, 10, 15, 7, 3, 5, 7, 16, 9, 15, 16, 7, 13, 15, 7, 13, 15, 7, 13, 17, 7, 11, 14, 6, 4, 5, 13, 12, 8, 13, 9, 6, 7, 8, 10, 5, 5, 2]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_238_0 : valid [5, 7, 11] 40 17 0 covers_238_0 = true := by decide +kernel
-private theorem length_238_0 : 0 + covers_238_0.sum = 385 := by decide +kernel
-
-private theorem case_238 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 40 ≤ 17 := by
-  exact valid_implies [5, 7, 11] 40 17 covers_238_0 0 a check_238_0 (by omega) (by rw [length_238_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_238 : ∀ i : Fin 18, piFast (i.val+238) ≤ piFast i.val + piFast 238+1 := by
-  decide +kernel
-private theorem upper_238 (x : ℕ) : pi2 (x+238) ≤ pi2 x + pi2 238+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 238 (by decide) small_238 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 238 (by omega)
-    change pi2 (x+238) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 40 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 40 hp
-    rw [he] at hb
-    have hc := case_238 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 238+1 = 17 := by decide +kernel
-    rw [piFast_eq 238 (by decide)] at hd
-    omega
-
-private def covers_268_0 : List ℕ := [15, 17, 23, 22, 21, 25, 19, 25, 15, 21, 15, 20, 15, 17, 10, 13, 19, 21, 24, 20, 10, 16, 14, 16, 12, 12, 21, 27, 22, 23, 17, 21, 22, 20, 18, 12, 7, 11, 15, 15, 17, 17, 16, 19, 28, 22, 13, 20, 15, 23, 20, 20, 15, 20, 15, 24, 16, 19, 16, 17, 12, 13, 8, 4, 5, 11, 14, 10, 16, 17, 20, 10, 18, 14, 16, 22, 23, 24, 23, 25, 17, 16, 14, 18, 20, 20, 15, 15, 12, 8, 15, 12, 8, 15, 12, 10, 21, 19, 20, 15, 20, 15, 23, 25, 22, 21, 9, 11, 15, 14, 21, 15, 19, 15, 18, 10, 15, 8, 7, 12, 16, 12, 23, 20, 22, 13, 22, 25]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_268_0 : valid [5, 7, 11, 13] 45 18 0 covers_268_0 = true := by decide +kernel
-private theorem length_268_0 : 0 + covers_268_0.sum = 2155 := by decide +kernel
-private def covers_268_1 : List ℕ := [28, 22, 20, 17, 18, 12, 11, 12, 10, 20, 22, 21, 14, 20, 10, 21, 14, 16, 17, 20, 13, 15, 20, 14, 23, 18, 24, 20, 13, 13, 9, 8, 18, 19, 23, 17, 23, 30, 22, 21, 22, 17, 18, 17, 16, 15, 7, 8, 15, 9, 11, 17, 18, 19, 15, 18, 12, 16, 12, 18, 19, 28, 18, 20, 15, 19, 10, 23, 17, 23, 13, 15, 9, 11, 14, 8, 7, 13, 13, 20, 22, 22, 13, 20, 15, 22, 20, 23, 28, 27, 17, 11, 20, 9, 20, 15, 18, 12, 11, 12, 7, 3, 7, 11, 14, 10, 20, 8, 18, 19, 23, 17, 25, 15, 23, 25, 17, 13, 15, 20, 22, 20, 15, 16, 17, 18, 14, 16]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_268_1 : valid [5, 7, 11, 13] 45 18 2155 covers_268_1 = true := by decide +kernel
-private theorem length_268_1 : 2155 + covers_268_1.sum = 4283 := by decide +kernel
-private def covers_268_2 : List ℕ := [10, 7, 18, 15, 25, 24, 23, 13, 22, 25, 23, 20, 9, 13, 13, 14, 18, 17, 20, 26, 19, 18, 7, 8, 18, 14, 21, 14, 21, 17, 23, 20, 24, 21, 25, 22, 18, 15, 7, 7, 8, 7, 6, 7]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_268_2 : valid [5, 7, 11, 13] 45 18 4283 covers_268_2 = true := by decide +kernel
-private theorem length_268_2 : 4283 + covers_268_2.sum = 5005 := by decide +kernel
-
-private theorem case_268 (a : ℕ) (ha : a < 5005) : span [5, 7, 11, 13] a 45 ≤ 18 := by
-  by_cases cut2155 : a < 2155
-  ·
-    exact valid_implies [5, 7, 11, 13] 45 18 covers_268_0 0 a check_268_0 (by omega) (by rw [length_268_0]; omega)
-  ·
-    by_cases cut4283 : a < 4283
-    ·
-      exact valid_implies [5, 7, 11, 13] 45 18 covers_268_1 2155 a check_268_1 (by omega) (by rw [length_268_1]; omega)
-    ·
-      exact valid_implies [5, 7, 11, 13] 45 18 covers_268_2 4283 a check_268_2 (by omega) (by rw [length_268_2]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_268 : ∀ i : Fin 18, piFast (i.val+268) ≤ piFast i.val + piFast 268+1 := by
-  decide +kernel
-private theorem upper_268 (x : ℕ) : pi2 (x+268) ≤ pi2 x + pi2 268+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 268 (by decide) small_268 x hx
-  · have hb := count_le [5, 7, 11, 13] (by simp <;> omega) x 268 (by omega)
-    change pi2 (x+268) ≤ pi2 x + span [5, 7, 11, 13] ((x+1)/6) 45 at hb
-    have hp : ∀ p ∈ ([5, 7, 11, 13] : List ℕ), p ∣ 5005 := by simp <;> omega
-    have he := period [5, 7, 11, 13] 5005 ((x+1)/6) 45 hp
-    rw [he] at hb
-    have hc := case_268 (((x+1)/6)%5005) (Nat.mod_lt _ (by decide))
-    have hd : piFast 268+1 = 18 := by decide +kernel
-    rw [piFast_eq 268 (by decide)] at hd
-    omega
-
-private def covers_280_0 : List ℕ := [11, 9, 6, 7, 13, 9, 3, 2, 3, 5, 7, 13, 8, 7, 18, 9, 5, 10, 16, 7, 5, 15, 12, 5, 11, 17, 7, 5, 11, 10, 5, 4, 3, 2, 6, 12, 10, 7, 11, 9, 6, 4, 3, 7, 8, 7, 5, 3, 5, 2]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_280_0 : valid [5, 7, 11] 47 19 0 covers_280_0 = true := by decide +kernel
-private theorem length_280_0 : 0 + covers_280_0.sum = 385 := by decide +kernel
-
-private theorem case_280 (a : ℕ) (ha : a < 385) : span [5, 7, 11] a 47 ≤ 19 := by
-  exact valid_implies [5, 7, 11] 47 19 covers_280_0 0 a check_280_0 (by omega) (by rw [length_280_0]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_280 : ∀ i : Fin 18, piFast (i.val+280) ≤ piFast i.val + piFast 280+1 := by
-  decide +kernel
-private theorem upper_280 (x : ℕ) : pi2 (x+280) ≤ pi2 x + pi2 280+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 280 (by decide) small_280 x hx
-  · have hb := count_le [5, 7, 11] (by simp <;> omega) x 280 (by omega)
-    change pi2 (x+280) ≤ pi2 x + span [5, 7, 11] ((x+1)/6) 47 at hb
-    have hp : ∀ p ∈ ([5, 7, 11] : List ℕ), p ∣ 385 := by simp <;> omega
-    have he := period [5, 7, 11] 385 ((x+1)/6) 47 hp
-    rw [he] at hb
-    have hc := case_280 (((x+1)/6)%385) (Nat.mod_lt _ (by decide))
-    have hd : piFast 280+1 = 19 := by decide +kernel
-    rw [piFast_eq 280 (by decide)] at hd
-    omega
-
-private def covers_310_0 : List ℕ := [18, 25, 22, 23, 28, 19, 18, 22, 21, 15, 17, 18, 14, 10, 16, 17, 18, 24, 16, 17, 15, 10, 12, 13, 10, 12, 21, 20, 24, 23, 15, 22, 26, 22, 15, 17, 11, 7, 13, 9, 13, 15, 13, 12, 22, 20, 23, 20, 18, 14, 23, 23, 20, 22, 17, 23, 17, 16, 17, 15, 15, 12, 13, 12, 5, 6, 7, 12, 10, 20, 20, 16, 19, 16, 19, 23, 23, 24, 23, 25, 17, 13, 17, 23, 22, 18, 17, 13, 10, 7, 13, 12, 8, 13, 14, 10, 21, 19, 20, 16, 17, 25, 28, 24, 18, 17, 16, 14, 15, 18, 18, 14, 15, 18, 12, 10, 13, 10, 7, 16, 14, 21, 19, 23, 18, 19, 28, 28]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_310_0 : valid [5, 7, 11, 13] 52 20 0 covers_310_0 = true := by decide +kernel
-private theorem length_310_0 : 0 + covers_310_0.sum = 2176 := by decide +kernel
-private def covers_310_1 : List ℕ := [24, 18, 17, 18, 15, 8, 7, 12, 15, 20, 26, 19, 20, 10, 18, 15, 13, 19, 16, 17, 18, 17, 17, 16, 20, 19, 23, 20, 8, 10, 10, 9, 18, 17, 21, 19, 21, 27, 28, 19, 21, 19, 21, 14, 13, 15, 7, 11, 14, 8, 13, 17, 18, 17, 20, 13, 14, 13, 15, 20, 22, 25, 23, 22, 18, 25, 22, 16, 17, 13, 14, 8, 13, 12, 10, 8, 10, 12, 18, 19, 23, 17, 18, 15, 18, 24, 23, 20, 22, 23, 25, 20, 15, 20, 18, 17, 8, 10, 9, 3, 5, 13, 12, 12, 16, 17, 20, 22, 20, 16, 20, 22, 22, 23, 18, 17, 18, 20, 25, 19, 16, 10, 14, 15, 13, 13, 10, 7]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_310_1 : valid [5, 7, 11, 13] 52 20 2176 covers_310_1 = true := by decide +kernel
-private theorem length_310_1 : 2176 + covers_310_1.sum = 4293 := by decide +kernel
-private def covers_310_2 : List ℕ := [7, 20, 13, 23, 25, 19, 21, 25, 22, 20, 17, 16, 15, 9, 11, 15, 14, 16, 19, 20, 21, 14, 10, 16, 14, 18, 15, 18, 17, 20, 17, 23, 23, 22, 25, 22, 18, 10, 7, 6, 9, 6, 7, 7]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_310_2 : valid [5, 7, 11, 13] 52 20 4293 covers_310_2 = true := by decide +kernel
-private theorem length_310_2 : 4293 + covers_310_2.sum = 5005 := by decide +kernel
-
-private theorem case_310 (a : ℕ) (ha : a < 5005) : span [5, 7, 11, 13] a 52 ≤ 20 := by
-  by_cases cut2176 : a < 2176
-  ·
-    exact valid_implies [5, 7, 11, 13] 52 20 covers_310_0 0 a check_310_0 (by omega) (by rw [length_310_0]; omega)
-  ·
-    by_cases cut4293 : a < 4293
-    ·
-      exact valid_implies [5, 7, 11, 13] 52 20 covers_310_1 2176 a check_310_1 (by omega) (by rw [length_310_1]; omega)
-    ·
-      exact valid_implies [5, 7, 11, 13] 52 20 covers_310_2 4293 a check_310_2 (by omega) (by rw [length_310_2]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_310 : ∀ i : Fin 18, piFast (i.val+310) ≤ piFast i.val + piFast 310+1 := by
-  decide +kernel
-private theorem upper_310 (x : ℕ) : pi2 (x+310) ≤ pi2 x + pi2 310+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 310 (by decide) small_310 x hx
-  · have hb := count_le [5, 7, 11, 13] (by simp <;> omega) x 310 (by omega)
-    change pi2 (x+310) ≤ pi2 x + span [5, 7, 11, 13] ((x+1)/6) 52 at hb
-    have hp : ∀ p ∈ ([5, 7, 11, 13] : List ℕ), p ∣ 5005 := by simp <;> omega
-    have he := period [5, 7, 11, 13] 5005 ((x+1)/6) 52 hp
-    rw [he] at hb
-    have hc := case_310 (((x+1)/6)%5005) (Nat.mod_lt _ (by decide))
-    have hd : piFast 310+1 = 20 := by decide +kernel
-    rw [piFast_eq 310 (by decide)] at hd
-    omega
-
-private def covers_346_0 : List Cell := [.keep 14, .keep 16, .keep 17, .keep 30, .keep 22, .keep 16, .keep 19, .keep 13, .keep 22, .keep 15, .keep 15, .keep 13, .keep 13, .keep 9, .keep 11, .keep 10, .keep 9, .keep 11, .keep 12, .keep 15, .keep 13, .keep 22, .keep 15, .keep 13, .keep 9, .keep 13, .keep 10, .keep 10, .keep 7, .keep 8, .keep 8, .keep 12, .keep 7, .keep 16, .keep 20, .keep 19, .keep 26, .keep 17, .keep 18, .keep 19, .keep 21, .keep 20, .keep 10, .keep 14, .keep 5, .keep 6, .keep 7, .keep 8, .keep 9, .keep 11, .keep 10, .keep 12, .keep 12, .keep 11, .keep 12, .keep 18, .keep 22, .keep 18, .keep 19, .keep 16, .keep 14, .keep 18, .keep 22, .keep 21, .keep 20, .keep 17, .keep 18, .keep 17, .keep 17, .keep 15, .keep 15, .keep 13, .keep 13, .keep 9, .keep 6, .keep 7, .keep 7, .keep 8, .keep 5, .cut [2, 29, 0, 10, 9, 14, 7, 29, 22, 10, 9, 2, 7, 0, 22, 15, 14], .keep 1, .cut [13, 12, 0, 27, 15, 8, 7, 12, 5, 27, 20, 8, 7, 0, 5, 15, 20], .keep 5, .keep 5, .keep 5, .keep 9, .keep 8, .keep 13, .keep 14, .keep 16, .keep 14, .keep 13, .keep 13, .keep 12, .keep 18, .keep 17, .keep 23, .keep 22, .keep 22, .keep 21, .keep 19, .keep 15, .keep 11, .keep 14, .keep 18, .keep 17, .keep 21, .keep 17, .keep 13, .keep 9, .keep 6, .keep 7, .keep 2, .keep 5, .keep 8, .keep 7, .keep 6, .keep 7, .keep 2, .keep 6, .keep 10, .keep 12, .keep 18, .keep 14, .keep 16, .keep 15, .keep 20, .keep 12]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_346_0 : refineOk [5, 7, 11, 13] 58 21 0 covers_346_0 = true := by decide +kernel
-private theorem length_346_0 : 0 + (covers_346_0.map width).sum = 1687 := by decide +kernel
-private def covers_346_1 : List Cell := [.keep 22, .keep 15, .keep 26, .keep 22, .keep 15, .keep 15, .keep 7, .keep 11, .keep 10, .keep 9, .keep 11, .keep 10, .keep 14, .keep 18, .keep 12, .keep 15, .keep 13, .keep 12, .keep 10, .keep 8, .keep 8, .keep 7, .keep 7, .keep 5, .keep 11, .keep 10, .keep 15, .keep 17, .keep 23, .keep 17, .keep 13, .keep 15, .keep 25, .keep 22, .keep 22, .keep 26, .keep 17, .keep 13, .keep 14, .keep 10, .keep 10, .keep 6, .keep 7, .keep 8, .keep 9, .keep 16, .keep 19, .keep 20, .keep 20, .keep 15, .keep 10, .keep 18, .keep 17, .keep 11, .keep 12, .keep 15, .keep 15, .keep 13, .keep 9, .keep 13, .keep 13, .keep 14, .keep 11, .keep 17, .keep 20, .keep 23, .keep 14, .keep 15, .keep 11, .keep 7, .keep 8, .keep 7, .keep 7, .keep 13, .keep 15, .keep 13, .keep 14, .keep 26, .keep 24, .keep 18, .keep 28, .keep 17, .keep 18, .keep 19, .keep 18, .keep 17, .keep 11, .keep 10, .keep 9, .keep 5, .keep 6, .keep 7, .keep 8, .keep 9, .keep 10, .keep 11, .keep 14, .keep 16, .keep 10, .keep 19, .keep 13, .keep 15, .keep 8, .keep 10, .keep 12, .keep 12, .keep 15, .keep 13, .keep 20, .keep 22, .keep 16, .keep 20, .keep 15, .keep 14, .keep 18, .keep 22, .keep 15, .keep 15, .keep 11, .keep 10, .keep 9, .keep 5, .keep 6, .keep 7, .keep 7, .keep 8, .keep 5, .keep 2]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_346_1 : refineOk [5, 7, 11, 13] 58 21 1687 covers_346_1 = true := by decide +kernel
-private theorem length_346_1 : 1687 + (covers_346_1.map width).sum = 3419 := by decide +kernel
-private def covers_346_2 : List Cell := [.keep 6, .keep 7, .keep 8, .keep 12, .keep 13, .keep 14, .keep 21, .keep 14, .keep 15, .keep 13, .keep 15, .keep 15, .keep 22, .keep 21, .keep 20, .keep 20, .keep 22, .keep 15, .keep 20, .keep 13, .keep 20, .keep 14, .keep 15, .keep 13, .keep 15, .keep 7, .keep 6, .keep 7, .keep 7, .keep 3, .keep 5, .cut [2, 29, 0, 44, 9, 42, 7, 29, 5, 44, 9, 2, 7, 0, 5, 15, 37], .keep 1, .cut [13, 35, 0, 27, 15, 42, 7, 40, 5, 27, 3, 42, 7, 0, 5, 15, 3], .keep 10, .keep 9, .keep 6, .keep 7, .keep 8, .keep 14, .keep 13, .keep 13, .keep 12, .keep 18, .keep 15, .keep 20, .keep 17, .keep 18, .keep 17, .keep 23, .keep 17, .keep 13, .keep 15, .keep 14, .keep 18, .keep 22, .keep 18, .keep 23, .keep 9, .keep 13, .keep 13, .keep 14, .keep 10, .keep 6, .keep 10, .keep 9, .keep 8, .keep 2, .keep 11, .keep 12, .keep 18, .keep 19, .keep 26, .keep 17, .keep 18, .keep 25, .keep 20, .keep 20, .keep 17, .keep 7, .keep 11, .keep 9, .keep 8, .keep 7, .keep 6, .keep 7, .keep 10, .keep 17, .keep 11, .keep 12, .keep 23, .keep 17, .keep 15, .keep 10, .keep 12, .keep 5, .keep 11, .keep 10, .keep 14, .keep 13, .keep 12, .keep 16, .keep 15, .keep 15, .keep 17, .keep 23, .keep 17, .keep 18, .keep 22, .keep 20, .keep 22, .keep 13, .keep 10, .keep 5, .keep 2, .keep 5, .keep 1, .keep 5, .keep 2, .keep 5, .keep 3, .keep 5, .keep 2, .keep 5, .keep 2, .keep 5, .keep 6]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_346_2 : refineOk [5, 7, 11, 13] 58 21 3419 covers_346_2 = true := by decide +kernel
-private theorem length_346_2 : 3419 + (covers_346_2.map width).sum = 5005 := by decide +kernel
-
-private theorem case_346 (a : ℕ) : span [17, 5, 7, 11, 13] a 58 ≤ 21 := by
-  have ha := Nat.mod_lt a (by decide : 0 < 5005)
-  have hp : ∀ p ∈ ([5, 7, 11, 13] : List ℕ), p ∣ 5005 := by simp <;> omega
-  by_cases cut1687 : a%5005 < 1687
-  ·
-    exact refine_bound [5, 7, 11, 13] 5005 58 21 hp covers_346_0 0 a check_346_0 (by omega) (by rw [length_346_0]; omega)
-  ·
-    by_cases cut3419 : a%5005 < 3419
-    ·
-      exact refine_bound [5, 7, 11, 13] 5005 58 21 hp covers_346_1 1687 a check_346_1 (by omega) (by rw [length_346_1]; omega)
-    ·
-      exact refine_bound [5, 7, 11, 13] 5005 58 21 hp covers_346_2 3419 a check_346_2 (by omega) (by rw [length_346_2]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_346 : ∀ i : Fin 18, piFast (i.val+346) ≤ piFast i.val + piFast 346+1 := by
-  decide +kernel
-private theorem upper_346 (x : ℕ) : pi2 (x+346) ≤ pi2 x + pi2 346+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 346 (by decide) small_346 x hx
-  · have hb := count_le [17, 5, 7, 11, 13] (by simp <;> omega) x 346 (by omega)
-    change pi2 (x+346) ≤ pi2 x + span [17, 5, 7, 11, 13] ((x+1)/6) 58 at hb
-    have hc := case_346 ((x+1)/6)
-    have hd : piFast 346+1 = 21 := by decide +kernel
-    rw [piFast_eq 346 (by decide)] at hd
-    omega
-
-private def covers_390_0 : List Cell := [.keep 8, .keep 14, .keep 13, .keep 17, .keep 21, .keep 19, .keep 15, .keep 20, .keep 13, .keep 12, .keep 18, .keep 12, .keep 16, .keep 15, .keep 9, .keep 11, .keep 7, .keep 7, .keep 6, .keep 7, .keep 8, .keep 12, .keep 7, .keep 15, .keep 11, .keep 17, .keep 15, .keep 7, .keep 8, .keep 12, .keep 8, .keep 7, .keep 6, .keep 4, .keep 5, .keep 5, .keep 1, .keep 5, .keep 7, .keep 3, .keep 7, .keep 7, .keep 11, .keep 12, .keep 17, .keep 16, .keep 19, .keep 16, .keep 19, .keep 15, .keep 15, .keep 21, .keep 19, .keep 8, .keep 7, .keep 10, .keep 11, .keep 5, .keep 2, .keep 7, .keep 5, .keep 5, .keep 5, .keep 6, .keep 7, .keep 7, .keep 6, .keep 7, .keep 8, .keep 10, .keep 5, .keep 7, .keep 18, .keep 14, .keep 21, .keep 12, .keep 17, .keep 11, .keep 10, .keep 7, .keep 8, .keep 14, .keep 20, .keep 16, .keep 19, .keep 16, .keep 9, .keep 18, .keep 12, .keep 21, .keep 10, .keep 12, .keep 15, .keep 8, .keep 9, .keep 10, .keep 1, .keep 5, .keep 5, .keep 4, .keep 6, .keep 4, .keep 5, .cut [19, 12, 34, 27, 15, 14, 7, 12, 5, 27, 20, 19, 7, 34, 5, 15, 14], .cut [13, 18, 11, 33, 26, 14, 13, 6, 11, 4, 26, 19, 18, 6, 33, 4, 14], .cut [13, 12, 17, 10, 32, 25, 13, 12, 5, 10, 3, 25, 18, 17, 5, 32, 3], .cut [2, 12, 11, 16, 9, 31, 24, 12, 11, 4, 9, 2, 24, 17, 16, 4, 31], .cut [30, 1, 11, 10, 15, 8, 30, 23, 11, 10, 3, 8, 1, 23, 16, 15, 3], .cut [2, 29, 0, 10, 9, 14, 7, 29, 22, 10, 9, 2, 7, 0, 22, 15, 14], .cut [13, 1, 28, 16, 9, 8, 13, 6, 28, 21, 9, 8, 1, 6, 16, 21, 14], .cut [13, 12, 0, 27, 15, 8, 7, 12, 5, 27, 20, 8, 7, 0, 5, 15, 20], .keep 3, .cut [13, 1, 11, 16, 9, 8, 13, 23, 11, 4, 3, 8, 1, 23, 16, 4, 3], .cut [2, 12, 0, 10, 15, 8, 7, 12, 22, 10, 3, 2, 7, 0, 22, 15, 3], .cut [2, 1, 11, 16, 9, 14, 7, 6, 11, 21, 9, 2, 1, 6, 16, 21, 14], .cut [13, 1, 0, 10, 15, 8, 13, 6, 5, 10, 20, 8, 1, 0, 5, 15, 20], .keep 1, .keep 4, .keep 1, .keep 4, .keep 3, .keep 5, .keep 2, .keep 11, .keep 12, .keep 10, .keep 13, .keep 10]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_390_0 : refineOk [5, 7, 11, 13] 65 22 0 covers_390_0 = true := by decide +kernel
-private theorem length_390_0 : 0 + (covers_390_0.map width).sum = 1193 := by decide +kernel
-private def covers_390_1 : List Cell := [.keep 12, .keep 18, .keep 7, .keep 17, .keep 13, .keep 22, .keep 13, .keep 22, .keep 16, .keep 20, .keep 17, .keep 12, .keep 13, .keep 8, .keep 9, .keep 18, .keep 12, .keep 21, .keep 12, .keep 12, .keep 11, .keep 5, .keep 5, .keep 5, .keep 2, .keep 5, .keep 2, .keep 5, .cut [2, 12, 0, 44, 9, 42, 7, 12, 5, 44, 9, 2, 7, 0, 5, 15, 37], .keep 5, .keep 5, .keep 4, .keep 5, .keep 5, .keep 5, .keep 6, .keep 5, .keep 5, .keep 7, .keep 10, .keep 13, .keep 12, .keep 10, .keep 18, .keep 12, .keep 18, .keep 10, .keep 19, .keep 15, .keep 21, .keep 20, .keep 15, .keep 14, .keep 10, .keep 11, .keep 7, .keep 8, .keep 5, .keep 4, .keep 10, .keep 8, .keep 5, .keep 10, .keep 13, .keep 12, .keep 7, .keep 15, .keep 11, .keep 7, .keep 7, .keep 5, .keep 5, .keep 6, .keep 5, .keep 5, .keep 7, .keep 5, .keep 2, .keep 5, .cut [2, 12, 0, 44, 9, 14, 7, 12, 5, 44, 9, 2, 7, 0, 5, 15, 14], .keep 5, .keep 7, .keep 7, .keep 8, .keep 15, .keep 12, .keep 16, .keep 17, .keep 17, .keep 15, .keep 21, .keep 19, .keep 23, .keep 13, .keep 22, .keep 13, .keep 9, .keep 11, .keep 12, .keep 10, .keep 7, .keep 1, .keep 5, .keep 2, .keep 5, .keep 3, .keep 4, .keep 3, .keep 7, .keep 13, .keep 12, .keep 16, .keep 15, .keep 19, .keep 13, .keep 7, .keep 8, .keep 7, .keep 11, .keep 12, .keep 12, .keep 6, .keep 7, .keep 10, .keep 20, .keep 10, .keep 7, .keep 11]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_390_1 : refineOk [5, 7, 11, 13] 65 22 1193 covers_390_1 = true := by decide +kernel
-private theorem length_390_1 : 1193 + (covers_390_1.map width).sum = 2508 := by decide +kernel
-private def covers_390_2 : List Cell := [.keep 15, .keep 9, .keep 11, .keep 5, .keep 9, .keep 10, .keep 23, .keep 15, .keep 15, .keep 10, .keep 12, .keep 6, .keep 7, .keep 3, .keep 4, .keep 6, .keep 2, .keep 5, .keep 2, .keep 5, .keep 6, .keep 9, .keep 10, .keep 11, .keep 12, .keep 10, .keep 23, .keep 14, .keep 23, .keep 22, .keep 16, .keep 19, .keep 15, .keep 21, .keep 15, .keep 14, .keep 13, .keep 7, .keep 6, .keep 7, .keep 2, .cut [19, 12, 0, 27, 15, 42, 7, 12, 5, 27, 20, 19, 7, 0, 5, 15, 20], .keep 5, .keep 5, .keep 2, .keep 7, .keep 5, .keep 5, .keep 10, .keep 1, .keep 5, .keep 7, .keep 10, .keep 13, .keep 12, .keep 7, .keep 15, .keep 11, .keep 9, .keep 10, .keep 6, .keep 7, .keep 5, .keep 5, .keep 10, .keep 7, .keep 6, .keep 10, .keep 19, .keep 16, .keep 19, .keep 16, .keep 19, .keep 15, .keep 10, .keep 18, .keep 12, .keep 21, .keep 10, .keep 14, .keep 11, .keep 7, .keep 7, .keep 5, .keep 5, .keep 6, .keep 5, .keep 5, .keep 7, .keep 5, .keep 5, .keep 2, .cut [19, 12, 0, 27, 15, 14, 7, 12, 5, 27, 20, 19, 7, 0, 5, 15, 14], .keep 5, .keep 5, .keep 2, .keep 3, .keep 5, .keep 5, .keep 7, .keep 13, .keep 12, .keep 17, .keep 13, .keep 10, .keep 18, .keep 9, .keep 13, .keep 8, .keep 12, .keep 17, .keep 21, .keep 20, .keep 17, .keep 18, .keep 19, .keep 16, .keep 14, .keep 10, .keep 18, .keep 8, .keep 12, .keep 13, .keep 9, .keep 10, .keep 11, .keep 5, .keep 2]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_390_2 : refineOk [5, 7, 11, 13] 65 22 2508 covers_390_2 = true := by decide +kernel
-private theorem length_390_2 : 2508 + (covers_390_2.map width).sum = 3810 := by decide +kernel
-private def covers_390_3 : List Cell := [.keep 3, .keep 4, .keep 1, .keep 4, .keep 1, .cut [19, 1, 51, 16, 43, 8, 58, 23, 56, 21, 3, 8, 1, 23, 16, 21, 3], .cut [2, 18, 0, 50, 15, 42, 7, 57, 22, 55, 20, 2, 7, 0, 22, 15, 20], .cut [19, 1, 17, 27, 49, 14, 41, 6, 56, 21, 54, 19, 1, 6, 56, 21, 14], .cut [13, 18, 0, 16, 26, 48, 13, 40, 5, 55, 20, 53, 18, 0, 5, 55, 20], .keep 3, .cut [36, 1, 51, 16, 9, 14, 7, 12, 22, 44, 9, 36, 1, 51, 16, 49, 14], .cut [13, 35, 0, 50, 15, 8, 13, 6, 11, 21, 43, 8, 35, 0, 50, 15, 48], .cut [47, 12, 34, 10, 49, 14, 7, 12, 5, 10, 20, 42, 7, 34, 5, 49, 14], .cut [13, 46, 11, 33, 9, 48, 13, 6, 11, 4, 9, 19, 41, 6, 33, 4, 48], .cut [47, 12, 45, 10, 32, 8, 47, 12, 5, 10, 3, 8, 18, 40, 5, 32, 3], .cut [2, 46, 11, 44, 9, 31, 7, 46, 11, 4, 9, 2, 7, 17, 39, 4, 31], .cut [30, 1, 45, 10, 43, 8, 30, 6, 45, 10, 3, 8, 1, 6, 16, 38, 3], .cut [2, 29, 0, 44, 9, 42, 7, 29, 5, 44, 9, 2, 7, 0, 5, 15, 37], .keep 5, .keep 5, .keep 7, .keep 3, .keep 4, .keep 5, .keep 6, .keep 7, .keep 8, .keep 12, .keep 18, .keep 7, .keep 10, .keep 18, .keep 12, .keep 18, .keep 12, .keep 17, .keep 15, .keep 21, .keep 17, .keep 17, .keep 8, .keep 10, .keep 12, .keep 13, .keep 13, .keep 15, .keep 17, .keep 17, .keep 11, .keep 5, .keep 5, .keep 9, .keep 11, .keep 7, .keep 8, .keep 7, .keep 7, .keep 1, .keep 5, .keep 5, .keep 5, .keep 7, .keep 5, .keep 2, .keep 11, .keep 10, .keep 9, .keep 18, .keep 15, .keep 23, .keep 12, .keep 23, .keep 12, .keep 20, .keep 15, .keep 20, .keep 10, .keep 12, .keep 6, .keep 7, .keep 7, .keep 6, .keep 4, .keep 5, .keep 5, .keep 1, .keep 5, .keep 7, .keep 8, .keep 9, .keep 6, .keep 10, .keep 10, .keep 14, .keep 15, .keep 10, .keep 16, .keep 9, .keep 5, .keep 10, .keep 11, .keep 7, .keep 7, .keep 8, .keep 8, .keep 10, .keep 12, .keep 13, .keep 15, .keep 12, .keep 15, .keep 12, .keep 21, .keep 14, .keep 21, .keep 12, .keep 25, .keep 13, .keep 15, .keep 12, .keep 10, .keep 5, .keep 2, .cut [19, 12, 0, 27, 49, 14, 7, 12, 5, 27, 20, 19, 7, 0, 5, 49, 14], .keep 4, .cut [2, 29, 0, 44, 9, 14, 7, 29, 22, 44, 9, 2, 7, 0, 22, 15, 14], .cut [13, 1, 28, 16, 43, 8, 13, 6, 28, 21, 43, 8, 1, 6, 16, 21, 14], .cut [13, 12, 0, 27, 15, 42, 7, 12, 5, 27, 20, 42, 7, 0, 5, 15, 20]]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_390_3 : refineOk [5, 7, 11, 13] 65 22 3810 covers_390_3 = true := by decide +kernel
-private theorem length_390_3 : 3810 + (covers_390_3.map width).sum = 4960 := by decide +kernel
-private def covers_390_4 : List Cell := [.keep 3, .cut [36, 1, 11, 16, 9, 8, 24, 23, 11, 38, 3, 8, 1, 23, 16, 38, 3], .cut [2, 35, 0, 10, 15, 8, 7, 23, 22, 10, 37, 2, 7, 0, 22, 15, 37], .cut [36, 1, 34, 16, 9, 14, 7, 6, 22, 21, 9, 36, 1, 6, 16, 21, 14], .cut [13, 35, 0, 33, 15, 8, 13, 6, 5, 21, 20, 8, 35, 0, 5, 15, 20], .keep 3, .cut [2, 1, 11, 16, 9, 31, 24, 29, 11, 4, 9, 2, 1, 17, 16, 4, 31], .cut [30, 1, 0, 10, 15, 8, 30, 23, 28, 10, 3, 8, 1, 0, 16, 15, 3], .cut [2, 29, 0, 27, 9, 14, 7, 29, 22, 27, 9, 2, 7, 0, 22, 15, 14], .cut [13, 1, 28, 61, 26, 8, 13, 6, 28, 21, 26, 8, 1, 6, 56, 21, 14], .cut [13, 12, 0, 27, 60, 25, 7, 12, 5, 27, 20, 25, 7, 0, 5, 55, 20], .keep 3, .cut [19, 1, 51, 16, 9, 8, 58, 23, 56, 21, 3, 8, 1, 23, 16, 21, 3], .cut [2, 18, 0, 50, 15, 8, 7, 57, 22, 55, 20, 2, 7, 0, 22, 15, 20], .cut [19, 1, 17, 27, 49, 14, 7, 6, 56, 21, 54, 19, 1, 6, 56, 21, 14], .cut [13, 18, 0, 16, 26, 48, 13, 6, 5, 55, 20, 53, 18, 0, 5, 55, 20], .keep 3, .cut [2, 1, 51, 16, 9, 14, 7, 12, 22, 44, 9, 2, 1, 51, 16, 49, 14], .cut [13, 1, 0, 50, 15, 8, 13, 6, 11, 21, 43, 8, 1, 0, 50, 15, 48], .cut [47, 12, 0, 10, 49, 14, 7, 12, 5, 10, 20, 42, 7, 0, 5, 49, 14], .keep 4, .cut [2, 12, 0, 44, 9, 42, 7, 12, 5, 44, 9, 2, 7, 0, 5, 15, 37], .keep 5, .keep 7]
-set_option maxHeartbeats 3200000 in
-set_option maxRecDepth 40000 in
-private theorem check_390_4 : refineOk [5, 7, 11, 13] 65 22 4960 covers_390_4 = true := by decide +kernel
-private theorem length_390_4 : 4960 + (covers_390_4.map width).sum = 5005 := by decide +kernel
-
-private theorem case_390 (a : ℕ) : span [17, 5, 7, 11, 13] a 65 ≤ 22 := by
-  have ha := Nat.mod_lt a (by decide : 0 < 5005)
-  have hp : ∀ p ∈ ([5, 7, 11, 13] : List ℕ), p ∣ 5005 := by simp <;> omega
-  by_cases cut2508 : a%5005 < 2508
-  ·
-    by_cases cut1193 : a%5005 < 1193
-    ·
-      exact refine_bound [5, 7, 11, 13] 5005 65 22 hp covers_390_0 0 a check_390_0 (by omega) (by rw [length_390_0]; omega)
-    ·
-      exact refine_bound [5, 7, 11, 13] 5005 65 22 hp covers_390_1 1193 a check_390_1 (by omega) (by rw [length_390_1]; omega)
-  ·
-    by_cases cut3810 : a%5005 < 3810
-    ·
-      exact refine_bound [5, 7, 11, 13] 5005 65 22 hp covers_390_2 2508 a check_390_2 (by omega) (by rw [length_390_2]; omega)
-    ·
-      by_cases cut4960 : a%5005 < 4960
-      ·
-        exact refine_bound [5, 7, 11, 13] 5005 65 22 hp covers_390_3 3810 a check_390_3 (by omega) (by rw [length_390_3]; omega)
-      ·
-        exact refine_bound [5, 7, 11, 13] 5005 65 22 hp covers_390_4 4960 a check_390_4 (by omega) (by rw [length_390_4]; omega)
-
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 10000 in
-private theorem small_390 : ∀ i : Fin 18, piFast (i.val+390) ≤ piFast i.val + piFast 390+1 := by
-  decide +kernel
-private theorem upper_390 (x : ℕ) : pi2 (x+390) ≤ pi2 x + pi2 390+1 := by
-  by_cases hx : x < 18
-  · exact small_transfer 390 (by decide) small_390 x hx
-  · have hb := count_le [17, 5, 7, 11, 13] (by simp <;> omega) x 390 (by omega)
-    change pi2 (x+390) ≤ pi2 x + span [17, 5, 7, 11, 13] ((x+1)/6) 65 at hb
-    have hc := case_390 ((x+1)/6)
-    have hd : piFast 390+1 = 22 := by decide +kernel
-    rw [piFast_eq 390 (by decide)] at hd
-    omega
-
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
-private theorem critical (x y : ℕ) (hy : y ≤ 390) : pi2 (x+y) ≤ pi2 x + pi2 y + 1 := by
-  by_cases cut137 : y < 137
-  ·
-    by_cases cut29 : y < 29
-    ·
-      by_cases cut5 : y < 5
-      ·
-        by_cases cut3 : y < 3
-        ·
-          have hpi := noChange 0 y 2 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+2 by omega)
-          have hu := upper_2 x
-          omega
-        ·
-          have hpi := noChange 3 y 4 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+4 by omega)
-          have hu := upper_4 x
-          omega
-      ·
-        by_cases cut11 : y < 11
-        ·
-          have hpi := noChange 5 y 10 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+10 by omega)
-          have hu := upper_10 x
-          omega
-        ·
-          by_cases cut17 : y < 17
-          ·
-            have hpi := noChange 11 y 16 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+16 by omega)
-            have hu := upper_16 x
-            omega
-          ·
-            have hpi := noChange 17 y 28 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+28 by omega)
-            have hu := upper_28 x
-            omega
-    ·
-      by_cases cut71 : y < 71
-      ·
-        by_cases cut41 : y < 41
-        ·
-          have hpi := noChange 29 y 40 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+40 by omega)
-          have hu := upper_40 x
-          omega
-        ·
-          by_cases cut59 : y < 59
-          ·
-            have hpi := noChange 41 y 58 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+58 by omega)
-            have hu := upper_58 x
-            omega
-          ·
-            have hpi := noChange 59 y 70 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+70 by omega)
-            have hu := upper_70 x
-            omega
-      ·
-        by_cases cut101 : y < 101
-        ·
-          have hpi := noChange 71 y 100 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+100 by omega)
-          have hu := upper_100 x
-          omega
-        ·
-          by_cases cut107 : y < 107
-          ·
-            have hpi := noChange 101 y 106 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+106 by omega)
-            have hu := upper_106 x
-            omega
-          ·
-            have hpi := noChange 107 y 136 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+136 by omega)
-            have hu := upper_136 x
-            omega
-  ·
-    by_cases cut227 : y < 227
-    ·
-      by_cases cut179 : y < 179
-      ·
-        by_cases cut149 : y < 149
-        ·
-          have hpi := noChange 137 y 148 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+148 by omega)
-          have hu := upper_148 x
-          omega
-        ·
-          have hpi := noChange 149 y 178 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+178 by omega)
-          have hu := upper_178 x
-          omega
-      ·
-        by_cases cut191 : y < 191
-        ·
-          have hpi := noChange 179 y 190 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+190 by omega)
-          have hu := upper_190 x
-          omega
-        ·
-          by_cases cut197 : y < 197
-          ·
-            have hpi := noChange 191 y 196 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+196 by omega)
-            have hu := upper_196 x
-            omega
-          ·
-            have hpi := noChange 197 y 226 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+226 by omega)
-            have hu := upper_226 x
-            omega
-    ·
-      by_cases cut281 : y < 281
-      ·
-        by_cases cut239 : y < 239
-        ·
-          have hpi := noChange 227 y 238 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+238 by omega)
-          have hu := upper_238 x
-          omega
-        ·
-          by_cases cut269 : y < 269
-          ·
-            have hpi := noChange 239 y 268 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+268 by omega)
-            have hu := upper_268 x
-            omega
-          ·
-            have hpi := noChange 269 y 280 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+280 by omega)
-            have hu := upper_280 x
-            omega
-      ·
-        by_cases cut311 : y < 311
-        ·
-          have hpi := noChange 281 y 310 (by decide) (by omega) (by omega) (by decide +kernel)
-          have hm := pi2_mono (show x+y ≤ x+310 by omega)
-          have hu := upper_310 x
-          omega
-        ·
-          by_cases cut347 : y < 347
-          ·
-            have hpi := noChange 311 y 346 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+346 by omega)
-            have hu := upper_346 x
-            omega
-          ·
-            have hpi := noChange 347 y 390 (by decide) (by omega) (by omega) (by decide +kernel)
-            have hm := pi2_mono (show x+y ≤ x+390 by omega)
-            have hu := upper_390 x
-            omega
 theorem OMA.solution : OMA.R_mo_363012_R1.H1 := by
-  intro x y _ _ hy
-  exact critical x y hy
-/- Finite wheel sizes and number of conjoined blocks; each block is checked by reduction. -/
--- (2, 1, 1, 1)
--- (4, 1, 1, 1)
--- (10, 1, 1, 2)
--- (16, 1, 1, 3)
--- (28, 1, 1, 5)
--- (40, 5, 1, 11)
--- (58, 5, 2, 23)
--- (70, 5, 2, 27)
--- (100, 35, 8, 163)
--- (106, 35, 7, 154)
--- (136, 385, 40, 1265)
--- (148, 385, 36, 1249)
--- (178, 385, 42, 1603)
--- (190, 385, 39, 1594)
--- (196, 35, 8, 291)
--- (226, 385, 47, 2124)
--- (238, 385, 40, 1945)
--- (268, 5005, 300, 18205)
--- (280, 385, 50, 2685)
--- (310, 5005, 300, 20305)
--- (346, 5005, 383, 26836)
--- (390, 5005, 536, 39309)
+  intro x y hx hy hy390
+  by_cases hx18 : x < 18
+  · have hfin := finite_ok
+    unfold checkFinite at hfin
+    rw [List.all_eq_true] at hfin
+    have hx' := hfin (x - 2) (List.mem_range.mpr (by omega))
+    dsimp only at hx'
+    rw [List.all_eq_true] at hx'
+    have hy' := hx' (y - 2) (List.mem_range.mpr (by omega))
+    rw [Nat.ble_eq] at hy'
+    have ex : x - 2 + 2 = x := by omega
+    have ey : y - 2 + 2 = y := by omega
+    rw [ex, ey] at hy'
+    have hlen : (pi2List 408).length = 409 := pi2List_length 408
+    have hxy : (pi2List 408)[x + y]! = pi2 (x + y) := by
+      rw [getElem!_pos (c := pi2List 408) (x + y) (by omega)]
+      exact pi2List_getElem_lt 408 (x + y) (by omega)
+    have hxval : (pi2List 408)[x]! = pi2 x := by
+      rw [getElem!_pos (c := pi2List 408) x (by omega)]
+      exact pi2List_getElem_lt 408 x (by omega)
+    have hyval : (pi2List 408)[y]! = pi2 y := by
+      rw [getElem!_pos (c := pi2List 408) y (by omega)]
+      exact pi2List_getElem_lt 408 y (by omega)
+    omega
+  have hxge : 18 ≤ x := by omega
+  have hps1 : ∀ p ∈ t1, p.2.2 ≤ twBound p.1 ∧ p.2.1 ≤ 390 := fun p hp =>
+    all_tw_ok p (by simp [hp])
+  have hps2 : ∀ p ∈ t2, p.2.2 ≤ twBound p.1 ∧ p.2.1 ≤ 390 := fun p hp =>
+    all_tw_ok p (by simp [hp])
+  have hps3 : ∀ p ∈ t3, p.2.2 ≤ twBound p.1 ∧ p.2.1 ≤ 390 := fun p hp =>
+    all_tw_ok p (by simp [hp])
+  have hps4 : ∀ p ∈ t4, p.2.2 ≤ twBound p.1 ∧ p.2.1 ≤ 390 := fun p hp =>
+    all_tw_ok p (by simp [hp])
+  by_cases hy1 : y ≤ 132
+  · have hpi := pi2_add_le_bitCount x ((m7 >>> ((x + 1) % 210)) &&& mask132) y (fun i hi ht => by
+      rw [m7_shift_testBit hy1 hi]
+      exact twin_ok7 (by omega) ht)
+    have hr := allN_spec tier1_ok ((x + 1) % 210) (Nat.mod_lt _ (by decide))
+    obtain ⟨lo, hi, tv, hmem, hlo, hhi⟩ := cover_t1 hy hy1
+    have hbc := chkPairs_bound hps1 hr hmem hlo hhi
+    omega
+  by_cases hy2 : y ≤ 264
+  · have hpi := pi2_add_le_bitCount x ((m11 >>> ((x + 1) % 2310)) &&& mask264) y (fun i hi ht => by
+      rw [m11_shift_testBit (by simp [mask264, Nat.shiftLeft_eq]) (by decide) hy2 i hi]
+      exact twin_ok11 (by omega) ht)
+    have hr := allN_spec tier2_ok ((x + 1) % 2310) (Nat.mod_lt _ (by decide))
+    obtain ⟨lo, hi, tv, hmem, hlo, hhi⟩ := cover_t2 (by omega) hy2
+    have hbc := chkPairs_bound hps2 hr hmem hlo hhi
+    omega
+  by_cases hy3 : y ≤ 342
+  · have hr0 := allN_spec tier3_ok ((x + 1) % 2310) (Nat.mod_lt _ (by decide))
+    rw [Bool.or_eq_true] at hr0
+    obtain ⟨lo, hi, tv, hmem, hlo, hhi⟩ := cover_t3 (by omega) hy3
+    rcases hr0 with hc11 | hc13
+    · have hpi := pi2_add_le_bitCount x ((m11 >>> ((x + 1) % 2310)) &&& mask342) y (fun i hi ht => by
+        rw [m11_shift_testBit (by simp [mask342, Nat.shiftLeft_eq]) (by decide) hy3 i hi]
+        exact twin_ok11 (by omega) ht)
+      have hbc := chkPairs_bound hps3 hc11 hmem hlo hhi
+      omega
+    · let k1 := (x + 1) % 30030 / 2310
+      have hk1 : k1 < 13 := by
+        have hlt := Nat.mod_lt (x + 1) (by decide : 0 < 30030)
+        omega
+      have hr1 := allN_spec hc13 k1 hk1
+      have hmod1 : (x + 1) % 30030 = (x + 1) % 2310 + k1 * 2310 := by
+        have hd : (x + 1) % 30030 % 2310 = (x + 1) % 2310 := Nat.mod_mod_of_dvd _ (by decide : 2310 ∣ 30030)
+        omega
+      rw [← hmod1] at hr1
+      have hpi := pi2_add_le_bitCount x (((m11 >>> ((x + 1) % 2310)) &&& mask342) &&& (m13 >>> (((x + 1) % 30030) % 13))) y (fun i hi ht => by
+        rw [Nat.testBit_land, m11_shift_testBit (by simp [mask342, Nat.shiftLeft_eq]) (by decide) hy3 i hi,
+            m13_shift_testBit (by omega) hi]
+        simp [twin_ok11 (by omega) ht, twin_okp13 (by omega) ht])
+      have hbc := chkPairs_bound hps3 hr1 hmem hlo hhi
+      omega
+  · have hr0 := allN_spec tier4_ok ((x + 1) % 2310) (Nat.mod_lt _ (by decide))
+    rw [Bool.or_eq_true] at hr0
+    obtain ⟨lo, hi, tv, hmem, hlo, hhi⟩ := cover_t4 (by omega) hy390
+    rcases hr0 with hc11 | hc13
+    · have hpi := pi2_add_le_bitCount x ((m11 >>> ((x + 1) % 2310)) &&& mask390) y (fun i hi ht => by
+        rw [m11_shift_testBit (by simp [mask390, Nat.shiftLeft_eq]) (by decide) hy390 i hi]
+        exact twin_ok11 (by omega) ht)
+      have hbc := chkPairs_bound hps4 hc11 hmem hlo hhi
+      omega
+    · let k1 := (x + 1) % 30030 / 2310
+      have hk1 : k1 < 13 := by
+        have hlt := Nat.mod_lt (x + 1) (by decide : 0 < 30030)
+        omega
+      have hr1 := allN_spec hc13 k1 hk1
+      have hmod1 : (x + 1) % 30030 = (x + 1) % 2310 + k1 * 2310 := by
+        have hd : (x + 1) % 30030 % 2310 = (x + 1) % 2310 := Nat.mod_mod_of_dvd _ (by decide : 2310 ∣ 30030)
+        omega
+      rw [← hmod1, Bool.or_eq_true] at hr1
+      rcases hr1 with hc13' | hc17
+      · have hpi := pi2_add_le_bitCount x (((m11 >>> ((x + 1) % 2310)) &&& mask390) &&& (m13 >>> (((x + 1) % 30030) % 13))) y (fun i hi ht => by
+          rw [Nat.testBit_land, m11_shift_testBit (by simp [mask390, Nat.shiftLeft_eq]) (by decide) hy390 i hi,
+              m13_shift_testBit hy390 hi]
+          simp [twin_ok11 (by omega) ht, twin_okp13 (by omega) ht])
+        have hbc := chkPairs_bound hps4 hc13' hmem hlo hhi
+        omega
+      · let k2 := (x + 1) % 510510 / 30030
+        have hk2 : k2 < 17 := by
+          have hlt := Nat.mod_lt (x + 1) (by decide : 0 < 510510)
+          omega
+        have hr2 := allN_spec hc17 k2 hk2
+        have hmod2 : (x + 1) % 510510 = (x + 1) % 30030 + k2 * 30030 := by
+          have hd : (x + 1) % 510510 % 30030 = (x + 1) % 30030 := Nat.mod_mod_of_dvd _ (by decide : 30030 ∣ 510510)
+          omega
+        rw [← hmod2] at hr2
+        have hpi := pi2_add_le_bitCount x ((((m11 >>> ((x + 1) % 2310)) &&& mask390) &&& (m13 >>> (((x + 1) % 30030) % 13))) &&&
+          (m17 >>> (((x + 1) % 510510) % 17))) y (fun i hi ht => by
+          rw [Nat.testBit_land, Nat.testBit_land,
+              m11_shift_testBit (by simp [mask390, Nat.shiftLeft_eq]) (by decide) hy390 i hi,
+              m13_shift_testBit hy390 hi, m17_shift_testBit hy390 hi]
+          simp [twin_ok11 (by omega) ht, twin_okp13 (by omega) ht, twin_okp17 (by omega) ht])
+        have hbc := chkPairs_bound hps4 hr2 hmem hlo hhi
+        omega
