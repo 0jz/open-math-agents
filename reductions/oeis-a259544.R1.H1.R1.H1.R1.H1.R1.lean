@@ -4,9 +4,9 @@ import Mathlib
 # Six-element subset-average reduction
 
 Normalize a six-element set by subtracting its minimum. A finite certificate
-checks all normalized sets with first positive element 1 and diameter at most 30.
+checks all normalized sets with first positive element 1 or 2 and diameter at most 30.
 The 124 linear equalities each supply two distinct subsets with the same mean.
-The two remaining hypotheses cover first gaps of at least two and sizes 7 through 10.
+The two remaining hypotheses cover first gaps of at least three and sizes 7 through 10.
 -/
 
 namespace SixGapCertificate
@@ -167,13 +167,63 @@ lemma compact_certificate :
   (∀ r ∈ Finset.Icc 26 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 1 25 r s t = true) ∧
   (∀ r ∈ Finset.Icc 27 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 1 26 r s t = true) ∧
   (∀ r ∈ Finset.Icc 28 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 1 27 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 4 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 3 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 5 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 4 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 6 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 5 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 7 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 6 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 8 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 7 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 9 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 8 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 10 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 9 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 11 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 10 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 12 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 11 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 13 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 12 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 14 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 13 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 15 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 14 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 16 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 15 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 17 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 16 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 18 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 17 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 19 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 18 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 20 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 19 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 21 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 20 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 22 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 21 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 23 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 22 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 24 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 23 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 25 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 24 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 26 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 25 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 27 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 26 r s t = true) ∧
+  (∀ r ∈ Finset.Icc 28 28, ∀ s ∈ Finset.Icc (r+1) 29, ∀ t ∈ Finset.Icc (s+1) 30, f 2 27 r s t = true) ∧
   (∀ p q r s t : ℕ, f p q r s t = true →
     let z : Fin 6 → ℕ := fun i =>
       if i = 0 then 0 else if i = 1 then p else if i = 2 then q else if i = 3 then r else if i = 4 then s else t
     ∃ u v : Finset (Fin 6), u.Nonempty ∧ v.Nonempty ∧ u ≠ v ∧
       (∑ i ∈ u, z i) * v.card = (∑ i ∈ v, z i) * u.card) := by
   dsimp only
-  refine ⟨?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ ⟩
+  refine ⟨?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ , ?_ ⟩
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
@@ -586,7 +636,7 @@ lemma finite_collision_one : ∀ q ∈ Finset.Icc 2 27, ∀ r ∈ Finset.Icc (q 
       (∑ i ∈ u, z i) * v.card = (∑ i ∈ v, z i) * u.card := by
   have hc := compact_certificate
   dsimp only at hc
-  rcases hc with ⟨c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, sound⟩
+  rcases hc with ⟨c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, sound⟩
   intro q hq r hr s hs t ht
   simp only [Finset.mem_Icc] at hq
   obtain ⟨hlo, hhi⟩ := hq
@@ -650,6 +700,99 @@ theorem six_set_first_gap_one (S : Finset ℕ) (hcard : S.card = 6)
     finite_collision_one q bounds.1 r bounds.2.1 s bounds.2.2.1 t bounds.2.2.2
   let z : Fin 6 → ℕ := fun i =>
     if i = 0 then 0 else if i = 1 then 1 else if i = 2 then q else if i = 3 then r else if i = 4 then s else t
+  change (∑ i ∈ u, z i) * w.card = (∑ i ∈ w, z i) * u.card at heq
+  have hz (i : Fin 6) : v i = v 0 + z i := by
+    fin_cases i <;> simp [z, q, r, s, t] <;> omega
+  have hset (a : Finset (Fin 6)) : a.map e.toEmbedding ⊆ S := by
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
+    exact hmem i
+  have hsum (a : Finset (Fin 6)) :
+      (∑ x ∈ a.map e.toEmbedding, x) = a.card * v 0 + ∑ i ∈ a, z i := by
+    rw [Finset.sum_map]
+    change (∑ i ∈ a, v i) = _
+    calc
+      _ = ∑ i ∈ a, (v 0 + z i) := Finset.sum_congr rfl (fun i _ => hz i)
+      _ = _ := by simp [Finset.sum_add_distrib]
+  apply hne
+  apply Finset.map_injective e.toEmbedding
+  apply hmeans (u.map e.toEmbedding) (w.map e.toEmbedding) (hset u) (hset w)
+    (Finset.map_nonempty.mpr hu) (Finset.map_nonempty.mpr hw)
+  rw [hsum, hsum, Finset.card_map, Finset.card_map, Nat.add_mul, Nat.add_mul, heq]
+  have hbase : u.card * v 0 * w.card = w.card * v 0 * u.card := by ac_rfl
+  rw [hbase]
+
+
+
+lemma finite_collision_two : ∀ q ∈ Finset.Icc 3 27, ∀ r ∈ Finset.Icc (q + 1) 28,
+    ∀ s ∈ Finset.Icc (r + 1) 29, ∀ t ∈ Finset.Icc (s + 1) 30,
+    let z : Fin 6 → ℕ := fun i =>
+      if i = 0 then 0 else if i = 1 then 2 else if i = 2 then q else if i = 3 then r else if i = 4 then s else t
+    ∃ u v : Finset (Fin 6), u.Nonempty ∧ v.Nonempty ∧ u ≠ v ∧
+      (∑ i ∈ u, z i) * v.card = (∑ i ∈ v, z i) * u.card := by
+  have hc := compact_certificate
+  dsimp only at hc
+  rcases hc with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, sound⟩
+  intro q hq r hr s hs t ht
+  simp only [Finset.mem_Icc] at hq
+  obtain ⟨hlo, hhi⟩ := hq
+  interval_cases q
+  · exact sound 2 3 r s t (d3 r hr s hs t ht)
+  · exact sound 2 4 r s t (d4 r hr s hs t ht)
+  · exact sound 2 5 r s t (d5 r hr s hs t ht)
+  · exact sound 2 6 r s t (d6 r hr s hs t ht)
+  · exact sound 2 7 r s t (d7 r hr s hs t ht)
+  · exact sound 2 8 r s t (d8 r hr s hs t ht)
+  · exact sound 2 9 r s t (d9 r hr s hs t ht)
+  · exact sound 2 10 r s t (d10 r hr s hs t ht)
+  · exact sound 2 11 r s t (d11 r hr s hs t ht)
+  · exact sound 2 12 r s t (d12 r hr s hs t ht)
+  · exact sound 2 13 r s t (d13 r hr s hs t ht)
+  · exact sound 2 14 r s t (d14 r hr s hs t ht)
+  · exact sound 2 15 r s t (d15 r hr s hs t ht)
+  · exact sound 2 16 r s t (d16 r hr s hs t ht)
+  · exact sound 2 17 r s t (d17 r hr s hs t ht)
+  · exact sound 2 18 r s t (d18 r hr s hs t ht)
+  · exact sound 2 19 r s t (d19 r hr s hs t ht)
+  · exact sound 2 20 r s t (d20 r hr s hs t ht)
+  · exact sound 2 21 r s t (d21 r hr s hs t ht)
+  · exact sound 2 22 r s t (d22 r hr s hs t ht)
+  · exact sound 2 23 r s t (d23 r hr s hs t ht)
+  · exact sound 2 24 r s t (d24 r hr s hs t ht)
+  · exact sound 2 25 r s t (d25 r hr s hs t ht)
+  · exact sound 2 26 r s t (d26 r hr s hs t ht)
+  · exact sound 2 27 r s t (d27 r hr s hs t ht)
+
+/-- Exclude a six-element set of diameter at most 30 when its first two
+positive gap from its minimum is 2. -/
+theorem six_set_first_gap_two (S : Finset ℕ) (hcard : S.card = 6)
+    (hdiam : (S.orderEmbOfFin hcard) 5 ≤ (S.orderEmbOfFin hcard) 0 + 30)
+    (hgap1 : (S.orderEmbOfFin hcard) 1 = (S.orderEmbOfFin hcard) 0 + 2)
+    :
+    ¬ hasDistinctMeans S := by
+  intro hmeans
+  let e := S.orderEmbOfFin hcard
+  let v : Fin 6 → ℕ := e
+  have hmem (i : Fin 6) : v i ∈ S := S.orderEmbOfFin_mem hcard i
+  have h01 : v 0 < v 1 := e.strictMono (by decide)
+  have h12 : v 1 < v 2 := e.strictMono (by decide)
+  have h23 : v 2 < v 3 := e.strictMono (by decide)
+  have h34 : v 3 < v 4 := e.strictMono (by decide)
+  have h45 : v 4 < v 5 := e.strictMono (by decide)
+  have hhi : v 5 ≤ v 0 + 30 := hdiam
+  let q := v 2 - v 0
+  let r := v 3 - v 0
+  let s := v 4 - v 0
+  let t := v 5 - v 0
+  have hg1 : v 1 = v 0 + 2 := hgap1
+  have bounds : q ∈ Finset.Icc 3 27 ∧ r ∈ Finset.Icc (q + 1) 28 ∧ s ∈ Finset.Icc (r + 1) 29 ∧
+      t ∈ Finset.Icc (s + 1) 30 := by
+    simp only [Finset.mem_Icc, q, r, s, t]
+    omega
+  obtain ⟨u, w, hu, hw, hne, heq⟩ :=
+    finite_collision_two q bounds.1 r bounds.2.1 s bounds.2.2.1 t bounds.2.2.2
+  let z : Fin 6 → ℕ := fun i =>
+    if i = 0 then 0 else if i = 1 then 2 else if i = 2 then q else if i = 3 then r else if i = 4 then s else t
   change (∑ i ∈ u, z i) * w.card = (∑ i ∈ w, z i) * u.card at heq
   have hz (i : Fin 6) : v i = v 0 + z i := by
     fin_cases i <;> simp [z, q, r, s, t] <;> omega
@@ -754,11 +897,11 @@ open SixGapCertificate OMA.S_oeis_a259544
 
 namespace OMA.R_oeis_a259544_R1_H1_R1_H1_R1_H1_R1
 
-/-- Six-element sets of diameter at most thirty with first gap at least two
+/-- Six-element sets of diameter at most thirty with first gap at least three
 have repeated subset means. -/
 def H1 : Prop := ∀ (S : Finset ℕ) (hcard : S.card = 6),
     S ⊆ Finset.Icc 1 31 →
-    (S.orderEmbOfFin hcard) 1 ≠ (S.orderEmbOfFin hcard) 0 + 1 →
+    (S.orderEmbOfFin hcard) 0 + 3 ≤ (S.orderEmbOfFin hcard) 1 →
     ¬ hasDistinctMeans S
 
 /-- The bound for seven through ten elements. -/
@@ -786,7 +929,11 @@ theorem main : H1 → H2 → OMA.R_oeis_a259544_R1_H1_R1_H1_R1.H1 := by
       have hdiam : (S.orderEmbOfFin hcard) 5 ≤ (S.orderEmbOfFin hcard) 0 + 30 := by omega
       by_cases hgap : (S.orderEmbOfFin hcard) 1 = (S.orderEmbOfFin hcard) 0 + 1
       · exact six_set_first_gap_one S hcard hdiam hgap hgood
-      · exact h1 S hcard hsub hgap hgood
+      · by_cases hgap2 : (S.orderEmbOfFin hcard) 1 = (S.orderEmbOfFin hcard) 0 + 2
+        · exact six_set_first_gap_two S hcard hdiam hgap2 hgood
+        · have hstrict : (S.orderEmbOfFin hcard) 0 < (S.orderEmbOfFin hcard) 1 :=
+            (S.orderEmbOfFin hcard).strictMono (by decide)
+          exact h1 S hcard hsub (by omega) hgood
   · exact h2 n (by omega) hn10
 
 end OMA.R_oeis_a259544_R1_H1_R1_H1_R1_H1_R1
