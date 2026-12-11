@@ -36,14 +36,14 @@ theorem ends_iff (m : ℕ) : endsIn01 m ↔ 5 ≤ m ∧ m % 4 = 1 := by
   rcases lt_or_ge m 2 with h | h
   · interval_cases m <;> unfold endsIn01 <;> decide
   unfold endsIn01
-  rw [Nat.digits_def' (by decide) (by omega : 0<m),
-    Nat.digits_def' (by decide) (by omega : 0<m/2)]
+  rw [Nat.digits_def' (by decide) (by omega : 0 < m),
+    Nat.digits_def' (by decide) (by omega : 0 < m/2)]
   simp only [List.take_succ_cons, List.take_zero, List.cons.injEq, and_true]
   omega
 
 theorem nth_ends (n : ℕ) : Nat.nth endsIn01 n = 4*n+5 := by
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
+  induction n using Nat.strong_induction_on
+  next n ih =>
     rw [Nat.nth_eq_sInf]
     apply IsLeast.csInf_eq
     simp only [ends_iff]
