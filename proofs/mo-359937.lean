@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_359937
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
 open OMA.S_mo_359937
 
