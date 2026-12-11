@@ -41,8 +41,6 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | LegendreConjecture.legendre_conjecture | Legendre’s conjecture | /p/LegendreConjecture.legendre_conjecture | done | 1 | x^0.525 | yes | 2026-12-08 | Landau’s list via Chamberland–Straub. Baker–Harman–Pintz does not reach the square gap. |
 | itp-gaussian-interference-channel | Gaussian interference channel | /p/itp-gaussian-interference-channel | done | 1 | 1 bit | yes | 2026-12-08 | Etkin–Tse–Wang: within 1 bit/s/Hz. Exact region still open. |
 | wp-hilbert-s-sixteenth-problem | Hilbert’s 16th problem | /p/wp-hilbert-s-sixteenth-problem | done | 1 | H(2) | yes | 2026-12-08 | Audit: Bulletin PDF returned 403. Claims retargeted to arXiv:0910.3443 and Kaloshin arXiv:math/0111053. |
-| itp-broadcast-channel | Broadcast channel | /p/itp-broadcast-channel | done | 1 | unknown | yes | 2026-12-08 | Cover: capacity region still unknown; Marton is the best inner bound. |
-| itp-relay-channel | Relay channel | /p/itp-relay-channel | done | 1 | no formula | yes | 2026-12-08 | Audit: host www-isl.stanford.edu failed TLS. Link is now isl.stanford.edu. “Cut-set” renamed to the slides’ max-flow min-cut bound. |
 | cubic-lattice-ising-critical-point | Cubic Ising critical point | /physics/p/cubic-lattice-ising-critical-point | done | 1 | 0.22165 | yes | 2026-12-08 | No accepted exact 3D solution. Onsager is the 2D case. |
 | wp-zauner-s-conjecture | Zauner’s conjecture | /p/wp-zauner-s-conjecture | done | 1 | d² | yes | 2026-12-08 | SIC-POVMs for tomography. Numerical through dimension 151. |
 | wpc-log-rank-conjecture | Log-rank conjecture | /p/wpc-log-rank-conjecture | done | 1 | polylog | yes | 2026-12-08 | Lovett. Best general upper bound cited is O(√rank). |
@@ -52,7 +50,6 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | wp-does-a-moore-graph-with-girth-5-and-degree-57-exist | Moore graph of degree 57 | /p/wp-does-a-moore-graph-with-girth-5-and-degree-57-exist | done | 1 | degree 57 | yes | 2026-12-08 | Hoffman–Singleton left only degree 57 open for diameter 2. |
 | wpc-jones-unknot | Jones polynomial and the unknot | /p/wpc-jones-unknot | done | 1 | V = 1 | yes | 2026-12-08 | Lackenby: still open. Khovanov homology does detect the unknot. |
 | wpc-dynamic-optimality | Dynamic optimality | /p/wpc-dynamic-optimality | done | 1 | O(1) | yes | 2026-12-08 | Audit: card now states the proved factor O(log log n · log² log log n), which is Õ(log log n). |
-| wp-do-siegel-zeros-exist | Siegel zeros | /p/wp-do-siegel-zeros-exist | done | 1 | no Siegel zero | yes | 2026-12-08 | Audit: same Notices link swap as the abc entry. The q ≡ 3 (mod 4) sentence is in that PDF. |
 | OpenQuantumProblem13.mutuallyUnbiasedBases | Mutually unbiased bases | /p/OpenQuantumProblem13.mutuallyUnbiasedBases | done | 1 | prime power | yes | 2026-12-08 | Wocjan–Beth. Prime powers are settled; other dimensions are open. Dimension 6 has its own page. |
 | ComplexityTheory.NP_ne_coNP | NP ≠ coNP | /p/ComplexityTheory.NP_ne_coNP | done | 1 | P ≠ NP | yes | 2026-12-09 | Arora–Barak: the inequality implies P ≠ NP. No key length. |
 | ElliottHalberstamConjecture.elliott_halberstam | Elliott–Halberstam conjecture | /p/ElliottHalberstamConjecture.elliott_halberstam | done | 1 | ≤ 12 | yes | 2026-12-09 | Maynard’s EH bound. Polymath: 246 unconditional, 6 only under generalized EH. Not twin primes. |
@@ -74,7 +71,6 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | EllipticCurveRank.RatEllipticCurve.unbounded_rank_conjecture | Unbounded elliptic ranks | /p/EllipticCurveRank.RatEllipticCurve.unbounded_rank_conjecture | done | 1 | rank ≥ n | yes | 2026-12-09 | Page says unbounded. The same paper’s model says finitely many ranks above 21. |
 | Irrational.irrational_e_plus_pi | Is e + π irrational? | /p/Irrational.irrational_e_plus_pi | done | 1 | e + π | yes | 2026-12-09 | Still open. No engineering figure. |
 | square-lattice-saw-connective-constant | Square-lattice connective constant | /physics/p/square-lattice-saw-connective-constant | done | 1 | no formula | yes | 2026-12-09 | Published ceiling is Couronné. Tomar 2026 is an unrefereed tighter claim. |
-| lieb-oxford-inequality-optimal-constant | Lieb–Oxford constant | /physics/p/lieb-oxford-inequality-optimal-constant | done | 1 | 1.58 | yes | 2026-12-09 | Refereed ceiling 1.58. Pálsson 8 Dec 2026 is a preprint. |
 | wpc-heesch-problem | Heesch’s problem | /p/wpc-heesch-problem | done | 1 | Heesch 6 | yes | 2026-12-09 | Bašić. Hyperbolic plane is already unbounded. |
 | VizingConjecture.vizing_conjecture | Vizing’s conjecture | /p/VizingConjecture.vizing_conjecture | done | 1 | γ(G)γ(H) | yes | 2026-12-09 | Domination of Cartesian products. No facility-location claim. |
 | Rule30.centerColumn_frequency_half | Rule 30 center-column frequency | /p/Rule30.centerColumn_frequency_half | done | 1 | 1/2 | yes | 2026-12-09 | One of three prize questions. The $30,000 is not assigned to this question alone. |
@@ -91,10 +87,8 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | Exponentials.four_exponentials_conjecture | Four exponentials conjecture | /p/Exponentials.four_exponentials_conjecture | done | 1 | trivial | yes | 2026-12-09 | Waldschmidt. Weaker than Schanuel. No engineering constant. |
 | Bunyakovsky.bunyakovsky_conjecture | Bunyakovsky conjecture | /p/Bunyakovsky.bunyakovsky_conjecture | done | 1 | degree > 1 | yes | 2026-12-09 | Audit: hero figure is degree > 1, matching the open quadratic and cubic cases. |
 | PrimesAndPerfectSquares.infinite_prime_sq_add_one | Primes of the form n² + 1 | /p/PrimesAndPerfectSquares.infinite_prime_sq_add_one | done | 1 | n² + 1 | yes | 2026-12-09 | Audit: the conditional count is (0.68640…) Li(√(x−1)), as in the survey. |
-| wpc-separating-words | Separating words | /p/wpc-separating-words | done | 1 | n^{1/3} | yes | 2026-12-09 | Audit: card keeps Chase’s O(n^{1/3} log^7 n). 2026 preprints claiming fewer states are labeled as preprints. |
 | wpc-x-plus-y-sorting | X + Y sorting | /p/wpc-x-plus-y-sorting | done | 1 | o(n² log n) | yes | 2026-12-09 | Fredman’s O(n²) comparisons are not a RAM algorithm. |
 | wpc-mortality-2x2 | 2×2 matrix mortality | /p/wpc-mortality-2x2 | done | 1 | 2×2 | yes | 2026-12-09 | Decidable with at most one invertible matrix. 3×3 is undecidable. |
-| wpc-final-state-conjecture | Final state conjecture | /p/wpc-final-state-conjecture | done | 1 | small spin | yes | 2026-12-09 | Kerr stability for small angular momentum is proved. Generic data remain the conjecture. Nivat was removed: the built catalog lists it as known. |
 | TotalColoringConjecture.total_coloring_conjecture | Total coloring conjecture | /p/TotalColoringConjecture.total_coloring_conjecture | done | 1 | Δ + 2 | yes | 2026-12-09 | Molloy–Reed constant is 10^26, not 2. No scheduling system. |
 | Hall.hall_conjecture | Hall’s conjecture | /p/Hall.hall_conjecture | done | 1 | > 46.6 | yes | 2026-12-09 | Elkies’s constraint on any bound. Not a proof of abc. |
 | deep-water-stokes-wave-limiting-steepness | Extreme Stokes steepness | /physics/p/deep-water-stokes-wave-limiting-steepness | done | 1 | 0.14106… | yes | 2026-12-09 | Quoted numerical limit. The 120° corner is a different theorem. |
@@ -105,7 +99,6 @@ Status of the “Use cases if solved” block. Date of this table: 2026-12-08. P
 | pythagorean-three-body-problem-escape-proof | Pythagorean three-body problem | /physics/p/pythagorean-three-body-problem-escape-proof | done | 1 | escape | yes | 2026-12-09 | Converged integrations are not a proof of permanent escape. |
 | wpc-mumford-tate-conjecture | Mumford–Tate conjecture | /p/wpc-mumford-tate-conjecture | done | 1 | equivalent | yes | 2026-12-09 | Ullmo–Yafaev: three generalised conjectures are equivalent. None is proved there. |
 
-Total entries: 100.
-Entries upstream main took out before launch are kept on this branch: itp-broadcast-channel, itp-relay-channel, wp-do-siegel-zeros-exist, lieb-oxford-inequality-optimal-constant, wpc-separating-words, wpc-final-state-conjecture.
+Total entries: 94.
 
 The k-server conjecture was not added. A 2026 preprint (arXiv:2609.15979) claims the work-function algorithm is k-competitive.
