@@ -164,6 +164,38 @@ theorem prime_power_coprime_obstruction {n d e : ℕ} (hn : 3 ≤ n)
   have hre : r ∣ a e := prime_dvd_large_divisor_of_power hr hae hea
   exact hr.ne_one (Nat.eq_one_of_dvd_coprimes hcop hrd hre)
 
+/-- Divisors of a prime power form a chain under divisibility. -/
+theorem prime_power_divisors_comparable {t x y : ℕ} (hpow : IsPrimePow t)
+    (hx : x ∣ t) (hy : y ∣ t) : x ∣ y ∨ y ∣ x := by
+  obtain ⟨r, k, hr, _, heq⟩ := (isPrimePow_nat_iff _).mp hpow
+  rw [← heq] at hx hy
+  obtain ⟨i, _, rfl⟩ := (Nat.dvd_prime_pow hr).mp hx
+  obtain ⟨j, _, rfl⟩ := (Nat.dvd_prime_pow hr).mp hy
+  rcases le_total i j with h | h
+  · exact Or.inl (pow_dvd_pow r h)
+  · exact Or.inr (pow_dvd_pow r h)
+
+/-- Incomparable divisor terms rule out a prime-power sequence value. -/
+theorem incomparable_divisors_not_prime_power {n d e : ℕ} (hd : d ∣ n) (he : e ∣ n)
+    (hbad : ¬ (a d ∣ a e ∨ a e ∣ a d)) : ¬ IsPrimePow (a n) := by
+  intro hpow
+  exact hbad (prime_power_divisors_comparable hpow (term_dvd hd) (term_dvd he))
+
+/-- A prime-power candidate is obstructed by two incomparable divisor terms. -/
+theorem prime_power_incomparable_obstruction {n d e : ℕ} (hn : 3 ≤ n)
+    (hd : d ∣ n) (he : e ∣ n) (hbad : ¬ (a d ∣ a e ∨ a e ∣ a d))
+    (hpow : IsPrimePow (a (n - 1) + 1)) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
+  by_contra hnone
+  have hall : ∀ p : ℕ, p.Prime → p ∣ n → a (n / p) ∣ a (n - 1) + 1 := by
+    intro p hp hpdiv
+    by_contra hbadp
+    exact hnone ⟨p, hp, hpdiv, hbadp⟩
+  have hunit := (unit_iff_prime_cofactors hn).mpr hall
+  apply incomparable_divisors_not_prime_power hd he hbad
+  rw [hunit]
+  exact hpow
+
 /-- Odd indices not divisible by 3 with a candidate that is not a prime power. -/
 def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
   ¬ IsPrimePow (a (n - 1) + 1) → ¬ 3 ∣ n →
@@ -176,10 +208,10 @@ def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
-/-- Composite prime-power candidates when the divisor terms are pairwise non-coprime. -/
+/-- Composite prime-power candidates when the divisor terms form a divisibility chain. -/
 def H3 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
   ¬ (a (n - 1) + 1).Prime → IsPrimePow (a (n - 1) + 1) →
-  (∀ d e : ℕ, 2 ≤ d → 2 ≤ e → d ∣ n → e ∣ n → ¬ Nat.Coprime (a d) (a e)) →
+  (∀ d e : ℕ, d ∣ n → e ∣ n → a d ∣ a e ∨ a e ∣ a d) →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
@@ -195,14 +227,13 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
         by_contra hcop
         exact hbad ⟨d, hlt, hdvd, hcop⟩
       by_cases hpw : IsPrimePow (a (n - 1) + 1)
-      · by_cases hcert : ∃ d e : ℕ, 2 ≤ d ∧ 2 ≤ e ∧ d ∣ n ∧ e ∣ n ∧
-            Nat.Coprime (a d) (a e)
-        · obtain ⟨d, e, hd2, he2, hd, he, hc⟩ := hcert
-          exact prime_power_coprime_obstruction (by omega) hd2 he2 hd he hc hpw
-        · have hpair : ∀ d e : ℕ, 2 ≤ d → 2 ≤ e → d ∣ n → e ∣ n →
-              ¬ Nat.Coprime (a d) (a e) := by
-            intro d e hd2 he2 hd he hc
-            exact hcert ⟨d, e, hd2, he2, hd, he, hc⟩
+      · by_cases hcert : ∃ d e : ℕ, d ∣ n ∧ e ∣ n ∧ ¬ (a d ∣ a e ∨ a e ∣ a d)
+        · obtain ⟨d, e, hd, he, hc⟩ := hcert
+          exact prime_power_incomparable_obstruction (by omega) hd he hc hpw
+        · have hpair : ∀ d e : ℕ, d ∣ n → e ∣ n → a d ∣ a e ∨ a e ∣ a d := by
+            intro d e hd he
+            by_contra hc
+            exact hcert ⟨d, e, hd, he, hc⟩
           exact h3 n hn hodd hpow hp hpw hpair hnone
       · by_cases h3div : 3 ∣ n
         · exact h2 n hn hodd hpow hpw h3div hnone
