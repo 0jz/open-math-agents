@@ -1,88 +1,78 @@
 import OMAReductions.R_oeis_a189024_R1
 import Mathlib
 
-namespace A189024H
+namespace A189024W
 
-def noDiv (p : ℕ) : ℕ → ℕ → Bool
+def go (n : ℕ) : ℕ → ℕ → Bool
   | _, 0 => true
-  | d, f + 1 => if p < d * d then true else (p % d != 0 && noDiv p (d + 1) f)
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
 
-lemma noDiv_spec (p f : ℕ) : ∀ d, noDiv p d f = true → p < (d + f) * (d + f) →
-    ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p := by
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+  intro f
   induction f with
-  | zero => intro d _ h m h1 h2; simp at h; nlinarith
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    omega
   | succ f ih =>
-    intro d h hlt m h1 h2 hdvd
-    simp only [noDiv] at h
-    split_ifs at h with hc
-    · nlinarith
-    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-      rcases Nat.eq_or_lt_of_le h1 with rfl | h1
-      · exact h.1 (Nat.mod_eq_zero_of_dvd hdvd)
-      · exact ih (d + 1) h.2 (by rw [show d + 1 + f = d + (f + 1) by omega]; exact hlt) m h1 h2 hdvd
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+      omega
+    · simp only [h1, if_false]
+      by_cases h2 : n % d = 0
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
 
-def pb (p : ℕ) : Bool := 2 ≤ p && noDiv p 2 p
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
 
-lemma pb_prime (p : ℕ) (h : pb p = true) : p.Prime := by
-  simp only [pb, Bool.and_eq_true, decide_eq_true_eq] at h
-  rw [Nat.prime_def_le_sqrt]
-  refine ⟨h.1, fun m hm hle => noDiv_spec p p 2 h.2 (by nlinarith) m hm ?_⟩
-  exact Nat.le_sqrt.1 hle
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
 
-def fnd (n : ℕ) : ℕ → Bool
-  | 0 => false
-  | c + 1 => (c * c < n && c ≤ n && pb (n - c)) || fnd n c
 
-lemma fnd_spec (n c : ℕ) (h : fnd n c = true) : ∃ c', c' * c' < n ∧ c' ≤ n ∧ (n - c').Prime := by
-  induction c with
-  | zero => simp [fnd] at h
-  | succ c ih =>
-    simp only [fnd, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ⟨⟨h1, h2⟩, h3⟩ | h
-    · exact ⟨c, h1, h2, pb_prime _ h3⟩
-    · exact ih h
+def ok (n : ℕ) : Bool :=
+  (List.range 80).any (fun j => decide (j ≤ n) && ptest (n - j) && decide (j * j < n))
 
-def allOk (a : ℕ) : ℕ → Bool
-  | 0 => true
-  | c + 1 => fnd a 80 && allOk (a + 1) c
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+lemma all_ok : (List.range' 127 4874).all ok = true := by decide +kernel
 
-lemma allOk_spec (c : ℕ) : ∀ a, allOk a c = true → ∀ n, a ≤ n → n < a + c → fnd n 80 = true := by
-  induction c with
-  | zero => intro a _ n h1 h2; omega
-  | succ c ih =>
-    intro a h n h1 h2
-    simp only [allOk, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le h1 with rfl | h1
-    · exact h.1
-    · exact ih (a + 1) h.2 n h1 (by omega)
+end A189024W
 
-theorem c0 : allOk 127 1000 = true := by decide +kernel
-theorem c1 : allOk 1127 1000 = true := by decide +kernel
-theorem c2 : allOk 2127 1000 = true := by decide +kernel
-theorem c3 : allOk 3127 1000 = true := by decide +kernel
-theorem c4 : allOk 4127 874 = true := by decide +kernel
-
-end A189024H
-
-open A189024H in
 theorem OMA.solution : OMA.R_oeis_a189024_R1.H1 := by
   intro n h1 h2
-  have hok : fnd n 80 = true := by
-    by_cases h0 : n < 1127
-    · exact allOk_spec _ _ c0 n (by omega) (by omega)
-    by_cases h1 : n < 2127
-    · exact allOk_spec _ _ c1 n (by omega) (by omega)
-    by_cases h2 : n < 3127
-    · exact allOk_spec _ _ c2 n (by omega) (by omega)
-    by_cases h3 : n < 4127
-    · exact allOk_spec _ _ c3 n (by omega) (by omega)
-    by_cases h4 : n < 5001
-    · exact allOk_spec _ _ c4 n (by omega) (by omega)
-    omega
-  obtain ⟨c, hc1, hc2, hp⟩ := fnd_spec _ _ hok
-  refine ⟨n - c, hp, ?_, Nat.sub_le _ _⟩
-  rw [Nat.cast_sub hc2]
-  have : (c : ℝ) < Real.sqrt n := by
+  have := A189024W.all_ok
+  rw [List.all_eq_true] at this
+  have h := this n (by rw [List.mem_range'_1]; omega)
+  simp only [A189024W.ok, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    List.mem_range] at h
+  obtain ⟨j, _, ⟨hjn, hp⟩, hjj⟩ := h
+  refine ⟨n - j, (A189024W.ptest_iff _).mp hp, ?_, by omega⟩
+  have hj : (j : ℝ) < Real.sqrt (n : ℝ) := by
     rw [Real.lt_sqrt (by positivity)]
-    exact_mod_cast (by nlinarith : c ^ 2 < n)
+    exact_mod_cast (show j ^ 2 < n by nlinarith)
+  rw [Nat.cast_sub hjn]
   linarith
