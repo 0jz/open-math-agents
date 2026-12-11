@@ -86,6 +86,23 @@ theorem count_at_sixty_four_mul (n : ℕ) (he : 2 ∣ n) :
       change (8*w,8*x,8*y,8*z) = _
       simp [← mul_assoc]
 
+/-- For an even prescribed linear form, ordering the first two coordinates
+gives a ternary equation with explicit inequalities for the three signs. -/
+theorem even_linear_form_iff (n k : ℤ) :
+    (∃ w x y z : ℤ, w^2 + x^2 + y^2 + z^2 = n ∧
+      0 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z ∧ w + x + 2*y - 4*z = 2*k) ↔
+    ∃ a b v : ℤ, 0 ≤ b ∧ 0 ≤ v ∧ -b ≤ a ∧ a ≤ k+b+v ∧
+      2*v^2 + 2*(k+b-a)^2 + (a+b)^2 + b^2 = n := by
+  constructor
+  · rintro ⟨w,x,y,z,hn,hx,hy,hz,hL⟩
+    have hw : w = 2*k-x-2*y+4*z := by omega
+    subst w
+    by_cases h : 0 ≤ x-k+y-2*z
+    · exact ⟨y-z,z,x-k+y-2*z,hz,h,by omega,by omega,by linarith only [hn]⟩
+    · exact ⟨y-z,z,-(x-k+y-2*z),hz,by omega,by omega,by omega,by linarith only [hn]⟩
+  · rintro ⟨a,b,v,hb,hv,hl,hr,hn⟩
+    exact ⟨k+b-a-v,k+b-a+v,a+b,b,by linarith only [hn],by omega,by omega,hb,by omega⟩
+
 /-- The original constraint at norms outside the descent. -/
 def H1 : Prop := ∀ n : ℕ, ¬ 8 ∣ n →
   ∃ w x y z : ℤ, w ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = (n : ℤ) ∧
