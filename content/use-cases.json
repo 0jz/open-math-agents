@@ -11176,5 +11176,5311 @@
         ]
       }
     ]
+  },
+  "WeierstrassCurve.Affine.NumberField.weakBSD": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the rank",
+      "caption": [
+        "Wiles’s Clay note states the rank identity for elliptic curves over Q: the order of vanishing of L(C, s) at s = 1 equals the rank of the rational points. This page is that identity for elliptic curves over a number field. A proof would remove the restriction to Q. Kolyvagin’s theorems over Q, for analytic rank 0 and 1, would remain a special case. ",
+        {
+          "link": "Wiles, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+        }
+      ],
+      "headline": "A proof would read the rank from the zero, over every number field.",
+      "sentence": "The leading-coefficient formula that includes the order of Sha is the strong conjecture, a different page."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "order of L",
+        "title": "Rank",
+        "sentence": "Over Q, a non-zero value gives rank 0 and a simple zero gives rank 1. This page asks for every order of vanishing, over a number field.",
+        "sourceLabel": "Wiles, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The algebraic rank would equal the order of vanishing of L(E, s) at s = 1, for every elliptic curve over a number field."
+          ],
+          [
+            "The Clay prize statement remains the case of curves over Q."
+          ],
+          [
+            "The formula for the leading coefficient, including Sha, is not this statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Andrew Wiles, “The Birch and Swinnerton-Dyer conjecture”, Clay Mathematics Institute. The note states the identity over Q. This page asks for the same order-of-vanishing statement over number fields. ",
+            {
+              "link": "source",
+              "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "WeierstrassCurve.Affine.NumberField.strongBSD": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the leading term",
+      "caption": [
+        "The strong Birch–Swinnerton-Dyer conjecture predicts the leading coefficient of L(E, s) at s = 1, including the order of the Tate–Shafarevich group, not only the rank. The Clay note states that refined formula for curves over Q. This page is the same formula over a number field. ",
+        {
+          "link": "Wiles, Clay",
+          "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+        }
+      ],
+      "headline": "A proof would evaluate the leading coefficient, including |Sha|.",
+      "sentence": "The weak conjecture, rank equals the order of the zero, does not determine that coefficient."
+    },
+    "cards": [
+      {
+        "icon": "sha",
+        "figure": "|Sha|",
+        "title": "Leading term",
+        "sentence": "A proof would identify the leading coefficient with the product of the usual arithmetic invariants, including the order of Sha, for elliptic curves over number fields.",
+        "sourceLabel": "Wiles, Clay ↗",
+        "sourceHref": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The full leading-term formula would hold for elliptic curves over number fields."
+          ],
+          [
+            "Finiteness of Sha is part of that formula; the weak rank identity is a different page."
+          ],
+          [
+            "The Clay prize write-up is the case over Q."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Andrew Wiles, “The Birch and Swinnerton-Dyer conjecture”, Clay Mathematics Institute. The note includes the refined formula over Q. This page asks for that formula over number fields. ",
+            {
+              "link": "source",
+              "href": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "ClassNumberProblem.class_number_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "class number 1",
+      "caption": [
+        "The class-number problem for real quadratic fields asks whether infinitely many squarefree d > 1 have Q(√d) of class number one. The imaginary-quadratic case is a different statement: the Stark–Heegner theorem lists those discriminants. ",
+        {
+          "link": "Class number problem",
+          "href": "https://en.wikipedia.org/wiki/Class_number_problem"
+        }
+      ],
+      "headline": "A proof would give infinitely many real quadratic fields of class number one.",
+      "sentence": "It would not list the imaginary-quadratic fields. That list is already a theorem."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "infinitely many",
+        "title": "Real quadratic",
+        "sentence": "A proof would produce infinitely many distinct squarefree d > 1 for which the ring of integers of Q(√d) is a unique-factorization domain.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Class_number_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Infinitely many real quadratic fields would have class number one."
+          ],
+          [
+            "The imaginary-quadratic classification would stay a separate theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Class number problem”. The open case on this page is real quadratic fields. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Class_number_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "CongruentNumber.Tunnell_odd_converse": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2|A| = |B|",
+      "caption": [
+        "Tunnell’s necessary condition for odd squarefree congruent numbers is a finite count of integer solutions. The converse on this page says that the same count is sufficient. A proof would decide those congruent numbers by the count alone. ",
+        {
+          "link": "Congruent number",
+          "href": "https://en.wikipedia.org/wiki/Congruent_number"
+        }
+      ],
+      "headline": "A proof would decide odd squarefree congruent numbers by a finite count.",
+      "sentence": "The necessary direction is a different, proved statement. Sufficiency is what this page asks for."
+    },
+    "cards": [
+      {
+        "icon": "congruent",
+        "figure": "the count",
+        "title": "Odd squarefree",
+        "sentence": "If the representation count matches, the integer would be congruent. Today that direction is not a theorem.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Congruent_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The equality 2|A(n)| = |B(n)| would imply that an odd squarefree n is congruent."
+          ],
+          [
+            "The opposite implication is Tunnell’s theorem and is not this page."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Congruent number”. The page asks for the sufficient direction of Tunnell’s odd criterion. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Congruent_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "EllipticCurveRank.RatEllipticCurve.half_rank_zero_and_half_rank_one": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "50%",
+      "caption": [
+        "Bhargava’s 2011 notes record the conjecture, from Goldfeld and from Katz–Sarnak: when elliptic curves over Q are ordered by height, 50% have rank 0 and 50% have rank 1. A proof would replace that prediction with a limit. ",
+        {
+          "link": "Bhargava, 2011",
+          "href": "https://people.maths.bris.ac.uk/~matyd/BSD2011/bsd2011-Bhargava.pdf"
+        }
+      ],
+      "headline": "A proof would fix the proportion of ranks 0 and 1.",
+      "sentence": "It would not bound the ranks that do occur. Unbounded rank is a different page."
+    },
+    "cards": [
+      {
+        "icon": "rank",
+        "figure": "50%",
+        "title": "By height",
+        "sentence": "The proportion of curves of rank 0, and of rank 1, would each tend to one half as the height bound grows.",
+        "sourceLabel": "Bhargava, 2011 ↗",
+        "sourceHref": "https://people.maths.bris.ac.uk/~matyd/BSD2011/bsd2011-Bhargava.pdf"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The natural density, in the limit of height, would be 1/2 for rank 0 and 1/2 for rank 1."
+          ],
+          [
+            "Curves of rank at least 2 would then form a vanishing proportion, without a bound on the rank itself."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Manjul Bhargava, lecture notes for the 2011 BSD summer school, page 28 of the linked PDF. The notes state the 50%–50% conjecture for curves ordered by height. ",
+            {
+              "link": "source",
+              "href": "https://people.maths.bris.ac.uk/~matyd/BSD2011/bsd2011-Bhargava.pdf"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "MagicSquares.exists_magic_square_squares": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "3×3",
+      "caption": [
+        "A magic square of squares is a 3×3 grid of distinct positive perfect squares whose rows, columns, and both diagonals share one sum. No such grid is known, and none is ruled out. A proof would decide existence. ",
+        {
+          "link": "Magic square of squares",
+          "href": "https://en.wikipedia.org/wiki/Magic_square_of_squares"
+        }
+      ],
+      "headline": "A proof would decide whether a 3×3 magic square of squares exists.",
+      "sentence": "Allowing 0 is a different grid. The page excludes 0."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "3×3",
+        "title": "Distinct squares",
+        "sentence": "The eight lines of the square would be equal, and the nine entries would be distinct positive squares, or a proof would show no such square exists.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Magic_square_of_squares"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Either an explicit 3×3 example, or a proof that none exists."
+          ],
+          [
+            "Squares of zero are outside the statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Magic square of squares”. The open question is existence with distinct positive squares. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Magic_square_of_squares"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "EulerBrick.perfect_euler_brick_existence": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "face diagonals",
+      "caption": [
+        "An Euler brick is a rectangular box with integer sides and integer face diagonals. A perfect Euler brick also has an integer space diagonal. No perfect brick is known. A proof would decide whether one exists. ",
+        {
+          "link": "Euler brick",
+          "href": "https://en.wikipedia.org/wiki/Euler_brick"
+        }
+      ],
+      "headline": "A proof would decide whether a perfect box exists.",
+      "sentence": "Euler bricks with integer face diagonals are known. The space diagonal is the open condition."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "space diagonal",
+        "title": "Perfect brick",
+        "sentence": "All three sides, all three face diagonals, and the space diagonal would be positive integers, or a proof would show that combination is impossible.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Euler_brick"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence or impossibility of a rectangular box with integer sides, face diagonals, and space diagonal."
+          ],
+          [
+            "The search for ordinary Euler bricks is a different, settled existence question."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Euler brick”. A perfect Euler brick requires an integer space diagonal as well as integer face diagonals. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Euler_brick"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "SumOfThreeCubes.isSumOfThreeCubes_iff_mod_9": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "mod 9",
+      "caption": [
+        "Cubes modulo 9 are 0, 1, and −1, so a sum of three cubes cannot be 4 or 5 mod 9. The conjecture is the converse: every other integer is a sum of three integer cubes, positive or negative. A proof would remove the need to search. ",
+        {
+          "link": "Sums of three cubes",
+          "href": "https://en.wikipedia.org/wiki/Sums_of_three_cubes"
+        }
+      ],
+      "headline": "A proof would characterise every integer that is a sum of three cubes.",
+      "sentence": "Finding one representation for a single integer is a computation. The page asks for every integer outside those two residue classes."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "not 4 or 5",
+        "title": "Three cubes",
+        "sentence": "An integer would be a sum of three integer cubes if and only if it is not congruent to 4 or 5 modulo 9.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Sums_of_three_cubes"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Every integer not congruent to 4 or 5 mod 9 would have a representation as x³ + y³ + z³."
+          ],
+          [
+            "The obstruction for 4 and 5 mod 9 would remain a one-line congruence."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Sums of three cubes”. The conjecture is the converse of the mod-9 obstruction. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Sums_of_three_cubes"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "DirichletDivisorProblem.dirichlet_divisor_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1/4 + ε",
+      "caption": [
+        "The Dirichlet divisor problem asks whether the error Δ(x) in the count of lattice points under a hyperbola is O(x^{1/4+ε}) for every ε > 0. A proof would replace the best proved exponent with that conjectured one. ",
+        {
+          "link": "Divisor summatory function",
+          "href": "https://en.wikipedia.org/wiki/Divisor_summatory_function"
+        }
+      ],
+      "headline": "A proof would pin the divisor error at the square-root of the trivial bound.",
+      "sentence": "It would not give a closed form for the divisor function itself."
+    },
+    "cards": [
+      {
+        "icon": "error",
+        "figure": "1/4 + ε",
+        "title": "Divisor error",
+        "sentence": "For every ε > 0 the error Δ(x) would be O(x^{1/4+ε}). The infimum of admissible exponents would equal 1/4.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Divisor_summatory_function"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Δ(x) = O(x^{1/4+ε}) for every positive ε."
+          ],
+          [
+            "Any weaker exponent that is already proved would remain a theorem, not the conjecture."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Divisor summatory function”. The Dirichlet divisor problem is the 1/4 + ε error. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Divisor_summatory_function"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "GaussCircleProblem.error_isBigO": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1/2 + o(1)",
+      "caption": [
+        "The Gauss circle problem asks how far the number of lattice points in a disk of radius r can stray from the area πr². The conjecture recorded on this page is an error O(r^{1/2+o(1)}). Hardy’s lectures are the classical source; a 2023 arXiv note is the page’s further reference. ",
+        {
+          "link": "arXiv:2305.03549",
+          "href": "https://arxiv.org/abs/2305.03549"
+        }
+      ],
+      "headline": "A proof would set the lattice-point error in the disk.",
+      "sentence": "The area πr² would stay the main term. Only the error is open."
+    },
+    "cards": [
+      {
+        "icon": "error",
+        "figure": "r^{1/2+o(1)}",
+        "title": "Circle error",
+        "sentence": "The difference between the lattice-point count and the area would be O(r^{1/2+o(1)}).",
+        "sourceLabel": "arXiv:2305.03549 ↗",
+        "sourceHref": "https://arxiv.org/abs/2305.03549"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "|E(r)| = O(r^{1/2+o(1)})."
+          ],
+          [
+            "The main term πr² is not in doubt."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "The page states the conjectured bound |E(r)| = O(r^{1/2+o(1)}) and points to Hardy’s Ramanujan lectures and to arXiv:2305.03549. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2305.03549"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "ChebyshevBias.rubinstein_sarnak_unconditional_chebyshev_bias": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "> 1/2",
+      "caption": [
+        "Chebyshev observed that primes 3 mod 4 seem to lead primes 1 mod 4. Rubinstein and Sarnak explain that lead by a logarithmic density, assuming the generalized Riemann hypothesis and a linear-independence hypothesis on zeros. This page asks for a density strictly above 1/2 with neither assumption. ",
+        {
+          "link": "Chebyshev's bias",
+          "href": "https://en.wikipedia.org/wiki/Chebyshev%27s_bias"
+        }
+      ],
+      "headline": "A proof would make the lead of primes 3 mod 4 unconditional.",
+      "sentence": "It would not say that π(x; 4, 3) is always larger. The claim is a logarithmic density."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "> 1/2",
+        "title": "Modulo 4",
+        "sentence": "The set of n where π(n; 4, 3) exceeds π(n; 4, 1) would have logarithmic density strictly between 1/2 and 1.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Chebyshev%27s_bias"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A logarithmic density δ ∈ (1/2, 1) for the lead of primes 3 mod 4, with no hypothesis on zeros."
+          ],
+          [
+            "The Rubinstein–Sarnak theorem would remain the conditional explanation."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Chebyshev's bias”. The page asks for the density without the generalized Riemann hypothesis and without linear independence of zeros. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Chebyshev%27s_bias"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "CohenLenstraHeuristics.cohen_lenstra_imaginary_quadratic_p_sylow_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the weight",
+      "caption": [
+        "The Cohen–Lenstra heuristics predict how often a given finite abelian p-group appears as the p-part of the class group of an imaginary quadratic field. The prediction is a weight, not a theorem. A proof would turn that weight into a limiting frequency. ",
+        {
+          "link": "Cohen–Lenstra heuristic",
+          "href": "https://en.wikipedia.org/wiki/Cohen-Lenstra_heuristics"
+        }
+      ],
+      "headline": "A proof would make the class-group frequencies theorems.",
+      "sentence": "The real-quadratic heuristic is a different page. This one is the imaginary quadratic p-part, for odd p."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "odd p",
+        "title": "Class groups",
+        "sentence": "For each odd prime p and each finite abelian p-group G, the proportion of imaginary quadratic discriminants whose p-Sylow class group is G would tend to the Cohen–Lenstra weight of G.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Cohen-Lenstra_heuristics"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The limiting frequency of each odd p-group in imaginary quadratic class groups."
+          ],
+          [
+            "The heuristic would no longer be only a model."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Cohen–Lenstra heuristic”. This page is the imaginary-quadratic distribution of the p-Sylow subgroup for odd p. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Cohen-Lenstra_heuristics"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "ErdosUlamProblem.erdos_ulam_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "distances",
+      "caption": [
+        "Ulam asked in 1945 whether a dense subset of the plane can have all pairwise distances rational. The conjecture on this page is that no such set exists. Solymosi and de Zeeuw ruled out the case of infinitely many points on a line or a circle. ",
+        {
+          "link": "Erdős–Ulam problem",
+          "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Ulam_problem"
+        }
+      ],
+      "headline": "A proof would rule out a dense rational-distance set in the plane.",
+      "sentence": "The line-and-circle case is a different, proved restriction. The page is the general dense set."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "no dense set",
+        "title": "The plane",
+        "sentence": "No subset of the plane that is dense in the usual topology would have every distance rational.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Ulam_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Non-existence of a dense rational-distance subset of the plane."
+          ],
+          [
+            "Infinite rational-distance subsets of a line or a circle would remain a separate theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Erdős–Ulam problem”. The question is density in the plane, not a finite configuration. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Ulam_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "ErdosMoser.erdos_moser_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "1^k + … + m^k",
+      "caption": [
+        "The Erdős–Moser equation asks when the sum of the first m k-th powers equals m^k. The only known positive solution is 1^1 + 2^1 = 3^1. The conjecture is that there is no other. ",
+        {
+          "link": "Erdős–Moser equation",
+          "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Moser_equation"
+        }
+      ],
+      "headline": "A proof would leave only the solution (k, m) = (1, 3).",
+      "sentence": "Checking a finite range of exponents is not the conjecture. The page asks for every positive integer solution."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "only (1, 3)",
+        "title": "Power sums",
+        "sentence": "The equation 1^k + … + m^k = m^k would have no positive integer solution except k = 1, m = 3.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Moser_equation"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Uniqueness of the solution (k, m) = (1, 3)."
+          ],
+          [
+            "Any computed bound on k would remain a partial check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Erdős–Moser equation”. The conjecture is uniqueness of that solution. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Moser_equation"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Grimm.grimm_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "distinct primes",
+      "caption": [
+        "Grimm’s conjecture: if n, n+1, …, n+k−1 are all composite, then k distinct primes exist, each dividing a different term of that run. A proof would turn every run of composites into such a choice of prime divisors. ",
+        {
+          "link": "Grimm's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Grimm%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would label every composite run by distinct prime divisors.",
+      "sentence": "It would not bound the gaps between primes. Cramér’s gap conjecture is a different page."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "k primes",
+        "title": "Composite runs",
+        "sentence": "Each of the k consecutive composites would be assigned a different prime divisor.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Grimm%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A matching of each term in a composite run to a distinct prime divisor."
+          ],
+          [
+            "Prime-gap upper bounds would stay separate statements."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Grimm's conjecture”. The statement is about consecutive composites and distinct prime divisors. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Grimm%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "GyarfasSumnerConjecture.gyarfas_sumner_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "χ-bounded",
+      "caption": [
+        "The Gyárfás–Sumner conjecture says that for every tree T, graphs with no induced copy of T have chromatic number bounded by a function of their clique number. A proof would make that function exist for every tree. ",
+        {
+          "link": "Gyárfás–Sumner conjecture",
+          "href": "https://en.wikipedia.org/wiki/Gy%C3%A1rf%C3%A1s%E2%80%93Sumner_conjecture"
+        }
+      ],
+      "headline": "A proof would bound the chromatic number of every induced-tree-free class.",
+      "sentence": "It would not colour a graph. It would guarantee that the clique number controls the chromatic number inside each such class."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "for every tree",
+        "title": "Induced trees",
+        "sentence": "For each tree T there would exist a function f such that every T-free graph G satisfies χ(G) ≤ f(ω(G)).",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Gy%C3%A1rf%C3%A1s%E2%80%93Sumner_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "χ-boundedness of the T-free graphs, for every finite tree T."
+          ],
+          [
+            "Particular trees for which a bound is already proved would remain special cases."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Gyárfás–Sumner conjecture”. The statement is χ-boundedness for every forbidden induced tree. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Gy%C3%A1rf%C3%A1s%E2%80%93Sumner_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "HardyLittlewood.second_hardy_littlewood_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π(x+y)",
+      "caption": [
+        "The second Hardy–Littlewood conjecture says π(x+y) ≤ π(x) + π(y) for integers x, y ≥ 2. A proof would make that inequality a theorem about the prime-counting function. ",
+        {
+          "link": "Second Hardy–Littlewood conjecture",
+          "href": "https://en.wikipedia.org/wiki/Second_Hardy%E2%80%93Littlewood_conjecture"
+        }
+      ],
+      "headline": "A proof would cap the primes in an interval by the primes in the two pieces.",
+      "sentence": "The first Hardy–Littlewood conjecture, on prime tuples, is a different page. The two conjectures are not known to be compatible."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "π(x)+π(y)",
+        "title": "Prime count",
+        "sentence": "The number of primes up to x+y would never exceed the sum of the counts up to x and up to y, for x, y ≥ 2.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Second_Hardy%E2%80%93Littlewood_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The inequality π(x+y) ≤ π(x) + π(y) for all integers x, y ≥ 2."
+          ],
+          [
+            "Asymptotics for prime tuples would remain the first conjecture, not this one."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Second Hardy–Littlewood conjecture”. The inequality is the whole statement. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Second_Hardy%E2%80%93Littlewood_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "KummerVandiver.kummer_vandiver": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "p ∤ h⁺",
+      "caption": [
+        "The Kummer–Vandiver conjecture says that for every prime p, p does not divide the class number of the maximal real subfield of the cyclotomic field Q(ζ_p). A proof would remove p from that class number for every prime. ",
+        {
+          "link": "Kummer–Vandiver conjecture",
+          "href": "https://en.wikipedia.org/wiki/Kummer%E2%80%93Vandiver_conjecture"
+        }
+      ],
+      "headline": "A proof would keep p out of that real class number.",
+      "sentence": "Irregular primes, where p divides the full cyclotomic class number, would still exist. This statement is only the real subfield."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "the real subfield",
+        "title": "Class number",
+        "sentence": "For every prime p, the class number of Q(ζ_p)+ would be coprime to p.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Kummer%E2%80%93Vandiver_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "p never divides the class number of the maximal real subfield of Q(ζ_p)."
+          ],
+          [
+            "Computations for small p would remain checks, not the general statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Kummer–Vandiver conjecture”. The statement is for every prime p. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Kummer%E2%80%93Vandiver_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "LanderParkinSelfridge.lander_parkin_selfridge": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n + m ≥ k",
+      "caption": [
+        "The Lander–Parkin–Selfridge conjecture: if a sum of n positive k-th powers equals a sum of m positive k-th powers, with no term in common, then n + m ≥ k. Euler’s sum-of-powers guess is the case n = 1, and it is already false. This inequality is the proposed replacement. ",
+        {
+          "link": "Lander–Parkin–Selfridge conjecture",
+          "href": "https://en.wikipedia.org/wiki/Lander,_Parkin,_and_Selfridge_conjecture"
+        }
+      ],
+      "headline": "A proof would limit how few powers can form an equality.",
+      "sentence": "It would not list the equalities. It would only forbid those with n + m < k."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "n + m ≥ k",
+        "title": "Equal powers",
+        "sentence": "Every equality of two disjoint sums of positive k-th powers would use at least k terms in total.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Lander,_Parkin,_and_Selfridge_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The inequality n + m ≥ k for every such equality."
+          ],
+          [
+            "Known counterexamples to Euler’s older guess would stay inside this weaker bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Lander, Parkin, and Selfridge conjecture”. The conjecture is n + m ≥ k. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Lander,_Parkin,_and_Selfridge_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "LinearArboricityConjecture.linear_arboricity_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "⌈(Δ+1)/2⌉",
+      "caption": [
+        "Akiyama, Exoo, and Harary conjectured that the edges of a graph of maximum degree Δ can be partitioned into at most ⌈(Δ+1)/2⌉ linear forests, forests in which every component is a path. A proof would make that partition exist for every finite graph. ",
+        {
+          "link": "Linear arboricity",
+          "href": "https://en.wikipedia.org/wiki/Linear_arboricity"
+        }
+      ],
+      "headline": "A proof would partition the edges into that many path-forests.",
+      "sentence": "Vizing’s theorem on ordinary edge colouring is a different bound, Δ or Δ+1 colours, and is already a theorem."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "⌈(Δ+1)/2⌉",
+        "title": "Path forests",
+        "sentence": "Every finite graph would have a linear-forest partition of size at most ⌈(Δ+1)/2⌉.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Linear_arboricity"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The linear arboricity would be at most ⌈(Δ+1)/2⌉."
+          ],
+          [
+            "Asymptotic theorems that come within a lower-order term would remain approximations."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Linear arboricity”. The conjecture is the ceiling (Δ+1)/2. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Linear_arboricity"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "AmicableNumbers.infinitely_many_amicable": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "pairs",
+      "caption": [
+        "Two numbers are amicable when each is the sum of the proper divisors of the other. Many pairs are known. Whether there are infinitely many is open. A proof would remove the finite list. ",
+        {
+          "link": "Amicable numbers",
+          "href": "https://en.wikipedia.org/wiki/Amicable_numbers"
+        }
+      ],
+      "headline": "A proof would give infinitely many amicable pairs.",
+      "sentence": "It would not say the pairs are coprime or of opposite parity. Those are different questions."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "infinitely many",
+        "title": "Pairs",
+        "sentence": "There would be infinitely many unordered pairs of distinct positive integers, each the sum of the proper divisors of the other.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Amicable_numbers"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Infinitely many amicable pairs."
+          ],
+          [
+            "The even perfect numbers, which are a different divisor condition, would stay tied to Mersenne primes."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Amicable numbers”. The open question on this page is infinitude. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Amicable_numbers"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "DescartesNumber.descartes_number_unique": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "one spoof",
+      "caption": [
+        "Descartes found 198585576189, an odd number that would be perfect if one of its composite factors were prime. The page asks whether that is the only such Descartes number. A proof would settle uniqueness. ",
+        {
+          "link": "Descartes number",
+          "href": "https://en.wikipedia.org/wiki/Descartes_number"
+        }
+      ],
+      "headline": "A proof would decide whether Descartes’s example is unique.",
+      "sentence": "It would not decide whether an odd perfect number exists. That is a different page."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "unique?",
+        "title": "Spoof perfect",
+        "sentence": "Either 198585576189 would be the only Descartes number, or a second example would be required by a disproof.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Descartes_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Uniqueness, or a second example, of a Descartes number."
+          ],
+          [
+            "Odd perfect numbers would remain a separate question."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Descartes number”. The page asks whether 198585576189 is the only one. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Descartes_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "QuasiperfectNumbers.exists_quasiperfect": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "σ(n) = 2n+1",
+      "caption": [
+        "A quasiperfect number would be a positive integer whose proper divisors sum to the integer itself plus one, equivalently σ(n) = 2n+1. None is known. A proof would decide existence. ",
+        {
+          "link": "Quasiperfect number",
+          "href": "https://en.wikipedia.org/wiki/Quasiperfect_number"
+        }
+      ],
+      "headline": "A proof would decide whether any quasiperfect number exists.",
+      "sentence": "Perfect numbers, where σ(n) = 2n, are a different equation."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "2n+1",
+        "title": "Abundance",
+        "sentence": "Either an integer n with σ(n) = 2n+1, or a proof that the equation has no positive integer solution.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Quasiperfect_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence or impossibility of a quasiperfect number."
+          ],
+          [
+            "The odd-perfect-number question would stay separate."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Quasiperfect number”. The question is existence. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Quasiperfect_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "AlmostPerfectNumbers.exists_almost_perfect_not_power_of_two": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "σ(n) = 2n−1",
+      "caption": [
+        "Powers of 2 are almost perfect: their divisor sum is one less than twice the number. The page asks whether any other almost perfect number exists. A proof would decide that. ",
+        {
+          "link": "Almost perfect number",
+          "href": "https://en.wikipedia.org/wiki/Almost_perfect_number"
+        }
+      ],
+      "headline": "A proof would decide whether any almost perfect number is not a power of 2.",
+      "sentence": "The powers of 2 themselves would remain almost perfect either way."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "not 2^k",
+        "title": "Almost perfect",
+        "sentence": "Either an almost perfect number with an odd prime factor, or a proof that every almost perfect number is a power of 2.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Almost_perfect_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence or exclusion of an almost perfect number outside the powers of 2."
+          ],
+          [
+            "The verification that powers of 2 are almost perfect would stay a short calculation."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Almost perfect number”. The open question is a non-power-of-two example. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Almost_perfect_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "RamseyNumbers.ramsey_number_six_six": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "R(6,6)",
+      "caption": [
+        "R(6,6) is the smallest number of people at a party that forces a set of 6 mutual acquaintances or 6 mutual strangers. The number is not known. A determination would replace the gap between the published lower and upper bounds with one integer. ",
+        {
+          "link": "Ramsey number",
+          "href": "https://en.wikipedia.org/wiki/Ramsey_number"
+        }
+      ],
+      "headline": "A determination would name the 6-versus-6 Ramsey threshold.",
+      "sentence": "R(5,5) is a different page. Knowing one diagonal value does not name the next."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "unknown",
+        "title": "Six and six",
+        "sentence": "There would be a single integer equal to R(6,6), the least n such that every red-blue colouring of the edges of a complete graph on n vertices has a monochromatic clique of size 6.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Ramsey_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The exact value of R(6,6)."
+          ],
+          [
+            "Bounds would remain bounds until they meet at that integer."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Ramsey number”. This page is the unknown diagonal value R(6,6). ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Ramsey_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "NormalNumber.pi_normal_base_ten": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "base 10",
+      "caption": [
+        "A real number is normal in base 10 when every finite block of digits appears with the frequency 10^{−length} in its decimal expansion. It is not known that π is normal in base 10. A proof would turn digit counts into that theorem. ",
+        {
+          "link": "Normal number",
+          "href": "https://en.wikipedia.org/wiki/Normal_number"
+        }
+      ],
+      "headline": "A proof would fix the digit frequencies of π in base 10.",
+      "sentence": "Absolute normality, in every base, is a stronger statement. This page is base 10 only."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "every block",
+        "title": "Decimals of π",
+        "sentence": "Every finite decimal block would appear in π with the frequency required by normality in base 10.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Normal_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Normality of π in base 10."
+          ],
+          [
+            "Normality in base 2, or in every base, would be a further statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Normal number”. The page asks for base-10 normality of π. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Normal_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Transcendental.transcendental_catalanConstant": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "G",
+      "caption": [
+        "Catalan’s constant G is the alternating sum of reciprocals of odd squares. It is not known to be irrational, and this page asks for the stronger conclusion that G is transcendental. A proof would place G outside the algebraic numbers. ",
+        {
+          "link": "Catalan's constant",
+          "href": "https://en.wikipedia.org/wiki/Catalan%27s_constant"
+        }
+      ],
+      "headline": "A proof would show that Catalan’s constant is transcendental.",
+      "sentence": "Irrationality alone would be a weaker theorem. The page asks for transcendence."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "G",
+        "title": "Catalan’s constant",
+        "sentence": "G would not be a root of any non-zero polynomial with integer coefficients.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Catalan%27s_constant"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Transcendence of Catalan’s constant."
+          ],
+          [
+            "Numerical approximations of G would stay approximations."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Catalan's constant”. This page asks for transcendence of G. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Catalan%27s_constant"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "AlgebraicNormality.irrational_algebraic_absolutely_normal": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "every base",
+      "caption": [
+        "Borel asked whether every irrational algebraic real is absolutely normal: normal in every integer base. A proof would give the digit law for every such number, including √2, in every base. ",
+        {
+          "link": "Normal number",
+          "href": "https://en.wikipedia.org/wiki/Normal_number"
+        }
+      ],
+      "headline": "A proof would make every irrational algebraic absolutely normal.",
+      "sentence": "Normality of π is a different page. π is not algebraic."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "all bases",
+        "title": "Algebraic irrationals",
+        "sentence": "For every integer base b ≥ 2 and every irrational algebraic real, every finite block of base-b digits would have the normal frequency.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Normal_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Absolute normality of every irrational algebraic real."
+          ],
+          [
+            "A single base for a single algebraic, such as normality of √2 in base 10, would be a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Normal number”. Borel’s conjecture on this page is absolute normality of irrational algebraics. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Normal_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Bloch.blochConstant_exact_value": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the upper bound",
+      "caption": [
+        "Ahlfors and Grunsky proved an explicit upper bound for the Bloch constant, a quotient of gamma values at rational arguments, and conjectured that the bound is sharp. A proof would identify the Bloch constant with that expression. ",
+        {
+          "link": "Bloch's theorem",
+          "href": "https://en.wikipedia.org/wiki/Bloch%27s_theorem_(complex_analysis)"
+        }
+      ],
+      "headline": "A proof would evaluate the Bloch constant.",
+      "sentence": "The Landau constant is a different constant, with a different conjectured value, on its own page."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "sharp",
+        "title": "Bloch constant",
+        "sentence": "The Bloch constant would equal the Ahlfors–Grunsky upper bound.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Bloch%27s_theorem_(complex_analysis)"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Equality between the Bloch constant and the Ahlfors–Grunsky expression."
+          ],
+          [
+            "The inequality already proved would remain the upper bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "The page records the Ahlfors–Grunsky upper bound and their conjecture that it is exact. Wikipedia, “Bloch's theorem (complex analysis)”, is the article on the constant. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Bloch%27s_theorem_(complex_analysis)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Bloch.landauConstant_exact_value": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Rademacher",
+      "caption": [
+        "Rademacher proved an explicit upper bound for the Landau constant and wrote that he strongly believed the bound was exact. A proof of that belief would evaluate the Landau constant. ",
+        {
+          "link": "Bloch's theorem",
+          "href": "https://en.wikipedia.org/wiki/Bloch%27s_theorem_(complex_analysis)"
+        }
+      ],
+      "headline": "A proof would evaluate the Landau constant.",
+      "sentence": "The Bloch constant is a different constant. Its conjectured value is a different page."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "sharp",
+        "title": "Landau constant",
+        "sentence": "The Landau constant would equal Rademacher’s upper bound.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Bloch%27s_theorem_(complex_analysis)"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Equality between the Landau constant and Rademacher’s expression."
+          ],
+          [
+            "The proved inequality would remain an upper bound until equality is proved."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "The page records Rademacher’s upper bound and his belief that it is exact. Wikipedia, “Bloch's theorem (complex analysis)”, discusses the Landau constant alongside the Bloch constant. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Bloch%27s_theorem_(complex_analysis)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Mahler32.mahler_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no Z-number",
+      "caption": [
+        "Mahler’s 3/2 problem asks whether any Z-number exists. A Z-number is a positive real whose fractional parts {x (3/2)^n} stay below 1/2 for every n ≥ 0. The conjecture on this page is that there are none. ",
+        {
+          "link": "Mahler's 3/2 problem",
+          "href": "https://en.wikipedia.org/wiki/Mahler%27s_3/2_problem"
+        }
+      ],
+      "headline": "A proof would show that no Z-number exists.",
+      "sentence": "Mahler’s conjecture on the volume product of a convex body is a different problem and is not this page."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "none",
+        "title": "Z-numbers",
+        "sentence": "No positive real x would satisfy {x (3/2)^n} < 1/2 for every nonnegative integer n.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Mahler%27s_3/2_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Non-existence of Z-numbers."
+          ],
+          [
+            "Bounds that exclude Z-numbers in an interval would remain partial."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Mahler's 3/2 problem”. The conjecture is that Z-numbers do not exist. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Mahler%27s_3/2_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "DedekindNumber.Dedekind_10": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "M(10)",
+      "caption": [
+        "The Dedekind number M(n) counts the antichains of an n-element set, equivalently the monotone Boolean functions on n bits. M(n) is known for n ≤ 9. This page is the unknown value M(10). ",
+        {
+          "link": "Dedekind number",
+          "href": "https://en.wikipedia.org/wiki/Dedekind_number"
+        }
+      ],
+      "headline": "A determination would name M(10).",
+      "sentence": "It would not give a closed form for every n. The page is the single value at n = 10."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "n = 10",
+        "title": "Antichains",
+        "sentence": "There would be one integer equal to the number of monotone Boolean functions of 10 variables.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Dedekind_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The exact Dedekind number M(10)."
+          ],
+          [
+            "The known values through M(9) would stay a separate computation."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Dedekind number”. The page asks for M(10). ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Dedekind_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "AgrawalConjecture.agrawal_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the congruence",
+      "caption": [
+        "Agrawal’s conjecture gives a polynomial congruence which is known to hold whenever n is prime, with a stated exception when n² ≡ 1 mod r. The open direction is the converse: the congruence forces n to be prime. A proof would make that test a primality theorem. ",
+        {
+          "link": "Agrawal's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Agrawal%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would turn the congruence into a primality test.",
+      "sentence": "The AKS primality algorithm is already a theorem. It does not depend on this conjecture."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "only if prime",
+        "title": "Primality",
+        "sentence": "For the parameters in the statement, the congruence would hold only for prime n, aside from the recorded exception.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Agrawal%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The converse: the congruence implies primality, outside the stated exception."
+          ],
+          [
+            "AKS would remain a polynomial-time test whether or not this congruence is decisive."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Agrawal's conjecture”. The open half is the “only if prime” direction. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Agrawal%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Firoozbakht.firoozbakht_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "decreasing",
+      "caption": [
+        "Firoozbakht’s conjecture says the sequence of primes, with the n-th root of the n-th prime, is strictly decreasing. A proof would give a gap bound stronger than the known estimates, for every n. ",
+        {
+          "link": "Firoozbakht's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Firoozbakht%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would force every successive prime root to drop.",
+      "sentence": "Cramér’s conjecture, a gap of size about log² p, is a different page and is not the same inequality."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "decreasing",
+        "title": "Prime roots",
+        "sentence": "For every n, the (n+1)-st root of p_{n+1} would be strictly smaller than the n-th root of p_n.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Firoozbakht%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The inequality for every prime."
+          ],
+          [
+            "A finite check of the first primes would remain a check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Firoozbakht's conjecture”. The inequality is the statement. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Firoozbakht%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Gilbreath.gilbreath_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "first entry 1",
+      "caption": [
+        "Start with the primes and repeatedly replace a row by the absolute differences of consecutive terms. Gilbreath’s conjecture says the first entry of every later row is 1. A proof would make that pattern a theorem. ",
+        {
+          "link": "Gilbreath's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Gilbreath%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would keep the first difference equal to 1.",
+      "sentence": "It would not produce a formula for the n-th prime."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "equals 1",
+        "title": "Difference rows",
+        "sentence": "For every row after the primes themselves, the leftmost absolute difference would be 1.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Gilbreath%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The first term of every difference row would be 1."
+          ],
+          [
+            "Verifications up to a finite prime would remain finite."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Gilbreath's conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Gilbreath%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Buchi.buchi_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "M squares",
+      "caption": [
+        "Büchi’s problem asks for an integer M such that if M consecutive values (x+n)² + a are all squares, then a = 0. A proof would give some finite M that forces the sequence to be a pure square sequence. ",
+        {
+          "link": "Büchi's problem",
+          "href": "https://en.wikipedia.org/wiki/B%C3%BCchi%27s_problem"
+        }
+      ],
+      "headline": "A proof would bound how long a square sequence of that form can be.",
+      "sentence": "The case of a fixed small M, such as five terms, is a different and possibly harder explicit problem. This page asks only for some M."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "some M",
+        "title": "Consecutive squares",
+        "sentence": "There would exist an M such that M consecutive squares in arithmetic progression of difference 2x+1, shifted by a, force a = 0.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/B%C3%BCchi%27s_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence of a finite M with the stated rigidity."
+          ],
+          [
+            "An explicit smallest M would be more than the page asks."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Büchi's problem”. The statement is existence of M, not a specific value. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/B%C3%BCchi%27s_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "WilfNumericalSemigroupConjecture.wilf_numerical_semigroup_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "c ≤ e · n",
+      "caption": [
+        "Wilf’s conjecture for a numerical semigroup bounds the conductor by the product of the embedding dimension and the number of elements below the conductor. A proof would make that inequality hold for every numerical semigroup. ",
+        {
+          "link": "Coin problem",
+          "href": "https://en.wikipedia.org/wiki/Coin_problem#Wilf%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would bound the conductor of every numerical semigroup.",
+      "sentence": "The Frobenius number of two coprime coin denominations is a different, solved formula."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "c ≤ e·n",
+        "title": "Semigroups",
+        "sentence": "Every numerical semigroup S would satisfy c(S) ≤ e(S) · n(S).",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Coin_problem#Wilf%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Wilf’s inequality for every numerical semigroup."
+          ],
+          [
+            "The two-generator coin problem would stay solved by its own formula."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Coin problem”, section on Wilf’s conjecture. The page states c(S) ≤ e(S)·n(S). ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Coin_problem#Wilf%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "LychrelNumbers.no_lychrel_numbers_base10": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "base 10",
+      "caption": [
+        "The Lychrel process reverses the digits of a number and adds. The conjecture is that in base 10 every positive integer eventually reaches a palindrome. A proof would rule out a Lychrel number in that base. ",
+        {
+          "link": "Lychrel number",
+          "href": "https://en.wikipedia.org/wiki/Lychrel_number"
+        }
+      ],
+      "headline": "A proof would send every base-10 seed to a palindrome.",
+      "sentence": "196 is a long-unresolved seed, not a proof of a counterexample. The page asks for every starting value."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "a palindrome",
+        "title": "Reverse-and-add",
+        "sentence": "For every positive integer, some iterate of reverse-and-add in base 10 would be a palindrome.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Lychrel_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "No Lychrel numbers in base 10."
+          ],
+          [
+            "Other bases, where Lychrel numbers are known, would stay different statements."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Lychrel number”. The conjecture on this page is base 10. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Lychrel_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "RamanujanTau.lehmer_ramanujan_tau": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "τ(n) ≠ 0",
+      "caption": [
+        "Lehmer’s conjecture says Ramanujan’s tau function never vanishes: τ(n) ≠ 0 for every positive integer n. A proof would exclude a zero. Deligne’s theorem on the size of τ(p) is a different statement and is already proved. ",
+        {
+          "link": "Ramanujan tau function",
+          "href": "https://en.wikipedia.org/wiki/Ramanujan_tau_function"
+        }
+      ],
+      "headline": "A proof would show that tau has no zero.",
+      "sentence": "The Ramanujan–Petersson bound is not this page."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "never zero",
+        "title": "Tau",
+        "sentence": "τ(n) would be nonzero for every n ≥ 1.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Ramanujan_tau_function"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Non-vanishing of τ(n)."
+          ],
+          [
+            "Multiplicativity and the weight-12 formula would stay the known structure."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Ramanujan tau function”. Lehmer’s conjecture is the non-vanishing statement. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Ramanujan_tau_function"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "ScholzConjecture.scholz_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "ℓ(2^n−1)",
+      "caption": [
+        "An addition chain for n is a way of building n from 1 by sums of earlier terms. The Scholz–Brauer conjecture says the shortest chain for 2^n − 1 has length at most n − 1 plus the shortest chain for n. A proof would cap that length. ",
+        {
+          "link": "Scholz conjecture",
+          "href": "https://en.wikipedia.org/wiki/Scholz_conjecture"
+        }
+      ],
+      "headline": "A proof would bound addition chains for Mersenne numbers.",
+      "sentence": "It would not compute the shortest chain for a general integer. It relates two lengths."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "n−1+ℓ(n)",
+        "title": "Addition chains",
+        "sentence": "The addition-chain length of 2^n − 1 would be at most n − 1 + ℓ(n), for every positive integer n.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Scholz_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The Scholz–Brauer inequality for every n."
+          ],
+          [
+            "The length ℓ(n) itself would remain as hard as before."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Scholz conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Scholz_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "SumnerUniversalTournamentConjecture.sumner_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2n − 2",
+      "caption": [
+        "Sumner’s conjecture: every tournament on 2n − 2 vertices contains every oriented tree on n vertices. A proof would make that embedding a theorem for every n ≥ 2. The bound is sharp, so a smaller complete tournament is not the conjecture. ",
+        {
+          "link": "Sumner's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Sumner%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would embed every oriented tree in a tournament of that order.",
+      "sentence": "The theorem for all sufficiently large n is a different, proved statement. This page is every n."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "2n − 2",
+        "title": "Tournaments",
+        "sentence": "Every oriented tree on n ≥ 2 vertices would appear in every tournament on 2n − 2 vertices.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Sumner%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The embedding for every n ≥ 2."
+          ],
+          [
+            "A large-n theorem would not replace the finite cases."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Sumner's conjecture”. The bound in the statement is 2n − 2. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Sumner%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "TuzaConjecture.tuza_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "τ ≤ 2ν",
+      "caption": [
+        "Tuza’s conjecture: in every finite graph, the edges can be hit by at most twice as many edges as the size of a largest set of edge-disjoint triangles. A proof would make that factor 2 universal. The factor is sharp for K4 and K5. ",
+        {
+          "link": "Tuza's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Tuza%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would bound triangle covers by twice the packing.",
+      "sentence": "It would not list the triangles. It would relate two integers already defined by the graph."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "factor 2",
+        "title": "Triangles",
+        "sentence": "Every finite graph would satisfy τ(G) ≤ 2ν(G), with τ the triangle edge-cover number and ν the triangle packing number.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Tuza%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The inequality τ ≤ 2ν for every finite graph."
+          ],
+          [
+            "Graphs where a larger factor is already proved would remain partial."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Tuza's conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Tuza%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Borsuk.borsuk_conjecture.four": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "dimension 4",
+      "caption": [
+        "Borsuk asked whether every set of diameter 1 in R^d splits into d+1 sets of smaller diameter. The answer is no in high dimensions. Dimension 4 is the smallest open case on this page: the question is whether 5 pieces always suffice. ",
+        {
+          "link": "Borsuk's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Borsuk%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would settle Borsuk’s question in dimension 4.",
+      "sentence": "Counterexamples in high dimension would stay counterexamples. They do not decide dimension 4."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "5 pieces",
+        "title": "Diameter",
+        "sentence": "Every subset of R^4 of diameter 1 would partition into 5 sets of strictly smaller diameter, or a counterexample in dimension 4 would exist.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Borsuk%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer in dimension 4."
+          ],
+          [
+            "The known negative answers in large dimension would be untouched."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Borsuk's conjecture”. This page is dimension 4. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Borsuk%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "SierpinskiNumber.selfridge_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "78557",
+      "caption": [
+        "A Sierpiński number k makes k·2^n + 1 composite for every positive integer n. Selfridge proved that 78557 is such a number, and conjectured it is the smallest. A proof would make 78557 the least Sierpiński number. ",
+        {
+          "link": "Sierpiński number",
+          "href": "https://en.wikipedia.org/wiki/Sierpi%C5%84ski_number"
+        }
+      ],
+      "headline": "A proof would name the smallest Sierpiński number.",
+      "sentence": "It would not list every Sierpiński number. It would only identify the least one."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "78557",
+        "title": "Smallest",
+        "sentence": "Every positive integer below 78557 would fail to be a Sierpiński number, so 78557 would be the smallest.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Sierpi%C5%84ski_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "78557 would be the smallest Sierpiński number."
+          ],
+          [
+            "Selfridge’s covering that shows 78557 itself works would remain the 1962 argument."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Sierpiński number”. Selfridge’s conjecture is that 78557 is the smallest. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Sierpi%C5%84ski_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Jacobson.jacobson_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the intersection",
+      "caption": [
+        "The Jacobson conjecture, in the form on this page: in a ring that is left and right Noetherian, the intersection of the powers of the Jacobson radical is zero. A proof would force that intersection to vanish. ",
+        {
+          "link": "Jacobson's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Jacobson%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would kill the infinite intersection of radical powers.",
+      "sentence": "The commutative case is easier and is not the statement. The page is two-sided Noetherian rings, not necessarily commutative."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "zero",
+        "title": "Jacobson radical",
+        "sentence": "For every left-and-right Noetherian ring, the intersection of all powers of the Jacobson radical would be zero.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Jacobson%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The intersection theorem for two-sided Noetherian rings."
+          ],
+          [
+            "One-sided Noetherian rings are outside the statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Jacobson's conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Jacobson%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "GapConjecture.gap_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e^{√n}",
+      "caption": [
+        "Gromov’s theorem says a finitely generated group of polynomial growth is virtually nilpotent. The gap conjecture on this page says that if the growth is superpolynomial, then it is at least as fast as e^{√n}, in Grigorchuk’s ordering of growth functions. ",
+        {
+          "link": "Gromov's theorem",
+          "href": "https://en.wikipedia.org/wiki/Gromov%27s_theorem_on_groups_of_polynomial_growth"
+        }
+      ],
+      "headline": "A proof would forbid growth strictly between polynomial and e^{√n}.",
+      "sentence": "It would not classify the groups that do grow like e^{√n}. Grigorchuk’s group is an example, not a gap."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "e^{√n}",
+        "title": "Group growth",
+        "sentence": "Every finitely generated group of superpolynomial growth would grow at least as fast as e^{√n}, up to linear rescaling of the radius.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Gromov%27s_theorem_on_groups_of_polynomial_growth"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The gap below e^{√n}."
+          ],
+          [
+            "Gromov’s polynomial-growth theorem would remain the boundary on the other side."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Gromov's theorem on groups of polynomial growth”, including the gap conjecture. The page states the e^{√n} threshold in Grigorchuk’s preorder. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Gromov%27s_theorem_on_groups_of_polynomial_growth"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "BabaiSeressConjectures.babai_seress_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "(log |G|)^C",
+      "caption": [
+        "Babai and Seress conjectured an absolute constant C such that every finite non-abelian simple group has diameter at most (log |G|)^C, for every generating set. A proof would replace family-by-family bounds with one polylogarithm. ",
+        {
+          "link": "Diameter (group theory)",
+          "href": "https://en.wikipedia.org/wiki/Diameter_(group_theory)"
+        }
+      ],
+      "headline": "A proof would cap the diameter of every finite simple group.",
+      "sentence": "The alternating groups are a special case, stated separately. This page is every non-abelian finite simple group."
+    },
+    "cards": [
+      {
+        "icon": "time",
+        "figure": "(log |G|)^C",
+        "title": "Diameter",
+        "sentence": "One constant C would bound the diameter of every finite non-abelian simple group by (log |G|)^C.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Diameter_(group_theory)"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A uniform polylogarithmic diameter bound."
+          ],
+          [
+            "Bounds proved for one family of simple groups would remain special cases."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Diameter (group theory)”, records the Babai–Seress diameter conjecture for finite simple groups. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Diameter_(group_theory)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "DeterminantalConjecture.determinantal_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the convex hull",
+      "caption": [
+        "The determinantal conjecture: for normal complex n×n matrices A and B, det(A+B) lies in the convex hull of the n! products ∏(λ_i(A) + λ_{σ(i)}(B)). A proof would place every such determinant in that hull. ",
+        {
+          "link": "Determinantal conjecture",
+          "href": "https://en.wikipedia.org/wiki/Determinantal_conjecture"
+        }
+      ],
+      "headline": "A proof would locate det(A+B) among the eigenvalue pairings.",
+      "sentence": "Hermitian matrices are a special case in which the eigenvalues are real. The page is all normal matrices."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "det(A+B)",
+        "title": "Normal matrices",
+        "sentence": "det(A+B) would lie in the convex hull of those n! points, for every pair of normal matrices.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Determinantal_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The convex-hull statement for every pair of normal matrices."
+          ],
+          [
+            "The Hermitian case, if already proved, would remain a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Determinantal conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Determinantal_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "PolyTime.isPolyTime_squareRootSum": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the sum",
+      "caption": [
+        "The square-root sum problem asks whether one can decide, in polynomial time, the sign of a sum of square roots of integers, or compare two such sums. A proof that the problem is in P would put that comparison in polynomial time. A proof that it is not would separate it from P. ",
+        {
+          "link": "Square-root sum problem",
+          "href": "https://en.wikipedia.org/wiki/Square-root_sum_problem"
+        }
+      ],
+      "headline": "A solution would place comparisons of square-root sums in, or out of, polynomial time.",
+      "sentence": "Integer factoring is a different problem. A fast square-root comparison would not factor integers."
+    },
+    "cards": [
+      {
+        "icon": "time",
+        "figure": "in P?",
+        "title": "Square roots",
+        "sentence": "There would be a polynomial-time algorithm for the decision version on this page, or a proof that none exists.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Square-root_sum_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Membership or non-membership of the square-root sum problem in P."
+          ],
+          [
+            "Numerical approximation to a fixed precision would remain possible either way."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Square-root sum problem”. This page is the single-sum decision version. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Square-root_sum_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Dickson.infinite_safe_primes": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2p+1",
+      "caption": [
+        "A Sophie Germain prime is a prime p such that 2p+1 is also prime. Dickson’s conjecture would imply infinitely many, but that general conjecture is a different page. This page asks only for this pair. ",
+        {
+          "link": "Sophie Germain prime",
+          "href": "https://en.wikipedia.org/wiki/Sophie_Germain_prime"
+        }
+      ],
+      "headline": "A proof would give infinitely many Sophie Germain primes.",
+      "sentence": "It would not prove Dickson’s conjecture for every admissible linear tuple. Twin primes are also a different page."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "infinitely many",
+        "title": "Sophie Germain",
+        "sentence": "There would be infinitely many primes p for which 2p+1 is prime.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Sophie_Germain_prime"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Infinitely many Sophie Germain primes."
+          ],
+          [
+            "A proof for this pair would not settle other prime constellations."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Sophie Germain prime”. The page asks for infinitude. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Sophie_Germain_prime"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "WallSunSun.infinite_isWallSunSunPrime": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "L_p ≡ 1",
+      "caption": [
+        "A Wall–Sun–Sun prime is a prime p for which the p-th Lucas number satisfies L_p ≡ 1 mod p². None is known. The page conjectures there are infinitely many. A proof would produce infinitely many, or a disproof would show there are only finitely many. ",
+        {
+          "link": "Wall–Sun–Sun prime",
+          "href": "https://en.wikipedia.org/wiki/Wall%E2%80%93Sun%E2%80%93Sun_prime"
+        }
+      ],
+      "headline": "A proof would settle whether infinitely many Wall–Sun–Sun primes exist.",
+      "sentence": "Wieferich primes, the same congruence for base 2, are a different page."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "L_p mod p²",
+        "title": "Lucas",
+        "sentence": "The congruence L_p ≡ 1 (mod p²) would hold for infinitely many primes, if the conjecture is true.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Wall%E2%80%93Sun%E2%80%93Sun_prime"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Infinitely many primes satisfying L_p ≡ 1 mod p²."
+          ],
+          [
+            "The search bound that has found none would remain a finite check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Wall–Sun–Sun prime”. The page states the Lucas congruence and the infinitude conjecture. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Wall%E2%80%93Sun%E2%80%93Sun_prime"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "FibonacciPrimes.fib_primes_infinite": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "F_n prime",
+      "caption": [
+        "A Fibonacci prime is a Fibonacci number that is prime. It is not known whether infinitely many exist. A proof would decide that infinitude. ",
+        {
+          "link": "Fibonacci prime",
+          "href": "https://en.wikipedia.org/wiki/Fibonacci_prime"
+        }
+      ],
+      "headline": "A proof would settle infinitude of Fibonacci primes.",
+      "sentence": "It is elementary that F_n can be prime only when n is prime, with one small exception. That restriction would remain."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "infinitely many",
+        "title": "Fibonacci",
+        "sentence": "Infinitely many Fibonacci numbers would be prime, or only finitely many would be.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Fibonacci_prime"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer on infinitude."
+          ],
+          [
+            "The index restriction would stay in force."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Fibonacci prime”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Fibonacci_prime"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "RegularPrimes.regularprime_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "regular primes",
+      "caption": [
+        "A prime is regular when it does not divide the class number of the cyclotomic field Q(ζ_p). Kummer used regular primes in his work on Fermat’s last theorem. It is not known whether infinitely many regular primes exist. Jensen proved there are infinitely many irregular primes, which is the complementary statement. ",
+        {
+          "link": "Regular prime",
+          "href": "https://en.wikipedia.org/wiki/Regular_prime"
+        }
+      ],
+      "headline": "A proof would give infinitely many regular primes.",
+      "sentence": "Infinitely many irregular primes is already a theorem. This page is the regular ones."
+    },
+    "cards": [
+      {
+        "icon": "fields",
+        "figure": "infinitely many",
+        "title": "Kummer",
+        "sentence": "Infinitely many primes would fail to divide the class number of Q(ζ_p).",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Regular_prime"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Infinitely many regular primes."
+          ],
+          [
+            "Jensen’s theorem on irregular primes would be unchanged."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Regular prime”. The open infinitude is the regular case. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Regular_prime"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "PollocksConjecture.pollock_tetrahedral": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "five tetrahedra",
+      "caption": [
+        "Pollock conjectured that every positive integer is the sum of at most five tetrahedral numbers. A proof would make five a universal bound. The corresponding statement for squares is Lagrange’s four-square theorem, already proved. ",
+        {
+          "link": "Pollock's conjectures",
+          "href": "https://en.wikipedia.org/wiki/Pollock%27s_conjectures"
+        }
+      ],
+      "headline": "A proof would write every positive integer as five tetrahedral numbers.",
+      "sentence": "The conjectures for other figurate numbers are different statements."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "at most 5",
+        "title": "Tetrahedral",
+        "sentence": "Every positive integer would be a sum of five or fewer tetrahedral numbers.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Pollock%27s_conjectures"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The five-term representation for every positive integer."
+          ],
+          [
+            "Lagrange’s theorem on squares would stay a different theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Pollock's conjectures”. This page is the tetrahedral conjecture. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Pollock%27s_conjectures"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Selfridge.selfridge_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the PSW test",
+      "caption": [
+        "Selfridge’s PSW conjecture: an odd integer p ≡ ±2 mod 5 which passes the Fermat test for base 2 and the Fibonacci test F_{p+1} ≡ 0 mod p is prime. A proof would make those two congruences a primality test for that residue class. ",
+        {
+          "link": "John Selfridge",
+          "href": "https://en.wikipedia.org/wiki/John_Selfridge"
+        }
+      ],
+      "headline": "A proof would certify primes by the two congruences.",
+      "sentence": "It would not replace a general primality proof for integers outside the stated class."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "then prime",
+        "title": "PSW",
+        "sentence": "Every odd p ≡ ±2 (mod 5) satisfying 2^{p−1} ≡ 1 (mod p) and F_{p+1} ≡ 0 (mod p) would be prime.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/John_Selfridge"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The test would be correct on that congruence class."
+          ],
+          [
+            "Composite numbers that fail one of the two congruences would be irrelevant to the implication."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “John Selfridge”. The page states Selfridge’s primality conjecture. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/John_Selfridge"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "FermatCatalanConjecture.fermat_catalan": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "finitely many",
+      "caption": [
+        "The Fermat–Catalan conjecture: a^m + b^n = c^k has only finitely many solutions in positive coprime integers with 1/m + 1/n + 1/k < 1, up to the values of the three powers. Fermat’s last theorem is the case of equal exponents and is already proved. Beal’s conjecture asks for a common factor instead of finiteness. ",
+        {
+          "link": "Fermat–Catalan conjecture",
+          "href": "https://en.wikipedia.org/wiki/Fermat%E2%80%93Catalan_conjecture"
+        }
+      ],
+      "headline": "A proof would leave only finitely many such power sums.",
+      "sentence": "It would not list the solutions. Finiteness is the statement."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "1/m+1/n+1/k < 1",
+        "title": "Power sums",
+        "sentence": "Only finitely many triples of perfect powers, coprime bases, would satisfy the equation under that reciprocal condition.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Fermat%E2%80%93Catalan_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Finiteness of the solutions."
+          ],
+          [
+            "Fermat’s last theorem would remain the equal-exponent case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Fermat–Catalan conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Fermat%E2%80%93Catalan_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "HasseWeil.exists_hasAnalyticContinuation": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the L-series",
+      "caption": [
+        "The Hasse–Weil conjecture, as stated on this page, says the L-series of an elliptic curve over a number field continues analytically to the complex plane. Over Q, modularity supplies that continuation. A proof here would cover every number field. ",
+        {
+          "link": "Hasse–Weil zeta function",
+          "href": "https://en.wikipedia.org/wiki/Hasse%E2%80%93Weil_zeta_function"
+        }
+      ],
+      "headline": "A proof would continue every such L-series to an analytic function on the plane.",
+      "sentence": "The Birch–Swinnerton-Dyer conjecture needs that continuation and then reads the rank. Continuation alone does not give the rank."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "entire",
+        "title": "L-series",
+        "sentence": "For every elliptic curve over every number field, L(E, s) would extend to an analytic function on the complex plane.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Hasse%E2%80%93Weil_zeta_function"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Analytic continuation for elliptic curves over number fields."
+          ],
+          [
+            "The rank formula would remain a BSD statement, not this one."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Hasse–Weil zeta function”. This page is analytic continuation of the L-series of an elliptic curve over a number field. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Hasse%E2%80%93Weil_zeta_function"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "InscribedSquare.inscribed_rectangle_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "any ratio",
+      "caption": [
+        "Greene and Lobb proved that every smooth Jordan curve contains a rectangle similar to any prescribed rectangle. This page asks for every Jordan curve, smooth or not. A proof would remove the smoothness hypothesis. ",
+        {
+          "link": "Greene–Lobb, 2020",
+          "href": "https://arxiv.org/abs/2005.09193"
+        }
+      ],
+      "headline": "A proof would inscribe every aspect ratio in every Jordan curve.",
+      "sentence": "The smooth case would stay the 2020 theorem. A square is one aspect ratio; the square peg problem for continuous curves is a different page."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "every Jordan curve",
+        "title": "Rectangles",
+        "sentence": "Every Jordan curve would contain the vertices of a rectangle of every given aspect ratio.",
+        "sourceLabel": "Greene–Lobb, 2020 ↗",
+        "sourceHref": "https://arxiv.org/abs/2005.09193"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The rectangular peg property for every continuous Jordan curve."
+          ],
+          [
+            "Smooth curves would remain the case already proved."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Joshua Evan Greene and Andrew Lobb, arXiv:2005.09193. The abstract: for every smooth Jordan curve and every rectangle R, a similar rectangle has its vertices on the curve. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2005.09193"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "VaughtConjecture.vaught_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "countable models",
+      "caption": [
+        "Vaught’s conjecture: a complete theory in a countable language has either finitely many, countably many, or continuum many countable models, up to isomorphism. A proof would forbid every other cardinal. ",
+        {
+          "link": "Vaught conjecture",
+          "href": "https://en.wikipedia.org/wiki/Vaught_conjecture"
+        }
+      ],
+      "headline": "A proof would restrict the number of countable models to those three possibilities.",
+      "sentence": "It would not classify the models. It would only constrain how many there are."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "ℵ₀ or 2^{ℵ₀}",
+        "title": "Models",
+        "sentence": "The number of countable models would be finite, ℵ₀, or 2^{ℵ₀}.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Vaught_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "No complete countable theory would have strictly between ℵ₀ and 2^{ℵ₀} countable models."
+          ],
+          [
+            "Morley’s theorem on uncountable models would stay a different theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Vaught conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Vaught_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "TarskiExponentialFunctionProblem.tarski_exponential_function_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "R_exp",
+      "caption": [
+        "Tarski asked whether the first-order theory of the real numbers with addition, multiplication, and exponentiation is decidable. The theory of the reals without exponentiation is decidable. A proof here would decide sentences that may use exp. ",
+        {
+          "link": "Tarski's exponential function problem",
+          "href": "https://en.wikipedia.org/wiki/Tarski%27s_exponential_function_problem"
+        }
+      ],
+      "headline": "A solution would decide the first-order theory of the real exponential field.",
+      "sentence": "Macintyre and Wilkie showed decidability if Schanuel’s conjecture is true. That conditional theorem is not a decision procedure today."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "decidable?",
+        "title": "Real exponential",
+        "sentence": "There would be an algorithm that, given a first-order sentence in the language of ordered rings plus exp, answers whether it is true in the reals, or a proof that no such algorithm exists.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Tarski%27s_exponential_function_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Decidability or undecidability of the theory of R_exp."
+          ],
+          [
+            "Tarski’s decision procedure for the reals without exp would stay in place."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Tarski's exponential function problem”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Tarski%27s_exponential_function_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "CasasAlvero.casas_alvero_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "one root",
+      "caption": [
+        "A monic polynomial has the Casas-Alvero property when it shares a root with each of its derivatives, down to the first. The conjecture, in characteristic zero, is that such a polynomial is a pure power (X − α)^d. A proof would force that shape. ",
+        {
+          "link": "arXiv:math/0605090",
+          "href": "https://arxiv.org/pdf/math/0605090"
+        }
+      ],
+      "headline": "A proof would force a single root.",
+      "sentence": "Prime-power degree is a different, proved case. This page is every degree, in characteristic zero."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "(X−α)^d",
+        "title": "Derivatives",
+        "sentence": "In characteristic zero, a monic polynomial sharing a root with every lower derivative would be a power of a linear factor.",
+        "sourceLabel": "arXiv:math/0605090 ↗",
+        "sourceHref": "https://arxiv.org/pdf/math/0605090"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The pure-power conclusion in characteristic zero."
+          ],
+          [
+            "Positive characteristic, where counterexamples exist, is outside the statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "The Casas-Alvero conjecture, as posted at arXiv:math/0605090 and stated on this page for characteristic zero. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/pdf/math/0605090"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Erdos61.erdos_61": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "n^{c(H)}",
+      "caption": [
+        "The Erdős–Hajnal conjecture: for every finite graph H there is a c > 0 such that every graph on n vertices with no induced copy of H contains a clique or an independent set of size at least n^c. A proof would beat the logarithmic Ramsey bound inside every induced-H-free class. ",
+        {
+          "link": "Erdős–Hajnal conjecture",
+          "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Hajnal_conjecture"
+        }
+      ],
+      "headline": "A proof would give a polynomial clique or independent set.",
+      "sentence": "Ramsey’s theorem only guarantees a logarithmic size, with no forbidden induced subgraph. That theorem would stay as it is."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "n^c",
+        "title": "Induced-free",
+        "sentence": "For each H, some positive c(H) would lower-bound the largest clique or independent set in every induced-H-free graph on n vertices.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Hajnal_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A polynomial bound n^{c(H)} for every forbidden induced H."
+          ],
+          [
+            "Graphs H for which a value of c is already known would remain special cases."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Erdős–Hajnal conjecture”. The problem is also listed as Erdős problem 61 at erdosproblems.com/61. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Hajnal_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "MoserWorm.mosers_worm_problem": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the area",
+      "caption": [
+        "Moser’s worm problem asks for the least area of a plane set that can cover a congruent copy of every curve of length 1. A solution would name that minimal area, or prove it is not attained and name the infimum. ",
+        {
+          "link": "Moser's worm problem",
+          "href": "https://en.wikipedia.org/wiki/Moser%27s_worm_problem"
+        }
+      ],
+      "headline": "A solution would name the smallest cover of every unit curve.",
+      "sentence": "The convex version, smallest convex cover, is a different page."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "unit curves",
+        "title": "Covering area",
+        "sentence": "The greatest lower bound on the area of a set that covers every unit-length curve would be known.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Moser%27s_worm_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The minimal area in Moser’s problem."
+          ],
+          [
+            "A particular cover of some known area would remain only an upper bound until it matches a lower bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Moser's worm problem”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Moser%27s_worm_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-borel-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "π₁",
+      "caption": [
+        "Borel’s conjecture: two closed aspherical manifolds with isomorphic fundamental groups are homeomorphic. A proof would make the fundamental group determine the homeomorphism type for those manifolds. ",
+        {
+          "link": "Borel conjecture",
+          "href": "https://en.wikipedia.org/wiki/Borel_conjecture"
+        }
+      ],
+      "headline": "A proof would recover the manifold from its fundamental group.",
+      "sentence": "It would not give a diffeomorphism. Smooth structure is a finer question."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "π₁",
+        "title": "Aspherical manifolds",
+        "sentence": "A homotopy equivalence coming from an isomorphism of fundamental groups of closed aspherical manifolds would be homotopic to a homeomorphism.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Borel_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Topological rigidity for closed aspherical manifolds."
+          ],
+          [
+            "The Farrell–Jones conjecture is a separate machine that implies some cases; it is not this statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Borel conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Borel_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-conway-s-thrackle-conjecture-that-thrackles-cannot-have-more-edges-than-vertices": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "e ≤ v",
+      "caption": [
+        "A thrackle is a drawing of a graph in which every pair of edges meets exactly once. Conway’s conjecture says a thrackle has at most as many edges as vertices. A proof would cap the number of edges. ",
+        {
+          "link": "Thrackle",
+          "href": "https://en.wikipedia.org/wiki/Thrackle"
+        }
+      ],
+      "headline": "A proof would forbid more edges than vertices.",
+      "sentence": "It would not classify the graphs that do thrackle. It would only bound the edges."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "e ≤ v",
+        "title": "Drawings",
+        "sentence": "Every thrackle would satisfy e ≤ v.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Thrackle"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The inequality e ≤ v for every thrackle."
+          ],
+          [
+            "Drawings that are not thrackles, because some pair of edges fails to meet, are outside the bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Thrackle”. Conway’s conjecture is e ≤ v. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Thrackle"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-sunflower-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "exponential in k",
+      "caption": [
+        "A sunflower is a family of sets with a common pairwise intersection. The Erdős–Rado theorem gives a sunflower once the family is large enough, with a bound that is a tower-like function of the set size k. The conjecture asks for a bound that is only exponential in k, for each fixed number of petals. ",
+        {
+          "link": "Sunflower",
+          "href": "https://en.wikipedia.org/wiki/Sunflower_(mathematics)"
+        }
+      ],
+      "headline": "A proof would replace the sunflower bound by an exponential.",
+      "sentence": "The recent polynomial improvements of the Erdős–Rado bound are still not a pure exponential of the conjectured shape. They would remain partial."
+    },
+    "cards": [
+      {
+        "icon": "cluster",
+        "figure": "C^k",
+        "title": "Set systems",
+        "sentence": "For each r > 2 there would be a constant C such that every family of more than C^k sets of size k contains an r-petal sunflower.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Sunflower_(mathematics)"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "An exponential bound in the set size k, for each fixed number of petals."
+          ],
+          [
+            "The Erdős–Rado theorem would remain the weaker bound."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Sunflower (mathematics)”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Sunflower_(mathematics)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-erdos-gyarfas-conjecture-on-cycles-with-power-of-two-lengths-in-cubic-graphs": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "length 2^k",
+      "caption": [
+        "The Erdős–Gyárfás conjecture: every graph of minimum degree 3 has a cycle whose length is a power of 2. A proof would guarantee that cycle. Cubic graphs are the essential case. ",
+        {
+          "link": "Erdős–Gyárfás conjecture",
+          "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Gy%C3%A1rf%C3%A1s_conjecture"
+        }
+      ],
+      "headline": "A proof would force a power-of-two cycle.",
+      "sentence": "It would not say the graph is Hamiltonian. The cycle may be short."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "2^k",
+        "title": "Cubic graphs",
+        "sentence": "Every graph with minimum degree at least 3 would contain a cycle of length 2^k for some k.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Gy%C3%A1rf%C3%A1s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A power-of-two cycle in every graph of minimum degree 3."
+          ],
+          [
+            "Particular cubic graphs already checked would remain checks."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Erdős–Gyárfás conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Erd%C5%91s%E2%80%93Gy%C3%A1rf%C3%A1s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-catalan-dickson-conjecture-on-aliquot-sequences": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the sequence",
+      "caption": [
+        "The aliquot sequence of n replaces n by the sum of its proper divisors. Catalan and Dickson conjectured that every such sequence ends in a cycle or at a prime, rather than growing forever. A proof would rule out an unbounded trajectory. ",
+        {
+          "link": "Aliquot sequence",
+          "href": "https://en.wikipedia.org/wiki/Aliquot_sequence"
+        }
+      ],
+      "headline": "A proof would stop every aliquot sequence.",
+      "sentence": "Perfect numbers and amicable pairs are cycles of this process. Their existence is a different question."
+    },
+    "cards": [
+      {
+        "icon": "list",
+        "figure": "no infinite path",
+        "title": "Proper divisors",
+        "sentence": "Every aliquot sequence would reach a cycle or a prime, and would not be infinite and non-repeating.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Aliquot_sequence"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Termination of every aliquot sequence in a cycle or a prime."
+          ],
+          [
+            "Individual sequences that have been computed for many steps would remain computations."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Aliquot sequence”. The Catalan–Dickson conjecture is the termination statement. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Aliquot_sequence"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-ulam-s-packing-conjecture-about-the-identity-of-the-worst-packing-convex-solid": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the sphere",
+      "caption": [
+        "Ulam’s packing conjecture says the ball has the smallest optimal packing density among convex bodies of a given volume in three-dimensional space. A proof would make the sphere the worst packer. ",
+        {
+          "link": "Ulam's packing conjecture",
+          "href": "https://en.wikipedia.org/wiki/Ulam%27s_packing_conjecture"
+        }
+      ],
+      "headline": "A proof would identify the ball as the least efficient convex body to pack.",
+      "sentence": "The Kepler conjecture, the density of sphere packing itself, is a theorem. This page compares that density with every other convex body."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "worst packer",
+        "title": "Convex bodies",
+        "sentence": "Every convex body in R^3 that is not a ball would have a packing density strictly above the ball’s.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Ulam%27s_packing_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The ball would minimise the optimal packing density among 3-dimensional convex bodies."
+          ],
+          [
+            "The numerical density of the sphere packing would stay the Kepler value."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Ulam's packing conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Ulam%27s_packing_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-woodall-s-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "min = max",
+      "caption": [
+        "Woodall’s conjecture: in a directed graph, the smallest dicut has as many edges as the largest set of disjoint dijoins. A proof would be a directed packing-covering equality for this pair of objects. ",
+        {
+          "link": "Woodall's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Woodall%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would equate the minimum dicut with the maximum packing of dijoins.",
+      "sentence": "Lucchesi–Younger, the dual equality with the roles reversed, is a theorem. This page is the other direction."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "min = max",
+        "title": "Directed cuts",
+        "sentence": "In every directed graph the minimum number of edges in a dicut would equal the maximum number of pairwise edge-disjoint dijoins.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Woodall%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The min-max equality."
+          ],
+          [
+            "The Lucchesi–Younger theorem would remain the opposite orientation."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Woodall's conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Woodall%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-lovasz-conjecture-on-hamiltonian-paths-in-symmetric-graphs": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "a path",
+      "caption": [
+        "Lovász conjectured that every finite connected vertex-transitive graph has a Hamiltonian path. A proof would give that path. The complete graphs and the cycles are the obvious cases; the conjecture is the general vertex-transitive graph. ",
+        {
+          "link": "Lovász conjecture",
+          "href": "https://en.wikipedia.org/wiki/Lov%C3%A1sz_conjecture"
+        }
+      ],
+      "headline": "A proof would give a Hamiltonian path in every vertex-transitive graph.",
+      "sentence": "A Hamiltonian cycle is a stronger demand. The page asks for a path."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "vertex-transitive",
+        "title": "Hamilton path",
+        "sentence": "Every finite connected vertex-transitive graph would contain a path through all its vertices.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Lov%C3%A1sz_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A Hamiltonian path under vertex-transitivity."
+          ],
+          [
+            "Cayley graphs are a special case, not the whole conjecture."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Lovász conjecture”. The Hamiltonian-path conjecture for vertex-transitive graphs. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Lov%C3%A1sz_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-shephard-s-problem-a-k-a-durer-s-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "a net",
+      "caption": [
+        "Dürer’s conjecture, also called Shephard’s problem: every convex polyhedron has a net, a spanning tree of its faces that unfolds to the plane without overlap. A proof would guarantee that unfolding. ",
+        {
+          "link": "Net (polyhedron)",
+          "href": "https://en.wikipedia.org/wiki/Net_(polyhedron)"
+        }
+      ],
+      "headline": "A proof would give every convex polyhedron a non-overlapping net.",
+      "sentence": "It would not choose the net that is best for manufacturing. It would only guarantee one."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "no overlap",
+        "title": "Unfolding",
+        "sentence": "Every convex polyhedron would have at least one edge-unfolding to a simple polygon.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Net_(polyhedron)"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence of a non-overlapping net for every convex polyhedron."
+          ],
+          [
+            "Non-convex polyhedra, some of which have no net, are outside the statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Net (polyhedron)”. Shephard’s problem is the existence of a net for every convex polyhedron. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Net_(polyhedron)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-p-vs-pspace": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "P and PSPACE",
+      "caption": [
+        "PSPACE is the class of decision problems solvable in polynomial memory. It contains P. Whether the containment is proper is open. A proof that P ≠ PSPACE would separate time from space. A proof that they are equal would collapse a long chain of classes in between. ",
+        {
+          "link": "PSPACE",
+          "href": "https://en.wikipedia.org/wiki/PSPACE"
+        }
+      ],
+      "headline": "A solution would decide whether polynomial time equals polynomial space.",
+      "sentence": "P versus NP is a different page. P = PSPACE would imply P = NP, but a separation of P from NP would not separate P from PSPACE."
+    },
+    "cards": [
+      {
+        "icon": "time",
+        "figure": "P ? PSPACE",
+        "title": "Space",
+        "sentence": "Either a theorem P ≠ PSPACE, or a theorem that every polynomial-space language has a polynomial-time algorithm.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/PSPACE"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Equality or separation of P and PSPACE."
+          ],
+          [
+            "Savitch’s theorem, that PSPACE = NPSPACE, would stay in place."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “PSPACE”. The open comparison is with P. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/PSPACE"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-kneser-poulsen-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "the volume",
+      "caption": [
+        "The Kneser–Poulsen conjecture: if a finite set of balls in Euclidean space is rearranged so that no distance between centres increases, then the volume of the union does not increase. A proof would make that monotonicity a theorem in every dimension. ",
+        {
+          "link": "Open Problem Garden",
+          "href": "https://www.openproblemgarden.org/op/kneser_poulsen_conjecture"
+        }
+      ],
+      "headline": "A proof would stop the union from growing when centres move closer.",
+      "sentence": "The planar case has been proved. This page is the conjecture in every dimension."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "volume down",
+        "title": "Balls",
+        "sentence": "In every dimension, contracting the centre-to-centre distances would not increase the volume of the union.",
+        "sourceLabel": "Open Problem Garden ↗",
+        "sourceHref": "https://www.openproblemgarden.org/op/kneser_poulsen_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The volume inequality in every dimension."
+          ],
+          [
+            "The proved planar case would remain a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Open Problem Garden, “Kneser–Poulsen conjecture”. The conjecture: if the centres of finitely many balls move so that no distance increases, the volume of the union does not increase. ",
+            {
+              "link": "source",
+              "href": "https://www.openproblemgarden.org/op/kneser_poulsen_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-vp-vs-vnp": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "VP and VNP",
+      "caption": [
+        "Valiant’s conjecture is the algebraic analogue of P versus NP. VP is the polynomials of polynomial degree computed by polynomial-size arithmetic circuits. VNP contains the permanent. A separation would show the permanent needs superpolynomial arithmetic circuits. An equality would collapse that distinction. ",
+        {
+          "link": "Arithmetic circuit complexity",
+          "href": "https://en.wikipedia.org/wiki/Arithmetic_circuit_complexity"
+        }
+      ],
+      "headline": "A solution would decide whether the permanent is as easy as the determinant, in Valiant’s model.",
+      "sentence": "The Boolean question P versus NP is a different page. An arithmetic separation would not by itself separate P from NP."
+    },
+    "cards": [
+      {
+        "icon": "time",
+        "figure": "VP ? VNP",
+        "title": "Circuits",
+        "sentence": "Either VP = VNP, or an explicit family, such as the permanent, would lie outside VP.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Arithmetic_circuit_complexity"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Equality or separation of VP and VNP."
+          ],
+          [
+            "The determinant would stay in VP either way."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Arithmetic circuit complexity”. Valiant’s conjecture is VP versus VNP. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Arithmetic_circuit_complexity"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-illumination-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "2^n",
+      "caption": [
+        "The Levi–Hadwiger conjecture: every convex body in R^n can be covered by 2^n smaller positive-homothetic copies of itself, and 2^n are necessary for a parallelepiped. A proof would make 2^n a universal covering number. The planar case is proved. ",
+        {
+          "link": "Hadwiger conjecture",
+          "href": "https://en.wikipedia.org/wiki/Hadwiger_conjecture_(combinatorial_geometry)"
+        }
+      ],
+      "headline": "A proof would cover every convex body by 2^n smaller copies.",
+      "sentence": "Hadwiger’s conjecture on graph colouring and minors is a different statement and is not this page."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "2^n",
+        "title": "Illumination",
+        "sentence": "Every convex body in R^n would be the union of 2^n of its own smaller positive homothets.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Hadwiger_conjecture_(combinatorial_geometry)"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The covering number 2^n in every dimension."
+          ],
+          [
+            "The plane, where the conjecture is proved, would remain a special case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Hadwiger conjecture (combinatorial geometry)”. The illumination form is equivalent. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Hadwiger_conjecture_(combinatorial_geometry)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-smale-6-central-configurations": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "finite",
+      "caption": [
+        "Smale’s sixth problem: for any fixed positive masses, are there only finitely many central configurations of the Newtonian n-body problem, up to rotation and scaling? A proof would make that list finite for every n and every mass vector. The case n = 4 is known. ",
+        {
+          "link": "Smale's problems",
+          "href": "https://en.wikipedia.org/wiki/Smale%27s_problems"
+        }
+      ],
+      "headline": "A proof would make the list of relative equilibria finite.",
+      "sentence": "It would not list the configurations. Finiteness is the question. The five-body and higher cases with equal masses are special cases."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "finite",
+        "title": "n bodies",
+        "sentence": "For every n and every tuple of positive masses, only finitely many central configurations would exist up to rotation and scaling.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Smale%27s_problems"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Finiteness for every mass vector."
+          ],
+          [
+            "The four-body theorem would remain the known case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Smale's problems”. The sixth problem is finiteness of central configurations. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Smale%27s_problems"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-hilbert-13-algebraic": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "degree 7",
+      "caption": [
+        "Hilbert’s thirteenth problem, in the algebraic form on this page, asks whether a root of the general seventh-degree equation x^7 + a x^3 + b x^2 + c x + 1 = 0 can be written using algebraic functions of only two variables at a time. Kolmogorov and Arnold solved the continuous version. This page is the algebraic one. ",
+        {
+          "link": "Hilbert's thirteenth problem",
+          "href": "https://en.wikipedia.org/wiki/Hilbert%27s_thirteenth_problem"
+        }
+      ],
+      "headline": "A solution would decide whether degree 7 reduces to algebraic functions of two variables.",
+      "sentence": "The continuous superposition theorem would stay a theorem about continuous functions, not about algebraic ones."
+    },
+    "cards": [
+      {
+        "icon": "curve",
+        "figure": "two variables",
+        "title": "Septic",
+        "sentence": "Either a representation of that root by algebraic functions of two coefficients at a time, or a proof that none exists.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Hilbert%27s_thirteenth_problem"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer for the algebraic seventh-degree problem."
+          ],
+          [
+            "The Kolmogorov–Arnold theorem would remain the continuous case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Hilbert's thirteenth problem”. This page is the algebraic form. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Hilbert%27s_thirteenth_problem"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "wpc-lovasz-woodall-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "k edges",
+      "caption": [
+        "The Lovász–Woodall conjecture: k independent edges in a k-connected graph lie on a common cycle, provided k is even or deleting those edges does not disconnect the graph. A proof would put those edges on one cycle. Small k is known. ",
+        {
+          "link": "Lovász–Woodall conjecture",
+          "href": "https://en.wikipedia.org/wiki/Lov%C3%A1sz%E2%80%93Woodall_conjecture"
+        }
+      ],
+      "headline": "A proof would route any such matching through a single cycle.",
+      "sentence": "An approximate version, a cycle through most of the edges, would not replace the exact statement."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "one cycle",
+        "title": "Independent edges",
+        "sentence": "Under the stated parity or connectivity proviso, the k edges would lie on a common cycle.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Lov%C3%A1sz%E2%80%93Woodall_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A cycle through every edge of the matching."
+          ],
+          [
+            "The cases of small k already proved would remain special cases."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Lovász–Woodall conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Lov%C3%A1sz%E2%80%93Woodall_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Taxicab.taxicab_for_5_2_2": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Ta(5, 2, 2)",
+      "caption": [
+        "The taxicab number Ta(5, 2, 2) is the smallest positive integer that can be written as a sum of two positive fifth powers in two different ways, if any such integer exists. Neither the number nor its existence is known. A solution would decide existence and, if it exists, name the minimum. ",
+        {
+          "link": "Taxicab number",
+          "href": "https://en.wikipedia.org/wiki/Taxicab_number"
+        }
+      ],
+      "headline": "A solution would settle sums of two fifth powers in two ways.",
+      "sentence": "Taxicab numbers for cubes, such as 1729, are known. They do not answer the fifth-power case."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "two ways",
+        "title": "Fifth powers",
+        "sentence": "Either a smallest positive integer with two representations as a sum of two positive fifth powers, or a proof that no integer has two such representations.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Taxicab_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence, and the minimum if it exists."
+          ],
+          [
+            "Equal sums of two cubes would stay Hardy and Ramanujan’s example, not this one."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Taxicab number”. This page is the unknown value for fifth powers, two summands, two ways. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Taxicab_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "SnakeInBox.snake_dim_nine": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "dimension 9",
+      "caption": [
+        "A snake in the n-dimensional hypercube is a longest induced path in that graph, a code in which consecutive codewords differ by one bit and all other distances are larger. The longest snake in dimension 9 is the smallest unknown case. A determination would name that length. ",
+        {
+          "link": "Snake-in-the-box",
+          "href": "https://en.wikipedia.org/wiki/Snake-in-the-box"
+        }
+      ],
+      "headline": "A determination would name the longest snake in the 9-cube.",
+      "sentence": "It would not give a formula for every dimension. The page is dimension 9."
+    },
+    "cards": [
+      {
+        "icon": "route",
+        "figure": "n = 9",
+        "title": "The 9-cube",
+        "sentence": "There would be one integer equal to the maximum number of vertices in an induced path of the 9-dimensional hypercube.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Snake-in-the-box"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The snake length in dimension 9."
+          ],
+          [
+            "Lengths in smaller dimensions, already computed, would stay as they are."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Snake-in-the-box”. Dimension 9 is the smallest open case recorded on this page. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Snake-in-the-box"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "EuclidNumbers.infinite_prime_euclid_numbers": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "E_n",
+      "caption": [
+        "The Euclid numbers are E_1 = 2 and E_{n+1} = E_n(E_n − 1) + 1, the product of the first n Euclid numbers, plus one. It is not known whether infinitely many of them are prime. A proof would decide that. ",
+        {
+          "link": "Euclid number",
+          "href": "https://en.wikipedia.org/wiki/Euclid_number"
+        }
+      ],
+      "headline": "A proof would settle infinitude of prime Euclid numbers.",
+      "sentence": "Euclid’s proof that there are infinitely many primes does not say these particular numbers are prime."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "infinitely many?",
+        "title": "Euclid numbers",
+        "sentence": "Either infinitely many Euclid numbers would be prime, or only finitely many would be.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Euclid_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer on infinitude."
+          ],
+          [
+            "The recursive definition would stay as it is."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Euclid number”. The open question is infinitude of prime terms. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Euclid_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "standard-map-no-invariant-circles-above-greene-threshold": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "0.9716",
+      "caption": [
+        "Figueras, Haro, and Luque prove, by a computer-assisted KAM argument, that the standard map has rotational invariant curves for parameters up to ε = 0.9716. This page asks whether any rotational invariant circle survives at larger parameters. A proof would decide that. ",
+        {
+          "link": "arXiv:1601.00084",
+          "href": "https://arxiv.org/abs/1601.00084"
+        }
+      ],
+      "headline": "A proof would decide whether invariant circles persist past the computer-assisted range.",
+      "sentence": "The curves they construct would remain theorems. The open question is what happens above that range."
+    },
+    "cards": [
+      {
+        "icon": "rotor",
+        "figure": "ε = 0.9716",
+        "title": "Standard map",
+        "sentence": "There would be a yes or no answer on rotational invariant circles of the standard map for parameters above the range where existence is proved.",
+        "sourceLabel": "Figueras–Haro–Luque, 2016 ↗",
+        "sourceHref": "https://arxiv.org/abs/1601.00084"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A decision on rotational invariant circles above the proved range."
+          ],
+          [
+            "Existence up to ε = 0.9716 would stay the computer-assisted theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Jordi-Lluís Figueras, Àlex Haro, and Alejandro Luque, arXiv:1601.00084. The abstract records invariant curves of the standard map up to ε = 0.9716. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1601.00084"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "classical-henon-map-attracting-periodic-orbit": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "a = 1.4",
+      "caption": [
+        "Hénon’s map at the classical parameters a = 1.4 and b = 0.3 contracts area and has a trapping region that numerical pictures fill with a complicated attractor. This page asks whether that region contains an attracting periodic orbit. A proof would answer yes or no. ",
+        {
+          "link": "Hénon map",
+          "href": "https://en.wikipedia.org/wiki/H%C3%A9non_map"
+        }
+      ],
+      "headline": "A proof would decide whether the classical Hénon map has an attracting cycle.",
+      "sentence": "A picture of a strange attractor is not a proof that no attracting cycle exists."
+    },
+    "cards": [
+      {
+        "icon": "rotor",
+        "figure": "b = 0.3",
+        "title": "Hénon",
+        "sentence": "There would be a theorem saying whether an attracting periodic orbit sits in Hénon’s trapping region at these parameters.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/H%C3%A9non_map"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer for a = 1.4, b = 0.3."
+          ],
+          [
+            "Other parameter values, where sinks are known, would stay other parameters."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Hénon map”. The classical parameters are a = 1.4 and b = 0.3. This page asks about an attracting periodic orbit in the trapping region. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/H%C3%A9non_map"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "fewest-faces-homogeneous-mono-monostatic-polyhedron": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "one stable",
+      "caption": [
+        "Domokos and Kovács construct a mono-monostatic polyhedron with 21 faces when the mass sits equally at the vertices, and they note that the same construction does not give a homogeneous solid. This page asks for the least number of faces of a convex body of uniform density with exactly one stable and one unstable equilibrium. ",
+        {
+          "link": "arXiv:2103.13727",
+          "href": "https://arxiv.org/abs/2103.13727"
+        }
+      ],
+      "headline": "A solution would name that least number of faces.",
+      "sentence": "The 21-face body is a point-mass skeleton, not an answer for uniform density."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "uniform density",
+        "title": "Mono-monostatic",
+        "sentence": "There would be a smallest integer f such that some homogeneous convex polyhedron with f faces has exactly one stable and one unstable equilibrium, and none exists with fewer faces.",
+        "sourceLabel": "Domokos–Kovács, 2021 ↗",
+        "sourceHref": "https://arxiv.org/abs/2103.13727"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The minimal number of faces in the homogeneous case."
+          ],
+          [
+            "The 21-face point-mass example would remain an example of a different mass distribution."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Gábor Domokos and Flórián Kovács, arXiv:2103.13727. The abstract gives a 21-face mono-monostatic 0-skeleton and states that the same construction does not yield a homogeneous solid. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/2103.13727"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "quantum-zhang-yeung-inequality-von-neumann-entropy": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "four parties",
+      "caption": [
+        "Cadney, Linden, and Winter record that the inequalities known for the von Neumann entropy are essentially strong subadditivity, and they extend a different family of constrained Shannon inequalities to quantum states. This page asks whether the Zhang–Yeung inequality, a classical inequality that does not follow from the Shannon inequalities, holds for the von Neumann entropy. A proof would decide that. ",
+        {
+          "link": "arXiv:1107.0624",
+          "href": "https://arxiv.org/abs/1107.0624"
+        }
+      ],
+      "headline": "A proof would decide the inequality for von Neumann entropy.",
+      "sentence": "The Shannon case would stay a theorem of Zhang and Yeung. Strong subadditivity of von Neumann entropy is a different inequality and is already proved."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "four systems",
+        "title": "Von Neumann",
+        "sentence": "Either the Zhang–Yeung inequality would hold for every four-party quantum state, or some state would violate it. Strong subadditivity would remain the inequality already proved.",
+        "sourceLabel": "Cadney–Linden–Winter, 2011 ↗",
+        "sourceHref": "https://arxiv.org/abs/1107.0624"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer for von Neumann entropy."
+          ],
+          [
+            "The classical inequality would remain true for Shannon entropy."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Josh Cadney, Noah Linden, and Andreas Winter, arXiv:1107.0624. The abstract: the inequalities known for the von Neumann entropy are basically strong subadditivity, and the paper extends certain constrained Shannon inequalities to the quantum case. This page asks about the Zhang–Yeung inequality, which is not that extension. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1107.0624"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "JugglerConjecture.juggler_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "reaches 1",
+      "caption": [
+        "The juggler iteration sends an even integer n to the floor of n^{1/2} and an odd integer to the floor of n^{3/2}. The conjecture is that every positive integer reaches 1. A proof would make that termination a theorem. ",
+        {
+          "link": "Juggler sequence",
+          "href": "https://en.wikipedia.org/wiki/Juggler_sequence"
+        }
+      ],
+      "headline": "A proof would send every seed to 1.",
+      "sentence": "The Collatz iteration is a different map and a different page."
+    },
+    "cards": [
+      {
+        "icon": "clock",
+        "figure": "to 1",
+        "title": "Juggler",
+        "sentence": "For every positive integer, some iterate of the juggler map would equal 1.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Juggler_sequence"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Termination at 1 for every positive integer."
+          ],
+          [
+            "Computed trajectories would remain checks."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Juggler sequence”. The conjecture is that the iteration reaches 1. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Juggler_sequence"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-slice-ribbon-problem-0": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "slice = ribbon",
+      "caption": [
+        "Fox’s slice-ribbon conjecture: every knot in the 3-sphere that bounds a smooth disk in the 4-ball also bounds a ribbon disk. A proof would identify smoothly slice knots with ribbon knots. ",
+        {
+          "link": "Ribbon knot",
+          "href": "https://en.wikipedia.org/wiki/Ribbon_knot"
+        }
+      ],
+      "headline": "A proof would make every smoothly slice knot a ribbon knot.",
+      "sentence": "Topological sliceness, with a locally flat disk that need not be smooth, is a different condition."
+    },
+    "cards": [
+      {
+        "icon": "proof",
+        "figure": "ribbon disk",
+        "title": "Knots",
+        "sentence": "Every smoothly slice knot would be ribbon.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Ribbon_knot"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Equality of the smoothly slice knots and the ribbon knots."
+          ],
+          [
+            "Ribbon knots would remain slice; that direction is the easy one."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Ribbon knot”. The slice-ribbon conjecture is that every smoothly slice knot is ribbon. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Ribbon_knot"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Goormaghtigh.goormaghtigh_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "31 and 8191",
+      "caption": [
+        "A Goormaghtigh number is an integer with two different representations as a repunit in integer bases, (a^m − 1)/(a − 1) = (b^n − 1)/(b − 1) with m, n > 2. The only known examples are 31 and 8191. The conjecture is that there are no others. ",
+        {
+          "link": "Goormaghtigh conjecture",
+          "href": "https://en.wikipedia.org/wiki/Goormaghtigh_conjecture"
+        }
+      ],
+      "headline": "A proof would leave only 31 and 8191.",
+      "sentence": "It would not classify repunits that are prime. Those are a different question."
+    },
+    "cards": [
+      {
+        "icon": "digits",
+        "figure": "only two",
+        "title": "Two bases",
+        "sentence": "31 and 8191 would be the only positive integers with two distinct repunit representations of length at least 3.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Goormaghtigh_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Uniqueness of the two known examples."
+          ],
+          [
+            "Any further numerical search would remain a search."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Goormaghtigh conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Goormaghtigh_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "FortuneConjecture.fortune_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "each prime",
+      "caption": [
+        "For the product P of the first n primes, a Fortunate number is the smallest integer m > 1 such that P + m is prime. Fortune’s conjecture says every such m is itself prime. A proof would make that primality a theorem. ",
+        {
+          "link": "Fortunate number",
+          "href": "https://en.wikipedia.org/wiki/Fortunate_number"
+        }
+      ],
+      "headline": "A proof would make every Fortunate number prime.",
+      "sentence": "It would not say there are infinitely many. The statement is primality of each term."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "each is prime",
+        "title": "Primorials",
+        "sentence": "For every n, the least m > 1 such that p_1…p_n + m is prime would itself be a prime.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Fortunate_number"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Primality of every Fortunate number."
+          ],
+          [
+            "The computed initial terms would remain a finite check."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Fortunate number”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Fortunate_number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Lemoine.lemoine_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "p + 2q",
+      "caption": [
+        "Lemoine’s conjecture: every odd integer n ≥ 7 is p + 2q for primes p and q. A proof would write every such odd integer in that form. Goldbach’s conjecture, even integers as a sum of two primes, is a different page. ",
+        {
+          "link": "Lemoine's conjecture",
+          "href": "https://en.wikipedia.org/wiki/Lemoine%27s_conjecture"
+        }
+      ],
+      "headline": "A proof would cover every odd integer from 7 on.",
+      "sentence": "A finite verification, however large, would remain a ceiling."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "n ≥ 7",
+        "title": "Odd integers",
+        "sentence": "Every odd integer n ≥ 7 would equal p + 2q for some primes p and q.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Lemoine%27s_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The representation for every odd n ≥ 7."
+          ],
+          [
+            "Goldbach’s conjecture would stay a statement about even integers."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Lemoine's conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Lemoine%27s_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "centered-cocircular-central-configurations-seven-bodies": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "seven masses",
+      "caption": [
+        "Smale’s sixth problem asks whether central configurations are finite in number. This page is a sharper geometric question: for seven positive masses on a circle, with centre of mass at the centre, is the regular heptagon the only central configuration? A proof would answer that yes-or-no question. ",
+        {
+          "link": "arXiv:1305.3191",
+          "href": "https://arxiv.org/abs/1305.3191"
+        }
+      ],
+      "headline": "A proof would decide the centered co-circular seven-body problem.",
+      "sentence": "Finiteness for every mass vector would remain Smale’s sixth problem, a different page."
+    },
+    "cards": [
+      {
+        "icon": "atom",
+        "figure": "the heptagon",
+        "title": "Seven bodies",
+        "sentence": "Either the regular heptagon would be the only centered co-circular central configuration of seven positive masses, or another example would exist.",
+        "sourceLabel": "Albouy–Chenciner survey, 2013 ↗",
+        "sourceHref": "https://arxiv.org/abs/1305.3191"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer for seven masses on a circle, centred at the origin."
+          ],
+          [
+            "The four-body finiteness theorem would stay a different case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Alain Albouy and Alain Chenciner, “Some problems on the classical n-body problem”, arXiv:1305.3191, list central configurations among the problems. This page asks the centered co-circular question for seven bodies. ",
+            {
+              "link": "source",
+              "href": "https://arxiv.org/abs/1305.3191"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "FeitThompsonPrimeConjecture.feit_thompson_primes": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "no such pair",
+      "caption": [
+        "The Feit–Thompson conjecture says there are no distinct primes p and q such that (q^p − 1)/(q − 1) divides (p^q − 1)/(p − 1). A proof would rule out every such pair. The Feit–Thompson theorem, that groups of odd order are solvable, is a different theorem. ",
+        {
+          "link": "Feit–Thompson conjecture",
+          "href": "https://en.wikipedia.org/wiki/Feit%E2%80%93Thompson_conjecture"
+        }
+      ],
+      "headline": "A proof would forbid that divisibility for every pair of primes.",
+      "sentence": "The odd-order theorem would be unchanged."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "does not divide",
+        "title": "Primes",
+        "sentence": "For all distinct primes p and q, (q^p − 1)/(q − 1) would fail to divide (p^q − 1)/(p − 1).",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Feit%E2%80%93Thompson_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "No exceptional prime pair."
+          ],
+          [
+            "The solvability of groups of odd order would stay the Feit–Thompson theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Feit–Thompson conjecture”. The statement is the divisibility claim about primes, not the group-theoretic theorem. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Feit%E2%80%93Thompson_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "Mersenne.catalans_mersenne_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "c_n",
+      "caption": [
+        "The Catalan–Mersenne sequence starts from 2 and iterates x ↦ 2^x − 1. The first five terms are prime. Catalan asked whether later terms stay prime. A solution would answer that for every n ≥ 5. ",
+        {
+          "link": "Catalan's Mersenne conjecture",
+          "href": "https://en.wikipedia.org/wiki/Catalan%27s_Mersenne_conjecture"
+        }
+      ],
+      "headline": "A solution would decide whether every later Catalan–Mersenne number is prime.",
+      "sentence": "Infinitely many ordinary Mersenne primes is a different page."
+    },
+    "cards": [
+      {
+        "icon": "zeros",
+        "figure": "after c_4",
+        "title": "Iterated Mersenne",
+        "sentence": "Either every c_n with n ≥ 5 is prime, or some later term is composite.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Catalan%27s_Mersenne_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A yes or no answer for the tail of the sequence."
+          ],
+          [
+            "The primality of the first five terms would stay a finite verification."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Catalan's Mersenne conjecture”. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Catalan%27s_Mersenne_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "WeighingMatrix.weighing_matrix_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "W(4m, w)",
+      "caption": [
+        "A weighing matrix W(n, w) is an n×n matrix with entries in {−1, 0, 1}, exactly w nonzero entries in each row and column, and orthogonal rows. The conjecture says that for every m ≥ 1 and every weight w from 0 through 4m, a weighing matrix of order 4m and weight w exists. At weight 4m this is Hadamard’s conjecture, which has its own page. ",
+        {
+          "link": "Weighing matrix",
+          "href": "https://en.wikipedia.org/wiki/Weighing_matrix"
+        }
+      ],
+      "headline": "A proof would give a weighing matrix for every order 4m and every weight.",
+      "sentence": "Hadamard’s conjecture is only the full-weight case."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "every weight",
+        "title": "Order 4m",
+        "sentence": "W(4m, w) would exist for every m ≥ 1 and every integer w with 0 ≤ w ≤ 4m.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Weighing_matrix"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence at every admissible weight, not only at weight 4m."
+          ],
+          [
+            "The Hadamard case would remain the separate full-weight conjecture."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Weighing matrix”. Wallis, and Geramita–Seberry, state the conjecture for order 4m. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Weighing_matrix"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-c-r-stability-conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "C^r",
+      "caption": [
+        "The C^r stability conjecture asks for a characterisation of the structurally stable diffeomorphisms of class C^r. A solution would name that class. Structural stability means that every nearby diffeomorphism has the same orbit portrait, up to a continuous change of coordinates. ",
+        {
+          "link": "Structural stability",
+          "href": "https://en.wikipedia.org/wiki/Structural_stability"
+        }
+      ],
+      "headline": "A solution would characterise structurally stable diffeomorphisms of class C^r.",
+      "sentence": "The C^1 theory is not this page’s remaining content if a C^1 theorem is already known. The page is the stability conjecture as listed."
+    },
+    "cards": [
+      {
+        "icon": "flow",
+        "figure": "stable?",
+        "title": "Diffeomorphisms",
+        "sentence": "There would be a stated criterion for structural stability in the class C^r.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Structural_stability"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A characterisation of structurally stable C^r diffeomorphisms."
+          ],
+          [
+            "Examples already known to be stable, or to be unstable, would stay examples."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Structural stability”. This page is the C^r stability conjecture. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Structural_stability"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-closing-lemma-for-diffeomorphism-dynamical-systems": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "a periodic orbit",
+      "caption": [
+        "The closing lemma asks whether a recurrent orbit of a diffeomorphism can be made periodic by an arbitrarily small perturbation. A proof for diffeomorphisms would turn recurrence into a periodic orbit after a small push. ",
+        {
+          "link": "Pugh's closing lemma",
+          "href": "https://en.wikipedia.org/wiki/Pugh%27s_closing_lemma"
+        }
+      ],
+      "headline": "A proof would close recurrent orbits of diffeomorphisms.",
+      "sentence": "Pugh’s C^1 closing lemma is a theorem in the C^1 topology. Higher regularity is the difficult case."
+    },
+    "cards": [
+      {
+        "icon": "rotor",
+        "figure": "C^r",
+        "title": "Closing",
+        "sentence": "A non-wandering orbit could be approximated by a periodic orbit of a nearby diffeomorphism, in the regularity the page asks for.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Pugh%27s_closing_lemma"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A closing lemma for diffeomorphisms."
+          ],
+          [
+            "The C^1 theorem would remain the low-regularity case."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Pugh's closing lemma”. Pugh proved the lemma in the C^1 topology. This page asks for the closing lemma for diffeomorphisms, including the higher-regularity case. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Pugh%27s_closing_lemma"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-which-homology-3-spheres-bound-homology-4-balls": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "which spheres",
+      "caption": [
+        "A homology 3-sphere has the homology of the ordinary 3-sphere. The page asks which of them bound a homology 4-ball, a compact 4-manifold with the same homology as a ball. A solution would be that classification. ",
+        {
+          "link": "Homology sphere",
+          "href": "https://en.wikipedia.org/wiki/Homology_sphere"
+        }
+      ],
+      "headline": "A solution would say which homology 3-spheres bound a homology 4-ball.",
+      "sentence": "The Poincaré sphere is one homology sphere. Knowing one example does not classify them."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "a 4-ball",
+        "title": "Homology",
+        "sentence": "There would be a characterisation of the homology 3-spheres that are the boundary of a homology 4-ball.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Homology_sphere"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "A classification, or a decision procedure, for that bounding question."
+          ],
+          [
+            "Individual spheres already known to bound, or not to bound, would stay examples."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Homology sphere”. The question on this page is which homology 3-spheres bound a homology 4-ball. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Homology_sphere"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "opg-what-is-the-homotopy-type-of-the-group-of-diffeomorphisms-of-the-4-sphere": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "Diff(S^4)",
+      "caption": [
+        "Hatcher proved Smale’s conjecture: the diffeomorphism group of the 3-sphere has the homotopy type of the orthogonal group O(4). The homotopy type of the diffeomorphism group of the 4-sphere is the question on this page. ",
+        {
+          "link": "Smale conjecture",
+          "href": "https://en.wikipedia.org/wiki/Smale_conjecture"
+        }
+      ],
+      "headline": "A solution would name the homotopy type of Diff(S^4).",
+      "sentence": "Hatcher’s theorem would remain the three-dimensional case."
+    },
+    "cards": [
+      {
+        "icon": "dimension",
+        "figure": "S^4",
+        "title": "Diffeomorphisms",
+        "sentence": "The homotopy type of the group of diffeomorphisms of the 4-sphere would be identified.",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Smale_conjecture"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "The homotopy type of Diff(S^4)."
+          ],
+          [
+            "The homotopy type of Diff(S^3) would stay Hatcher’s theorem."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Smale conjecture”. Hatcher proved the conjecture for the 3-sphere. This page asks for the diffeomorphism group of the 4-sphere. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Smale_conjecture"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "ButsonHadamardMatrix.butson_hadamard_fourth_roots_conjecture": {
+    "overline": "Use cases if solved",
+    "hero": {
+      "figure": "H(4, 2m)",
+      "caption": [
+        "The quaternary Hadamard conjecture asks for a 2m×2m matrix with entries in {1, −1, i, −i} and orthogonal rows, for every m ≥ 1. Turyn’s doubling turns such a matrix into a real Hadamard matrix of order 4m, so a proof would also prove Hadamard’s conjecture, which has its own page. ",
+        {
+          "link": "Butson-type Hadamard matrix",
+          "href": "https://en.wikipedia.org/wiki/Butson-type_Hadamard_matrix"
+        }
+      ],
+      "headline": "A proof would give a fourth-root Hadamard matrix of every even order.",
+      "sentence": "The real Hadamard conjecture is the image of this one under doubling, not the same matrix."
+    },
+    "cards": [
+      {
+        "icon": "modulus",
+        "figure": "entries ±1, ±i",
+        "title": "Fourth roots",
+        "sentence": "For every m ≥ 1 there would exist a Butson matrix H(4, 2m).",
+        "sourceLabel": "Wikipedia ↗",
+        "sourceHref": "https://en.wikipedia.org/wiki/Butson-type_Hadamard_matrix"
+      }
+    ],
+    "detailsSummary": "Details and sources",
+    "blocks": [
+      {
+        "title": "What a solution would give",
+        "items": [
+          [
+            "Existence of H(4, 2m) for every m ≥ 1."
+          ],
+          [
+            "Hadamard’s conjecture for real matrices of order 4m would follow, and would remain a formally weaker statement."
+          ]
+        ]
+      },
+      {
+        "title": "Sources",
+        "wide": true,
+        "sources": true,
+        "items": [
+          [
+            "Wikipedia, “Butson-type Hadamard matrix”. The page asks for H(4, 2m) with fourth roots of unity. Turyn’s doubling produces a real Hadamard matrix of order 4m. ",
+            {
+              "link": "source",
+              "href": "https://en.wikipedia.org/wiki/Butson-type_Hadamard_matrix"
+            }
+          ]
+        ]
+      }
+    ]
   }
 }
