@@ -250,7 +250,7 @@ private abbrev Valid (h : Assignment) (c : Clause) : Prop := ¬ FalseOn h c
 
 private inductive ValidList (h : Assignment) : List Clause → Prop where
   | nil : ValidList h []
-  | cons : Valid h c → ValidList h cs → ValidList h (c :: cs)
+  | cons {c : Clause} {cs : List Clause} : Valid h c → ValidList h cs → ValidList h (c :: cs)
 
 private abbrev K {h : Assignment} {c : Clause} {cs : List Clause} :=
   @ValidList.cons h c cs
