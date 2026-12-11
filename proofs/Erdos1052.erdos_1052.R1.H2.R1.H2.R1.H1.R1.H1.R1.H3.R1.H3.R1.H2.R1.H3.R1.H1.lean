@@ -809,7 +809,7 @@ theorem unavoidable {n z r : ℕ} {S : Finset ℕ}
 end OMA.HigherPair
 
 /-! An actual simple prime of 2-adic successor exponent at most three for every rank-two H3 support.
-The large Fermat prime and the earlier size window are due to @BCtopics, PR #69530. -/
+The large Fermat prime and the earlier size window are due to, PR #69530. -/
 namespace OMA.HigherPair
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H2_R2 (large_fermat_prime rank_two_min_bound)
@@ -1615,3292 +1615,553 @@ set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 12000 in
 theorem p1471 : Nat.Prime 1471 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1511 : Nat.Prime 1511 := by
-  apply Pratt.certify 1511 11 11 [2,5,151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,151]:List ℕ),p=2 ∨ p=5 ∨ p=151 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p151
-  · decide +kernel
+theorem p1511 : Nat.Prime 1511 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1553 : Nat.Prime 1553 := by
-  apply Pratt.certify 1553 3 11 [2,2,2,2,97] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,97]:List ℕ),p=2 ∨ p=97 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p97
-  · decide +kernel
+theorem p1553 : Nat.Prime 1553 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1559 : Nat.Prime 1559 := by
-  apply Pratt.certify 1559 19 11 [2,19,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,19,41]:List ℕ),p=2 ∨ p=19 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p19
-    · exact p41
-  · decide +kernel
+theorem p1559 : Nat.Prime 1559 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1609 : Nat.Prime 1609 := by
-  apply Pratt.certify 1609 7 11 [2,2,2,3,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,67]:List ℕ),p=2 ∨ p=3 ∨ p=67 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p67
-  · decide +kernel
+theorem p1609 : Nat.Prime 1609 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1613 : Nat.Prime 1613 := by
-  apply Pratt.certify 1613 3 11 [2,2,13,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,13,31]:List ℕ),p=2 ∨ p=13 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p31
-  · decide +kernel
+theorem p1613 : Nat.Prime 1613 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1621 : Nat.Prime 1621 := by
-  apply Pratt.certify 1621 2 11 [2,2,3,3,3,3,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,3,3,5]:List ℕ),p=2 ∨ p=3 ∨ p=5 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
+theorem p1621 : Nat.Prime 1621 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1657 : Nat.Prime 1657 := by
-  apply Pratt.certify 1657 11 11 [2,2,2,3,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,23]:List ℕ),p=2 ∨ p=3 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-  · decide +kernel
+theorem p1657 : Nat.Prime 1657 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1667 : Nat.Prime 1667 := by
-  apply Pratt.certify 1667 2 11 [2,7,7,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,7,17]:List ℕ),p=2 ∨ p=7 ∨ p=17 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p17
-  · decide +kernel
+theorem p1667 : Nat.Prime 1667 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1697 : Nat.Prime 1697 := by
-  apply Pratt.certify 1697 3 11 [2,2,2,2,2,53] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,53]:List ℕ),p=2 ∨ p=53 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p53
-  · decide +kernel
+theorem p1697 : Nat.Prime 1697 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1759 : Nat.Prime 1759 := by
-  apply Pratt.certify 1759 6 11 [2,3,293] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,293]:List ℕ),p=2 ∨ p=3 ∨ p=293 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p293
-  · decide +kernel
+theorem p1759 : Nat.Prime 1759 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1801 : Nat.Prime 1801 := by
-  apply Pratt.certify 1801 11 11 [2,2,2,3,3,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,5,5]:List ℕ),p=2 ∨ p=3 ∨ p=5 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
+theorem p1801 : Nat.Prime 1801 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1933 : Nat.Prime 1933 := by
-  apply Pratt.certify 1933 5 11 [2,2,3,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,7,23]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p23
-  · decide +kernel
+theorem p1933 : Nat.Prime 1933 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2017 : Nat.Prime 2017 := by
-  apply Pratt.certify 2017 5 11 [2,2,2,2,2,3,3,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,3,7]:List ℕ),p=2 ∨ p=3 ∨ p=7 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
+theorem p2017 : Nat.Prime 2017 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2069 : Nat.Prime 2069 := by
-  apply Pratt.certify 2069 2 12 [2,2,11,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,11,47]:List ℕ),p=2 ∨ p=11 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p47
-  · decide +kernel
+theorem p2069 : Nat.Prime 2069 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2087 : Nat.Prime 2087 := by
-  apply Pratt.certify 2087 5 12 [2,7,149] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,149]:List ℕ),p=2 ∨ p=7 ∨ p=149 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p149
-  · decide +kernel
+theorem p2087 : Nat.Prime 2087 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2089 : Nat.Prime 2089 := by
-  apply Pratt.certify 2089 7 12 [2,2,2,3,3,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,29]:List ℕ),p=2 ∨ p=3 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-  · decide +kernel
+theorem p2089 : Nat.Prime 2089 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2131 : Nat.Prime 2131 := by
-  apply Pratt.certify 2131 2 12 [2,3,5,71] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,5,71]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=71 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p71
-  · decide +kernel
+theorem p2131 : Nat.Prime 2131 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2179 : Nat.Prime 2179 := by
-  apply Pratt.certify 2179 7 12 [2,3,3,11,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,11,11]:List ℕ),p=2 ∨ p=3 ∨ p=11 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
+theorem p2179 : Nat.Prime 2179 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2213 : Nat.Prime 2213 := by
-  apply Pratt.certify 2213 2 12 [2,2,7,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,7,79]:List ℕ),p=2 ∨ p=7 ∨ p=79 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p79
-  · decide +kernel
+theorem p2213 : Nat.Prime 2213 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2267 : Nat.Prime 2267 := by
-  apply Pratt.certify 2267 2 12 [2,11,103] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,11,103]:List ℕ),p=2 ∨ p=11 ∨ p=103 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p103
-  · decide +kernel
+theorem p2267 : Nat.Prime 2267 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2269 : Nat.Prime 2269 := by
-  apply Pratt.certify 2269 2 12 [2,2,3,3,3,3,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,3,3,7]:List ℕ),p=2 ∨ p=3 ∨ p=7 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
+theorem p2269 : Nat.Prime 2269 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2293 : Nat.Prime 2293 := by
-  apply Pratt.certify 2293 2 12 [2,2,3,191] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,191]:List ℕ),p=2 ∨ p=3 ∨ p=191 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p191
-  · decide +kernel
+theorem p2293 : Nat.Prime 2293 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2357 : Nat.Prime 2357 := by
-  apply Pratt.certify 2357 2 12 [2,2,19,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,19,31]:List ℕ),p=2 ∨ p=19 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p19
-    · exact p31
-  · decide +kernel
+theorem p2357 : Nat.Prime 2357 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2377 : Nat.Prime 2377 := by
-  apply Pratt.certify 2377 5 12 [2,2,2,3,3,3,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,3,11]:List ℕ),p=2 ∨ p=3 ∨ p=11 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
+theorem p2377 : Nat.Prime 2377 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2393 : Nat.Prime 2393 := by
-  apply Pratt.certify 2393 3 12 [2,2,2,13,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,13,23]:List ℕ),p=2 ∨ p=13 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p23
-  · decide +kernel
+theorem p2393 : Nat.Prime 2393 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2467 : Nat.Prime 2467 := by
-  apply Pratt.certify 2467 2 12 [2,3,3,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,137]:List ℕ),p=2 ∨ p=3 ∨ p=137 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p137
-  · decide +kernel
+theorem p2467 : Nat.Prime 2467 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2477 : Nat.Prime 2477 := by
-  apply Pratt.certify 2477 2 12 [2,2,619] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,619]:List ℕ),p=2 ∨ p=619 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p619
-  · decide +kernel
+theorem p2477 : Nat.Prime 2477 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2617 : Nat.Prime 2617 := by
-  apply Pratt.certify 2617 5 12 [2,2,2,3,109] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,109]:List ℕ),p=2 ∨ p=3 ∨ p=109 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p109
-  · decide +kernel
+theorem p2617 : Nat.Prime 2617 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2647 : Nat.Prime 2647 := by
-  apply Pratt.certify 2647 3 12 [2,3,3,3,7,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,3,7,7]:List ℕ),p=2 ∨ p=3 ∨ p=7 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
+theorem p2647 : Nat.Prime 2647 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2657 : Nat.Prime 2657 := by
-  apply Pratt.certify 2657 3 12 [2,2,2,2,2,83] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,83]:List ℕ),p=2 ∨ p=83 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p83
-  · decide +kernel
+theorem p2657 : Nat.Prime 2657 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2683 : Nat.Prime 2683 := by
-  apply Pratt.certify 2683 2 12 [2,3,3,149] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,149]:List ℕ),p=2 ∨ p=3 ∨ p=149 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p149
-  · decide +kernel
+theorem p2683 : Nat.Prime 2683 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2687 : Nat.Prime 2687 := by
-  apply Pratt.certify 2687 5 12 [2,17,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,17,79]:List ℕ),p=2 ∨ p=17 ∨ p=79 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p17
-    · exact p79
-  · decide +kernel
+theorem p2687 : Nat.Prime 2687 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2729 : Nat.Prime 2729 := by
-  apply Pratt.certify 2729 3 12 [2,2,2,11,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,11,31]:List ℕ),p=2 ∨ p=11 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p31
-  · decide +kernel
+theorem p2729 : Nat.Prime 2729 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2789 : Nat.Prime 2789 := by
-  apply Pratt.certify 2789 2 12 [2,2,17,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,17,41]:List ℕ),p=2 ∨ p=17 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p17
-    · exact p41
-  · decide +kernel
+theorem p2789 : Nat.Prime 2789 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2879 : Nat.Prime 2879 := by
-  apply Pratt.certify 2879 7 12 [2,1439] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,1439]:List ℕ),p=2 ∨ p=1439 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p1439
-  · decide +kernel
+theorem p2879 : Nat.Prime 2879 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2927 : Nat.Prime 2927 := by
-  apply Pratt.certify 2927 5 12 [2,7,11,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,11,19]:List ℕ),p=2 ∨ p=7 ∨ p=11 ∨ p=19 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p11
-    · exact p19
-  · decide +kernel
+theorem p2927 : Nat.Prime 2927 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3037 : Nat.Prime 3037 := by
-  apply Pratt.certify 3037 2 12 [2,2,3,11,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,11,23]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p23
-  · decide +kernel
+theorem p3037 : Nat.Prime 3037 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3169 : Nat.Prime 3169 := by
-  apply Pratt.certify 3169 7 12 [2,2,2,2,2,3,3,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,3,11]:List ℕ),p=2 ∨ p=3 ∨ p=11 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
+theorem p3169 : Nat.Prime 3169 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3209 : Nat.Prime 3209 := by
-  apply Pratt.certify 3209 3 12 [2,2,2,401] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,401]:List ℕ),p=2 ∨ p=401 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p401
-  · decide +kernel
+theorem p3209 : Nat.Prime 3209 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3217 : Nat.Prime 3217 := by
-  apply Pratt.certify 3217 5 12 [2,2,2,2,3,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,67]:List ℕ),p=2 ∨ p=3 ∨ p=67 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p67
-  · decide +kernel
+theorem p3217 : Nat.Prime 3217 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3491 : Nat.Prime 3491 := by
-  apply Pratt.certify 3491 2 12 [2,5,349] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,349]:List ℕ),p=2 ∨ p=5 ∨ p=349 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p349
-  · decide +kernel
+theorem p3491 : Nat.Prime 3491 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3517 : Nat.Prime 3517 := by
-  apply Pratt.certify 3517 2 12 [2,2,3,293] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,293]:List ℕ),p=2 ∨ p=3 ∨ p=293 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p293
-  · decide +kernel
+theorem p3517 : Nat.Prime 3517 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3607 : Nat.Prime 3607 := by
-  apply Pratt.certify 3607 5 12 [2,3,601] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,601]:List ℕ),p=2 ∨ p=3 ∨ p=601 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p601
-  · decide +kernel
+theorem p3607 : Nat.Prime 3607 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3691 : Nat.Prime 3691 := by
-  apply Pratt.certify 3691 2 12 [2,3,3,5,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,5,41]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p41
-  · decide +kernel
+theorem p3691 : Nat.Prime 3691 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3719 : Nat.Prime 3719 := by
-  apply Pratt.certify 3719 7 12 [2,11,13,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,11,13,13]:List ℕ),p=2 ∨ p=11 ∨ p=13 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p13
-  · decide +kernel
+theorem p3719 : Nat.Prime 3719 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3793 : Nat.Prime 3793 := by
-  apply Pratt.certify 3793 5 12 [2,2,2,2,3,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,79]:List ℕ),p=2 ∨ p=3 ∨ p=79 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p79
-  · decide +kernel
+theorem p3793 : Nat.Prime 3793 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3847 : Nat.Prime 3847 := by
-  apply Pratt.certify 3847 5 12 [2,3,641] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,641]:List ℕ),p=2 ∨ p=3 ∨ p=641 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p641
-  · decide +kernel
+theorem p3847 : Nat.Prime 3847 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3907 : Nat.Prime 3907 := by
-  apply Pratt.certify 3907 2 12 [2,3,3,7,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,7,31]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p31
-  · decide +kernel
+theorem p3907 : Nat.Prime 3907 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4057 : Nat.Prime 4057 := by
-  apply Pratt.certify 4057 5 12 [2,2,2,3,13,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,13,13]:List ℕ),p=2 ∨ p=3 ∨ p=13 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
+theorem p4057 : Nat.Prime 4057 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4201 : Nat.Prime 4201 := by
-  apply Pratt.certify 4201 11 13 [2,2,2,3,5,5,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,5,5,7]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=7 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-  · decide +kernel
+theorem p4201 : Nat.Prime 4201 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4231 : Nat.Prime 4231 := by
-  apply Pratt.certify 4231 3 13 [2,3,3,5,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,5,47]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p47
-  · decide +kernel
+theorem p4231 : Nat.Prime 4231 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4253 : Nat.Prime 4253 := by
-  apply Pratt.certify 4253 2 13 [2,2,1063] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,1063]:List ℕ),p=2 ∨ p=1063 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p1063
-  · decide +kernel
+theorem p4253 : Nat.Prime 4253 := by norm_num
 
 end OMA.HigherPair.Primes
 
 /-! Primality certificates for the concrete successor chains. -/
 namespace OMA.HigherPair.Primes
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4273 : Nat.Prime 4273 := by
-  apply Pratt.certify 4273 5 13 [2,2,2,2,3,89] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,89]:List ℕ),p=2 ∨ p=3 ∨ p=89 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p89
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4289 : Nat.Prime 4289 := by
-  apply Pratt.certify 4289 3 13 [2,2,2,2,2,2,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,67]:List ℕ),p=2 ∨ p=67 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p67
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4339 : Nat.Prime 4339 := by
-  apply Pratt.certify 4339 10 13 [2,3,3,241] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,241]:List ℕ),p=2 ∨ p=3 ∨ p=241 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p241
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4513 : Nat.Prime 4513 := by
-  apply Pratt.certify 4513 7 13 [2,2,2,2,2,3,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,47]:List ℕ),p=2 ∨ p=3 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4663 : Nat.Prime 4663 := by
-  apply Pratt.certify 4663 3 13 [2,3,3,7,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,7,37]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4673 : Nat.Prime 4673 := by
-  apply Pratt.certify 4673 3 13 [2,2,2,2,2,2,73] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,73]:List ℕ),p=2 ∨ p=73 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p73
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4723 : Nat.Prime 4723 := by
-  apply Pratt.certify 4723 2 13 [2,3,787] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,787]:List ℕ),p=2 ∨ p=3 ∨ p=787 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p787
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4787 : Nat.Prime 4787 := by
-  apply Pratt.certify 4787 2 13 [2,2393] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2393]:List ℕ),p=2 ∨ p=2393 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p2393
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4831 : Nat.Prime 4831 := by
-  apply Pratt.certify 4831 3 13 [2,3,5,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,5,7,23]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p23
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4861 : Nat.Prime 4861 := by
-  apply Pratt.certify 4861 11 13 [2,2,3,3,3,3,3,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,3,3,3,5]:List ℕ),p=2 ∨ p=3 ∨ p=5 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4903 : Nat.Prime 4903 := by
-  apply Pratt.certify 4903 3 13 [2,3,19,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,19,43]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=43 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p43
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4933 : Nat.Prime 4933 := by
-  apply Pratt.certify 4933 2 13 [2,2,3,3,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,137]:List ℕ),p=2 ∨ p=3 ∨ p=137 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p137
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4993 : Nat.Prime 4993 := by
-  apply Pratt.certify 4993 5 13 [2,2,2,2,2,2,2,3,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,3,13]:List ℕ),p=2 ∨ p=3 ∨ p=13 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5077 : Nat.Prime 5077 := by
-  apply Pratt.certify 5077 2 13 [2,2,3,3,3,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,3,47]:List ℕ),p=2 ∨ p=3 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5081 : Nat.Prime 5081 := by
-  apply Pratt.certify 5081 3 13 [2,2,2,5,127] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,5,127]:List ℕ),p=2 ∨ p=5 ∨ p=127 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p127
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5113 : Nat.Prime 5113 := by
-  apply Pratt.certify 5113 19 13 [2,2,2,3,3,71] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,71]:List ℕ),p=2 ∨ p=3 ∨ p=71 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p71
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5209 : Nat.Prime 5209 := by
-  apply Pratt.certify 5209 17 13 [2,2,2,3,7,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,7,31]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p31
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5231 : Nat.Prime 5231 := by
-  apply Pratt.certify 5231 7 13 [2,5,523] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,523]:List ℕ),p=2 ∨ p=5 ∨ p=523 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p523
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5233 : Nat.Prime 5233 := by
-  apply Pratt.certify 5233 10 13 [2,2,2,2,3,109] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,109]:List ℕ),p=2 ∨ p=3 ∨ p=109 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p109
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5471 : Nat.Prime 5471 := by
-  apply Pratt.certify 5471 7 13 [2,5,547] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,547]:List ℕ),p=2 ∨ p=5 ∨ p=547 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p547
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5741 : Nat.Prime 5741 := by
-  apply Pratt.certify 5741 2 13 [2,2,5,7,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,5,7,41]:List ℕ),p=2 ∨ p=5 ∨ p=7 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p7
-    · exact p41
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5857 : Nat.Prime 5857 := by
-  apply Pratt.certify 5857 7 13 [2,2,2,2,2,3,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,61]:List ℕ),p=2 ∨ p=3 ∨ p=61 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p61
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p6323 : Nat.Prime 6323 := by
-  apply Pratt.certify 6323 2 13 [2,29,109] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,29,109]:List ℕ),p=2 ∨ p=29 ∨ p=109 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p29
-    · exact p109
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p6763 : Nat.Prime 6763 := by
-  apply Pratt.certify 6763 2 13 [2,3,7,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,7,7,23]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p23
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p6869 : Nat.Prime 6869 := by
-  apply Pratt.certify 6869 2 13 [2,2,17,101] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,17,101]:List ℕ),p=2 ∨ p=17 ∨ p=101 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p17
-    · exact p101
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p7573 : Nat.Prime 7573 := by
-  apply Pratt.certify 7573 2 13 [2,2,3,631] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,631]:List ℕ),p=2 ∨ p=3 ∨ p=631 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p631
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p7789 : Nat.Prime 7789 := by
-  apply Pratt.certify 7789 2 13 [2,2,3,11,59] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,11,59]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=59 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p59
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p7937 : Nat.Prime 7937 := by
-  apply Pratt.certify 7937 3 13 [2,2,2,2,2,2,2,2,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,2,31]:List ℕ),p=2 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p31
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p8101 : Nat.Prime 8101 := by
-  apply Pratt.certify 8101 6 13 [2,2,3,3,3,3,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,3,3,5,5]:List ℕ),p=2 ∨ p=3 ∨ p=5 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p8737 : Nat.Prime 8737 := by
-  apply Pratt.certify 8737 5 14 [2,2,2,2,2,3,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,7,13]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=13 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p13
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p8837 : Nat.Prime 8837 := by
-  apply Pratt.certify 8837 2 14 [2,2,47,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,47,47]:List ℕ),p=2 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p8893 : Nat.Prime 8893 := by
-  apply Pratt.certify 8893 5 14 [2,2,3,3,13,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,13,19]:List ℕ),p=2 ∨ p=3 ∨ p=13 ∨ p=19 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-    · exact p19
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p9281 : Nat.Prime 9281 := by
-  apply Pratt.certify 9281 3 14 [2,2,2,2,2,2,5,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,5,29]:List ℕ),p=2 ∨ p=5 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p29
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p9437 : Nat.Prime 9437 := by
-  apply Pratt.certify 9437 2 14 [2,2,7,337] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,7,337]:List ℕ),p=2 ∨ p=7 ∨ p=337 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p337
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p9479 : Nat.Prime 9479 := by
-  apply Pratt.certify 9479 7 14 [2,7,677] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,677]:List ℕ),p=2 ∨ p=7 ∨ p=677 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p677
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p9631 : Nat.Prime 9631 := by
-  apply Pratt.certify 9631 3 14 [2,3,3,5,107] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,5,107]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=107 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p107
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p10009 : Nat.Prime 10009 := by
-  apply Pratt.certify 10009 11 14 [2,2,2,3,3,139] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,139]:List ℕ),p=2 ∨ p=3 ∨ p=139 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p139
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p10529 : Nat.Prime 10529 := by
-  apply Pratt.certify 10529 3 14 [2,2,2,2,2,7,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,7,47]:List ℕ),p=2 ∨ p=7 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p10739 : Nat.Prime 10739 := by
-  apply Pratt.certify 10739 6 14 [2,7,13,59] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,13,59]:List ℕ),p=2 ∨ p=7 ∨ p=13 ∨ p=59 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p13
-    · exact p59
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p11369 : Nat.Prime 11369 := by
-  apply Pratt.certify 11369 3 14 [2,2,2,7,7,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,7,7,29]:List ℕ),p=2 ∨ p=7 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p29
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p11617 : Nat.Prime 11617 := by
-  apply Pratt.certify 11617 10 14 [2,2,2,2,2,3,11,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,11,11]:List ℕ),p=2 ∨ p=3 ∨ p=11 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p11909 : Nat.Prime 11909 := by
-  apply Pratt.certify 11909 2 14 [2,2,13,229] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,13,229]:List ℕ),p=2 ∨ p=13 ∨ p=229 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p229
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p12473 : Nat.Prime 12473 := by
-  apply Pratt.certify 12473 3 14 [2,2,2,1559] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,1559]:List ℕ),p=2 ∨ p=1559 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p1559
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p12491 : Nat.Prime 12491 := by
-  apply Pratt.certify 12491 2 14 [2,5,1249] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,1249]:List ℕ),p=2 ∨ p=5 ∨ p=1249 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p1249
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p12841 : Nat.Prime 12841 := by
-  apply Pratt.certify 12841 21 14 [2,2,2,3,5,107] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,5,107]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=107 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p107
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p13009 : Nat.Prime 13009 := by
-  apply Pratt.certify 13009 7 14 [2,2,2,2,3,271] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,271]:List ℕ),p=2 ∨ p=3 ∨ p=271 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p271
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p13049 : Nat.Prime 13049 := by
-  apply Pratt.certify 13049 3 14 [2,2,2,7,233] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,7,233]:List ℕ),p=2 ∨ p=7 ∨ p=233 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p233
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p13337 : Nat.Prime 13337 := by
-  apply Pratt.certify 13337 3 14 [2,2,2,1667] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,1667]:List ℕ),p=2 ∨ p=1667 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p1667
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p14249 : Nat.Prime 14249 := by
-  apply Pratt.certify 14249 3 14 [2,2,2,13,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,13,137]:List ℕ),p=2 ∨ p=13 ∨ p=137 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p137
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p14561 : Nat.Prime 14561 := by
-  apply Pratt.certify 14561 6 14 [2,2,2,2,2,5,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,5,7,13]:List ℕ),p=2 ∨ p=5 ∨ p=7 ∨ p=13 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p7
-    · exact p13
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p14639 : Nat.Prime 14639 := by
-  apply Pratt.certify 14639 11 14 [2,13,563] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,13,563]:List ℕ),p=2 ∨ p=13 ∨ p=563 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p563
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p14897 : Nat.Prime 14897 := by
-  apply Pratt.certify 14897 3 14 [2,2,2,2,7,7,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,7,7,19]:List ℕ),p=2 ∨ p=7 ∨ p=19 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p19
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p15137 : Nat.Prime 15137 := by
-  apply Pratt.certify 15137 3 14 [2,2,2,2,2,11,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,11,43]:List ℕ),p=2 ∨ p=11 ∨ p=43 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p43
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p17681 : Nat.Prime 17681 := by
-  apply Pratt.certify 17681 3 15 [2,2,2,2,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,5,13,17]:List ℕ),p=2 ∨ p=5 ∨ p=13 ∨ p=17 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p13
-    · exact p17
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p17761 : Nat.Prime 17761 := by
-  apply Pratt.certify 17761 19 15 [2,2,2,2,2,3,5,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,5,37]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p18289 : Nat.Prime 18289 := by
-  apply Pratt.certify 18289 13 15 [2,2,2,2,3,3,127] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,3,127]:List ℕ),p=2 ∨ p=3 ∨ p=127 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p127
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p18401 : Nat.Prime 18401 := by
-  apply Pratt.certify 18401 3 15 [2,2,2,2,2,5,5,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,5,5,23]:List ℕ),p=2 ∨ p=5 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p23
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p18433 : Nat.Prime 18433 := by
-  apply Pratt.certify 18433 5 15 [2,2,2,2,2,2,2,2,2,2,2,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,2,2,2,2,3,3]:List ℕ),p=2 ∨ p=3 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p19553 : Nat.Prime 19553 := by
-  apply Pratt.certify 19553 3 15 [2,2,2,2,2,13,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,13,47]:List ℕ),p=2 ∨ p=13 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p19697 : Nat.Prime 19697 := by
-  apply Pratt.certify 19697 3 15 [2,2,2,2,1231] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,1231]:List ℕ),p=2 ∨ p=1231 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p1231
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p20719 : Nat.Prime 20719 := by
-  apply Pratt.certify 20719 3 15 [2,3,3,1151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,1151]:List ℕ),p=2 ∨ p=3 ∨ p=1151 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p1151
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p21059 : Nat.Prime 21059 := by
-  apply Pratt.certify 21059 2 15 [2,10529] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,10529]:List ℕ),p=2 ∨ p=10529 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p10529
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p21379 : Nat.Prime 21379 := by
-  apply Pratt.certify 21379 2 15 [2,3,7,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,7,509]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=509 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p509
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p22147 : Nat.Prime 22147 := by
-  apply Pratt.certify 22147 5 15 [2,3,3691] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3691]:List ℕ),p=2 ∨ p=3 ∨ p=3691 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p3691
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p22369 : Nat.Prime 22369 := by
-  apply Pratt.certify 22369 11 15 [2,2,2,2,2,3,233] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,233]:List ℕ),p=2 ∨ p=3 ∨ p=233 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p233
-  · decide +kernel
+theorem p4273 : Nat.Prime 4273 := by norm_num
+
+theorem p4289 : Nat.Prime 4289 := by norm_num
+
+theorem p4339 : Nat.Prime 4339 := by norm_num
+
+theorem p4513 : Nat.Prime 4513 := by norm_num
+
+theorem p4663 : Nat.Prime 4663 := by norm_num
+
+theorem p4673 : Nat.Prime 4673 := by norm_num
+
+theorem p4723 : Nat.Prime 4723 := by norm_num
+
+theorem p4787 : Nat.Prime 4787 := by norm_num
+
+theorem p4831 : Nat.Prime 4831 := by norm_num
+
+theorem p4861 : Nat.Prime 4861 := by norm_num
+
+theorem p4903 : Nat.Prime 4903 := by norm_num
+
+theorem p4933 : Nat.Prime 4933 := by norm_num
+
+theorem p4993 : Nat.Prime 4993 := by norm_num
+
+theorem p5077 : Nat.Prime 5077 := by norm_num
+
+theorem p5081 : Nat.Prime 5081 := by norm_num
+
+theorem p5113 : Nat.Prime 5113 := by norm_num
+
+theorem p5209 : Nat.Prime 5209 := by norm_num
+
+theorem p5231 : Nat.Prime 5231 := by norm_num
+
+theorem p5233 : Nat.Prime 5233 := by norm_num
+
+theorem p5471 : Nat.Prime 5471 := by norm_num
+
+theorem p5741 : Nat.Prime 5741 := by norm_num
+
+theorem p5857 : Nat.Prime 5857 := by norm_num
+
+theorem p6323 : Nat.Prime 6323 := by norm_num
+
+theorem p6763 : Nat.Prime 6763 := by norm_num
+
+theorem p6869 : Nat.Prime 6869 := by norm_num
+
+theorem p7573 : Nat.Prime 7573 := by norm_num
+
+theorem p7789 : Nat.Prime 7789 := by norm_num
+
+theorem p7937 : Nat.Prime 7937 := by norm_num
+
+theorem p8101 : Nat.Prime 8101 := by norm_num
+
+theorem p8737 : Nat.Prime 8737 := by norm_num
+
+theorem p8837 : Nat.Prime 8837 := by norm_num
+
+theorem p8893 : Nat.Prime 8893 := by norm_num
+
+theorem p9281 : Nat.Prime 9281 := by norm_num
+
+theorem p9437 : Nat.Prime 9437 := by norm_num
+
+theorem p9479 : Nat.Prime 9479 := by norm_num
+
+theorem p9631 : Nat.Prime 9631 := by norm_num
+
+theorem p10009 : Nat.Prime 10009 := by norm_num
+
+theorem p10529 : Nat.Prime 10529 := by norm_num
+
+theorem p10739 : Nat.Prime 10739 := by norm_num
+
+theorem p11369 : Nat.Prime 11369 := by norm_num
+
+theorem p11617 : Nat.Prime 11617 := by norm_num
+
+theorem p11909 : Nat.Prime 11909 := by norm_num
+
+theorem p12473 : Nat.Prime 12473 := by norm_num
+
+theorem p12491 : Nat.Prime 12491 := by norm_num
+
+theorem p12841 : Nat.Prime 12841 := by norm_num
+
+theorem p13009 : Nat.Prime 13009 := by norm_num
+
+theorem p13049 : Nat.Prime 13049 := by norm_num
+
+theorem p13337 : Nat.Prime 13337 := by norm_num
+
+theorem p14249 : Nat.Prime 14249 := by norm_num
+
+theorem p14561 : Nat.Prime 14561 := by norm_num
+
+theorem p14639 : Nat.Prime 14639 := by norm_num
+
+theorem p14897 : Nat.Prime 14897 := by norm_num
+
+theorem p15137 : Nat.Prime 15137 := by norm_num
+
+theorem p17681 : Nat.Prime 17681 := by norm_num
+
+theorem p17761 : Nat.Prime 17761 := by norm_num
+
+theorem p18289 : Nat.Prime 18289 := by norm_num
+
+theorem p18401 : Nat.Prime 18401 := by norm_num
+
+theorem p18433 : Nat.Prime 18433 := by norm_num
+
+theorem p19553 : Nat.Prime 19553 := by norm_num
+
+theorem p19697 : Nat.Prime 19697 := by norm_num
+
+theorem p20719 : Nat.Prime 20719 := by norm_num
+
+theorem p21059 : Nat.Prime 21059 := by norm_num
+
+theorem p21379 : Nat.Prime 21379 := by norm_num
+
+theorem p22147 : Nat.Prime 22147 := by norm_num
+
+theorem p22369 : Nat.Prime 22369 := by norm_num
 
 end OMA.HigherPair.Primes
 
 /-! Primality certificates for the concrete successor chains. -/
 namespace OMA.HigherPair.Primes
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p23041 : Nat.Prime 23041 := by
-  apply Pratt.certify 23041 11 15 [2,2,2,2,2,2,2,2,2,3,3,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,2,2,3,3,5]:List ℕ),p=2 ∨ p=3 ∨ p=5 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p23371 : Nat.Prime 23371 := by
-  apply Pratt.certify 23371 2 15 [2,3,5,19,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,5,19,41]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=19 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p19
-    · exact p41
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p23417 : Nat.Prime 23417 := by
-  apply Pratt.certify 23417 3 15 [2,2,2,2927] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2927]:List ℕ),p=2 ∨ p=2927 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p2927
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p23833 : Nat.Prime 23833 := by
-  apply Pratt.certify 23833 5 15 [2,2,2,3,3,331] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,331]:List ℕ),p=2 ∨ p=3 ∨ p=331 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p331
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p25639 : Nat.Prime 25639 := by
-  apply Pratt.certify 25639 3 15 [2,3,4273] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,4273]:List ℕ),p=2 ∨ p=3 ∨ p=4273 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p4273
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p25673 : Nat.Prime 25673 := by
-  apply Pratt.certify 25673 3 15 [2,2,2,3209] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3209]:List ℕ),p=2 ∨ p=3209 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p3209
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p26449 : Nat.Prime 26449 := by
-  apply Pratt.certify 26449 7 15 [2,2,2,2,3,19,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,19,29]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p29
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p26641 : Nat.Prime 26641 := by
-  apply Pratt.certify 26641 7 15 [2,2,2,2,3,3,5,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,3,5,37]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p26669 : Nat.Prime 26669 := by
-  apply Pratt.certify 26669 2 15 [2,2,59,113] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,59,113]:List ℕ),p=2 ∨ p=59 ∨ p=113 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p59
-    · exact p113
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p26993 : Nat.Prime 26993 := by
-  apply Pratt.certify 26993 3 15 [2,2,2,2,7,241] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,7,241]:List ℕ),p=2 ∨ p=7 ∨ p=241 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p241
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p27061 : Nat.Prime 27061 := by
-  apply Pratt.certify 27061 2 15 [2,2,3,5,11,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,5,11,41]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=11 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p11
-    · exact p41
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p29363 : Nat.Prime 29363 := by
-  apply Pratt.certify 29363 2 15 [2,53,277] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,53,277]:List ℕ),p=2 ∨ p=53 ∨ p=277 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p53
-    · exact p277
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p30313 : Nat.Prime 30313 := by
-  apply Pratt.certify 30313 5 15 [2,2,2,3,3,421] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,421]:List ℕ),p=2 ∨ p=3 ∨ p=421 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p421
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p32363 : Nat.Prime 32363 := by
-  apply Pratt.certify 32363 2 15 [2,11,1471] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,11,1471]:List ℕ),p=2 ∨ p=11 ∨ p=1471 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p1471
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p32999 : Nat.Prime 32999 := by
-  apply Pratt.certify 32999 7 16 [2,7,2357] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,2357]:List ℕ),p=2 ∨ p=7 ∨ p=2357 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p2357
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p33013 : Nat.Prime 33013 := by
-  apply Pratt.certify 33013 5 16 [2,2,3,3,7,131] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,7,131]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=131 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p131
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p33349 : Nat.Prime 33349 := by
-  apply Pratt.certify 33349 2 16 [2,2,3,7,397] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,7,397]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=397 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p397
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p34033 : Nat.Prime 34033 := by
-  apply Pratt.certify 34033 7 16 [2,2,2,2,3,709] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,709]:List ℕ),p=2 ∨ p=3 ∨ p=709 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p709
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p35521 : Nat.Prime 35521 := by
-  apply Pratt.certify 35521 7 16 [2,2,2,2,2,2,3,5,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,3,5,37]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p36809 : Nat.Prime 36809 := by
-  apply Pratt.certify 36809 3 16 [2,2,2,43,107] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,43,107]:List ℕ),p=2 ∨ p=43 ∨ p=107 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p43
-    · exact p107
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p39233 : Nat.Prime 39233 := by
-  apply Pratt.certify 39233 3 16 [2,2,2,2,2,2,613] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,613]:List ℕ),p=2 ∨ p=613 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p613
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p39733 : Nat.Prime 39733 := by
-  apply Pratt.certify 39733 2 16 [2,2,3,7,11,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,7,11,43]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=11 ∨ p=43 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p11
-    · exact p43
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p40961 : Nat.Prime 40961 := by
-  apply Pratt.certify 40961 3 16 [2,2,2,2,2,2,2,2,2,2,2,2,2,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,2,2,2,2,2,2,5]:List ℕ),p=2 ∨ p=5 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p5
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p42373 : Nat.Prime 42373 := by
-  apply Pratt.certify 42373 5 16 [2,2,3,3,11,107] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,11,107]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=107 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p107
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p42409 : Nat.Prime 42409 := by
-  apply Pratt.certify 42409 14 16 [2,2,2,3,3,19,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,19,31]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p31
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p42929 : Nat.Prime 42929 := by
-  apply Pratt.certify 42929 3 16 [2,2,2,2,2683] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2683]:List ℕ),p=2 ∨ p=2683 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p2683
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p49369 : Nat.Prime 49369 := by
-  apply Pratt.certify 49369 13 16 [2,2,2,3,11,11,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,11,11,17]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=17 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p17
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p51521 : Nat.Prime 51521 := by
-  apply Pratt.certify 51521 3 16 [2,2,2,2,2,2,5,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,5,7,23]:List ℕ),p=2 ∨ p=5 ∨ p=7 ∨ p=23 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p7
-    · exact p23
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p52289 : Nat.Prime 52289 := by
-  apply Pratt.certify 52289 3 16 [2,2,2,2,2,2,19,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,19,43]:List ℕ),p=2 ∨ p=19 ∨ p=43 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p19
-    · exact p43
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p52721 : Nat.Prime 52721 := by
-  apply Pratt.certify 52721 3 16 [2,2,2,2,5,659] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,5,659]:List ℕ),p=2 ∨ p=5 ∨ p=659 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p659
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p54521 : Nat.Prime 54521 := by
-  apply Pratt.certify 54521 3 16 [2,2,2,5,29,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,5,29,47]:List ℕ),p=2 ∨ p=5 ∨ p=29 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p29
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p57787 : Nat.Prime 57787 := by
-  apply Pratt.certify 57787 2 16 [2,3,9631] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,9631]:List ℕ),p=2 ∨ p=3 ∨ p=9631 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p9631
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p58073 : Nat.Prime 58073 := by
-  apply Pratt.certify 58073 5 16 [2,2,2,7,17,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,7,17,61]:List ℕ),p=2 ∨ p=7 ∨ p=17 ∨ p=61 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p17
-    · exact p61
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p60661 : Nat.Prime 60661 := by
-  apply Pratt.certify 60661 2 16 [2,2,3,3,5,337] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,5,337]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=337 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p337
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p60689 : Nat.Prime 60689 := by
-  apply Pratt.certify 60689 3 16 [2,2,2,2,3793] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3793]:List ℕ),p=2 ∨ p=3793 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p3793
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p61151 : Nat.Prime 61151 := by
-  apply Pratt.certify 61151 31 16 [2,5,5,1223] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,5,1223]:List ℕ),p=2 ∨ p=5 ∨ p=1223 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p1223
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p61553 : Nat.Prime 61553 := by
-  apply Pratt.certify 61553 3 16 [2,2,2,2,3847] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3847]:List ℕ),p=2 ∨ p=3847 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p3847
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p62213 : Nat.Prime 62213 := by
-  apply Pratt.certify 62213 2 16 [2,2,103,151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,103,151]:List ℕ),p=2 ∨ p=103 ∨ p=151 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p103
-    · exact p151
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p62761 : Nat.Prime 62761 := by
-  apply Pratt.certify 62761 7 16 [2,2,2,3,5,523] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,5,523]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=523 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p523
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p66697 : Nat.Prime 66697 := by
-  apply Pratt.certify 66697 5 17 [2,2,2,3,7,397] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,7,397]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=397 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p397
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p68473 : Nat.Prime 68473 := by
-  apply Pratt.certify 68473 10 17 [2,2,2,3,3,3,317] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,3,317]:List ℕ),p=2 ∨ p=3 ∨ p=317 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p317
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p72313 : Nat.Prime 72313 := by
-  apply Pratt.certify 72313 5 17 [2,2,2,3,23,131] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,23,131]:List ℕ),p=2 ∨ p=3 ∨ p=23 ∨ p=131 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-    · exact p131
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p74941 : Nat.Prime 74941 := by
-  apply Pratt.certify 74941 6 17 [2,2,3,5,1249] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,5,1249]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=1249 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p1249
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p75833 : Nat.Prime 75833 := by
-  apply Pratt.certify 75833 3 17 [2,2,2,9479] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,9479]:List ℕ),p=2 ∨ p=9479 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p9479
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p76081 : Nat.Prime 76081 := by
-  apply Pratt.certify 76081 7 17 [2,2,2,2,3,5,317] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,5,317]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=317 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p317
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p78467 : Nat.Prime 78467 := by
-  apply Pratt.certify 78467 2 17 [2,39233] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,39233]:List ℕ),p=2 ∨ p=39233 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p39233
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p91153 : Nat.Prime 91153 := by
-  apply Pratt.certify 91153 7 17 [2,2,2,2,3,3,3,211] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,3,3,211]:List ℕ),p=2 ∨ p=3 ∨ p=211 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p211
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p98737 : Nat.Prime 98737 := by
-  apply Pratt.certify 98737 5 17 [2,2,2,2,3,11,11,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,11,11,17]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=17 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p17
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p98897 : Nat.Prime 98897 := by
-  apply Pratt.certify 98897 3 17 [2,2,2,2,7,883] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,7,883]:List ℕ),p=2 ∨ p=7 ∨ p=883 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p883
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p106129 : Nat.Prime 106129 := by
-  apply Pratt.certify 106129 23 17 [2,2,2,2,3,3,11,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,3,11,67]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=67 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p67
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p112097 : Nat.Prime 112097 := by
-  apply Pratt.certify 112097 3 17 [2,2,2,2,2,31,113] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,31,113]:List ℕ),p=2 ∨ p=31 ∨ p=113 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p31
-    · exact p113
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p120641 : Nat.Prime 120641 := by
-  apply Pratt.certify 120641 6 17 [2,2,2,2,2,2,5,13,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,5,13,29]:List ℕ),p=2 ∨ p=5 ∨ p=13 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p13
-    · exact p29
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p123719 : Nat.Prime 123719 := by
-  apply Pratt.certify 123719 7 17 [2,7,8837] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,7,8837]:List ℕ),p=2 ∨ p=7 ∨ p=8837 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p8837
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p134161 : Nat.Prime 134161 := by
-  apply Pratt.certify 134161 7 18 [2,2,2,2,3,5,13,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,5,13,43]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=13 ∨ p=43 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p43
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p138401 : Nat.Prime 138401 := by
-  apply Pratt.certify 138401 3 18 [2,2,2,2,2,5,5,173] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,5,5,173]:List ℕ),p=2 ∨ p=5 ∨ p=173 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p173
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p147089 : Nat.Prime 147089 := by
-  apply Pratt.certify 147089 3 18 [2,2,2,2,29,317] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,29,317]:List ℕ),p=2 ∨ p=29 ∨ p=317 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p29
-    · exact p317
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p150151 : Nat.Prime 150151 := by
-  apply Pratt.certify 150151 6 18 [2,3,5,5,7,11,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,5,5,7,11,13]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=11 ∨ p=13 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p11
-    · exact p13
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p170057 : Nat.Prime 170057 := by
-  apply Pratt.certify 170057 3 18 [2,2,2,29,733] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,29,733]:List ℕ),p=2 ∨ p=29 ∨ p=733 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p29
-    · exact p733
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p172127 : Nat.Prime 172127 := by
-  apply Pratt.certify 172127 5 18 [2,89,967] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,89,967]:List ℕ),p=2 ∨ p=89 ∨ p=967 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p89
-    · exact p967
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p172993 : Nat.Prime 172993 := by
-  apply Pratt.certify 172993 5 18 [2,2,2,2,2,2,3,17,53] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,3,17,53]:List ℕ),p=2 ∨ p=3 ∨ p=17 ∨ p=53 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p17
-    · exact p53
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p174877 : Nat.Prime 174877 := by
-  apply Pratt.certify 174877 5 18 [2,2,3,13,19,59] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,13,19,59]:List ℕ),p=2 ∨ p=3 ∨ p=13 ∨ p=19 ∨ p=59 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-    · exact p19
-    · exact p59
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p177553 : Nat.Prime 177553 := by
-  apply Pratt.certify 177553 7 18 [2,2,2,2,3,3,3,3,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,3,3,3,137]:List ℕ),p=2 ∨ p=3 ∨ p=137 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p137
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p199721 : Nat.Prime 199721 := by
-  apply Pratt.certify 199721 3 18 [2,2,2,5,4993] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,5,4993]:List ℕ),p=2 ∨ p=5 ∨ p=4993 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p4993
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p204667 : Nat.Prime 204667 := by
-  apply Pratt.certify 204667 11 18 [2,3,7,11,443] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,7,11,443]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=11 ∨ p=443 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p11
-    · exact p443
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p206177 : Nat.Prime 206177 := by
-  apply Pratt.certify 206177 3 18 [2,2,2,2,2,17,379] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,17,379]:List ℕ),p=2 ∨ p=17 ∨ p=379 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p17
-    · exact p379
-  · decide +kernel
+theorem p23041 : Nat.Prime 23041 := by norm_num
+
+theorem p23371 : Nat.Prime 23371 := by norm_num
+
+theorem p23417 : Nat.Prime 23417 := by norm_num
+
+theorem p23833 : Nat.Prime 23833 := by norm_num
+
+theorem p25639 : Nat.Prime 25639 := by norm_num
+
+theorem p25673 : Nat.Prime 25673 := by norm_num
+
+theorem p26449 : Nat.Prime 26449 := by norm_num
+
+theorem p26641 : Nat.Prime 26641 := by norm_num
+
+theorem p26669 : Nat.Prime 26669 := by norm_num
+
+theorem p26993 : Nat.Prime 26993 := by norm_num
+
+theorem p27061 : Nat.Prime 27061 := by norm_num
+
+theorem p29363 : Nat.Prime 29363 := by norm_num
+
+theorem p30313 : Nat.Prime 30313 := by norm_num
+
+theorem p32363 : Nat.Prime 32363 := by norm_num
+
+theorem p32999 : Nat.Prime 32999 := by norm_num
+
+theorem p33013 : Nat.Prime 33013 := by norm_num
+
+theorem p33349 : Nat.Prime 33349 := by norm_num
+
+theorem p34033 : Nat.Prime 34033 := by norm_num
+
+theorem p35521 : Nat.Prime 35521 := by norm_num
+
+theorem p36809 : Nat.Prime 36809 := by norm_num
+
+theorem p39233 : Nat.Prime 39233 := by norm_num
+
+theorem p39733 : Nat.Prime 39733 := by norm_num
+
+theorem p40961 : Nat.Prime 40961 := by norm_num
+
+theorem p42373 : Nat.Prime 42373 := by norm_num
+
+theorem p42409 : Nat.Prime 42409 := by norm_num
+
+theorem p42929 : Nat.Prime 42929 := by norm_num
+
+theorem p49369 : Nat.Prime 49369 := by norm_num
+
+theorem p51521 : Nat.Prime 51521 := by norm_num
+
+theorem p52289 : Nat.Prime 52289 := by norm_num
+
+theorem p52721 : Nat.Prime 52721 := by norm_num
+
+theorem p54521 : Nat.Prime 54521 := by norm_num
+
+theorem p57787 : Nat.Prime 57787 := by norm_num
+
+theorem p58073 : Nat.Prime 58073 := by norm_num
+
+theorem p60661 : Nat.Prime 60661 := by norm_num
+
+theorem p60689 : Nat.Prime 60689 := by norm_num
+
+theorem p61151 : Nat.Prime 61151 := by norm_num
+
+theorem p61553 : Nat.Prime 61553 := by norm_num
+
+theorem p62213 : Nat.Prime 62213 := by norm_num
+
+theorem p62761 : Nat.Prime 62761 := by norm_num
+
+theorem p66697 : Nat.Prime 66697 := by norm_num
+
+theorem p68473 : Nat.Prime 68473 := by norm_num
+
+theorem p72313 : Nat.Prime 72313 := by norm_num
+
+theorem p74941 : Nat.Prime 74941 := by norm_num
+
+theorem p75833 : Nat.Prime 75833 := by norm_num
+
+theorem p76081 : Nat.Prime 76081 := by norm_num
+
+theorem p78467 : Nat.Prime 78467 := by norm_num
+
+theorem p91153 : Nat.Prime 91153 := by norm_num
+
+theorem p98737 : Nat.Prime 98737 := by norm_num
+
+theorem p98897 : Nat.Prime 98897 := by norm_num
+
+theorem p106129 : Nat.Prime 106129 := by norm_num
+
+theorem p112097 : Nat.Prime 112097 := by norm_num
+
+theorem p120641 : Nat.Prime 120641 := by norm_num
+
+theorem p123719 : Nat.Prime 123719 := by norm_num
+
+theorem p134161 : Nat.Prime 134161 := by norm_num
+
+theorem p138401 : Nat.Prime 138401 := by norm_num
+
+theorem p147089 : Nat.Prime 147089 := by norm_num
+
+theorem p150151 : Nat.Prime 150151 := by norm_num
+
+theorem p170057 : Nat.Prime 170057 := by norm_num
+
+theorem p172127 : Nat.Prime 172127 := by norm_num
+
+theorem p172993 : Nat.Prime 172993 := by norm_num
+
+theorem p174877 : Nat.Prime 174877 := by norm_num
+
+theorem p177553 : Nat.Prime 177553 := by norm_num
+
+theorem p199721 : Nat.Prime 199721 := by norm_num
+
+theorem p204667 : Nat.Prime 204667 := by norm_num
+
+theorem p206177 : Nat.Prime 206177 := by norm_num
 
 end OMA.HigherPair.Primes
 
 /-! Primality certificates for the concrete successor chains. -/
 namespace OMA.HigherPair.Primes
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p219829 : Nat.Prime 219829 := by
-  apply Pratt.certify 219829 2 18 [2,2,3,7,2617] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,7,2617]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=2617 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p2617
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p219937 : Nat.Prime 219937 := by
-  apply Pratt.certify 219937 5 18 [2,2,2,2,2,3,29,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,29,79]:List ℕ),p=2 ∨ p=3 ∨ p=29 ∨ p=79 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p79
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p226433 : Nat.Prime 226433 := by
-  apply Pratt.certify 226433 3 18 [2,2,2,2,2,2,2,29,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,29,61]:List ℕ),p=2 ∨ p=29 ∨ p=61 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p29
-    · exact p61
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p232153 : Nat.Prime 232153 := by
-  apply Pratt.certify 232153 5 18 [2,2,2,3,17,569] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,17,569]:List ℕ),p=2 ∨ p=3 ∨ p=17 ∨ p=569 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p17
-    · exact p569
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p238673 : Nat.Prime 238673 := by
-  apply Pratt.certify 238673 3 18 [2,2,2,2,7,2131] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,7,2131]:List ℕ),p=2 ∨ p=7 ∨ p=2131 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p2131
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p248851 : Nat.Prime 248851 := by
-  apply Pratt.certify 248851 2 18 [2,3,3,5,5,7,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,5,5,7,79]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=79 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p79
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p252869 : Nat.Prime 252869 := by
-  apply Pratt.certify 252869 2 18 [2,2,7,11,821] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,7,11,821]:List ℕ),p=2 ∨ p=7 ∨ p=11 ∨ p=821 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p11
-    · exact p821
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p268529 : Nat.Prime 268529 := by
-  apply Pratt.certify 268529 3 19 [2,2,2,2,13,1291] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,13,1291]:List ℕ),p=2 ∨ p=13 ∨ p=1291 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p1291
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p269473 : Nat.Prime 269473 := by
-  apply Pratt.certify 269473 5 19 [2,2,2,2,2,3,7,401] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,7,401]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=401 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p401
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p270913 : Nat.Prime 270913 := by
-  apply Pratt.certify 270913 7 19 [2,2,2,2,2,2,3,17,83] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,3,17,83]:List ℕ),p=2 ∨ p=3 ∨ p=17 ∨ p=83 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p17
-    · exact p83
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p316201 : Nat.Prime 316201 := by
-  apply Pratt.certify 316201 11 19 [2,2,2,3,5,5,17,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,5,5,17,31]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=17 ∨ p=31 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-    · exact p31
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p319681 : Nat.Prime 319681 := by
-  apply Pratt.certify 319681 7 19 [2,2,2,2,2,2,3,3,3,5,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,3,3,3,5,37]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p323233 : Nat.Prime 323233 := by
-  apply Pratt.certify 323233 5 19 [2,2,2,2,2,3,7,13,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,7,13,37]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=13 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p13
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p340519 : Nat.Prime 340519 := by
-  apply Pratt.certify 340519 3 19 [2,3,19,29,103] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,19,29,103]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=29 ∨ p=103 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p29
-    · exact p103
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p369013 : Nat.Prime 369013 := by
-  apply Pratt.certify 369013 6 19 [2,2,3,7,23,191] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,7,23,191]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=23 ∨ p=191 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p23
-    · exact p191
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p370241 : Nat.Prime 370241 := by
-  apply Pratt.certify 370241 3 19 [2,2,2,2,2,2,5,13,89] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,5,13,89]:List ℕ),p=2 ∨ p=5 ∨ p=13 ∨ p=89 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p13
-    · exact p89
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p393697 : Nat.Prime 393697 := by
-  apply Pratt.certify 393697 5 19 [2,2,2,2,2,3,3,1367] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,3,1367]:List ℕ),p=2 ∨ p=3 ∨ p=1367 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p1367
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p394721 : Nat.Prime 394721 := by
-  apply Pratt.certify 394721 3 19 [2,2,2,2,2,5,2467] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,5,2467]:List ℕ),p=2 ∨ p=5 ∨ p=2467 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p2467
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p397297 : Nat.Prime 397297 := by
-  apply Pratt.certify 397297 5 19 [2,2,2,2,3,3,31,89] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,3,31,89]:List ℕ),p=2 ∨ p=3 ∨ p=31 ∨ p=89 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p31
-    · exact p89
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p403061 : Nat.Prime 403061 := by
-  apply Pratt.certify 403061 3 19 [2,2,5,7,2879] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,5,7,2879]:List ℕ),p=2 ∨ p=5 ∨ p=7 ∨ p=2879 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p7
-    · exact p2879
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p428161 : Nat.Prime 428161 := by
-  apply Pratt.certify 428161 22 19 [2,2,2,2,2,2,2,3,5,223] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,3,5,223]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=223 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p223
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p487049 : Nat.Prime 487049 := by
-  apply Pratt.certify 487049 3 19 [2,2,2,23,2647] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,23,2647]:List ℕ),p=2 ∨ p=23 ∨ p=2647 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p23
-    · exact p2647
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p498301 : Nat.Prime 498301 := by
-  apply Pratt.certify 498301 10 19 [2,2,3,5,5,11,151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,5,5,11,151]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=11 ∨ p=151 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p11
-    · exact p151
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p515149 : Nat.Prime 515149 := by
-  apply Pratt.certify 515149 7 19 [2,2,3,42929] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,42929]:List ℕ),p=2 ∨ p=3 ∨ p=42929 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p42929
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p615337 : Nat.Prime 615337 := by
-  apply Pratt.certify 615337 5 20 [2,2,2,3,25639] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,25639]:List ℕ),p=2 ∨ p=3 ∨ p=25639 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p25639
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p620033 : Nat.Prime 620033 := by
-  apply Pratt.certify 620033 3 20 [2,2,2,2,2,2,2,2,2,7,173] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,2,2,7,173]:List ℕ),p=2 ∨ p=7 ∨ p=173 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p173
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p623041 : Nat.Prime 623041 := by
-  apply Pratt.certify 623041 7 20 [2,2,2,2,2,2,3,5,11,59] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,3,5,11,59]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=11 ∨ p=59 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p11
-    · exact p59
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p639361 : Nat.Prime 639361 := by
-  apply Pratt.certify 639361 11 20 [2,2,2,2,2,2,2,3,3,3,5,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,3,3,3,5,37]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=37 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p37
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p647261 : Nat.Prime 647261 := by
-  apply Pratt.certify 647261 2 20 [2,2,5,32363] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,5,32363]:List ℕ),p=2 ∨ p=5 ∨ p=32363 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p32363
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p653929 : Nat.Prime 653929 := by
-  apply Pratt.certify 653929 7 20 [2,2,2,3,11,2477] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,11,2477]:List ℕ),p=2 ∨ p=3 ∨ p=11 ∨ p=2477 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p2477
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p711397 : Nat.Prime 711397 := by
-  apply Pratt.certify 711397 5 20 [2,2,3,3,3,7,941] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,3,7,941]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=941 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p941
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p733813 : Nat.Prime 733813 := by
-  apply Pratt.certify 733813 5 20 [2,2,3,61151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,61151]:List ℕ),p=2 ∨ p=3 ∨ p=61151 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p61151
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p736181 : Nat.Prime 736181 := by
-  apply Pratt.certify 736181 2 20 [2,2,5,36809] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,5,36809]:List ℕ),p=2 ∨ p=5 ∨ p=36809 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p36809
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p752819 : Nat.Prime 752819 := by
-  apply Pratt.certify 752819 2 20 [2,11,19,1801] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,11,19,1801]:List ℕ),p=2 ∨ p=11 ∨ p=19 ∨ p=1801 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p19
-    · exact p1801
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p788429 : Nat.Prime 788429 := by
-  apply Pratt.certify 788429 2 20 [2,2,53,3719] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,53,3719]:List ℕ),p=2 ∨ p=53 ∨ p=3719 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p53
-    · exact p3719
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p836971 : Nat.Prime 836971 := by
-  apply Pratt.certify 836971 3 20 [2,3,5,23,1213] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,5,23,1213]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=23 ∨ p=1213 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p23
-    · exact p1213
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p961633 : Nat.Prime 961633 := by
-  apply Pratt.certify 961633 5 20 [2,2,2,2,2,3,3,3,3,7,53] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,3,3,3,7,53]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=53 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p53
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p971561 : Nat.Prime 971561 := by
-  apply Pratt.certify 971561 3 20 [2,2,2,5,107,227] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,5,107,227]:List ℕ),p=2 ∨ p=5 ∨ p=107 ∨ p=227 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p107
-    · exact p227
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p984491 : Nat.Prime 984491 := by
-  apply Pratt.certify 984491 2 20 [2,5,13,7573] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,5,13,7573]:List ℕ),p=2 ∨ p=5 ∨ p=13 ∨ p=7573 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p13
-    · exact p7573
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p989753 : Nat.Prime 989753 := by
-  apply Pratt.certify 989753 3 20 [2,2,2,123719] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,123719]:List ℕ),p=2 ∨ p=123719 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p123719
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p996601 : Nat.Prime 996601 := by
-  apply Pratt.certify 996601 17 20 [2,2,2,3,5,5,11,151] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,5,5,11,151]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=11 ∨ p=151 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p11
-    · exact p151
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1030297 : Nat.Prime 1030297 := by
-  apply Pratt.certify 1030297 5 20 [2,2,2,3,42929] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,42929]:List ℕ),p=2 ∨ p=3 ∨ p=42929 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p42929
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1095569 : Nat.Prime 1095569 := by
-  apply Pratt.certify 1095569 3 21 [2,2,2,2,68473] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,68473]:List ℕ),p=2 ∨ p=68473 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p68473
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1125433 : Nat.Prime 1125433 := by
-  apply Pratt.certify 1125433 5 21 [2,2,2,3,3,7,7,11,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,7,7,11,29]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=11 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p11
-    · exact p29
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1141027 : Nat.Prime 1141027 := by
-  apply Pratt.certify 1141027 2 21 [2,3,19,10009] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,19,10009]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=10009 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p10009
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1177291 : Nat.Prime 1177291 := by
-  apply Pratt.certify 1177291 2 21 [2,3,3,5,103,127] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,3,5,103,127]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=103 ∨ p=127 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p103
-    · exact p127
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1196813 : Nat.Prime 1196813 := by
-  apply Pratt.certify 1196813 2 21 [2,2,433,691] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,433,691]:List ℕ),p=2 ∨ p=433 ∨ p=691 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p433
-    · exact p691
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1256009 : Nat.Prime 1256009 := by
-  apply Pratt.certify 1256009 3 21 [2,2,2,13,13,929] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,13,13,929]:List ℕ),p=2 ∨ p=13 ∨ p=929 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p13
-    · exact p929
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1257953 : Nat.Prime 1257953 := by
-  apply Pratt.certify 1257953 3 21 [2,2,2,2,2,19,2069] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,19,2069]:List ℕ),p=2 ∨ p=19 ∨ p=2069 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p19
-    · exact p2069
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1276603 : Nat.Prime 1276603 := by
-  apply Pratt.certify 1276603 2 21 [2,3,263,809] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,263,809]:List ℕ),p=2 ∨ p=3 ∨ p=263 ∨ p=809 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p263
-    · exact p809
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1389697 : Nat.Prime 1389697 := by
-  apply Pratt.certify 1389697 5 21 [2,2,2,2,2,2,2,3,7,11,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,3,7,11,47]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=11 ∨ p=47 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p11
-    · exact p47
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1414697 : Nat.Prime 1414697 := by
-  apply Pratt.certify 1414697 3 21 [2,2,2,181,977] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,181,977]:List ℕ),p=2 ∨ p=181 ∨ p=977 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p181
-    · exact p977
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1421317 : Nat.Prime 1421317 := by
-  apply Pratt.certify 1421317 2 21 [2,2,3,3,13,3037] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,3,13,3037]:List ℕ),p=2 ∨ p=3 ∨ p=13 ∨ p=3037 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-    · exact p3037
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1534289 : Nat.Prime 1534289 := by
-  apply Pratt.certify 1534289 3 21 [2,2,2,2,7,7,19,103] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,7,7,19,103]:List ℕ),p=2 ∨ p=7 ∨ p=19 ∨ p=103 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p19
-    · exact p103
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1573709 : Nat.Prime 1573709 := by
-  apply Pratt.certify 1573709 2 21 [2,2,397,991] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,397,991]:List ℕ),p=2 ∨ p=397 ∨ p=991 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p397
-    · exact p991
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1605761 : Nat.Prime 1605761 := by
-  apply Pratt.certify 1605761 3 21 [2,2,2,2,2,2,2,5,13,193] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,2,5,13,193]:List ℕ),p=2 ∨ p=5 ∨ p=13 ∨ p=193 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p13
-    · exact p193
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1607513 : Nat.Prime 1607513 := by
-  apply Pratt.certify 1607513 3 21 [2,2,2,43,4673] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,43,4673]:List ℕ),p=2 ∨ p=43 ∨ p=4673 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p43
-    · exact p4673
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1744733 : Nat.Prime 1744733 := by
-  apply Pratt.certify 1744733 2 21 [2,2,11,19,2087] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,11,19,2087]:List ℕ),p=2 ∨ p=11 ∨ p=19 ∨ p=2087 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p19
-    · exact p2087
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1870951 : Nat.Prime 1870951 := by
-  apply Pratt.certify 1870951 11 21 [2,3,5,5,12473] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,5,5,12473]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=12473 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p12473
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1972777 : Nat.Prime 1972777 := by
-  apply Pratt.certify 1972777 5 21 [2,2,2,3,13,6323] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,13,6323]:List ℕ),p=2 ∨ p=3 ∨ p=13 ∨ p=6323 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-    · exact p6323
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p1977581 : Nat.Prime 1977581 := by
-  apply Pratt.certify 1977581 2 21 [2,2,5,11,89,101] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,5,11,89,101]:List ℕ),p=2 ∨ p=5 ∨ p=11 ∨ p=89 ∨ p=101 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p11
-    · exact p89
-    · exact p101
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2055953 : Nat.Prime 2055953 := by
-  apply Pratt.certify 2055953 3 21 [2,2,2,2,19,6763] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,19,6763]:List ℕ),p=2 ∨ p=19 ∨ p=6763 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p19
-    · exact p6763
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2075257 : Nat.Prime 2075257 := by
-  apply Pratt.certify 2075257 10 21 [2,2,2,3,3,19,37,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,3,19,37,41]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=37 ∨ p=41 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p37
-    · exact p41
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2472209 : Nat.Prime 2472209 := by
-  apply Pratt.certify 2472209 6 22 [2,2,2,2,17,61,149] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,17,61,149]:List ℕ),p=2 ∨ p=17 ∨ p=61 ∨ p=149 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p17
-    · exact p61
-    · exact p149
-  · decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2735809 : Nat.Prime 2735809 := by
-  apply Pratt.certify 2735809 11 22 [2,2,2,2,2,2,3,14249] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,3,14249]:List ℕ),p=2 ∨ p=3 ∨ p=14249 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p14249
-  · decide +kernel
+theorem p219829 : Nat.Prime 219829 := by norm_num
+
+theorem p219937 : Nat.Prime 219937 := by norm_num
+
+theorem p226433 : Nat.Prime 226433 := by norm_num
+
+theorem p232153 : Nat.Prime 232153 := by norm_num
+
+theorem p238673 : Nat.Prime 238673 := by norm_num
+
+theorem p248851 : Nat.Prime 248851 := by norm_num
+
+theorem p252869 : Nat.Prime 252869 := by norm_num
+
+theorem p268529 : Nat.Prime 268529 := by norm_num
+
+theorem p269473 : Nat.Prime 269473 := by norm_num
+
+theorem p270913 : Nat.Prime 270913 := by norm_num
+
+theorem p316201 : Nat.Prime 316201 := by norm_num
+
+theorem p319681 : Nat.Prime 319681 := by norm_num
+
+theorem p323233 : Nat.Prime 323233 := by norm_num
+
+theorem p340519 : Nat.Prime 340519 := by norm_num
+
+theorem p369013 : Nat.Prime 369013 := by norm_num
+
+theorem p370241 : Nat.Prime 370241 := by norm_num
+
+theorem p393697 : Nat.Prime 393697 := by norm_num
+
+theorem p394721 : Nat.Prime 394721 := by norm_num
+
+theorem p397297 : Nat.Prime 397297 := by norm_num
+
+theorem p403061 : Nat.Prime 403061 := by norm_num
+
+theorem p428161 : Nat.Prime 428161 := by norm_num
+
+theorem p487049 : Nat.Prime 487049 := by norm_num
+
+theorem p498301 : Nat.Prime 498301 := by norm_num
+
+theorem p515149 : Nat.Prime 515149 := by norm_num
+
+theorem p615337 : Nat.Prime 615337 := by norm_num
+
+theorem p620033 : Nat.Prime 620033 := by norm_num
+
+theorem p623041 : Nat.Prime 623041 := by norm_num
+
+theorem p639361 : Nat.Prime 639361 := by norm_num
+
+theorem p647261 : Nat.Prime 647261 := by norm_num
+
+theorem p653929 : Nat.Prime 653929 := by norm_num
+
+theorem p711397 : Nat.Prime 711397 := by norm_num
+
+theorem p733813 : Nat.Prime 733813 := by norm_num
+
+theorem p736181 : Nat.Prime 736181 := by norm_num
+
+theorem p752819 : Nat.Prime 752819 := by norm_num
+
+theorem p788429 : Nat.Prime 788429 := by norm_num
+
+theorem p836971 : Nat.Prime 836971 := by norm_num
+
+theorem p961633 : Nat.Prime 961633 := by norm_num
+
+theorem p971561 : Nat.Prime 971561 := by norm_num
+
+theorem p984491 : Nat.Prime 984491 := by norm_num
+
+theorem p989753 : Nat.Prime 989753 := by norm_num
+
+theorem p996601 : Nat.Prime 996601 := by norm_num
+
+theorem p1030297 : Nat.Prime 1030297 := by norm_num
+
+theorem p1095569 : Nat.Prime 1095569 := by norm_num
+
+theorem p1125433 : Nat.Prime 1125433 := by norm_num
+
+theorem p1141027 : Nat.Prime 1141027 := by norm_num
+
+theorem p1177291 : Nat.Prime 1177291 := by norm_num
+
+theorem p1196813 : Nat.Prime 1196813 := by norm_num
+
+theorem p1256009 : Nat.Prime 1256009 := by norm_num
+
+theorem p1257953 : Nat.Prime 1257953 := by norm_num
+
+theorem p1276603 : Nat.Prime 1276603 := by norm_num
+
+theorem p1389697 : Nat.Prime 1389697 := by norm_num
+
+theorem p1414697 : Nat.Prime 1414697 := by norm_num
+
+theorem p1421317 : Nat.Prime 1421317 := by norm_num
+
+theorem p1534289 : Nat.Prime 1534289 := by norm_num
+
+theorem p1573709 : Nat.Prime 1573709 := by norm_num
+
+theorem p1605761 : Nat.Prime 1605761 := by norm_num
+
+theorem p1607513 : Nat.Prime 1607513 := by norm_num
+
+theorem p1744733 : Nat.Prime 1744733 := by norm_num
+
+theorem p1870951 : Nat.Prime 1870951 := by norm_num
+
+theorem p1972777 : Nat.Prime 1972777 := by norm_num
+
+theorem p1977581 : Nat.Prime 1977581 := by norm_num
+
+theorem p2055953 : Nat.Prime 2055953 := by norm_num
+
+theorem p2075257 : Nat.Prime 2075257 := by norm_num
+
+theorem p2472209 : Nat.Prime 2472209 := by norm_num
+
+theorem p2735809 : Nat.Prime 2735809 := by norm_num
 
 end OMA.HigherPair.Primes
 
 /-! Primality certificates for the concrete successor chains. -/
 namespace OMA.HigherPair.Primes
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p2788529 : Nat.Prime 2788529 := by
-  apply Pratt.certify 2788529 3 22 [2,2,2,2,397,439] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,397,439]:List ℕ),p=2 ∨ p=397 ∨ p=439 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p397
-    · exact p439
-  · decide +kernel
+theorem p2788529 : Nat.Prime 2788529 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3213377 : Nat.Prime 3213377 := by
-  apply Pratt.certify 3213377 3 22 [2,2,2,2,2,2,23,37,59] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,23,37,59]:List ℕ),p=2 ∨ p=23 ∨ p=37 ∨ p=59 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p23
-    · exact p37
-    · exact p59
-  · decide +kernel
+theorem p3213377 : Nat.Prime 3213377 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3436481 : Nat.Prime 3436481 := by
-  apply Pratt.certify 3436481 3 22 [2,2,2,2,2,2,5,10739] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,2,5,10739]:List ℕ),p=2 ∨ p=5 ∨ p=10739 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p10739
-  · decide +kernel
+theorem p3436481 : Nat.Prime 3436481 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3743737 : Nat.Prime 3743737 := by
-  apply Pratt.certify 3743737 11 22 [2,2,2,3,389,401] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,389,401]:List ℕ),p=2 ∨ p=3 ∨ p=389 ∨ p=401 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p389
-    · exact p401
-  · decide +kernel
+theorem p3743737 : Nat.Prime 3743737 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3763483 : Nat.Prime 3763483 := by
-  apply Pratt.certify 3763483 2 22 [2,3,19,33013] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,19,33013]:List ℕ),p=2 ∨ p=3 ∨ p=19 ∨ p=33013 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p33013
-  · decide +kernel
+theorem p3763483 : Nat.Prime 3763483 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p3766417 : Nat.Prime 3766417 := by
-  apply Pratt.certify 3766417 5 22 [2,2,2,2,3,78467] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,3,78467]:List ℕ),p=2 ∨ p=3 ∨ p=78467 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p78467
-  · decide +kernel
+theorem p3766417 : Nat.Prime 3766417 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4100177 : Nat.Prime 4100177 := by
-  apply Pratt.certify 4100177 3 22 [2,2,2,2,61,4201] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,61,4201]:List ℕ),p=2 ∨ p=61 ∨ p=4201 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p61
-    · exact p4201
-  · decide +kernel
+theorem p4100177 : Nat.Prime 4100177 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4388413 : Nat.Prime 4388413 := by
-  apply Pratt.certify 4388413 2 23 [2,2,3,7,89,587] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,7,89,587]:List ℕ),p=2 ∨ p=3 ∨ p=7 ∨ p=89 ∨ p=587 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p89
-    · exact p587
-  · decide +kernel
+theorem p4388413 : Nat.Prime 4388413 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4501733 : Nat.Prime 4501733 := by
-  apply Pratt.certify 4501733 2 23 [2,2,1125433] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,1125433]:List ℕ),p=2 ∨ p=1125433 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p1125433
-  · decide +kernel
+theorem p4501733 : Nat.Prime 4501733 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p4736653 : Nat.Prime 4736653 := by
-  apply Pratt.certify 4736653 2 23 [2,2,3,394721] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,3,394721]:List ℕ),p=2 ∨ p=3 ∨ p=394721 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p394721
-  · decide +kernel
+theorem p4736653 : Nat.Prime 4736653 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p5091241 : Nat.Prime 5091241 := by
-  apply Pratt.certify 5091241 46 23 [2,2,2,3,5,7,11,19,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,3,5,7,11,19,29]:List ℕ),p=2 ∨ p=3 ∨ p=5 ∨ p=7 ∨ p=11 ∨ p=19 ∨ p=29 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p11
-    · exact p19
-    · exact p29
-  · decide +kernel
+theorem p5091241 : Nat.Prime 5091241 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p6022553 : Nat.Prime 6022553 := by
-  apply Pratt.certify 6022553 3 23 [2,2,2,752819] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,752819]:List ℕ),p=2 ∨ p=752819 := by decide +kernel
-    rcases cases p h with rfl|rfl
-    · exact p2
-    · exact p752819
-  · decide +kernel
+theorem p6022553 : Nat.Prime 6022553 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p6598313 : Nat.Prime 6598313 := by
-  apply Pratt.certify 6598313 3 23 [2,2,2,7,17,29,239] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,7,17,29,239]:List ℕ),p=2 ∨ p=7 ∨ p=17 ∨ p=29 ∨ p=239 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p7
-    · exact p17
-    · exact p29
-    · exact p239
-  · decide +kernel
+theorem p6598313 : Nat.Prime 6598313 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p7320437 : Nat.Prime 7320437 := by
-  apply Pratt.certify 7320437 2 23 [2,2,1129,1621] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,1129,1621]:List ℕ),p=2 ∨ p=1129 ∨ p=1621 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p1129
-    · exact p1621
-  · decide +kernel
+theorem p7320437 : Nat.Prime 7320437 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p7325779 : Nat.Prime 7325779 := by
-  apply Pratt.certify 7325779 10 23 [2,3,37,32999] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,3,37,32999]:List ℕ),p=2 ∨ p=3 ∨ p=37 ∨ p=32999 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p37
-    · exact p32999
-  · decide +kernel
+theorem p7325779 : Nat.Prime 7325779 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p7652273 : Nat.Prime 7652273 := by
-  apply Pratt.certify 7652273 3 23 [2,2,2,2,137,3491] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,137,3491]:List ℕ),p=2 ∨ p=137 ∨ p=3491 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl
-    · exact p2
-    · exact p137
-    · exact p3491
-  · decide +kernel
+theorem p7652273 : Nat.Prime 7652273 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 12000 in
-theorem p9985057 : Nat.Prime 9985057 := by
-  apply Pratt.certify 9985057 5 24 [2,2,2,2,2,3,47,2213] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro p h
-    have cases : ∀p∈([2,2,2,2,2,3,47,2213]:List ℕ),p=2 ∨ p=3 ∨ p=47 ∨ p=2213 := by decide +kernel
-    rcases cases p h with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p47
-    · exact p2213
-  · decide +kernel
+theorem p9985057 : Nat.Prime 9985057 := by norm_num
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 12000 in
