@@ -41,37 +41,113 @@ theorem quadratic_family_infinite :
     Set.Infinite (Set.range (fun t : ℕ => 40 * t ^ 2 + 64 * t + 35)) :=
   Set.infinite_range_of_injective quadratic_family_strictMono.injective
 
-theorem thirtyfive_nondiagonal :
-    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ 35 + a = 4 * 2 ^ k + b) := by
+lemma odd_divisor_nine (a k : ℕ) (ha : a % 2 = 1)
+    (hd : a ∣ 9 * (2 ^ k) ^ 2) : a = 1 ∨ a = 3 ∨ a = 9 := by
+  have hc : a.Coprime 2 := Nat.coprime_two_right.mpr (Nat.odd_iff.mpr ha)
+  have hcp : a.Coprime ((2 ^ k) ^ 2) := (hc.pow_right k).pow_right 2
+  have h9 : a ∣ 9 := hcp.dvd_of_dvd_mul_right hd
+  have ha9 : a ≤ 9 := Nat.le_of_dvd (by decide) h9
+  interval_cases a <;> norm_num at *
+
+theorem family_nondiagonal (t : ℕ) :
+    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧
+      (40 * t ^ 2 + 64 * t + 35) + a = 4 * 2 ^ k + b) := by
   rintro ⟨k, a, b, hab, hprod, heq⟩
-  have hp : 2 ^ k < 9 := by omega
-  have hk : k < 4 := by
-    by_contra hn
-    have hk4 : 4 ≤ k := by omega
-    have hpow : 2 ^ 4 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 0 < 2) hk4
-    norm_num at hpow
-    omega
-  interval_cases k <;> norm_num at *
-  all_goals
-    have ha : a ≤ 24 := by nlinarith
-    interval_cases a <;> norm_num at * <;> nlinarith
+  by_cases hk : k < 2
+  · have ha : a ≤ 6 := by
+      interval_cases k <;> norm_num at * <;> nlinarith
+    interval_cases k <;> norm_num at * <;>
+      interval_cases a <;> norm_num at * <;>
+      by_cases ht : t = 0 <;> simp_all <;> omega
+  · have hk2 : 2 ≤ k := by omega
+    have h4 : 4 ∣ 2 ^ k := by
+      change 2 ^ 2 ∣ 2 ^ k
+      exact Nat.pow_dvd_pow 2 hk2
+    obtain ⟨u, hu⟩ := h4
+    have h16 : 16 ∣ (2 ^ k) ^ 2 := by
+      rw [hu]
+      refine ⟨u ^ 2, ?_⟩
+      ring
+    have hpar : (t ^ 2) % 2 = t % 2 := by
+      rw [Nat.pow_mod]
+      have ht : t % 2 < 2 := Nat.mod_lt _ (by decide)
+      interval_cases h : t % 2 <;> norm_num [h]
+    have hm : (40 * t ^ 2 + 64 * t + 35) % 16 = 3 ∨
+        (40 * t ^ 2 + 64 * t + 35) % 16 = 11 := by omega
+    have hab16 : 16 ∣ a * b := by rw [hprod]; exact dvd_mul_of_dvd_right h16 9
+    have hodd : a % 2 = 1 ∨ b % 2 = 1 := by omega
+    rcases hodd with ha | hb
+    · have ha9 := odd_divisor_nine a k ha ⟨b, hprod.symm⟩
+      have hd : (a * b) % 16 = 0 := Nat.mod_eq_zero_of_dvd hab16
+      rcases ha9 with rfl | rfl | rfl <;> norm_num at * <;> omega
+    · have hb9 := odd_divisor_nine b k hb ⟨a, by simpa [Nat.mul_comm] using hprod.symm⟩
+      rcases hb9 with rfl | rfl | rfl <;> norm_num at * <;> nlinarith
 
-
-theorem thirtynine_nondiagonal :
-    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ 39 + a = 4 * 2 ^ k + b) := by
+theorem family_seven_subfamily_nondiagonal (t : ℕ) :
+    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧
+      (640 * t ^ 2 + 96 * t + 39) + a = 4 * 2 ^ k + b) := by
   rintro ⟨k, a, b, hab, hprod, heq⟩
-  have hp : 2 ^ k < 10 := by omega
-  have hk : k < 4 := by
-    by_contra hn
-    have hk4 : 4 ≤ k := by omega
-    have hpow : 2 ^ 4 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 0 < 2) hk4
-    norm_num at hpow
-    omega
-  interval_cases k <;> norm_num at *
-  all_goals
-    have ha : a ≤ 24 := by nlinarith
-    interval_cases a <;> norm_num at * <;> nlinarith
+  by_cases hk : k < 3
+  · have ha : a ≤ 12 := by
+      interval_cases k <;> norm_num at * <;> nlinarith
+    interval_cases k <;> norm_num at * <;>
+      interval_cases a <;> norm_num at * <;>
+      by_cases ht : t = 0 <;> simp_all <;> omega
+  · have hk2 : 3 ≤ k := by omega
+    have h4 : 8 ∣ 2 ^ k := by
+      change 2 ^ 3 ∣ 2 ^ k
+      exact Nat.pow_dvd_pow 2 hk2
+    obtain ⟨u, hu⟩ := h4
+    have h16 : 32 ∣ (2 ^ k) ^ 2 := by
+      rw [hu]
+      refine ⟨2 * u ^ 2, ?_⟩
+      ring
+    have hm : (640 * t ^ 2 + 96 * t + 39) % 32 = 7 := by omega
+    have hab16 : 32 ∣ a * b := by rw [hprod]; exact dvd_mul_of_dvd_right h16 9
+    have hodd : a % 2 = 1 ∨ b % 2 = 1 := by omega
+    rcases hodd with ha | hb
+    · have ha9 := odd_divisor_nine a k ha ⟨b, hprod.symm⟩
+      have hd : (a * b) % 32 = 0 := Nat.mod_eq_zero_of_dvd hab16
+      rcases ha9 with rfl | rfl | rfl <;> norm_num at * <;> omega
+    · have hb9 := odd_divisor_nine b k hb ⟨a, by simpa [Nat.mul_comm] using hprod.symm⟩
+      rcases hb9 with rfl | rfl | rfl <;> norm_num at * <;> nlinarith
 
+
+theorem seven_subfamily_strictMono : StrictMono (fun t : ℕ => 640 * t ^ 2 + 96 * t + 39) := by
+  intro a b hab
+  have hs : a ^ 2 ≤ b ^ 2 := Nat.pow_le_pow_left (Nat.le_of_lt hab) 2
+  nlinarith
+
+theorem seven_subfamily_infinite :
+    Set.Infinite (Set.range (fun t : ℕ => 640 * t ^ 2 + 96 * t + 39)) :=
+  Set.infinite_range_of_injective seven_subfamily_strictMono.injective
+
+theorem non_diagonal_three_infinite :
+    Set.Infinite {n : ℕ |
+      7 < n ∧ n % 8 = 3 ∧
+      ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) ∧
+      ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
+        (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
+        d * (2 * n + d) = 4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z)} := by
+  apply quadratic_family_infinite.mono
+  rintro n ⟨t, rfl⟩
+  dsimp only
+  refine ⟨by nlinarith, by omega, family_nondiagonal t, quadratic_family t⟩
+
+theorem non_diagonal_seven_infinite :
+    Set.Infinite {n : ℕ |
+      7 < n ∧ n % 8 = 7 ∧
+      ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) ∧
+      ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
+        (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
+        d * (2 * n + d) = 4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z)} := by
+  apply seven_subfamily_infinite.mono
+  rintro n ⟨t, rfl⟩
+  dsimp only
+  refine ⟨by nlinarith, by omega, family_seven_subfamily_nondiagonal t, ?_⟩
+  have h := quadratic_family_seven (4 * t)
+  have heq : 40 * (4 * t) ^ 2 + 24 * (4 * t) + 39 = 640 * t ^ 2 + 96 * t + 39 := by ring
+  rwa [heq] at h
 
 def H1 : Prop := ∀ n : ℕ, 7 < n → n % 8 = 3 →
   ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) →
