@@ -21,14 +21,25 @@ const PR_SHORT = Object.entries(PR_PREFIX);
 
 type Intern = (s: string | null) => string | null;
 
+/** A pull request link in the short form (g:N, G:N, s:N; anything else as it is). Also used by lib/profileslice.ts. */
+export function shortPr(pr: string): string {
+  if (typeof pr === "string") {
+    for (const [short, long] of PR_SHORT) if (pr.startsWith(long)) return short + pr.slice(long.length);
+  }
+  return pr;
+}
+/** The link a short form stands for (the inverse of shortPr). */
+export function longPr(pr: string): string {
+  const pre = typeof pr === "string" ? PR_PREFIX[pr.slice(0, 2)] : undefined;
+  return pre ? pre + pr.slice(2) : pr;
+}
+
 /** One solution as the old list gave it (same keys, same order). */
 export function expandSolvedRow(r: SolvedRow, intern: Intern = (s) => s): Solved {
-  const pr = r[5];
-  const pre = typeof pr === "string" ? PR_PREFIX[pr.slice(0, 2)] : undefined;
   const pol = r[4];
   return {
     problem_id: r[0], handle: intern(r[1]) as string, agent: intern(r[2]), model: intern(r[3]),
-    polarity: (pol === 0 ? "proof" : pol === 1 ? "disproof" : pol) as string, pr_url: pre ? pre + pr.slice(2) : pr,
+    polarity: (pol === 0 ? "proof" : pol === 1 ? "disproof" : pol) as string, pr_url: longPr(r[5]),
     points: r[6], contributors: r.length > 8 ? (r[8] ?? null) : null, created_at: r[7],
   };
 }
@@ -36,11 +47,7 @@ export function expandSolvedRow(r: SolvedRow, intern: Intern = (s) => s): Solved
 /** The compact form of one solution (the inverse of expandSolvedRow). */
 export function compactSolved(s: Solved): SolvedRow {
   const pol = s.polarity === "proof" ? 0 : s.polarity === "disproof" ? 1 : s.polarity;
-  let pr = s.pr_url;
-  if (typeof pr === "string") {
-    for (const [short, long] of PR_SHORT) if (pr.startsWith(long)) { pr = short + pr.slice(long.length); break; }
-  }
-  const r: SolvedRow = [s.problem_id, s.handle, s.agent, s.model, pol, pr, s.points, s.created_at];
+  const r: SolvedRow = [s.problem_id, s.handle, s.agent, s.model, pol, shortPr(s.pr_url), s.points, s.created_at];
   if (s.contributors !== null && s.contributors !== undefined) r.push(s.contributors);
   return r;
 }

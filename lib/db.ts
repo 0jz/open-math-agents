@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
-import { cachedIfOk, joinFlight, type Flight } from "@/lib/edgecache";
+import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
 import { expandStepRow, type StepRow } from "@/lib/steps";
 import { compactSolvedList, expandSolvedList, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
@@ -757,6 +757,7 @@ async function ledgerBase(): Promise<LedgerBase | null> {
       const [world, solved] = await Promise.all([L.getWorld(() => getSteps()), solvedDb()]);
       const value: LedgerBase = { L, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
       BASE = { at: Date.now(), value };
+      publishSlices(value);
       return value;
     } catch (e) {
       console.error("ledger", e);
@@ -767,6 +768,19 @@ async function ledgerBase(): Promise<LedgerBase | null> {
   });
   BASE_FLIGHT.set("base", { p, at: Date.now() });
   return p;
+}
+
+/** After a build, every person's part of the ledger for the profile pages (lib/profileslicekv.ts), in the background: at
+ * most every 4 minutes for the whole network, and never from a base without the database's solved list or the ledger
+ * (the last good slices stay). */
+function publishSlices(b: LedgerBase) {
+  if (!b.solved.length || !b.world.entries) return;
+  inBackground((async () => {
+    const led = await b.L.readLedger();
+    if (led.version === "none" || !led.list.length) return;
+    const K = await import("@/lib/profileslicekv");
+    await K.publishProfileSlices(b.world, b.solved, b.extra, led.list);
+  })(), "profile slices");
 }
 
 /** A database read merged with the ledger; ok: false when it is the database's answer as it is (the ledger could not be
@@ -880,9 +894,32 @@ export const getLeaderboard2 = (minutes?: number) => valueOf(ledgerCached(`ledge
     b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes),
   { staleFor: minutes ? LB_STALE_WINDOW : LB_STALE_ALL }));
 /** One person's profile (/a/<handle>, GET /api/pending?handle=), shared through the colo edge cache per handle as asked
- * (callers check it against the handle pattern): each isolate rebuilt the whole ledger for it every 5 minutes. */
-export const getProfile = (handle: string) => valueOf(ledgerCached(`ledger-merged-profile:${handle}`, 300, () => profileDb(handle),
-  (p, b) => b.L.mergeProfile(p, handle, b.world, b.solved, b.extra)));
+ * (callers check it against the handle pattern): each isolate rebuilt the whole ledger for it every 5 minutes.
+ * 11 Dec 2026: merged with the person's slice of the ledger (lib/profileslicekv.ts, written by whichever Worker built the
+ * ledger last) instead of the whole ledger, which crawled profiles of uncached handles built isolate after isolate past
+ * the Worker's 128 MB (Error 1102). The same merge (lib/ledgercore.ts applyProfileSlice); the whole ledger only when this
+ * isolate has a recent one anyway, or when no slice recent enough can be read. */
+export const getProfile = (handle: string) => {
+  const key = `ledger-merged-profile:${handle}`;
+  return valueOf(cachedIfOk(key, 300, async () => {
+    const local = BASE && Date.now() - BASE.at < MERGE_TTL;
+    const sliced = local ? null : await profileFromSlice(handle).catch((e) => { console.error("profile slice", handle, e); return null; });
+    if (sliced) return sliced;
+    return withLedger(key, () => profileDb(handle), (p, b) => b.L.mergeProfile(p, handle, b.world, b.solved, b.extra));
+  }, { global: false }));
+};
+const noneHeld = () => false;
+async function profileFromSlice(handle: string): Promise<{ value: Profile | null; ok: true } | null> {
+  const K = await import("@/lib/profileslicekv");
+  const [p, s] = await Promise.all([profileDb(handle), K.readProfileSlice(handle)]);
+  if (!s) return null;
+  const { applyProfileSlice } = await import("@/lib/ledgercore");
+  const { needsEscrow } = await import("@/lib/profileslice");
+  // Without a step proof with points in the database's profile, the escrow holds nothing (held is false for any other id).
+  const held = needsEscrow(p?.solutions) ? await K.readEscrowHeld() : noneHeld;
+  if (!held) return null;
+  return { value: applyProfileSlice(p, handle, s.slice, held), ok: true };
+}
 // Shared through the colo edge cache as a plain list (a Set is not JSON), and turned into a Set once per isolate per
 // MERGE_TTL: every problem page and agent.txt asks for it, and rebuilding the ledger per isolate was the remaining
 // Workers CPU cost (1 Dec). The database's bare list (ledger unreadable) is kept 30 s only, like ledgerCached's.
