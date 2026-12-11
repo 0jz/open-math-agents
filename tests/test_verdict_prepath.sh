@@ -6,23 +6,34 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
-cleanup() { pkill -f "gh-stub:$T/" 2>/dev/null || :; pkill -f "verdict-$T/" 2>/dev/null || :; rm -rf "$T"; }
+# Every process a case starts (the worker, its reads, their setsid children) carries PREPATH_TEST_CASE=<work dir>.
+procs_of() {  # $1: a work dir prefix; prints the pids of live processes started for it
+  local f
+  for f in $(grep -lsz "^PREPATH_TEST_CASE=$1" /proc/[0-9]*/environ 2>/dev/null); do
+    f=${f#/proc/}; f=${f%/environ}
+    [[ $(awk '{print $3}' "/proc/$f/stat" 2>/dev/null) == Z ]] || echo "$f"
+  done
+}
+cleanup() { local p; for p in $(procs_of "$T/"); do kill -KILL "$p" 2>/dev/null || :; done; rm -rf "$T"; }
 trap cleanup EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 mkdir -p "$T/bin"
-# The stub's long sleeps run as `bash -c ... gh-stub:<work dir>` so each case can find what it left running.
 cat > "$T/bin/gh" <<'GH'
 #!/usr/bin/env bash
 if [[ " $* " == *"/comments "* ]]; then
   sleep "${GH_COMMENT_DELAY:-0}"; touch "$PWD/commented"; exit 0
 fi
 case ${GH_STUB:-hang} in
-  hang) exec bash -c 'sleep 300; :' "gh-stub:$PWD" ;;
-  # TERM ignored (inherited by sleep), in a session of its own under a parent gh_get's timeout kills first: only the
-  # watchdog's freeze keeps it from being orphaned, and only its KILL ends it.
-  stubborn) setsid bash -c 'trap "" TERM; sleep 3001; :' "gh-stub:$PWD" & wait ;;
+  hang) exec bash -c 'sleep 300; :' ;;
+  # TERM ignored (inherited by sleep), in a session of its own, under a parent that gh_get's timeout kills: only the
+  # watchdog finds it (frozen first, or reparented to the subreaper worker), and only its KILL ends it.
+  stubborn) setsid bash -c 'trap "" TERM; sleep 300; :' & wait ;;
   # a launcher that keeps starting reads, each in a session of its own
-  spawner) exec bash -c 'while :; do setsid sleep 3002 & sleep 0.003; done' "gh-stub:$PWD" ;;
+  spawner) exec bash -c 'while :; do setsid sleep 300 & sleep 0.003; done' ;;
+  # a TERM-resistant launcher in its own session, holding a lock, that outlives its parent and keeps starting reads
+  # in fresh sessions (each holding the lock and the worker's pipe)
+  resistant) exec 9> "$PWD/held.lock"; flock 9
+    setsid bash -c 'trap "" TERM; while :; do setsid sleep 300 & sleep 0.003; done' & wait ;;
   closed) printf '{"state":"closed","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$HEAD_SHA" ;;
   title) sleep "${GH_DELAY:-0}"
     printf '{"state":"open","title":"%s x","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$GH_TITLE" "$HEAD_SHA" ;;
@@ -33,14 +44,14 @@ setup() {  # $1 case name: a work dir with base/ (main's tools) and artifact/
   W=$T/$1; mkdir -p "$W/artifact" "$W/base"; ln -s "$ROOT/tools" "$W/base/tools"
   echo 12345 > "$W/artifact/pr.txt"; echo '{"verdict":"accepted"}' > "$W/artifact/verdict.json"
 }
-run() {  # $1 work dir, rest: env (and an outer command); prints the exit code. The worker is named verdict-<work dir>.
+run() {  # $1 work dir, rest: env (and an outer command); prints the exit code
   local w=$1; shift
   ( cd "$w" && env PATH="$T/bin:$PATH" REPO=o/r RUN_URL=u RUN_ID=1 RUN_ATTEMPT=1 HEAD_SHA=$(printf 'a%.0s' {1..40}) \
-      MERGER_V2=1 MERGER_V3=1 OMA_ORDER_MODE=use OMA_ORDER_TICKET="$w/ticket" GH_GET_PAUSE=0 OMA_COMMENT_EVERY=0 \
-      "$@" bash -c 'exec -a "verdict-$1" bash "$2"' _ "$w" "$ROOT/tools/verdict_one.sh" ) > "$w/log.txt" 2>&1 \
+      PREPATH_TEST_CASE="$w" MERGER_V2=1 MERGER_V3=1 OMA_ORDER_MODE=use OMA_ORDER_TICKET="$w/ticket" GH_GET_PAUSE=0 OMA_COMMENT_EVERY=0 \
+      "$@" bash "$ROOT/tools/verdict_one.sh" ) > "$w/log.txt" 2>&1 \
     && echo 0 || echo $?
 }
-left() { pgrep -f "(gh-stub|verdict)-?:?$T/$1( |$)" || :; }   # what a case left running
+left() { procs_of "$T/$1"; }   # what a case left running (or stopped)
 gone() { sleep 1; local l; l=$(left "$1"); [[ -z $l ]] || { ps -o pid,pgid,args -p ${l//$'\n'/,} || :; fail "$1: left running"; }; }
 
 # 1. A read that hangs: the turn is given up after the deadline, exit 75, no path, nothing left running.
@@ -58,9 +69,8 @@ echo "ok 1 hung read gives the turn up"
 setup stubborn; t0=$SECONDS
 rc=$(run "$T/stubborn" GH_STUB=stubborn MERGER_PREPATH_DEADLINE=2 timeout 60)
 (( rc == 75 )) || { cat "$T/stubborn/log.txt"; fail "stubborn read: exit $rc, want 75"; }
-(( SECONDS - t0 <= 11 )) || fail "stubborn read took $(( SECONDS - t0 ))s (the watchdog's KILL comes ~5 s after the deadline, gh_get's own at 16 s)"
+(( SECONDS - t0 <= 11 )) || fail "stubborn read took $(( SECONDS - t0 ))s (the watchdog's KILL comes ~5 s after the deadline)"
 gone stubborn
-! pgrep -f "sleep 3001" >/dev/null || fail "stubborn: its sleep is left running"
 echo "ok 2 a read that ignores TERM is killed"
 
 # 2b. A launcher starting reads while it is being stopped: none of them is left behind.
@@ -69,8 +79,24 @@ rc=$(run "$T/spawner" GH_STUB=spawner MERGER_PREPATH_DEADLINE=1 timeout 60)
 (( rc == 75 )) || { cat "$T/spawner/log.txt"; fail "spawner: exit $rc, want 75"; }
 (( SECONDS - t0 <= 14 )) || fail "spawner took $(( SECONDS - t0 ))s"
 gone spawner
-! pgrep -f "sleep 3002" >/dev/null || { pgrep -af "sleep 3002" | head -3; fail "spawner: a read it started is left running"; }
 echo "ok 2b reads started during the stop are stopped too"
+
+# 2c. A TERM-resistant launcher that outlives its parent and keeps starting reads: all of it is gone, the worker's
+#     pipe is closed (it exits) and the lock it held is free.
+setup resistant; t0=$SECONDS
+rc=$(run "$T/resistant" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout 60)
+(( rc == 75 )) || { cat "$T/resistant/log.txt"; fail "resistant: exit $rc, want 75"; }
+(( SECONDS - t0 <= 14 )) || fail "resistant took $(( SECONDS - t0 ))s"
+gone resistant
+flock -n "$T/resistant/held.lock" true || fail "resistant: the lock is still held"
+echo "ok 2c a TERM-resistant launcher and everything it starts are killed"
+
+# 2d. The merger's own timeout ends the worker while the watchdog is stopping its reads: nothing is left stopped.
+setup outer
+rc=$(run "$T/outer" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout 3)
+(( rc == 124 )) || { cat "$T/outer/log.txt"; fail "outer: exit $rc, want 124"; }
+gone outer
+echo "ok 2d the merger's timeout during the stop leaves nothing stopped"
 
 # 3. Path already published (an early rejection release): no watchdog, the slow read is the worker timeout's.
 setup published; : > "$T/published/ticket.path"
@@ -91,7 +117,7 @@ rc=$(run "$T/settle" OMA_ORDER_MODE=settle MERGER_PREPATH_DEADLINE=02 timeout 30
 setup octal
 rc=$(run "$T/octal" MERGER_PREPATH_DEADLINE=08 timeout 4)
 (( rc == 124 )) || fail "deadline 08: exit $rc, want 124 (8 s, not an error or the default)"
-gone hang; gone stubborn; gone settle
+gone settle   # (octal ends by the outer timeout, which leaves its read to gh_get's own timeout, as before)
 echo "ok 4 off at 0 and in observe, on in settle, decimal deadline"
 
 # 5. A quick review ends normally and leaves no watchdog behind.

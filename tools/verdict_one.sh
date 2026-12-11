@@ -4,6 +4,20 @@
 # Needs: GH_TOKEN REPO RUN_URL RUN_ID RUN_ATTEMPT HEAD_SHA [OMA_SITE]; the current directory holds artifact/ (the run's
 # verdict artifact) and base/ (main, with tools/ and data/).
 set -euo pipefail
+# The pre-path watchdog (below) must find every process a read starts, also one whose parent dies: run as a child
+# subreaper (Linux), so such an orphan becomes this worker's child, not init's, and stays among its descendants.
+# The setting survives exec; the pid stays the same. Without python3 or prctl it runs as before.
+if [[ -z ${PREPATH_SUBREAPER:-} && ${OMA_ORDER_MODE:-} =~ ^(use|settle)$ && ${MERGER_PREPATH_DEADLINE:-240} != 0 ]] &&
+    command -v python3 >/dev/null; then
+  export PREPATH_SUBREAPER=1
+  exec python3 -I -c '
+import ctypes, os, sys
+try:
+    ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0)  # PR_SET_CHILD_SUBREAPER
+except Exception:
+    pass
+os.execv("/bin/bash", ["bash", sys.argv[1]])' "${BASH_SOURCE[0]}"
+fi
 source "$(dirname "${BASH_SOURCE[0]}")/gh_get.sh"
 if [[ -r base/tools/merger_spacing.sh ]]; then
   source base/tools/merger_spacing.sh
@@ -54,29 +68,29 @@ if release_rejected_turn; then tick nonwriter; fi
 # and nothing after a publish (a comment, lint, a merge) is ever stopped by the watchdog. A worker that loses the race
 # waits for the watchdog to finish, then exits 75 without publishing.
 PREPATH_WATCH="" PREPATH_TOKEN="" PREPATH_ERR=""
-prepath_procs() {  # $1 worker, $2 watchdog: "pid pgid" of every live descendant of $1 outside $2's subtree
-  ps -e -o pid=,ppid=,pgid= 2>/dev/null | awk -v root="$1" -v spare="$2" '
+prepath_procs() {  # $1 the watchdog, $2 the worker, more roots: "pid pgid" of every live descendant of the roots (and
+  # each recorded root itself, the worker excepted) outside the watchdog's subtree. Recorded roots keep a read reachable
+  # after the worker is gone.
+  local spare=$1; shift
+  ps -e -o pid=,ppid=,pgid= 2>/dev/null | awk -v roots="$*" -v spare="$spare" '
+    BEGIN { n = split(roots, r, " "); worker = r[1]; for (i = 1; i <= n; i++) keep[r[i]] = 1; skip[spare] = 1 }
     { pid[NR] = $1; parent[NR] = $2; group[NR] = $3 }
     END {
-      keep[root] = 1; skip[spare] = 1
       do { added = 0
         for (i = 1; i <= NR; i++) if (!(pid[i] in keep) && !(pid[i] in skip)) {
           if (parent[i] in skip) { skip[pid[i]] = 1; added = 1 }
           else if (parent[i] in keep) { keep[pid[i]] = 1; added = 1 }
         }
       } while (added)
-      for (i = 1; i <= NR; i++) if ((pid[i] in keep) && pid[i] != root) print pid[i], group[i]
+      for (i = 1; i <= NR; i++) if ((pid[i] in keep) && !(pid[i] in skip) && pid[i] != worker) print pid[i], group[i]
     }'
 }
-prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, then TERM it and its process group, then KILL
-  local worker=$1 me=$BASHPID own p g t new alive
-  local -A procs=() groups=()
-  own=$(ps -o pgid= -p "$worker" 2>/dev/null | tr -d ' ') || own=""
-  [[ $own =~ ^[1-9][0-9]*$ ]] || own=""
-  # Freeze first (STOP), scanning again until a scan finds nobody new: a stopped process cannot start another, so a
-  # read a launcher starts during the stop is seen (its parent is still alive and stopped) and never orphaned by a
-  # TERM to that launcher. Process groups (timeout makes its own) are frozen whole.
-  for (( t = 0; t < 20; t++ )); do
+prepath_freeze() {  # in prepath_stop: STOP every descendant of $worker and its process group until a scan finds nobody new
+  local p g t new
+  # what is recorded already (CONT since, after a TERM it ignored) is stopped again first
+  (( ${#procs[@]} == 0 )) || kill -STOP "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -STOP -- "-$g" 2>/dev/null || :; done
+  for (( t = 0; t < 40; t++ )); do
     new=0
     while read -r p g; do
       [[ -n ${procs[$p]:-} ]] && continue
@@ -84,11 +98,29 @@ prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, then TERM it 
       if [[ -n $own && $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" && -z ${groups[$g]:-} ]]; then
         groups[$g]=1; kill -STOP -- "-$g" 2>/dev/null || :
       fi
-    done < <(prepath_procs "$worker" "$me")
+    done < <(prepath_procs "$me" "$worker" "${!procs[@]}")
     (( new )) || break
     sleep 0.05
   done
-  # TERM while frozen, then let them run to act on it
+}
+prepath_kill_all() {  # KILL every recorded process and group still alive (KILL also ends a stopped process)
+  local p g
+  for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && { kill -KILL "$p" 2>/dev/null || :; }; done
+  for g in "${!groups[@]}"; do kill -0 -- "-$g" 2>/dev/null && { kill -KILL -- "-$g" 2>/dev/null || :; }; done
+}
+prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, TERM it and its process group, then KILL what is left
+  local worker=$1 me=$BASHPID own p g t alive
+  local -A procs=() groups=()
+  # Whatever ends the watchdog during the stop (the merger's own timeout sends TERM to the worker's group) must not
+  # leave a read stopped: KILL everything recorded first.
+  trap 'prepath_freeze; prepath_kill_all; exit 0' TERM INT HUP
+  own=$(ps -o pgid= -p "$worker" 2>/dev/null | tr -d ' ') || own=""
+  [[ $own =~ ^[1-9][0-9]*$ ]] || own=""
+  # Freeze first: a stopped process cannot start another, so a read a launcher starts during the stop is seen (its
+  # parent is still alive and stopped, or it was reparented to the worker, a subreaper). Process groups (timeout makes
+  # its own) are frozen whole.
+  prepath_freeze
+  # TERM while frozen, then let them run to act on it (git removes its lock files on TERM)
   (( ${#procs[@]} == 0 )) || kill -TERM "${!procs[@]}" 2>/dev/null || :
   for g in "${!groups[@]}"; do kill -TERM -- "-$g" 2>/dev/null || :; done
   (( ${#procs[@]} == 0 )) || kill -CONT "${!procs[@]}" 2>/dev/null || :
@@ -100,12 +132,11 @@ prepath_stop() {  # in the watchdog: $1 worker. Freeze every read, then TERM it 
     (( alive )) || break
     sleep 0.2
   done
-  # what is left (a process that ignored TERM, and anything it started since): KILL, live ones only
-  while read -r p g; do
-    procs[$p]=1; [[ -n $own && $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" ]] && groups[$g]=1
-  done < <(prepath_procs "$worker" "$me")
-  for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && kill -KILL "$p" 2>/dev/null || :; done
-  for g in "${!groups[@]}"; do kill -KILL -- "-$g" 2>/dev/null || :; done
+  # What is left ignored TERM and may have started more since: freeze again (orphans came back to the subreaper
+  # worker), then KILL all of it while nothing can run.
+  prepath_freeze
+  prepath_kill_all
+  trap - TERM INT HUP
 }
 prepath_gave_up() {  # in the worker, once the watchdog has the token: wait for its cleanup, then leave without a path
   trap '' USR1
@@ -139,6 +170,7 @@ prepath_disarm() {  # before any path is published, and at exit: take the token,
 prepath_watchdog() {
   local limit=${MERGER_PREPATH_DEADLINE:-240} worker=$$
   [[ $limit =~ ^[0-9]{1,4}$ ]] && limit=$(( 10#$limit )) || limit=240
+  (( limit <= 900 )) || limit=900   # well inside the merger's 1200 s worker timeout, so the stop ends before it
   (( limit > 0 )) && [[ ${OMA_ORDER_MODE:-} =~ ^(use|settle)$ && -n ${OMA_ORDER_TICKET:-} ]] || return 0
   [[ -e $OMA_ORDER_TICKET.path ]] && return 0
   PREPATH_LIMIT=$limit PREPATH_TOKEN="$PWD/.prepath-token.$$"
