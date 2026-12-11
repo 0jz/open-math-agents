@@ -151,7 +151,7 @@ theorem extend_bridges {V : Type} [Fintype V] (G F : SimpleGraph V) (k : ℕ)
       induction e using Sym2.ind with
       | h a b =>
         obtain ⟨J,hJ⟩ : ∃ J : SimpleGraph V, J=H.deleteEdges {s(a,b)} := ⟨_,rfl⟩
-        have smaller : J.edgeFinset.card<m := by
+        have smaller : J.edgeFinset.card < m := by
           have er : J.edgeFinset=H.edgeFinset.erase s(a,b) := by
             ext d
             simp only [mem_edgeFinset,mem_erase]
