@@ -181,6 +181,34 @@ theorem incomparable_divisors_not_prime_power {n d e : ℕ} (hd : d ∣ n) (he :
   intro hpow
   exact hbad (prime_power_divisors_comparable hpow (term_dvd hd) (term_dvd he))
 
+set_option maxRecDepth 8192 in
+private theorem a3 : a 3 = 4 := by decide
+
+private theorem a5 : a 5 = 7 := by decide
+
+set_option maxRecDepth 8192 in
+private theorem a11 : a 11 = 22 := by decide
+
+private theorem three_five_incomparable : ¬ (a 3 ∣ a 5 ∨ a 5 ∣ a 3) := by
+  rw [a3, a5]
+  decide
+
+private theorem three_eleven_incomparable : ¬ (a 3 ∣ a 11 ∨ a 11 ∣ a 3) := by
+  rw [a3, a11]
+  decide
+
+/-- No term with index divisible by 15 is a prime power. -/
+theorem multiple_15_not_prime_power {n : ℕ} (hn : 15 ∣ n) : ¬ IsPrimePow (a n) := by
+  exact incomparable_divisors_not_prime_power
+    (dvd_trans (by decide : 3 ∣ 15) hn) (dvd_trans (by decide : 5 ∣ 15) hn)
+    three_five_incomparable
+
+/-- No term with index divisible by 33 is a prime power. -/
+theorem multiple_33_not_prime_power {n : ℕ} (hn : 33 ∣ n) : ¬ IsPrimePow (a n) := by
+  exact incomparable_divisors_not_prime_power
+    (dvd_trans (by decide : 3 ∣ 33) hn) (dvd_trans (by decide : 11 ∣ 33) hn)
+    three_eleven_incomparable
+
 /-- A prime-power candidate is obstructed by two incomparable divisor terms. -/
 theorem prime_power_incomparable_obstruction {n d e : ℕ} (hn : 3 ≤ n)
     (hd : d ∣ n) (he : e ∣ n) (hbad : ¬ (a d ∣ a e ∨ a e ∣ a d))
@@ -211,6 +239,7 @@ def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
 /-- Composite prime-power candidates when the divisor terms form a divisibility chain. -/
 def H3 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n →
   ¬ (a (n - 1) + 1).Prime → IsPrimePow (a (n - 1) + 1) →
+  ¬ 15 ∣ n → ¬ 33 ∣ n →
   (∀ d e : ℕ, d ∣ n → e ∣ n → a d ∣ a e ∨ a e ∣ a d) →
   (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
@@ -234,7 +263,15 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
             intro d e hd he
             by_contra hc
             exact hcert ⟨d, e, hd, he, hc⟩
-          exact h3 n hn hodd hpow hp hpw hpair hnone
+          have h15 : ¬ 15 ∣ n := by
+            intro h
+            exact three_five_incomparable (hpair 3 5
+              (dvd_trans (by decide : 3 ∣ 15) h) (dvd_trans (by decide : 5 ∣ 15) h))
+          have h33 : ¬ 33 ∣ n := by
+            intro h
+            exact three_eleven_incomparable (hpair 3 11
+              (dvd_trans (by decide : 3 ∣ 33) h) (dvd_trans (by decide : 11 ∣ 33) h))
+          exact h3 n hn hodd hpow hp hpw h15 h33 hpair hnone
       · by_cases h3div : 3 ∣ n
         · exact h2 n hn hodd hpow hpw h3div hnone
         · exact h1 n hn hodd hpow hpw h3div hnone
