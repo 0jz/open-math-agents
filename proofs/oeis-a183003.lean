@@ -1,10 +1,10 @@
 import OMAStatements.S_oeis_a183003
 import Mathlib
-open OMA.S_oeis_a183003
 open Finset
+open OMA.S_oeis_a183003
 
 lemma stepA (k : ℕ) (hk : 1 ≤ k) :
-    A072670 (k - 1) = ((k.divisors.filter (fun d => d * d ≤ k)).filter (fun d => 2 ≤ d)).card := by
+    A072670 (k - 1) = ((k.divisors.filter (fun d => d * d ≤ k)).filter (2 ≤ ·)).card := by
   unfold A072670
   refine card_bij' (fun p _ => p.1 + 1) (fun d _ => (d - 1, k / d - 1)) ?_ ?_ ?_ ?_
   · intro p hp
@@ -12,7 +12,7 @@ lemma stepA (k : ℕ) (hk : 1 ≤ k) :
     simp only [mem_filter, Nat.mem_divisors]
     have hk' : k = (p.1 + 1) * (p.2 + 1) := by ring_nf; omega
     refine ⟨⟨⟨⟨p.2 + 1, hk'⟩, by omega⟩, ?_⟩, by omega⟩
-    rw [hk']; exact Nat.mul_le_mul_left _ (by omega)
+    rw [hk']; gcongr <;> omega
   · intro d hd
     simp only [mem_filter, Nat.mem_divisors] at hd
     obtain ⟨⟨⟨⟨e, he⟩, _⟩, h⟩, h2⟩ := hd
@@ -28,8 +28,7 @@ lemma stepA (k : ℕ) (hk : 1 ≤ k) :
   · intro p hp
     simp at hp
     have hk' : k = (p.1 + 1) * (p.2 + 1) := by ring_nf; omega
-    rw [hk', Nat.mul_div_cancel_left _ (by omega)]
-    simp
+    simp [hk']
   · intro d hd
     simp only [mem_filter, Nat.mem_divisors] at hd
     simp only
@@ -37,7 +36,7 @@ lemma stepA (k : ℕ) (hk : 1 ≤ k) :
 
 lemma stepB (k : ℕ) (hk : 1 ≤ k) :
     k.divisors.card + k.divisors.card % 2 - 2
-      = 2 * ((k.divisors.filter (fun d => d * d ≤ k)).filter (fun d => 2 ≤ d)).card := by
+      = 2 * ((k.divisors.filter (fun d => d * d ≤ k)).filter (2 ≤ ·)).card := by
   set s := k.divisors with hs
   have h0 : k ≠ 0 := by omega
   have h1 := card_filter_add_card_filter_not (s := s) (fun d => d * d ≤ k)
@@ -61,10 +60,7 @@ lemma stepB (k : ℕ) (hk : 1 ≤ k) :
       rw [he, Nat.mul_div_cancel_left _ hd0]
       refine ⟨⟨⟨d, by ring⟩, by omega⟩, ?_⟩
       rw [he] at h
-      have hlt : e < d := by
-        by_contra hc
-        have hle := Nat.mul_le_mul_left d (Nat.le_of_not_lt hc)
-        omega
+      have hlt : e < d := lt_of_mul_lt_mul_left h hd0.le
       exact Nat.mul_lt_mul_of_pos_right hlt (by rcases e with _ | e; simp at he; omega; omega)
     · intro d hd
       simp only [hs, mem_filter, Nat.mem_divisors, not_le] at hd ⊢
@@ -73,18 +69,12 @@ lemma stepB (k : ℕ) (hk : 1 ≤ k) :
       rw [he, Nat.mul_div_cancel_left _ hd0]
       refine ⟨⟨⟨d, by ring⟩, by omega⟩, ?_⟩
       rw [he] at h
-      have hlt : d < e := by
-        by_contra hc; exact absurd h (not_lt.mpr (Nat.mul_le_mul_left _ (Nat.le_of_not_lt hc)))
+      have hlt : d < e := lt_of_mul_lt_mul_left h hd0.le
       exact Nat.mul_lt_mul_of_pos_right hlt (by omega)
-    · intro d hd
-      simp only [hs, mem_filter, Nat.mem_divisors] at hd
-      exact Nat.div_div_self hd.1.1 h0
-    · intro d hd
-      simp only [hs, mem_filter, Nat.mem_divisors] at hd
-      exact Nat.div_div_self hd.1.1 h0
+    all_goals (intro d hd; simp only [hs, mem_filter, Nat.mem_divisors] at hd; exact Nat.div_div_self hd.1.1 h0)
   have h3 := card_filter_add_card_filter_not
-    (s := s.filter (fun d => d * d ≤ k)) (fun d => 2 ≤ d)
-  have hO : ((s.filter (fun d => d * d ≤ k)).filter (fun d => ¬ 2 ≤ d)).card = 1 := by
+    (s := s.filter (fun d => d * d ≤ k)) (2 ≤ ·)
+  have hO : ((s.filter (fun d => d * d ≤ k)).filter (¬ 2 ≤ ·)).card = 1 := by
     rw [card_eq_one]
     refine ⟨1, ?_⟩
     ext x
@@ -109,4 +99,4 @@ lemma sumeq (n : ℕ) : A183002 n = 2 * ∑ m ∈ Finset.range n, A072670 m := b
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a183003.main := by
   intro n _
-  rw [a, sumeq, Nat.mul_div_cancel_left _ (by omega)]
+  simp [a, sumeq]
