@@ -49,7 +49,7 @@ theorem feasible {T : Finset (Finset (Fin 5))} (hT : T ⊆ SCD) :
     classical
     have h : ∀ E ∈ T, levinsonFacet E small := fun E hE => hall E (hT hE)
     unfold levinsonIndicator
-    exact ite_eq_left h
+    rw [if_pos h]
 
 theorem balance_facets {x : levinsonSimplex 5} (hA : levinsonFacet A x)
     (hB : levinsonFacet B x) : levinsonFacet C x ∨ levinsonFacet D x := by
