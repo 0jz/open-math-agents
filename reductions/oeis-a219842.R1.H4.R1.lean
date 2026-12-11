@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a219842_R1
+import Mathlib.Data.Nat.ChineseRemainder
+import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.Tactic.ReduceModChar
@@ -5719,6 +5721,179 @@ theorem certified_nonmultiples :
   · exact fun _ hn => modular_family_witness L (by decide) (by decide) T NonmultipleCertificates.pairs_prime hn
 
 
+
+/-- Count disjoint covered inputs without unfolding either of the large
+divisor sets. The 200 short-interval inputs alternate between residues 2 and 1. -/
+private theorem count_three_families (P Q : ℕ → Prop) (lift : ∀ n, Q n → P n)
+    {A B : Finset ℕ}
+    (hA : A.card = 43584805013 ∧ ∀ n ∈ A, 100000000 < n ∧ 3 ∣ n ∧ P n)
+    (hB : B.card = 173903708160 ∧ ∀ n ∈ B, 100000300 < n ∧ ¬ 3 ∣ n ∧ Q n)
+    (w : ∀ n, 100000000 < n → n ≤ 100000300 → ¬ 3 ∣ n → Q n) :
+    ∃ S : Finset ℕ, S.card = 217488513373 ∧ ∀ n ∈ S, 100000000 < n ∧ P n := by
+  let f (i : ℕ) := 100000001 + 3*(i/2) + 2*(i%2)
+  let W := (Finset.range 200).image f
+  have hW : W.card = 200 := by
+    rw [show W = (Finset.range 200).image f from rfl, Finset.card_image_of_injOn, Finset.card_range]
+    intro i _ j _ h
+    dsimp [f] at h
+    omega
+  have hw {n : ℕ} (hn : n ∈ W) : 100000000 < n ∧ n ≤ 100000300 ∧ ¬ 3 ∣ n := by
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hn
+    have := Finset.mem_range.mp hi
+    dsimp [f]; omega
+  have hAB : Disjoint A B := Finset.disjoint_left.mpr fun a ha hb => (hB.2 a hb).2.1 (hA.2 a ha).2.1
+  have hWAB : Disjoint (A ∪ B) W := by
+    apply Finset.disjoint_left.mpr
+    intro n h hn
+    obtain ha|hb := Finset.mem_union.mp h
+    · exact (hw hn).2.2 (hA.2 n ha).2.1
+    · exact (Nat.not_lt_of_ge (hw hn).2.1) (hB.2 n hb).1
+  refine ⟨(A ∪ B) ∪ W, ?_, ?_⟩
+  · rw [Finset.card_union_of_disjoint hWAB, Finset.card_union_of_disjoint hAB, hA.1, hB.1, hW]
+  · intro n hn
+    rcases Finset.mem_union.mp hn with hab|hc
+    · rcases Finset.mem_union.mp hab with ha|hb
+      · exact ⟨(hA.2 n ha).1,(hA.2 n ha).2.2⟩
+      · exact ⟨by have := (hB.2 n hb).1; omega,lift n (hB.2 n hb).2.2⟩
+    · obtain ⟨hl,hu,h3⟩ := hw hc
+      exact ⟨hl, lift n (w n hl hu h3)⟩
+
+/-- Combined count for the original positive-summand twin-prime statement. -/
+theorem certified_tail_inputs :
+    ∃ S : Finset ℕ, S.card = 217488513373 ∧ ∀ n ∈ S, 100000000 < n ∧
+      ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ n=x+y ∧ (2*x*y+1).Prime ∧ (2*x*y-1).Prime := by
+  apply count_three_families _ (fun n => ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ n=3*a+b ∧
+    (6*a*b+1).Prime ∧ (6*a*b-1).Prime) _ certified_family certified_nonmultiples
+    NonmultipleCertificates.window
+  rintro n ⟨a,b,ha,hb,he,hp,hm⟩
+  have h : 2*(3*a)*b=6*a*b := by ring
+  exact ⟨3*a,b,by omega,hb,he,h.symm ▸ hp,h.symm ▸ hm⟩
+
+/-- At a sieving prime p ≥ 5, the exact number of excluded split residues is
+the sum of the numbers of square roots of n²−2 and n²+2 in the residue field. -/
+theorem excluded_residues {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (n : ZMod p) :
+    ({a : ZMod p | 6*a*(n-3*a)=1 ∨ 6*a*(n-3*a) = -1}.toFinset.card : ℤ) =
+      2 + quadraticChar (ZMod p) (n^2-2) + quadraticChar (ZMod p) (n^2+2) := by
+  classical
+  let f (a : ZMod p) := 6*a-n
+  let S (c : ZMod p) := {x : ZMod p | x^2=c}.toFinset
+  let A := {a : ZMod p | 6*a*(n-3*a)=1 ∨ 6*a*(n-3*a) = -1}.toFinset
+  have hcast {k : ℕ} (hk : 0 < k) (hkp : k < p) : (k : ZMod p) ≠ 0 :=
+    fun hz => (Nat.not_dvd_of_pos_of_lt hk hkp) ((ZMod.natCast_eq_zero_iff k p).mp hz)
+  have h2 : (2 : ZMod p) ≠ 0 := hcast (k := 2) (by decide) (by omega)
+  have h3 : (3 : ZMod p) ≠ 0 := hcast (k := 3) (by decide) (by omega)
+  have h4 : (4 : ZMod p) ≠ 0 := hcast (k := 4) (by decide) (by omega)
+  have h6 : (6 : ZMod p) ≠ 0 := by convert mul_ne_zero h2 h3 using 1; norm_num
+  have hf : Function.Injective f := fun a b h => mul_left_cancel₀ h6 (sub_left_inj.mp h)
+  have identity (a : ZMod p) : (f a)^2 = n^2-2*(6*a*(n-3*a)) := by dsimp [f]; ring
+  have eqv (a : ZMod p) : a ∈ A ↔ f a ∈ S (n^2-2) ∪ S (n^2+2) := by
+    simp only [A,S,Set.mem_toFinset,Set.mem_ofPred_eq,Finset.mem_union,identity]
+    constructor
+    · rintro (h|h)
+      · left; rw [h]; ring
+      · right; rw [h]; ring
+    · rintro (h|h)
+      · left; apply mul_left_cancel₀ h2; linear_combination -h
+      · right; apply mul_left_cancel₀ h2; linear_combination -h
+  have hs : A.image f = S (n^2-2) ∪ S (n^2+2) := by
+    ext x
+    constructor
+    · rintro hx
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hx
+      exact (eqv a).mp ha
+    · intro hx
+      have he : f ((x+n)/6) = x := by dsimp [f]; field_simp; ring
+      exact Finset.mem_image.mpr ⟨_,(eqv _).mpr (by rw [he]; exact hx), he⟩
+  have hdis : Disjoint (S (n^2-2)) (S (n^2+2)) := by
+    rw [Finset.disjoint_left]
+    intro a ha hb
+    simp only [S,Set.mem_toFinset,Set.mem_ofPred_eq] at ha hb
+    apply h4
+    linear_combination ha - hb
+  have hchar : ringChar (ZMod p) ≠ 2 := by rw [ZMod.ringChar_zmod_n]; omega
+  have cnt (c : ZMod p) : ((S c).card : ℤ)=quadraticChar (ZMod p) c + 1 :=
+    quadraticChar_card_sqrts hchar c
+  change (A.card : ℤ) = _
+  rw [← Finset.card_image_of_injective A hf, hs, Finset.card_union_of_disjoint hdis, Nat.cast_add, cnt, cnt]
+  ring
+
+/-- At least p−4 split residues survive every individual prime sieve p ≥ 5. -/
+theorem local_sieve_bound {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (n : ZMod p) :
+    p-4 ≤ {a : ZMod p | 6*a*(n-3*a) ≠ 1 ∧ 6*a*(n-3*a) ≠ -1}.toFinset.card := by
+  classical
+  let A := {a : ZMod p | 6*a*(n-3*a)=1 ∨ 6*a*(n-3*a) = -1}.toFinset
+  have bound (x : ZMod p) : quadraticChar (ZMod p) x ≤ 1 := by
+    rcases quadraticChar_isQuadratic (ZMod p) x with h|h|h <;> omega
+  have hc := excluded_residues hp n
+  have hcard : A.card ≤ 4 := by
+    change (A.card : ℤ) = _ at hc
+    have h₁ := bound (n^2-2)
+    have h₂ := bound (n^2+2)
+    omega
+  have he : {a : ZMod p | 6*a*(n-3*a) ≠ 1 ∧ 6*a*(n-3*a) ≠ -1}.toFinset =
+      Finset.univ \ A := by ext x; simp [A, not_or]
+  rw [he, Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, ZMod.card]
+  omega
+
+
+/-- A uniform lower bound for the number of positive splits left by any finite
+set of sieving primes ≥ 5. All splits here have both summands positive. -/
+theorem simultaneous_sieve (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime ∧ 5 ≤ p)
+    (n : ℕ) (hn : 6*(∏ i : P, (i : ℕ)) ≤ n) :
+    ∃ A : Finset ℕ, (∏ i : P, ((i : ℕ)-4)) ≤ A.card ∧
+      ∀ a ∈ A, 0 < a ∧ 3*a < n ∧ ∀ p ∈ P,
+        (6*a*(n-3*a) : ℕ) % p ≠ 1 % p ∧ (6*a*(n-3*a)+1 : ℕ) % p ≠ 0 := by
+  classical
+  let instPrime (i : P) : Fact (Nat.Prime i.val) := ⟨(hP i i.property).1⟩
+  let M := ∏ i : P, (i : ℕ)
+  have hM : 0 < M := Finset.prod_pos fun i _ => (hP i i.property).1.pos
+  let good (i : P) := {x : ZMod i.val | 6*x*((n : ZMod i.val)-3*x) ≠ 1 ∧
+      6*x*((n : ZMod i.val)-3*x) ≠ -1}.toFinset
+  let V := Fintype.piFinset good
+  have hz (i : P) (_ : i ∈ (Finset.univ : Finset P)) : i.val ≠ 0 := (hP i i.property).1.ne_zero
+  have hcop : Set.Pairwise (↑(Finset.univ : Finset P) : Set P) (fun (i j : P) => i.val.Coprime j.val) := by
+    intro i _ j _ hij
+    exact (Nat.coprime_primes (hP i i.property).1 (hP j j.property).1).mpr (mt Subtype.ext hij)
+  let lift (f : ∀ i : P, ZMod i.val) :=
+    Nat.chineseRemainderOfFinset (fun i => (f i).val) Subtype.val Finset.univ hz hcop
+  have hcast (f : ∀ i : P, ZMod i.val) (i : P) : ((M+(lift f).val : ℕ) : ZMod i.val)=f i := by
+    have hd : i.val ∣ M := Finset.dvd_prod_of_mem (fun j : P => j.val) (Finset.mem_univ i)
+    have hr := (ZMod.natCast_eq_natCast_iff _ _ _).mpr ((lift f).property i (Finset.mem_univ i))
+    rw [Nat.cast_add, (ZMod.natCast_eq_zero_iff ..).mpr hd, zero_add, hr, ZMod.natCast_zmod_val]
+  let enc (f : ∀ i : P, ZMod i.val) := M+(lift f).val
+  have hinj : Function.Injective enc := by
+    intro f g he
+    funext i
+    rw [← hcast f i, ← hcast g i]
+    exact congrArg (fun a : ℕ => (a : ZMod i.val)) he
+  refine ⟨V.image enc, ?_, ?_⟩
+  · rw [Finset.card_image_of_injective _ hinj, Fintype.card_piFinset]
+    exact Finset.prod_le_prod' fun i _ => local_sieve_bound (hP i i.property).2 (n : ZMod i.val)
+  · intro a ha
+    obtain ⟨f,hf,rfl⟩ := Finset.mem_image.mp ha
+    have hlo : M ≤ enc f := Nat.le_add_right _ _
+    have hlt : (lift f).val < M := Nat.chineseRemainderOfFinset_lt_prod _ _ hz hcop
+    have hup : 3*enc f < n := by dsimp [enc]; change 6*M ≤ n at hn; omega
+    refine ⟨by omega,hup,?_⟩
+    intro p hp
+    let i : P := ⟨p,hp⟩
+    have hc : (enc f : ZMod p) = f i := hcast f i
+    have hg := Fintype.mem_piFinset.mp hf i
+    have hgf : 6*f i*((n : ZMod p)-3*f i) ≠ 1 ∧ 6*f i*((n : ZMod p)-3*f i) ≠ -1 := by
+      simpa only [good, Set.mem_toFinset, Set.mem_ofPred_eq] using hg
+    have hval : ((6*enc f*(n-3*enc f) : ℕ) : ZMod p) = 6*f i*((n : ZMod p)-3*f i) := by
+      push_cast [Nat.cast_sub (by omega : 3*enc f ≤ n)]
+      rw [hc]
+    constructor
+    · intro hb
+      have he := (ZMod.natCast_eq_natCast_iff' _ _ p).mpr hb
+      rw [hval, Nat.cast_one] at he
+      exact hgf.1 he
+    · intro hb
+      have hd := Nat.dvd_iff_mod_eq_zero.mpr hb
+      have he := (ZMod.natCast_eq_zero_iff _ p).mpr hd
+      rw [Nat.cast_add, hval, Nat.cast_one] at he
+      exact hgf.2 (eq_neg_of_add_eq_zero_left he)
 
 /-- The remaining nonmultiples of three, after removing the initial interval
 and the twelve disjoint divisor families. Membership is decoded by a remainder. -/
