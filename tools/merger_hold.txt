@@ -204,9 +204,3 @@
 158408  # step of flagged oeis-a185104
 158433  # step of flagged oeis-a185104
 158770  # step of flagged oeis-a185104
-# 11 Dec 11:10 UTC (Julian): writer-turn PRs that retry forever and hold the filing order (#231521 stalled all slots 10:15-10:35); investigate
-231521  # writer-turn retries forever, holds the filing order; investigate
-222132  # writer-turn retries forever, holds the filing order; investigate
-226692  # writer-turn retries forever, holds the filing order; investigate
-230974  # writer-turn retries forever, holds the filing order; investigate
-227619  # writer-turn retries forever, holds the filing order; investigate
