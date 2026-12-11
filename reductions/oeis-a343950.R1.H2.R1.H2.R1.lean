@@ -225,8 +225,160 @@ theorem non_diagonal_seven_infinite :
   dsimp only
   exact ⟨by nlinarith, by omega, family_seven_nondiagonal t, quadratic_family_seven t⟩
 
+lemma third_family (t : ℕ) :
+    ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < 120 * t ^ 2 + 152 * t + 51 ∧
+      (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
+      d * (2 * (120 * t ^ 2 + 152 * t + 51) + d) =
+        4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z) := by
+  refine ⟨2, 12 * t + 7, 3, 0, by omega, by omega, ?_, Or.inl (by norm_num), ?_⟩
+  · nlinarith
+  · ring
+
+lemma fourth_family (t : ℕ) :
+    ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < 120 * t ^ 2 + 32 * t + 15 ∧
+      (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
+      d * (2 * (120 * t ^ 2 + 32 * t + 15) + d) =
+        4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z) := by
+  refine ⟨4, 12 * t + 1, 3, 1, by omega, by omega, ?_, Or.inl (by norm_num), ?_⟩
+  · nlinarith
+  · ring
+
+lemma pow_two_mod7 (k : ℕ) : 2 ^ k % 7 = 2 ^ (k % 3) % 7 := by
+  have hk : k = 3 * (k / 3) + k % 3 := by omega
+  conv_lhs => rw [hk, pow_add, pow_mul]
+  simp [Nat.mul_mod, Nat.pow_mod]
+
+lemma pow_two_mod23 (k : ℕ) : 2 ^ k % 23 = 2 ^ (k % 11) % 23 := by
+  have hk : k = 11 * (k / 11) + k % 11 := by omega
+  conv_lhs => rw [hk, pow_add, pow_mul]
+  simp [Nat.mul_mod, Nat.pow_mod]
+
+lemma fourth_family_mod7 (t k : ℕ) :
+    (120 * t ^ 2 + 32 * t + 24) % 7 ≠ ((2 ^ k) ^ 2 + 4 * 2 ^ k) % 7 := by
+  have hf : ∀ x ∈ Finset.range 7, ∀ y ∈ Finset.range 3,
+      (120 * x ^ 2 + 32 * x + 24) % 7 ≠ ((2 ^ y) ^ 2 + 4 * 2 ^ y) % 7 := by decide
+  have ht : t % 7 ∈ Finset.range 7 := Finset.mem_range.mpr (Nat.mod_lt _ (by decide))
+  have hk : k % 3 ∈ Finset.range 3 := Finset.mem_range.mpr (Nat.mod_lt _ (by decide))
+  have h := hf (t % 7) ht (k % 3) hk
+  have hp := pow_two_mod7 k
+  have htmod : (120 * t ^ 2 + 32 * t + 24) % 7 =
+      (120 * (t % 7) ^ 2 + 32 * (t % 7) + 24) % 7 := by
+    simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+  have hpmod : ((2 ^ k) ^ 2 + 4 * 2 ^ k) % 7 =
+      ((2 ^ (k % 3)) ^ 2 + 4 * 2 ^ (k % 3)) % 7 := by
+    simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod, hp]
+  rw [htmod, hpmod]
+  exact h
+
+lemma fourth_family_mod23 (t k : ℕ) :
+    (120 * t ^ 2 + 32 * t + 16) % 23 ≠ (9 * (2 ^ k) ^ 2 + 4 * 2 ^ k) % 23 := by
+  have hf : ∀ x ∈ Finset.range 23, ∀ y ∈ Finset.range 11,
+      (120 * x ^ 2 + 32 * x + 16) % 23 ≠ (9 * (2 ^ y) ^ 2 + 4 * 2 ^ y) % 23 := by decide
+  have ht : t % 23 ∈ Finset.range 23 := Finset.mem_range.mpr (Nat.mod_lt _ (by decide))
+  have hk : k % 11 ∈ Finset.range 11 := Finset.mem_range.mpr (Nat.mod_lt _ (by decide))
+  have h := hf (t % 23) ht (k % 11) hk
+  have hp := pow_two_mod23 k
+  have htmod : (120 * t ^ 2 + 32 * t + 16) % 23 =
+      (120 * (t % 23) ^ 2 + 32 * (t % 23) + 16) % 23 := by
+    simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+  have hpmod : (9 * (2 ^ k) ^ 2 + 4 * 2 ^ k) % 23 =
+      (9 * (2 ^ (k % 11)) ^ 2 + 4 * 2 ^ (k % 11)) % 23 := by
+    simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod, hp]
+  rw [htmod, hpmod]
+  exact h
+
+theorem third_family_nondiagonal (t : ℕ) :
+    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧
+      (120 * t ^ 2 + 152 * t + 51) + a = 4 * 2 ^ k + b) := by
+  apply diagonal_mod8_three_only43 _ (by omega)
+  intro heq
+  nlinarith
+
+theorem fourth_family_nondiagonal (t : ℕ) :
+    ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧
+      (120 * t ^ 2 + 32 * t + 15) + a = 4 * 2 ^ k + b) := by
+  intro h
+  have hn : (120 * t ^ 2 + 32 * t + 15) % 8 = 7 := by omega
+  obtain ⟨k, hk, h1 | h9⟩ := (diagonal_mod8_seven_classification _ hn).mp h
+  · have eq : 120 * t ^ 2 + 32 * t + 16 = 9 * (2 ^ k) ^ 2 + 4 * 2 ^ k := by omega
+    exact fourth_family_mod23 t k (congrArg (fun n : ℕ => n % 23) eq)
+  · have eq : 120 * t ^ 2 + 32 * t + 24 = (2 ^ k) ^ 2 + 4 * 2 ^ k := by omega
+    exact fourth_family_mod7 t k (congrArg (fun n : ℕ => n % 7) eq)
+
+lemma old_three_mod3 (s : ℕ) : (40 * s ^ 2 + 64 * s + 35) % 3 ≠ 0 := by
+  have hs : s % 3 < 3 := Nat.mod_lt _ (by decide)
+  have he : (40 * s ^ 2 + 64 * s + 35) % 3 =
+      ((s % 3) ^ 2 + s % 3 + 2) % 3 := by
+    simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+  rw [he]
+  interval_cases h : s % 3 <;> norm_num [h]
+
+lemma old_seven_mod3 (s : ℕ) : (40 * s ^ 2 + 24 * s + 39) % 3 ≠ 2 := by
+  have hs : s % 3 < 3 := Nat.mod_lt _ (by decide)
+  have he : (40 * s ^ 2 + 24 * s + 39) % 3 = (s % 3) ^ 2 % 3 := by
+    simp [Nat.add_mod, Nat.mul_mod, Nat.pow_mod]
+  rw [he]
+  interval_cases h : s % 3 <;> norm_num [h]
+
+lemma third_fresh (t : ℕ) :
+    ¬ (∃ s : ℕ, 120 * (3 * t) ^ 2 + 152 * (3 * t) + 51 = 40 * s ^ 2 + 64 * s + 35) := by
+  rintro ⟨s, heq⟩
+  have hnew : (120 * (3 * t) ^ 2 + 152 * (3 * t) + 51) % 3 = 0 := by omega
+  have hold := old_three_mod3 s
+  rw [heq] at hnew
+  exact hold hnew
+
+lemma fourth_fresh (t : ℕ) :
+    ¬ (∃ s : ℕ, 120 * (3 * t + 1) ^ 2 + 32 * (3 * t + 1) + 15 = 40 * s ^ 2 + 24 * s + 39) := by
+  rintro ⟨s, heq⟩
+  have hnew : (120 * (3 * t + 1) ^ 2 + 32 * (3 * t + 1) + 15) % 3 = 2 := by omega
+  have hold := old_seven_mod3 s
+  rw [heq] at hnew
+  exact hold hnew
+
+lemma third_fresh_strictMono : StrictMono (fun t : ℕ => 120 * (3 * t) ^ 2 + 152 * (3 * t) + 51) := by
+  intro a b hab
+  have hs : (3 * a) ^ 2 ≤ (3 * b) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+  nlinarith
+
+lemma fourth_fresh_strictMono : StrictMono (fun t : ℕ => 120 * (3 * t + 1) ^ 2 + 32 * (3 * t + 1) + 15) := by
+  intro a b hab
+  have hs : (3 * a + 1) ^ 2 ≤ (3 * b + 1) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+  nlinarith
+
+
+theorem third_fresh_infinite :
+    Set.Infinite {n : ℕ |
+      7 < n ∧ n % 8 = 3 ∧ n ≠ 43 ∧
+      ¬ (∃ s : ℕ, n = 40 * s ^ 2 + 64 * s + 35) ∧
+      ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) ∧
+      ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
+        (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
+        d * (2 * n + d) = 4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z)} := by
+  apply (Set.infinite_range_of_injective third_fresh_strictMono.injective).mono
+  rintro n ⟨t, rfl⟩
+  dsimp only
+  refine ⟨by nlinarith, by omega, by nlinarith, third_fresh t, ?_, ?_⟩
+  · exact third_family_nondiagonal (3 * t)
+  · exact third_family (3 * t)
+
+theorem fourth_fresh_infinite :
+    Set.Infinite {n : ℕ |
+      7 < n ∧ n % 8 = 7 ∧
+      ¬ (∃ s : ℕ, n = 40 * s ^ 2 + 24 * s + 39) ∧
+      ¬ (∃ k a b : ℕ, a < b ∧ a * b = 9 * (2 ^ k) ^ 2 ∧ n + a = 4 * 2 ^ k + b) ∧
+      ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
+        (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
+        d * (2 * n + d) = 4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z)} := by
+  apply (Set.infinite_range_of_injective fourth_fresh_strictMono.injective).mono
+  rintro n ⟨t, rfl⟩
+  dsimp only
+  exact ⟨by nlinarith, by omega, fourth_fresh t, fourth_family_nondiagonal (3 * t + 1),
+    fourth_family (3 * t + 1)⟩
+
 def H1 : Prop := ∀ n : ℕ, 7 < n → n % 8 = 3 → n ≠ 43 →
   ¬ (∃ t : ℕ, n = 40 * t ^ 2 + 64 * t + 35) →
+  ¬ (∃ t : ℕ, n = 120 * t ^ 2 + 152 * t + 51) →
   ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
     (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
     d * (2 * n + d) = 4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z)
@@ -235,6 +387,7 @@ def H2 : Prop := ∀ n : ℕ, 7 < n → n % 8 = 7 →
   ¬ (∃ k : ℕ, 2 ≤ k ∧
     (n + 1 = 4 * 2 ^ k + 9 * (2 ^ k) ^ 2 ∨ n + 9 = 4 * 2 ^ k + (2 ^ k) ^ 2)) →
   ¬ (∃ t : ℕ, n = 40 * t ^ 2 + 24 * t + 39) →
+  ¬ (∃ t : ℕ, n = 120 * t ^ 2 + 32 * t + 15) →
   ∃ y z d k : ℕ, 0 < y ∧ 0 < z ∧ y + z < n ∧
     (y = 2 ^ (k + 1) ∨ z = 2 ^ (k + 1)) ∧
     d * (2 * n + d) = 4 * y ^ 2 + 5 * z ^ 2 + 2 * d * (y + z)
@@ -247,16 +400,22 @@ theorem main : H1 → H2 → OMA.R_oeis_a343950_R1_H2_R1.H2 := by
   · by_cases hfamily7 : ∃ t : ℕ, n = 40 * t ^ 2 + 24 * t + 39
     · obtain ⟨t, rfl⟩ := hfamily7
       exact quadratic_family_seven t
-    · have hmod8 : n % 8 = 3 ∨ n % 8 = 7 := by omega
-      rcases hmod8 with h3 | h7
-      · have h43 : n ≠ 43 := by
-          intro heq
-          exact hdiag ((diagonal_mod8_three_iff n h3).mpr heq)
-        exact h1 n hn h3 h43 hfamily
-      · have hclasses : ¬ (∃ k : ℕ, 2 ≤ k ∧
-            (n + 1 = 4 * 2 ^ k + 9 * (2 ^ k) ^ 2 ∨ n + 9 = 4 * 2 ^ k + (2 ^ k) ^ 2)) := by
-          intro h
-          exact hdiag ((diagonal_mod8_seven_classification n h7).mpr h)
-        exact h2 n hn h7 hclasses hfamily7
+    · by_cases hfamily3new : ∃ t : ℕ, n = 120 * t ^ 2 + 152 * t + 51
+      · obtain ⟨t, rfl⟩ := hfamily3new
+        exact third_family t
+      · by_cases hfamily7new : ∃ t : ℕ, n = 120 * t ^ 2 + 32 * t + 15
+        · obtain ⟨t, rfl⟩ := hfamily7new
+          exact fourth_family t
+        · have hmod8 : n % 8 = 3 ∨ n % 8 = 7 := by omega
+          rcases hmod8 with h3 | h7
+          · have h43 : n ≠ 43 := by
+              intro heq
+              exact hdiag ((diagonal_mod8_three_iff n h3).mpr heq)
+            exact h1 n hn h3 h43 hfamily hfamily3new
+          · have hclasses : ¬ (∃ k : ℕ, 2 ≤ k ∧
+                (n + 1 = 4 * 2 ^ k + 9 * (2 ^ k) ^ 2 ∨ n + 9 = 4 * 2 ^ k + (2 ^ k) ^ 2)) := by
+              intro h
+              exact hdiag ((diagonal_mod8_seven_classification n h7).mpr h)
+            exact h2 n hn h7 hclasses hfamily7 hfamily7new
 
 end OMA.R_oeis_a343950_R1_H2_R1_H2_R1
