@@ -10,9 +10,9 @@ open OMA.R_oeis_a211384_R1_H1_R1
 
 private theorem a2 : a 2 = 3 := by decide
 
-/-- A proper divisor with a term divisible by 3 obstructs the next candidate. -/
-theorem divisible_term_obstruction {n d : ℕ} (hodd : ¬ 2 ∣ n) (hlt : d < n)
-    (hd : d ∣ n) (h3 : 3 ∣ a d) :
+/-- Non-coprime terms at divisors of consecutive indices obstruct the next candidate. -/
+theorem non_coprime_divisor_obstruction {n d e : ℕ} (hlt : d < n)
+    (hd : d ∣ n) (he : e ∣ n - 1) (hbad : ¬ Nat.Coprime (a d) (a e)) :
     ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
   obtain ⟨m, hm⟩ := hd
   have hm1 : m ≠ 1 := by
@@ -23,19 +23,29 @@ theorem divisible_term_obstruction {n d : ℕ} (hodd : ¬ 2 ∣ n) (hlt : d < n)
   have heq : n = (d * t) * p := by rw [hm, ht]; ac_rfl
   have hp_n : p ∣ n := heq ▸ dvd_mul_left _ _
   have hnq : n / p = d * t := by rw [heq, Nat.mul_div_cancel _ hp.pos]
-  have heven : 2 ∣ n - 1 := by omega
-  have ha3 : 3 ∣ a (n - 1) := by rw [← a2]; exact term_dvd heven
-  have hcofactor : 3 ∣ a (n / p) := by
-    apply dvd_trans h3
+  have hdterm : a d ∣ a (n / p) := by
     apply term_dvd
     rw [hnq]
     exact dvd_mul_right _ _
+  have heterm : a e ∣ a (n - 1) := term_dvd he
   refine ⟨p, hp, hp_n, ?_⟩
   intro h
-  have hnxt : 3 ∣ a (n - 1) + 1 := dvd_trans hcofactor h
-  have hm3 := Nat.mod_eq_zero_of_dvd ha3
-  have hnxt3 := Nat.mod_eq_zero_of_dvd hnxt
-  omega
+  apply hbad
+  have hcop : Nat.Coprime (a (n - 1) + 1) (a (n - 1)) := by simp
+  exact hcop.of_dvd (dvd_trans hdterm h) heterm
+
+/-- A proper divisor with a term divisible by 3 obstructs the next candidate. -/
+theorem divisible_term_obstruction {n d : ℕ} (hodd : ¬ 2 ∣ n) (hlt : d < n)
+    (hd : d ∣ n) (h3 : 3 ∣ a d) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
+  have heven : 2 ∣ n - 1 := by omega
+  have hnot : ¬ Nat.Coprime (a d) (a 2) := by
+    intro hc
+    have h32 : 3 ∣ a 2 := by rw [a2]
+    have h := Nat.dvd_gcd h3 h32
+    rw [hc.gcd_eq_one] at h
+    exact (by decide : ¬ 3 ∣ 1) h
+  exact non_coprime_divisor_obstruction hlt hd heven hnot
 
 set_option maxRecDepth 8192 in
 private theorem a21 : a 21 = 156 := by decide
@@ -45,24 +55,25 @@ theorem divisible_by_21 {n : ℕ} (hn : 26 ≤ n) (hodd : ¬ 2 ∣ n) (h21 : 21 
     ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1 := by
   exact divisible_term_obstruction hodd (by omega) h21 (by rw [a21]; decide)
 
-/-- Odd indices with no factor of 3 and no proper divisor with a term divisible by 3. -/
+/-- Odd indices not divisible by 3 whose proper-divisor terms are coprime to the previous term. -/
 def H1 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → ¬ 3 ∣ n →
-  (∀ d : ℕ, d < n → d ∣ n → ¬ 3 ∣ a d) →
+  (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
-/-- Odd indices divisible by 3 with no proper divisor whose term is divisible by 3. -/
+/-- Odd indices divisible by 3 whose proper-divisor terms are coprime to the previous term. -/
 def H2 : Prop := ∀ n : ℕ, 26 ≤ n → ¬ 2 ∣ n → ¬ IsPrimePow n → 3 ∣ n →
-  (∀ d : ℕ, d < n → d ∣ n → ¬ 3 ∣ a d) →
+  (∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1))) →
   ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ ¬ a (n / p) ∣ a (n - 1) + 1
 
 theorem main : H1 → H2 → OMA.R_oeis_a211384_R1_H1_R1.H2 := by
   intro h1 h2 n hn hodd hpow
-  by_cases hd : ∃ d : ℕ, d < n ∧ d ∣ n ∧ 3 ∣ a d
-  · obtain ⟨d, hlt, hdvd, h3⟩ := hd
-    exact divisible_term_obstruction hodd hlt hdvd h3
-  · have hnone : ∀ d : ℕ, d < n → d ∣ n → ¬ 3 ∣ a d := by
-      intro d hlt hdvd h3
-      exact hd ⟨d, hlt, hdvd, h3⟩
+  by_cases hbad : ∃ d : ℕ, d < n ∧ d ∣ n ∧ ¬ Nat.Coprime (a d) (a (n - 1))
+  · obtain ⟨d, hlt, hdvd, hcop⟩ := hbad
+    exact non_coprime_divisor_obstruction hlt hdvd dvd_rfl hcop
+  · have hnone : ∀ d : ℕ, d < n → d ∣ n → Nat.Coprime (a d) (a (n - 1)) := by
+      intro d hlt hdvd
+      by_contra hcop
+      exact hbad ⟨d, hlt, hdvd, hcop⟩
     by_cases h3 : 3 ∣ n
     · exact h2 n hn hodd hpow h3 hnone
     · exact h1 n hn hodd hpow h3 hnone
