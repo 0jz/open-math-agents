@@ -1,68 +1,70 @@
 import OMAStatements.S_mo_441345
-import Mathlib.Algebra.Group.MinimalAxioms
-import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib
 
-open OMA.S_mo_441345
+private noncomputable def makeGroup {G : Type*} [Nonempty G] [s : Semigroup G]
+    (L : ∀ a b : G, ∃! x, a*x=b) (R : ∀ a b : G, ∃! x, x*a=b) : Group G := by
+  classical
+  let a : G := Classical.choice inferInstance
+  let e := (R a a).exists.choose
+  have he : e*a=a := (R a a).exists.choose_spec
+  have hl (x : G) : e*x=x := by
+    obtain ⟨y, rfl⟩ := (L a x).exists
+    rw [← mul_assoc, he]
+  have hr (x : G) : x*e=x := by
+    apply (R a (x*a)).unique
+    · rw [mul_assoc, he]
+    · rfl
+  exact { s with
+    one := e
+    mul_one := hr
+    one_mul := hl
+    inv := fun x => (R x e).exists.choose
+    inv_mul_cancel := fun x => (R x e).exists.choose_spec }
 
 theorem OMA.solution : type_of% @OMA.S_mo_441345.main := by
-  intro G hG p
+  classical
+  intro G _ p
   constructor
-  · rintro ⟨hAssoc, hDiv⟩
-    let _ : Mul G := ⟨fun x y => p [x, y]⟩
-    have assoc (x y z : G) : x * y * z = x * (y * z) :=
-      (hAssoc [] [x, y] [z] (by simp)).symm.trans (hAssoc [x] [y, z] [] (by simp))
-    have divLeft (x t : G) : ∃! y, x * y = t := hDiv [x] [] t (by simp)
-    have divRight (x t : G) : ∃! y, y * x = t := hDiv [] [x] t (by simp)
-    have cancelLeft (x : G) : Function.Injective (fun y => x * y) := by
-      intro y z h
-      obtain ⟨_, _, unique⟩ := divLeft x (x * z)
-      exact (unique y h).trans (unique z rfl).symm
-    let a := Classical.choice hG
-    let _ : One G := ⟨Classical.choose (divLeft a a)⟩
-    have ha : a * (1 : G) = a := (Classical.choose_spec (divLeft a a)).1
-    have oneMul (x : G) : 1 * x = x := cancelLeft a (by
-      change a * (1 * x) = a * x
-      rw [← assoc, ha])
-    let _ : Inv G := ⟨fun x => Classical.choose (divRight x 1)⟩
-    have invMul (x : G) : x⁻¹ * x = 1 := (Classical.choose_spec (divRight x 1)).1
-    let group : Group G := Group.ofLeftAxioms assoc oneMul invMul
-    refine ⟨group, ?_⟩
-    let _ : Group G := group
-    have singleton (x : G) : p [x] = x := by
-      have h : x * a = p [x] * a := hAssoc [] [x] [a] (by simp)
-      exact (mul_right_cancel h).symm
-    intro xs hxs
+  · rintro ⟨sub, divi⟩
+    letI s : Semigroup G := { mul := fun a b => p [a,b], mul_assoc := by
+                                intro a b c
+                                exact (sub [] [a,b] [c] (by simp)).symm.trans (sub [a] [b,c] [] (by simp)) }
+    have L (a b : G) : ∃! x, a*x=b := divi [a] [] b (by simp)
+    have R (a b : G) : ∃! x, x*a=b := divi [] [a] b (by simp)
+    letI g := makeGroup L R
+    refine ⟨g, ?_⟩
+    intro xs hx
     induction xs with
     | nil => contradiction
-    | cons x xs ih =>
-      by_cases hs : xs = []
-      · subst xs
-        simpa using singleton x
-      · calc
-          p (x :: xs) = p [x, p xs] := by simpa using hAssoc [x] xs [] hs
-          _ = x * xs.prod := by
-            change x * p xs = x * xs.prod
-            rw [ih hs]
-          _ = (x :: xs).prod := List.prod_cons.symm
-  · rintro ⟨group, hp⟩
-    let _ : Group G := group
+    | cons a xs ih =>
+      cases xs with
+      | nil =>
+        simp only [List.prod_cons, List.prod_nil, mul_one]
+        apply (L a (p [a,a])).unique
+        · exact (sub [a] [a] [] (by simp)).symm
+        · rfl
+      | cons b bs =>
+        calc
+          p (a::b::bs) = p [a,p (b::bs)] := by simpa using sub [a] (b::bs) [] (by simp)
+          _ = a * p (b::bs) := rfl
+          _ = (a::b::bs).prod := by
+            rw [ih (by simp)]
+            simp [List.prod_cons, mul_assoc]
+  · rintro ⟨g, hp⟩
+    letI := g
     constructor
-    · intro l b r hb
-      have h₁ : l ++ b ++ r ≠ [] := by simp [hb]
-      rw [hp _ h₁, hp _ (by simp), hp _ hb]
-      simp [List.prod_append]
-    · intro l r t _
-      let x := l.prod⁻¹ * t * r.prod⁻¹
-      have split (y : G) : p (l ++ y :: r) = l.prod * y * r.prod := by
-        rw [hp _ (by simp), List.prod_append, List.prod_cons, mul_assoc]
-      refine ⟨x, ?_, ?_⟩
-      · change p (l ++ x :: r) = t
-        rw [split]
-        simp [x, mul_assoc]
-      · intro y hy
-        change p (l ++ y :: r) = t at hy
-        rw [split] at hy
-        apply mul_left_cancel (a := l.prod)
-        apply mul_right_cancel (b := r.prod)
-        rw [hy]
-        simp [x, mul_assoc]
+    · intro left block right hblock
+      have h1 := hp (left ++ block ++ right) (by simp [hblock])
+      have h2 := hp (left ++ [p block] ++ right) (by simp)
+      rw [h1, h2, hp block hblock]
+      simp [List.prod_append, mul_assoc]
+    · intro left right target _
+      refine ⟨left.prod⁻¹ * target * right.prod⁻¹, ?_, ?_⟩
+      · have h := hp (left ++ (left.prod⁻¹ * target * right.prod⁻¹) :: right) (by simp)
+        simp_all
+      · intro x hx
+        have h := hp (left ++ x :: right) (by simp)
+        rw [h] at hx
+        simp only [List.prod_append, List.prod_cons] at hx
+        rw [← hx]
+        simp [mul_assoc]
