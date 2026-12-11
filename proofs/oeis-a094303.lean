@@ -12,4 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a094303.main := by
       simp [Nat.mul_comm]
   intro n hn
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp [a, u, Nat.add_sub_assoc, companion.eq_2 (k + 2), hs]
+  simp [a, u, companion.eq_2 (k + 2), hs]
