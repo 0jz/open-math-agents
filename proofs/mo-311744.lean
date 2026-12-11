@@ -3,6 +3,9 @@ import Mathlib.Tactic
 
 open Matrix OMA.S_mo_311744
 
+-- A has eigenvalues 1, 2, 3. The quadratic form evaluated at (-1, 12, 0)
+-- equals -12 * d 0 - 24 * d 1 for every admissible diagonal scaling.
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_311744.main) := by
   intro h
   let A : Matrix (Fin 3) (Fin 3) ℝ := !![6,1,2; 1,0,-1; -6,0,0]
