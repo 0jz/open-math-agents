@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_311744
-import Mathlib.Tactic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Linarith
 
 open Matrix OMA.S_mo_311744
 
@@ -18,8 +20,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_311744.main) := by
       · intro i
         fin_cases i <;> norm_num [eig]
       · ext i j
+        rw [Matrix.mul_diagonal]
         fin_cases i <;> fin_cases j <;>
-          norm_num [mul_diagonal, mul_apply, Fin.sum_univ_succ, A, P, eig])
+          norm_num [mul_apply, Fin.sum_univ_succ, A, P, eig, cons_val_two])
     (by
       refine ⟨?_, ?_, ?_⟩ <;> intro i <;> fin_cases i
       all_goals first | intro j; fin_cases j <;> norm_num [A, cons_val_two] | norm_num [A, cons_val_two])
