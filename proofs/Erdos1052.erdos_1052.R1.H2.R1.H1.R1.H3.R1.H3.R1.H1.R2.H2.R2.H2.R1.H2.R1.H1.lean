@@ -1,9 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R1_H1_R2_H2_R2_H2_R1_H2_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic
--- Credit: @RGerhardt-Pressmind
 
-/-! Exact dyadic order and a lower bound for every odd prime from the repeated 29-source. The modular exponentiation checker adapts the Lucas certificates of @MatriX- (PR #42675). -/
+/-! Exact dyadic order and a lower bound for every odd prime from the repeated 29-source. The modular exponentiation checker adapts the Lucas certificates of (PR #42675). -/
 
 /- The fixed repeated-prime pair in the two-member branch of #49947.H2. -/
 namespace OMA.Fixed1729
@@ -81,7 +80,7 @@ theorem support {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
 
 end OMA.Fixed1729
 
-/- Binary Lucas certificates for the forced 29-adic gates. The verifier derives from the earlier OMA ElevenPratt construction for Erdős 1052. Its modular exponentiation proof was adapted from @MatriX- in PR #42675; the 29-source factors and their certificates were computed independently here. -/
+/- Binary Lucas certificates for the forced 29-adic gates. The verifier derives from the earlier OMA ElevenPratt construction for Erdős 1052. Its modular exponentiation proof was adapted from in PR #42675; the 29-source factors and their certificates were computed independently here. -/
 
 namespace OMA.Fixed1729Pow
 def modPow (m a : Nat) : Nat → Nat → Nat
@@ -189,40 +188,11 @@ theorem c58369 : Nat.Prime 58369 := by norm_num
 
 theorem c95617 : Nat.Prime 95617 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c353641 : Nat.Prime 353641 := by
-  apply certify 353641 11 19 [2,2,2,3,5,7,421] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,3,5,7,421]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=421 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c7
-    · exact c421
-  · decide +kernel
+theorem c353641 : Nat.Prime 353641 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c428033 : Nat.Prime 428033 := by
-  apply certify 428033 3 19 [2,2,2,2,2,2,2,2,2,2,2,11,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,11,19]:List ℕ), q=2 ∨ q=11 ∨ q=19 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c11
-    · exact c19
-  · decide +kernel
+theorem c428033 : Nat.Prime 428033 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c561377 : Nat.Prime 561377 := by
-  apply certify 561377 3 20 [2,2,2,2,2,53,331] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,53,331]:List ℕ), q=2 ∨ q=53 ∨ q=331 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c53
-    · exact c331
-  · decide +kernel
+theorem c561377 : Nat.Prime 561377 := by norm_num
 
 set_option maxRecDepth 32768 in
 theorem c125123236840173674393761 : Nat.Prime 125123236840173674393761 := by
@@ -1150,1062 +1120,173 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 3000000 in
 private theorem p89527 : Nat.Prime 89527 := by norm_num
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p90353 : Nat.Prime 90353 := by
-  apply certify 90353 3 17 [2,2,2,2,5647] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,5647]:List ℕ), q=2 ∨ q=5647 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p5647
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p91243 : Nat.Prime 91243 := by
-  apply certify 91243 5 17 [2,3,3,37,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,37,137]:List ℕ), q=2 ∨ q=3 ∨ q=37 ∨ q=137 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p37
-    · exact p137
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p94903 : Nat.Prime 94903 := by
-  apply certify 94903 3 17 [2,3,15817] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,15817]:List ℕ), q=2 ∨ q=3 ∨ q=15817 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p15817
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p96497 : Nat.Prime 96497 := by
-  apply certify 96497 3 17 [2,2,2,2,37,163] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,37,163]:List ℕ), q=2 ∨ q=37 ∨ q=163 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p37
-    · exact p163
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p101377 : Nat.Prime 101377 := by
-  apply certify 101377 5 17 [2,2,2,2,2,2,2,2,2,2,3,3,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,11]:List ℕ), q=2 ∨ q=3 ∨ q=11 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p111799 : Nat.Prime 111799 := by
-  apply certify 111799 7 17 [2,3,3,6211] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,6211]:List ℕ), q=2 ∨ q=3 ∨ q=6211 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p6211
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p138157 : Nat.Prime 138157 := by
-  apply certify 138157 2 18 [2,2,3,29,397] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,29,397]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=397 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p397
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p160453 : Nat.Prime 160453 := by
-  apply certify 160453 2 18 [2,2,3,3,4457] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,3,4457]:List ℕ), q=2 ∨ q=3 ∨ q=4457 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p4457
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p167863 : Nat.Prime 167863 := by
-  apply certify 167863 3 18 [2,3,101,277] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,101,277]:List ℕ), q=2 ∨ q=3 ∨ q=101 ∨ q=277 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p101
-    · exact p277
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p169951 : Nat.Prime 169951 := by
-  apply certify 169951 6 18 [2,3,5,5,11,103] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,5,5,11,103]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=11 ∨ q=103 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p11
-    · exact p103
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p179441 : Nat.Prime 179441 := by
-  apply certify 179441 3 18 [2,2,2,2,5,2243] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,5,2243]:List ℕ), q=2 ∨ q=5 ∨ q=2243 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p5
-    · exact p2243
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p200671 : Nat.Prime 200671 := by
-  apply certify 200671 3 18 [2,3,5,6689] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,5,6689]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=6689 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p6689
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p233911 : Nat.Prime 233911 := by
-  apply certify 233911 6 18 [2,3,3,5,23,113] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,5,23,113]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=23 ∨ q=113 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p23
-    · exact p113
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p279991 : Nat.Prime 279991 := by
-  apply certify 279991 15 19 [2,3,3,3,5,17,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,3,5,17,61]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 ∨ q=61 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-    · exact p61
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p280817 : Nat.Prime 280817 := by
-  apply certify 280817 3 19 [2,2,2,2,17551] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,17551]:List ℕ), q=2 ∨ q=17551 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p17551
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p319489 : Nat.Prime 319489 := by
-  apply certify 319489 23 19 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,13]:List ℕ), q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p375223 : Nat.Prime 375223 := by
-  apply certify 375223 3 19 [2,3,23,2719] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,23,2719]:List ℕ), q=2 ∨ q=3 ∨ q=23 ∨ q=2719 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-    · exact p2719
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p473089 : Nat.Prime 473089 := by
-  apply certify 473089 29 19 [2,2,2,2,2,2,2,2,2,2,2,3,7,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,7,11]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=11 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p11
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p498103 : Nat.Prime 498103 := by
-  apply certify 498103 5 19 [2,3,11,7547] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,11,7547]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=7547 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p7547
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p507589 : Nat.Prime 507589 := by
-  apply certify 507589 6 19 [2,2,3,42299] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,42299]:List ℕ), q=2 ∨ q=3 ∨ q=42299 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p42299
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p559813 : Nat.Prime 559813 := by
-  apply certify 559813 5 20 [2,2,3,11,4241] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,11,4241]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=4241 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p4241
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p581047 : Nat.Prime 581047 := by
-  apply certify 581047 5 20 [2,3,113,857] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,113,857]:List ℕ), q=2 ∨ q=3 ∨ q=113 ∨ q=857 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p113
-    · exact p857
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p648631 : Nat.Prime 648631 := by
-  apply certify 648631 6 20 [2,3,3,5,7207] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,5,7207]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7207 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7207
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p685057 : Nat.Prime 685057 := by
-  apply certify 685057 10 20 [2,2,2,2,2,2,2,2,2,2,3,223] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,223]:List ℕ), q=2 ∨ q=3 ∨ q=223 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p223
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p746497 : Nat.Prime 746497 := by
-  apply certify 746497 5 20 [2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p759223 : Nat.Prime 759223 := by
-  apply certify 759223 3 20 [2,3,3,42179] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,3,42179]:List ℕ), q=2 ∨ q=3 ∨ q=42179 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p42179
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p814081 : Nat.Prime 814081 := by
-  apply certify 814081 13 20 [2,2,2,2,2,2,2,2,2,2,3,5,53] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,53]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=53 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p53
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p826807 : Nat.Prime 826807 := by
-  apply certify 826807 3 20 [2,3,41,3361] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,41,3361]:List ℕ), q=2 ∨ q=3 ∨ q=41 ∨ q=3361 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p41
-    · exact p3361
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p875521 : Nat.Prime 875521 := by
-  apply certify 875521 14 20 [2,2,2,2,2,2,2,2,2,2,3,3,5,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,5,19]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=19 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p19
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p894391 : Nat.Prime 894391 := by
-  apply certify 894391 11 20 [2,3,5,7,4259] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,5,7,4259]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=4259 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p4259
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p921601 : Nat.Prime 921601 := by
-  apply certify 921601 11 20 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p995329 : Nat.Prime 995329 := by
-  apply certify 995329 7 20 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1053697 : Nat.Prime 1053697 := by
-  apply certify 1053697 5 21 [2,2,2,2,2,2,2,2,2,2,3,7,7,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,7,7,7]:List ℕ), q=2 ∨ q=3 ∨ q=7 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1256449 : Nat.Prime 1256449 := by
-  apply certify 1256449 11 21 [2,2,2,2,2,2,2,2,2,2,3,409] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,409]:List ℕ), q=2 ∨ q=3 ∨ q=409 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p409
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1320961 : Nat.Prime 1320961 := by
-  apply certify 1320961 13 21 [2,2,2,2,2,2,2,2,2,2,2,3,5,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,43]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=43 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p43
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1376257 : Nat.Prime 1376257 := by
-  apply certify 1376257 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7]:List ℕ), q=2 ∨ q=3 ∨ q=7 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1397761 : Nat.Prime 1397761 := by
-  apply certify 1397761 11 21 [2,2,2,2,2,2,2,2,2,2,3,5,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,7,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p13
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1437697 : Nat.Prime 1437697 := by
-  apply certify 1437697 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,13]:List ℕ), q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1563649 : Nat.Prime 1563649 := by
-  apply certify 1563649 7 21 [2,2,2,2,2,2,2,2,2,2,3,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,509]:List ℕ), q=2 ∨ q=3 ∨ q=509 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p509
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1597441 : Nat.Prime 1597441 := by
-  apply certify 1597441 14 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1714177 : Nat.Prime 1714177 := by
-  apply certify 1714177 5 21 [2,2,2,2,2,2,2,2,2,2,2,3,3,3,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,3,3,31]:List ℕ), q=2 ∨ q=3 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p31
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1794049 : Nat.Prime 1794049 := by
-  apply certify 1794049 14 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,73] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,73]:List ℕ), q=2 ∨ q=3 ∨ q=73 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p73
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p1843201 : Nat.Prime 1843201 := by
-  apply certify 1843201 11 21 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2052097 : Nat.Prime 2052097 := by
-  apply certify 2052097 5 21 [2,2,2,2,2,2,2,2,2,2,2,2,3,167] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,167]:List ℕ), q=2 ∨ q=3 ∨ q=167 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p167
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2147329 : Nat.Prime 2147329 := by
-  apply certify 2147329 11 22 [2,2,2,2,2,2,2,2,2,2,3,3,233] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,233]:List ℕ), q=2 ∨ q=3 ∨ q=233 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p233
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2297857 : Nat.Prime 2297857 := by
-  apply certify 2297857 10 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,11,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,11,17]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p17
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2331649 : Nat.Prime 2331649 := by
-  apply certify 2331649 7 22 [2,2,2,2,2,2,2,2,2,2,3,3,11,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,11,23]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p23
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2350081 : Nat.Prime 2350081 := by
-  apply certify 2350081 13 22 [2,2,2,2,2,2,2,2,2,2,3,3,3,5,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,3,5,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2654209 : Nat.Prime 2654209 := by
-  apply certify 2654209 11 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact p2
-    · exact p3
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2715649 : Nat.Prime 2715649 := by
-  apply certify 2715649 7 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-    · exact p17
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2761729 : Nat.Prime 2761729 := by
-  apply certify 2761729 7 22 [2,2,2,2,2,2,2,2,2,2,3,29,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,29,31]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p31
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2795521 : Nat.Prime 2795521 := by
-  apply certify 2795521 37 22 [2,2,2,2,2,2,2,2,2,2,2,3,5,7,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,7,13]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p13
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p2912257 : Nat.Prime 2912257 := by
-  apply certify 2912257 5 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,79]:List ℕ), q=2 ∨ q=3 ∨ q=79 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p79
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3038209 : Nat.Prime 3038209 := by
-  apply certify 3038209 7 22 [2,2,2,2,2,2,2,2,2,2,3,23,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,23,43]:List ℕ), q=2 ∨ q=3 ∨ q=23 ∨ q=43 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-    · exact p43
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3072001 : Nat.Prime 3072001 := by
-  apply certify 3072001 37 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3115009 : Nat.Prime 3115009 := by
-  apply certify 3115009 11 22 [2,2,2,2,2,2,2,2,2,2,2,3,3,13,13] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,3,13,13]:List ℕ), q=2 ∨ q=3 ∨ q=13 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p13
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3127297 : Nat.Prime 3127297 := by
-  apply certify 3127297 5 22 [2,2,2,2,2,2,2,2,2,2,2,3,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,509]:List ℕ), q=2 ∨ q=3 ∨ q=509 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p509
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3391489 : Nat.Prime 3391489 := by
-  apply certify 3391489 7 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23]:List ℕ), q=2 ∨ q=3 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3394561 : Nat.Prime 3394561 := by
-  apply certify 3394561 19 22 [2,2,2,2,2,2,2,2,2,2,3,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p17
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3445249 : Nat.Prime 3445249 := by
-  apply certify 3445249 7 22 [2,2,2,2,2,2,2,2,2,3,2243] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,3,2243]:List ℕ), q=2 ∨ q=3 ∨ q=2243 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p2243
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3621889 : Nat.Prime 3621889 := by
-  apply certify 3621889 7 22 [2,2,2,2,2,2,2,2,2,2,3,3,3,131] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,3,3,131]:List ℕ), q=2 ∨ q=3 ∨ q=131 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p131
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3652609 : Nat.Prime 3652609 := by
-  apply certify 3652609 17 22 [2,2,2,2,2,2,2,2,2,2,3,29,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,29,41]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=41 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p41
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3870721 : Nat.Prime 3870721 := by
-  apply certify 3870721 41 22 [2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,5,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,5,7]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p3956737 : Nat.Prime 3956737 := by
-  apply certify 3956737 13 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,23]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p23
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4079617 : Nat.Prime 4079617 := by
-  apply certify 4079617 5 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,83] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,83]:List ℕ), q=2 ∨ q=3 ∨ q=83 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p83
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4263937 : Nat.Prime 4263937 := by
-  apply certify 4263937 7 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,347] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,347]:List ℕ), q=2 ∨ q=3 ∨ q=347 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p347
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4663297 : Nat.Prime 4663297 := by
-  apply certify 4663297 13 23 [2,2,2,2,2,2,2,2,2,2,2,3,3,11,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,3,11,23]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-    · exact p23
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4866049 : Nat.Prime 4866049 := by
-  apply certify 4866049 7 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,11]:List ℕ), q=2 ∨ q=3 ∨ q=11 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p11
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p4924417 : Nat.Prime 4924417 := by
-  apply certify 4924417 5 23 [2,2,2,2,2,2,2,2,2,2,3,7,229] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,7,229]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=229 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p229
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5019649 : Nat.Prime 5019649 := by
-  apply certify 5019649 7 23 [2,2,2,2,2,2,2,2,2,2,2,3,19,43] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,19,43]:List ℕ), q=2 ∨ q=3 ∨ q=19 ∨ q=43 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p43
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5222401 : Nat.Prime 5222401 := by
-  apply certify 5222401 26 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,5,5,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p17
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5246977 : Nat.Prime 5246977 := by
-  apply certify 5246977 11 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,7,61] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,7,61]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=61 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p61
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5369857 : Nat.Prime 5369857 := by
-  apply certify 5369857 5 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,19,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,3,19,23]:List ℕ), q=2 ∨ q=3 ∨ q=19 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p19
-    · exact p23
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5403649 : Nat.Prime 5403649 := by
-  apply certify 5403649 14 23 [2,2,2,2,2,2,2,2,2,2,3,1759] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,1759]:List ℕ), q=2 ∨ q=3 ∨ q=1759 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p1759
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p5523457 : Nat.Prime 5523457 := by
-  apply certify 5523457 5 23 [2,2,2,2,2,2,2,2,2,2,2,3,29,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,29,31]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p31
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6190081 : Nat.Prime 6190081 := by
-  apply certify 6190081 17 23 [2,2,2,2,2,2,2,2,2,2,3,5,13,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,5,13,31]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p31
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6383617 : Nat.Prime 6383617 := by
-  apply certify 6383617 5 23 [2,2,2,2,2,2,2,2,2,2,2,3,1039] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,1039]:List ℕ), q=2 ∨ q=3 ∨ q=1039 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p1039
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6537217 : Nat.Prime 6537217 := by
-  apply certify 6537217 5 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,19]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=19 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p7
-    · exact p19
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6666241 : Nat.Prime 6666241 := by
-  apply certify 6666241 19 23 [2,2,2,2,2,2,2,2,2,2,2,3,5,7,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,7,31]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=31 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p7
-    · exact p31
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6782977 : Nat.Prime 6782977 := by
-  apply certify 6782977 7 23 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,23]:List ℕ), q=2 ∨ q=3 ∨ q=23 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6789121 : Nat.Prime 6789121 := by
-  apply certify 6789121 7 23 [2,2,2,2,2,2,2,2,2,2,2,3,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p13
-    · exact p17
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p6890497 : Nat.Prime 6890497 := by
-  apply certify 6890497 7 23 [2,2,2,2,2,2,2,2,2,2,3,2243] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,3,2243]:List ℕ), q=2 ∨ q=3 ∨ q=2243 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p2243
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p7305217 : Nat.Prime 7305217 := by
-  apply certify 7305217 5 23 [2,2,2,2,2,2,2,2,2,2,2,3,29,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,29,41]:List ℕ), q=2 ∨ q=3 ∨ q=29 ∨ q=41 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p29
-    · exact p41
-  · decide +kernel
-
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 3000000 in
-private theorem p7342081 : Nat.Prime 7342081 := by
-  apply certify 7342081 11 23 [2,2,2,2,2,2,2,2,2,2,2,3,5,239] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,3,5,239]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=239 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p5
-    · exact p239
-  · decide +kernel
+private theorem p90353 : Nat.Prime 90353 := by norm_num
+
+private theorem p91243 : Nat.Prime 91243 := by norm_num
+
+private theorem p94903 : Nat.Prime 94903 := by norm_num
+
+private theorem p96497 : Nat.Prime 96497 := by norm_num
+
+private theorem p101377 : Nat.Prime 101377 := by norm_num
+
+private theorem p111799 : Nat.Prime 111799 := by norm_num
+
+private theorem p138157 : Nat.Prime 138157 := by norm_num
+
+private theorem p160453 : Nat.Prime 160453 := by norm_num
+
+private theorem p167863 : Nat.Prime 167863 := by norm_num
+
+private theorem p169951 : Nat.Prime 169951 := by norm_num
+
+private theorem p179441 : Nat.Prime 179441 := by norm_num
+
+private theorem p200671 : Nat.Prime 200671 := by norm_num
+
+private theorem p233911 : Nat.Prime 233911 := by norm_num
+
+private theorem p279991 : Nat.Prime 279991 := by norm_num
+
+private theorem p280817 : Nat.Prime 280817 := by norm_num
+
+private theorem p319489 : Nat.Prime 319489 := by norm_num
+
+private theorem p375223 : Nat.Prime 375223 := by norm_num
+
+private theorem p473089 : Nat.Prime 473089 := by norm_num
+
+private theorem p498103 : Nat.Prime 498103 := by norm_num
+
+private theorem p507589 : Nat.Prime 507589 := by norm_num
+
+private theorem p559813 : Nat.Prime 559813 := by norm_num
+
+private theorem p581047 : Nat.Prime 581047 := by norm_num
+
+private theorem p648631 : Nat.Prime 648631 := by norm_num
+
+private theorem p685057 : Nat.Prime 685057 := by norm_num
+
+private theorem p746497 : Nat.Prime 746497 := by norm_num
+
+private theorem p759223 : Nat.Prime 759223 := by norm_num
+
+private theorem p814081 : Nat.Prime 814081 := by norm_num
+
+private theorem p826807 : Nat.Prime 826807 := by norm_num
+
+private theorem p875521 : Nat.Prime 875521 := by norm_num
+
+private theorem p894391 : Nat.Prime 894391 := by norm_num
+
+private theorem p921601 : Nat.Prime 921601 := by norm_num
+
+private theorem p995329 : Nat.Prime 995329 := by norm_num
+
+private theorem p1053697 : Nat.Prime 1053697 := by norm_num
+
+private theorem p1256449 : Nat.Prime 1256449 := by norm_num
+
+private theorem p1320961 : Nat.Prime 1320961 := by norm_num
+
+private theorem p1376257 : Nat.Prime 1376257 := by norm_num
+
+private theorem p1397761 : Nat.Prime 1397761 := by norm_num
+
+private theorem p1437697 : Nat.Prime 1437697 := by norm_num
+
+private theorem p1563649 : Nat.Prime 1563649 := by norm_num
+
+private theorem p1597441 : Nat.Prime 1597441 := by norm_num
+
+private theorem p1714177 : Nat.Prime 1714177 := by norm_num
+
+private theorem p1794049 : Nat.Prime 1794049 := by norm_num
+
+private theorem p1843201 : Nat.Prime 1843201 := by norm_num
+
+private theorem p2052097 : Nat.Prime 2052097 := by norm_num
+
+private theorem p2147329 : Nat.Prime 2147329 := by norm_num
+
+private theorem p2297857 : Nat.Prime 2297857 := by norm_num
+
+private theorem p2331649 : Nat.Prime 2331649 := by norm_num
+
+private theorem p2350081 : Nat.Prime 2350081 := by norm_num
+
+private theorem p2654209 : Nat.Prime 2654209 := by norm_num
+
+private theorem p2715649 : Nat.Prime 2715649 := by norm_num
+
+private theorem p2761729 : Nat.Prime 2761729 := by norm_num
+
+private theorem p2795521 : Nat.Prime 2795521 := by norm_num
+
+private theorem p2912257 : Nat.Prime 2912257 := by norm_num
+
+private theorem p3038209 : Nat.Prime 3038209 := by norm_num
+
+private theorem p3072001 : Nat.Prime 3072001 := by norm_num
+
+private theorem p3115009 : Nat.Prime 3115009 := by norm_num
+
+private theorem p3127297 : Nat.Prime 3127297 := by norm_num
+
+private theorem p3391489 : Nat.Prime 3391489 := by norm_num
+
+private theorem p3394561 : Nat.Prime 3394561 := by norm_num
+
+private theorem p3445249 : Nat.Prime 3445249 := by norm_num
+
+private theorem p3621889 : Nat.Prime 3621889 := by norm_num
+
+private theorem p3652609 : Nat.Prime 3652609 := by norm_num
+
+private theorem p3870721 : Nat.Prime 3870721 := by norm_num
+
+private theorem p3956737 : Nat.Prime 3956737 := by norm_num
+
+private theorem p4079617 : Nat.Prime 4079617 := by norm_num
+
+private theorem p4263937 : Nat.Prime 4263937 := by norm_num
+
+private theorem p4663297 : Nat.Prime 4663297 := by norm_num
+
+private theorem p4866049 : Nat.Prime 4866049 := by norm_num
+
+private theorem p4924417 : Nat.Prime 4924417 := by norm_num
+
+private theorem p5019649 : Nat.Prime 5019649 := by norm_num
+
+private theorem p5222401 : Nat.Prime 5222401 := by norm_num
+
+private theorem p5246977 : Nat.Prime 5246977 := by norm_num
+
+private theorem p5369857 : Nat.Prime 5369857 := by norm_num
+
+private theorem p5403649 : Nat.Prime 5403649 := by norm_num
+
+private theorem p5523457 : Nat.Prime 5523457 := by norm_num
+
+private theorem p6190081 : Nat.Prime 6190081 := by norm_num
+
+private theorem p6383617 : Nat.Prime 6383617 := by norm_num
+
+private theorem p6537217 : Nat.Prime 6537217 := by norm_num
+
+private theorem p6666241 : Nat.Prime 6666241 := by norm_num
+
+private theorem p6782977 : Nat.Prime 6782977 := by norm_num
+
+private theorem p6789121 : Nat.Prime 6789121 := by norm_num
+
+private theorem p6890497 : Nat.Prime 6890497 := by norm_num
+
+private theorem p7305217 : Nat.Prime 7305217 := by norm_num
+
+private theorem p7342081 : Nat.Prime 7342081 := by norm_num
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 3000000 in
@@ -6087,17 +5168,7 @@ set_option maxRecDepth 65536 in
 theorem cert3191 : Nat.Prime 3191 := by norm_num
 set_option maxRecDepth 65536 in
 theorem cert92941 : Nat.Prime 92941 := by norm_num
-set_option maxRecDepth 65536 in
-theorem cert9479983 : Nat.Prime 9479983 := by
-  apply certify 9479983 6 24 [2,3,17,92941] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q h
-    have split : ∀q∈([2,3,17,92941]:List ℕ), q=2 ∨ q=3 ∨ q=17 ∨ q=92941 := by decide +kernel
-    rcases split q h with rfl|rfl|rfl|rfl
-    · exact cert2
-    · exact cert3
-    · exact cert17
-    · exact cert92941
-  · decide +kernel
+theorem cert9479983 : Nat.Prime 9479983 := by norm_num
 
 set_option maxRecDepth 65536 in
 theorem cert398159287 : Nat.Prime 398159287 := by

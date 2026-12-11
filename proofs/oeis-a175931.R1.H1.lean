@@ -1,1103 +1,410 @@
 import OMAReductions.R_oeis_a175931_R1
 
 /-!
-For 3995 of the 4090 center sums one can exhibit two different strictly
-unequal pairs and apply the reduction's theorem `excludes`. For the other
-95 center sums this file computes the exact partition counts at the
-neighboring indices. A gcd test certifies the prime bit table. The lists of possible smaller
-parts are compared to their definitions in the kernel.
+Proof of `OMA.R_oeis_a175931_R1.H1`: characterizes all `n < 12269` in `OMA.S_oeis_a175931.S`.
+
+Uses `OMA.R_oeis_a175931_R1.excludes` for all `m = (n + 1) / 3` having at least two twin-prime
+center pairs, and `OMA.R_oeis_a175931_R1.threeCounts` on the 93 remaining `m` values plus `n < 5`.
+
+Source: https://lefttosolve.com/p/oeis-a175931.R1.H1
 -/
-namespace TwinPrimePlateaus
 
-open OMA.S_oeis_a175931 OMA.R_oeis_a175931_R1
+open OMA.S_oeis_a175931
 
-private def allBelow (n : ℕ) (f : ℕ → Bool) := (List.range n).all f
+private def trialDiv6 (m d : ℕ) : ℕ → Bool
+  | 0 => false
+  | fuel + 1 =>
+    if m < d * d then true
+    else if m % d == 0 || m % (d + 2) == 0 then false
+    else trialDiv6 m (d + 6) fuel
 
-private theorem below {n i : ℕ} {f : ℕ → Bool} (h : allBelow n f = true)
-    (hi : i < n) : f i = true :=
-  List.all_eq_true.mp h i (List.mem_range.mpr hi)
+private lemma trialDiv6_sound : ∀ (fuel m d : ℕ),
+    5 ≤ d → d % 6 = 5 → 5 ≤ m →
+    (∀ x, x ∣ m → 1 < x → x < d → False) →
+    trialDiv6 m d fuel = true → m.Prime
+  | 0, _, _, _, _, _, _, h => by simp [trialDiv6] at h
+  | fuel + 1, m, d, hd5, hd6, hm5, hno, h => by
+    simp only [trialDiv6] at h
+    by_cases hlt : m < d * d
+    · rw [Nat.prime_def_lt]
+      refine ⟨by omega, fun a halt ha => ?_⟩
+      by_contra hne
+      have ha_pos : 0 < a := Nat.pos_of_dvd_of_pos ha (by omega)
+      have ha_gt1 : 1 < a := by omega
+      obtain ⟨b, hb⟩ := ha
+      have hb_pos : 0 < b := by nlinarith
+      have hb_gt1 : 1 < b := by nlinarith
+      have hb_dvd : b ∣ m := ⟨a, by rw [hb, mul_comm]⟩
+      rcases le_total a b with hab | hba
+      · have ha2 : a * a ≤ m := by rw [hb]; exact Nat.mul_le_mul_left a hab
+        have had : a < d := by nlinarith
+        exact hno a ⟨b, hb⟩ ha_gt1 had
+      · have hb2 : b * b ≤ m := by rw [hb]; exact Nat.mul_le_mul_right b hba
+        have hbd : b < d := by nlinarith
+        exact hno b hb_dvd hb_gt1 hbd
+    · rw [if_neg hlt] at h
+      by_cases hdiv : (m % d == 0 || m % (d + 2) == 0) = true
+      · rw [if_pos hdiv] at h; contradiction
+      · rw [if_neg hdiv] at h
+        apply trialDiv6_sound fuel m (d + 6) (by omega) (by omega) hm5 _ h
+        intro x hx hx1 hxd6
+        by_cases hxd : x < d
+        · exact hno x hx hx1 hxd
+        · have hnot2 : x % 2 ≠ 0 := fun h2 =>
+            hno 2 (dvd_trans ⟨x / 2, by omega⟩ hx) (by omega) (by omega)
+          have hnot3 : x % 3 ≠ 0 := fun h3 =>
+            hno 3 (dvd_trans ⟨x / 3, by omega⟩ hx) (by omega) (by omega)
+          simp only [Bool.or_eq_true, beq_iff_eq] at hdiv
+          have hx_eq : x = d ∨ x = d + 2 := by omega
+          have hmmod : m % x = 0 := Nat.mod_eq_zero_of_dvd hx
+          rcases hx_eq with rfl | rfl <;> exact hdiv (by simp [hmmod])
 
-/-- Above 156 every composite below 24576 has a prime factor in 156!. -/
-private def factorial156 : ℕ := 747106292628289444708380937293831544659502112248691679154935029028947927533099589206864815366798234329153235562080607562019236871366935959116501738803666174537810867225241796085310597754619259343815926673638047312709851500780194770609766400000000000000000000000000000000000000
+private lemma trialDiv6_complete : ∀ (fuel m d : ℕ),
+    m.Prime → 5 ≤ d → m < (d + 6 * fuel) ^ 2 → trialDiv6 m d (fuel + 1) = true
+  | 0, m, d, _, _, hlt => by
+    simp only [Nat.mul_zero, Nat.add_zero, pow_two] at hlt
+    simp [trialDiv6, hlt]
+  | fuel + 1, m, d, hp, hd5, hlt => by
+    simp only [trialDiv6]
+    by_cases hlt0 : m < d * d
+    · simp [hlt0]
+    · have hnd1 : m % d ≠ 0 := by
+        intro hmod
+        rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h1 | rfl
+        · omega
+        · nlinarith
+      have hnd2 : m % (d + 2) ≠ 0 := by
+        intro hmod
+        rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h1 | rfl
+        · omega
+        · nlinarith
+      rw [if_neg hlt0, if_neg (by simp [hnd1, hnd2])]
+      apply trialDiv6_complete fuel m (d + 6) hp (by omega)
+      have heq : d + 6 + 6 * fuel = d + 6 * (fuel + 1) := by omega
+      rwa [heq]
 
-private theorem factorial_value : factorial156 = Nat.factorial 156 := by decide +kernel
+private def isPrimeBool (m : ℕ) : Bool :=
+  m == 2 || m == 3 || (5 ≤ m && m % 2 != 0 && m % 3 != 0 && trialDiv6 m 5 29)
 
-private def primeTest (p : ℕ) : Bool :=
-  if p ≤ 156 then decide p.Prime else decide (p.Coprime factorial156)
-
-private theorem primeTest_iff {p : ℕ} (hp : p < 24576) : primeTest p = true ↔ p.Prime := by
-  by_cases h : p ≤ 156
-  · simp [primeTest, h]
-  simp only [primeTest, if_neg h, decide_eq_true_eq, factorial_value]
-  constructor
-  · intro cop
-    have lower := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).mp cop
-    by_contra hcomposite
-    have upper := Nat.minFac_sq_le_self (by omega : 0 < p) hcomposite
-    have sq : 157^2 ≤ p.minFac^2 := Nat.pow_le_pow_left (by omega) 2
-    omega
-  · intro prime
-    exact prime.coprime_factorial_of_lt (by omega)
-
-
-private def primeAt (p : ℕ) := (0x800008800208020200800020220000008800028208000800828008000020200200000000200000008808020800008200028020000800220020228820808208020020800208800820200220800200000020020a00820808220020000028808200200200020820208a00000800000028020a08000000228800208820020008a20200a08000020020000020008008000800200008000000a00200008208200800228008020000800000800020a20200020808000800800200008008200808a20028028220808020000200a00008200020008200000208028200000000208800008820200008028008220200a08008020000808a00028200000000028800020a00800008020000a00200020820200000200208020028000208000000008800808a28008008000200000000220000800a20800220800a00028008208800800a08800200820800200020000820200008000200200808808028000220008800800208020800a00800200200008020020028000000228028028020208a00000020a20008828820008000000020008008220808a00000008200008a20000000820200000800008200800028808020820208800020008200200000828000000808a28020000a00008800808020200008a00808200020200000000028000200028008228800800a00800200200008000028008000800820000000800a08020020028000008a00000000a00800008808220000200a20820208800000200800020200200028008000200008220020028800208220820020000808008800020a00800228008200a00200200808200000a00000820200a00000820020200020008828008008020200a00820000200000000000020820008208008200a00800000820020820a08200820228a20008008828200000000020008020200200020808020020800828800000a00008200028000200000000828220000800208000220200000820008008000000a28008000000200800008000000008220800200020208008008200200800808020000020000200000208800000020028000a20008020020000220808820800200220000808800200200200028820028000200228000220820800808020020000208028828000020200200028028a00000020000028220800a00008020a00a08008020000800800a00800008000a08000020028020200020800000a00200a00000008800200a00028220000800800008020020a08208800020800800a00020228820000808020208220000828000000020000808000028800a08000808000020008200808200020000020820228200800020828000800008208820000a00208808000000800a08008000008000008800820020000008828000200220a00028008008800000020820208000200800000208220000028800208220800000020020a00200820008000200000020800220000a08200000228800000000028008000808208800228a20000020000008200800028008000020008820820028220000800000000820208208800208200200a28800000000008808820028a00200800820000a00200808020008000800220000208200808800800200200808220028020000a00820808028020a08800020208020000820800200200200a08020008200808220020200000800220000000800200208808020800000208808028000808008820200020008808808208220808220008000800200220008228200000028000000a20a08220008000800200800020028020808808820028000200000820008a00008020020000000a08000020008020000220008220800000000800008a00800208000220000a00a00000008800000028020208a00008a20008000200a00000808020200008a08000020a00a00228828020000200020808200020800200800200020008020008008020208208020000220800a00020008000000a08800220020800000808020200200a00000008820808808800008200208820000000800208220000028a00008820808200200008a08808220000000020020020a00200808020000820008800020200820200008008208220000828020020820200020828008020808208808200020800220020220200800a20000008800208000020020220208028028008000808200000000a20208000008228220000028000020a20000008800008200a00820028208800208200800008800000828820208200208a00000000800800a00028020220000200000200220000220808000000a00000808000820a08008800008820008008008200800200028000020220800800808200220808800000200020000228028020000800a20000208800a00a00800008000008020808200020200a00000020800a08000828208020800000008020200800020008220800a00008800008820800808800208220200000808000000a00020028008020008a20000228000000808000020020008228020200a00200028808208800008008000200220208808028200000808828008028200000a00000028000000020800020200a08000820008800800a08008220020808008820028000208820028000020200a00020020800a08820020008000000008808200200800208008208a00000a28028200820800208000020a20008808000200a20000200028008200208800820200220800220800020800800000808020a00200028828000000a08008020220800000020800008a00200a08028008800008800020208220800820808220220208000820028800200a00020200800008a00820200200000000820008800a08800000028020208020000020020800228800220800008228028020000800808820008000008208020228200200820008000020a00020000000800a00220808008200008a20800200200208200000220000000a20020008820008808820220000208800020008800a08220028028220208200808028220000a08000200020800020000020000a00028020028020008000000208820200828800208020000808000028200208000008020020008800808200220808208828028000000208808000800a08200020228800008028028000a00000220008020a00a00820028200020000800808000220a08028800020200000008020220000a00000820000020200820828200820208208028008020a08200800020220808a00000200800808028020200200a00820800208820200008800008200000020008008800008200028028220a08800820208200808800000020a20000208020220800200a28828000800000008020220820000008828008a00008a08000020a20800a20808208200000008800200800208200028200200000228800020020200808800208000000820828008220000808008000a00a08820800228020808228008020800200208020000000800220028228800000808000220a00008008008200820a08a00020000820808000820028000008a20800200a00008208820000a00200208000200820200a00800000020208028028200a00a00a08020000020000a20008228000800828008200020a00000828208a00200000800008800a08a08800020220008028800200a00008220008028200000820808020220800228008000820808220800200a00800a00828228020800808000028a20200020000208000a00028028008800a08820828000000800a28000020220208008820028800000200028020000208800820020220008808028000000a08220008008020208200808000220808220008000a20a00200800220200a00828808228820808a00800200220200028008000020a08808020000800000220808008220008208008220a20800208828200000a00220820228000808a00020208800000800020200a20a00028008028a00208020008028020808a20808200000a00028000208200200a28820008000808008020028820000820820200a00200a20000028820000200828228220008808808220800808008008228a00800828808228800200800020208200000000828008a20a08a00008020020a08220020208200808028000020820208228800020a00a00828028220020808208800208220200808800008a20008a20008028a00a00200800220220808820808020200808220028208a00800a20828208020a08200820000a00208808808008a20208828028020220208820808228020800228800200a20a08208028228800800a28028208820a00a08800228a20208828828208a20a08a28ac : ℕ).testBit p
-
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_0 : allBelow 256 (fun j => primeAt (0*256+j) == primeTest (0*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_1 : allBelow 256 (fun j => primeAt (1*256+j) == primeTest (1*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_2 : allBelow 256 (fun j => primeAt (2*256+j) == primeTest (2*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_3 : allBelow 256 (fun j => primeAt (3*256+j) == primeTest (3*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_4 : allBelow 256 (fun j => primeAt (4*256+j) == primeTest (4*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_5 : allBelow 256 (fun j => primeAt (5*256+j) == primeTest (5*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_6 : allBelow 256 (fun j => primeAt (6*256+j) == primeTest (6*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_7 : allBelow 256 (fun j => primeAt (7*256+j) == primeTest (7*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_8 : allBelow 256 (fun j => primeAt (8*256+j) == primeTest (8*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_9 : allBelow 256 (fun j => primeAt (9*256+j) == primeTest (9*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_10 : allBelow 256 (fun j => primeAt (10*256+j) == primeTest (10*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_11 : allBelow 256 (fun j => primeAt (11*256+j) == primeTest (11*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_12 : allBelow 256 (fun j => primeAt (12*256+j) == primeTest (12*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_13 : allBelow 256 (fun j => primeAt (13*256+j) == primeTest (13*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_14 : allBelow 256 (fun j => primeAt (14*256+j) == primeTest (14*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_15 : allBelow 256 (fun j => primeAt (15*256+j) == primeTest (15*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_16 : allBelow 256 (fun j => primeAt (16*256+j) == primeTest (16*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_17 : allBelow 256 (fun j => primeAt (17*256+j) == primeTest (17*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_18 : allBelow 256 (fun j => primeAt (18*256+j) == primeTest (18*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_19 : allBelow 256 (fun j => primeAt (19*256+j) == primeTest (19*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_20 : allBelow 256 (fun j => primeAt (20*256+j) == primeTest (20*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_21 : allBelow 256 (fun j => primeAt (21*256+j) == primeTest (21*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_22 : allBelow 256 (fun j => primeAt (22*256+j) == primeTest (22*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_23 : allBelow 256 (fun j => primeAt (23*256+j) == primeTest (23*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_24 : allBelow 256 (fun j => primeAt (24*256+j) == primeTest (24*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_25 : allBelow 256 (fun j => primeAt (25*256+j) == primeTest (25*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_26 : allBelow 256 (fun j => primeAt (26*256+j) == primeTest (26*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_27 : allBelow 256 (fun j => primeAt (27*256+j) == primeTest (27*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_28 : allBelow 256 (fun j => primeAt (28*256+j) == primeTest (28*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_29 : allBelow 256 (fun j => primeAt (29*256+j) == primeTest (29*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_30 : allBelow 256 (fun j => primeAt (30*256+j) == primeTest (30*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_31 : allBelow 256 (fun j => primeAt (31*256+j) == primeTest (31*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_32 : allBelow 256 (fun j => primeAt (32*256+j) == primeTest (32*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_33 : allBelow 256 (fun j => primeAt (33*256+j) == primeTest (33*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_34 : allBelow 256 (fun j => primeAt (34*256+j) == primeTest (34*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_35 : allBelow 256 (fun j => primeAt (35*256+j) == primeTest (35*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_36 : allBelow 256 (fun j => primeAt (36*256+j) == primeTest (36*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_37 : allBelow 256 (fun j => primeAt (37*256+j) == primeTest (37*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_38 : allBelow 256 (fun j => primeAt (38*256+j) == primeTest (38*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_39 : allBelow 256 (fun j => primeAt (39*256+j) == primeTest (39*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_40 : allBelow 256 (fun j => primeAt (40*256+j) == primeTest (40*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_41 : allBelow 256 (fun j => primeAt (41*256+j) == primeTest (41*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_42 : allBelow 256 (fun j => primeAt (42*256+j) == primeTest (42*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_43 : allBelow 256 (fun j => primeAt (43*256+j) == primeTest (43*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_44 : allBelow 256 (fun j => primeAt (44*256+j) == primeTest (44*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_45 : allBelow 256 (fun j => primeAt (45*256+j) == primeTest (45*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_46 : allBelow 256 (fun j => primeAt (46*256+j) == primeTest (46*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_47 : allBelow 256 (fun j => primeAt (47*256+j) == primeTest (47*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_48 : allBelow 256 (fun j => primeAt (48*256+j) == primeTest (48*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_49 : allBelow 256 (fun j => primeAt (49*256+j) == primeTest (49*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_50 : allBelow 256 (fun j => primeAt (50*256+j) == primeTest (50*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_51 : allBelow 256 (fun j => primeAt (51*256+j) == primeTest (51*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_52 : allBelow 256 (fun j => primeAt (52*256+j) == primeTest (52*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_53 : allBelow 256 (fun j => primeAt (53*256+j) == primeTest (53*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_54 : allBelow 256 (fun j => primeAt (54*256+j) == primeTest (54*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_55 : allBelow 256 (fun j => primeAt (55*256+j) == primeTest (55*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_56 : allBelow 256 (fun j => primeAt (56*256+j) == primeTest (56*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_57 : allBelow 256 (fun j => primeAt (57*256+j) == primeTest (57*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_58 : allBelow 256 (fun j => primeAt (58*256+j) == primeTest (58*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_59 : allBelow 256 (fun j => primeAt (59*256+j) == primeTest (59*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_60 : allBelow 256 (fun j => primeAt (60*256+j) == primeTest (60*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_61 : allBelow 256 (fun j => primeAt (61*256+j) == primeTest (61*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_62 : allBelow 256 (fun j => primeAt (62*256+j) == primeTest (62*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_63 : allBelow 256 (fun j => primeAt (63*256+j) == primeTest (63*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_64 : allBelow 256 (fun j => primeAt (64*256+j) == primeTest (64*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_65 : allBelow 256 (fun j => primeAt (65*256+j) == primeTest (65*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_66 : allBelow 256 (fun j => primeAt (66*256+j) == primeTest (66*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_67 : allBelow 256 (fun j => primeAt (67*256+j) == primeTest (67*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_68 : allBelow 256 (fun j => primeAt (68*256+j) == primeTest (68*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_69 : allBelow 256 (fun j => primeAt (69*256+j) == primeTest (69*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_70 : allBelow 256 (fun j => primeAt (70*256+j) == primeTest (70*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_71 : allBelow 256 (fun j => primeAt (71*256+j) == primeTest (71*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_72 : allBelow 256 (fun j => primeAt (72*256+j) == primeTest (72*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_73 : allBelow 256 (fun j => primeAt (73*256+j) == primeTest (73*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_74 : allBelow 256 (fun j => primeAt (74*256+j) == primeTest (74*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_75 : allBelow 256 (fun j => primeAt (75*256+j) == primeTest (75*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_76 : allBelow 256 (fun j => primeAt (76*256+j) == primeTest (76*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_77 : allBelow 256 (fun j => primeAt (77*256+j) == primeTest (77*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_78 : allBelow 256 (fun j => primeAt (78*256+j) == primeTest (78*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_79 : allBelow 256 (fun j => primeAt (79*256+j) == primeTest (79*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_80 : allBelow 256 (fun j => primeAt (80*256+j) == primeTest (80*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_81 : allBelow 256 (fun j => primeAt (81*256+j) == primeTest (81*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_82 : allBelow 256 (fun j => primeAt (82*256+j) == primeTest (82*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_83 : allBelow 256 (fun j => primeAt (83*256+j) == primeTest (83*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_84 : allBelow 256 (fun j => primeAt (84*256+j) == primeTest (84*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_85 : allBelow 256 (fun j => primeAt (85*256+j) == primeTest (85*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_86 : allBelow 256 (fun j => primeAt (86*256+j) == primeTest (86*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_87 : allBelow 256 (fun j => primeAt (87*256+j) == primeTest (87*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_88 : allBelow 256 (fun j => primeAt (88*256+j) == primeTest (88*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_89 : allBelow 256 (fun j => primeAt (89*256+j) == primeTest (89*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_90 : allBelow 256 (fun j => primeAt (90*256+j) == primeTest (90*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_91 : allBelow 256 (fun j => primeAt (91*256+j) == primeTest (91*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_92 : allBelow 256 (fun j => primeAt (92*256+j) == primeTest (92*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_93 : allBelow 256 (fun j => primeAt (93*256+j) == primeTest (93*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_94 : allBelow 256 (fun j => primeAt (94*256+j) == primeTest (94*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock_95 : allBelow 256 (fun j => primeAt (95*256+j) == primeTest (95*256+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem primeBlock (b : ℕ) (hb : b < 96) : allBelow 256 (fun j => primeAt (b*256+j) == primeTest (b*256+j)) = true := by
-  interval_cases b
-  · exact primeBlock_0
-  · exact primeBlock_1
-  · exact primeBlock_2
-  · exact primeBlock_3
-  · exact primeBlock_4
-  · exact primeBlock_5
-  · exact primeBlock_6
-  · exact primeBlock_7
-  · exact primeBlock_8
-  · exact primeBlock_9
-  · exact primeBlock_10
-  · exact primeBlock_11
-  · exact primeBlock_12
-  · exact primeBlock_13
-  · exact primeBlock_14
-  · exact primeBlock_15
-  · exact primeBlock_16
-  · exact primeBlock_17
-  · exact primeBlock_18
-  · exact primeBlock_19
-  · exact primeBlock_20
-  · exact primeBlock_21
-  · exact primeBlock_22
-  · exact primeBlock_23
-  · exact primeBlock_24
-  · exact primeBlock_25
-  · exact primeBlock_26
-  · exact primeBlock_27
-  · exact primeBlock_28
-  · exact primeBlock_29
-  · exact primeBlock_30
-  · exact primeBlock_31
-  · exact primeBlock_32
-  · exact primeBlock_33
-  · exact primeBlock_34
-  · exact primeBlock_35
-  · exact primeBlock_36
-  · exact primeBlock_37
-  · exact primeBlock_38
-  · exact primeBlock_39
-  · exact primeBlock_40
-  · exact primeBlock_41
-  · exact primeBlock_42
-  · exact primeBlock_43
-  · exact primeBlock_44
-  · exact primeBlock_45
-  · exact primeBlock_46
-  · exact primeBlock_47
-  · exact primeBlock_48
-  · exact primeBlock_49
-  · exact primeBlock_50
-  · exact primeBlock_51
-  · exact primeBlock_52
-  · exact primeBlock_53
-  · exact primeBlock_54
-  · exact primeBlock_55
-  · exact primeBlock_56
-  · exact primeBlock_57
-  · exact primeBlock_58
-  · exact primeBlock_59
-  · exact primeBlock_60
-  · exact primeBlock_61
-  · exact primeBlock_62
-  · exact primeBlock_63
-  · exact primeBlock_64
-  · exact primeBlock_65
-  · exact primeBlock_66
-  · exact primeBlock_67
-  · exact primeBlock_68
-  · exact primeBlock_69
-  · exact primeBlock_70
-  · exact primeBlock_71
-  · exact primeBlock_72
-  · exact primeBlock_73
-  · exact primeBlock_74
-  · exact primeBlock_75
-  · exact primeBlock_76
-  · exact primeBlock_77
-  · exact primeBlock_78
-  · exact primeBlock_79
-  · exact primeBlock_80
-  · exact primeBlock_81
-  · exact primeBlock_82
-  · exact primeBlock_83
-  · exact primeBlock_84
-  · exact primeBlock_85
-  · exact primeBlock_86
-  · exact primeBlock_87
-  · exact primeBlock_88
-  · exact primeBlock_89
-  · exact primeBlock_90
-  · exact primeBlock_91
-  · exact primeBlock_92
-  · exact primeBlock_93
-  · exact primeBlock_94
-  · exact primeBlock_95
-
-
-private theorem primeAt_iff {p : ℕ} (hp : p < 24576) : primeAt p = true ↔ p.Prime := by
-  have hb := primeBlock (p/256) (by omega)
-  have hj := below hb (show p%256 < 256 by omega)
-  change (primeAt (p/256*256+p%256) == primeTest (p/256*256+p%256)) = true at hj
-  rw [show p/256*256+p%256=p by omega] at hj
-  rw [beq_iff_eq.mp hj, primeTest_iff hp]
-
-private def twinAt (p : ℕ) : Bool :=
-  primeAt p && (primeAt (p + 2) || (decide (2 ≤ p) && primeAt (p - 2)))
-
-private theorem twinAt_iff {p : ℕ} (hp : p < 24574) :
-    twinAt p = true ↔ IsTwinPrimeMember p := by
-  simp only [twinAt, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-    primeAt_iff (by omega : p < 24576), primeAt_iff (by omega : p + 2 < 24576),
-    primeAt_iff (by omega : p - 2 < 24576), IsTwinPrimeMember]
-
-private def memberGroups : Array (List ℕ) := #[[3, 5, 7, 11, 13, 17, 19, 29, 31, 41, 43, 59, 61, 71, 73, 101, 103, 107, 109, 137, 139, 149, 151, 179, 181, 191, 193, 197, 199, 227, 229, 239, 241],
-  [269, 271, 281, 283, 311, 313, 347, 349, 419, 421, 431, 433, 461, 463],
-  [521, 523, 569, 571, 599, 601, 617, 619, 641, 643, 659, 661],
-  [809, 811, 821, 823, 827, 829, 857, 859, 881, 883, 1019, 1021],
-  [1031, 1033, 1049, 1051, 1061, 1063, 1091, 1093, 1151, 1153, 1229, 1231, 1277, 1279],
-  [1289, 1291, 1301, 1303, 1319, 1321, 1427, 1429, 1451, 1453, 1481, 1483, 1487, 1489],
-  [1607, 1609, 1619, 1621, 1667, 1669, 1697, 1699, 1721, 1723, 1787, 1789],
-  [1871, 1873, 1877, 1879, 1931, 1933, 1949, 1951, 1997, 1999, 2027, 2029],
-  [2081, 2083, 2087, 2089, 2111, 2113, 2129, 2131, 2141, 2143, 2237, 2239, 2267, 2269],
-  [2309, 2311, 2339, 2341, 2381, 2383, 2549, 2551],
-  [2591, 2593, 2657, 2659, 2687, 2689, 2711, 2713, 2729, 2731, 2789, 2791, 2801, 2803],
-  [2969, 2971, 2999, 3001],
-  [3119, 3121, 3167, 3169, 3251, 3253, 3257, 3259, 3299, 3301],
-  [3329, 3331, 3359, 3361, 3371, 3373, 3389, 3391, 3461, 3463, 3467, 3469, 3527, 3529, 3539, 3541, 3557, 3559, 3581, 3583],
-  [3671, 3673, 3767, 3769, 3821, 3823],
-  [3851, 3853, 3917, 3919, 3929, 3931, 4001, 4003, 4019, 4021, 4049, 4051, 4091, 4093],
-  [4127, 4129, 4157, 4159, 4217, 4219, 4229, 4231, 4241, 4243, 4259, 4261, 4271, 4273, 4337, 4339],
-  [4421, 4423, 4481, 4483, 4517, 4519, 4547, 4549],
-  [4637, 4639, 4649, 4651, 4721, 4723, 4787, 4789, 4799, 4801],
-  [4931, 4933, 4967, 4969, 5009, 5011, 5021, 5023, 5099, 5101],
-  [5231, 5233, 5279, 5281],
-  [5417, 5419, 5441, 5443, 5477, 5479, 5501, 5503, 5519, 5521],
-  [5639, 5641, 5651, 5653, 5657, 5659, 5741, 5743, 5849, 5851, 5867, 5869, 5879, 5881],
-  [6089, 6091, 6131, 6133],
-  [6197, 6199, 6269, 6271, 6299, 6301, 6359, 6361],
-  [6449, 6451, 6551, 6553, 6569, 6571],
-  [6659, 6661, 6689, 6691, 6701, 6703, 6761, 6763, 6779, 6781, 6791, 6793, 6827, 6829, 6869, 6871],
-  [6947, 6949, 6959, 6961, 7127, 7129],
-  [7211, 7213, 7307, 7309, 7331, 7333, 7349, 7351],
-  [7457, 7459, 7487, 7489, 7547, 7549, 7559, 7561, 7589, 7591],
-  [7757, 7759, 7877, 7879],
-  [7949, 7951, 8009, 8011, 8087, 8089],
-  [8219, 8221, 8231, 8233, 8291, 8293, 8387, 8389, 8429, 8431],
-  [8537, 8539, 8597, 8599, 8627, 8629],
-  [8819, 8821, 8837, 8839, 8861, 8863],
-  [8969, 8971, 8999, 9001, 9011, 9013, 9041, 9043],
-  [9239, 9241, 9281, 9283, 9341, 9343, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463],
-  [9629, 9631, 9677, 9679, 9719, 9721],
-  [9767, 9769, 9857, 9859, 9929, 9931],
-  [10007, 10009, 10037, 10039, 10067, 10069, 10091, 10093, 10139, 10141],
-  [10271, 10273, 10301, 10303, 10331, 10333, 10427, 10429, 10457, 10459],
-  [10499, 10501, 10529, 10531, 10709, 10711],
-  [10859, 10861, 10889, 10891, 10937, 10939],
-  [11057, 11059, 11069, 11071, 11117, 11119, 11159, 11161, 11171, 11173],
-  [11351, 11353, 11489, 11491],
-  [11549, 11551, 11699, 11701, 11717, 11719],
-  [11777, 11779, 11831, 11833, 11939, 11941, 11969, 11971],
-  [12041, 12043, 12071, 12073, 12107, 12109, 12161, 12163, 12239, 12241, 12251, 12253]]
-private def groupMembers (b : ℕ) := memberGroups[b]!
-private def members := (List.range 48).flatMap groupMembers
-
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_0 : ((List.range 256).map (fun j => 0*256+j)).filter twinAt = groupMembers 0 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_1 : ((List.range 256).map (fun j => 1*256+j)).filter twinAt = groupMembers 1 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_2 : ((List.range 256).map (fun j => 2*256+j)).filter twinAt = groupMembers 2 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_3 : ((List.range 256).map (fun j => 3*256+j)).filter twinAt = groupMembers 3 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_4 : ((List.range 256).map (fun j => 4*256+j)).filter twinAt = groupMembers 4 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_5 : ((List.range 256).map (fun j => 5*256+j)).filter twinAt = groupMembers 5 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_6 : ((List.range 256).map (fun j => 6*256+j)).filter twinAt = groupMembers 6 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_7 : ((List.range 256).map (fun j => 7*256+j)).filter twinAt = groupMembers 7 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_8 : ((List.range 256).map (fun j => 8*256+j)).filter twinAt = groupMembers 8 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_9 : ((List.range 256).map (fun j => 9*256+j)).filter twinAt = groupMembers 9 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_10 : ((List.range 256).map (fun j => 10*256+j)).filter twinAt = groupMembers 10 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_11 : ((List.range 256).map (fun j => 11*256+j)).filter twinAt = groupMembers 11 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_12 : ((List.range 256).map (fun j => 12*256+j)).filter twinAt = groupMembers 12 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_13 : ((List.range 256).map (fun j => 13*256+j)).filter twinAt = groupMembers 13 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_14 : ((List.range 256).map (fun j => 14*256+j)).filter twinAt = groupMembers 14 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_15 : ((List.range 256).map (fun j => 15*256+j)).filter twinAt = groupMembers 15 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_16 : ((List.range 256).map (fun j => 16*256+j)).filter twinAt = groupMembers 16 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_17 : ((List.range 256).map (fun j => 17*256+j)).filter twinAt = groupMembers 17 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_18 : ((List.range 256).map (fun j => 18*256+j)).filter twinAt = groupMembers 18 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_19 : ((List.range 256).map (fun j => 19*256+j)).filter twinAt = groupMembers 19 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_20 : ((List.range 256).map (fun j => 20*256+j)).filter twinAt = groupMembers 20 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_21 : ((List.range 256).map (fun j => 21*256+j)).filter twinAt = groupMembers 21 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_22 : ((List.range 256).map (fun j => 22*256+j)).filter twinAt = groupMembers 22 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_23 : ((List.range 256).map (fun j => 23*256+j)).filter twinAt = groupMembers 23 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_24 : ((List.range 256).map (fun j => 24*256+j)).filter twinAt = groupMembers 24 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_25 : ((List.range 256).map (fun j => 25*256+j)).filter twinAt = groupMembers 25 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_26 : ((List.range 256).map (fun j => 26*256+j)).filter twinAt = groupMembers 26 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_27 : ((List.range 256).map (fun j => 27*256+j)).filter twinAt = groupMembers 27 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_28 : ((List.range 256).map (fun j => 28*256+j)).filter twinAt = groupMembers 28 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_29 : ((List.range 256).map (fun j => 29*256+j)).filter twinAt = groupMembers 29 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_30 : ((List.range 256).map (fun j => 30*256+j)).filter twinAt = groupMembers 30 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_31 : ((List.range 256).map (fun j => 31*256+j)).filter twinAt = groupMembers 31 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_32 : ((List.range 256).map (fun j => 32*256+j)).filter twinAt = groupMembers 32 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_33 : ((List.range 256).map (fun j => 33*256+j)).filter twinAt = groupMembers 33 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_34 : ((List.range 256).map (fun j => 34*256+j)).filter twinAt = groupMembers 34 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_35 : ((List.range 256).map (fun j => 35*256+j)).filter twinAt = groupMembers 35 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_36 : ((List.range 256).map (fun j => 36*256+j)).filter twinAt = groupMembers 36 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_37 : ((List.range 256).map (fun j => 37*256+j)).filter twinAt = groupMembers 37 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_38 : ((List.range 256).map (fun j => 38*256+j)).filter twinAt = groupMembers 38 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_39 : ((List.range 256).map (fun j => 39*256+j)).filter twinAt = groupMembers 39 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_40 : ((List.range 256).map (fun j => 40*256+j)).filter twinAt = groupMembers 40 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_41 : ((List.range 256).map (fun j => 41*256+j)).filter twinAt = groupMembers 41 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_42 : ((List.range 256).map (fun j => 42*256+j)).filter twinAt = groupMembers 42 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_43 : ((List.range 256).map (fun j => 43*256+j)).filter twinAt = groupMembers 43 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_44 : ((List.range 256).map (fun j => 44*256+j)).filter twinAt = groupMembers 44 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_45 : ((List.range 256).map (fun j => 45*256+j)).filter twinAt = groupMembers 45 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_46 : ((List.range 256).map (fun j => 46*256+j)).filter twinAt = groupMembers 46 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock_47 : ((List.range 256).map (fun j => 47*256+j)).filter twinAt = groupMembers 47 := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem memberBlock (b : ℕ) (hb : b < 48) : ((List.range 256).map (fun j => b*256+j)).filter twinAt = groupMembers b := by
-  interval_cases b
-  · exact memberBlock_0
-  · exact memberBlock_1
-  · exact memberBlock_2
-  · exact memberBlock_3
-  · exact memberBlock_4
-  · exact memberBlock_5
-  · exact memberBlock_6
-  · exact memberBlock_7
-  · exact memberBlock_8
-  · exact memberBlock_9
-  · exact memberBlock_10
-  · exact memberBlock_11
-  · exact memberBlock_12
-  · exact memberBlock_13
-  · exact memberBlock_14
-  · exact memberBlock_15
-  · exact memberBlock_16
-  · exact memberBlock_17
-  · exact memberBlock_18
-  · exact memberBlock_19
-  · exact memberBlock_20
-  · exact memberBlock_21
-  · exact memberBlock_22
-  · exact memberBlock_23
-  · exact memberBlock_24
-  · exact memberBlock_25
-  · exact memberBlock_26
-  · exact memberBlock_27
-  · exact memberBlock_28
-  · exact memberBlock_29
-  · exact memberBlock_30
-  · exact memberBlock_31
-  · exact memberBlock_32
-  · exact memberBlock_33
-  · exact memberBlock_34
-  · exact memberBlock_35
-  · exact memberBlock_36
-  · exact memberBlock_37
-  · exact memberBlock_38
-  · exact memberBlock_39
-  · exact memberBlock_40
-  · exact memberBlock_41
-  · exact memberBlock_42
-  · exact memberBlock_43
-  · exact memberBlock_44
-  · exact memberBlock_45
-  · exact memberBlock_46
-  · exact memberBlock_47
-
-private theorem mem_members (p : ℕ) :
-    p ∈ members ↔ p < 12288 ∧ IsTwinPrimeMember p := by
-  simp only [members, List.mem_flatMap, List.mem_range]
-  constructor
-  · rintro ⟨b, hb, hp⟩
-    rw [← memberBlock b hb, List.mem_filter, List.mem_map] at hp
-    obtain ⟨⟨j, hj, rfl⟩, ht⟩ := hp
-    have hj' := List.mem_range.mp hj
-    exact ⟨by omega, (twinAt_iff (by omega)).mp ht⟩
-  · rintro ⟨hi, ht⟩
-    refine ⟨p/256, by omega, ?_⟩
-    rw [← memberBlock (p/256) (by omega), List.mem_filter, List.mem_map]
-    exact ⟨⟨p%256, List.mem_range.mpr (by omega), by omega⟩, (twinAt_iff (by omega)).mpr ht⟩
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 600000 in
-private theorem nodup_members : members.Nodup := by decide +kernel
-
-private def prefixMembers (n : ℕ) :=
-  (List.range (n/256+1)).flatMap groupMembers
-
-private theorem prefix_sublist {n : ℕ} (hn : n ≤ 12269) :
-    (prefixMembers n).Sublist members :=
-  (List.range_sublist.mpr (show n/256+1 ≤ 48 by omega)).flatMap groupMembers
-
-private theorem prefix_mem {n p : ℕ} (hn : n ≤ 12269) (hp : p ≤ n) :
-    p ∈ prefixMembers n ↔ IsTwinPrimeMember p := by
+private lemma isPrimeBool_iff {m : ℕ} (hm : m < 29000) : isPrimeBool m = true ↔ m.Prime := by
   constructor
   · intro h
-    exact ((mem_members p).mp ((prefix_sublist hn).subset h)).2
-  · intro h
-    unfold prefixMembers
-    apply List.mem_flatMap.mpr
-    refine ⟨p/256, List.mem_range.mpr (by omega), ?_⟩
-    rw [← memberBlock (p/256) (by omega), List.mem_filter, List.mem_map]
-    exact ⟨⟨p%256, List.mem_range.mpr (by omega), by omega⟩, (twinAt_iff (by omega)).mpr h⟩
+    simp only [isPrimeBool, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+      decide_eq_true_eq] at h
+    rcases h with (rfl | rfl) | ⟨⟨⟨hm5, hm2⟩, hm3⟩, htd⟩
+    · decide
+    · decide
+    · refine trialDiv6_sound 29 m 5 (le_refl _) (by decide) hm5 ?_ htd
+      intro x hx hx1 hx5
+      have hmmod : m % x = 0 := Nat.mod_eq_zero_of_dvd hx
+      interval_cases x
+      · exact hm2 hmmod
+      · exact hm3 hmmod
+      · exact hm2 (Nat.mod_eq_zero_of_dvd (dvd_trans (by decide : 2 ∣ 4) hx))
+  · intro hp
+    simp only [isPrimeBool, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+      decide_eq_true_eq]
+    by_cases h2 : m = 2
+    · left; left; exact h2
+    · by_cases h3 : m = 3
+      · left; right; exact h3
+      · right
+        have hm5 : 5 ≤ m := by
+          have := hp.two_le
+          by_contra hlt
+          have hm4 : m = 4 := by omega
+          subst hm4
+          exact absurd hp (by decide)
+        have hm2 : m % 2 ≠ 0 := fun hmod => by
+          rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h1 | rfl <;> omega
+        have hm3 : m % 3 ≠ 0 := fun hmod => by
+          rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h1 | rfl <;> omega
+        refine ⟨⟨⟨hm5, hm2⟩, hm3⟩, trialDiv6_complete 28 m 5 hp (le_refl _) (by omega)⟩
 
-private def count (n : ℕ) :=
-  ((prefixMembers n).filter fun p => decide (p ≤ n) && twinAt (2*n-p)).length
+private def centerB (u : ℕ) : Bool :=
+  decide (1 ≤ u) && isPrimeBool (6 * u - 1) && isPrimeBool (6 * u + 1)
 
-private theorem count_eq (n : ℕ) (hn : n ≤ 12269) : A129363 n = count n := by
+private lemma centerB_iff {u : ℕ} (hu : u ≤ 4090) :
+    centerB u = true ↔ 1 ≤ u ∧ (6 * u - 1).Prime ∧ (6 * u + 1).Prime := by
+  simp only [centerB, Bool.and_eq_true, decide_eq_true_eq,
+    isPrimeBool_iff (by omega : 6 * u - 1 < 29000),
+    isPrimeBool_iff (by omega : 6 * u + 1 < 29000), and_assoc]
+
+private def twinMemB (p : ℕ) : Bool :=
+  isPrimeBool p && (isPrimeBool (p + 2) || (decide (2 ≤ p) && isPrimeBool (p - 2)))
+
+private lemma twinMemB_iff {p : ℕ} (hp : p ≤ 20) :
+    twinMemB p = true ↔ p.Prime ∧ ((p + 2).Prime ∨ (2 ≤ p ∧ (p - 2).Prime)) := by
+  simp only [twinMemB, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
+    isPrimeBool_iff (by omega : p < 29000),
+    isPrimeBool_iff (by omega : p + 2 < 29000),
+    isPrimeBool_iff (by omega : p - 2 < 29000)]
+
+private lemma a129363_eq_filter (k : ℕ) (hk : k ≤ 8) :
+    A129363 k = ((Finset.range (k + 1)).filter (fun p => twinMemB p && twinMemB (2 * k - p))).card := by
   classical
-  unfold A129363 count
-  have parts : ((Finset.range (n+1)).filter (fun p =>
-      IsTwinPrimeMember p ∧ IsTwinPrimeMember (2*n-p))) =
-      ((prefixMembers n).filter fun p => decide (p ≤ n) && twinAt (2*n-p)).toFinset := by
-    ext p
-    simp only [Finset.mem_filter, Finset.mem_range, List.mem_toFinset, List.mem_filter,
-      Bool.and_eq_true, decide_eq_true_eq]
-    constructor
-    · rintro ⟨hlt, ht, hq⟩
-      exact ⟨(prefix_mem hn (by omega)).mpr ht, by omega, (twinAt_iff (by omega)).mpr hq⟩
-    · rintro ⟨ht, hle, hq⟩
-      exact ⟨by omega, (prefix_mem hn hle).mp ht, (twinAt_iff (by omega)).mp hq⟩
-  have hd : (prefixMembers n).Nodup := List.Nodup.sublist (prefix_sublist hn) nodup_members
-  rw [parts, List.toFinset_card_of_nodup (hd.filter _)]
+  dsimp only [A129363]
+  congr 1
+  ext p
+  simp only [Finset.mem_filter, Finset.mem_range, Bool.and_eq_true]
+  constructor
+  · rintro ⟨hp, hp1, hp2⟩
+    exact ⟨hp, (twinMemB_iff (by omega)).mpr hp1, (twinMemB_iff (by omega)).mpr hp2⟩
+  · rintro ⟨hp, hp1, hp2⟩
+    exact ⟨hp, (twinMemB_iff (by omega)).mp hp1, (twinMemB_iff (by omega)).mp hp2⟩
 
-private def listed (n : ℕ) : Bool :=
-  [8,9,48,54,198,201,258,348,393,453,558,573,633,678,1623,2103].contains n
+private lemma a129363_2 : A129363 2 = 0 := by rw [a129363_eq_filter 2 (by omega)]; decide +kernel
+private lemma a129363_3 : A129363 3 = 1 := by rw [a129363_eq_filter 3 (by omega)]; decide +kernel
+private lemma a129363_4 : A129363 4 = 1 := by rw [a129363_eq_filter 4 (by omega)]; decide +kernel
+private lemma a129363_5 : A129363 5 = 2 := by rw [a129363_eq_filter 5 (by omega)]; decide +kernel
 
-private theorem listed_iff (n : ℕ) : listed n = true ↔
-    n ∈ ({8,9,48,54,198,201,258,348,393,453,558,573,633,678,1623,2103} : Set ℕ) := by
-  simp [listed]
+private inductive WTree
+  | empty
+  | leaf (v : ℕ)
+  | branch (l r : WTree)
 
-private def plateau (n : ℕ) : Bool :=
-  decide (2 ≤ n ∧ count (n-1) = count n ∧ count n = count (n+1))
+private def WTree.get : WTree → ℕ → ℕ
+  | .empty, _ => 0
+  | .leaf v, _ => v
+  | .branch l r, i => if i % 2 = 0 then l.get (i / 2) else r.get (i / 2)
 
-private theorem plateau_iff {n : ℕ} (hn : n < 12269) : plateau n = true ↔ n ∈ S := by
-  simp only [plateau, decide_eq_true_eq, S, Set.mem_ofPred_eq,
-    count_eq (n-1) (by omega), count_eq n (by omega), count_eq (n+1) (by omega)]
+private def cTree : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 292911286030046382) (.leaf 18018796556025856)) (.branch (.leaf 2251868602368512) (.leaf 294912))) (.branch (.branch (.leaf 10423648330514688) (.leaf 13835480405186183169)) (.branch (.leaf 2422363654160) (.leaf 72058143810863624)))) (.branch (.branch (.branch (.leaf 216177182446211072) (.leaf 8798777647618)) (.branch (.leaf 36063989980995584) (.leaf 17593259786768))) (.branch (.branch (.leaf 1170935908485562528) (.leaf 5066549585002498)) (.branch (.leaf 2317102010438254592) (.leaf 36033195199692809))))) (.branch (.branch (.branch (.branch (.leaf 18740076184372864) (.leaf 144255925698428928)) (.branch (.leaf 1125968626319680) (.leaf 144150785838546948))) (.branch (.branch (.leaf 9232665144700477444) (.leaf 18014948265427972)) (.branch (.leaf 297519050450551312) (.leaf 2595234504004141059)))) (.branch (.branch (.branch (.leaf 576744426303397954) (.leaf 70368744177729)) (.branch (.leaf 4611686019534716928) (.leaf 18227703899492420))) (.branch (.branch (.leaf 2306071707651278976) (.leaf 9241960380972941320)) (.branch (.leaf 4512405384069152) (.leaf 4612811918334361616)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 79785468371264) (.leaf 108088590113701888)) (.branch (.leaf 145263628646350992) (.leaf 2323874999909416960))) (.branch (.branch (.leaf 2310346677562789894) (.leaf 27021872658907136)) (.branch (.leaf 36037593381478432) (.leaf 35339024465920)))) (.branch (.branch (.branch (.leaf 297237751903035428) (.leaf 720577040965173376)) (.branch (.leaf 2323857682936627216) (.leaf 2306124492849577986))) (.branch (.branch (.leaf 282574488600616) (.leaf 9233505170384748548)) (.branch (.leaf 576460821022900304) (.leaf 9027007652823040))))) (.branch (.branch (.branch (.branch (.leaf 109282660020396033) (.leaf 9188618673324032)) (.branch (.leaf 584944615162436) (.leaf 9225632633030443008))) (.branch (.branch (.leaf 18586153146384714) (.leaf 9007200337920000)) (.branch (.leaf 144115188214301696) (.leaf 4613937835420958848)))) (.branch (.branch (.branch (.leaf 4644337116381329) (.leaf 581527302018433024)) (.branch (.leaf 35710304290) (.leaf 4611694823110348800))) (.branch (.branch (.leaf 4647714815447695360) (.leaf 18708877561861)) (.branch (.leaf 360296783739357248) (.leaf 275951648768)))))))
 
-private def centerAt (u : ℕ) := primeAt (6*u-1) && primeAt (6*u+1)
+private def cAt (u : ℕ) : Bool :=
+  ((cTree.get (u / 64)) / 2 ^ (u % 64)) % 2 == 1
 
-private theorem center_iff {u : ℕ} (hu : u < 4090) :
-    centerAt u = true ↔ (6*u-1).Prime ∧ (6*u+1).Prime := by
-  simp only [centerAt, Bool.and_eq_true, primeAt_iff (by omega : 6*u-1 < 24576),
-    primeAt_iff (by omega : 6*u+1 < 24576)]
+private lemma cAt_chk0 : (List.range' 0 1000).all (fun u => cAt u == centerB u) = true := by decide +kernel
+private lemma cAt_chk1 : (List.range' 1000 1000).all (fun u => cAt u == centerB u) = true := by decide +kernel
+private lemma cAt_chk2 : (List.range' 2000 1000).all (fun u => cAt u == centerB u) = true := by decide +kernel
+private lemma cAt_chk3 : (List.range' 3000 1091).all (fun u => cAt u == centerB u) = true := by decide +kernel
 
-private def pairOK (m u v : ℕ) : Bool :=
-  decide (2 ≤ m ∧ u ≠ v ∧ 2*u < m ∧ 2*v < m) &&
-    (centerAt u && (centerAt (m-u) && (centerAt v && centerAt (m-v))))
+private lemma cAt_eq_centerB {u : ℕ} (hu : u ≤ 4090) : cAt u = centerB u := by
+  have check (s n : ℕ) (h : (List.range' s n).all (fun x => cAt x == centerB x) = true)
+      (hs : s ≤ u) (hle : u < s + n) : cAt u = centerB u := by
+    have hmem : u ∈ List.range' s n := List.mem_range'.mpr ⟨u - s, by omega, by omega⟩
+    exact beq_iff_eq.mp (List.all_eq_true.mp h u hmem)
+  rcases Nat.lt_or_ge u 1000 with h | h
+  · exact check 0 1000 cAt_chk0 (by omega) h
+  · rcases Nat.lt_or_ge u 2000 with h1 | h1
+    · exact check 1000 1000 cAt_chk1 h h1
+    · rcases Nat.lt_or_ge u 3000 with h2 | h2
+      · exact check 2000 1000 cAt_chk2 h1 h2
+      · exact check 3000 1091 cAt_chk3 h2 (by omega)
 
-private def around (m : ℕ) (f : ℕ → Bool) :=
-  f (3*m-1) && (f (3*m) && f (3*m+1))
+private lemma cAt_iff {u : ℕ} (hu : u ≤ 4090) :
+    cAt u = true ↔ 1 ≤ u ∧ (6 * u - 1).Prime ∧ (6 * u + 1).Prime := by
+  rw [cAt_eq_centerB hu, centerB_iff hu]
 
-private theorem at_neighbor {m n : ℕ} {f : ℕ → Bool} (h : around m f = true)
-    (lo : 3*m-1 ≤ n) (hi : n ≤ 3*m+1) : f n = true := by
-  simp only [around, Bool.and_eq_true] at h
-  rcases (by omega : n = 3*m-1 ∨ n = 3*m ∨ n = 3*m+1) with e|e|e
-  · exact e ▸ h.1
-  · exact e ▸ h.2.1
-  · exact e ▸ h.2.2
+private def cList : List ℕ := [1, 2, 3, 5, 7, 10, 12, 17, 18, 23, 25, 30, 32, 33, 38, 40, 45, 47, 52, 58, 70, 72, 77, 87, 95, 100, 103, 107, 110, 135, 137, 138, 143, 147, 170, 172, 175, 177, 182, 192, 205, 213, 215, 217, 220, 238, 242, 247, 248, 268, 270, 278, 283, 287, 298, 312, 313, 322, 325, 333, 338, 347, 348, 352, 355, 357, 373, 378, 385, 390, 397, 425, 432, 443, 448, 452, 455, 465, 467, 495, 500, 520, 528, 542, 543, 550, 555, 560, 562, 565, 577, 578, 588, 590, 593, 597, 612, 628, 637, 642, 653, 655, 667, 670, 675, 682, 688, 693, 703, 705, 707, 710, 712, 723, 737, 747, 753, 758, 773, 775, 787, 798, 800, 822, 828, 835, 837, 850, 872, 880, 903, 907, 913, 917, 920, 940, 942, 943, 957, 975, 978, 980, 1015, 1022, 1033, 1045, 1050, 1060, 1075, 1092, 1095, 1110, 1115, 1117, 1127, 1130, 1132, 1138, 1145, 1158, 1160, 1188, 1202, 1218, 1222, 1225, 1243, 1248, 1258, 1260, 1265, 1293, 1313, 1325, 1335, 1348, 1370, 1372, 1382, 1398, 1405, 1423, 1433, 1438, 1470, 1473, 1477, 1495, 1500, 1502, 1507, 1540, 1547, 1557, 1570, 1572, 1573, 1577, 1605, 1613, 1620, 1628, 1643, 1655, 1668, 1673, 1678, 1682, 1690, 1712, 1717, 1722, 1738, 1743, 1750, 1755, 1785, 1810, 1815, 1823, 1843, 1845, 1853, 1860, 1862, 1892, 1915, 1925, 1950, 1953, 1963, 1972, 1990, 1995, 2007, 2012, 2018, 2027, 2040, 2042, 2063, 2090, 2102, 2137, 2153, 2167, 2168, 2203, 2223, 2233, 2280, 2282, 2285, 2287, 2293, 2305, 2313, 2317, 2322, 2333, 2335, 2347, 2375, 2387, 2398, 2408, 2425, 2427, 2432, 2438, 2478, 2523, 2545, 2548, 2555, 2560, 2597, 2607, 2608, 2622, 2623, 2648, 2662, 2677, 2678, 2690, 2698, 2705, 2727, 2742, 2772, 2775, 2782, 2805, 2817, 2830, 2838, 2865, 2868, 2882, 2898, 2903, 2915, 2930, 2933, 2943, 2947, 2958, 2965, 2973, 2985, 2987, 2993, 2998, 3007, 3008, 3010, 3020, 3022, 3042, 3048, 3052, 3087, 3090, 3152, 3153, 3180, 3190, 3197, 3202, 3230, 3237, 3238, 3245, 3257, 3283, 3292, 3307, 3315, 3327, 3332, 3337, 3358, 3372, 3393, 3407, 3413, 3418, 3425, 3440, 3453, 3458, 3462, 3468, 3483, 3497, 3502, 3503, 3510, 3532, 3553, 3563, 3582, 3587, 3593, 3598, 3600, 3602, 3608, 3623, 3640, 3673, 3682, 3685, 3693, 3712, 3713, 3728, 3747, 3757, 3762, 3770, 3773, 3783, 3790, 3810, 3827, 3838, 3840, 3843, 3867, 3882, 3895, 3923, 3927, 3938, 3945, 3948, 3957, 3972, 3985, 4018, 4030, 4062, 4070]
 
--- The two witnesses for m occupy adjacent 12-bit fields.
-private def pair (m : ℕ) : ℕ × ℕ :=
-  let w := (0x3a0120190110f808a0640171420d908a08703400c0ee08f01200a06b01110c0ee02f00708a03a02d00509300c08700300a00212a0010340280f200711602605f00511b08f02f00306b00202100104d02011608a06701e0b105706e0280640480d50260460191c40ac0d501706b05f0670211420200b604d01e0120dc01117514d06b06405704803a01904600c06701705f00a1650ac08f0640340071bb01201100506b04d05f00302f0020f800102d00c0930480ee00a06404612a06702800713803402600505f04d0ee00304800202f00104602102d02000000003a01e0930570af0aa0ac02811b0ee0260190b60340460171420d911603a06e02102f02003a01201e0111c017a04d0340ac0480d706701900c0d503a01700a1380f704602d02f00712a11601200502001102800301e00202600102f02818d00c02d02601900a03a02102001703400702101e02000508a02601200301100201900104d02d02101702001905700c01e01702800a0ee01202601108900701901201100502601700c00302000200a00101e00c02101200a00705704801e0050190070ee0030050020c000100a00303400201700101200704d0110640050ac02f01200301100200c00106405f04600a15213902800c03400702600a0aa00514d0ee00700302f00200500102d02008f00301e0020b100111b0ee05f0280f808a0260190ac03408701706b04d1c008f04802102f02004601201e0110ee08a04804614209308704601900c11b0d501700a09304d24c0af0d900711603a01200502001103a00301e00203a00108a03408900c06e06701900a11b10c02f0170b10070af02d02f0050d506701200301100202800108704811b02604602803400c02802605700a02602109302002f00702101e02000508f02101e00306b00201900104d02808a0170260190b606b01901704803401701202101109302015c01201e01108f01201100c0ac06b04600a01900c12a08a00a00708905700a00504d0070ee00300500201100100500302000200300101e00200c0010d706e02f00a0d508f02d01904800710e01704600506703a02800304800201200104601121f17508f0340f204d02802102000c0d502601e00a06b0480dc02d02f00706702101900513803401700306400202600108902803402f01901202d01102101703a0200d902f02101e02000c0ee01201100a05703404601902800706701700c00502f02000a00301e00201200101100704d02001200501901103a00300c00204800104600a01900c12a11600a00702001108a00501e00706700300500200c00102d00300a00203a00103a01700c00705f02800a00508f02601200300700204600104d00508a02102000300c00201e00102d00a15212a0930460480070280190280050260170260030930020ee00109306b0210120200110f202003a01e23201e0ee08f02f00c0f208901900a03401908a01701700709303402800510e02f0120030110020110010af08705702d06702102000c08900c01e00a02800a10c0ee02600708900701900502000501700300300200200102800104801e0260120190110b106b06401706b01908f02101700c0f20ac01200a06401108a06701200726401101900505f00c01700300a00200c00105f04600a00708a01201100505700705f00300500210c00100c0030b600200a00106405f0d503a02800709304d02600505f04d11b00303400204800106e0210460201160d502f01e08905704602d0aa08706703a04801916504d02801715b1450f802603a03404d04803a01204601103a02102f02004803402d01e03400c0ee03a03400a09302f02801902d00702601702d0050b609302d00302800201200102001106b03402601e0af08711602602100c02f02001900a02001e02101701e00714202f01e0050280190120030110020d90010190170b602803a01701200c02001101200a01e01101701201100702000c06700500c00a01200300a00200700102d00a00700508a06700500301100200300104600200300100700200c00102d00505700a02100302000200700102801e00a00508a02603a00300700201900104d00502101702000303400201e0010af04812a01204601104d02f05f01908902d15201704800c04d04804600a04602806701201100706b04803a00514204611b00300c00202000105f00a03401e06703a03a00716514206400502f01906700301700203400105f0460dc0d710c08a02801202f01102d02606b02d47224c05704d02f00c02802102000a03a02602601e04d00715c04602800508f02101900302000201700104601e0f808a02f0210c002001901201901103a0170480170d90c004602801900c02601201100a09301115206404d00703a02100c00501100c00a00300a00203a00103400700c00701900500a00501700300300200200102d0010280050210120110030ac00201e0010aa04806702602100c05702001900a03401e02101702000711f0b601e00502f01901200301100204d00101e0190af06e24201701200c04801101900a04603401701201100708900c02100502000a01200300c00200700106e00a05f00527413900700308900200500109308706700300700203400101200502001102600301e00202f00105f02802d00c02602101900a0c004d01e0170280071c002102000506b04801200301100201700102f02106b02002d01901e00c01701201100a0b106b18102801900702601200c0050ac08900a00305f00202100100c00703401100a00506b05f08a00300700200c00101900502d00a0170030640020070011c00af02800521f0120110030480020aa0010640462f61c002100c04802002d00a04601e1bb0f808f00706b0480280050460190260030170020570010d506e06404d0ee02102001203401108f01e05f04815206704603a02f00c06401902d00a08f01708f08702f00718105f02800508a01201100302f00203a00102d02817a17502100c04d02008a00a02801e1750d502100704802016300501e01913900301700202000110c0cd01e0194a415c01701202f01104602602d0191c017a01701201100c06702102000a15212a01e01200c00717a14d00a00506703a01900300700201700100a00517a15203400300700201200101100514d11b01700304800202d00104600c14d11601200a02001108f02801e00713902610c00513800c08a00300a00202100102001704d00715c01e06e00515213901200301100201900104d04612a0170d706702f00c0d503a02d00a28d01204601109300713911602800508f03a00c0030f200200a00105f02f11b08a02100703402003a00506b01e0ee00302800202f00102d02602d01915211b0640170c004d02802102802010c02601e0120480113431bb0b604611602102001902000c01e01701e00a14d10c0d50af0b10070190120110050d501701700306b0020ee00104d00c06701201100a03401106401704800715c11600c00502f00c00a00300a0020ee0010ee00702f00710e00500c0050f800300300200200103a0010280071160ee02100509302008f00301e0020ee00102802104d02008a02601e01911b10c02d0170890480460210200190f80d50170120b10110aa02610e0af13911b01901201100c02101702000a0d503a03a01e00c0070d701200a0050f80d501900300700201700100c00512a10c00a00302f00201200101100712a0ee08f0050ac06b02800300c00202600102600a0930892350d706400708a0210200050b102001e00301e0020ee0010aa08a0ac0890aa0190570191160170b10171650570d70af1630f20d50120120110930110af0aa09304d12a10c08f00c04d00c08f00a04800a2f12d304600704800706e0050460050d500300300200200108f00106e06408f0670b108f21e06b06403a08905f0d508a06703a1d308908705f0640340ee08f0af09305703410e0cd05f02f08f08a05702d09302f0af08706e02d28d08a06e02805704d08702606b0282421c004d0260890480670210460201bb11b02101e04d02006e04605f01e0d508f05f01906b04806701704601908a06703a0171b00570640120570110ee03a05f01203401106e05f05f00c08f06703400a02f00c10c06400a00708a06702f00503400702d0030050021bb00102600302f00202800104d02d08f02604d02104d0200d706e02801e08a02102602016004803a01e04601908f06702101703402006401903401e08a01704801202f01104603a02d01903a01201701104d00c17504602800a28d06701200c01100702600a02f00517a03a00700300c00200500101e00a03a00301e00200700102802601900506702601700326400201700104d02008a02101e01202001101e01201e01106702604601902f00c01901700c00a02101701700a09300701e01200700502101200500301100200300100c00201700100c00a02000c01900a00a0070170120070050f200700500300500200300100300200200100a0010b104d06702100c00718d01100a00504801103a00300700200c00101900500c00a01700300a00200700118105f00700502101200500306b00200300102800215200102600c1420f201200a03401102601702100716502002d00501e00c01200300a0020c000102801e01900706702600c0050f205700a00303400201700101200709301101e00502f02001200301100200c00110c0190af00a03a01701900c04800701700a04600521f0120070030b10020050010200110f800300c0020ac00102800a04d00c06702600a0074c634501700504800702100300500203400101200301100202100106402009302f01e01902d00c03a01705700a0b606b03a01902800701701201100509308908f00303400201200101100c0ac02002d00a02f01e2420d500c0070b608900a00504d0190260030070020570010260050af04802100301200201100102101e0aa0200f803a0cd01e04d00c0d701905700a0d501703401904800703a0170460050ee01201100311f0020120010340111bb14d08a00c08906b02800a02f00c10c02600a0072c30930af00506400702100300500203400101e00305f0023870010af08a08902f02101902d0200d50170aa01e05704d13912a0340280f80120190110b10480af01704602f1bb17502100c04d02001200a01e01112a0ee0280070b604802600501900c08f00300a0020b10010d70210200070d508a01200503401103a0030aa00211b00103a01902f00c08a01702d00a15c1160930870340070af0120110050d508f02600302f0020aa00102d00c10c08a02100a04802008702601e00717514d02600528209302100301900211b00101e01704d0201450f80cd01e1160670190120480110640170460192510f809301703400c05f01201100a10c08f06401201100718606e00c0050ee08a00a00300c00208700100a00717506702600503400706400300500212a00102100302000205f00102d01e14d0f809304809306b0d504602801921f08f0260172550570d703a0640480d508a02101202001108706e03401e11603a06b04d04d00c1630cd01900a08f06702d01704800704603a04600510c08a0120030110020260010870341c014d0c008f04d00c02802102000a03a02602d01e04800714506e04600514d0210190030340020170010b60ac0f806704d02f2aa02f01901202001111b01703a01e18d11f04602802800c02601201100a06b03415201711f00706702100c00502f02000a00301100203a0010b600716506b01900501900c01700300a00204d00108f08a06400712a01201100502001102d00301e00208f00108700c2aa00c02800a01900a08a02601700704d00708700508900502100300300200200101e00116304610c0ee0f803403400c0f80190f700a15201706e02f02f00710e02d02d00503a01201100315b00202800106b02808a02602600c13803406700a14210e0f802102000702f02001e00502d01e06700305f0020340010280190280190260170260170d902f0cd05f05702d0210120120110200110d501e02801e00000002600c0f700c01900a01900a12a0170170070200070dc00501e00501200300300200200106400104d0190d508f01700c0c000c03a00a04800a11b08a01200701100703a0050340050d50030030020020010aa00102f00a13903a10e02d0ac0070cd03a02f00517a10c0280030ac0020260010aa03417511b02f0281380f702602102f02012a11602d01e1c40f202802110e02039102601e01924121e02601721e0f703a0210200190c009301701202001111b08a03401e11f09301901201100c0ee01701900a0b608902d01700c00714d01200a0050b108901200300700202600100c0050f20ac00a00300c00202100100a00721e1c401e0050b100708f00300500221e0010190030ac00201700108906b3362aa0ee0870dc06e0670120cd0110c006b0cd0640d706e08a03a06700c09306b05f00a06b06412a0ee0340070f20b606700506405f0d500302f0020890010ee02d08705f0000000d705f0ac05706e0280b60aa11b02606b04d0c00570dc08a0890570670210480200c004d04601e0dc0ac11b0d50aa06b04d04805f01904d0460670170d70d50b10480cd06404804603a01204601109306b0d505f0af0aa15210c03400c1420ac0af00a0aa06414d11b02f00708903402d00506b05f0f800304800202f00104602803402d08f02606404d05702f10e08a02d02808a0210260200b609304601e0b602812a03a02602104d02002601905701e0ee0170340210480201ef02101e01903a01201701108906b0dc02d04d0190f808a01200c13801101700a0640480d502601200701100c01200501100a02100302000200700102801e00a00506702600a00300700201900100700502101700500306b00200300102800201200102601106b04d06e01905702f10c01702100c04802008a00a04601e0670120110071380f702600504d01915c00300c00205700102100a0480201bb0ee0120070570110460051861380f800301900200c0010af01706e00a14d0670ac06e02f00703a0120110050ee03a04d00304800205f00102800c2f621f02600a0f70d906704602f0072100d50210050f202002d00301e00208f00103a02805703402802605701903a02604d01703402f08702102d02008f02101e01202f01103a01e02d02812a08a02601904800c01901702800a15201702602102000702801201100502601201100302000218100101900c08f02100c00a0f20b101e00a01900711608a00700503401100500302000200300101200200c00106402802d00a02601201901100c00705f01700a00506702100c00300700200a00101100528d24200700302000200500101e00c01700300a00202000106e02101900708f0120110052550ac01700301900206700101200c08901101200a08701111b0ee01200701100c01200500c00a08f00300a00200700112a04600700508a03a00500300700200300100500210c0010050030930020030010c000203a00104d02f2320b106e02d0af06e1390d504803408906b0460280aa08706702606702f2c80f206402d0b10640f80210af0202c321e02801e0ac05f03a0260aa06b0f70d910c0190d90d70210170340200f205706401e1d318612a01202f0110f209302d0190cd06e11b01704d00c06b04d02800a0f70d702601201100708904804600506404602100300c0020c000101e00a0c005f10c0d504d0072aa0d90190050d708901700303a0020570010cd0460d70b610c0120340110b103417510c0b10af21f17502f00c04d02f02d00a06e02d0f803a09300706b0480280050460280260030260020b10011160d50af06408a0210210200ac02002d01e05f01e2101750b103a27d0b60280190dc0190260170640170570340ee0aa0af09302101201201102f01108f01e0aa02d1bb15208a00c04d00c01900a02800a0d501702600704800706e0050460050120030030020020010cd00104d01e0d506708a00c0c008906400a04801915208f01700726409305f0051380f208a0030120020110010ee08718d06e24212a06e05702f00c14503a02d00a31e2d308a06708900711b06702800521012a0260030f700208f00105f02f13911b02d02106b02008a04608901e2b51160670282eb05706e0260570191c011b06b0170000000aa02105f02006703a01e01204d01114d06406e04d17a17503401904800c05f01704600a17510c04602f08900702d01201100511b08f05700304d00202800105f00c08a02603a00a05704806703a04600708f02102000505703401e00303400208a00105f04804d02f04601902f02d15c01703a02d04d04810c0ee0460280ee01202601104803410c02605704614d03a02100c02f02002100a02001e14d0f801e00715b0b108f00502801906700301700203400102d0170890481c00ee02101202001102801201e01106702613810e02f00c06403a00c00a13902101700a04d00703a01e00700517a17500500301100200300101e00201700102d02102000c11b0d701900a0d50120170110ac00704602601900530525100c00301100200a00104d02015c11b01200701100c02100502000a03a00301900200700106701700a00515211601900300700201200101100510c03a02600309300201200101100c14d10c02100a11f02008f02800c00714d02600a00508906b02d00300700202100101700526413801e00304d0020260010280121b001102601905f04802101704602026400c02101e02000a08a01201e0110570070870190340050ee01700c00318d00200a00106e02f12a01201100706b04d01200503401108f00300c00204800102600a02f00c11b08a00a0070f70f20210050200070670030050020f200102600306b0020d500103a01924105702101705702010c06706401e18d0340640120c001112a10c05701904d02f05f01702d00c24c10c0c000a0d904806e0120110073052b00260050f70d908f00300c00206700102100a0f202006404601e0071160f803a00531315b03a0030190020ee0010460170c00340670461630340ee03a05701202f0111520aa02f02d1160ee03402d0b600c0d503a02800a24c03a0280260b100702d02603400511b10c02100302000202100102001e0d502602d01e0b10ac06702d04801908f0210190171380ac01e0170aa04803a02604601214201101901202001102101702001e0c000c03a01e00c00a12a01201100a0930070190170070050ee01700500309300200300101100201200101100709308906700502f00c02100300a00208900101e00a0870071160ee00700515b08900500302000200300101e00211f00103a02105702006701201901127d1d305f01705703424221f01900c16511f01200a02f0112b524c02d00709306b01200501100c0d500300a00206b00111b02600c0070f808f00a00508906b02100300700208a00101e0051380f203a00305f00208a0010480192aa05703a01705f03414d08a0b10890f705708701202f01117a03a06e02d05704d0aa08f02f00c17503a02800a04d04806702604600721f1bb02800504d04802100302000208f00102f01e23204802802104602006702601e01924118d02801705f0570260210200190d90340170120d701106702103a02003402f01901201100c08a01705700a03402f05f01900c00701701200a00504d02f06700300700201200100c00504802000a00301e00208a00100c0070ac02000a00501e01906700300700202000104600501e01910c00301200201100105f04602f01912a03a01701201100c1810ee04d00a06703a02801200c00706402600a00517a03a02f00300700202100100a00511b0f801e00300700202800109300506702601900302000201700106b01e02602108902024108901e01201901102602102001714209301e01902f00c02101701200a0c001101e01904d00701701201100508900c01900300a00201200101100c0b600702100a02000503a01200700306b00200500106e04d02600300700206b00100a0050640480210030070020ac00101200503401103a0030640020c000102801902f00c02601702d00a06b05715203a0c00070210120110050b605701e0030340022f10010b600c06b04d01900a02f02002601701e00704d0480af00504d04601200301100204800101e01704804600000004600c2aa08901200a0200110d501701e00705704d08a00508900c01200300a00203400103a01704600713911600c00503402f00a00301100217500102f00704802f02d00502800c08f00300a00206b00108f02802800708a02602100503402002600301e00202100102102002f02002101e01e0192b01bb01e0170d903403a0190280190f801701701202f0110aa01703402d11601201201101100c1bb01201100a1520ee02600c00c00706e00a00a00510c08f00700300700200500100700506700300300200200100300101900208a00101e01715b00c08705f04800a15c08f0190120110070d70170c00050d508a03a00300c00201200101100a13912a0f20dc02f0070cd03a00c00514d0ee00a00302f00206e0010280070000000260051420ac04600302800206700102602125502006402613801e08a06702802113802002602101e0190ee03a01e01709303403a0210200190d506701701202f01106401703402d14d11601901201100c01701201100a12a10c02d02600c00702801200a00510c02600a0030070020260010070050d50210050032320020030010070020670010170052c821e0190030ac00201700101901224101104601706e05703a01203401106b00c0af01201100a0ee08a02f00c16000702d00a00c0050ee03a00700306b00200500104800702600300500215b00102800306400202100102f0200f705702d01e0f205f0f802105f02015b0f201e01915b08902601709308705704d06e0190570340170120200111420480cd01e04602f06701201100c0f704d01900a0b604d21f01700c0070f204800a0050480460120030070020d90010210050ac02002600300c0020340010af00a0ac06b08a02101900713802f0170050cd02d0ee00304d00203400101901202801111b0170480260d902f0aa04602d00c06701201100a0c00200aa06401e00728d17a00c0051d31c400a00301900203a0010170070b602002100502001e08f0030120020110010ee08a04801908a0670190170ac00c02d0170aa00a1c008f04d01201100702801201100508a02604800300c00203a00100c00a08a02102000a0b100708701e0070052420ee0050030ac00200300102f00201700104d02d0f209306702106b02014d01201e01121e0f70460260d908908f06701900c0f208901700a08702017a08a01e00728218d01200505701102600301900209300106401705700c06702102000a1420d901e01201100724c21f02f0050f708901900300c00201700104600a0f20d90af02804800702601201100521e06b0460030b600202100102000c1c40c001e00a0b106417a0670480072640c001900505f0340170030480020b600105f04603402f11601202d01106b0570d50aa09302f00000002800c0b10ac02600a06404d08f03a0280070ac04d02100504802002600301e00204800102d02104602006702101e0190ac05701e0170ac0aa1750260930192410c001701208901102101703a02009304d01e01201100c02101201100a04803401e01900c0070ee01700a00508902f00a00300700201200100700509308900500302800200300100c00216000102100a09302011602600c00703402000a00506b01e02100300700202f00101700502d01903a00301700211f00101901202801106701702601206b01108f06404d00c14d01201100a02000c05f02d00a00721f21000c00508900700a00300500202600100700306b00200500105f04d02100301200201100103a01e0570480ee03a04d04605700c06701903400a10c01704803404d0070af04602f00517a01201100304800202d00104804617512a02800c06b04802600a04603403a0260640070ac04d02100502f02002100301e00204800103a01e0480460000000280190f20340190170480340ee01708704603402f02101202001102601201e0110d902f10e03a02800c08a02100c00a04d03401700a0280071bb15200700502f02000500301100200300101e0020200010d708f01900c0d501201100a21e0f70260170190070f80ee00c00502001100a00301100215c00101200701100c02100500c00a0ee00300a00200700115201700700515206700500300700200300100500214d00102600300c00201200100c00a12a0d501e00a0200070dc08f00700515c08f0050030b100200300100700208a0010170050f20ac01200301100211b00104d01205701103a02102000c14d11601e00a09300c04603a00a00717a15c01900504d00701700300500210c00102d00304800201200102001114d03a02801e0ac09306e02604800c13908f01900a0f70b102101702000708a06701e0050ac0890120030110020f800101e01911f0340280170c000c12a02601900a0f702f0170120110070ee02102000509306b01200300c00215200102600a14213808a01900c00708f01700a0050890200260030070020120010110050b106b02100301900206700101700c08905706400a0870640d508a0120070d90110170050d705f03a00305f00200c00103a01201100a15211605703404800714510e00c00514d10c00a00306b00202d00102f00710c0f802800509304d02600304d00202600103a02806b0480260210460200d502102001e08903402101e0570200f806701e01905702f01901705f02d03a01703a01911f0b10170120280110ee01202601104d03408f01201100c10c0ee00c00a02f02002d00a00c00711b0d500700509304d00500300700200300100500204800102600304600202100102001202001102101e02001e08f03a08701e03400c0aa01901900a08a01701901702f00708701702d00503a01201100301100201200102801117a10c02600c02f00c02100a00c00a0f802600a00702000702d0050070050210030030020020010030010190020260010210170c002001901201e01102101702001209301108701e01900c06701201100a06b00c06401900a0070ee01700c00501100700a00300500201200100700300c00200500102d00a08f00300c00200700102100a02000511b08a0070030480020050010480460d500301900202000106701703401e08f0670640480c004d04601201901108f08a02d01706b04805f03a04600c0ee08a01200a03401108702603400712a03a05700502f00c02100300a00215200102d01e0ac0070af0670280050f806701900303400201700108704811b11604602102f02002101201e01108f02606b01e0b604d0aa06e01900c06702101700a09304801e01704600706703a01200502001101200301100201700104d03408900c08a05f00c00a08f01201100a06b00704602d0070050d508a00500301100200300106400202600104d00702f00c02100502000a02100301e00200700104601e02800508a06701900304d00201700106e02f11601702d02104802002d01201e01103a01202801106b04d02802601900c03a02600c00a0ac04802100a02000706702100700508901100500305f00200300101900200c00101901705700a02601704803a02f00702801201100502101201100303400201e00102800c15202100c00a04802f01900a02d00703a01700700504802000500301e00200300101100206b00106704608701908f01201100c05702002d00a06401e0ee08a00c00703401100a00503401902600300700200c00104600502d00a02100301200200700106401e02800517503a02600300c00201900102800a03a01702602102000702602101e00502601201100302000202100101e01908f02101700c08903401700a04d01906702601200702f01101200502d01101700301200200c00101e01200c00a02101201100a00c00701e01900700508a01700500300700200300100500201200100500304800200300101900200300100c00206b00102100a02f02000000000c00702001100a00506401e06700300700200c00101200501100a02600301700200700102101200c00503a02100a00301100201e00100c00708a06700a00508900c01700300700201700102100502000701200300500201200101100302000202800101900c08a02600c00a05703404600a0190070d502100700502f01100500302d00200300101200200c00106701902800a03a01704802600c00704603a00a00503a01201100300700206400101e00500000000c00304d00200a00102801912a03a0170070b604802800504804602600301200201100102802604801e02602102f02002f00c02101e01900a0f802101e01704d00701e01902800502601701200301100201700103402f01701202001102000c01e01201100a10c01201100c08900701900a00c00503a01700700309300200500102000701200300500201100100500301e00200300100c00200c00101700a01900a08a03a01700700000001200501100502600300300200200101200101100c0ee02101900a02000c01701200a00700000000a0050890070120030050020170010050030d900200300100700201200100a00506b01101e00300700200000000c00505700c00a00300a00201700101e0070c000706400502f00501200300300200200101700104d02f00000002800c05704801200a0460110000000280070b108902100502000c0f800300a00204d0010670210200070f80d50190050ac04801700304600208f00104801905703401701203401108f08a0890480c002f03a01201100c0d508a02d00a0000000aa08700c0070ee03a00a00504803402600300700203a00102100502f02002100301e0020d500102801e09308902d0260280190d508f0190170b108902101708702008a02601e01202001102801201e01102602102001902f00c01e01700c00a06702101700a04d00701901200700508a01700500301100200300100c00201200101100a02000c08a02600a0070d501200c00506b00700a00300500208f00100700306b00200500106405f06700300700201100101700506405f00000004800200c00103a01201100a08f0670aa06b0570070aa06400c00506703a00a00304d00205f00102f00700000002100504802002600301e00208f00102f02804d04802602102001908f08a01e01706b0480280210460200670260190120ac01102801706405702602102001903400c01701201100a03a02103a02002f00701901200c00506701700a00302f00201900100c00701701200a00504802f02600300700201200100c00504d02000a00301e00202600100c00704802000a00501e01902100300700202000101700501e01902600301200201100101901201901102101701701201100c04601e00c00a02101201100a00c00701e01900700500000000500300700200300100500201200100700300700200500101e00501200300300200200100a00104d01900000000c00700000000a00501e01103a00300700201100101900501900c01700300a00200c00100000000a00702101201100501100701e00300500203a00100c00300c00200a00103400a02601702100702000702800501e00501200300300200200101e00104601900000001700c00000001900a08705702601701200705701101900505702001200301100200c00100000004d00a03a01201100c02f00701700a02d00500000000700302f00200500102801101200300700206b00102d00502800c02100300a00202000101e00a01e00700000000700500000000500301900200300101700203400100000002f01900000001201102f01103a01902f02d00000001200c01100c02600a02800a00000001100700c00702100500a00502600300300200200100a00101e00506702100700303400200500104601906700301700202f00101701202001100000001e01203401103a01201100c00000001100a02f00c03a01700a00700000000a00502000700a00300500200000000500302f00200300100c00200300100a00202000104602601e00700000001200502001102100301900200000001e01702000c06402101900a00000001701201100705f01701900500000001200300c00201200101100a00000002f01200c00702d01200a00500000000a00300700202800100700500000000500300700200300100500202100100500300000000300101900202100102001700000001e01902001e00000001e01204d01100000003401901701201701103400c03a01702f00a00000001100c01100701200a01100500000000700300c00200500100c00a00000000700200700102100500700502600300300200200100300101e00202100102001900000001e01702001900000001e01700000001901202001100000001901202f01100000002d00c00000001100a02000c01701200a00700000000c00500000000a00300500200000000700302000200500100c00700000000500201100102100300700200000001700502f00c02800300a00202600101701201100700000002800500000001200300c00201200101100a00000002602100c00702601900a00500000000a00300700202100100700500000000500300000000300101900202100101200c00000001700a00000000000001200701100c01200501100a01700300000000700101901200a00501701200a00300700201700100700500000000500301100200300100700200000000700500000000500300a00200300100700200700100000000700500000000300200200100300100700200000000700500000000500300a00200300100700200700100000000a005000000003002002001000000007005000000005003000000003001005002000000000000000000003001000000000000000000000000000000000000000000000000 : ℕ) >>> (24*m)
-  (w%4096, (w/4096)%4096)
+private lemma cList_pw : cList.Pairwise (· < ·) := by decide +kernel
+private lemma cList_filter : (List.range 4091).filter cAt = cList := by decide +kernel
 
-private def check (m : ℕ) : Bool :=
-  if m < 4090 then
-    let (u,v) := pair m
-    if u = 0 then around m (fun n => plateau n == listed n)
-    else pairOK m u v && around m (fun n => !listed n)
-  else true
+private lemma mem_cList {u : ℕ} : u ∈ cList ↔ u ≤ 4090 ∧ cAt u = true := by
+  rw [← cList_filter, List.mem_filter, List.mem_range]
+  simp only [Nat.lt_succ_iff]
 
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_0 : allBelow 64 (fun j => check (0*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_1 : allBelow 64 (fun j => check (1*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_2 : allBelow 64 (fun j => check (2*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_3 : allBelow 64 (fun j => check (3*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_4 : allBelow 64 (fun j => check (4*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_5 : allBelow 64 (fun j => check (5*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_6 : allBelow 64 (fun j => check (6*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_7 : allBelow 64 (fun j => check (7*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_8 : allBelow 64 (fun j => check (8*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_9 : allBelow 64 (fun j => check (9*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_10 : allBelow 64 (fun j => check (10*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_11 : allBelow 64 (fun j => check (11*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_12 : allBelow 64 (fun j => check (12*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_13 : allBelow 64 (fun j => check (13*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_14 : allBelow 64 (fun j => check (14*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_15 : allBelow 64 (fun j => check (15*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_16 : allBelow 64 (fun j => check (16*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_17 : allBelow 64 (fun j => check (17*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_18 : allBelow 64 (fun j => check (18*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_19 : allBelow 64 (fun j => check (19*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_20 : allBelow 64 (fun j => check (20*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_21 : allBelow 64 (fun j => check (21*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_22 : allBelow 64 (fun j => check (22*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_23 : allBelow 64 (fun j => check (23*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_24 : allBelow 64 (fun j => check (24*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_25 : allBelow 64 (fun j => check (25*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_26 : allBelow 64 (fun j => check (26*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_27 : allBelow 64 (fun j => check (27*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_28 : allBelow 64 (fun j => check (28*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_29 : allBelow 64 (fun j => check (29*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_30 : allBelow 64 (fun j => check (30*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_31 : allBelow 64 (fun j => check (31*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_32 : allBelow 64 (fun j => check (32*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_33 : allBelow 64 (fun j => check (33*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_34 : allBelow 64 (fun j => check (34*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_35 : allBelow 64 (fun j => check (35*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_36 : allBelow 64 (fun j => check (36*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_37 : allBelow 64 (fun j => check (37*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_38 : allBelow 64 (fun j => check (38*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_39 : allBelow 64 (fun j => check (39*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_40 : allBelow 64 (fun j => check (40*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_41 : allBelow 64 (fun j => check (41*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_42 : allBelow 64 (fun j => check (42*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_43 : allBelow 64 (fun j => check (43*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_44 : allBelow 64 (fun j => check (44*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_45 : allBelow 64 (fun j => check (45*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_46 : allBelow 64 (fun j => check (46*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_47 : allBelow 64 (fun j => check (47*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_48 : allBelow 64 (fun j => check (48*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_49 : allBelow 64 (fun j => check (49*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_50 : allBelow 64 (fun j => check (50*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_51 : allBelow 64 (fun j => check (51*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_52 : allBelow 64 (fun j => check (52*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_53 : allBelow 64 (fun j => check (53*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_54 : allBelow 64 (fun j => check (54*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_55 : allBelow 64 (fun j => check (55*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_56 : allBelow 64 (fun j => check (56*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_57 : allBelow 64 (fun j => check (57*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_58 : allBelow 64 (fun j => check (58*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_59 : allBelow 64 (fun j => check (59*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_60 : allBelow 64 (fun j => check (60*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_61 : allBelow 64 (fun j => check (61*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_62 : allBelow 64 (fun j => check (62*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock_63 : allBelow 64 (fun j => check (63*64+j)) = true := by decide +kernel
-set_option maxRecDepth 2048 in
-set_option maxHeartbeats 600000 in
-private theorem centerBlock (b : ℕ) (hb : b < 64) : allBelow 64 (fun j => check (b*64+j)) = true := by
-  interval_cases b
-  · exact centerBlock_0
-  · exact centerBlock_1
-  · exact centerBlock_2
-  · exact centerBlock_3
-  · exact centerBlock_4
-  · exact centerBlock_5
-  · exact centerBlock_6
-  · exact centerBlock_7
-  · exact centerBlock_8
-  · exact centerBlock_9
-  · exact centerBlock_10
-  · exact centerBlock_11
-  · exact centerBlock_12
-  · exact centerBlock_13
-  · exact centerBlock_14
-  · exact centerBlock_15
-  · exact centerBlock_16
-  · exact centerBlock_17
-  · exact centerBlock_18
-  · exact centerBlock_19
-  · exact centerBlock_20
-  · exact centerBlock_21
-  · exact centerBlock_22
-  · exact centerBlock_23
-  · exact centerBlock_24
-  · exact centerBlock_25
-  · exact centerBlock_26
-  · exact centerBlock_27
-  · exact centerBlock_28
-  · exact centerBlock_29
-  · exact centerBlock_30
-  · exact centerBlock_31
-  · exact centerBlock_32
-  · exact centerBlock_33
-  · exact centerBlock_34
-  · exact centerBlock_35
-  · exact centerBlock_36
-  · exact centerBlock_37
-  · exact centerBlock_38
-  · exact centerBlock_39
-  · exact centerBlock_40
-  · exact centerBlock_41
-  · exact centerBlock_42
-  · exact centerBlock_43
-  · exact centerBlock_44
-  · exact centerBlock_45
-  · exact centerBlock_46
-  · exact centerBlock_47
-  · exact centerBlock_48
-  · exact centerBlock_49
-  · exact centerBlock_50
-  · exact centerBlock_51
-  · exact centerBlock_52
-  · exact centerBlock_53
-  · exact centerBlock_54
-  · exact centerBlock_55
-  · exact centerBlock_56
-  · exact centerBlock_57
-  · exact centerBlock_58
-  · exact centerBlock_59
-  · exact centerBlock_60
-  · exact centerBlock_61
-  · exact centerBlock_62
-  · exact centerBlock_63
+private def pairsList (m : ℕ) : List ℕ :=
+  cList.filter (fun u => decide (2 * u ≤ m) && cAt (m - u))
 
-theorem finite_range : OMA.R_oeis_a175931_R1.H1 := by
+private def strictList (m : ℕ) : List ℕ :=
+  (pairsList m).filter (fun u => decide (2 * u < m))
+
+private def compA (k : ℕ) : ℕ :=
+  if k ≤ 4 then 1 else
+  let m := (k + 1) / 3
+  let p := (pairsList m).length
+  if k = 3 * m - 1 then p + (if cAt (m - 1) then 1 else 0)
+  else if k = 3 * m then p + (strictList m).length
+  else p + (if cAt m then 1 else 0)
+
+private lemma a129363_eq_compA {k : ℕ} (hk4 : 4 ≤ k) (hk_hi : k ≤ 12269) : A129363 k = compA k := by
+  rcases Nat.eq_or_lt_of_le hk4 with rfl | hk5
+  · rw [a129363_4]; rfl
+  · let m := (k + 1) / 3
+    have hm2 : 2 ≤ m := by dsimp [m]; omega
+    have hm_le : m ≤ 4090 := by dsimp [m]; omega
+    have hk_not4 : ¬ k ≤ 4 := by omega
+    have h3 := OMA.R_oeis_a175931_R1.threeCounts m hm2
+    dsimp only at h3
+    have hp_eq : ((Finset.range (m + 1)).filter fun u => 2 * u ≤ m ∧ (1 ≤ u ∧ (6 * u - 1).Prime ∧ (6 * u + 1).Prime) ∧ (1 ≤ m - u ∧ (6 * (m - u) - 1).Prime ∧ (6 * (m - u) + 1).Prime)).card =
+        (pairsList m).length := by
+      have hnodup : (pairsList m).Nodup := cList_pw.nodup.sublist List.filter_sublist
+      rw [← List.toFinset_card_of_nodup hnodup]
+      congr 1
+      ext u
+      simp only [Finset.mem_filter, Finset.mem_range, List.mem_toFinset, pairsList, List.mem_filter,
+        Bool.and_eq_true, decide_eq_true_eq, mem_cList, and_assoc]
+      constructor
+      · rintro ⟨hlt, hu2m, hu1, hup1, hup2, hmu1, hmup1, hmup2⟩
+        have hu_le : u ≤ 4090 := by omega
+        have hmu_le : m - u ≤ 4090 := by omega
+        exact ⟨hu_le, (cAt_iff hu_le).mpr ⟨hu1, hup1, hup2⟩, hu2m, (cAt_iff hmu_le).mpr ⟨hmu1, hmup1, hmup2⟩⟩
+      · rintro ⟨hu_le, hcu, hu2m, hcm⟩
+        have hmu_le : m - u ≤ 4090 := by omega
+        have hu := (cAt_iff hu_le).mp hcu
+        have hmu := (cAt_iff hmu_le).mp hcm
+        exact ⟨by omega, hu2m, hu.1, hu.2.1, hu.2.2, hmu.1, hmu.2.1, hmu.2.2⟩
+    have hd_eq : (((Finset.range (m + 1)).filter fun u => 2 * u ≤ m ∧ (1 ≤ u ∧ (6 * u - 1).Prime ∧ (6 * u + 1).Prime) ∧ (1 ≤ m - u ∧ (6 * (m - u) - 1).Prime ∧ (6 * (m - u) + 1).Prime)).filter fun u => 2 * u < m).card =
+        (strictList m).length := by
+      have hnodup : (strictList m).Nodup := (cList_pw.nodup.sublist List.filter_sublist).sublist List.filter_sublist
+      rw [← List.toFinset_card_of_nodup hnodup]
+      congr 1
+      ext u
+      simp only [Finset.mem_filter, Finset.mem_range, List.mem_toFinset, strictList, pairsList, List.mem_filter,
+        Bool.and_eq_true, decide_eq_true_eq, mem_cList, and_assoc]
+      constructor
+      · rintro ⟨hlt, hu2m, hu1, hup1, hup2, hmu1, hmup1, hmup2, hu_lt⟩
+        have hu_le : u ≤ 4090 := by omega
+        have hmu_le : m - u ≤ 4090 := by omega
+        exact ⟨hu_le, (cAt_iff hu_le).mpr ⟨hu1, hup1, hup2⟩, hu2m, (cAt_iff hmu_le).mpr ⟨hmu1, hmup1, hmup2⟩, hu_lt⟩
+      · rintro ⟨hu_le, hcu, hu2m, hcm, hu_lt⟩
+        have hmu_le : m - u ≤ 4090 := by omega
+        have hu := (cAt_iff hu_le).mp hcu
+        have hmu := (cAt_iff hmu_le).mp hcm
+        exact ⟨by omega, hu2m, hu.1, hu.2.1, hu.2.2, hmu.1, hmu.2.1, hmu.2.2, hu_lt⟩
+    have hc_m1 : (1 ≤ m - 1 ∧ (6 * (m - 1) - 1).Prime ∧ (6 * (m - 1) + 1).Prime) ↔ cAt (m - 1) = true := by
+      rw [cAt_iff (by omega)]
+    have hc_m : (1 ≤ m ∧ (6 * m - 1).Prime ∧ (6 * m + 1).Prime) ↔ cAt m = true := by
+      rw [cAt_iff hm_le]
+    simp only [compA, if_neg hk_not4]
+    change A129363 k = if k = 3 * m - 1 then (pairsList m).length + (if cAt (m - 1) = true then 1 else 0)
+      else if k = 3 * m then (pairsList m).length + (strictList m).length
+      else (pairsList m).length + (if cAt m = true then 1 else 0)
+    have hcases : k = 3 * m - 1 ∨ k = 3 * m ∨ k = 3 * m + 1 := by dsimp [m]; omega
+    rcases hcases with hk1 | hk2 | hk3
+    · rw [if_pos hk1, hk1, h3.1, hp_eq]
+      simp [hc_m1]
+    · rw [if_neg (by omega), if_pos hk2, hk2, h3.2.1, hp_eq, hd_eq]
+    · rw [if_neg (by omega), if_neg (by omega), hk3, h3.2.2, hp_eq]
+      simp [hc_m]
+
+private def exSub0 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch .empty (.leaf 86067118080)) (.branch (.leaf 36889) (.leaf 60179939400))) (.branch (.branch (.leaf 60205064209) (.leaf 197727893537)) (.branch (.leaf 8665452561) (.leaf 8661248023)))) (.branch (.branch (.branch (.leaf 8602521607) (.leaf 17377003525)) (.branch (.leaf 154715326487) (.leaf 275171586151))) (.branch (.branch (.leaf 17221814310) (.leaf 8610916382)) (.branch (.leaf 42991630368) (.leaf 283627276320))))) (.branch (.branch (.branch (.branch (.leaf 42979033088) (.leaf 25790779417)) (.branch (.leaf 17209231367) (.leaf 198000515082))) (.branch (.branch (.leaf 6154) (.leaf 103184078871)) (.branch (.leaf 146163111969) (.leaf 85970673696)))) (.branch (.branch (.branch (.leaf 17251174403) (.leaf 60205074519)) (.branch (.leaf 17200842785) (.leaf 8988407855))) (.branch (.branch (.leaf 25811750917) (.leaf 103150579782)) (.branch (.leaf 26201821207) (.leaf 17305700565)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 2051) (.leaf 146104420399)) (.branch (.leaf 17305700385) (.leaf 25929191431))) (.branch (.branch (.leaf 8602521625) (.leaf 60200851486)) (.branch (.leaf 36887) (.leaf 17200842895)))) (.branch (.branch (.branch (.leaf 8602521607) (.leaf 86222344250)) (.branch (.leaf 51230) (.leaf 343794663501))) (.branch (.branch (.leaf 17200842769) (.leaf 6149)) (.branch (.leaf 154862116881) (.leaf 1177563478049))))) (.branch (.branch (.branch (.branch (.leaf 17209231367) (.leaf 25908219914)) (.branch (.leaf 85974853649) (.leaf 103297355799))) (.branch (.branch (.leaf 17230202898) (.leaf 60179873792)) (.branch (.leaf 17230202883) (.leaf 154723690503)))) (.branch (.branch (.branch (.leaf 42991652887) (.leaf 8715814982)) (.branch (.leaf 25811750919) (.leaf 885363267754))) (.branch (.branch (.leaf 20497) (.leaf 214874200102)) (.branch (.leaf 8598325258) (.leaf 42991722568))))))) (.branch (.branch (.branch (.branch (.branch (.branch .empty (.leaf 24594)) (.branch (.leaf 197694375968) (.leaf 275200874506))) (.branch (.branch (.leaf 20503) (.leaf 25820139532)) (.branch (.leaf 43054530560) (.leaf 8611100772)))) (.branch (.branch (.branch (.leaf 42979033088) (.leaf 85995825197)) (.branch (.leaf 154744686669) (.leaf 1186010806302))) (.branch (.branch (.leaf 10263) (.leaf 17200842770)) (.branch (.leaf 103276394554) (.leaf 154744686624))))) (.branch (.branch (.branch (.branch (.leaf 4099) (.leaf 60255371264)) (.branch (.leaf 17230202885) (.leaf 275121190959))) (.branch (.branch (.leaf 283627239436) (.leaf 26013077511)) (.branch (.leaf 326711130142) (.leaf 17251174403)))) (.branch (.branch (.branch (.leaf 8686413831) (.leaf 20505)) (.branch (.leaf 6149) (.leaf 43000123495))) (.branch (.branch (.leaf 60171485184) (.leaf 154723715097)) (.branch (.leaf 25799168052) (.leaf 8833214497)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 8602521605) (.leaf 8808038400)) (.branch (.leaf 25929191427) (.leaf 60179910679))) (.branch (.branch (.leaf 42979033088) (.leaf 14346)) (.branch (.leaf 197694349344) (.leaf 155512219660)))) (.branch (.branch (.branch (.leaf 42979033088) (.leaf 25845305361)) (.branch (.leaf 8602521625) (.leaf 275179903014))) (.branch (.branch (.leaf 17314088965) (.leaf 85970663436)) (.branch (.leaf 146163105792) (.leaf 326606309416))))) (.branch (.branch (.branch (.branch (.leaf 6149) (.leaf 17209231467)) (.branch (.leaf 86096478208) (.leaf 197736446052))) (.branch (.branch (.leaf 10280) (.leaf 8598325258)) (.branch (.leaf 6149) (.leaf 85949745255)))) (.branch (.branch (.branch (.leaf 25866272768) (.leaf 43075508242)) (.branch (.leaf 60179910701) (.leaf 17481861132))) (.branch (.branch (.leaf 154723715119) (.leaf 25908219911)) (.branch (.leaf 43088095242) (.leaf 276650)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch .empty (.leaf 103150538790)) (.branch (.leaf 47134) (.leaf 17305700390))) (.branch (.branch .empty (.leaf 8631898164)) (.branch (.leaf 25845305356) (.leaf 26201821191)))) (.branch (.branch (.branch (.leaf 17192454146) (.leaf 6151)) (.branch (.leaf 51252) (.leaf 618924148776))) (.branch (.branch (.leaf 103276353576) (.leaf 25799168007)) (.branch (.leaf 60171485184) (.leaf 154786629662))))) (.branch (.branch (.branch (.branch (.leaf 8598323200) (.leaf 42979033088)) (.branch (.leaf 85949677568) (.leaf 154723690508))) (.branch (.branch (.leaf 214907758602) (.leaf 8661248025)) (.branch (.leaf 10258) (.leaf 17230202898)))) (.branch (.branch (.branch (.leaf 6149) (.leaf 747890587686)) (.branch (.leaf 17209231363) (.leaf 25811750989))) (.branch (.branch (.leaf 43000004608) (.leaf 197706944535)) (.branch (.leaf 8610957382) (.leaf 275075045409)))))) (.branch (.branch (.branch (.branch (.branch .empty (.leaf 214945497088)) (.branch (.leaf 8598325251) (.leaf 42991712328))) (.branch (.branch (.leaf 25790775296) (.leaf 154757244945)) (.branch (.leaf 283887292441) (.leaf 60578338826)))) (.branch (.branch (.branch (.leaf 25790779402) (.leaf 8640266240)) (.branch (.leaf 8728393760) (.leaf 17305700495))) (.branch (.branch (.leaf 60179873792) (.leaf 214874204167)) (.branch (.leaf 154744686644) (.leaf 1229254080537))))) (.branch (.branch (.branch (.branch (.leaf 17221814275) (.leaf 43138441256)) (.branch (.leaf 103150532625) (.leaf 283627276320))) (.branch (.branch (.leaf 6162) (.leaf 215071326208)) (.branch (.leaf 17377003523) (.leaf 85995829325)))) (.branch (.branch (.branch (.leaf 8619331609) (.leaf 17192454146)) (.branch (.leaf 42991616000) (.leaf 154862112785))) (.branch (.branch (.leaf 24621) (.leaf 8724162583)) (.branch (.leaf 25929191427) (.leaf 60179992814))))))) (.branch (.branch (.branch (.branch (.branch (.branch .empty (.leaf 214991726639)) (.branch (.leaf 214882582528) (.leaf 8665442316))) (.branch (.branch (.leaf 8728371218) (.leaf 17200842810)) (.branch (.leaf 60200892511) (.leaf 25799168107)))) (.branch (.branch (.branch (.leaf 8619294720) (.leaf 103150532655)) (.branch (.leaf 257832255488) (.leaf 283627276320))) (.branch (.branch (.leaf 25908219911) (.leaf 17209231363)) (.branch (.leaf 20497) (.leaf 275444215946))))) (.branch (.branch (.branch (.branch (.leaf 10250) (.leaf 8724172830)) (.branch (.leaf 6151) (.leaf 85970716730))) (.branch (.branch (.leaf 85970649088) (.leaf 42991650846)) (.branch (.leaf 17221814304) (.leaf 198147315717)))) (.branch (.branch (.branch (.leaf 25811750919) (.leaf 24599)) (.branch (.leaf 8757716999) (.leaf 60494651562))) (.branch (.branch (.leaf 103213469719) (.leaf 17255368721)) (.branch (.leaf 43075569767) (.leaf 25929191431)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 25790775296) (.leaf 8602521623)) (.branch (.leaf 43088095239) (.leaf 17377003545))) (.branch (.branch (.leaf 17209231393) (.leaf 17221814284)) (.branch (.leaf 17284726784) (.leaf 326996342794)))) (.branch (.branch (.branch (.leaf 17209229312) (.leaf 43054596183)) (.branch (.leaf 25790775296) (.leaf 10273))) (.branch (.branch (.leaf 6151) (.leaf 85949714465)) (.branch (.leaf 8787103767) (.leaf 257866090643))))) (.branch (.branch (.branch (.branch (.leaf 10247) (.leaf 146196666386)) (.branch (.leaf 103297366074) (.leaf 154723715244))) (.branch (.branch (.leaf 154715306001) (.leaf 25845305347)) (.branch (.leaf 25811750917) (.leaf 103276394526)))) (.branch (.branch (.branch (.leaf 43025190929) (.leaf 60263770152)) (.branch (.leaf 36911) (.leaf 816463216640))) (.branch (.branch (.leaf 146163105792) (.leaf 42991667230)) (.branch (.leaf 60200859660) (.leaf 1186304380973)))))))))
+private def exSub1 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 154862116881) (.leaf 275242831917)) (.branch (.leaf 6156) (.leaf 146134028431))) (.branch (.branch (.leaf 103150586094) (.leaf 43088105504)) (.branch (.leaf 17230202987) (.leaf 154862098449)))) (.branch (.branch (.branch (.leaf 17192454146) (.leaf 8602521625)) (.branch (.leaf 25845305349) (.leaf 103528056932))) (.branch (.branch (.leaf 103213469726) (.leaf 258146986166)) (.branch (.leaf 214874261647) (.leaf 155218632721))))) (.branch (.branch (.branch (.branch (.leaf 8912963687) (.leaf 85949773896)) (.branch (.leaf 17368614915) (.leaf 86037768224))) (.branch (.branch (.leaf 25790779422) (.leaf 103654029450)) (.branch (.leaf 154757255185) (.leaf 17473472545)))) (.branch (.branch (.branch (.leaf 8665442314) (.leaf 146154754106)) (.branch (.leaf 8619331617) (.leaf 17192454146))) (.branch (.branch (.leaf 275075063855) (.leaf 10007670829)) (.branch (.leaf 258117478440) (.leaf 447251279905)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 9189771336) (.leaf 17305700355)) (.branch (.leaf 60179992646) (.leaf 17284728864))) (.branch (.branch (.leaf 60226011136) (.leaf 1186304366597)) (.branch (.leaf 8602521605) (.leaf 103297370282)))) (.branch (.branch (.branch (.leaf 25811750922) (.leaf 619196731425)) (.branch (.leaf 885342087178) (.leaf 146154764321))) (.branch (.branch (.leaf 43117492262) (.leaf 8686551175)) (.branch (.leaf 283627239456) (.leaf 197811816506))))) (.branch (.branch (.branch (.branch (.leaf 146322489344) (.leaf 154786605073)) (.branch (.leaf 85949784151) (.leaf 8665438215))) (.branch (.branch (.leaf 197811771399) (.leaf 60423262311)) (.branch (.leaf 146226030610) (.leaf 42979190931)))) (.branch (.branch (.branch (.leaf 60704167954) (.leaf 25874665549)) (.branch (.leaf 258117474407) (.leaf 86037778444))) (.branch (.branch (.leaf 43117588552) (.leaf 146247069831)) (.branch (.leaf 25929191431) (.leaf 17502832678))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 146247274639) (.leaf 601727486087)) (.branch (.leaf 25841111047) (.leaf 885363196004))) (.branch (.branch (.leaf 25929191427) (.leaf 17599301670)) (.branch (.leaf 17481861123) (.leaf 197673367599)))) (.branch (.branch (.branch (.leaf 60934858852) (.leaf 42979068041)) (.branch (.leaf 17209231383) (.leaf 258264293401))) (.branch (.branch (.leaf 8686499892) (.leaf 275075076129)) (.branch (.leaf 154778212369) (.leaf 146196697326))))) (.branch (.branch (.branch (.branch (.leaf 43088109600) (.leaf 17397975070)) (.branch (.leaf 284361238535) (.leaf 86088095887))) (.branch (.branch (.leaf 60263766034) (.leaf 25845305361)) (.branch (.leaf 17255368716) (.leaf 8602521605)))) (.branch (.branch (.branch (.leaf 25790779609) (.leaf 198734579757)) (.branch (.leaf 43025190929) (.leaf 60263770157))) (.branch (.branch (.leaf 8661315624) (.leaf 43314602031)) (.branch (.leaf 86088095777) (.leaf 283627290694)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 43054678188) (.leaf 197811775495)) (.branch (.leaf 215180398632) (.leaf 17481861125))) (.branch (.branch (.leaf 8640286743) (.leaf 85970663531)) (.branch (.leaf 42979080330) (.leaf 257836511264)))) (.branch (.branch (.branch (.leaf 17209229312) (.leaf 326585311257)) (.branch (.leaf 25811750929) (.leaf 8749365281))) (.branch (.branch (.leaf 284508076062) (.leaf 43117656312)) (.branch (.leaf 17230202905) (.leaf 214874290263))))) (.branch (.branch (.branch (.branch (.leaf 24616) (.leaf 86264297510)) (.branch (.leaf 17314089000) (.leaf 43000018961))) (.branch (.branch (.leaf 103150532745) (.leaf 283899875351)) (.branch (.leaf 85995866189) (.leaf 275075059757)))) (.branch (.branch (.branch (.leaf 154715305994) (.leaf 8619356230)) (.branch (.leaf 14348) (.leaf 146197209466))) (.branch (.branch (.leaf 214916256042) (.leaf 498614689862)) (.branch (.leaf 60179908660) (.leaf 2131427862568)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 619050006720) (.leaf 155218632721)) (.branch (.leaf 9009375262) (.leaf 662230306886))) (.branch (.branch (.leaf 8598325266) (.leaf 60452528175)) (.branch (.leaf 17284728835) (.leaf 198134736941)))) (.branch (.branch (.branch (.leaf 43146811410) (.leaf 25790779487)) (.branch (.leaf 43088099360) (.leaf 155050856465))) (.branch (.branch (.leaf 154715326496) (.leaf 146154795151)) (.branch (.leaf 17314088993) (.leaf 146188378189))))) (.branch (.branch (.branch (.branch (.leaf 26809995274) (.leaf 103247055186)) (.branch (.leaf 146226026501) (.leaf 17230202887))) (.branch (.branch (.leaf 17200842769) (.leaf 8686510157)) (.branch (.leaf 154744672268) (.leaf 8891930662)))) (.branch (.branch (.branch (.leaf 8602521607) (.leaf 275179933741)) (.branch (.leaf 25929191447) (.leaf 42979039265))) (.branch (.branch (.leaf 258000095270) (.leaf 25908219914)) (.branch (.leaf 17255368711) (.leaf 284361289760)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 25866276934) (.leaf 275179902981)) (.branch (.leaf 197811843144) (.leaf 601597417685))) (.branch (.branch (.leaf 86004322442) (.leaf 386840668167)) (.branch (.leaf 25790779399) (.leaf 498816053383)))) (.branch (.branch (.branch (.leaf 43000029271) (.leaf 326660804620)) (.branch (.leaf 8715778060) (.leaf 275683250201))) (.branch (.branch (.leaf 60452554782) (.leaf 25874665524)) (.branch (.leaf 86067165242) (.leaf 197673445471))))) (.branch (.branch (.branch (.branch (.leaf 618840215570) (.leaf 498518210607)) (.branch (.leaf 103184150666) (.leaf 25811750917))) (.branch (.branch (.leaf 86004213772) (.leaf 619091900446)) (.branch (.leaf 326849542162) (.leaf 60180310299)))) (.branch (.branch (.branch (.leaf 10250) (.leaf 43117656202)) (.branch (.leaf 146163116042) (.leaf 103238623279))) (.branch (.branch (.leaf 60226158774) (.leaf 1186409238546)) (.branch (.leaf 42991667252) (.leaf 662041532454))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 447041540119) (.leaf 17251174507)) (.branch (.leaf 42991652922) (.leaf 198000570420))) (.branch (.branch (.leaf 43025180689) (.leaf 17251174403)) (.branch (.leaf 8665438213) (.leaf 86004250762)))) (.branch (.branch (.branch (.leaf 8686417950) (.leaf 60263827559)) (.branch (.leaf 103653840919) (.leaf 154753075347))) (.branch (.branch (.leaf 25845305361) (.leaf 2389188872262)) (.branch (.leaf 283627235358) (.leaf 1521622224919))))) (.branch (.branch (.branch (.branch (.leaf 60297595057) (.leaf 154757240849)) (.branch (.leaf 86192961561) (.leaf 17230202885))) (.branch (.branch (.leaf 17796433925) (.leaf 43025205280)) (.branch (.leaf 146217637911) (.leaf 25790779399)))) (.branch (.branch (.branch (.leaf 17200842775) (.leaf 8686499950)) (.branch (.leaf 17209231372) (.leaf 327457716234))) (.branch (.branch (.leaf 25929191442) (.leaf 60347765034)) (.branch (.leaf 8640276550) (.leaf 343840800875)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 60264196344) (.leaf 86004217901)) (.branch (.leaf 17255368716) (.leaf 1186597967879))) (.branch (.branch (.leaf 8602521612) (.leaf 85949714575)) (.branch (.leaf 60179925022) (.leaf 154753075232)))) (.branch (.branch (.branch (.leaf 146477684766) (.leaf 146196818027)) (.branch (.leaf 43000072250) (.leaf 8602521625))) (.branch (.branch (.leaf 257836470297) (.leaf 60851173551)) (.branch (.leaf 499780687910) (.leaf 275243022584))))) (.branch (.branch (.branch (.branch (.leaf 8686499917) (.leaf 8640313369)) (.branch (.leaf 8665438225) (.leaf 60171532526))) (.branch (.branch (.leaf 85970686220) (.leaf 945605861401)) (.branch (.leaf 103175790729) (.leaf 2045528526860)))) (.branch (.branch (.branch (.leaf 86004228128) (.leaf 25908219934)) (.branch (.leaf 86037823535) (.leaf 17251174418))) (.branch (.branch (.leaf 17502832650) (.leaf 197757386859)) (.branch (.leaf 258117751022) (.leaf 8778692655)))))))))
+private def exSub2 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 25811751019) (.leaf 197706973242)) (.branch (.leaf 197727893529) (.leaf 3884609181706))) (.branch (.branch (.leaf 1263441883246) (.leaf 86034008386)) (.branch (.leaf 618840314094) (.leaf 25937580132)))) (.branch (.branch (.branch (.leaf 60179921039) (.leaf 601693976628)) (.branch (.leaf 214916243698) (.leaf 25845305351))) (.branch (.branch (.leaf 1229820270597) (.leaf 42979521090)) (.branch (.leaf 8787077143) (.leaf 25790779954))))) (.branch (.branch (.branch (.branch (.leaf 1186304374802) (.leaf 275179903014)) (.branch (.leaf 446999580695) (.leaf 17502832692))) (.branch (.branch (.leaf 86025199763) (.leaf 885363073049)) (.branch (.leaf 386945529866) (.leaf 103528042671)))) (.branch (.branch (.branch (.leaf 197736292544) (.leaf 921396320326)) (.branch (.leaf 2561365008424) (.leaf 447041540119))) (.branch (.branch (.leaf 42979244370) (.leaf 197757259946)) (.branch (.leaf 42979313811) (.leaf 2389398556697)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 154862112785) (.leaf 748045776926)) (.branch (.leaf 8602521630) (.leaf 103267995751))) (.branch (.branch (.leaf 17200843020) (.leaf 43025205335)) (.branch (.leaf 25799168107) (.leaf 499214456839)))) (.branch (.branch (.branch (.leaf 43084109971) (.leaf 886348724296)) (.branch (.leaf 43088150575) (.leaf 662460977177))) (.branch (.branch (.leaf 17230202898) (.leaf 26071797772)) (.branch (.leaf 275494547734) (.leaf 154786605066))))) (.branch (.branch (.branch (.branch (.leaf 919865399329) (.leaf 103247339697)) (.branch (.leaf 146163142694) (.leaf 86633568428))) (.branch (.branch (.leaf 25845305361) (.leaf 1263735474279)) (.branch (.leaf 198000545830) (.leaf 17901291543)))) (.branch (.branch (.branch (.leaf 885342087198) (.leaf 17230202903)) (.branch (.leaf 60452647087) (.leaf 275276861787))) (.branch (.branch (.leaf 60205064209) (.leaf 26369593362)) (.branch (.leaf 214874208268) (.leaf 447293229114))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 60432085317) (.leaf 215365321281)) (.branch (.leaf 103184109781) (.leaf 859706505246))) (.branch (.branch (.leaf 8665466912) (.leaf 9206544484)) (.branch (.leaf 25908219922) (.leaf 60431538214)))) (.branch (.branch (.branch (.leaf 10007629862) (.leaf 447075063831)) (.branch (.leaf 8891985978) (.leaf 60180021490))) (.branch (.branch (.leaf 86025189408) (.leaf 284046676000)) (.branch (.leaf 42991677547) (.leaf 17209231398))))) (.branch (.branch (.branch (.branch (.leaf 103175862409) (.leaf 498816006184)) (.branch (.leaf 499348693032) (.leaf 405035558935))) (.branch (.branch (.leaf 146393860154) (.leaf 146155223582)) (.branch (.leaf 103402213709) (.leaf 197862275182)))) (.branch (.branch (.branch (.leaf 17251174648) (.leaf 344331401288)) (.branch (.leaf 25841111112) (.leaf 197728155795))) (.branch (.branch (.leaf 26768052234) (.leaf 215050565770)) (.branch (.leaf 404301551626) (.leaf 154715326511)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 816945567802) (.leaf 283656650822)) (.branch (.leaf 42979098671) (.leaf 198755561544))) (.branch (.branch (.leaf 2990882695193) (.leaf 275444420986)) (.branch (.leaf 60704167946) (.leaf 103276362080)))) (.branch (.branch (.branch (.leaf 404762955799) (.leaf 103213826500)) (.branch (.leaf 446970277946) (.leaf 258557966406))) (.branch (.branch (.leaf 8602521605) (.leaf 60200882216)) (.branch (.leaf 8602521612) (.leaf 85971198250))))) (.branch (.branch (.branch (.branch (.leaf 25929191431) (.leaf 747773448405)) (.branch (.leaf 198566883463) (.leaf 275599333414))) (.branch (.branch (.leaf 17209231498) (.leaf 8602521647)) (.branch (.leaf 17276340511) (.leaf 9021958167)))) (.branch (.branch (.branch (.leaf 86004566263) (.leaf 4666800744495)) (.branch (.leaf 215180398644) (.leaf 748360364077))) (.branch (.branch (.leaf 146163111946) (.leaf 60226076854)) (.branch (.leaf 103150555169) (.leaf 283627276318)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 43000553805) (.leaf 154715326601)) (.branch (.leaf 85971155486) (.leaf 3249734166540))) (.branch (.branch (.leaf 499612971048) (.leaf 103444187239)) (.branch (.leaf 8661299258) (.leaf 17200843099)))) (.branch (.branch (.branch (.leaf 2681410209930) (.leaf 17481861302)) (.branch (.leaf 601597411328) (.leaf 42991759432))) (.branch (.branch (.leaf 1229283403783) (.leaf 60871995527)) (.branch (.leaf 25908219911) (.leaf 42979100885))))) (.branch (.branch (.branch (.branch (.leaf 86318981255) (.leaf 662146394145)) (.branch (.leaf 284046675980) (.leaf 387406895342))) (.branch (.branch (.leaf 103214002509) (.leaf 326711396569)) (.branch (.leaf 85970673696) (.leaf 154862127156)))) (.branch (.branch (.branch (.leaf 214874300703) (.leaf 154778216465)) (.branch (.leaf 8778821704) (.leaf 661789919342))) (.branch (.branch (.leaf 8619342162) (.leaf 197673377964)) (.branch (.leaf 17209231378) (.leaf 197988018228)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 17578330124) (.leaf 283899906078)) (.branch (.leaf 25790779409) (.leaf 404637233322))) (.branch (.branch (.leaf 60452509719) (.leaf 60256184962)) (.branch (.leaf 17200842790) (.leaf 86088099852)))) (.branch (.branch (.branch (.leaf 60200913134) (.leaf 86025380017)) (.branch (.leaf 60549130412) (.leaf 155050860561))) (.branch (.branch (.leaf 9986644006) (.leaf 43021054090)) (.branch (.leaf 10066350113) (.leaf 326606272524))))) (.branch (.branch (.branch (.branch (.leaf 8665442321) (.leaf 404343488512)) (.branch (.leaf 403945066529) (.leaf 17230202932))) (.branch (.branch (.leaf 43046494450) (.leaf 8686495821)) (.branch (.leaf 154723715112) (.leaf 4658730899481)))) (.branch (.branch (.branch (.leaf 197706922016) (.leaf 1177857038361)) (.branch (.leaf 198692675656) (.leaf 817058875640))) (.branch (.branch (.leaf 17251174748) (.leaf 43088146464)) (.branch (.leaf 85970755656) (.leaf 499214497822))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 2389419597911) (.leaf 1461010379125)) (.branch (.leaf 8724445399) (.leaf 85970714816))) (.branch (.branch (.leaf 25958551624) (.leaf 25929191449)) (.branch (.leaf 8611063903) (.leaf 17628661765)))) (.branch (.branch (.branch (.leaf 25845305356) (.leaf 1651834365977)) (.branch (.leaf 25908219934) (.leaf 662188374559))) (.branch (.branch (.leaf 85950114090) (.leaf 8833224716)) (.branch (.leaf 60179939380) (.leaf 327541594122))))) (.branch (.branch (.branch (.branch (.leaf 17284728935) (.leaf 86058887268)) (.branch (.leaf 146154813657) (.leaf 284046669849))) (.branch (.branch (.leaf 9776959565) (.leaf 275326734669)) (.branch (.leaf 146477883535) (.leaf 154723715649)))) (.branch (.branch (.branch (.leaf 1177542465554) (.leaf 86193391858)) (.branch (.leaf 43146842490) (.leaf 214874474843))) (.branch (.branch (.leaf 43088105484) (.leaf 8661520622)) (.branch (.leaf 198566750218) (.leaf 214882793685)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 146939062295) (.leaf 17305700424)) (.branch (.leaf 60298006971) (.leaf 154723715112))) (.branch (.branch (.leaf 498509821962) (.leaf 1177836081175)) (.branch (.leaf 4537762981900) (.leaf 85970931950)))) (.branch (.branch (.branch (.leaf 327667437593) (.leaf 17943234593)) (.branch (.leaf 618924101670) (.leaf 146163253570))) (.branch (.branch (.leaf 25790779399) (.leaf 1230239731789)) (.branch (.leaf 25790779432) (.leaf 103150555159))))) (.branch (.branch (.branch (.branch (.leaf 42991681673) (.leaf 155784874029)) (.branch (.leaf 197673459784) (.leaf 9500108833))) (.branch (.branch (.leaf 17922263043) (.leaf 25790779564)) (.branch (.leaf 214937114682) (.leaf 8602521607)))) (.branch (.branch (.branch (.leaf 103381498169) (.leaf 154744666129)) (.branch (.leaf 601618407511) (.leaf 8728412207))) (.branch (.branch (.leaf 2045444630540) (.leaf 17284728890)) (.branch (.leaf 662041563166) (.leaf 283635679544)))))))))
+private def exSub3 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 259006871690) (.leaf 326849542214)) (.branch (.leaf 86088267883) (.leaf 2131469805626))) (.branch (.branch (.leaf 3808226752542) (.leaf 103276353569)) (.branch (.leaf 60179951716) (.leaf 275171533412)))) (.branch (.branch (.branch (.leaf 104534833287) (.leaf 17221814379)) (.branch (.leaf 60452540439) (.leaf 25929191531))) (.branch (.branch (.leaf 43528511625) (.leaf 1478211233895)) (.branch (.leaf 154715301898) (.leaf 42992185682))))) (.branch (.branch (.branch (.branch (.leaf 499076048908) (.leaf 750184871994)) (.branch (.leaf 25929191431) (.leaf 103268508236))) (.branch (.branch (.leaf 103246993551) (.leaf 257941327884)) (.branch (.leaf 17209231392) (.leaf 327814227978)))) (.branch (.branch (.branch (.leaf 103238613004) (.leaf 155050870809)) (.branch (.leaf 8686465131) (.leaf 661873764370))) (.branch (.branch (.leaf 618798262447) (.leaf 386765185206)) (.branch (.leaf 747722836006) (.leaf 326711126041)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 43109409090) (.leaf 499801745518)) (.branch (.leaf 43025205300) (.leaf 1865051805839))) (.branch (.branch (.leaf 275096016934) (.leaf 25790779539)) (.branch (.leaf 214945616170) (.leaf 25895637069)))) (.branch (.branch (.branch (.leaf 42979039335) (.leaf 85974878255)) (.branch (.leaf 197703014722) (.leaf 1186597976074))) (.branch (.branch (.leaf 24646) (.leaf 43168325915)) (.branch (.leaf 403945066521) (.leaf 60205064209))))) (.branch (.branch (.branch (.branch (.leaf 1186304366650) (.leaf 17209231498)) (.branch (.leaf 60892925985) (.leaf 258117575053))) (.branch (.branch (.leaf 43000100916) (.leaf 326660821062)) (.branch (.leaf 25811750942) (.leaf 17796433938)))) (.branch (.branch (.branch (.leaf 198281619508) (.leaf 1178276468741)) (.branch (.leaf 2131490773022) (.leaf 43167824110))) (.branch (.branch (.leaf 17397975793) (.leaf 601727541603)) (.branch (.leaf 257895318066) (.leaf 8686471213))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 9022015526) (.leaf 103276466549)) (.branch (.leaf 9395292200) (.leaf 86037823730))) (.branch (.branch (.leaf 275016384559) (.leaf 8665446417)) (.branch (.leaf 2046019260493) (.leaf 147840878630)))) (.branch (.branch (.branch (.leaf 8602521625) (.leaf 919739574290)) (.branch (.leaf 197706928146) (.leaf 60263766119))) (.branch (.branch (.leaf 146163153109) (.leaf 8728408096)) (.branch (.leaf 86264346676) (.leaf 26013077529))))) (.branch (.branch (.branch (.branch (.leaf 85971259705) (.leaf 26013077599)) (.branch (.leaf 25799168107) (.leaf 2303352424535))) (.branch (.branch (.leaf 10154424367) (.leaf 146163152929)) (.branch (.leaf 275599337482) (.leaf 86037823775)))) (.branch (.branch (.branch (.leaf 103150555579) (.leaf 17305700639)) (.branch (.leaf 43566313575) (.leaf 8631973998))) (.branch (.branch (.leaf 86004269103) (.leaf 146226368850)) (.branch (.leaf 326849579038) (.leaf 86004240597)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 17377003630) (.leaf 1177563609335)) (.branch (.leaf 618894727201) (.leaf 155080210449))) (.branch (.branch (.leaf 344197183528) (.leaf 60746151961)) (.branch (.leaf 26893881362) (.leaf 17209231393)))) (.branch (.branch (.branch (.leaf 1229484726279) (.leaf 447042615874)) (.branch (.leaf 1179241189406) (.leaf 17230202952))) (.branch (.branch (.leaf 17251174472) (.leaf 500682534952)) (.branch (.leaf 154715326679) (.leaf 17251174410))))) (.branch (.branch (.branch (.branch (.leaf 154723694609) (.leaf 1229400844298)) (.branch (.leaf 25874665482) (.leaf 749744470049))) (.branch (.branch (.leaf 8808085562) (.leaf 197673705784)) (.branch (.leaf 17209231378) (.leaf 8665442321)))) (.branch (.branch (.branch (.leaf 214916184312) (.leaf 86025189511)) (.branch (.leaf 25966940167) (.leaf 155197671454))) (.branch (.branch (.leaf 154757244945) (.leaf 17284729070)) (.branch (.leaf 618798258209) (.leaf 25790779409)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 277381984356) (.leaf 86067265613)) (.branch (.leaf 103276394534) (.leaf 601714866206))) (.branch (.branch (.leaf 257836501022) (.leaf 1177437612135)) (.branch (.leaf 498648256552) (.leaf 618873796641)))) (.branch (.branch (.branch (.leaf 9168795678) (.leaf 103150524629)) (.branch (.leaf 146834245662) (.leaf 17200842994))) (.branch (.branch (.leaf 60255529047) (.leaf 327310962733)) (.branch (.leaf 215146838028) (.leaf 8619341927))))) (.branch (.branch (.branch (.branch (.leaf 1890800646191) (.leaf 9168799816)) (.branch (.leaf 8611063918) (.leaf 404049934431))) (.branch (.branch (.leaf 404028925997) (.leaf 257832280256)) (.branch (.leaf 214874200167) (.leaf 344197183500)))) (.branch (.branch (.branch (.leaf 85971136850) (.leaf 283711176791)) (.branch (.leaf 25874665504) (.leaf 155868739601))) (.branch (.branch (.leaf 197727893534) (.leaf 386744676630)) (.branch (.leaf 3412624193576) (.leaf 146125371564)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 60297314304) (.leaf 155185088559)) (.branch (.leaf 17209231532) (.leaf 5913117206566))) (.branch (.branch (.leaf 326996338721) (.leaf 42979080430)) (.branch (.leaf 8661381215) (.leaf 43046781540)))) (.branch (.branch (.branch (.leaf 17209231365) (.leaf 103184660837)) (.branch (.leaf 146133813286) (.leaf 86058754095))) (.branch (.branch (.leaf 197694468168) (.leaf 60872011821)) (.branch (.leaf 283899920442) (.leaf 275201448284))))) (.branch (.branch (.branch (.branch (.leaf 198470281408) (.leaf 919697627169)) (.branch (.leaf 8665456657) (.leaf 275243022604))) (.branch (.branch (.leaf 60423713081) (.leaf 197694472362)) (.branch (.leaf 43000070216) (.leaf 499340285990)))) (.branch (.branch (.branch (.leaf 154715326511) (.leaf 2045570459655)) (.branch (.leaf 8728356874) (.leaf 60494497927))) (.branch (.branch (.leaf 748087679006) (.leaf 197862203584)) (.branch (.leaf 17314089103) (.leaf 8602521630))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 26063409192) (.leaf 661790161066)) (.branch (.leaf 26013077604) (.leaf 17230202983))) (.branch (.branch (.leaf 17305700385) (.leaf 8602521617)) (.branch (.leaf 154715316241) (.leaf 8749355048)))) (.branch (.branch (.branch (.leaf 17192454146) (.leaf 5053788207149)) (.branch (.leaf 214874218543) (.leaf 2079800174625))) (.branch (.branch (.leaf 1179681574930) (.leaf 25908219936)) (.branch (.leaf 103150565514) (.leaf 43088105504))))) (.branch (.branch (.branch (.branch (.leaf 17230202898) (.leaf 43075998008)) (.branch (.leaf 43083927610) (.leaf 155038288064))) (.branch (.branch (.leaf 25811750929) (.leaf 147379490841)) (.branch (.leaf 9168762892) (.leaf 103151067469)))) (.branch (.branch (.branch (.leaf 155784874002) (.leaf 17314088963)) (.branch (.leaf 17209231400) (.leaf 25820139917))) (.branch (.branch (.leaf 103842736235) (.leaf 499214487639)) (.branch (.leaf 283635679302) (.leaf 103213873435)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 2045801142282) (.leaf 447075340621)) (.branch (.leaf 9038735370) (.leaf 86704799961))) (.branch (.branch (.leaf 17221814379) (.leaf 155868745745)) (.branch (.leaf 43243325470) (.leaf 919697627181)))) (.branch (.branch (.branch (.leaf 86360729610) (.leaf 4014171273311)) (.branch (.leaf 283627290761) (.leaf 146246998159))) (.branch (.branch (.leaf 601618389010) (.leaf 499109613608)) (.branch (.leaf 214882689241) (.leaf 5097073416204))))) (.branch (.branch (.branch (.branch (.leaf 86201629020) (.leaf 327604516876)) (.branch (.leaf 43021000841) (.leaf 9483372602))) (.branch (.branch (.leaf 25845305354) (.leaf 215050422415)) (.branch (.leaf 404049893479) (.leaf 25874665479)))) (.branch (.branch (.branch (.leaf 447586814010) (.leaf 17221814409)) (.branch (.leaf 42991735162) (.leaf 257836470304))) (.branch (.branch (.leaf 499633895616) (.leaf 2984008226874)) (.branch (.leaf 3807618541608) (.leaf 42979797370)))))))))
+private def exSub4 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 60452565050) (.leaf 103154747529)) (.branch (.leaf 86067165397) (.leaf 8694802439))) (.branch (.branch (.leaf 197966975046) (.leaf 403945097351)) (.branch (.leaf 154778220561) (.leaf 601597448250)))) (.branch (.branch (.branch (.leaf 155617101862) (.leaf 17314088963)) (.branch (.leaf 618924091432) (.leaf 283627290701))) (.branch (.branch (.leaf 885342091401) (.leaf 26809995289)) (.branch (.leaf 343891261610) (.leaf 1564383127655))))) (.branch (.branch (.branch (.branch (.leaf 17276340276) (.leaf 4967721080839)) (.branch (.leaf 214916188380) (.leaf 147337531415))) (.branch (.branch (.leaf 750457532526) (.leaf 86059174135)) (.branch (.leaf 1847746148385) (.leaf 1186333898889)))) (.branch (.branch (.branch (.leaf 60423211151) (.leaf 154786605073)) (.branch (.leaf 17423140951) (.leaf 26809995336))) (.branch (.branch (.leaf 1229778335767) (.leaf 257991676007)) (.branch (.leaf 17209231363) (.leaf 919699018550)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 146154795111) (.leaf 283929229337)) (.branch (.leaf 146104420399) (.leaf 25908219936))) (.branch (.branch (.leaf 498648256542) (.leaf 17305700495)) (.branch (.leaf 1263735457837) (.leaf 919836180557)))) (.branch (.branch (.branch (.leaf 404049938502) (.leaf 85950040306)) (.branch (.leaf 1503981709855) (.leaf 1186543517741))) (.branch (.branch (.leaf 1160639639949) (.leaf 8954859553)) (.branch (.leaf 8833300557) (.leaf 945794699402))))) (.branch (.branch (.branch (.branch (.leaf 86037819424) (.leaf 60179920991)) (.branch (.leaf 284046721057) (.leaf 214874230842))) (.branch (.branch (.leaf 404125964601) (.leaf 154862102545)) (.branch (.leaf 275613020867) (.leaf 194775)))) (.branch (.branch (.branch (.leaf 26134712397) (.leaf 1186660927526)) (.branch (.leaf 86025369792) (.leaf 1478819336367))) (.branch (.branch (.leaf 8598325453) (.leaf 146188429419)) (.branch (.leaf 85949683855) (.leaf 43075516593))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 498635657228) (.leaf 1479972755479)) (.branch (.leaf 2905255993482) (.leaf 42991693927))) (.branch (.branch (.leaf 661887101306) (.leaf 326585337943)) (.branch (.leaf 103402334315) (.leaf 198000945367)))) (.branch (.branch (.branch (.leaf 386790473805) (.leaf 1186577000455)) (.branch (.leaf 86088181870) (.leaf 1263483809862))) (.branch (.branch (.leaf 103276466501) (.leaf 60205074519)) (.branch (.leaf 945627244857) (.leaf 86298009707))))) (.branch (.branch (.branch (.branch (.leaf 1521873856655) (.leaf 25820139527)) (.branch (.leaf 258097261072) (.leaf 387469854797))) (.branch (.branch (.leaf 601874296969) (.leaf 17481861215)) (.branch (.leaf 326661003434) (.leaf 1461052322075)))) (.branch (.branch (.branch (.leaf 326996348986) (.leaf 86067165522)) (.branch (.leaf 1866876332057) (.leaf 60326781065))) (.branch (.branch (.leaf 103658309824) (.leaf 198692593697)) (.branch (.leaf 602545334279) (.leaf 10863253529)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 2046283517985) (.leaf 103205050391)) (.branch (.leaf 447041851630) (.leaf 60205064209))) (.branch (.branch (.leaf 198017286144) (.leaf 1831870670881)) (.branch (.leaf 258118267347) (.leaf 662230331462)))) (.branch (.branch (.branch (.leaf 25895637044) (.leaf 17314089345)) (.branch (.leaf 155742930996) (.leaf 386765238415))) (.branch (.branch (.leaf 2080072800394) (.leaf 43109107789)) (.branch (.leaf 25790779539) (.leaf 155050870989))))) (.branch (.branch (.branch (.branch (.leaf 601660445005) (.leaf 344016834605)) (.branch (.leaf 17339254961) (.leaf 198566807604))) (.branch (.branch (.leaf 2562015107110) (.leaf 86360930637)) (.branch (.leaf 2081750607972) (.leaf 17377003657)))) (.branch (.branch (.branch (.leaf 60704198701) (.leaf 154744686639)) (.branch (.leaf 601714858017) (.leaf 816937521327))) (.branch (.branch (.leaf 43411056710) (.leaf 17628661763)) (.branch (.leaf 2045591435282) (.leaf 17230202913)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 284780679191) (.leaf 17284728935)) (.branch (.leaf 103402197017) (.leaf 25811750919))) (.branch (.branch (.leaf 214966493256) (.leaf 326660831309)) (.branch (.leaf 86067558647) (.leaf 619217887437)))) (.branch (.branch (.branch (.leaf 2045528588358) (.leaf 146246998021)) (.branch (.leaf 499256408211) (.leaf 344360866090))) (.branch (.branch (.leaf 86089571102) (.leaf 43243913606)) (.branch (.leaf 446978807945) (.leaf 2045654349876))))) (.branch (.branch (.branch (.branch (.leaf 214916143207) (.leaf 8631887889)) (.branch (.leaf 498958971517) (.leaf 1186451185682))) (.branch (.branch (.leaf 2390908551271) (.leaf 103248100086)) (.branch (.leaf 1865051851020) (.leaf 661873932480)))) (.branch (.branch (.branch (.leaf 618840313959) (.leaf 283627239456)) (.branch (.leaf 1177722820631) (.leaf 43138611307))) (.branch (.branch (.leaf 86318827592) (.leaf 275179917450)) (.branch (.leaf 498795026437) (.leaf 17901291543)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 146163142696) (.leaf 17221814304)) (.branch (.leaf 1263454425121) (.leaf 43025190929))) (.branch (.branch (.leaf 284180938847) (.leaf 275892934701)) (.branch (.leaf 155868760111) (.leaf 1478391933211)))) (.branch (.branch (.branch (.leaf 9168896095) (.leaf 103184140431)) (.branch (.leaf 447419539829) (.leaf 661844490327))) (.branch (.branch (.leaf 17255368721) (.leaf 27229425676)) (.branch (.leaf 8602521792) (.leaf 919928512717))))) (.branch (.branch (.branch (.branch (.leaf 103217692719) (.leaf 154778241049)) (.branch (.leaf 1830822289583) (.leaf 275179964911))) (.branch (.branch (.leaf 18215864463) (.leaf 945614239791)) (.branch (.leaf 859735918840) (.leaf 387545495687)))) (.branch (.branch (.branch (.leaf 43021269275) (.leaf 257941389357)) (.branch (.leaf 17230203072) (.leaf 2303520170036))) (.branch (.branch (.leaf 25845305347) (.leaf 17347643410)) (.branch (.leaf 103150528530) (.leaf 60172411422))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 2320590987311) (.leaf 155218618385)) (.branch (.leaf 258297915562) (.leaf 8619356200))) (.branch (.branch (.leaf 146352054605) (.leaf 343840759895)) (.branch (.leaf 945752684827) (.leaf 215146967117)))) (.branch (.branch (.branch (.leaf 386744236380) (.leaf 86025189401)) (.branch (.leaf 103276443725) (.leaf 284046721062))) (.branch (.branch (.leaf 2562224994414) (.leaf 275180384699)) (.branch (.leaf 1522775713902) (.leaf 103511447699))))) (.branch (.branch (.branch (.branch (.leaf 2131700496414) (.leaf 42991683687)) (.branch (.leaf 275599388717) (.leaf 146125576329))) (.branch (.branch (.leaf 283656650859) (.leaf 499214456909)) (.branch (.leaf 257866004652) (.leaf 748045811822)))) (.branch (.branch (.branch (.leaf 8757731423) (.leaf 103381252121)) (.branch (.leaf 1830780155981) (.leaf 859707070797))) (.branch (.branch (.leaf 258021210325) (.leaf 215209834583)) (.branch (.leaf 17221814279) (.leaf 26369593349)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 197757386889) (.leaf 17314088965)) (.branch (.leaf 197727926372) (.leaf 618894799061))) (.branch (.branch (.leaf 215113849280) (.leaf 601727449135)) (.branch (.leaf 275096189170) (.leaf 283899920456)))) (.branch (.branch (.branch (.leaf 43083997271) (.leaf 154778212369)) (.branch (.leaf 602155626711) (.leaf 8787148870))) (.branch (.branch (.leaf 1265287309407) (.leaf 60201351480)) (.branch (.leaf 17200843020) (.leaf 1160639639772))))) (.branch (.branch (.branch (.branch (.leaf 446978666764) (.leaf 17255368716)) (.branch (.leaf 343890991142) (.leaf 214907809879))) (.branch (.branch (.leaf 885950261288) (.leaf 8640313519)) (.branch (.leaf 326849624167) (.leaf 816463222997)))) (.branch (.branch (.branch (.leaf 2303667042374) (.leaf 275066718351)) (.branch (.leaf 619049920582) (.leaf 146322708627))) (.branch (.branch (.leaf 60288940104) (.leaf 197706913797)) (.branch (.leaf 85974878343) (.leaf 1478483777546)))))))))
+private def exSub5 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 8749328396) (.leaf 103268241676)) (.branch (.leaf 105939750952) (.leaf 17230203052))) (.branch (.branch (.leaf 17192454146) (.leaf 2862306320522)) (.branch (.leaf 1762425589785) (.leaf 8598325258)))) (.branch (.branch (.branch (.leaf 283627290671) (.leaf 275200888850)) (.branch (.leaf 198755545146) (.leaf 103205050386))) (.branch (.branch (.leaf 2320632973560) (.leaf 86088151087)) (.branch (.leaf 25811750924) (.leaf 284046692382))))) (.branch (.branch (.branch (.branch (.leaf 146163388699) (.leaf 26013077674)) (.branch (.leaf 60893124965) (.leaf 25845305361))) (.branch (.branch (.leaf 154757269522) (.leaf 275591057656)) (.branch (.leaf 919739707605) (.leaf 25790779409)))) (.branch (.branch (.branch (.leaf 8598325418) (.leaf 1186145073289)) (.branch (.leaf 86033641530) (.leaf 817658603527))) (.branch (.branch (.leaf 215788572919) (.leaf 404343539742)) (.branch (.leaf 885929316377) (.leaf 43146924410)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 1177584449581) (.leaf 1160257746996)) (.branch (.leaf 60549009706) (.leaf 85995825222))) (.branch (.branch (.leaf 86004224025) (.leaf 60431579194)) (.branch (.leaf 1186304397345) (.leaf 60171522071)))) (.branch (.branch (.branch (.leaf 2303687923752) (.leaf 343815524600)) (.branch (.leaf 17397975063) (.leaf 103239094594))) (.branch (.branch (.leaf 25841111387) (.leaf 154715301905)) (.branch (.leaf 155017302033) (.leaf 8619372584))))) (.branch (.branch (.branch (.branch (.leaf 214875304513) (.leaf 26369593354)) (.branch (.leaf 198986184991) (.leaf 748339337226))) (.branch (.branch (.leaf 8808089640) (.leaf 17209231447)) (.branch (.leaf 17200843050) (.leaf 197673373708)))) (.branch (.branch (.branch (.leaf 86201618715) (.leaf 43683690596)) (.branch (.leaf 25845305361) (.leaf 26013077511))) (.branch (.branch (.leaf 25908219907) (.leaf 60431538209)) (.branch (.leaf 1265413134369) (.leaf 146125381709))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 42991896753) (.leaf 1229254039590)) (.branch (.leaf 25958551582) (.leaf 17922263045))) (.branch (.branch (.leaf 60263770332) (.leaf 25841111327)) (.branch (.leaf 257916260630) (.leaf 25790779397)))) (.branch (.branch (.branch (.leaf 447390210421) (.leaf 198302595142)) (.branch (.leaf 404049984170) (.leaf 197727893537))) (.branch (.branch (.leaf 326996353062) (.leaf 17397975058)) (.branch (.leaf 60201070982) (.leaf 25866277476))))) (.branch (.branch (.branch (.branch (.leaf 283711162400) (.leaf 60264042709)) (.branch (.leaf 275075045386) (.leaf 60205074579))) (.branch (.branch (.leaf 197727975641) (.leaf 25908219922)) (.branch (.leaf 8988454957) (.leaf 60746141726)))) (.branch (.branch (.branch (.leaf 43192952884) (.leaf 8808044574)) (.branch (.leaf 2862327560384) (.leaf 85949683735))) (.branch (.branch (.leaf 602784887052) (.leaf 25845305361)) (.branch (.leaf 197694390349) (.leaf 887502168082)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 154723704849) (.leaf 103276394634)) (.branch (.leaf 25866276874) (.leaf 86633396282))) (.branch (.branch (.leaf 257865809920) (.leaf 215650160727)) (.branch (.leaf 197728057941) (.leaf 8686424076)))) (.branch (.branch (.branch (.leaf 387679533228) (.leaf 198461943978)) (.branch (.leaf 946255964230) (.leaf 17628661763))) (.branch (.branch (.leaf 60326766862) (.leaf 86264469686)) (.branch (.leaf 215042474577) (.leaf 8610926622))))) (.branch (.branch (.branch (.branch (.leaf 2080660064296) (.leaf 60297461942)) (.branch (.leaf 103247024166) (.leaf 257865824281))) (.branch (.branch (.leaf 43075563565) (.leaf 1177584412682)) (.branch (.leaf 886327748646) (.leaf 146154795111)))) (.branch (.branch (.branch (.leaf 1229254058007) (.leaf 103276425484)) (.branch (.leaf 60431650886) (.leaf 60179909005))) (.branch (.branch (.leaf 60226025549) (.leaf 326849542154)) (.branch (.leaf 326983759902) (.leaf 146226139206)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 25845305351) (.leaf 17377003690)) (.branch (.leaf 9189744775) (.leaf 146163112184))) (.branch (.branch (.leaf 43075508242) (.leaf 8665466932)) (.branch (.leaf 661873778765) (.leaf 8602521603)))) (.branch (.branch (.branch (.leaf 343795022136) (.leaf 3205903704097)) (.branch (.leaf 154723715104) (.leaf 276375283757))) (.branch (.branch (.leaf 447985242215) (.leaf 103150583980)) (.branch (.leaf 43000287470) (.leaf 8686469197))))) (.branch (.branch (.branch (.branch (.leaf 1263525728279) (.leaf 43025205300)) (.branch (.leaf 17251174458) (.leaf 43075567663))) (.branch (.branch (.leaf 816903710807) (.leaf 8661299233)) (.branch (.leaf 2131700629651) (.leaf 42979069985)))) (.branch (.branch (.branch (.leaf 26663194627) (.leaf 17578331015)) (.branch (.leaf 103402244136) (.leaf 17221814279))) (.branch (.branch (.leaf 447716810804) (.leaf 8728412260)) (.branch (.leaf 2131666989261) (.leaf 60200865830)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 198566760473) (.leaf 86088659292)) (.branch (.leaf 8913178767) (.leaf 103184087112))) (.branch (.branch (.leaf 103238623479) (.leaf 198461933620)) (.branch (.leaf 499118129252) (.leaf 103213453337)))) (.branch (.branch (.branch (.leaf 499076048943) (.leaf 661790478649)) (.branch (.leaf 284864550937) (.leaf 17347643730))) (.branch (.branch (.leaf 43138453562) (.leaf 214991648808)) (.branch (.leaf 198185082932) (.leaf 26013077534))))) (.branch (.branch (.branch (.branch (.leaf 276010447761) (.leaf 43109081113)) (.branch (.leaf 85970755691) (.leaf 326849538060))) (.branch (.branch (.leaf 26201821279) (.leaf 215071332390)) (.branch (.leaf 60347652196) (.leaf 215041990703)))) (.branch (.branch (.branch (.leaf 103884542010) (.leaf 60171786947)) (.branch (.leaf 43243557132) (.leaf 42991650888))) (.branch (.branch (.leaf 43515914377) (.leaf 7194900703255)) (.branch (.leaf 2862012704806) (.leaf 214937145402))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 60179910989) (.leaf 155352836113)) (.branch (.leaf 43021010976) (.leaf 156896335879))) (.branch (.branch (.leaf 198818412567) (.leaf 43243311342)) (.branch (.leaf 146163331207) (.leaf 42979047666)))) (.branch (.branch (.branch (.leaf 17901291558) (.leaf 146133893297)) (.branch (.leaf 1478232324344) (.leaf 85974878260))) (.branch (.branch (.leaf 8757788779) (.leaf 1177437608079)) (.branch (.leaf 1229484757092) (.leaf 43054608487))))) (.branch (.branch (.branch (.branch (.leaf 197728385566) (.leaf 9332394199)) (.branch (.leaf 283899865100) (.leaf 17397975063))) (.branch (.branch (.leaf 214916184102) (.leaf 43109204143)) (.branch (.leaf 25908219936) (.leaf 197706928151)))) (.branch (.branch (.branch (.leaf 60205053969) (.leaf 25908219909)) (.branch (.leaf 8749424775) (.leaf 8640276505))) (.branch (.branch (.leaf 8598325278) (.leaf 17200842804)) (.branch (.leaf 17284729115) (.leaf 602859917352)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 257916442911) (.leaf 9776973882)) (.branch (.leaf 43054555161) (.leaf 8640317708))) (.branch (.branch (.leaf 146163167445) (.leaf 258557894733)) (.branch (.leaf 214916430367) (.leaf 8602521612)))) (.branch (.branch (.branch (.leaf 86096597305) (.leaf 214886842413)) (.branch (.leaf 257886795848) (.leaf 154757240837))) (.branch (.branch (.leaf 198986266734) (.leaf 103268005946)) (.branch (.leaf 146330925156) (.leaf 25799168012))))) (.branch (.branch (.branch (.branch (.leaf 2389251780653) (.leaf 146155204906)) (.branch (.leaf 2466976448582) (.leaf 17221814464))) (.branch (.branch (.leaf 60263825455) (.leaf 1832080390156)) (.branch (.leaf 9156179978) (.leaf 146163142686)))) (.branch (.branch (.branch (.leaf 9009416269) (.leaf 919697641512)) (.branch (.leaf 885363095597) (.leaf 662167423079))) (.branch (.branch (.leaf 86004281482) (.leaf 86067142733)) (.branch (.leaf 86037823560) (.leaf 198147346504)))))))))
+private def exSub6 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 215167856692) (.leaf 17481861165)) (.branch (.leaf 2303352379402) (.leaf 146163111974))) (.branch (.branch (.leaf 404125667471) (.leaf 945786349668)) (.branch (.leaf 1504131954865) (.leaf 154778226705)))) (.branch (.branch (.branch (.leaf 155017316404) (.leaf 27082625047)) (.branch (.leaf 26369593374) (.leaf 1564571871262))) (.branch (.branch (.leaf 146645799087) (.leaf 60179908660)) (.branch (.leaf 43117564047) (.leaf 601694320860))))) (.branch (.branch (.branch (.branch (.leaf 17377003560) (.leaf 154744666124)) (.branch (.leaf 1504371595577) (.leaf 43088105504))) (.branch (.branch (.leaf 9189924974) (.leaf 17481861290)) (.branch (.leaf 2432369211492) (.leaf 43117512847)))) (.branch (.branch (.branch (.leaf 2432809627681) (.leaf 43117482122)) (.branch (.leaf 103276353546) (.leaf 17192454146))) (.branch (.branch (.leaf 43083956401) (.leaf 8686471215)) (.branch (.leaf 259157665902) (.leaf 618924091450)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 284046721062) (.leaf 42992308602)) (.branch (.leaf 60179910871) (.leaf 25799168137))) (.branch (.branch (.leaf 498648500691) (.leaf 2132161869967)) (.branch (.leaf 3808843411638) (.leaf 275683250201)))) (.branch (.branch (.branch (.leaf 198000560198) (.leaf 275200888970)) (.branch (.leaf 26809995267) (.leaf 619188400231))) (.branch (.branch (.leaf 215113316630) (.leaf 345212205081)) (.branch (.leaf 885665062959) (.leaf 498648234042))))) (.branch (.branch (.branch (.branch (.leaf 60171696266) (.leaf 326711167021)) (.branch (.leaf 197757386889) (.leaf 199992827922))) (.branch (.branch (.leaf 6213681035334) (.leaf 86088095767)) (.branch (.leaf 275096021050) (.leaf 661789892655)))) (.branch (.branch (.branch (.leaf 661789945991) (.leaf 498509832239)) (.branch (.leaf 103402213479) (.leaf 25811750922))) (.branch (.branch (.leaf 25937580044) (.leaf 662230317086)) (.branch (.leaf 327730342156) (.leaf 387121723730))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 215042177167) (.leaf 8665442321)) (.branch (.leaf 25874665479) (.leaf 26201821191))) (.branch (.branch (.leaf 1229359192239) (.leaf 215041972262)) (.branch (.leaf 103213479966) (.leaf 197870878937)))) (.branch (.branch (.branch (.leaf 749136285796) (.leaf 60268019784)) (.branch (.leaf 60297802006) (.leaf 86004265012))) (.branch (.branch (.leaf 1504140824931) (.leaf 1177542465546)) (.branch (.leaf 157357738054) (.leaf 214945503335))))) (.branch (.branch (.branch (.branch (.leaf 25958551557) (.leaf 103150585959)) (.branch (.leaf 1830696292375) (.leaf 446970236951))) (.branch (.branch (.leaf 43243280597) (.leaf 1505117612072)) (.branch (.leaf 17347643439) (.leaf 326660845606)))) (.branch (.branch (.branch (.leaf 326740623497) (.leaf 198168557711)) (.branch (.leaf 197987940424) (.leaf 60179884057))) (.branch (.branch (.leaf 1177438042677) (.leaf 43084038251)) (.branch (.leaf 17221814305) (.leaf 86193029190)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 283790868557) (.leaf 498648225817)) (.branch (.leaf 197706928160) (.leaf 8619315310))) (.branch (.branch (.leaf 921396432996) (.leaf 103217692744)) (.branch (.leaf 275045757196) (.leaf 8686465094)))) (.branch (.branch (.branch (.leaf 258096789717) (.leaf 8833286189)) (.branch (.leaf 61127800879) (.leaf 154757240849))) (.branch (.branch (.leaf 9588461738) (.leaf 103205081111)) (.branch (.leaf 17251174425) (.leaf 17230202912))))) (.branch (.branch (.branch (.branch (.leaf 885363068980) (.leaf 214874907812)) (.branch (.leaf 275200946314) (.leaf 17251174477))) (.branch (.branch (.leaf 103679025229) (.leaf 26348621831)) (.branch (.leaf 8631973983) (.leaf 146226098221)))) (.branch (.branch (.branch (.leaf 1160375265390) (.leaf 146247053455)) (.branch (.leaf 198461888535) (.leaf 60452571194))) (.branch (.branch (.leaf 60201333034) (.leaf 343995867181)) (.branch (.leaf 85974878240) (.leaf 155868760134)))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 197706973236) (.leaf 2432348198935)) (.branch (.leaf 8686413836) (.leaf 8808048658))) (.branch (.branch (.leaf 447041923342) (.leaf 17276340311)) (.branch (.leaf 86025724237) (.leaf 343891009561)))) (.branch (.branch (.branch (.leaf 146393911534) (.leaf 44438702110)) (.branch (.leaf 43088150675) (.leaf 197706922016))) (.branch (.branch (.leaf 155512244242) (.leaf 17578330145)) (.branch (.leaf 60746674489) (.leaf 17276340276))))) (.branch (.branch (.branch (.branch (.leaf 10448017446) (.leaf 86034174290)) (.branch (.leaf 146771357866) (.leaf 60200870025))) (.branch (.branch (.leaf 17192454146) (.leaf 156896335889)) (.branch (.leaf 326606309421) (.leaf 60452647260)))) (.branch (.branch (.branch (.leaf 283899920454) (.leaf 60326869377)) (.branch (.leaf 2389461444620) (.leaf 42991622167))) (.branch (.branch (.leaf 60549040266) (.leaf 25845305361)) (.branch (.leaf 197702727757) (.leaf 155050850321)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 945794641960) (.leaf 17209231383)) (.branch (.leaf 499109654586) (.leaf 43348773492))) (.branch (.branch (.leaf 816618688725) (.leaf 86088151110)) (.branch (.leaf 154744686664) (.leaf 1186451228719)))) (.branch (.branch (.branch (.leaf 215146971243) (.leaf 3205631074337)) (.branch (.leaf 44082145292) (.leaf 17901291550))) (.branch (.branch (.leaf 1177542510762) (.leaf 85970868401)) (.branch (.leaf 601618430250) (.leaf 86297866292))))) (.branch (.branch (.branch (.branch (.leaf 103276552460) (.leaf 154715326511)) (.branch (.leaf 214874743067) (.leaf 214874419375))) (.branch (.branch (.leaf 86499151944) (.leaf 8640276505)) (.branch (.leaf 1186597976097) (.leaf 386997052530)))) (.branch (.branch (.branch (.leaf 1188149936238) (.leaf 618873960786)) (.branch (.leaf 17628661998) (.leaf 43000029201))) (.branch (.branch (.leaf 43549677740) (.leaf 283627245593)) (.branch (.leaf 344197183518) (.leaf 404049938527))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 619951747130) (.leaf 25987911687)) (.branch (.leaf 42992052472) (.leaf 8611182739))) (.branch (.branch (.leaf 816610123876) (.leaf 618924091432)) (.branch (.leaf 284633909280) (.leaf 146133792826)))) (.branch (.branch (.branch (.leaf 885342124090) (.leaf 257866246517)) (.branch (.leaf 8598325306) (.leaf 103217692759))) (.branch (.branch (.leaf 198311065957) (.leaf 154778216460)) (.branch (.leaf 499109613613) (.leaf 2767456315492))))) (.branch (.branch (.branch (.branch (.leaf 43146819636) (.leaf 3248874360855)) (.branch (.leaf 283761494048) (.leaf 146330898457))) (.branch (.branch (.leaf 60431542382) (.leaf 17599301639)) (.branch (.leaf 258146834670) (.leaf 283635634208)))) (.branch (.branch (.branch (.leaf 344047092290) (.leaf 215167815725)) (.branch (.leaf 85970683956) (.leaf 8833218612))) (.branch (.branch (.leaf 8749338662) (.leaf 60297382336)) (.branch (.leaf 104387844234) (.leaf 103381352525)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 386870096015) (.leaf 2862033676298)) (.branch (.leaf 154723704849) (.leaf 25845305356))) (.branch (.branch (.leaf 885363341489) (.leaf 601715770102)) (.branch (.leaf 662230337576) (.leaf 25874665504)))) (.branch (.branch (.branch (.leaf 275201011822) (.leaf 25841111087)) (.branch (.leaf 17221814510) (.leaf 8778688552))) (.branch (.branch (.leaf 25895637022) (.leaf 275326748717)) (.branch (.leaf 2690067208210) (.leaf 602645993755))))) (.branch (.branch (.branch (.branch (.leaf 816505184351) (.leaf 8724572428)) (.branch (.leaf 9588246568) (.leaf 214945503250))) (.branch (.branch (.leaf 662042075434) (.leaf 42991810667)) (.branch (.leaf 25820139762) (.leaf 1186535084072)))) (.branch (.branch (.branch (.leaf 386912057491) (.leaf 284466122784)) (.branch (.leaf 154723690513) (.leaf 146645655890))) (.branch (.branch (.leaf 17377003538) (.leaf 17305700399)) (.branch (.leaf 103373386061) (.leaf 8715911343)))))))))
+private def exSub7 : WTree := (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 25904025652) (.leaf 8602521630)) (.branch (.leaf 8757768264) (.leaf 103444166686))) (.branch (.branch (.leaf 404343539752) (.leaf 85995972755)) (.branch (.leaf 60255377511) (.leaf 26168266799)))) (.branch (.branch (.branch (.leaf 146154754071) (.leaf 257836460064)) (.branch (.leaf 146163171570) (.leaf 3248874430541))) (.branch (.branch (.leaf 499109607464) (.leaf 86193588562)) (.branch (.leaf 403945066521) (.leaf 25966940267))))) (.branch (.branch (.branch (.branch (.leaf 8602521607) (.leaf 146154754191)) (.branch (.leaf 8661514415) (.leaf 343794540941))) (.branch (.branch (.leaf 215050512741) (.leaf 1186451212326)) (.branch (.leaf 25811750942) (.leaf 662188363806)))) (.branch (.branch (.branch (.leaf 86004264992) (.leaf 60872026287)) (.branch (.leaf 284046661664) (.leaf 275066650624))) (.branch (.branch (.leaf 103477680151) (.leaf 43075516441)) (.branch (.leaf 447276542194) (.leaf 1229358911506)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 257865820170) (.leaf 747898939402)) (.branch (.leaf 2045528520742) (.leaf 43083968650))) (.branch (.branch (.leaf 146322556986) (.leaf 154912458782)) (.branch (.leaf 17230202952) (.leaf 198000529503)))) (.branch (.branch (.branch (.leaf 17251174617) (.leaf 327604584518)) (.branch (.leaf 214916147240) (.leaf 447440009286))) (.branch (.branch (.leaf 60494452831) (.leaf 60205074509)) (.branch (.leaf 60326742119) (.leaf 26336038922))))) (.branch (.branch (.branch (.branch (.leaf 8619315245) (.leaf 214907967670)) (.branch (.leaf 214966515850) (.leaf 386840672303))) (.branch (.branch (.leaf 283929280582) (.leaf 17377003525)) (.branch (.leaf 155617087505) (.leaf 618894799061)))) (.branch (.branch (.branch (.leaf 8665466912) (.leaf 17305700410)) (.branch (.leaf 60179955807) (.leaf 60297421112))) (.branch (.branch (.leaf 103176036594) (.leaf 197727885324)) (.branch (.leaf 198700968006) (.leaf 36922))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 17209231385) (.leaf 17200842769)) (.branch (.leaf 43083896855) (.leaf 8694884429))) (.branch (.branch (.leaf 257886806068) (.leaf 1264071094407)) (.branch (.leaf 2389251733514) (.leaf 60347683259)))) (.branch (.branch (.branch (.leaf 197811789842) (.leaf 86264317990)) (.branch (.leaf 17796434158) (.leaf 283929280559))) (.branch (.branch (.leaf 25820139702) (.leaf 25845305361)) (.branch (.leaf 25866276964) (.leaf 61144641814))))) (.branch (.branch (.branch (.branch (.leaf 25790779409) (.leaf 154715326497)) (.branch (.leaf 43117541646) (.leaf 146163111976))) (.branch (.branch (.leaf 747899021382) (.leaf 17305700529)) (.branch (.leaf 60297361511) (.leaf 198462077035)))) (.branch (.branch (.branch (.leaf 1160375251222) (.leaf 885224656921)) (.branch (.leaf 25845305351) (.leaf 26768052296))) (.branch (.branch (.leaf 885342091282) (.leaf 103205081121)) (.branch (.leaf 17481861138) (.leaf 197988370754)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 86264256545) (.leaf 86192971801)) (.branch (.leaf 103213457545) (.leaf 283711158304))) (.branch (.branch (.leaf 327457808442) (.leaf 661874047424)) (.branch (.leaf 275200878610) (.leaf 859442397271)))) (.branch (.branch (.branch (.leaf 405077501982) (.leaf 25845305361)) (.branch (.leaf 86088700242) (.leaf 1461022965932))) (.branch (.branch (.leaf 601693894666) (.leaf 9395247114)) (.branch (.leaf 327310921758) (.leaf 60326793354))))) (.branch (.branch (.branch (.branch (.leaf 43381706764) (.leaf 17628661785)) (.branch (.leaf 1229358915631) (.leaf 103184191701))) (.branch (.branch (.leaf 661823428891) (.leaf 86058739882)) (.branch (.leaf 275121273049) (.leaf 1186577051751)))) (.branch (.branch (.branch (.leaf 43138717878) (.leaf 499382233106)) (.branch (.leaf 25958551562) (.leaf 619091874030))) (.branch (.branch (.leaf 919865440356) (.leaf 146188286089)) (.branch (.leaf 86096771285) .empty))))))) (.branch (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 43272681505) (.leaf 25790779424)) (.branch (.leaf 17192454146) (.leaf 197706958880))) (.branch (.branch (.leaf 499214471220) (.leaf 103184509211)) (.branch (.leaf 146163116170) (.leaf 43021133931)))) (.branch (.branch (.branch (.leaf 146163126290) (.leaf 275494484015)) (.branch (.leaf 919739600929) (.leaf 154862127134))) (.branch (.branch (.leaf 8632072292) (.leaf 8640460900)) (.branch (.leaf 8749400201) (.leaf 43348424987))))) (.branch (.branch (.branch (.branch (.leaf 8602521670) (.leaf 275494506844)) (.branch (.leaf 25845305361) (.leaf 17305700390))) (.branch (.branch (.leaf 1160354320487) (.leaf 2045591502943)) (.branch (.leaf 43000070191) (.leaf 283899920706)))) (.branch (.branch (.branch (.leaf 103217692719) (.leaf 2303289505839)) (.branch (.leaf 8883546189) (.leaf 8787134534))) (.branch (.branch (.leaf 148595812377) (.leaf 60171632727)) (.branch (.leaf 146323253791) (.leaf 1160220008500)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 17314088967) (.leaf 1186660890634)) (.branch (.leaf 86025195560) (.leaf 60347707425))) (.branch (.branch (.leaf 618798288954) (.leaf 283769897007)) (.branch (.leaf 146133751866) (.leaf 214991659078)))) (.branch (.branch (.branch (.leaf 214916143122) (.leaf 8757854343)) (.branch (.leaf 601911998536) (.leaf 2045591472166))) (.branch (.branch (.leaf 155197646865) (.leaf 17397975063)) (.branch (.leaf 618924173532) (.leaf 43138441363))))) (.branch (.branch (.branch (.branch (.leaf 25845305354) (.leaf 343920392330)) (.branch (.leaf 1177836081177) (.leaf 85996321080))) (.branch (.branch (.leaf 17397975112) (.leaf 2045801142279)) (.branch (.leaf 257836474400) (.leaf 748066783342)))) (.branch (.branch (.branch (.leaf 25958551592) (.leaf 146163111994)) (.branch (.leaf 8833251386) (.leaf 601715063082))) (.branch (.branch (.leaf 215197223055) (.leaf 154723690513)) (.branch (.leaf 214937122888) .empty)))))) (.branch (.branch (.branch (.branch (.branch (.branch (.leaf 326996334650) (.leaf 60452509934)) (.branch (.leaf 60704172057) (.leaf 25845305361))) (.branch (.branch (.leaf 275075145800) (.leaf 1186409361480)) (.branch (.leaf 86192971801) (.leaf 1478966321295)))) (.branch (.branch (.branch (.leaf 197673435318) (.leaf 103297396776)) (.branch (.leaf 197727885350) (.leaf 1865366491414))) (.branch (.branch (.leaf 17200843020) (.leaf 43369199788)) (.branch (.leaf 43054637368) (.leaf 9839919156))))) (.branch (.branch (.branch (.branch (.leaf 42979244170) (.leaf 197673459784)) (.branch (.leaf 60226117779) (.leaf 2389251729426))) (.branch (.branch (.leaf 1830822146095) (.leaf 275066656911)) (.branch (.leaf 447041554502) (.leaf 215042318788)))) (.branch (.branch (.branch (.leaf 447125450790) (.leaf 447255437449)) (.branch (.leaf 42991693967) (.leaf 43109214303))) (.branch (.branch (.leaf 85974878308) (.leaf 17314088970)) (.branch (.leaf 498648225832) (.leaf 146134028536)))))) (.branch (.branch (.branch (.branch (.branch (.leaf 8640276525) (.leaf 103150737580)) (.branch (.leaf 386912028775) (.leaf 326606278681))) (.branch (.branch (.leaf 197736933723) (.leaf 447398066311)) (.branch (.leaf 8665446417) (.leaf 146952317301)))) (.branch (.branch (.branch (.leaf 197706922014) (.leaf 43147016405)) (.branch (.leaf 17230202910) (.leaf 257941485715))) (.branch (.branch (.leaf 17221814284) (.leaf 26768052229)) (.branch (.leaf 283635638304) (.leaf 146478166284))))) (.branch (.branch (.branch (.branch (.leaf 60200869920) (.leaf 284067633182)) (.branch (.leaf 257941369394) (.leaf 619196922071))) (.branch (.branch (.leaf 662041536550) (.leaf 103247001652)) (.branch (.leaf 146217678881) (.leaf 8728412237)))) (.branch (.branch (.branch (.leaf 60318332966) (.leaf 1505704818905)) (.branch (.leaf 17200842764) (.leaf 9630146605))) (.branch (.branch (.leaf 154778241049) (.leaf 86067155182)) (.branch (.leaf 8640491735) .empty))))))))
+
+private def getExcl (m : ℕ) : ℕ :=
+  let leaf := m / 2
+  let sub := leaf / 256
+  let idx := leaf % 256
+  let w :=
+    if sub == 0 then exSub0.get idx
+    else if sub == 1 then exSub1.get idx
+    else if sub == 2 then exSub2.get idx
+    else if sub == 3 then exSub3.get idx
+    else if sub == 4 then exSub4.get idx
+    else if sub == 5 then exSub5.get idx
+    else if sub == 6 then exSub6.get idx
+    else exSub7.get idx
+  if m % 2 == 0 then w % 4194304 else w / 4194304
+
+private def nonExcl : List ℕ := [2, 3, 4, 5, 6, 7, 9, 10, 11, 14, 16, 18, 21, 23, 29, 31, 36, 38, 44, 46, 51, 60, 66, 67, 69, 74, 76, 81, 86, 91, 93, 101, 106, 111, 114, 116, 121, 123, 126, 129, 131, 134, 146, 151, 156, 163, 166, 169, 174, 181, 186, 191, 196, 201, 206, 211, 221, 226, 231, 236, 256, 261, 266, 268, 274, 276, 291, 298, 309, 311, 333, 344, 346, 361, 431, 446, 509, 536, 541, 556, 571, 584, 641, 701, 1186, 1306, 1546, 1641, 2124, 2521, 2636, 4016, 4089]
+private def tgtList : List ℕ := [8, 9, 48, 54, 198, 201, 258, 348, 393, 453, 558, 573, 633, 678, 1623, 2103]
+
+private def isExclOk (m : ℕ) : Bool :=
+  let e := getExcl m
+  if e == 0 then nonExcl.any (· == m)
+  else
+    let u := e / 2048
+    let v := e % 2048
+    decide (2 ≤ m) && decide (u < v) && decide (2 * v < m) &&
+      cAt u && cAt (m - u) && cAt v && cAt (m - v)
+
+private lemma excl_ok0 : (List.range' 2 1400).all isExclOk = true := by decide +kernel
+private lemma excl_ok1 : (List.range' 1402 1400).all isExclOk = true := by decide +kernel
+private lemma excl_ok2 : (List.range' 2802 1288).all isExclOk = true := by decide +kernel
+
+private lemma excl_all_ok {m : ℕ} (hm2 : 2 ≤ m) (hm_hi : m < 4090) : isExclOk m = true := by
+  have check (s len : ℕ) (h : (List.range' s len).all isExclOk = true)
+      (hs : s ≤ m) (hle : m < s + len) : isExclOk m = true := by
+    have hmem : m ∈ List.range' s len := List.mem_range'.mpr ⟨m - s, by omega, by omega⟩
+    exact List.all_eq_true.mp h m hmem
+  rcases Nat.lt_or_ge m 1402 with h1 | h1
+  · exact check 2 1400 excl_ok0 hm2 h1
+  · rcases Nat.lt_or_ge m 2802 with h2 | h2
+    · exact check 1402 1400 excl_ok1 h1 h2
+    · exact check 2802 1288 excl_ok2 h2 hm_hi
+
+private def eqTriple (n : ℕ) : Bool :=
+  (compA (n - 1) == compA n) && (compA n == compA (n + 1))
+
+private def checkNonExcl (m : ℕ) : Bool :=
+  let f (n : ℕ) : Bool := eqTriple n == tgtList.any (· == n)
+  f (3 * m - 1) && f (3 * m) && f (3 * m + 1)
+
+private lemma nonExcl_ok : nonExcl.all checkNonExcl = true := by decide +kernel
+private lemma tgt_not_excl : tgtList.all (fun n => getExcl ((n + 1) / 3) == 0) = true := by decide +kernel
+
+private lemma mem_tgtList {n : ℕ} :
+    n ∈ tgtList ↔ n ∈ ({8,9,48,54,198,201,258,348,393,453,558,573,633,678,1623,2103} : Set ℕ) := by
+  simp [tgtList, Set.mem_insert_iff, Set.mem_singleton_iff]
+
+theorem OMA.solution : OMA.R_oeis_a175931_R1.H1 := by
   intro n hn
-  let m := (n+1)/3
-  have hm : m < 4090 := by dsimp [m]; omega
-  have lo : 3*m-1 ≤ n := by dsimp [m]; omega
-  have hi : n ≤ 3*m+1 := by dsimp [m]; omega
-  have valid := below (centerBlock (m/64) (by omega)) (show m%64 < 64 by omega)
-  change check (m/64*64+m%64) = true at valid
-  rw [show m/64*64+m%64=m by omega] at valid
-  rw [check, if_pos hm] at valid
-  obtain ⟨u,v,hpair⟩ : ∃ u v, pair m = (u,v) :=
-    ⟨(pair m).1, (pair m).2, rfl⟩
-  rw [hpair] at valid
-  by_cases hz : u = 0
-  · simp only [hz, if_true] at valid
-    have tested : (plateau n == listed n) = true :=
-      at_neighbor (f := fun i => plateau i == listed i) valid lo hi
-    have same : plateau n = listed n := beq_iff_eq.mp tested
-    rw [← listed_iff, ← plateau_iff hn, same]
-  · simp only [if_neg hz, Bool.and_eq_true] at valid
-    obtain ⟨good, outside⟩ := valid
-    simp only [pairOK, Bool.and_eq_true, decide_eq_true_eq] at good
-    obtain ⟨⟨h2, hne, hu, hv⟩, h₁, h₂, h₃, h₄⟩ := good
-    obtain ⟨a,b⟩ := (center_iff (by omega)).mp h₁
-    obtain ⟨c,d⟩ := (center_iff (by omega)).mp h₂
-    obtain ⟨e,f⟩ := (center_iff (by omega)).mp h₃
-    obtain ⟨g,h⟩ := (center_iff (by omega)).mp h₄
-    have hnot := excludes h2 lo hi ⟨u,v,hne,hu,hv,a,b,c,d,e,f,g,h⟩
-    have out : (!listed n) = true := at_neighbor outside lo hi
-    constructor
-    · intro hS
-      exact (hnot hS).elim
-    · intro hL
-      rw [(listed_iff n).mpr hL] at out
-      contradiction
-
-end TwinPrimePlateaus
-
-theorem OMA.solution : OMA.R_oeis_a175931_R1.H1 := TwinPrimePlateaus.finite_range
+  by_cases hn5 : n < 5
+  · have hnt : n ∉ ({8,9,48,54,198,201,258,348,393,453,558,573,633,678,1623,2103} : Set ℕ) := by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; omega
+    have hns : n ∉ S := by
+      intro hs
+      change 2 ≤ n ∧ A129363 (n - 1) = A129363 n ∧ A129363 n = A129363 (n + 1) at hs
+      interval_cases n
+      · omega
+      · omega
+      · simp only [Nat.reduceSub, Nat.reduceAdd, a129363_2, a129363_3] at hs; omega
+      · simp only [Nat.reduceSub, Nat.reduceAdd, a129363_2, a129363_3] at hs; omega
+      · simp only [Nat.reduceSub, Nat.reduceAdd, a129363_4, a129363_5] at hs; omega
+    exact iff_of_false hns hnt
+  · let m := (n + 1) / 3
+    have hm2 : 2 ≤ m := by dsimp [m]; omega
+    have hm_hi : m < 4090 := by dsimp [m]; omega
+    have hlow : 3 * m - 1 ≤ n := by dsimp [m]; omega
+    have hhigh : n ≤ 3 * m + 1 := by dsimp [m]; omega
+    have hok := excl_all_ok hm2 hm_hi
+    by_cases he : getExcl m = 0
+    · have hmem_ne : m ∈ nonExcl := by
+        simpa [isExclOk, he, List.any_eq_true, beq_iff_eq] using hok
+      have hchk := List.all_eq_true.mp nonExcl_ok m hmem_ne
+      simp only [checkNonExcl, Bool.and_eq_true] at hchk
+      have hfn : eqTriple n = tgtList.any (· == n) := by
+        have hcases : n = 3 * m - 1 ∨ n = 3 * m ∨ n = 3 * m + 1 := by omega
+        rcases hcases with hn1 | hn2 | hn3
+        · rw [hn1]; exact beq_iff_eq.mp hchk.1.1
+        · rw [hn2]; exact beq_iff_eq.mp hchk.1.2
+        · rw [hn3]; exact beq_iff_eq.mp hchk.2
+      have hcomp_iff : (compA (n - 1) = compA n ∧ compA n = compA (n + 1)) ↔ n ∈ tgtList := by
+        have heq1 : eqTriple n = true ↔ compA (n - 1) = compA n ∧ compA n = compA (n + 1) := by
+          simp [eqTriple]
+        have heq2 : tgtList.any (· == n) = true ↔ n ∈ tgtList := by
+          simp [List.any_eq_true, beq_iff_eq]
+        rw [← heq1, hfn, heq2]
+      have hS_iff : n ∈ S ↔ compA (n - 1) = compA n ∧ compA n = compA (n + 1) := by
+        change (2 ≤ n ∧ A129363 (n - 1) = A129363 n ∧ A129363 n = A129363 (n + 1)) ↔ _
+        rw [a129363_eq_compA (by omega) (by omega),
+          a129363_eq_compA (by omega) (by omega),
+          a129363_eq_compA (by omega) (by omega)]
+        exact ⟨fun h => h.2, fun h => ⟨by omega, h⟩⟩
+      exact hS_iff.trans (hcomp_iff.trans mem_tgtList)
+    · dsimp only [isExclOk] at hok
+      rw [if_neg (by simpa [beq_iff_eq] using he)] at hok
+      simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
+      rcases hok with ⟨_, huv, h2v, hcu, hcmu, hcv, hcmv⟩
+      let u := getExcl m / 2048
+      let v := getExcl m % 2048
+      have hcu' := (cAt_iff (by omega)).mp hcu
+      have hcmu' := (cAt_iff (by omega)).mp hcmu
+      have hcv' := (cAt_iff (by omega)).mp hcv
+      have hcmv' := (cAt_iff (by omega)).mp hcmv
+      have hns : n ∉ S := OMA.R_oeis_a175931_R1.excludes hm2 hlow hhigh
+        ⟨u, v, by omega, by omega, by omega, hcu'.2.1, hcu'.2.2, hcmu'.2.1, hcmu'.2.2,
+          hcv'.2.1, hcv'.2.2, hcmv'.2.1, hcmv'.2.2⟩
+      have hnt : n ∉ ({8,9,48,54,198,201,258,348,393,453,558,573,633,678,1623,2103} : Set ℕ) := by
+        intro hmem
+        have hmemL : n ∈ tgtList := mem_tgtList.mpr hmem
+        have hzero := beq_iff_eq.mp (List.all_eq_true.mp tgt_not_excl n hmemL)
+        exact he hzero
+      exact iff_of_false hns hnt
