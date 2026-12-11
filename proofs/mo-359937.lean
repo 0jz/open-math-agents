@@ -19,6 +19,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_359937.main) := by
       norm_num [A, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_three]
   have hd (i j : Fin 3) : A i j ≠ 0 := by
     fin_cases i <;> fin_cases j <;> norm_num [A]
+  -- Every entry is nonzero, so a nonempty row block forces all columns into T.
   have hb : ¬ HasBlockDecomposition A := by
     rintro ⟨S, T, ⟨i, hi⟩, hs, hcard, hz⟩
     have hu : T = Finset.univ := Finset.eq_univ_of_forall fun j => by
