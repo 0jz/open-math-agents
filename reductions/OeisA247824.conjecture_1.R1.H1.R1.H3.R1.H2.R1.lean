@@ -27,10 +27,9 @@ The endpoint certificate below counts rough numbers at cube-root cutoffs and sub
 The first nontrivial partner anchor is proved unconditionally: there are 803442 primes below 12251549.
 The next partner anchor is certified as well: exactly 1998754 primes lie below 32431181.
 Both input rank anchors are proved. The endpoint inputs 201001 and 400000 have certified partners 294281 and 803476, respectively.
-Seventy-one distinct input indices between 201001 and 201128 have verified partners in the short interval from 4168831 through 4169953.
-The quotient-16 and quotient-17 windows give 21 further cases. The combined theorem certifies 93 distinct inputs.
-A second short quotient-15 interval certifies 30 additional inputs. Every input from 201001 through 201128 except six listed indices now has a proved partner.
-Four more inputs have proved quotient-18 partners. There are 126 proved inputs in the first 128, and the upper endpoint is also proved.
+The theorem first_window_except_one gives a divisibility witness for 127 of the first 128 inputs in the leased interval.
+For n=201023 the partner is m=28048457, with quotient 19. Its prime value 533974901 is the 28048457th prime.
+The remaining input in this window, n=201089, has a conditional witness in remaining_two_partners.
 Source: https://oeis.org/A247824
 -/
 namespace A247824EndpointCounts
@@ -576,251 +575,188 @@ private theorem addPrime {p x q prior below result : ℕ} (ps : List ℕ)
   have nonzero : x ≠ 0 := by omega
   simp only [aboveWheel, if_neg nonzero, if_neg (Nat.not_le_of_gt pos), divided,left,right,sum]
 
+private def extendAt (base : List ℕ) (x measured : ℕ) : List ℕ → ℕ
+  | [] => measured
+  | p :: ps => if x = 0 then 0 else if x ≤ p then 1 else
+      extendAt base x measured ps - aboveWheel (ps++base) (x/p)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem extendAt_sound (base ps : List ℕ) (x measured : ℕ) (checked : aboveWheel base x = measured) :
+    extendAt base x measured ps = aboveWheel (ps++base) x := by
+  induction ps with
+  | nil => simpa [extendAt] using checked.symm
+  | cons p ps ih => simp only [List.cons_append, extendAt, aboveWheel, ih]
+
+private abbrev PhiRow := ℕ × ℕ × ℕ
+
+private def growPhi (prior : List ℕ) : List PhiRow → List ℕ
+  | [] => prior
+  | (p,_,_)::rs => growPhi (p::prior) rs
+
+private def reducePhi (value : ℕ) : List PhiRow → ℕ
+  | [] => value
+  | (_,_,b)::rs => reducePhi (value-b) rs
+
+private def phiRowOK (base trail : List ℕ) (x : ℕ) (row : PhiRow) : Bool :=
+  let (p,a,b) := row
+  decide (p < x ∧ aboveWheel base (x/p) = a ∧ extendAt base (x/p) a trail = b)
+
+private def phiRowsOK (base : List ℕ) (x : ℕ) (trail : List ℕ) : List PhiRow → Bool
+  | [] => true
+  | row::rs => phiRowOK base trail x row && phiRowsOK base x (row.1::trail) rs
+
+private theorem phiRows_cons {base trail : List ℕ} {x : ℕ} {row : PhiRow} {rs : List PhiRow}
+    (one : phiRowOK base trail x row = true) (rest : phiRowsOK base x (row.1::trail) rs = true) :
+    phiRowsOK base x trail (row::rs) = true := by
+  simp only [phiRowsOK,one,rest,Bool.and_self]
+
+private theorem phiRows_sound (base : List ℕ) (x : ℕ) (rows : List PhiRow) (trail : List ℕ) (value : ℕ)
+    (known : aboveWheel (trail++base) x = value) (ok : phiRowsOK base x trail rows = true) :
+    aboveWheel (growPhi trail rows ++ base) x = reducePhi value rows := by
+  induction rows generalizing trail value with
+  | nil => exact known
+  | cons row rs ih =>
+    rcases row with ⟨p,a,b⟩
+    simp only [phiRowsOK, Bool.and_eq_true] at ok
+    have cert : p < x ∧ aboveWheel base (x/p) = a ∧ extendAt base (x/p) a trail = b :=
+      of_decide_eq_true ok.1
+    have below := (extendAt_sound base trail (x/p) a cert.2.1).symm.trans cert.2.2
+    have next : aboveWheel ((p::trail)++base) x = value-b :=
+      addPrime (trail++base) cert.1 rfl known below rfl
+    exact ih (p::trail) (value-b) next ok.2
+
+private theorem phiRows_value {base trail final : List ℕ} {x initial result : ℕ} (rows : List PhiRow)
+    (previous : aboveWheel (trail++base) x = initial) (ok : phiRowsOK base x trail rows = true)
+    (last : growPhi trail rows++base = final) (difference : reducePhi initial rows = result) :
+    aboveWheel final x = result := by
+  rw [←last, ←difference]
+  exact phiRows_sound base x rows trail initial previous ok
+
 private def cut4 : List ℕ := []
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed4 : aboveWheel cut4 12251548 = 2800353 := by decide +kernel
 private def cut5 := 11 :: cut4
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed5 : aboveWheel cut5 12251548 = 2545776 :=
-  addPrime (p:=11) (q:=1113777) (prior:=2800353) (below:=254577) cut4 (by decide) (by decide) fixed4 (by decide +kernel) (by decide)
 private def cut6 := 13 :: cut5
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed6 : aboveWheel cut6 12251548 = 2349948 :=
-  addPrime (p:=13) (q:=942426) (prior:=2545776) (below:=195828) cut5 (by decide) (by decide) fixed5 (by decide +kernel) (by decide)
 private def cut7 := 17 :: cut6
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed7 : aboveWheel cut7 12251548 = 2211715 :=
-  addPrime (p:=17) (q:=720679) (prior:=2349948) (below:=138233) cut6 (by decide) (by decide) fixed6 (by decide +kernel) (by decide)
 private def cut8 := 19 :: cut7
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed8 : aboveWheel cut8 12251548 = 2095310 :=
-  addPrime (p:=19) (q:=644818) (prior:=2211715) (below:=116405) cut7 (by decide) (by decide) fixed7 (by decide +kernel) (by decide)
 private def cut9 := 23 :: cut8
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed9 : aboveWheel cut9 12251548 = 2004210 :=
-  addPrime (p:=23) (q:=532676) (prior:=2095310) (below:=91100) cut8 (by decide) (by decide) fixed8 (by decide +kernel) (by decide)
 private def cut10 := 29 :: cut9
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed10 : aboveWheel cut10 12251548 = 1935100 :=
-  addPrime (p:=29) (q:=422467) (prior:=2004210) (below:=69110) cut9 (by decide) (by decide) fixed9 (by decide +kernel) (by decide)
 private def cut11 := 31 :: cut10
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed11 : aboveWheel cut11 12251548 = 1872677 :=
-  addPrime (p:=31) (q:=395211) (prior:=1935100) (below:=62423) cut10 (by decide) (by decide) fixed10 (by decide +kernel) (by decide)
 private def cut12 := 37 :: cut11
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed12 : aboveWheel cut12 12251548 = 1822060 :=
-  addPrime (p:=37) (q:=331122) (prior:=1872677) (below:=50617) cut11 (by decide) (by decide) fixed11 (by decide +kernel) (by decide)
 private def cut13 := 41 :: cut12
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed13 : aboveWheel cut13 12251548 = 1777602 :=
-  addPrime (p:=41) (q:=298818) (prior:=1822060) (below:=44458) cut12 (by decide) (by decide) fixed12 (by decide +kernel) (by decide)
 private def cut14 := 43 :: cut13
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed14 : aboveWheel cut14 12251548 = 1736228 :=
-  addPrime (p:=43) (q:=284919) (prior:=1777602) (below:=41374) cut13 (by decide) (by decide) fixed13 (by decide +kernel) (by decide)
 private def cut15 := 47 :: cut14
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed15 : aboveWheel cut15 12251548 = 1699234 :=
-  addPrime (p:=47) (q:=260671) (prior:=1736228) (below:=36994) cut14 (by decide) (by decide) fixed14 (by decide +kernel) (by decide)
 private def cut16 := 53 :: cut15
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed16 : aboveWheel cut16 12251548 = 1667093 :=
-  addPrime (p:=53) (q:=231161) (prior:=1699234) (below:=32141) cut15 (by decide) (by decide) fixed15 (by decide +kernel) (by decide)
 private def cut17 := 59 :: cut16
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed17 : aboveWheel cut17 12251548 = 1638763 :=
-  addPrime (p:=59) (q:=207653) (prior:=1667093) (below:=28330) cut16 (by decide) (by decide) fixed16 (by decide +kernel) (by decide)
 private def cut18 := 61 :: cut17
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed18 : aboveWheel cut18 12251548 = 1611826 :=
-  addPrime (p:=61) (q:=200845) (prior:=1638763) (below:=26937) cut17 (by decide) (by decide) fixed17 (by decide +kernel) (by decide)
 private def cut19 := 67 :: cut18
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed19 : aboveWheel cut19 12251548 = 1587720 :=
-  addPrime (p:=67) (q:=182858) (prior:=1611826) (below:=24106) cut18 (by decide) (by decide) fixed18 (by decide +kernel) (by decide)
 private def cut20 := 71 :: cut19
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed20 : aboveWheel cut20 12251548 = 1565336 :=
-  addPrime (p:=71) (q:=172557) (prior:=1587720) (below:=22384) cut19 (by decide) (by decide) fixed19 (by decide +kernel) (by decide)
 private def cut21 := 73 :: cut20
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed21 : aboveWheel cut21 12251548 = 1543902 :=
-  addPrime (p:=73) (q:=167829) (prior:=1565336) (below:=21434) cut20 (by decide) (by decide) fixed20 (by decide +kernel) (by decide)
 private def cut22 := 79 :: cut21
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed22 : aboveWheel cut22 12251548 = 1524402 :=
-  addPrime (p:=79) (q:=155082) (prior:=1543902) (below:=19500) cut21 (by decide) (by decide) fixed21 (by decide +kernel) (by decide)
 private def cut23 := 83 :: cut22
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed23 : aboveWheel cut23 12251548 = 1506122 :=
-  addPrime (p:=83) (q:=147609) (prior:=1524402) (below:=18280) cut22 (by decide) (by decide) fixed22 (by decide +kernel) (by decide)
 private def cut24 := 89 :: cut23
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed24 : aboveWheel cut24 12251548 = 1489327 :=
-  addPrime (p:=89) (q:=137657) (prior:=1506122) (below:=16795) cut23 (by decide) (by decide) fixed23 (by decide +kernel) (by decide)
 private def cut25 := 97 :: cut24
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed25 : aboveWheel cut25 12251548 = 1474138 :=
-  addPrime (p:=97) (q:=126304) (prior:=1489327) (below:=15189) cut24 (by decide) (by decide) fixed24 (by decide +kernel) (by decide)
 private def cut26 := 101 :: cut25
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed26 : aboveWheel cut26 12251548 = 1459745 :=
-  addPrime (p:=101) (q:=121302) (prior:=1474138) (below:=14393) cut25 (by decide) (by decide) fixed25 (by decide +kernel) (by decide)
 private def cut27 := 103 :: cut26
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed27 : aboveWheel cut27 12251548 = 1445805 :=
-  addPrime (p:=103) (q:=118947) (prior:=1459745) (below:=13940) cut26 (by decide) (by decide) fixed26 (by decide +kernel) (by decide)
 private def cut28 := 107 :: cut27
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed28 : aboveWheel cut28 12251548 = 1432556 :=
-  addPrime (p:=107) (q:=114500) (prior:=1445805) (below:=13249) cut27 (by decide) (by decide) fixed27 (by decide +kernel) (by decide)
 private def cut29 := 109 :: cut28
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed29 : aboveWheel cut29 12251548 = 1419700 :=
-  addPrime (p:=109) (q:=112399) (prior:=1432556) (below:=12856) cut28 (by decide) (by decide) fixed28 (by decide +kernel) (by decide)
 private def cut30 := 113 :: cut29
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed30 : aboveWheel cut30 12251548 = 1407454 :=
-  addPrime (p:=113) (q:=108420) (prior:=1419700) (below:=12246) cut29 (by decide) (by decide) fixed29 (by decide +kernel) (by decide)
 private def cut31 := 127 :: cut30
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed31 : aboveWheel cut31 12251548 = 1396690 :=
-  addPrime (p:=127) (q:=96468) (prior:=1407454) (below:=10764) cut30 (by decide) (by decide) fixed30 (by decide +kernel) (by decide)
 private def cut32 := 131 :: cut31
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed32 : aboveWheel cut32 12251548 = 1386361 :=
-  addPrime (p:=131) (q:=93523) (prior:=1396690) (below:=10329) cut31 (by decide) (by decide) fixed31 (by decide +kernel) (by decide)
 private def cut33 := 137 :: cut32
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed33 : aboveWheel cut33 12251548 = 1376594 :=
-  addPrime (p:=137) (q:=89427) (prior:=1386361) (below:=9767) cut32 (by decide) (by decide) fixed32 (by decide +kernel) (by decide)
 private def cut34 := 139 :: cut33
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed34 : aboveWheel cut34 12251548 = 1367056 :=
-  addPrime (p:=139) (q:=88140) (prior:=1376594) (below:=9538) cut33 (by decide) (by decide) fixed33 (by decide +kernel) (by decide)
 private def cut35 := 149 :: cut34
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed35 : aboveWheel cut35 12251548 = 1358233 :=
-  addPrime (p:=149) (q:=82225) (prior:=1367056) (below:=8823) cut34 (by decide) (by decide) fixed34 (by decide +kernel) (by decide)
 private def cut36 := 151 :: cut35
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed36 : aboveWheel cut36 12251548 = 1349597 :=
-  addPrime (p:=151) (q:=81136) (prior:=1358233) (below:=8636) cut35 (by decide) (by decide) fixed35 (by decide +kernel) (by decide)
 private def cut37 := 157 :: cut36
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed37 : aboveWheel cut37 12251548 = 1341359 :=
-  addPrime (p:=157) (q:=78035) (prior:=1349597) (below:=8238) cut36 (by decide) (by decide) fixed36 (by decide +kernel) (by decide)
 private def cut38 := 163 :: cut37
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed38 : aboveWheel cut38 12251548 = 1333484 :=
-  addPrime (p:=163) (q:=75162) (prior:=1341359) (below:=7875) cut37 (by decide) (by decide) fixed37 (by decide +kernel) (by decide)
 private def cut39 := 167 :: cut38
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed39 : aboveWheel cut39 12251548 = 1325851 :=
-  addPrime (p:=167) (q:=73362) (prior:=1333484) (below:=7633) cut38 (by decide) (by decide) fixed38 (by decide +kernel) (by decide)
 private def cut40 := 173 :: cut39
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed40 : aboveWheel cut40 12251548 = 1318535 :=
-  addPrime (p:=173) (q:=70818) (prior:=1325851) (below:=7316) cut39 (by decide) (by decide) fixed39 (by decide +kernel) (by decide)
 private def cut41 := 179 :: cut40
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed41 : aboveWheel cut41 12251548 = 1311497 :=
-  addPrime (p:=179) (q:=68444) (prior:=1318535) (below:=7038) cut40 (by decide) (by decide) fixed40 (by decide +kernel) (by decide)
 private def cut42 := 181 :: cut41
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed42 : aboveWheel cut42 12251548 = 1304564 :=
-  addPrime (p:=181) (q:=67688) (prior:=1311497) (below:=6933) cut41 (by decide) (by decide) fixed41 (by decide +kernel) (by decide)
 private def cut43 := 191 :: cut42
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed43 : aboveWheel cut43 12251548 = 1298019 :=
-  addPrime (p:=191) (q:=64144) (prior:=1304564) (below:=6545) cut42 (by decide) (by decide) fixed42 (by decide +kernel) (by decide)
 private def cut44 := 193 :: cut43
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed44 : aboveWheel cut44 12251548 = 1291564 :=
-  addPrime (p:=193) (q:=63479) (prior:=1298019) (below:=6455) cut43 (by decide) (by decide) fixed43 (by decide +kernel) (by decide)
 private def cut45 := 197 :: cut44
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed45 : aboveWheel cut45 12251548 = 1285257 :=
-  addPrime (p:=197) (q:=62190) (prior:=1291564) (below:=6307) cut44 (by decide) (by decide) fixed44 (by decide +kernel) (by decide)
 private def cut46 := 199 :: cut45
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed46 : aboveWheel cut46 12251548 = 1279034 :=
-  addPrime (p:=199) (q:=61565) (prior:=1285257) (below:=6223) cut45 (by decide) (by decide) fixed45 (by decide +kernel) (by decide)
 private def cut47 := 211 :: cut46
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed47 : aboveWheel cut47 12251548 = 1273163 :=
-  addPrime (p:=211) (q:=58064) (prior:=1279034) (below:=5871) cut46 (by decide) (by decide) fixed46 (by decide +kernel) (by decide)
 private def cut48 := 223 :: cut47
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed48 : aboveWheel cut48 12251548 = 1267610 :=
-  addPrime (p:=223) (q:=54939) (prior:=1273163) (below:=5553) cut47 (by decide) (by decide) fixed47 (by decide +kernel) (by decide)
 private def cut49 := 227 :: cut48
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fixed49 : aboveWheel cut49 12251548 = 1262154 :=
-  addPrime (p:=227) (q:=53971) (prior:=1267610) (below:=5456) cut48 (by decide) (by decide) fixed48 (by decide +kernel) (by decide)
 private def cut50 := 229 :: cut49
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fixed50 : aboveWheel cut50 12251548 = 1256748 :=
-  addPrime (p:=229) (q:=53500) (prior:=1262154) (below:=5406) cut49 (by decide) (by decide) fixed49 (by decide +kernel) (by decide)
+private theorem batch12251548Base : aboveWheel cut4 12251548 = 2800353 := by decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch12251548At12 : aboveWheel cut12 12251548 = 1822060 := by
+  let rows : List PhiRow := [(11,254577,254577),(13,215411,195828),(17,164727,138233),(19,147387,116405),(23,121755,91100),(29,96564,69110),(31,90335,62423),(37,75684,50617)]
+  have ok : phiRowsOK cut4 12251548 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=2800353) rows batch12251548Base ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch12251548At20 : aboveWheel cut20 12251548 = 1565336 := by
+  let rows : List PhiRow := [(41,44458,44458),(43,42392,41374),(47,38787,36994),(53,34402,32141),(59,30908,28330),(61,29896,26937),(67,27217,24106),(71,25687,22384)]
+  have ok : phiRowsOK cut12 12251548 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=1822060) rows batch12251548At12 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch12251548At32 : aboveWheel cut32 12251548 = 1386361 := by
+  let rows : List PhiRow := [(73,21434,21434),(79,19800,19500),(83,18832,18280),(89,17555,16795),(97,16090,15189),(101,15444,14393),(103,15145,13940),(107,14567,13249),(109,14298,12856),(113,13786,12246),(127,12256,10764),(131,11876,10329)]
+  have ok : phiRowsOK cut20 12251548 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=1565336) rows batch12251548At20 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch12251548At44 : aboveWheel cut44 12251548 = 1291564 := by
+  let rows : List PhiRow := [(137,11343,9767),(139,11174,9538),(149,10423,8823),(151,10282,8636),(157,9879,8238),(163,9511,7875),(167,9281,7633),(173,8948,7316),(179,8648,7038),(181,8554,6933),(191,8101,6545),(193,8015,6455)]
+  have ok : phiRowsOK cut20 12251548 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=1386361) rows batch12251548At32 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch12251548At50 : aboveWheel cut50 12251548 = 1256748 := by
+  let rows : List PhiRow := [(197,7848,6307),(199,7770,6223),(211,7323,5871),(223,6921,5553),(227,6798,5456),(229,6737,5406)]
+  have ok : phiRowsOK cut20 12251548 (cut44.take 24) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=1291564) rows batch12251548At44 ok (by decide +kernel) (by decide +kernel)
+
+private theorem fixed50 : aboveWheel cut50 12251548 = 1256748 := batch12251548At50
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem first_survivor_certificate : roughCount 230 12251548 = 1256748 :=
   firstCut_value ((aboveWheel_eq cut50 12251548).symm.trans fixed50)
 
 
-private def rankFactor : ℕ := 0x30fe96c5130d96281e30d034086d886a581c48f25c801401c65a7f276a61a378100b4d8b1606d2d04c2a652e28c4ce6652283afaddf53787cb701688f4ab70daf4cab53f93d7e71cf2e84d9725d6bffbe8bd4b8e93435ca19c8fffd60142abdd0b8ed5e9265087bebfb8be0623f7b35913e6b1d015766096ac55400a784f7801d406b01ca459b4bef2b3b5cd97e2442b63d69aee6e4a37532ec9a0737f3dd08790e5a5d4a537735f67bf86ff8c8000117d8c015db5a450fbb49778dc5ed9d9de8540065d3ae9e2226aff448176cfec2ce07de76b15ae8fc66881734dc65164a19f95ad25ba4b613ca891be9497c1dae216d7b16a21a11318db6b03246fc8874707556d87b1499de3e3ce7d80686b98de481b73c1081b9b23956965164461fc3e1910c698c34720308c4e66deb1fd9272cfc1c2c79b27da491937d00e063db8ec7b8b4d5c3bb68f6cac31352ff7ce78bbdd55a38e23c16ecc1faa7fc7b7f31e0d0c83bfe2e4202124d74892a07f4fa7c7422c9911c184e39e6128f69d7dc9aec52cabc36a9a5c8a58f90eb39c89481658f12e9678e8b4d81acc1fcb30ece429377b3fc31370003651c33a7b1b8b77a289c230bac4db3a78d4878a063f5d3cdd9c40c7d441fe27fca109b07daa2bd1fa4fba2db928b9c55efb921e4b92a6230a979024b639a36260cd4122fdf06ecfc8e3321bf63ff01098f55af625ab7d34300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-private theorem rankFactor_ok : rankFactor = Nat.factorial 600 := by decide +kernel
+private def rankFactor : ℕ := 0xfecc9d08ab401d3ca7eb484e126ccf0dcdfcc3e9412e11f500794ab11457fe67f0d8a8874e40adf2c782a6312403b5091bb9cd3fb7cc50d557b781053584c9f02a870e86b6c7bbc7d41d388d0dad78966907bad3319093fb502b31a7fa9c6c78b0ae33efc34755b719e3a4790b62c1022aaded1f6bc608dcec8fd9e18fcdb316539c40c5aed1009cf8710398b3f86740b4fe10d5f48bbcaf018fef34a2822b04ecba50c7e85dbb651095e86f7111f070c530de54beec38d608a400d8b5372fa172783ed1b216d0946a7dbd9c00
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem rankFactor_div : rankFactor ∣ Nat.factorial 1123 := by decide +kernel
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem rankFactor_range : ∀ i : Fin 1122, i.val+2 ∣ rankFactor := by decide +kernel
+
+private theorem rankFactor_contains (d : ℕ) (lower : 2 ≤ d) (upper : d ≤ 1123) : d ∣ rankFactor := by
+  have h := rankFactor_range ⟨d-2,by omega⟩
+  simpa only [show d-2+2 = d by omega] using h
 
 private def smallPrimeFlag (n : ℕ) : Bool :=
-  if n ≤ 230 then decide n.Prime else if n ≤ 53360 then n.gcd (Nat.factorial 230) == 1 else if n ≤ 360448 then n.gcd rankFactor == 1 else decide n.Prime
+  if n ≤ 230 then decide n.Prime else if n ≤ 53360 then n.gcd (Nat.factorial 230) == 1 else if n ≤ 1262592 then n.gcd rankFactor == 1 else decide n.Prime
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -841,19 +777,19 @@ private theorem smallFlag_iff (n : ℕ) : smallPrimeFlag n = true ↔ n.Prime :=
       exact (not_lt_of_ge h) hp.one_lt
     · intro hp
       exact hp.coprime_iff_not_dvd.mpr (fun dvd => little (hp.dvd_factorial.mp dvd))
-  · by_cases upper : n ≤ 360448
-    · simp only [smallPrimeFlag, if_neg little, if_neg range, if_pos upper, rankFactor_ok, beq_iff_eq]
+  · by_cases upper : n ≤ 1262592
+    · simp only [smallPrimeFlag, if_neg little, if_neg range, if_pos upper, beq_iff_eq]
       constructor
       · intro cop
         by_contra composite
         have hp := Nat.minFac_prime (by omega : n ≠ 1)
         have square := Nat.minFac_sq_le_self (by omega : 0 < n) composite
-        have lim : n.minFac ≤ 600 := (Nat.le_sqrt'.mpr (square.trans upper)).trans (by decide +kernel : Nat.sqrt 360448 ≤ 600)
-        have one := Nat.dvd_gcd (Nat.minFac_dvd n) (Nat.dvd_factorial hp.pos lim)
+        have lim : n.minFac ≤ 1123 := (Nat.le_sqrt'.mpr (square.trans upper)).trans (by decide +kernel : Nat.sqrt 1262592 ≤ 1123)
+        have one := Nat.dvd_gcd (Nat.minFac_dvd n) (rankFactor_contains _ hp.two_le lim)
         rw [cop] at one
         exact (not_lt_of_ge (Nat.le_of_dvd (by decide : 0 < 1) one)) hp.one_lt
       · intro hp
-        exact hp.coprime_iff_not_dvd.mpr (fun dvd => (by omega : ¬ n ≤ 600) (hp.dvd_factorial.mp dvd))
+        exact hp.coprime_iff_not_dvd.mpr (fun dvd => (by omega : ¬ n ≤ 1123) (hp.dvd_factorial.mp (dvd.trans rankFactor_div)))
     · simp [smallPrimeFlag, little, range, upper]
 
 private def localRank (start : ℕ) : ℕ → ℕ
@@ -871,14 +807,18 @@ private theorem localRank_sound (start j : ℕ) :
     simp only [localRank, smallFlag_iff, Nat.add_assoc]
 
 
-private def packedCell (code index : ℕ) : ℕ := (code >>> (20 * index)) % 1048576
 
-private def rankRowsOK (code start : ℕ) : ℕ → Bool
+private def packedCell (code : ℕ → ℕ) (index : ℕ) : ℕ :=
+  let page := code (index/256)
+  let j := index%256
+  (page >>> (2048+20*(j/16))) % 1048576 + (page >>> (8*j)) % 256
+
+private def rankRowsOK (code : ℕ → ℕ) (start : ℕ) : ℕ → Bool
   | 0 => true
   | w+1 => (packedCell code start + localRank (64*start) 64 == packedCell code (start+1))
       && rankRowsOK code (start+1) w
 
-private theorem rankRows_at (code start width off : ℕ) (lt : off < width)
+private theorem rankRows_at (code : ℕ → ℕ) (start width off : ℕ) (lt : off < width)
     (ok : rankRowsOK code start width = true) :
     packedCell code (start+off) + localRank (64*(start+off)) 64 = packedCell code (start+off+1) := by
   induction width generalizing start off with
@@ -891,7 +831,7 @@ private theorem rankRows_at (code start width off : ℕ) (lt : off < width)
       simpa only [Nat.add_assoc, Nat.add_comm 1 off, Nat.succ_eq_add_one] using
         ih (start+1) off (by omega) ok.2
 
-private theorem rankRows_join (code start left right : ℕ)
+private theorem rankRows_join (code : ℕ → ℕ) (start left right : ℕ)
     (a : rankRowsOK code start left = true) (b : rankRowsOK code (start+left) right = true) :
     rankRowsOK code start (left+right) = true := by
   induction left generalizing start with
@@ -902,7 +842,7 @@ private theorem rankRows_join (code start left right : ℕ)
     simp only [rankRowsOK, Bool.and_eq_true]
     exact ⟨a.1, ih (start+1) a.2 (by simpa only [Nat.add_assoc, Nat.add_comm 1 left] using b)⟩
 
-private theorem packed_base (code width : ℕ) (init : packedCell code 0 = 0)
+private theorem packed_base (code : ℕ → ℕ) (width : ℕ) (init : packedCell code 0 = 0)
     (ok : rankRowsOK code 0 width = true) (i : ℕ) (bound : i ≤ width) :
     Nat.count Nat.Prime (64*i) = packedCell code i := by
   induction i with
@@ -912,161 +852,576 @@ private theorem packed_base (code width : ℕ) (init : packedCell code 0 = 0)
     simp only [Nat.zero_add] at advance
     rw [show 64*(i+1) = 64*i+64 by omega, localRank_sound, ih (by omega), advance]
 
-private def packedRank (code x : ℕ) := packedCell code (x/64) + localRank (64*(x/64)) (x%64)
+private def packedRank (code : ℕ → ℕ) (x : ℕ) := packedCell code (x/64) + localRank (64*(x/64)) (x%64)
 
-private theorem packed_correct (code width : ℕ) (init : packedCell code 0 = 0)
+private theorem packed_correct (code : ℕ → ℕ) (width : ℕ) (init : packedCell code 0 = 0)
     (ok : rankRowsOK code 0 width = true) (x : ℕ) (bound : x/64 ≤ width) :
     packedRank code x = Nat.count Nat.Prime x := by
   unfold packedRank
   rw [← packed_base code width init ok (x/64) bound, ← localRank_sound, Nat.div_add_mod]
 
-private theorem rankBlockStep (code start limit : ℕ) (room : start+16 ≤ limit)
-    (first : rankRowsOK code start 16 = true)
-    (rest : rankRowsOK code (start+16) (limit-(start+16)) = true) :
+private theorem rankBlockStep (code : ℕ → ℕ) (start limit : ℕ) (room : start+8 ≤ limit)
+    (first : rankRowsOK code start 8 = true)
+    (rest : rankRowsOK code (start+8) (limit-(start+8)) = true) :
     rankRowsOK code start (limit-start) = true := by
-  rw [show limit-start = 16+(limit-(start+16)) by omega]
+  rw [show limit-start = 8+(limit-(start+8)) by omega]
   exact rankRows_join _ _ _ _ first rest
 
-private def rankData : ℕ := 0x7845078410783f07837078320782d0782a0782507823078200781d07818078140780f0780a0780607801077fc077f5077f0077ec077e5077e1077da077d7077ce077ca077c3077bc077b7077b2077ae077a8077a60779c0779707792077900778b07786077850778107779077740776b077630775e0775c07757077520774d07747077430773d0773a077320772e0772a0772707724077210771b0771807712077100770b0770707703076fc076f9076f7076f0076eb076e6076e1076dd076d9076d3076ca076c7076c1076be076bc076b9076b2076aa076a20769f07699076950768e0768907686076820767b076740766d07666076640765e0765b076520764e07647076420763d07638076300762e0762907623076200761a07618076130760d0760807604075fe075f9075f4075ef075ed075e6075e3075dc075d5075cd075c8075c2075c0075b9075b4075b1075ac075a60759f0759a07596075930758e07589075830757d07577075730756f07567075600755c07556075520754a07544075400753c0753a075310752d0752b07526075230751d0751a075160750d0750707502074fc074f9074f6074f1074ec074e3074dc074da074d5074d0074cb074c7074c3074bd074b8074b3074b1074ab074a4074a20749807493074910748a07484074820747e074740746f0746a074660745f0745c07457074520744e0744a07447074430743c07434074310742907426074210741c0741a074150740e0740a07404073fe073f5073ef073eb073e6073e0073db073d7073d3073ce073c9073c1073bb073b5073af073a9073a4073a3073a00739a07398073930739007389073830737d07377073730736e0736807366073620735f07359073530734a07343073400733c07337073320732d07328073250731f0731807312073100730907302072fc072f7072f3072ee072eb072e8072e3072dc072d9072d4072cf072cc072c6072c2072b9072b5072b0072ab072a70729f0729a07296072910728c07288072830727c0727807271072700726a072630725e0725a07255072510724b072430723e07239072350722f0722807225072200721a07216072120720e0720807201071fd071fa071f7071f1071ec071e5071df071db071d8071d6071d2071cf071c9071c3071be071ba071b7071b4071b0071aa071a6071a20719c07199071950718d071870717f0717807170071700716c071680715e0715a07156071510714a07146071410713d07138071310712b07127071240711f0711807114071100710807104070fc070f6070ef070eb070e7070e4070e1070d8070d3070cd070c9070c5070c1070bb070b8070b2070ad070a8070a40709e0709a07096070920708d07086070800707907076070710706e07066070600705b07057070520704c07047070420703f07039070350702f0702b07027070250701e07018070130700f0700b0700306ffd06ff706ff106fec06fe906fe406fdd06fd806fd306fd006fcb06fc706fc306fbf06fbc06fb406fb106fae06faa06fa106f9c06f9806f9306f8c06f8606f8206f7f06f7906f7506f6d06f6906f6506f5e06f5906f5206f4c06f4906f4406f4206f3d06f3606f3206f2b06f2506f1f06f1d06f1a06f1406f0e06f0906f0306efe06ef906ef206eec06ee706ee506ee006ed906ed206ecd06ec806ec506ec106eb906eb406eae06ea906ea406ea106e9c06e9706e9106e8e06e8b06e8306e8006e7e06e7906e7106e6c06e6906e6606e6006e5a06e5506e5106e4806e4406e3f06e3906e3206e2c06e2606e2106e1906e1406e0f06e0c06e0906e0106dfc06df606df506df106de906de306ddc06dd806dd506dd206dd006dcd06dc606dbe06dbb06db706db006dac06da606d9f06d9906d9406d8f06d8906d8506d8106d7c06d7506d7106d6d06d6506d5d06d5806d5406d4d06d4806d4206d3e06d3806d2f06d2b06d2506d2306d1c06d1506d1106d0e06d0906d0606d0006cfd06cf906cf306cee06ce906ce506cdc06cdb06cd506cd306ccc06cc906cc306cbe06cba06cb406cb106cac06ca506c9e06c9b06c9606c9106c8c06c8806c8506c7c06c7606c7206c6f06c6706c6206c5e06c5806c5206c5106c4b06c4506c3c06c3806c3206c2f06c2906c2706c2006c1a06c1806c1406c0d06c0906c0306bff06bfa06bf706bf006beb06be606be006bd806bd306bcd06bc706bc406bbd06bba06bb406bae06ba606ba206b9b06b9706b9206b8c06b8606b8106b7e06b7806b7106b6c06b6506b6106b5c06b5806b5206b4e06b4606b3f06b3906b3506b3306b2a06b2706b2206b1c06b1506b1106b0a06b0706b0106afc06af406aef06aeb06ae706ae206add06ad806ad306acc06ac606ac006aba06ab606ab106aab06aa706aa106a9d06a9606a9106a8b06a8806a8306a7d06a7906a7606a7006a6906a6206a5d06a5706a5206a4f06a4b06a4706a4206a3c06a3806a3406a3106a2b06a2506a2206a1b06a1606a1206a0e06a0906a03069fd069f6069f2069ec069e4069df069dc069d7069d0069ca069c1069be069bc069b7069af069aa069a6069a00699c06996069900698b06988069830697d06976069710696e06969069630695d06952069510694a06944069400693e0693a069350692e0692b06925069210691e0691a069130690f069090690506903068fd068f9068f4068ee068e6068e2068e0068d9068d4068ce068c9068c4068bf068bc068b5068b0068ae068aa068a6068a00689c06898068920688d06886068820687d06875068720686c068660685f0685a068560684f0684d0684906845068400683706833068300682706825068230681b0681706813068110680b068080680606800067fa067f4067f1067ec067e7067e1067dc067d6067d0067cb067c7067c1067b9067b6067af067ac067a8067a20679c06796067900678b06787067800677d06778067740676f0676b06764067620675c067570675006749067420673e0673906738067300672c067260671e06719067130670c0670806705066fe066f7066f0066eb066e7066e2066de066d8066d1066cd066c9066c4066c0066b9066b3066ad066a6066a20669a066940668f0668d066880668206679066730666d06667066620665f0665a06653066500664b0664a066430663f0663a0663706636066300662806623066200661a066140660d0660c06604065ff065f9065f7065f1065e9065e6065e1065da065d6065d1065c9065c3065bd065b7065b1065ad065aa065a20659d06598065930659006589065850657f0657d06578065710656e06569065630655e0655706553065500654a065460653f0653d0653a065340652f0652a065240651e0651c06519065130650e0650a06504064ff064fa064f4064f0064eb064e4064e2064dd064d5064d3064cd064c8064c2064c0064bb064b8064b4064af064a8064a3064a10649a064920648c06487064820647b06479064740646f0646806464064600645b064540644e06446064410643d0643c06437064340642f0642b06427064200641c06418064140640c0640706402063fb063f5063f2063ee063eb063e6063e2063db063d4063cd063c6063c3063bd063b7063b4063b0063ac063a7063a10639d0639b06395063920638e06389063850637e0637806376063720636e06368063640635c06358063530634d06347063430633e0633906336063320632b06325063240631d06318063140630e0630c0630606301062fd062f5062f1062ed062e7062e1062dd062d6062d4062cd062c9062c5062be062b8062b1062ab062a5062a00629e06298062930629006286062810627d06278062720626e0626906264062610625b06256062500624b062450623c062360622e0622906224062200621c06214062120620c0620706202061fe061f8061f2061ee061eb061e6061e4061e0061d9061d5061d1061ce061ca061c5061c3061c0061ba061b1061ad061a6061a00619c0619a06198061940618d06188061830617d061750616f0616a061670616506162061600615a06153061510614d06148061410613c061360612f0612906126061240611e0611a061150610f0610b0610806103060fb060f3060ec060e7060e1060da060d5060cf060cc060c4060c0060b9060b3060b0060ab060a8060a10609c06099060930608d0608706083060820607e0607c060760606e0606b060650605f0605a06055060500604b06045060440603f06037060330602e0602b060270601f0601a060130600f060080600105ffd05ff405fed05fea05fe605fe205fdc05fd505fcf05fcd05fc805fc305fba05fb405fb005fab05fa605f9d05f9705f9205f9005f8a05f8705f7f05f7b05f7605f7005f6b05f6805f6305f5f05f5b05f5505f4d05f4905f4405f4005f3b05f3a05f3405f2d05f2b05f2605f2405f1c05f1505f1105f0c05f0505efe05ef805ef505ef005eed05ee605ee105edc05ed605ed305ece05eca05ec605ec105eba05eb505eb005ead05ea905ea605e9f05e9a05e9505e9005e8c05e8705e8105e7a05e7505e7205e6e05e6705e6205e5d05e5805e5205e4c05e4705e4405e3c05e3505e2d05e2b05e2705e2205e1c05e1705e1005e0b05e0405e0005dfb05df605df005dec05de705de105ddd05dd305dcf05dc805dc405dc005dbe05db805db605db205dac05da505d9e05d9905d9505d8f05d8905d8505d8205d7e05d7705d7505d7005d6e05d6b05d6505d6105d5d05d5805d5005d4a05d4405d4105d3c05d3705d3305d3005d2a05d2605d2105d1705d1005d0b05d0405d0305cfc05cf805cf305cec05ce705ce305cde05cd905cd405ccf05ccb05cc805cc105cbb05cb705cb205cae05ca605ca405c9e05c9a05c9305c8e05c8605c8305c7c05c7805c7205c6a05c6605c6105c5b05c5705c5205c4f05c4b05c4505c4105c3c05c3605c3305c2a05c2505c2205c1b05c1505c1005c0905c0505bff05bf705bef05beb05be705be405bdb05bd905bd805bd505bd005bcb05bc805bc305bc105bbb05bb405bad05ba505b9f05b9605b8f05b8805b8005b7b05b7505b6f05b6905b6605b6305b5b05b5405b4f05b4b05b4705b3e05b3b05b3905b3305b2e05b2a05b2405b2005b1b05b1205b0b05b0805b0305afd05af705af305aef05ae805ae405ade05adb05ad705acf05aca05ac305ac105aba05ab505ab005aa805aa205a9f05a9805a9405a9205a8e05a8705a8205a8005a7a05a7405a6e05a6905a6305a5b05a5805a5505a5005a4905a4105a3e05a3705a3505a2e05a2705a2305a1c05a1905a1605a1005a0e05a0705a02059fc059f7059f1059ee059e7059e3059dd059d8059d1059cc059c6059c5059c2059bc059b6059b2059ab059a6059a30599c0599705993059900598d05987059810597b05977059710596c05968059630595d05958059520594d0594a059470593f0593d0593a059330592d0592b059240591f0591a059130590e0590a0590405900058fc058f7058f0058ed058ea058e2058df058dc058d7058cf058ca058c2058bd058b7058b1058ab058a6058a30589b05896058900588c05884058820587f0587805874058710586b058670586005859058530584f0584a05847058430583e0583b05836058330582e05828058240581e0581a05816058120580f0580705803057fd057f7057f1057eb057e7057e3057db057d7057d1057cb057c6057c3057be057b6057b0057a9057a30579d05796057910578905785057810577f0577c05777057730576e0576a05765057620575b057560574f0574b057420573d05736057310572b057260571f057190571705714057100570c0570905704056fb056f7056f3056ee056ea056e6056e2056dc056d7056d1056cd056c6056c1056bf056b8056b4056ac056a7056a5056a00569b056950568d05687056830567f056760566e0566a056640565c0565a056540564d05645056410563f0563c0563805635056320562d0562c05628056220561b056150560f0560a0560605601055fe055f8055f2055ea055e6055e1055dc055d8055d0055cd055c9055c7055be055b7055b1055ad055a5055a10559c05596055920558b05587055800557a055740556d05568055630555e05557055540554c05547055430553c05537055330552e0552d05528055240551b05518055100550b05505054fe054fa054f3054f1054ec054e7054e0054da054d5054d2054cc054c7054c3054bf054b8054b3054ad054a6054a20549b0549805491054900548905485054800547d05478054720546d054670546105459054550544f054470543f0543b05437054300542c05427054230541e0541805417054110540a05403053fd053f7053f4053f2053eb053e5053de053dc053d9053d5053d1053cb053c6053bf053bb053b6053ae053a8053a5053a00539d05397053910538f053870537f05379053750536f05369053620535e05358053540534c05346053420533e05336053330532e05327053230531c05318053120530f0530a0530705301052fa052f7052f2052ed052e5052e0052db052d6052d1052cb052c7052c1052ba052b6052b1052ac052a5052a10529d05299052950528f05289052840527e0527805275052700526b05266052600525b052540524c05246052410523905236052310522c05227052230521e0521b0521905216052100520a05207051ff051fa051f5051f2051e9051e7051e1051da051d5051d2051ce051c8051c3051bd051ba051b6051b1051ac051a8051a40519e0519805195051900518c05186051810517d0517a05176051720516d05169051630515a05156051510514a051440513f0513a051330512e0512c051250512005117051110510d0510905103050fe050fc050f8050f2050ed050e8050e5050e1050dc050d6050d0050cb050c7050c4050c0050bc050b6050b1050ac050a7050a20509d05098050920508d0508a05088050830507c05077050730506e0506605064050610505d050550504f05048050440503d0503705034050310502d05027050210501c05018050110500d050090500404fff04ffc04ff304fec04fe604fe304fdb04fd604fd104fcc04fc804fc004fb704fb304fac04fa504fa104f9b04f9704f9104f8a04f8204f8004f7d04f7704f6f04f6a04f6304f5e04f5904f5304f4d04f4404f4004f3904f3504f2f04f2904f2604f2104f1f04f1b04f1804f1504f0e04f0704f0004ef804ef204eee04eea04ee404edd04ed704ed404ed304ecd04ec804ec104ebe04eb704eb304eae04ea804ea304e9e04e9b04e9504e9004e8c04e8704e8004e7c04e7804e7104e6c04e6604e6304e5b04e5704e5104e4b04e4404e4004e3a04e3504e3104e2a04e2604e2204e1c04e1804e1104e0d04e0704e0304dff04df804df104deb04de704de104ddd04dda04dd304dce04dcb04dc604dc404dbe04db804db304dad04da404d9f04d9c04d9504d8e04d8704d8304d7c04d7904d7504d7004d6c04d6804d6404d5d04d5704d5504d4e04d4904d4204d3b04d3704d3304d2f04d2704d2204d1d04d1804d1104d0c04d0a04d0504cfd04cfa04cf204cf004cec04ce304cde04cd804cd204ccf04cca04cc504cc104cb904cb304cb104cac04ca804ca604c9e04c9604c9104c8a04c8204c7c04c7504c7004c6b04c6604c6104c5b04c5804c5504c4f04c4804c4004c3d04c3604c3204c2c04c2504c2004c1904c1304c0c04c0a04c0704c0304bfd04bf604bf304bee04bea04be604be104bda04bd704bd204bce04bc704bc004bb904bb304bad04baa04ba504ba004b9a04b9604b9004b8a04b8304b8004b7b04b7704b7304b6e04b6904b6604b6104b5a04b5704b5204b4d04b4704b4204b3c04b3904b3604b3104b2b04b2604b1f04b1a04b1604b1104b0d04b0b04b0704b0204afc04af404aef04aea04ae504ade04ad904ad304ad004aca04ac604ac104aba04ab304aad04aa704aa404a9f04a9b04a9604a9104a8c04a8804a8204a7c04a7504a6f04a6a04a6504a6204a5904a5404a5204a4f04a4a04a4404a4204a3a04a3604a3404a3004a2a04a2504a2204a1e04a1904a1204a0c04a0804a01049fd049f8049f2049ee049e9049e3049dc049d6049d2049cc049c9049c2049bc049b7049b2049ae049ab049a6049a00499b049950498e04988049800497b049760496e0496a049630495f04959049540494c04948049430493b049360492e0492704924049200491a04916049110490e0490a04904048fe048fa048f1048eb048e7048e0048da048d5048d0048ca048c3048c0048bb048b7048b3048ab048a70489d04896048910488b048850487f0487b04877048720486c04867048610485e0485d04855048530484c04846048400483a048330482c04829048210481a04816048120480e0480b0480604801047fa047f3047eb047e7047e3047dd047d7047d1047cd047c8047c3047bf047b9047b5047b1047ab047a50479f0479804792047900478d04787047840477b04776047710476d04768047630475f0475a04758047520474a047430473c0473904738047320472c04727047210471d04717047110470c047090470504700046fa046f6046f1046ee046e7046e3046dc046d6046ce046c6046c1046bc046b6046af046ab046a7046a20469f04699046930468f04689046840467e0467904676046720466c0466904666046620465904655046510464a04648046400463d04636046310462b046250461f0461a04616046100460a0460504601045fd045fa045f7045f1045e9045e5045dd045da045d5045ce045c9045c5045be045b8045b3045ad045a9045a30459e04598045910458e04589045830457d04577045720456f0456a045640455b04556045510454a04545045430453c04538045330452d04528045230451d0451804516045110450d0450604502044fb044f5044ef044ea044e5044de044d9044d7044d3044cd044c8044c2044bd044b8044b2044ac044a5044a10449c04495044910448b04484044800447c0447804474044710446e0446a044650445e0445a044540444d04447044410443d04437044310442e04427044200441c04419044130440f0440a04402043fe043f6043f1043ec043e9043df043d9043d5043d2043cb043c5043c0043ba043b5043ae043aa043a6043a10439a043950438f0438b043820437a0437904374043700436c04366043610435b04359043540434c04347043400433b04333043300432e04328043220431e0431a04316043120430c0430704301042fc042f6042f1042eb042e5042df042d6042d1042cb042c6042c1042bf042b9042b3042af042a7042a30429a04296042930428e04288042830427b04277042730426e0426e04268042610425b04258042550424f0424a04246042400423a042320422f0422a042220421a04214042110420e0420904203041fc041f6041f0041ef041ea041e5041e2041db041d5041cf041ca041c2041bc041b6041af041a9041a10419e041960418f0418c04187041810417d04177041710416a041640415f0415b04157041520414c04146041400413b04137041320412c04128041220411d04116041100410b0410704104040fe040fc040f5040ee040e7040e1040d9040d4040d2040cf040c9040c5040be040b8040b3040b0040a9040a10409c04095040900408b04087040820407d040740406e04068040600405d04058040500404c04048040430403f0403904038040310402a04026040220401d0401b04018040160400f0400c040070400403ffd03ff903ff403fed03fe503fe003fde03fd903fd203fca03fc603fbe03fb903fb203fad03fa603fa003f9903f9403f8e03f8803f8403f7e03f7803f7503f6c03f6503f5e03f5b03f5703f4e03f4903f4203f3e03f3803f3203f2d03f2803f2303f1f03f1903f1203f0d03f0703f0403f0103efe03ef803ef203eef03eea03ee503ee103edb03eda03ed303ecc03ec903ec103ebc03eb803eb203eab03ea303e9d03e9403e9003e8903e8303e7f03e7703e6f03e6a03e6403e5f03e5903e5303e5103e4c03e4703e4203e3d03e3903e3703e3503e2f03e2a03e2503e1f03e1c03e1503e1103e0a03e0603e0003dfb03df703df103dec03de803de303dda03dd503dcf03dca03dc403dbe03db703db303dae03da903da703da403d9c03d9703d9203d8e03d8803d8303d7f03d7903d7503d6f03d6903d6103d5c03d5603d5203d4b03d4703d3f03d3a03d3603d3103d2c03d2603d2003d1a03d1303d0f03d0803d0203cfd03cfa03cf603cf103cec03ce703ce103cdd03cd803cd203cca03cc403cbf03cbc03cb503cb103cab03ca503c9e03c9603c9303c8d03c8703c8203c7c03c7703c7003c6b03c6403c6003c5a03c5603c5203c4a03c4403c4003c3b03c3603c3003c2b03c2603c2303c1d03c1903c1403c0f03c0803c0503c0103bfc03bf603bf403bee03be903be603bdf03bdc03bd603bd303bcc03bc903bc503bbe03bb903bb303baf03ba903ba303b9c03b9403b8f03b8903b8303b7e03b7803b6f03b6b03b6903b6403b5e03b5803b5403b4d03b4b03b4603b4303b3f03b3903b3503b2d03b2a03b2403b1c03b1603b1103b0b03b0803b0303aff03afa03af403af103aee03ae903ae503ae003ada03ad603ad303acb03ac503ac003ab903ab403ab003aaa03aa103a9f03a9703a9303a8e03a8a03a8303a7f03a7903a7303a6f03a6b03a6603a5f03a5b03a5603a5003a4a03a4303a4003a3703a3103a2b03a2403a1f03a1b03a1903a1103a0e03a0c03a0703a03039fb039f6039f3039e9039e7039e2039db039d6039d1039cd039c6039c1039be039b9039b2039ac039a9039a40399e03997039900398703985039800397a03976039730396d03968039610395b03958039550394e039460393f03938039330392d03927039220391d0391a039120390d039090390403900038fb038f8038f1038ee038e8038e1038dd038d8038d1038ce038c7038c4038c0038bb038b7038b0038ab038a5038a10389b03898038920388e03889038840387b038720386c03867038610385c03858038540385003847038410383d0383703833038300382c03825038240381d0381803815038140380d03806037ff037f7037f2037eb037e7037e2037dc037d6037d0037ca037c6037c1037be037b8037b2037ac037a6037a20379a03797037930378d03788037810377c037780376f0376a037650375f0375d03757037540374f0374c037440373c03737037310372c0372b03725037200371c037140370d0370703702036fe036f8036f2036ef036e6036e3036de036d7036d4036ce036c7036c3036be036b8036b3036ac036a60369e03697036910368c036870367f0367a03675036710366a036650365e0365903654036510364d03646036410363b03636036310362a036250361f0361a036140360e0360803604035fd035fc035f7035ef035e9035e1035dc035d5035d2035cc035c2035bc035b6035b0035ab035a6035a00359903596035900358b03584035800357c03577035710356c0356803565035610355b035550354f0354a035440353f03539035330352d03526035200351b03517035120350c0350603502034fe034f8034f3034ed034ea034e3034de034d9034d3034cf034c8034c1034bb034b7034b2034ad034a6034a00349b034940348c03487034830347f0347b03476034710346a03466034610345c03455034510344b03447034410343c03437034310342c03426034230341f0341903415034100340c0340603400033fb033f2033ed033e9033e6033dd033db033d5033d2033cf033ca033c4033be033ba033b5033b1033a7033a5033a00339c03399033930338c03388033810337c03377033710336a033650335d03357033520334d03349033450333d03337033310332b03329033240331e03318033120330b03304032fe032fb032f3032ee032e8032e2032db032d7032d3032cd032c8032c3032be032b8032b2032ac032a9032a20329c032950328d0328b03287032810327e0327b032740326f0326b032680326103259032540324e03247032420323d03237032320322b03227032210321c03218032130320f0320a03204031ff031fa031f2031ee031e9031e2031dc031d9031d2031ce031c7031c3031bc031b7031b3031ab031a40319c031940318e03188031830317e0317903176031700316c03168031610315a031510314e03145031400313a031340312d0312a031240311e03119031130310f0310b0310503101030fe030f9030f5030ed030e8030e1030db030d6030d0030ca030c8030c3030be030b8030b2030ae030aa030a50309f03099030920308e03089030820307e03076030730306d030670306003058030550304d03049030430303e03036030330302d03029030260301f0301a030140300e03009030030300002ff902ff302fef02fe802fe202fdf02fdb02fd402fcf02fce02fc802fc302fc002fb702fb302fad02fa602fa002f9a02f9302f8e02f8a02f8302f7f02f7a02f7502f7102f6b02f6802f6302f5d02f5502f4e02f4902f4302f3e02f3902f3302f2f02f2602f2002f1a02f1702f1202f0b02f0602f0102ef902ef202eeb02ee602ee002edb02ed702ed302ecf02eca02ec302ebf02eb602eaf02ea802ea302e9f02e9a02e9502e8d02e8902e8402e8002e7c02e7602e7302e7002e6902e6402e5e02e5a02e5302e4e02e4902e4502e3d02e3a02e3502e2d02e2802e2102e1f02e1902e1202e0a02e0502e0002dfc02df602df202dec02de502de102dda02dd602dd102dcd02dc902dbf02db802db502db102dab02da402da202d9802d9402d8e02d8702d8502d7e02d7902d7602d6f02d6902d6302d5e02d5802d5102d4902d4502d4002d3a02d3702d3102d2d02d2702d2202d1a02d1602d1102d0e02d0802d0102cfb02cf602cf102ceb02ce502cdf02cda02cd102cca02cc602cc402cc102cbc02cb502cae02ca802ca202c9b02c9302c8f02c8a02c8702c8202c7b02c7202c6b02c6602c5e02c5702c5202c4d02c4a02c4402c4002c3b02c3502c3102c2a02c2502c1f02c1a02c1202c0c02c0602bfe02bf902bf302bf102bed02be802be202bdd02bd902bd102bce02bc902bc202bbc02bb802bb002bac02ba602ba402b9d02b9702b9402b8d02b8802b8502b7f02b7902b7402b6d02b6602b5e02b5902b5502b4f02b4b02b4602b3f02b3a02b3302b2f02b2b02b2402b1d02b1702b1202b0d02b0702b0402b0102afa02af402aef02aeb02ae502ae002ad902ad602ad102ace02ac302aba02ab202aae02aa702aa202a9d02a9a02a9502a8e02a8802a8402a7e02a7802a7402a6f02a6b02a6302a5e02a5702a5002a4e02a4802a4402a4002a3b02a3402a2f02a2a02a2402a1d02a1902a1402a0d02a0902a0502a00029fc029f8029f2029ee029eb029e1029d8029d1029ca029c2029bf029ba029b7029b2029ac029a8029a4029a10299a029940298b029860297f0297c02976029730296a029630295f02959029540294d02947029450293f0293b029350292f0292a029260291d02917029130290d0290b02903028fa028f4028ef028ed028e7028e1028df028dc028d5028d3028cc028c3028bf028bb028b7028b0028a9028a30289d02897028920288e02886028810287d028740286b02867028600285c02858028540284d02848028430283e02839028300282b028260281f0281b028140280f0280802804027fe027fc027f8027f5027f0027eb027e6027e2027dc027d6027d0027cc027c5027bf027b7027af027ac027a7027a20279c027940278c02785027810277e02779027720276c0276a027650275f02759027560274e0274b027420273d02735027310272d0272a027250271f0271a027130270b02704026ff026f8026f3026f0026ea026e5026e0026da026d4026cd026c4026c0026ba026b7026b2026ad026a5026a20269e02697026920268f0268a026880267f0267c02677026720266d0266a026650265f02658026530264d02649026440263d026360263102628026210261c02615026110260a02605025ff025f9025f2025ec025e6025e0025db025d5025cd025c8025c2025bf025b9025b4025af025aa025a60259e0259a025920258d02589025830257e0257a02575025710256c025640255e02558025540254b02548025430253d0253a025340252e02526025210251b025120250d0250802501024fc024f7024f3024ec024e4024df024da024d5024d2024cf024c9024c3024bd024b7024b2024af024aa024a20249e02498024910248d0248a024830247f0247c024740246f0246b024630245d02457024530244f02447024430243d02437024320242c0242a024240241e02417024130240c0240502400023fb023f6023ee023e8023e4023dc023d5023d0023c9023c3023bf023ba023b2023ac023a9023a30239a02397023900238a023830237f0237a023750237002369023600235c0235702353023510234d023470233f0233a023350232d02328023220231b02317023120230d02305022fe022f7022ef022e9022e6022e0022d5022d0022ca022c3022be022b9022b5022ad022aa022a30229f0229b02297022910228b022850227f0227a022750226c02265022620225d02257022510224e02249022430223f02238022330222c02229022240221c02217022100220802202021fc021f5021f0021ec021e5021df021d7021d1021cb021c7021c1021bc021b6021af021a8021a30219d021930218f0218802184021810217c02178021730216f0216b02168021640215f02159021530214f0214a021420213a021330212b02126021220211c02116021100210a0210502100020f9020f5020f2020ec020e7020e4020dd020d8020d3020ca020c4020bd020b7020b0020ab020a8020a30209d02099020940208e02086020810207c02077020710206e02065020610205a020550204f0204b02046020410203a02035020320202b020230201e02017020130200b020060200001ffb01ff701ff101fed01fe801fe401fdd01fd801fd401fcb01fc601fc101fb801fb601fb101fab01fa701fa101f9f01f9601f9101f8e01f8601f8001f7901f7501f7001f6b01f6201f5c01f5901f5101f4901f4401f3f01f3a01f3201f2c01f2601f2201f1d01f1701f1001f0d01f0601f0201efa01ef301eeb01ee801ee001edb01ed201ecc01ec701ec201ebe01eb901eb301eac01ea401ea001e9d01e9501e9001e8601e8201e7d01e7701e7001e6c01e6801e6101e5a01e5501e4f01e4801e4401e3f01e3c01e3501e2e01e2a01e2601e2001e1901e1201e0e01e0b01e0501e0101df901df501def01dea01de501de101ddb01dd301dcd01dc601dbd01db701db201dab01da401d9e01d9901d9501d8f01d8a01d8401d7e01d7901d7401d7001d6b01d6201d5d01d5801d5401d4d01d4a01d4301d3f01d3701d3201d2f01d2901d2401d1c01d1701d0d01d0a01d0501cfd01cf801cf101ceb01ce701ce101ce001cd801cd001ccb01cc301cc101cb901cb301cae01ca801ca201c9d01c9501c8f01c8901c8401c7f01c7901c7501c7101c6901c6301c5c01c5701c5101c4b01c4601c4201c4001c3b01c3501c2f01c2601c2001c1d01c1601c0d01c0901c0501bfe01bfc01bf601bf001be901be401bdd01bd801bd001bc901bc201bbe01bb701bb301baf01baa01ba201b9b01b9201b8a01b8701b8001b7c01b7401b6c01b6501b6101b5d01b5701b5201b4b01b4601b4001b3b01b3501b2f01b2701b2001b1a01b1401b0f01b0801b0201afe01afa01af801af601aed01ae501ae001add01ad501ad001acb01ac501ac301aba01ab601aaf01aa901aa401aa101a9801a9201a8f01a8c01a8701a8101a7c01a7701a7301a6b01a6501a5e01a5701a5301a4e01a4601a4001a3701a3201a2e01a2701a1f01a1a01a1401a0e01a0801a02019fe019f6019f2019ec019e5019e0019da019d5019d2019ce019ca019c3019be019b6019b3019ac019a70199f019980198e0198a019840197e01979019750196e019650195f0195b019550194f0194a01946019410193801935019300192c01928019220191e01918019130190d0190a01906018ff018f9018f0018e9018e1018db018d5018cc018c4018c0018bc018b8018b2018ac018a6018a00189c01896018920188b018850187e0187a01877018700186d01868018600185a018520184e01849018460184001838018320182a018230181e0181801813018100180a0180701801017fd017f4017f1017ea017e4017db017d8017d2017ce017c9017c3017bf017b9017b2017ac017a6017a20179f0179a017940178c01787017820177c017730176b01769017610175b017540174b017460173d0173c01737017310172c01726017220171c017140170e0170c01703016fd016f5016f0016eb016e6016df016d8016d0016cb016c6016c1016bd016b6016b1016aa016a40169c016960169101688016830167b016750166f01669016630165a016540164f0164a016440163f01638016330162f016270161e0161901612016090160501600015fb015f7015f0015ec015e5015e0015d9015d4015ce015c9015c5015bf015ba015b4015ac015a50159c01597015900158d01588015820157f01579015710156b01565015600155a015510154d01549015420153e01538015320152c015240151f01518015120150c0150801500014fb014f5014ee014eb014e5014e0014db014d4014cf014ca014c3014be014b8014b1014ab014a60149f014990149101488014810147e01477014700146d01467014600145b014540144f0144c01447014420143a01437014310142a014250142001419014110140a0140401400013f9013f2013ec013e6013e1013db013d3013ce013c9013c4013bb013b5013ae013a8013a50139e01396013900138a013850137e01376013710136c01366013610135c01356013520134b01346013400133b013320132c013260131d0131a013130130c0130601303012fa012f4012f1012ee012e8012e2012db012d5012cf012c9012c2012bc012b7012b1012ac012a50129f0129901294012910128a012840127f01279012730126e0126a012630125c01256012520124a01246012430123c012350123001229012230121b012170120d0120a0120501203011fb011f4011ed011e7011de011d8011d4011cd011c9011c3011bc011b7011b2011ab011a9011a30119e0119a011960118f01189011830117c011770116d01167011620115e011530114c011460114101137011330112d011270111e01117011110110b01107010fd010f7010f1010ec010e6010e2010da010d2010cc010c6010c0010ba010b3010ac010a7010a40109c01097010900108b01087010840107e01077010710106b010650106001057010510104c01045010410103a010360102f01028010230101c010140100d010090100200ffc00ff700ff000fe800fe000fdb00fda00fd400fd000fc600fc100fb900fb600fb200faa00fa600fa000f9b00f9800f9100f8a00f8100f7a00f7600f6e00f6900f6300f5e00f5900f5200f4c00f4400f3f00f3600f2f00f2a00f2200f1c00f1500f1100f0a00f0400eff00ef900ef400eeb00ee600ee000ed900ed300ed100ecc00ec400ec000eb800eb400eac00ea700ea200e9a00e9400e9000e8b00e8400e7f00e7900e7200e6c00e6400e5e00e5900e5200e4900e4400e3c00e3a00e3500e2f00e2900e2300e1b00e1700e0e00e0600dff00df900df200dea00de800de100ddb00dd400dcc00dc500dc000db800db300daf00da800da100d9b00d9400d8900d8300d7e00d7700d7000d6800d6300d5f00d5b00d5600d4f00d4900d4400d3c00d3900d3400d2d00d2500d1d00d1600d1000d0a00d0500cfd00cf700cf200cea00ce500cdf00cd800cd400ccf00cca00cc300cbd00cb300caf00caa00ca600c9e00c9a00c9500c8f00c8800c8400c7f00c7600c7100c6b00c6400c5b00c5700c5100c4d00c4600c4000c3a00c3400c2a00c2000c1a00c1400c0f00c0800c0400bfe00bf800bf300bed00be500be000bd700bce00bc800bc400bbd00bb800bb100bad00ba800ba300b9f00b9800b9100b8a00b8400b7d00b7800b6e00b6600b6200b5d00b5800b5000b4a00b4300b3c00b3600b3100b2a00b2300b1d00b1600b1000b0a00b0200afb00afa00af000aeb00ae400add00ad700ad100acb00ac500abf00ab900ab400aaf00aa900aa500a9f00a9a00a9300a8d00a8b00a8400a7e00a7400a6c00a6700a5e00a5700a5000a4b00a4300a3a00a3400a3000a2c00a2500a2000a1900a1400a0b00a03009fd009f6009f2009ea009e3009dc009d5009d0009cb009c4009bd009b9009b2009ab009a20099c009970099000989009820097d009740096d009660095d00957009540094d009450093f00938009310092a009260091e00918009130090e0090800903008fa008f4008ee008e8008df008da008d1008ca008c3008be008b7008b1008ae008a60089d008940088e00888008800087a008750086f0086a00865008620085c00855008510084d008460083e00838008310082a008220081a008140080e00805007ff007fa007f2007ed007e8007e0007d9007d2007ca007c2007bf007b7007b1007aa007a30079c00797007920078d007840077f00778007720076c00765007610075a007550074c007460074100738007340072c007260071c00716007100070900702006fa006f1006eb006e4006dd006d9006d2006cb006c5006ba006b4006ad006a4006a000696006910068b00687006800067b006760067000669006610065c006530064b006450064000638006320062c006260062100618006130060b00604005fc005f6005ef005ea005e1005da005d1005ca005c3005bd005b4005af005a6005a00059a005920058d005810057d00577005710056d005650055e00559005520054c005450053e00538005310052a005230051e005170050f0050900503004fc004f7004f0004e6004e1004da004d1004cd004c6004bf004b8004af004a9004a00049c004950048b004850047c004760046e004670046100459004540044c004450043c004330042c004240042100419004140040b00404003fe003f5003ef003ea003e1003db003d6003cd003c7003be003b4003ad003a9003a10039c003940038e00389003800037900371003690036300359003540034b00346003420033800330003270032100319003110030c00307002fc002f5002ee002e3002de002d7002ce002c4002c0002b9002b2002ad002a40029b002910028b002860027f002770026f002670025f00258002520024c002420023d002340022d002250021b002140020d00206001fe001f6001eb001e2001de001d4001cd001c4001bd001b7001af001a8001a10019900191001860017d001770016f001680015e001560014d001460013e001350012b001250011b001160010d00105000fb000f2000e9000de000d9000cf000c6000be000b5000ac000a20009a00091000870007e000730006900061000560004c00042000360002b0001f0001200000
+
+private def rankData : ℕ → ℕ
+  | 0 => 0x702006910062c005bd00552004e600476004040039400321002ad00234001b700135000ac00000635f58534a443f36322a241a140e070069605a534c48413a3429231c130f05005f5b544f4a443d3530271f19140c060069645b564e473f39322d241d140d0600625d544e48403b2f2b251f1b130c0700665f58524b443d383129231d16110a006b645b5750494239332a261f150f06006a635d55504841382f28201d151007006a615b564d474239332a2019150d08006d685f5850484238332a2521170f06006c645f5a4f484136312a2117130c050070675d57524b433b332b241e180e0900766e645d564f473f342b271d160d06007a736c645c5148423a332921181109007f796f6a61594f463d322d231a120900a29a91877e736961564c42362b1f1200
+  | 1 => 0xd5600cf200c9500c3400bc800b6600b0200aa500a3a009d50096d009080089d0083e007d20076c5d59524b453e332d28211a120d0905005d57524a47423b332b241e18130b050055504a433f3a352e281e1a15110905005b54504b423d373027231d19120c06006258524c47403c36302b251d180f06005e57524b47423d39322b241e17120800605b564e48413a342f28211b140e080056554b463f38322c26201a140f0a040065605953514a443a322d241d161109005f5b57504b443f362e28211d150e0700635e57504c453e352f2a231c151007005e554f4c453d373029221e16100b0600665d57514b423d342d26211a1411090056504a423c37312c27241e17130f0800665f585048423c332d28201b160e07005e56534b453e37302b262118130c0600
+  | 2 => 0x135c012fa0129f01246011e70118f01127010c0010650100200fa600f4400ee000e8400e2300db859524c49423a342e29221a15100a05005c58514c464138322c232019120c090055524f49433c36302a231d18120d0600534e4b443e39332d28241d16100c04005c554e49423c343026231e1c140d06004f49453e3a342d28231c1a140f0b0700625c555046403b372c251f1a100c06005e57514b473d37312c26221a120c0600554e47423f37322b26221f19120c06005e554f4a433f38342d26211a120b070056514a423a35342e2a201b13100c04005c57544d463d36322a251f1a150e08005f564f4a423c35312a241f19140b0600554f4d48403c343028231e16100c07005c564f49413b362f26211917120c0600635f564e47413a323029231c140d0800
+  | 3 => 0x1935018db0187e01823017ce0177301714016b60164f015f00159001538014db0147701420013bb554f49444039302a26201a15110c030055514d47433d38322f2b241e150e0600574e46423e3a342e28221e18140d070057544d4a453d372f2b26231d150f0700504a45423c39332f26231c160d0a040056504c463f39332f2c272119140f090057554d474037322928231d18120e080058564d473f3a353029221a15100b0700625b554d474239342c26201a140b05005a544f48433f372e29221915100b07005c555049443e39352f2a241c150c070055504a474139332d28221915110a0600575149443d37312d25201a13100a05005d58534c47413a342f28221a110a0700504d47403b342f2c27221a17110a05005e564f49453e37312b262018130e0900
+  | 4 => 0x1eeb01e9001e3501de101d7e01d2901ccb01c7101c1601bb701b5701afa01aa401a4e019ec0198e59544f47413b37322c25221b170f080058504b423c37322e29231c14100d0500514d48423b37332c25201a130f0a07004d49453f38312d2a242018140e0904005d554f483f39342d26201b17110c0600504b474239342f2b24211a160e09060059514c423f3a322d26201c16150d0500525048423d37312c241e18130e080400534d46413b35302c2a251f19100a070056524e47453f39322d262119120b07005c58534b443b333029251d150e0a060058514c46413b352d26201a150e080400545249413c39312c27211f16120b0500534a44413e39332e29251d17100905005a544b46423b332e28221c16120a060057524c4744403c353028251e19110a00
+  | 5 => 0x248d02437023dc0237f02328022c30226c02217021b60216402105020ab0205501ffb01fa701f494d4845423c36302a25221d15110b0400534c48453d38342c26201c18100c060056504e48423b373029241f1a120c080056514a44403b332d2a241b18110b0400524d484138342f2b29251f17120d05005f58544f4a423b342c26231d120d0700524d49413e37332f2b251f19130e09004e4b46403a37322c28211c15120d05005a524c463f3a362f29211b15110b06004b443f392f2b24201d18140f0b0704005a544e4a453d352e26211d17110b0500554e4a47413c39322d281f19120c0500534e48443f39312c27221c19100c050054504b463f3a373028231c18100b0500504a46413d36312d241f1a110f0a040058564d48453d37302c27221913100800
+  | 6 => 0x2a09029b20295902903028b002854027fc027a70274e026f30269e0264d025ec025920253d024df4e47453f3b37322b26211b14100b0400534e4a46403c392f261f18100d080500534f4b48413b322d26231d1a110a0600514a44423c38322c27231a14100a08004a443f3d37312f2c25231c130f0b0700554f49433e3a322d292017130c080400514c47423d342f2a231f18130c080200514e49443f3b352f29251e1810080500544e463e3733302b241e1c17110b0800584f4a423e3a37322c272018110c0500524c47423c362f26221c19140f0704004a45423d3b322f2a25201d18120b06005d58514a453c353029251e19130d0600544e49433b36302d27221d18140c0800504c46413d38342f27211b170e0b06005b554f47423c332e29221d18140d0500
+  | 7 => 0x2f8302f2f02ed302e7c02e2802dd102d7902d2202cc602c6b02c1202bbc02b6602b0d02ab202a5e514c4b45403d34302a231d17100b0700504b46423c39342e261f1a140f0a0400534d47443f38332e261f18130d080400534e47433a332c27231e19110d0804004e4b48413c36322b26211d15120d0500504e484139342f2b25211b14100905005450463f3c38322b291f1b150e0c0500544d47413c362f27231e18150f0b050054504b48423b35302b251f19140b04005956514a433d373028241f1c17100700544c45403b38322e29231f18130d0800504a423d3735312c26211d15120d0600524a46403e37312e27221f19130e0700514c48423e39322d26221e17100a050055524f48423d39332e27241f1c1108005049443f3c37302a26201a16110d0500
+  | 8 => 0x34ea0348c0343c033e90339c03345032e80328d0323d031e9031880312d030db030890302d02fdb4f49433c36312d28221c18140e09030057524d47433c352f2b26211a140f08004b47433f3a352e2a252019150f0b05004e48433d3a36302c27231d17120904004a413f3936332e28221e19150b090400544e47433c37322c252018120d080400554f4943413c36302a231c16130b0600554e4a46403b36312b251f1c150f08004e4a44413e37322e2b241c17110a05004e49423e38332f2a26211b16110905005a54514a463f3b342f2b231c140c060056514c49433f3b342d242118130d07004f49433e3834302a26231e1a120d06004d47413f3a352f2925211c161009050055514946403a332b28201c16110906004e4b443f39332e28251e18140d070400
+  | 9 => 0x3a43039f30399e03946038f1038a103847037f7037a20374f036f80369e03646035ef035900353f504b47403c36302c28231c18130d07004d443e38312c28261e1b1914100803004b49443d38332f2823201b140e0b0600514a413f3a34302d27221b15120f08004e47423c36312c29211c18130f0a07004d47403c37302d26231f1a160f0a040054514b47423d342b25201a15110d09004a46403c39352e2d26211e1d160f0800504945403a342e28241f1c16100a04004b48443e39322d29201b16100e080500544c443f3934332d28241c150f0a060054514845403936302925201a150e0800514b464139342f2b241f18130e0b0700524c47423b36302b251f19150e0d080059514c45423c322c26201b16100906004c45413d38322d2926221c16100b0500
+  | 10 => 0x3f8803f2d03ee103e8303e3503de303d8e03d3603ce103c8703c3003be603b8f03b3f03aee03a975856514a423e36312a251e18110c060057514b483f38312e2a211c15110b050047423e38312c2623201d17110e09040058575049463e39352f28201a110d06004a423a352f2a241e1c17120d080402004c47423c39322e27231d18140e0905004c47413c36302925201b19160e090400524d49433f39332b26201c1511090400504b453f39322e27211c1915100b060056514b433d38352e2a241e170f0c0600524c47403b34302a26221a14100b060045403d37332e29221f1b16100e080300504d47443d3a362f2a24201a140d05004a443f39302c2a251f19150e0c0704004b473f3c362e28231d1a15110c060300524e49433f3c342e29221d19130a0800
+  | 11 => 0x44d70448004431043d90438204330042df042880423a041e50418704132040d9040870403103fe54c46413f3a362f2b241e18130e070200534d48423d38322c25211c15110b04004b4743403d39342d29231c16100c0600554e4743403a363129251d1813100600535049433e38332c28241f18130d09004a4944403c36312b29241c17100b03004f49433f3b37332d28221d17120c06004e49433e3937312b271f1b120e0b060049413d3934342e27211e1b15100c06004d4a453d352f2c29241e17110b0a05005b544e48433b352f28221a170f0805004f4b453f38322d2925201a140e090500534f49443d37322e2b25231c150e08004d4b48423e37312c29221a150e090400514c433d372f2c271f1b17120e08070045413d383633312a27221f18140f0800
+  | 12 => 0x4a1e049c90496e04916048c00486704812047bf0476d0471d046c60467604625045d50457d04528443b3634312c26241c1816120c0704005049433f38342f2925201a130d090300544e4944403d38322d27201a120d0800544d49433e36322d252018110e0a0400514e4a443e3a312b27201a15100a030054504c4440362f2a241e1814100b05004f4c4b43413a342e28211a170f0804004f4c47423b342c28241e18120e0904004c48443e38322b2523201a170e0904004b46423d3b352d261f1c1b150f0a0400514b46433f3a34302b28211d161008004b46403935312c29231d19130e0803004d4744413d34302c25231b18110c06004a45413b35302c2825221c1410080500514c48413b36302c26211b14110c06004f4a47423c332e29221d1b14100b0500
+  | 13 => 0x4f4004eee04e9e04e4b04df804da404d5504cfd04cac04c5504bfd04baa04b5a04b0d04aba04a6557514a42403d372f2a231e19130d04004b47413b3833312d2a272019120a04004c463f3936352f2a23201915100a0500504a45413c35312d26211b18100c06004c48423d39322e2a242019150f0b07004d47433d39362f2a2722201a140f09004a474039322e2724201b17130f080200514c453e3a36322a25201b140f0d08004e46444037322c26231e19150d070500535149413c352d27201b16110c060300524b434039352f28231c160f0d0a06004c4944403c37302d28241d160f0903004b46403c36302926211d19140f0c07004a45403a352f2c29241e19120d090400514d48423a35302b241f1916100c07004e48423f3a36312c27231d17100a0500
+  | 14 => 0x546d05417053c60536f05318052c7052750521e051d20518605133050e5050980504804ffc04f9b4b464039352e2b24231c1813100b0500504a423e38302824201915100c0701004b443d37312e2c251f1816130f0b0500504c473f3936312e28222018100a0600514a46403c342e2a261e1b160f0b04004b4843403a33302b261e19140f0a04004c45413c37302c2824201a140f090300524d48423d362e28231b18130e0905004947443e38352d28232017150f08030048423d3734302b26221e18120f0a06004e4a47433f3a363027231e17110c07004947403b322c28241e1917130d08030049443e38332f2c28241e19140f0a05004a4542403b342f2b261e1c19150d070048413b3835312b25201c15110d08030058514b48403b36312d251c18110a0600
+  | 15 => 0x598d0593d058ed0589605847057fd057a30575605704056b40565a0560f055be0556305510054bf443f3938352f29251e19160f0a0603004a443e3a342f2b26201b15100d0a02004d46403e37322d26211d17130f0a0300544c49464139342c27211b15100d050049453d3b38312d2a242019120c08030046413e3936312b27211d1915120a0600544e48444038342e2823201b130d060047403b332f2b2926211d18140f0c05004b473e39322d27221b1513100c08050047433f3a36322e28231d19120d0b0400524d4b46413b332d29251c14100a0200453e3632302d2926231e1d19130c06004c4843403a342c28231e1a120f0b0900544e4a423e39332f28241d17110a05004e47443c37332c27231e1d18140b08004c463f3b34322d28211b16130d080400
+  | 16 => 0x5eb005e6205e0b05db805d6e05d2105ccb05c7805c2505bd505b7505b2405acf05a8005a27059d84845403d36312c26231e1a16110a05004b47443d38332e2a251f1813100c0500524d47413c39312a22201c17110c05004c48433e38342f29251b17100c08060048443e37302b27211b171410090702004a44403c372f2923201b16120f0905004c45403938312d28211c18130e0904005049433f3a362e2c26221b160e0b04004d45413c36322d2a26201c17110e05004d46403b34302a221a16120f060403005b56534e4c463f38302a211a130b06004b45423f37302b27231a17150f0a0600514c433c39342e28242019150f0c08004a43413a353028221f1814120e070200534d47423c34312e29221a17100e07004b44413e38362f2a241f19160f0b0500
+  | 17 => 0x63b40636e0631d062cd0627806220061d50618d06141060ec060990604b05ff405f9d05f4d05efe4e47413e3a37322e272019120f090300423e39332f2d2724201b17100a0804004b473f3b36302a26211c19150e0807004b47413f3934302824201a1410090700514d464039332d2826201b180e090500524e4944413b36302b251c160e090400473f3d37322d29231d1916110f0b040044413d3836332d242019130f0d0b070047423c342e292624211f1912100c0700504a433d3a38322e29231f1c170f07004e48413c36332b27201a17120f08030048423c383733312b23201a140f0a050051504b433f3a37332b261f1b140d0900504d49453f3832302b261d17130e09004a45433d3a322e29231e1b16120e08004b46423d3c362f2d28261e17130e0700
+  | 18 => 0x68c40687506825067dc0678706738066de0668806637065e6065900653f064f4064a806454064074b45413f3935302a221e1c15100a05004a47403b3935312b27231d18110d08004d47413a35312a2824201b120e0b0200473f3b37352f2c2a241e1815100b05004f4944403a322f2825211b150f0904004845403c37332c2a241f18110a060100524e48403b352e2a272019120d090400504945413c38312b251e1a120c0705004b423c36302b28231c1914130c080300504a423d3a342e27261e1913110b0300514a464139332d27211d1a120d0803004a46403e39322f2a241f1814110b07004946403b36302a28251f1a16100b060048433c3a352d2b25201a1813100c07004f4d463e38332e2725201b14100c0700473f3a3635302d2824201915110d0500
+  | 19 => 0x6de906d9906d4206cf306ca506c5206c0306bae06b5806b0106aab06a5706a0e069b706963069135049433d38302b26232018130d0c08004a433f3c3937342d25221e17130d0600524d47433f3a332f2b231b16120b06004b453c38323029221e1b16130d0a06004944403736302e27241e19150f0c07004c49443f3a36332a24201d15100c06004e484239352f2c26241d1715110a0600514c49423d38322a251f19160f0c06004e4a433f3a342e29262019140d090400514d453e3834322926211b1410090600514944403c37322d28211b150f0b0600504a463f3a34312c26221f19120b060044413d39342e2a26231d17140d080400524c463f3b352d28252019130a0705004c47433d39332d2825201a130e0b06004a3f3e37312d2b27221b18120e0b0700
+  | 20 => 0x72ee0729f07251071fd071b70716807114070c1070710702506fd006f8206f3206ee006e8e06e3f4e49443f3a37312a24221b140e0905004c49443d3a35302d27231a16110c08004945403b37322b27201f19120d0904004e46413c38322b28231d1915110b040043403a352e2824211f1b18120c0703004c48423e3a34312d251f1710080804004a46423d36322d29241d1713100b04004f47433b352e2a26232017120c0804004a47413c37332d2925211c150f08050049413b36322d27221d1a14100a0602004e48433f3b332d27211c19140d0803004945413d3a322f2c281f1a16110a04004d47433b37332c27201a1712100b04004b453f3d3a342e29231e19120c0705004b443f3a37332b26201b16130e0903004c44413f3a322d2a27211b1612090500
+  | 21 => 0x7801077a80775707710076c10766d0761a075c80757707526074d50748407434073e00739307340403e36312c2924221f1c17130e090500544d48443d39322f26221b140f0a06004f45403b39342f2e2a221d140c070500423d37332d2a221e1a1714110b0802004a46423b38362f2a25201c1812090600514f4c453d35322c28211c19150e07004c4a444138342d28231e16140f090600504b45403c36312c27251e1b140d05004b49423d3a352f28231f1c17120c06004d49413a36302c241e1a16140b0705004e48454138322d2724211c170e0705004c47433f39342f2d27201e140f0d06004e4a403b36322b28231e1a16130f0800514946413c3a352e2a241e150f0b06004844403b362e28221c1611100d0705005049433d37332e2826221f19130a0300
+  | 22 => 0x7ce907c8c07c3e07bed07b9f07b5907b0907ac707a7807a25079d6079830792e078e40788e0784546413d3430292624201c17130c07030057534d47423c36332b261f170f0c060048403c3836322d26241e17110b0603004d4845413a38312d251f1c18130e06004841403b372f2a25211c17120c060200433e3b36332b251e18140f0e0a0602004a433f3730302d28231d17120e0703003e3a3835322d29241f1a17120e0804004a45413d38342f29221e1c18110c06004d4844413c37302b28201a120d0a04004e48413c362f28231e1a16130e0a05004b443f3b34312b26201c15120d0904004f48443c39332f2c28211c18110d0a0046403833302928201a15120f08050100524a433f38342c29231c18130f0a0600403b37302c2927201a160e0d0b070500
+  | 23 => 0x81db0818b08136080e3080910804c07ffd07fab07f5b07f0807ebd07e6e07e2307dce07d8607d37554f49423d37322c28241f1a160f07004a44403b34302b251f1c1a160e0a0500504a44403a362e2a28251e160e0a06004c49423a37312c28231a1612100a06004c46403b37322b28261f1c17130d0600413d3836322d2823201c1714100c04004b45413f3d36312c27241b17110d03004c48433d3938312924211b16110c07004c48443f3a352e2c25221d15100a05004d49433c37312c26231e1a16120d050047423d36312c25211d1816100d0a05004a47433c39352e29221c1813100b060045403d3a34312e27241d18120d0905004f4a463e3b35312a251f1e17100c0600443f3b36302a25221f19140e0a05030049433f3b332e2c26201c1813100c0600
+  | 24 => 0x86c30866e08624085d60858f0853f084f4084a9084620840f083be0836f08321082da08288082374b45403a352f2b29231e18150f0b0400514c45403c332f2b27211c17110b050044413d362f2824211e1c1813110c09004845403c3833302c26211b1610090500423d38332c29251f1818120f0c0b09004a45413c34302e25221c17130d09030049433e3935312b26231c1511100a0200463e3a36322c26211b17140f0c060200423c3833302926211c1b150f0a0805004f49423f39352f2b28221c17100a06005049443e37332e2a26221d19120c07004a44413b332f2a27231b17140d09050047433e39342d282727211a15100b0600433d3934302c2625201b17130f0907004d46403b35322c28201b16110e0a05004d48443f3a34312d242016110f090400
+  | 25 => 0x8bc008b6d08b1b08acb08a8208a35089e00898d0893f088f4088a00884b0880a087b5087660871348413b3835312e28221e17120f0a04004f48413d38342e2a26221d18110b05004f4a423e3b363129262119130f07030046423e39372f2e2a241f19170d07040047443b35323029231e1b18100c060200463f3b39332f29241b16120f0b0802004d4b464039322c2924201918130e07004b46413e3b37322a251f1c161009040048433e38322e2a241f1812110b0902004946413d362b2925201b17150c0805004e47403b3733312e28211c17110c08004d47423e38322c26221c1513100906003d3933302d2c27221c14100b080401004d4743413e39352d261f1a14120c060049423d3934322c27221b1613100b05004e49443e38332f2825201b130e080300
+  | 26 => 0x90b7090640901308fc908f8308f3708ee508e8d08e3f08de908d9708d4808cec08ca508c5508c0b4a463e38342d29251e1b17120d080400504b453f39352f2c27211a18110c06004c47413e3a34302a231d19120e08040046423d3b36302b26221d18140d0805003f3d3935312e2926221b19120d09050047423c3833302a27211d18120c0a05004f4a46403b35322c272118160e0a0500504c49433c342f2a27211e19120d06004a46423d38352f2a23201d17100c0400504944403b37312f29241d17110c07004e46433c36302c26211e19130f09040049423f37302823201b16120f09070500595248433e39322d261f19140f09040044413f3834302a241f1c18140f0a060049423d3934322e2a261d18130d0a0500463f3b342c2825211f1915120d0a0400
+  | 27 => 0x959b0954b094fb094a90945c0941a093cd0937d09324092d7092910924a091ff091b10915e09106413b34302d2922221b18140f0c0803004a44403d38312d26211b17110c09040049433b36322d2b2724201a130f0a07004f49433c37302a25211d19120d0904004944403c37322b27251e19130f0c07003c3937342f2a231d1a1713100b0804004942403c39342f2d28241d17110d04004b48443f3936322e29251c160e0a0600554f48433c35302a241d1c17120c07004c46413b352e28251f1c140f0c08030045423c39342d28231f1a140f0b0704003f3d38332c2824201c16130e0b07030046413b36322c2a26221c17130f0905004c4943403c37322c261f1b18130d0700514a46403a36302b23201a15100a0700524e463f3a332c2a221b15140d080200
+  | 28 => 0x9a7c09a28099e10998f09937098ef0989909844097fd097ab097580970a096c1096740962e095e04947433b38322e29241d18140d0a07004f49413b3934322d2a201a15100c050046423d39352f2a27211e19150f0b05004d49433e39342c27221d19150f090600554f4945413c332f29211d171009040044403c36312c2723201b15100a050300524b45403a322c27221e1b16120a05005149453f38302b231e1a17120d08040043403d37332d2926221e1714100a04004e4844413c3836322e27241c171109005048433f3a34302c27201b14100b060048423e38362f28251e1812110f0b080047433c372f2a24201d1915100c0703004a48423c39352f2a24201c18130a0400423d3633312d27221f1a150d0c0704004c47403e39352e2924211d170d080400
+  | 29 => 0x9f6309f1409ec709e6e09e1f09dd609d9709d4809cf609cac09c5a09c0d09bb909b7009b2809acb4a473f3a35302d2a221d1815120d07004a47433c38332f29241e16120d09040047433e39342f2c27221e19120d070300534c453c37352f2b26211c14100b09004945423c3a332e2826211c150f0a0400423b38332e27241f1c1a15110d0906003b3936302b262422201b17120f0a05004b47423c37332f2b251d19150f0a05004e4642403c39352f29221b17100d050047403e3933312c25211a16120e0905005048413c352f2c2822201e160f0b03004b464138332e2922211e19130e0a05004e4a48433c362f2825201b170d080600433e3a36322d25211e19120f0c06030045423c38332e29241f1a17110c08030058524b463f38322b25211d1710090500
+  | 30 => 0xa44a0a3ff0a3a60a3590a3110a2ca0a27c0a22f0a1d80a18d0a13f0a0f20a09b0a04b09ffb09fb348403c38322f2a27201c1b140e0b070047423d38322c27231c17140e0b0a050056524c43403a343029251f18100c06004846413b3632302924201916110a0600423f3a35312d26201c1712100d080600433e38342f2a2825201e18130d0905004946413f3b36322e251f1c15100803004644403b35302b241e1915100d0804004d47433d39352f2c241f19140f0c050047423c37322e2a27231d1914100b06004a433c37352e29251f1b16110b08040049483f3c38312d2b27221c17130a07004e4b463f3834302824211c18150d06004a46423b37312e28221e19150f0906004c48433f3a332a26201e1917110c040044403a373232302922201b15100b0500
+  | 31 => 0xa92e0a8e50a8900a8410a7f50a7a70a7510a6f90a6b20a6640a6160a5cd0a57a0a5300a4e00a4944a433e3734302c28221d18120b07020045433f3c37322c27211b18120e0805004e49443f3c35312a25211b14110904004845403935302e29241e1918110903004a45403b34322d27231e17130e09040048433d3b37312824211d1813100c06004e4a46413d3b34322a241c16120c0500514f47423d3b332d29231c16120b0300433f3a35302b231e1b1816100c0803004d4b473e3a342d2a23211d17110c08004945413e37302d2c25211b15110c0700433c39342d28211b1713100d0a0705004e4944403c38322d26211c170f09060046443e3b36322b2a24211c15110c04004b45413c342e2825201c17130f0b080046423f3c37312c27231e1814100b0600
+  | 32 => 0xae050adba0ad6d0ad1f0accb0ac840ac3a0abeb0ab9e0ab540ab050aab70aa6f0aa1c0a9c80a97e45403b37312c27201a1716140e0a050046443f3c38302b261f1c1a150f09020047413d39342c2a211c1918130e070300494746413c38332f29221b150e0904004f48423e37312c27221a18140f0b0500413f3b36332d2926221c1813120d05004743403a36322e261d1914100a0603004c49433d37332f2724211c15110b060047433d37322e2a23211a14130f0903004a43403b36312d28261f1a130f0a02004b463e3734302a22211b18110c0904004a453f3a342e2825201a16110d0b060045403c37332e29241f1b17130d0a07004f4a45403937302c29221b140f0b06004f4a454139352f2b261f1b16120d050047403a393328231d1b1614110c0a0400
+  | 33 => 0xb2c80b2880b23a0b1e80b1a00b1510b1040b0b30b0660b0160afcd0af820af3a0aeea0ae9b0ae4e544d4a423a322d27221f1c150d0906003d3936332f2825221f1c17120d0b04004a443e36312a2623201b19140e0804004d48453f39342d28201d1c17110a0400453f3a34302c2923201d1713110b04004a45413935302a27221d1a15110c060049423e37312d28231f1b17120d0804004c4a413b362f2b26221f1a130f09060046403b37332c26211c18140f0a0805004b45413b352e29231e1917110e09040048433d3633302e27221d19120d08020044423b362f2b2927231f1914100b0500423f3b37322f2d2927211d17140d06004c46413c3a372f28231b19130d0a05004a48403b3736322d261d17120e0b050049433a37332e28231e1b1715110c0700
+  | 34 => 0xb79f0b7540b6fe0b6b10b6660b6160b5cf0b57f0b5310b4f00b4940b45a0b4050b3b20b3660b3224d4843413d3935302a23201b130c080048423d38362e2a281f19140f0b070500524e4844403b35302928231b170e09004b4a454038322e28201a150f0b07010049423b37302824211c19130f0c0803004c463e3a362e2a241f1c15120d08020044403d38322e2a27231b170f0e0603004c46423e3a33312c2a262018120b06004944403c36302f2b26211f1b150c07003d38332e2b26201d1b1714100905030058514a433e3b352e28211d19130b04003735302927231f1c1b1715110b080500504a47433c37322c28241c18161007004b46423d38332f28221b17130e0b030046433e3a35302d29221b1514100b0600403d3935302924211b16140f09070500
+  | 35 => 0xbc8d0bc400bbe40bb920bb420bafd0baa90ba5f0ba0b0b9c30b9740b9290b8d80b8870b83d0b7f0423d3a34312c2925211914110e08030048443e3c35322c29241f1a140d090400554f49423c37332d2a241e17120b06004e49423e38352f2b28221c18170c07004b47403d38352f2b29241b140f0a0600403936332c2824221e1c16110d0903004d4a433f38342e2723211b15100d040046423e3836332d27231f1a15100b0500504b46413b36312a25211e17120c050043403d37312f2827231f1a14110b070046413c3934302d27231f1c15110b080046403b35312c2926221c15100c0a05004b46403c37332e2824211e1b140b06004c47443f3833302924201a16100b040045413e39332d29261f1d18140e08050049453f3d36322e29251e18140f0d0800
+  | 36 => 0xc1550c1060c0bc0c06a0c01e0bfcd0bf850bf3a0bef00bea00be4f0be000bdb00bd620bd1d0bcd44a453c38332c2927241c17120e0905004a46403b38302c26201b18140f0803004a464138302a24211d15110e0b0803004c48423e39342e2925201b160f0a040045413c37302b2724201e19160e0803004a45413936342d2925201b160e070500453f3b37332c28231e1b140e0a070200443f3935302a2623201a15120f09040047423d37352d27221f17130d0a05030049453d37352e2824211e1a12100b04004845423f3b3933302d261f19130b06004944423c37322c28221d17120c0904004c4a47443d39302d27221c16110a05004847413b343029251e1914100c070400413c38332d2a26211d1816100a07020043403a34302f2c26211c18110b090600
+  | 37 => 0xc6280c5dd0c58e0c5490c5000c4a90c4540c4090c3bf0c3750c3240c2d60c28b0c2370c1f10c1a14741403b36322c26201d1814100906004844403936312e2a231e1a15100c06004b463f39332e2a28221f1b15100a050042413d37332d2a231e1a13120f0b040046423b35322e2b28231e1a140b080500514c463f3b362f2a25201914100c06004e4a453f37312e2a26211a15100c060045403b3935302c2923211a120c0703004842403a35312b2924201b15100c040046413933302c27231c17130d0a0706004a47413b332d27231c1a16120c0802004a46433e38353026211b15110b07030046403d3b37342e2b26221c17110d05004d48433e3a342e2b26201a17130c0500443e3936302a24231c181612110d03004c443c37302d27211f1b15100c090400
+  | 38 => 0xcae70ca970ca4a0c9fd0c9aa0c9600c90e0c8c00c8770c82d0c7e80c79d0c75b0c70e0c6b80c67534312e2d2724211d1815120f080500004c47423a37312c26221b15110c0805004a443e3935312d2a25201916110c050048423f3a36322d281f1813100e0a07004d49433d37312d2a241d16120d090200443e3d3833302a24201b1714100a05004f4b46413e38352b26211d16130e08004b45413b352d28251f1a14130f0c050047403d37312f2c28251e1b16120a060044403935312b2723211d1a13100c07003e3d3936322c29261e1b15120c09040046403d3937302c28231c18130f0c07003d35322f2c26241e1917130e0905020044413b3935312c26211d1716120b0400514d46423f39322d29241e1814100800413e3b352e282524201a16110f0a0700
+  | 39 => 0xcf9c0cf4c0cefa0ceb30ce6b0ce1b0cdd30cd810cd310ccea0cc8f0cc490cc000cbb70cb6a0cb1f4b443f3c38312c29231c18120c0804004c463f3c36302926201b15100a0504004e4947423f38332e28241e16110c0600403d3a34312f27211c1713130c080500423b37312e2a221e1d1b14100c0904004b4b46433f39322b281f1a130d09050046413a35302a28241f1a1916130c05004e48413d39332e28221d17130e0704004a453e3a332f2b29241e1c16130e090045413d37322f29231c19120c07060400564e4b443f39342e27211e16120e0a00413d3831302d25211c1712100d090600423d38332d2a28241e1c1715110b040047423b342f2c2925201816120e0a040049423c3936302a2823211e18110d080045433e3d352f29231f1c17120f0a0500
+  | 40 => 0xd45c0d40e0d3c10d37d0d3310d2eb0d2960d2440d1fb0d1b40d1620d1100d0c70d07b0d0320cfec46433e3a35312b25221d18120e0806004a45403936312c25211d18150e06030044413f3b33302a28221d19130e0a05003f3b3432312f2d28241e1916110b07004a433d38322e2a27211e1a16110e0700443e383533302b26201a14120e0905004f4a47423e38322b25201e19141109004d4945403c37332c281e1b15120e0a0044423f3a34312c28231c191310090600423e39342f2c27221e17120f0c0905004e4a45423c39312d29231d18130e0500514b46403b352f2a251f1c17110a050045423e3a34322c26201a17150f08050048413b37302b2923201c1a17110c0500453f3c39332d2924211c17100b0804003f3836312e2b2823201e19140e070400
+  | 41 => 0xd9270d8db0d88d0d8420d7f30d7af0d75e0d7100d6be0d66c0d6240d5dc0d58f0d5480d4f20d4a74c47443f3a35302b28221a150d0a0800473e3a342f292623211c17130f0c070048403e3c39312d28221e19130f0c080046413e3a322e2a23211a17100d0903004c463f37312a27261e19140f0b080400413e3d39322e2c28221d17110c0804004a47423d38332f29241f1b14120c07004b46423e3b36322d251f1a15100b07004a443e3835312c281f1b18110c0905004d493f3d332d29211c19140e0b06030046413f3937312b2924221d1a130e060044403a3834322e28231f1b16100a06004743433c35312d2a262019120f0b0800413834322e2b27231e19130e0c070500525049444037312c27221b17130d090048433f3d3a38332d27201a150e070400
+  | 42 => 0xdde60dd980dd480dd000dcb80dc700dc240dbd50db8b0db3a0daef0daa10da540da110d9c50d9784944423b362f2a231e1915120c06040049463f3b342e2d2826201a15100c06004a433d39342e2b2624211d18140c0700413d3935312f29251f1a16120e080500423d38332e292721201c171411090500433d38322c2925201d1b1714120b060048403e3d38332e2927221b17130d07004d48443e38322f29241e1a15100b07004442403936342e2a25201a13100c06004a48443d36332e2b26251f19120f060047433f3936352e2a221c16120f0802004d46413e3835322c27221f1a140c06004a45403a352e29221b1713100c0602003b3633302c2724211e1a150f0a0702004743413a322c2824201a19130e09020047413d3935312a25201c18110d0a0500
+  | 43 => 0xe2a40e25a0e2160e1d00e1810e1310e0f00e0a60e0570e00c0dfb80df750df1b0ded10de880de3447423f3935312e29251d16120e090300464038342e2c2925211d16110c0803003f3b36332f2c251d1a17120e0b070400423f3a362f2b27231f1d17120f0905004a453f3b36302b2724211d1a150f06004d48443d3a34302c261f1b16120b05003d3b362f2a292623201a17140f0905004945413b38302b251f1a17120d0603004946423b35312c2924201d17110b070046423c3835302e29242019130a0604004d48413d36302c2a27231d18110b07003f3935302c27221c1917110c07060300534e4a45403b35302a221a150f0a030045423e3b37342e2a25211a16100a050045423d39332d27221b17120d060401004f4a48454139342f28241d15100b0600
+  | 44 => 0xe7750e7270e6d80e68b0e6400e5f10e5ac0e5600e5120e4c70e4790e4310e3e40e38d0e3420e2f0433e38322d28231f1c181515120a04004b47423a34302b29231e1c19110b050048423c3a342e29241e1b16110b08040046423e39342c2823201e19160f090300433f3c38342e2a2421201915140f08004b47433d39322b27201d1917120e0500433e3a352e26241f1815100d0a06020048443e3937312c251e18150f0b0702004a453d34302a24211a1714100907030047433f3b342e2a26231d1a150d08040047433f3937312926211c1611100a0300413c3835312c2824211c14110e0a03004845403a362f28211b1914110e080600504b44403f39342f29241f19130b040046433f3b37332f2b251e18160e0a04004e4b48443e3936342e272119130d0600
+  | 45 => 0xec160ebc50eb740eb310eadf0ea950ea4d0ea020e9c00e9820e9370e8eb0e8a40e8570e8070e7bb413c39322e2b2925201e18140f0705004c4843403d35302b26221d18120c07004d4a464138332c26221c18150e0b0400413c3735322f28211d1b13100a050100504a44403a362e2a27221d14110a040044403d38342d2c28221e18120d0b0600433d3934302c2926201c18120d0906004844403c332e2a231d1a18120c070400413c38332f2b26231e1b16100a0704003835322c2924221f19140f0b0804010047433e382f2b26221f1c18100e07030048423b36332e2a271f1b19120f0b040042403b36302a26211f1d17130d0803004844403b37332d2924201d17130d08004a46403a342f2a241f1b1915100c05004945413c38332e2924201b150d090700
+  | 46 => 0xf0de0f08e0f0490eff80efa30ef590ef090eec40ee700ee260edd50ed870ed440ecfd0ecaf0ec5d443f3c3933302c23221a18130d0a05004b47413c3935302d282219150f09050043413933302b281f1d1a130f0e0803004c45403b39352f2a261f19120e0904004e4843403d37342f29251f18110c050045403e39342f2c28251f1a17130d08004a46413d37312c26211d1915110b0600403c3935302b29211e1a1514100a0500514d47433e38312725201815120c05004643403b342e2a26201b130f0c0702004d463e36322d2925221c18140f09040047413d39342f29251f1a14100d0705003d3935302d26211c1814100e0b060300403c37342e2c27211d171511100a06004b47423f38322d28231f1b140d0a07004f4b48443d39312b261e1a13120b0700
+  | 47 => 0xf5990f54a0f4fc0f4b80f4640f4170f3cf0f3800f3340f2ea0f2a50f25c0f20e0f1c40f1790f129453f3c38342f2a25211d1714100905004a413c37302e2a25211e1a16120c050047433d38322f2e2c2a2016110b0806003f3a362f2c25221e1c1912100e090600514b463e3b312d2924211d18110d060048423d38332d28201f18130f0d090300443d3b36312f2a26201a140d0a0902004b47433e39342e29221d1a110f0a030047433a37352d2b24211c17150e080600423c39322f2926211e1c150e0b0905003e3a35302d2925201b16120f0a070200443d3a36322b27211d1814110e0a050047423d38312c29241e1a14100c070300443f3b35312e2a231f1c17110c08050047413d3735322d26221b15120c0804004945403a34332d27201c1915120a0600
+  | 48 => 0xfa5a0fa140f9bd0f9780f92d0f8db0f88c0f8480f7f20f7aa0f75b0f70f0f6c30f67c0f6280f5e2413c37312d292724201b13110b070500433e3934312d28221f1c18140c0603005048433b36302c28221d16120c090500413935302a26201e1a1813100b08060046413f3934312e27211a14110c0805004e473f3d3835302e2a261e17120c06004c46413e37322f2925221d16140d0800403b35332f2c25211917110d0b0a0500524c46413e3d352d28211a17130c0500433d3a38322f2a25231f1a17130f06004945423e35302c26201c14110b0a05004945403b36322e29231e19140f0b050047413d37332e2a241e1d1816100b0400433e3a3836302a241f1814110d0a05004f45413d38342d2624211914100c0700413c3935312d27221b17150e0a070400
+  | 49 => 0xff020feba0fe6a0fe210fdd90fd8b0fd420fcf90fcaa0fc590fc130fbcb0fb880fb330fae40faa23d39342d2b2726221f1918161009040043403c39302c271f1c1916120f0905004a434039312c29231f1b1815100e070044403b3731312c25221b17120e08040045423d37322d2a241e1a17110e090500463f3c37332f2d2824201b18100a060044413f3c3a332e2b26211a140f08050045403c39332c28241e1b17130e0703004a44413c3a36322b251d16120d0a03004e49413936342f2b251e1a140e09050043403c37322b27251f1814100b08050044403c3835312b261f1d19120e090500403b3835332f2a28221e18140f0804004f4b45423f39332f29221d19110b06004944403c36302d2924201a15100a0500403b37313029221e1915120f0a060300
+  | 50 => 0x103c31038110333102de102951024710204101ba1017010122100d210084100310ffe70ff970ff4444403a37322d2b27231c19160f0c07003d3939362f2c2624201b16120e0805004a45403c3933302d27211b18110b01004e4a423f3c36302e2c251f1a130a0500443e3b3835302b26231c17130f0c050048413b37332e2b26251e1a130d0a050042403c36312b29251e18140c090402004342403c36322b27201915110d08050047423e3b38332e29251f19140d0906004844413c36312c28251f1a15100b060049443f3b352f28241f1b13110d0801004b48423d3933302b251d16120d0805004d4743423d3a332d261f1b12110e0700443e3b37312d26211d1816130a0705004e48403b3831302a241d1a16120d07004d4944413d3b342e29232017100c0600
+  | 51 => 0x108641081a107d41078710735106f0106af1065e10614105c51057710533104e81049f104561040a4d48413d39332f2b252019130e09030046423f3c3835332e27231b15110c0500423f3934322c2925201e18140e0a070046403b362f2b27211d1a15110d0b04004e4c45413d35332e2b25201a130d0400433c383733302921201a1614100b05003e393533312c29241f1914100a0903004c49423e362c2b26221d15100e0c070047433d3933302925201c16140d0a06004c4a453f39312a25221b140f0a0502004b4641413c38322a25211d150f0b0800403d3933322e29241d1a17120a07030045403b33302b2925221f1b120e0b0500433d3a332b2b29231d1715100c08050044413c37332e2c29221f1c17110c05004945423e38342e27241f19150f0a0600
+  | 52 => 0x10d1b10cd210c8310c3610bed10b9f10b5410b0410aba10a7110a28109d41098810940108fd108b34944403a34322e2b25211c16100a0400453d3935302b26201d16110e0c0804004d48453d38342f29211d17130d0b070047413e38332d2b26221e17140f0b0600443e372f2d26211b1613100a090603004b46433e3834312c2a251e18130e0700443f3b362f29241e1b16110e0a0604004b463f39332e2826211c17130c030000463f39342f2a29221d1814100c060200443f3a342e2a24221e1b16131009050045423a36312d26231c1b15110b0703004c48403d37322d2b241f1914100c050048433e3a382d2926221e18130e080500453e393734322c29261e1914110e0600403a37302b25221f1c1714110c09050046413a33312b24231f1c18120c060400
+  | 53 => 0x111d31118511141110f01109f110511100a10fc310f7310f2210edd10e9a10e4b10e0610dba10d6a43403c36312d28211d19150e0b0804004844403c35302c24211a17130d090700413b38312e2b25211d18120e0a0704004e4a443f3a36312b26221c16120c07004f4644403a36302d27201b18131109004a4644403b34302b27211d18120d070043403b38333128221d1b160e0a08060044423c35312c2923201d1a150e0a04004c48463f3a352e2a221e1c17110a03004b453f38302e292623201a140d070300413b37312d29231e1c1919140d0803003c3833302e2823211c1a18130e09040048423e382f2a25201c1815120c07040044413d3936342d28221c18150f0b070049453e39332f2a25211b17130f0b05004b43413c38312c26221b18140f090500
+  | 54 => 0x1167111631115e4115991155611505114ba1146f11428113d41138d1134a112fc112b21125f1121946423c3a362f2b271d191715100a06003c37352e2a26201e1c1713120e0901004946423d3835312d28221d19120b060048443f3c39332e27221d19140d0a05003e393633302c29211c19120d0c0903004f48443d37302b29252019120e0905004744413c38342f2b23201b130c07030045403d3935322e2a241e1b17120b040044403a38322c2823201d17140e0904004e47433e372f2a26201c1915110c0600413c3834312d292523201c16110d0800423f3936332f2b25201b18160e08040047433d3a37312a26201d17130e0a060048423934312c27241f1b17120c0804004e4c47413b352f2c28221f1a120b070041403c37322c29231e1913100b080300
+  | 55 => 0x11b1d11acf11a8111a4611a01119bb1197211923118cc1187e1182b117e6117911174d11708116bd413f3a37312b251f1a16120f0c07040046423e3b332c27241e1b19130f0702004c48453e37362f2b27201a15120a060038312d2724241f1b1815120f0d090600433e3a3835302b26201a1816140f050042403a37342e29231d19120d0b070400423d36302b25231f1b17130d0a0702004c49443b38342e29221e1a15100c0700514c49423b39332a25221c160d0702004b46413c38332f2a241d1b17100a05004c46423e3c35302b24201c16120a04003e3b39322e2b27231c16120e0a0803004d48433f39342c28201a140f0d0a0500413835322e2b26231f1b17120c070400413e3834312d27221d19130f0b06030046413c3634302b2725201813100b0600
+  | 56 => 0x11fcc11f7d11f3a11ef411ea111e5d11e1a11dce11d7811d2c11cdf11c9011c4811bfe11bb411b63423b3834312d2a24201b16130f0b05004a46433f37322b2824211a14110d06003e3835322c2927241e1b15100e090600433e3b35312c2927211a16100e0904004d4a433d3834302a27211e15100c0800443d38342f2a27211e17130f0c0c05003f38352f2d2925221f1b16110d08040045423b37332d2926201915110a070400514b47423d39342f29201a17130e070047443e3933302c29241e17100b08050048413c352f2d27201d171512100d08004b45403e37312d2b231d1b141109060045403c3835302a25211b17120d07010047423b36302a2624201a15100b07040047453f3936302b28221c18130d0a06004e4a433f3a342e2a27231c15100a0400
+  | 57 => 0x124621241e123d41239012348122ff122b71226d1221a121cf121881213e120f7120af120661201347423f3a322b2925221a14100b040400403a39322c2825211e1c17140e09050047433c38332e2a231f1a17140d050300403d3b35312a26211c1915100b070400453f3b342f2924201c1814100905030045423f3b36322e28241c17100e09070045413f3b352c2826211d1a130d090400433d3b332f2b26221e1a15120e0904004b46413e3b352f2a241b18140e0a040045413b36312c29241e1b17110b0603003f3d38342d292523201b14100d080300423f393634312b2823201a14100e0500433d37332d26211d1916140f0c080400413f39342e2a26201b18130d0905020047413d37322d28251f1b18130e0a05004b46403d38322b27231f1a17130b0500
+  | 58 => 0x12909128bc1286d12822127d31278412740126f3126ad1266c12624125d81259112548124fe124b044413b352e29211d1a18110f0c07040049443f3935312b251f1d17100d0803004a44403d36312c2825201e17110c04004944413b36302a27231f1b16110e07004a44413e3a36332f2923201a110d03004a45423e3a342a241d1a171310090400403e3835312b28221e18130f0a06020046413d38322e2b2a231d18150f0c0600433a35322e2b241f1b18130d0a0601003b36342f2a231d1815100d0907050200403d3736312e2a231d17140e0b0a030047403b36322d28241c1a15110d090400433c37322f2a24201e1915110c05020045403d39342f29241e1a13100b080400453f39332f2a27241f1d17110f0a04004a48433b36302d27221c17140c070300
+  | 59 => 0x12d9912d4d12d0912cc712c7712c3812bf312ba412b5a12b1512ac712a7112a2a129e2129901295245413d36312d2823211f1815100b05004943423c37332d2a241e1c15100b0600423b36352d2b24211b1713110d0703003e3b373431312b27241d18120d0904004c46433d3a35322c28221e16120a03003c37342f2c2825211b19140f0c080500423e3b38332d2622201a16130d0904004947423c39332f2a27211c19140e080046413d3a322d25221d19120d090602003f3c3835302e28231e1c18120d0804004b47413d3a35302a241f19150e080300514c4a453f3b342f2b242019130d0600443f3b39322f2d26201e171310090500413f3b362f2a27211e1914110b0904004c4b45403b352f2a25201a15100a05003b38332d2923201d1a18140e08060300
+  | 60 => 0x13233131ea1319a1314b13103130bd130761302d12fdd12f9312f4f12f1012ebc12e7212e2a12ddf46423e3937312c25211c17130d09050045403c37342e2924221c17110b0705004a444039302a26211b1816100b0705004a463e3937312c2925211c16100d090045413e3b37332e27231c1913100b0700403a38322e2a241e1b1714110d090500413c3834302b25211e1b16110f0a060046413e3a312a26241e18140e0906020049463f3a342f2b2825201c16150d030045444039332c27231e1a16120d070200413c3a36332e2a25211a15110e0904003a342d292722201e1915100f0b0804004e47423d38332c29211b1814110d060047423b37342f2a25221b15110c08050044413a35342f2b26231e170e0b07050046433f3933302e2a241d19140f0a0300
+  | 61 => 0x136ea1369f1365e13608135bc1357e1352d134d71349113442133f7133b11336113315132c71327c46403e39322b2422211e19100d0a040045423d3935332c27231c1613110b05003b37312d2924221d1816150e0b0905004f49423c352f2c26201b16110c0a050047413d3c38312d28231f1a150f0c04003a36322e2825221e1a17120e0a0602004946403c362f2b221f1c17110b040200504b463f39362e2a29221d18130b0200423e39352e2c28231e19150e0c0605004944413a332b221e1b16120f0d0a040047423c35322a26211b1713130c090400423c3935312d2923221b17140c0902004c48403c39362f2c28211a140e0b060045423c35332e26241d1c15130e0a040049423c38322e29221e1916130d06030044403b342e2a26211d1a16130e090400
+  | 62 => 0x13b8f13b4b13afa13ab313a6c13a22139d11398913941138f8138a7138601380c137ca1377c137333a373432302b28231e1b150f0b0602003f3b3833302822201c17150f0b0804004e44403c36332f2b251f1a150e090500443f3936322c2a26201f1b18120e0800423b3a36322b2723201915120e09030046413a35302e2923211c15120d0803004c49423e3936302b26211c18110c0400433b3734302b25221f19130f0d08030041413b3934322e2a272019140e0a040046403c39342f2c24211b19140f0904004e4945403c3836312c261c19130d0900433c3733302c28241d1915130d0701004e49413b38332e27211d1815110c05003e37322c2926211e1a15100f0b0704004946403a36333029211f1915100d060045423e3935322d2826201b160f0c0600
+  | 63 => 0x1402313fd813f9513f4913ef513eb313e6713e1813dd613d9113d4613cfe13cb413c6b13c1b13bcc41403b37332f2c2a221c17130f08030045423d37312d26201c18140f0e070300403c3534302a27211d1b1814110b070049423f3b352f2a24211e170f0b0703004f48443e36322e2a261f1c1410090500403d37332e2825221e1916120e07040047433d39352f2a27201b16130f0905004d453f3b33302e28221814100c0905003d3c39312a25211c1915130f0c0802003f3c3934302a26251f1b170f0b070300473f3b38302c27231f1b16130f08050042403c3835302b28201e1715100e0900433f3a35302c2a2723201a140f09040044403d3a33312823201c16130d0a030047423f3a3837312b27221e19110b03004c49413e3a322f29231e1b140f090400
+  | 64 => 0x144a61445214416143ce1438714341142f0142ac1425e1421c141cf1418a14143140fe140b61406942403c38322f2b26231c16130d0a07004c45413c37322d25211e1b15100c040036322f2926231f1b1614110e0c0a0500433e38342c2825211d16140f0907020046413d3c37322c251f1a15110c090500433d3834312c27252019140f0a05030049433b37332f2925201c16120c080300403d35312c2a25231d1916120e0905004a47413d37352e28241f1a140f0903003d3c36312e27231e1b16120f0b08040049433f3b36302a241e1c170e0e0c0800443e38322e2b2522201815120d080400443f3b35342e28241f1b17120d0804003e39332f2d27261f1d18120e0b07010045423d3a33302b27241f1b150e0b050049413c3b37332e25201c19130e0a0700
+  | 65 => 0x1494a148f5148af1486914825147d4147841473c146f4146ab1466214616145c81457e14539144f04c44423b36332c28201b16140f0905004d48453e39332d27221f1815100b0700423e3a322c26221c1912110e0b070200433c38342f2a26201915130f0b0804003f3b3835332d2824211b18130c0704004c453f3a3834322c221e1a130d08050048423e372f2a28211c1914100b080100443d3a36302d2925211b17130d0a0500403d38312c2623221e1b18120c0b06004846413d3834302b26231d17110c060045423e3a36332f2e27211b15100a040048433c3a35312d241e1814120d07020048463f3b372f2b28231f19140c09030047433e39342e29241d1b14120d080700403b37322f2b26211f1a130e0b060200444039342e2b28221f1d1713110b0600
+  | 66 => 0x14dec14da314d5714d0314cb814c6e14c1614bd914b9114b4714b0314ab914a6f14a2b149e11499b45403b37312d2926221c17110e09030046413c35312b2826211d1a15130b06004a45403836322d27251f1c16120b08005048453d3a36333028241d171310080048423f3a36302b261f1c17110a08040047453e37332d28231d1a17130f0b0600524e48423e372f2e251f16110b0604003b352e2d28231e1c17130f0c0b060200433d3937322f2a28241e1c17120c0500463d3c3833312c27211d17110d0703003e3935302f2a28231e1916120f090500463f3a352e2724211e18120f0906030045403e3c35322b26231f19150d0a0700403b3835312b28221d1813100d090500443c39352e2b2522221f19150e0b070043413b34302c28231f170f0c0a070400
+  | 67 => 0x1529f1524d15202151b41516b1511a150d3150881503a14feb14fa114f5614f0c14ec314e7b14e35423c37312e2a25231f1a17120f0b04004e4942403a342f2a231e1c13100d060046423f3c37312b27211d181410090700473d3a36322d2a231e1915100b09050046403a34312e2a25211b17110c0805004f4b474138342d27201b18130d090400423e36312f2d26201b1714120e0a050045403a37322e2a241e1b150e0a0603004743403c322b2824221c170f0d0907004b433b36322e2a26201c15110b0906004743403b342f2a2925201b16120c070047413a3a34312a27221c14120e0a040044413b352f2d241f1b18140f0f0c070044423f3b36302b28231d18120e0a0600413d38332a25211c18130d0a06060300413d3a362f2b28251e1b171410080400
+  | 68 => 0x15725156d41568f15640155fb155b41556415529154e61548d154501540e153bd153751532f152e446403c34322f2b26231f1a130f0b07004c4944413b36342f27261f18110a0500423e38322e2a28221f1a16130e09040049413d37322f2927231d19120f0a05003d3a3532312d2a23201a17140f0b0700413e3932302a25231e1915110b0903004b47433d39352f2826221b15100a050035302d292826211f1c18130f0c0701003c39332e2926241f1e181511100b0400544f4b46403a362e28221d140f0c07003a36312e2b29221f1a15100d0b0803003e3c38342f27221c1916130e0b0703004c47423c35322a25201a17100d0a0300453e3834302b2826211c18111009050044413e3a36332c28241b17100c05010046413d37322d27231d1814100e050200
+  | 69 => 0x15bb615b6a15b2215adb15a9715a4b15a04159bb1597615933158e51589d1585015803157bb1576d3d332d2a28221f1a14120f0d0805030046413d3936322f29211f1a14110c050046413c38332e29231d1812100b06040043413c3735302d2a25211d13110a05003f3c38342f2d28231e1916100b0803004945413c39343028232018120b070200413e3a36312b27221f1716140e08050045433d3633302925201d1a120f0a06003e3b38332c2a2926211d1b160d0904003f3b3734322d28221e1c16110e0a050046443f3b35322d29221f1a130c0a050046443e3a37302b27201a16110d0b040048423d3b37332c29221e18120e0d04004742403c37322b2a231d1815100c0600413b3833312e2b28241d18120b07040049433d39343028251f1d1a140e080300
+  | 70 => 0x160521600515fba15f7715f2815edc15e9215e4315dfc15db215d6e15d2215cd115c8515c4715bfa575049443d37322d27221b130e0b07004948423d3934302a27221d15100c070048423d36312d2a2724201b15100c06003d3b37322d2825231f1b16130e0b06004c46403d3a34302b231d18120e09040048453f3d36332b2823201c18110c0500443f3d3a342f2a25221d17130c07050049423933302f28201c1914110e080400423d3834312e2a241f1c18120d0601004542403c36332f2a251f1c19100905003e3a36322c27221f1d191512100a03004742413d38322c2a241c18130e0902004b454239332e2926201c1a140f0a050047433e3c37302b26221e1b140f0d08003b38332c28241f1d1a14110d0b0702004846433f3a353029242019130e080400
+  | 71 => 0x164f9164a91645f16413163cd163821633f162f7162ac162661621c161d41618916145160f9160b04c45423d37302a2523201913100c04004c47433e3c382f27231c1914120c060046403b3937312a26211e18150f0b060048453f3a3835302b261f1c16110a0400433f3835312e2a27231d19150d08040044403b362f2c28221e1a14100d0d0600413c3935312b29251e1a16120e0a0800423d3a3533302c221d1b14110e0903004544413a38322c2927221d17110b0500443f3c38312b2623201d17120e0a0500443f3b37343029231e1813120d0a0400423f3a35342f2c281f1b140f09070300453f3b3733302b27221d19140d080300403c3a332f2d231e1913100e0b08040048403b36312b29221f1d17100b050200473f3e3932302b27211a140f0a060200
+  | 72 => 0x169ab1696216916168c91687f16839167ef167a21675616711166c7166771662c165e416595165493f3b38342e2726201a1816140f090500443e3a342f2a27221d18140f0c09070048433e36312c28221e1a17110d08040047413c3935322d2a251f1c160f09060048443f39352e2a26241f1b16100a0500413b36322e2a221f1c1915110f09060046413b362e2c27241f1c17110c0802004946413b35313029261e1917110a050046413b37332e29211b16120e0a060400403a3733302d2925221f1a120f0b0500473f37332f2c261d1c1a14120e0702004b47454038332d28252019150d0a060044443e3b37312e28231c18130e0a0600413f3c372e2822201f1c17120d0a06004c48423d3a38312d28251f18110a070047433f3b35322c2a231e141009050200
+  | 73 => 0x16e1216dc616d8116d3f16cfb16cb416c6b16c2e16be316b9d16b5916b0f16ac616a8016a36169ee4c47423d3936312d29231c150e0905004844413c3934302a221c1916130f0a0044413c37322d2825201a16120c0904003e38332e2927231e18150f0e0a0802003f3a35312b2722211e1a1816100c070042403935302e2d29201a18110e0a0400443d3b35312b2a262019160f090504003b37312f2b2724201c1814100a06030046403f3c342e27221e1a16100d080600413d3b37352d2724211d1913100b0600413b34312e2826211d1912100f0a0500453f3a342e2a28221d1c16130a0806004644403a34302b241f1a130d09080500413c3933302e2a25231e18130e090400433f3936332e2d2725211d1710090600413f3a33322c29261e1b16120c080500
+  | 74 => 0x172a91726a1721d171cf171891714117100170b4170691702716fe316f8c16f4b16eff16eb016e624744403a34302b25211c16150d0803003c3735312d2a26201f1915130f0d070048423d3733302a251f1e17130e06040049443d3836322c29261d18120e060400423f3d3a35322b25201b17110e0b060047423d3836302c26231e1914110b05003b37312e2c2a221e1c1613100e07040048413a3534312b28211d19140f0904004945433e3a3634322f2c231a120b0500403935322b2826201f1a15110d080400413a36332d2723221f18130f0b060200514c48423e39302a231e18130d0b05003d37312f2d2a2420201b16131008040046413b38342f2b27201c1a150d0804004744403c37312d2b221d1a150f0804004b4743403a342e2a241d17110c0a0700
+  | 75 => 0x17727176d8176961764d17607175ba1756e17521174e1174991745917417173d8173821733f172f446423d3a362f2a26211e18110b0904004a443e37312b2824201a1511090605003d3c36312b2524211c1a18120e0b050043403734312c2a27211b150e0b0500003f3a3836302a25221d1a16130f08040047423b3935312d28211c16100c0704004744403a342d2926231b1813100b050049443e3a3635312a241f1c16100a06003d3b372e2a23211b1614100c070705004440393832312e28231f19140c0804003e38302d2a27211f1b16120f0c0704003f3e3937312a241f1b1814100b0803003a35332f2c27241d1815100e0a090400514a44413b38322c241f17140d090500413c3a36312d2a201c1713110d0803004844403d38322f29221b171310090400
+  | 76 => 0x17bc317b7b17b3317ae417a9317a5417a00179b51797517930178ec178a01785417803177b11777144413e37322f2a2625211a16100a0600443f3b36332e2926211e1a17120b07004643403d39352d25221d18120e06030048413d38312b26211c1815130e0b05004c4a433c39352d29221c16100c0602003b37342f2d2c27211d1813100b0604004f48433d35302b2825201a160e09020047433e38332a25201b1812100b0704003c3838352f2a251f1c18130e0d0a0400433f38322c2a221c18150f0e070501003f3c39342f2b27231c1915120c05030048433f3934312e26211c16150d0a050048443c36312e2723211b18120d0901004847423935312d27241f18140f0a04004e4a46423e3a37332e2b231b170d06003c38342f2c27201c18130e0b07050400
+  | 77 => 0x17c5217c0b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000423d3836302c29221f1b15110c050200
+  | _ => 0
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile0 : rankRowsOK rankData 0 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 256 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 256 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile1 : rankRowsOK rankData 256 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 512 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 512 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile2 : rankRowsOK rankData 512 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 768 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 768 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile3 : rankRowsOK rankData 768 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 1024 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 1024 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile4 : rankRowsOK rankData 1024 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 1280 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 1280 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile5 : rankRowsOK rankData 1280 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 1536 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 1536 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile6 : rankRowsOK rankData 1536 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 1792 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 1792 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile7 : rankRowsOK rankData 1792 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 2048 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 2048 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile8 : rankRowsOK rankData 2048 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 2304 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 2304 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile9 : rankRowsOK rankData 2304 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 2560 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 2560 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile10 : rankRowsOK rankData 2560 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 2816 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 2816 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile11 : rankRowsOK rankData 2816 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 3072 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 3072 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile12 : rankRowsOK rankData 3072 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 3328 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 3328 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile13 : rankRowsOK rankData 3328 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 3584 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 3584 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile14 : rankRowsOK rankData 3584 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 3840 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 3840 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile15 : rankRowsOK rankData 3840 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 4096 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 4096 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile16 : rankRowsOK rankData 4096 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 4352 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 4352 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile17 : rankRowsOK rankData 4352 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 4608 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 4608 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile18 : rankRowsOK rankData 4608 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 4864 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 4864 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile19 : rankRowsOK rankData 4864 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 5120 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 5120 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile20 : rankRowsOK rankData 5120 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 5376 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 5376 (by decide); · decide +kernel)
   rfl
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem tile21 : rankRowsOK rankData 5376 256 = true := by
-  iterate 16 (apply rankBlockStep rankData _ 5632 (by decide); · decide +kernel)
+  iterate 32 (apply rankBlockStep rankData _ 5632 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile22 : rankRowsOK rankData 5632 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 5888 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile23 : rankRowsOK rankData 5888 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 6144 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile24 : rankRowsOK rankData 6144 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 6400 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile25 : rankRowsOK rankData 6400 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 6656 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile26 : rankRowsOK rankData 6656 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 6912 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile27 : rankRowsOK rankData 6912 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 7168 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile28 : rankRowsOK rankData 7168 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 7424 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile29 : rankRowsOK rankData 7424 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 7680 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile30 : rankRowsOK rankData 7680 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 7936 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile31 : rankRowsOK rankData 7936 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 8192 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile32 : rankRowsOK rankData 8192 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 8448 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile33 : rankRowsOK rankData 8448 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 8704 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile34 : rankRowsOK rankData 8704 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 8960 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile35 : rankRowsOK rankData 8960 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 9216 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile36 : rankRowsOK rankData 9216 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 9472 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile37 : rankRowsOK rankData 9472 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 9728 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile38 : rankRowsOK rankData 9728 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 9984 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile39 : rankRowsOK rankData 9984 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 10240 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile40 : rankRowsOK rankData 10240 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 10496 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile41 : rankRowsOK rankData 10496 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 10752 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile42 : rankRowsOK rankData 10752 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 11008 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile43 : rankRowsOK rankData 11008 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 11264 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile44 : rankRowsOK rankData 11264 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 11520 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile45 : rankRowsOK rankData 11520 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 11776 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile46 : rankRowsOK rankData 11776 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 12032 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile47 : rankRowsOK rankData 12032 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 12288 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile48 : rankRowsOK rankData 12288 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 12544 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile49 : rankRowsOK rankData 12544 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 12800 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile50 : rankRowsOK rankData 12800 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 13056 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile51 : rankRowsOK rankData 13056 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 13312 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile52 : rankRowsOK rankData 13312 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 13568 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile53 : rankRowsOK rankData 13568 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 13824 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile54 : rankRowsOK rankData 13824 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 14080 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile55 : rankRowsOK rankData 14080 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 14336 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile56 : rankRowsOK rankData 14336 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 14592 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile57 : rankRowsOK rankData 14592 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 14848 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile58 : rankRowsOK rankData 14848 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 15104 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile59 : rankRowsOK rankData 15104 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 15360 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile60 : rankRowsOK rankData 15360 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 15616 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile61 : rankRowsOK rankData 15616 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 15872 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile62 : rankRowsOK rankData 15872 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 16128 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile63 : rankRowsOK rankData 16128 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 16384 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile64 : rankRowsOK rankData 16384 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 16640 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile65 : rankRowsOK rankData 16640 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 16896 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile66 : rankRowsOK rankData 16896 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 17152 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile67 : rankRowsOK rankData 17152 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 17408 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile68 : rankRowsOK rankData 17408 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 17664 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile69 : rankRowsOK rankData 17664 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 17920 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile70 : rankRowsOK rankData 17920 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 18176 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile71 : rankRowsOK rankData 18176 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 18432 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile72 : rankRowsOK rankData 18432 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 18688 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile73 : rankRowsOK rankData 18688 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 18944 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile74 : rankRowsOK rankData 18944 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 19200 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile75 : rankRowsOK rankData 19200 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 19456 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile76 : rankRowsOK rankData 19456 256 = true := by
+  iterate 32 (apply rankBlockStep rankData _ 19712 (by decide); · decide +kernel)
+  rfl
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem tile77 : rankRowsOK rankData 19712 16 = true := by
+  iterate 2 (apply rankBlockStep rankData _ 19728 (by decide); · decide +kernel)
   rfl
 
 set_option maxRecDepth 12000 in
-private theorem rankData_ok : rankRowsOK rankData 0 5632 = true :=
-  (rankRows_join rankData 0 256 5376 tile0 (rankRows_join rankData 256 256 5120 tile1 (rankRows_join rankData 512 256 4864 tile2 (rankRows_join rankData 768 256 4608 tile3 (rankRows_join rankData 1024 256 4352 tile4 (rankRows_join rankData 1280 256 4096 tile5 (rankRows_join rankData 1536 256 3840 tile6 (rankRows_join rankData 1792 256 3584 tile7 (rankRows_join rankData 2048 256 3328 tile8 (rankRows_join rankData 2304 256 3072 tile9 (rankRows_join rankData 2560 256 2816 tile10 (rankRows_join rankData 2816 256 2560 tile11 (rankRows_join rankData 3072 256 2304 tile12 (rankRows_join rankData 3328 256 2048 tile13 (rankRows_join rankData 3584 256 1792 tile14 (rankRows_join rankData 3840 256 1536 tile15 (rankRows_join rankData 4096 256 1280 tile16 (rankRows_join rankData 4352 256 1024 tile17 (rankRows_join rankData 4608 256 768 tile18 (rankRows_join rankData 4864 256 512 tile19 (rankRows_join rankData 5120 256 256 tile20 (rankRows_join rankData 5376 256 0 tile21 (by rfl)))))))))))))))))))))))
-
-private theorem unifiedRank_sound (x : ℕ) (h : x ≤ 360448) : packedRank rankData x = Nat.count Nat.Prime x :=
+private theorem rankData_ok : rankRowsOK rankData 0 19728 = true := (rankRows_join rankData 0 256 19472 tile0 (rankRows_join rankData 256 256 19216 tile1 (rankRows_join rankData 512 256 18960 tile2 (rankRows_join rankData 768 256 18704 tile3 (rankRows_join rankData 1024 256 18448 tile4 (rankRows_join rankData 1280 256 18192 tile5 (rankRows_join rankData 1536 256 17936 tile6 (rankRows_join rankData 1792 256 17680 tile7 (rankRows_join rankData 2048 256 17424 tile8 (rankRows_join rankData 2304 256 17168 tile9 (rankRows_join rankData 2560 256 16912 tile10 (rankRows_join rankData 2816 256 16656 tile11 (rankRows_join rankData 3072 256 16400 tile12 (rankRows_join rankData 3328 256 16144 tile13 (rankRows_join rankData 3584 256 15888 tile14 (rankRows_join rankData 3840 256 15632 tile15 (rankRows_join rankData 4096 256 15376 tile16 (rankRows_join rankData 4352 256 15120 tile17 (rankRows_join rankData 4608 256 14864 tile18 (rankRows_join rankData 4864 256 14608 tile19 (rankRows_join rankData 5120 256 14352 tile20 (rankRows_join rankData 5376 256 14096 tile21 (rankRows_join rankData 5632 256 13840 tile22 (rankRows_join rankData 5888 256 13584 tile23 (rankRows_join rankData 6144 256 13328 tile24 (rankRows_join rankData 6400 256 13072 tile25 (rankRows_join rankData 6656 256 12816 tile26 (rankRows_join rankData 6912 256 12560 tile27 (rankRows_join rankData 7168 256 12304 tile28 (rankRows_join rankData 7424 256 12048 tile29 (rankRows_join rankData 7680 256 11792 tile30 (rankRows_join rankData 7936 256 11536 tile31 (rankRows_join rankData 8192 256 11280 tile32 (rankRows_join rankData 8448 256 11024 tile33 (rankRows_join rankData 8704 256 10768 tile34 (rankRows_join rankData 8960 256 10512 tile35 (rankRows_join rankData 9216 256 10256 tile36 (rankRows_join rankData 9472 256 10000 tile37 (rankRows_join rankData 9728 256 9744 tile38 (rankRows_join rankData 9984 256 9488 tile39 (rankRows_join rankData 10240 256 9232 tile40 (rankRows_join rankData 10496 256 8976 tile41 (rankRows_join rankData 10752 256 8720 tile42 (rankRows_join rankData 11008 256 8464 tile43 (rankRows_join rankData 11264 256 8208 tile44 (rankRows_join rankData 11520 256 7952 tile45 (rankRows_join rankData 11776 256 7696 tile46 (rankRows_join rankData 12032 256 7440 tile47 (rankRows_join rankData 12288 256 7184 tile48 (rankRows_join rankData 12544 256 6928 tile49 (rankRows_join rankData 12800 256 6672 tile50 (rankRows_join rankData 13056 256 6416 tile51 (rankRows_join rankData 13312 256 6160 tile52 (rankRows_join rankData 13568 256 5904 tile53 (rankRows_join rankData 13824 256 5648 tile54 (rankRows_join rankData 14080 256 5392 tile55 (rankRows_join rankData 14336 256 5136 tile56 (rankRows_join rankData 14592 256 4880 tile57 (rankRows_join rankData 14848 256 4624 tile58 (rankRows_join rankData 15104 256 4368 tile59 (rankRows_join rankData 15360 256 4112 tile60 (rankRows_join rankData 15616 256 3856 tile61 (rankRows_join rankData 15872 256 3600 tile62 (rankRows_join rankData 16128 256 3344 tile63 (rankRows_join rankData 16384 256 3088 tile64 (rankRows_join rankData 16640 256 2832 tile65 (rankRows_join rankData 16896 256 2576 tile66 (rankRows_join rankData 17152 256 2320 tile67 (rankRows_join rankData 17408 256 2064 tile68 (rankRows_join rankData 17664 256 1808 tile69 (rankRows_join rankData 17920 256 1552 tile70 (rankRows_join rankData 18176 256 1296 tile71 (rankRows_join rankData 18432 256 1040 tile72 (rankRows_join rankData 18688 256 784 tile73 (rankRows_join rankData 18944 256 528 tile74 (rankRows_join rankData 19200 256 272 tile75 (rankRows_join rankData 19456 256 16 tile76 (rankRows_join rankData 19712 16 0 tile77 (by rfl)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+private theorem unifiedRank_sound (x : ℕ) (h : x ≤ 1262592) : packedRank rankData x = Nat.count Nat.Prime x :=
   packed_correct _ _ (by decide +kernel) rankData_ok x (by omega)
+
 
 private def tabRank (z : ℕ) := packedRank rankData z
 private theorem tabRank_sound {z : ℕ} (hz : z < 53248) : tabRank z = Nat.count Nat.Prime z :=
@@ -1131,6 +1486,14 @@ private theorem pairChunks_value {rank : ℕ → ℕ} {x start width delta : ℕ
   have h := pairChunks_sound rank x start rows ok
   rwa [size,total] at h
 
+private theorem sumFromRows {rank : ℕ → ℕ} {x start a b left total : ℕ}
+    (rows : List (ℕ × ℕ)) (previous : pairedTerms rank x start a = left)
+    (ok : pairChunksOK rank x (start+a) rows = true)
+    (size : (rows.map Prod.fst).sum = b) (sum : left+(rows.map Prod.snd).sum = total) :
+    pairedTerms rank x start (a+b) = total :=
+  pairedTerms_join previous (pairChunks_value rows ok size rfl) sum
+
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem pairTransfer (rank : ℕ → ℕ)
@@ -1192,9 +1555,7 @@ private theorem check12251548_1 : pairedTerms tabRank 12251548 231 256 = 157501 
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+128) 128 = 65220 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=128) (b:=128) (left:=92281) (right:=65220) check12251548_0 here (by decide)
+  exact sumFromRows (b:=128) rows check12251548_0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check12251548_2 : pairedTerms tabRank 12251548 231 552 = 253033 := by
@@ -1203,9 +1564,7 @@ private theorem check12251548_2 : pairedTerms tabRank 12251548 231 552 = 253033 
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+256) 296 = 95532 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=256) (b:=296) (left:=157501) (right:=95532) check12251548_1 here (by decide)
+  exact sumFromRows (b:=296) rows check12251548_1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check12251548_3 : pairedTerms tabRank 12251548 231 680 = 281090 := by
@@ -1214,9 +1573,7 @@ private theorem check12251548_3 : pairedTerms tabRank 12251548 231 680 = 281090 
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+552) 128 = 28057 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=552) (b:=128) (left:=253033) (right:=28057) check12251548_2 here (by decide)
+  exact sumFromRows (b:=128) rows check12251548_2 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check12251548_4 : pairedTerms tabRank 12251548 231 808 = 306467 := by
@@ -1225,9 +1582,7 @@ private theorem check12251548_4 : pairedTerms tabRank 12251548 231 808 = 306467 
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+680) 128 = 25377 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=680) (b:=128) (left:=281090) (right:=25377) check12251548_3 here (by decide)
+  exact sumFromRows (b:=128) rows check12251548_3 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check12251548_5 : pairedTerms tabRank 12251548 231 1664 = 404649 := by
@@ -1236,9 +1591,7 @@ private theorem check12251548_5 : pairedTerms tabRank 12251548 231 1664 = 404649
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+808) 856 = 98182 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=808) (b:=856) (left:=306467) (right:=98182) check12251548_4 here (by decide)
+  exact sumFromRows (b:=856) rows check12251548_4 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check12251548_6 : pairedTerms tabRank 12251548 231 2688 = 448352 := by
@@ -1247,9 +1600,7 @@ private theorem check12251548_6 : pairedTerms tabRank 12251548 231 2688 = 448352
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+1664) 1024 = 43703 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1664) (b:=1024) (left:=404649) (right:=43703) check12251548_5 here (by decide)
+  exact sumFromRows (b:=1024) rows check12251548_5 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem batch51 : pairedTerms tabRank 12251548 231 3270 = 453355 := by
@@ -1258,9 +1609,7 @@ private theorem batch51 : pairedTerms tabRank 12251548 231 3270 = 453355 := by
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 12251548 (231+2688) 582 = 5003 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=2688) (b:=582) (left:=448352) (right:=5003) check12251548_6 here (by decide)
+  exact sumFromRows (b:=582) rows check12251548_6 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem partner_sum_witness : ∃ rank : ℕ → ℕ,
@@ -1281,273 +1630,88 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem first_partner_endpoint : Nat.count Nat.Prime 12251549 = 803442 := first_partner_rank first_survivor_certificate
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed4 : aboveWheel cut4 32431180 = 7412841 := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed5 : aboveWheel cut5 32431180 = 6738947 :=
-  addPrime (p:=11) (q:=2948289) (prior:=7412841) (below:=673894) cut4 (by decide) (by decide) secondFixed4 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed6 : aboveWheel cut6 32431180 = 6220567 :=
-  addPrime (p:=13) (q:=2494706) (prior:=6738947) (below:=518380) cut5 (by decide) (by decide) secondFixed5 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed7 : aboveWheel cut7 32431180 = 5854649 :=
-  addPrime (p:=17) (q:=1907716) (prior:=6220567) (below:=365918) cut6 (by decide) (by decide) secondFixed6 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed8 : aboveWheel cut8 32431180 = 5546512 :=
-  addPrime (p:=19) (q:=1706904) (prior:=5854649) (below:=308137) cut7 (by decide) (by decide) secondFixed7 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed9 : aboveWheel cut9 32431180 = 5305357 :=
-  addPrime (p:=23) (q:=1410051) (prior:=5546512) (below:=241155) cut8 (by decide) (by decide) secondFixed8 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed10 : aboveWheel cut10 32431180 = 5122417 :=
-  addPrime (p:=29) (q:=1118316) (prior:=5305357) (below:=182940) cut9 (by decide) (by decide) secondFixed9 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed11 : aboveWheel cut11 32431180 = 4957186 :=
-  addPrime (p:=31) (q:=1046167) (prior:=5122417) (below:=165231) cut10 (by decide) (by decide) secondFixed10 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed12 : aboveWheel cut12 32431180 = 4823216 :=
-  addPrime (p:=37) (q:=876518) (prior:=4957186) (below:=133970) cut11 (by decide) (by decide) secondFixed11 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed13 : aboveWheel cut13 32431180 = 4705585 :=
-  addPrime (p:=41) (q:=791004) (prior:=4823216) (below:=117631) cut12 (by decide) (by decide) secondFixed12 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed14 : aboveWheel cut14 32431180 = 4596139 :=
-  addPrime (p:=43) (q:=754213) (prior:=4705585) (below:=109446) cut13 (by decide) (by decide) secondFixed13 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed15 : aboveWheel cut15 32431180 = 4498315 :=
-  addPrime (p:=47) (q:=690025) (prior:=4596139) (below:=97824) cut14 (by decide) (by decide) secondFixed14 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed16 : aboveWheel cut16 32431180 = 4413367 :=
-  addPrime (p:=53) (q:=611909) (prior:=4498315) (below:=84948) cut15 (by decide) (by decide) secondFixed15 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed17 : aboveWheel cut17 32431180 = 4338459 :=
-  addPrime (p:=59) (q:=549681) (prior:=4413367) (below:=74908) cut16 (by decide) (by decide) secondFixed16 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed18 : aboveWheel cut18 32431180 = 4267197 :=
-  addPrime (p:=61) (q:=531658) (prior:=4338459) (below:=71262) cut17 (by decide) (by decide) secondFixed17 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed19 : aboveWheel cut19 32431180 = 4203345 :=
-  addPrime (p:=67) (q:=484047) (prior:=4267197) (below:=63852) cut18 (by decide) (by decide) secondFixed18 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed20 : aboveWheel cut20 32431180 = 4143959 :=
-  addPrime (p:=71) (q:=456777) (prior:=4203345) (below:=59386) cut19 (by decide) (by decide) secondFixed19 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed21 : aboveWheel cut21 32431180 = 4087008 :=
-  addPrime (p:=73) (q:=444262) (prior:=4143959) (below:=56951) cut20 (by decide) (by decide) secondFixed20 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed22 : aboveWheel cut22 32431180 = 4035112 :=
-  addPrime (p:=79) (q:=410521) (prior:=4087008) (below:=51896) cut21 (by decide) (by decide) secondFixed21 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed23 : aboveWheel cut23 32431180 = 3986363 :=
-  addPrime (p:=83) (q:=390737) (prior:=4035112) (below:=48749) cut22 (by decide) (by decide) secondFixed22 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed24 : aboveWheel cut24 32431180 = 3941484 :=
-  addPrime (p:=89) (q:=364395) (prior:=3986363) (below:=44879) cut23 (by decide) (by decide) secondFixed23 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed25 : aboveWheel cut25 32431180 = 3900829 :=
-  addPrime (p:=97) (q:=334342) (prior:=3941484) (below:=40655) cut24 (by decide) (by decide) secondFixed24 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed26 : aboveWheel cut26 32431180 = 3862241 :=
-  addPrime (p:=101) (q:=321100) (prior:=3900829) (below:=38588) cut25 (by decide) (by decide) secondFixed25 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed27 : aboveWheel cut27 32431180 = 3824826 :=
-  addPrime (p:=103) (q:=314865) (prior:=3862241) (below:=37415) cut26 (by decide) (by decide) secondFixed26 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed28 : aboveWheel cut28 32431180 = 3789236 :=
-  addPrime (p:=107) (q:=303095) (prior:=3824826) (below:=35590) cut27 (by decide) (by decide) secondFixed27 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed29 : aboveWheel cut29 32431180 = 3754684 :=
-  addPrime (p:=109) (q:=297533) (prior:=3789236) (below:=34552) cut28 (by decide) (by decide) secondFixed28 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed30 : aboveWheel cut30 32431180 = 3721716 :=
-  addPrime (p:=113) (q:=287001) (prior:=3754684) (below:=32968) cut29 (by decide) (by decide) secondFixed29 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed31 : aboveWheel cut31 32431180 = 3692743 :=
-  addPrime (p:=127) (q:=255363) (prior:=3721716) (below:=28973) cut30 (by decide) (by decide) secondFixed30 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed32 : aboveWheel cut32 32431180 = 3664935 :=
-  addPrime (p:=131) (q:=247566) (prior:=3692743) (below:=27808) cut31 (by decide) (by decide) secondFixed31 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed33 : aboveWheel cut33 32431180 = 3638613 :=
-  addPrime (p:=137) (q:=236723) (prior:=3664935) (below:=26322) cut32 (by decide) (by decide) secondFixed32 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed34 : aboveWheel cut34 32431180 = 3612906 :=
-  addPrime (p:=139) (q:=233317) (prior:=3638613) (below:=25707) cut33 (by decide) (by decide) secondFixed33 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed35 : aboveWheel cut35 32431180 = 3589176 :=
-  addPrime (p:=149) (q:=217658) (prior:=3612906) (below:=23730) cut34 (by decide) (by decide) secondFixed34 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed36 : aboveWheel cut36 32431180 = 3565955 :=
-  addPrime (p:=151) (q:=214776) (prior:=3589176) (below:=23221) cut35 (by decide) (by decide) secondFixed35 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed37 : aboveWheel cut37 32431180 = 3543830 :=
-  addPrime (p:=157) (q:=206568) (prior:=3565955) (below:=22125) cut36 (by decide) (by decide) secondFixed36 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed38 : aboveWheel cut38 32431180 = 3522697 :=
-  addPrime (p:=163) (q:=198964) (prior:=3543830) (below:=21133) cut37 (by decide) (by decide) secondFixed37 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed39 : aboveWheel cut39 32431180 = 3502238 :=
-  addPrime (p:=167) (q:=194198) (prior:=3522697) (below:=20459) cut38 (by decide) (by decide) secondFixed38 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed40 : aboveWheel cut40 32431180 = 3482652 :=
-  addPrime (p:=173) (q:=187463) (prior:=3502238) (below:=19586) cut39 (by decide) (by decide) secondFixed39 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed41 : aboveWheel cut41 32431180 = 3463889 :=
-  addPrime (p:=179) (q:=181179) (prior:=3482652) (below:=18763) cut40 (by decide) (by decide) secondFixed40 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed42 : aboveWheel cut42 32431180 = 3445461 :=
-  addPrime (p:=181) (q:=179177) (prior:=3463889) (below:=18428) cut41 (by decide) (by decide) secondFixed41 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed43 : aboveWheel cut43 32431180 = 3428141 :=
-  addPrime (p:=191) (q:=169796) (prior:=3445461) (below:=17320) cut42 (by decide) (by decide) secondFixed42 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed44 : aboveWheel cut44 32431180 = 3411107 :=
-  addPrime (p:=193) (q:=168037) (prior:=3428141) (below:=17034) cut43 (by decide) (by decide) secondFixed43 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed45 : aboveWheel cut45 32431180 = 3394519 :=
-  addPrime (p:=197) (q:=164625) (prior:=3411107) (below:=16588) cut44 (by decide) (by decide) secondFixed44 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed46 : aboveWheel cut46 32431180 = 3378201 :=
-  addPrime (p:=199) (q:=162970) (prior:=3394519) (below:=16318) cut45 (by decide) (by decide) secondFixed45 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed47 : aboveWheel cut47 32431180 = 3362906 :=
-  addPrime (p:=211) (q:=153702) (prior:=3378201) (below:=15295) cut46 (by decide) (by decide) secondFixed46 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed48 : aboveWheel cut48 32431180 = 3348536 :=
-  addPrime (p:=223) (q:=145431) (prior:=3362906) (below:=14370) cut47 (by decide) (by decide) secondFixed47 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed49 : aboveWheel cut49 32431180 = 3334476 :=
-  addPrime (p:=227) (q:=142868) (prior:=3348536) (below:=14060) cut48 (by decide) (by decide) secondFixed48 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed50 : aboveWheel cut50 32431180 = 3320607 :=
-  addPrime (p:=229) (q:=141620) (prior:=3334476) (below:=13869) cut49 (by decide) (by decide) secondFixed49 (by decide +kernel) (by decide)
 private def cut51 := 233 :: cut50
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed51 : aboveWheel cut51 32431180 = 3307042 :=
-  addPrime (p:=233) (q:=139189) (prior:=3320607) (below:=13565) cut50 (by decide) (by decide) secondFixed50 (by decide +kernel) (by decide)
 private def cut52 := 239 :: cut51
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed52 : aboveWheel cut52 32431180 = 3293875 :=
-  addPrime (p:=239) (q:=135695) (prior:=3307042) (below:=13167) cut51 (by decide) (by decide) secondFixed51 (by decide +kernel) (by decide)
 private def cut53 := 241 :: cut52
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed53 : aboveWheel cut53 32431180 = 3280877 :=
-  addPrime (p:=241) (q:=134569) (prior:=3293875) (below:=12998) cut52 (by decide) (by decide) secondFixed52 (by decide +kernel) (by decide)
 private def cut54 := 251 :: cut53
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed54 : aboveWheel cut54 32431180 = 3268432 :=
-  addPrime (p:=251) (q:=129207) (prior:=3280877) (below:=12445) cut53 (by decide) (by decide) secondFixed53 (by decide +kernel) (by decide)
 private def cut55 := 257 :: cut54
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed55 : aboveWheel cut55 32431180 = 3256314 :=
-  addPrime (p:=257) (q:=126191) (prior:=3268432) (below:=12118) cut54 (by decide) (by decide) secondFixed54 (by decide +kernel) (by decide)
 private def cut56 := 263 :: cut55
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed56 : aboveWheel cut56 32431180 = 3244513 :=
-  addPrime (p:=263) (q:=123312) (prior:=3256314) (below:=11801) cut55 (by decide) (by decide) secondFixed55 (by decide +kernel) (by decide)
 private def cut57 := 269 :: cut56
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed57 : aboveWheel cut57 32431180 = 3233014 :=
-  addPrime (p:=269) (q:=120562) (prior:=3244513) (below:=11499) cut56 (by decide) (by decide) secondFixed56 (by decide +kernel) (by decide)
 private def cut58 := 271 :: cut57
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed58 : aboveWheel cut58 32431180 = 3221627 :=
-  addPrime (p:=271) (q:=119672) (prior:=3233014) (below:=11387) cut57 (by decide) (by decide) secondFixed57 (by decide +kernel) (by decide)
 private def cut59 := 277 :: cut58
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed59 : aboveWheel cut59 32431180 = 3210501 :=
-  addPrime (p:=277) (q:=117080) (prior:=3221627) (below:=11126) cut58 (by decide) (by decide) secondFixed58 (by decide +kernel) (by decide)
 private def cut60 := 281 :: cut59
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed60 : aboveWheel cut60 32431180 = 3199554 :=
-  addPrime (p:=281) (q:=115413) (prior:=3210501) (below:=10947) cut59 (by decide) (by decide) secondFixed59 (by decide +kernel) (by decide)
 private def cut61 := 283 :: cut60
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed61 : aboveWheel cut61 32431180 = 3188703 :=
-  addPrime (p:=283) (q:=114597) (prior:=3199554) (below:=10851) cut60 (by decide) (by decide) secondFixed60 (by decide +kernel) (by decide)
 private def cut62 := 293 :: cut61
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed62 : aboveWheel cut62 32431180 = 3178211 :=
-  addPrime (p:=293) (q:=110686) (prior:=3188703) (below:=10492) cut61 (by decide) (by decide) secondFixed61 (by decide +kernel) (by decide)
 private def cut63 := 307 :: cut62
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed63 : aboveWheel cut63 32431180 = 3168178 :=
-  addPrime (p:=307) (q:=105639) (prior:=3178211) (below:=10033) cut62 (by decide) (by decide) secondFixed62 (by decide +kernel) (by decide)
 private def cut64 := 311 :: cut63
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed64 : aboveWheel cut64 32431180 = 3158275 :=
-  addPrime (p:=311) (q:=104280) (prior:=3168178) (below:=9903) cut63 (by decide) (by decide) secondFixed63 (by decide +kernel) (by decide)
 private def cut65 := 313 :: cut64
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem secondFixed65 : aboveWheel cut65 32431180 = 3148433 :=
-  addPrime (p:=313) (q:=103613) (prior:=3158275) (below:=9842) cut64 (by decide) (by decide) secondFixed64 (by decide +kernel) (by decide)
 private def cut66 := 317 :: cut65
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem secondFixed66 : aboveWheel cut66 32431180 = 3138697 :=
-  addPrime (p:=317) (q:=102306) (prior:=3148433) (below:=9736) cut65 (by decide) (by decide) secondFixed65 (by decide +kernel) (by decide)
+private theorem batch32431180Base : aboveWheel cut4 32431180 = 7412841 := by decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch32431180At12 : aboveWheel cut12 32431180 = 4823216 := by
+  let rows : List PhiRow := [(11,673894,673894),(13,570219,518380),(17,436050,365918),(19,390150,308137),(23,322298,241155),(29,255615,182940),(31,239124,165231),(37,200347,133970)]
+  have ok : phiRowsOK cut4 32431180 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=7412841) rows batch32431180Base ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch32431180At20 : aboveWheel cut20 32431180 = 4143959 := by
+  let rows : List PhiRow := [(41,117631,117631),(43,112168,109446),(47,102620,97824),(53,91008,84948),(59,81753,74908),(61,79074,71262),(67,71989,63852),(71,67943,59386)]
+  have ok : phiRowsOK cut12 32431180 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=4823216) rows batch32431180At12 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch32431180At32 : aboveWheel cut32 32431180 = 3664935 := by
+  let rows : List PhiRow := [(73,56951,56951),(79,52617,51896),(83,50080,48749),(89,46706,44879),(97,42851,40655),(101,41147,38588),(103,40346,37415),(107,38825,35590),(109,38114,34552),(113,36766,32968),(127,32691,28973),(131,31698,27808)]
+  have ok : phiRowsOK cut20 32431180 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=4143959) rows batch32431180At20 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch32431180At44 : aboveWheel cut44 32431180 = 3411107 := by
+  let rows : List PhiRow := [(137,30297,26322),(139,29867,25707),(149,27850,23730),(151,27479,23221),(157,26417,22125),(163,25442,21133),(167,24829,20459),(173,23962,19586),(179,23149,18763),(181,22898,18428),(191,21684,17320),(193,21458,17034)]
+  have ok : phiRowsOK cut20 32431180 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=3664935) rows batch32431180At32 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch32431180At56 : aboveWheel cut56 32431180 = 3244513 := by
+  let rows : List PhiRow := [(197,21022,16588),(199,20811,16318),(211,19619,15295),(223,18542,14370),(227,18225,14060),(229,18067,13869),(233,17752,13565),(239,17298,13167),(241,17153,12998),(251,16463,12445),(257,16075,12118),(263,15702,11801)]
+  have ok : phiRowsOK cut20 32431180 (cut44.take 24) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=3411107) rows batch32431180At44 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch32431180At66 : aboveWheel cut66 32431180 = 3138697 := by
+  let rows : List PhiRow := [(269,15346,11499),(271,15236,11387),(277,14899,11126),(281,14680,10947),(283,14576,10851),(293,14079,10492),(307,13427,10033),(311,13249,9903),(313,13169,9842),(317,13007,9736)]
+  have ok : phiRowsOK cut20 32431180 (cut56.take 36) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut56.take 36) (initial:=3244513) rows batch32431180At56 ok (by decide +kernel) (by decide +kernel)
+
+private theorem secondFixed66 : aboveWheel cut66 32431180 = 3138697 := batch32431180At66
+
 private def advanceCut (start : ℕ) : ℕ → List ℕ
   | 0 => []
   | j+1 => if (start+j+1).Prime then (start+j+1) :: advanceCut start j else advanceCut start j
@@ -1601,9 +1765,7 @@ private theorem check32431180_1 : pairedTerms wideRank 32431180 319 256 = 282996
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+128) 128 = 120292 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=128) (b:=128) (left:=162704) (right:=120292) check32431180_0 here (by decide)
+  exact sumFromRows (b:=128) rows check32431180_0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_2 : pairedTerms wideRank 32431180 319 384 = 390433 := by
@@ -1612,9 +1774,7 @@ private theorem check32431180_2 : pairedTerms wideRank 32431180 319 384 = 390433
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+256) 128 = 107437 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=256) (b:=128) (left:=282996) (right:=107437) check32431180_1 here (by decide)
+  exact sumFromRows (b:=128) rows check32431180_1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_3 : pairedTerms wideRank 32431180 319 512 = 471411 := by
@@ -1623,9 +1783,7 @@ private theorem check32431180_3 : pairedTerms wideRank 32431180 319 512 = 471411
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+384) 128 = 80978 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=384) (b:=128) (left:=390433) (right:=80978) check32431180_2 here (by decide)
+  exact sumFromRows (b:=128) rows check32431180_2 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_4 : pairedTerms wideRank 32431180 319 1024 = 694523 := by
@@ -1634,9 +1792,7 @@ private theorem check32431180_4 : pairedTerms wideRank 32431180 319 1024 = 69452
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+512) 512 = 223112 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=512) (b:=512) (left:=471411) (right:=223112) check32431180_3 here (by decide)
+  exact sumFromRows (b:=512) rows check32431180_3 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_5 : pairedTerms wideRank 32431180 319 1664 = 857495 := by
@@ -1645,9 +1801,7 @@ private theorem check32431180_5 : pairedTerms wideRank 32431180 319 1664 = 85749
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+1024) 640 = 162972 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1024) (b:=640) (left:=694523) (right:=162972) check32431180_4 here (by decide)
+  exact sumFromRows (b:=640) rows check32431180_4 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_6 : pairedTerms wideRank 32431180 319 2688 = 1016742 := by
@@ -1656,9 +1810,7 @@ private theorem check32431180_6 : pairedTerms wideRank 32431180 319 2688 = 10167
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+1664) 1024 = 159247 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1664) (b:=1024) (left:=857495) (right:=159247) check32431180_5 here (by decide)
+  exact sumFromRows (b:=1024) rows check32431180_5 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_7 : pairedTerms wideRank 32431180 319 3712 = 1098929 := by
@@ -1667,9 +1819,7 @@ private theorem check32431180_7 : pairedTerms wideRank 32431180 319 3712 = 10989
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+2688) 1024 = 82187 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=2688) (b:=1024) (left:=1016742) (right:=82187) check32431180_6 here (by decide)
+  exact sumFromRows (b:=1024) rows check32431180_6 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check32431180_8 : pairedTerms wideRank 32431180 319 4736 = 1134454 := by
@@ -1678,9 +1828,7 @@ private theorem check32431180_8 : pairedTerms wideRank 32431180 319 4736 = 11344
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+3712) 1024 = 35525 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=3712) (b:=1024) (left:=1098929) (right:=35525) check32431180_7 here (by decide)
+  exact sumFromRows (b:=1024) rows check32431180_7 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem secondPair5376 : pairedTerms wideRank 32431180 319 5376 = 1140008 := by
@@ -1689,9 +1837,7 @@ private theorem secondPair5376 : pairedTerms wideRank 32431180 319 5376 = 114000
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 32431180 (319+4736) 640 = 5554 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=4736) (b:=640) (left:=1134454) (right:=5554) check32431180_8 here (by decide)
+  exact sumFromRows (b:=640) rows check32431180_8 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem second_witness_sum : ∃ rank : ℕ → ℕ, (∀ z < 102400, rank z = Nat.count Nat.Prime z) ∧
@@ -1731,127 +1877,50 @@ private theorem second_partner_endpoint : Nat.count Nat.Prime 32431181 = 1998754
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem lowerInputFixed4 : aboveWheel cut4 2764890 = 631975 := by decide +kernel
+private theorem batch2764890Base : aboveWheel cut4 2764890 = 631975 := by decide +kernel
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem lowerInputFixed5 : aboveWheel cut5 2764890 = 574522 :=
-  addPrime (p:=11) (q:=251353) (prior:=631975) (below:=57453) cut4 (by decide) (by decide) lowerInputFixed4 (by decide +kernel) (by decide)
+private theorem batch2764890At12 : aboveWheel cut12 2764890 = 411171 := by
+  let rows : List PhiRow := [(11,57453,57453),(13,48613,44194),(17,37174,31195),(19,33263,26269),(23,27477,20557),(29,21793,15601),(31,20386,14097),(37,17080,11438)]
+  have ok : phiRowsOK cut4 2764890 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=631975) rows batch2764890Base ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem lowerInputFixed6 : aboveWheel cut6 2764890 = 530328 :=
-  addPrime (p:=13) (q:=212683) (prior:=574522) (below:=44194) cut5 (by decide) (by decide) lowerInputFixed5 (by decide +kernel) (by decide)
+private theorem batch2764890At20 : aboveWheel cut20 2764890 = 353551 := by
+  let rows : List PhiRow := [(41,10048,10048),(43,9581,9345),(47,8765,8342),(53,7772,7219),(59,6978,6337),(61,6753,6012),(67,6139,5355),(71,5794,4962)]
+  have ok : phiRowsOK cut12 2764890 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=411171) rows batch2764890At12 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem lowerInputFixed7 : aboveWheel cut7 2764890 = 499133 :=
-  addPrime (p:=17) (q:=162640) (prior:=530328) (below:=31195) cut6 (by decide) (by decide) lowerInputFixed6 (by decide +kernel) (by decide)
+private theorem batch2764890At32 : aboveWheel cut32 2764890 = 313784 := by
+  let rows : List PhiRow := [(73,4745,4745),(79,4379,4306),(83,4161,4031),(89,3873,3700),(97,3551,3350),(101,3413,3187),(103,3346,3092),(107,3217,2946),(109,3160,2869),(113,3047,2749),(127,2707,2437),(131,2621,2355)]
+  have ok : phiRowsOK cut20 2764890 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=353551) rows batch2764890At20 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem lowerInputFixed8 : aboveWheel cut8 2764890 = 472864 :=
-  addPrime (p:=19) (q:=145520) (prior:=499133) (below:=26269) cut7 (by decide) (by decide) lowerInputFixed7 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed9 : aboveWheel cut9 2764890 = 452307 :=
-  addPrime (p:=23) (q:=120212) (prior:=472864) (below:=20557) cut8 (by decide) (by decide) lowerInputFixed8 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed10 : aboveWheel cut10 2764890 = 436706 :=
-  addPrime (p:=29) (q:=95341) (prior:=452307) (below:=15601) cut9 (by decide) (by decide) lowerInputFixed9 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed11 : aboveWheel cut11 2764890 = 422609 :=
-  addPrime (p:=31) (q:=89190) (prior:=436706) (below:=14097) cut10 (by decide) (by decide) lowerInputFixed10 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed12 : aboveWheel cut12 2764890 = 411171 :=
-  addPrime (p:=37) (q:=74726) (prior:=422609) (below:=11438) cut11 (by decide) (by decide) lowerInputFixed11 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed13 : aboveWheel cut13 2764890 = 401123 :=
-  addPrime (p:=41) (q:=67436) (prior:=411171) (below:=10048) cut12 (by decide) (by decide) lowerInputFixed12 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed14 : aboveWheel cut14 2764890 = 391778 :=
-  addPrime (p:=43) (q:=64299) (prior:=401123) (below:=9345) cut13 (by decide) (by decide) lowerInputFixed13 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed15 : aboveWheel cut15 2764890 = 383436 :=
-  addPrime (p:=47) (q:=58827) (prior:=391778) (below:=8342) cut14 (by decide) (by decide) lowerInputFixed14 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed16 : aboveWheel cut16 2764890 = 376217 :=
-  addPrime (p:=53) (q:=52167) (prior:=383436) (below:=7219) cut15 (by decide) (by decide) lowerInputFixed15 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed17 : aboveWheel cut17 2764890 = 369880 :=
-  addPrime (p:=59) (q:=46862) (prior:=376217) (below:=6337) cut16 (by decide) (by decide) lowerInputFixed16 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed18 : aboveWheel cut18 2764890 = 363868 :=
-  addPrime (p:=61) (q:=45326) (prior:=369880) (below:=6012) cut17 (by decide) (by decide) lowerInputFixed17 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed19 : aboveWheel cut19 2764890 = 358513 :=
-  addPrime (p:=67) (q:=41267) (prior:=363868) (below:=5355) cut18 (by decide) (by decide) lowerInputFixed18 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed20 : aboveWheel cut20 2764890 = 353551 :=
-  addPrime (p:=71) (q:=38942) (prior:=358513) (below:=4962) cut19 (by decide) (by decide) lowerInputFixed19 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed21 : aboveWheel cut21 2764890 = 348806 :=
-  addPrime (p:=73) (q:=37875) (prior:=353551) (below:=4745) cut20 (by decide) (by decide) lowerInputFixed20 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed22 : aboveWheel cut22 2764890 = 344500 :=
-  addPrime (p:=79) (q:=34998) (prior:=348806) (below:=4306) cut21 (by decide) (by decide) lowerInputFixed21 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed23 : aboveWheel cut23 2764890 = 340469 :=
-  addPrime (p:=83) (q:=33311) (prior:=344500) (below:=4031) cut22 (by decide) (by decide) lowerInputFixed22 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed24 : aboveWheel cut24 2764890 = 336769 :=
-  addPrime (p:=89) (q:=31066) (prior:=340469) (below:=3700) cut23 (by decide) (by decide) lowerInputFixed23 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed25 : aboveWheel cut25 2764890 = 333419 :=
-  addPrime (p:=97) (q:=28504) (prior:=336769) (below:=3350) cut24 (by decide) (by decide) lowerInputFixed24 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed26 : aboveWheel cut26 2764890 = 330232 :=
-  addPrime (p:=101) (q:=27375) (prior:=333419) (below:=3187) cut25 (by decide) (by decide) lowerInputFixed25 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed27 : aboveWheel cut27 2764890 = 327140 :=
-  addPrime (p:=103) (q:=26843) (prior:=330232) (below:=3092) cut26 (by decide) (by decide) lowerInputFixed26 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed28 : aboveWheel cut28 2764890 = 324194 :=
-  addPrime (p:=107) (q:=25840) (prior:=327140) (below:=2946) cut27 (by decide) (by decide) lowerInputFixed27 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed29 : aboveWheel cut29 2764890 = 321325 :=
-  addPrime (p:=109) (q:=25365) (prior:=324194) (below:=2869) cut28 (by decide) (by decide) lowerInputFixed28 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed30 : aboveWheel cut30 2764890 = 318576 :=
-  addPrime (p:=113) (q:=24468) (prior:=321325) (below:=2749) cut29 (by decide) (by decide) lowerInputFixed29 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed31 : aboveWheel cut31 2764890 = 316139 :=
-  addPrime (p:=127) (q:=21770) (prior:=318576) (below:=2437) cut30 (by decide) (by decide) lowerInputFixed30 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed32 : aboveWheel cut32 2764890 = 313784 :=
-  addPrime (p:=131) (q:=21106) (prior:=316139) (below:=2355) cut31 (by decide) (by decide) lowerInputFixed31 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed33 : aboveWheel cut33 2764890 = 311529 :=
-  addPrime (p:=137) (q:=20181) (prior:=313784) (below:=2255) cut32 (by decide) (by decide) lowerInputFixed32 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem lowerInputFixed34 : aboveWheel cut34 2764890 = 309310 :=
-  addPrime (p:=139) (q:=19891) (prior:=311529) (below:=2219) cut33 (by decide) (by decide) lowerInputFixed33 (by decide +kernel) (by decide)
+private theorem batch2764890At34 : aboveWheel cut34 2764890 = 309310 := by
+  let rows : List PhiRow := [(137,2507,2255),(139,2470,2219)]
+  have ok : phiRowsOK cut20 2764890 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=313784) rows batch2764890At32 ok (by decide +kernel) (by decide +kernel)
+
+private theorem lowerInputFixed34 : aboveWheel cut34 2764890 = 309310 := batch2764890At34
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem lowerInputSurvivors : roughCount 140 2764890 = 309310 := by
@@ -1865,155 +1934,50 @@ private theorem lowerInputSurvivors : roughCount 140 2764890 = 309310 := by
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem upperInputFixed4 : aboveWheel cut4 5800079 = 1325733 := by decide +kernel
+private theorem batch5800079Base : aboveWheel cut4 5800079 = 1325733 := by decide +kernel
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem upperInputFixed5 : aboveWheel cut5 5800079 = 1205212 :=
-  addPrime (p:=11) (q:=527279) (prior:=1325733) (below:=120521) cut4 (by decide) (by decide) upperInputFixed4 (by decide +kernel) (by decide)
+private theorem batch5800079At12 : aboveWheel cut12 5800079 = 862577 := by
+  let rows : List PhiRow := [(11,120521,120521),(13,101979,92708),(17,77984,65442),(19,69775,55108),(23,57640,43127),(29,45715,32717),(31,42767,29554),(37,35830,23979)]
+  have ok : phiRowsOK cut4 5800079 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=1325733) rows batch5800079Base ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem upperInputFixed6 : aboveWheel cut6 5800079 = 1112504 :=
-  addPrime (p:=13) (q:=446159) (prior:=1205212) (below:=92708) cut5 (by decide) (by decide) upperInputFixed5 (by decide +kernel) (by decide)
+private theorem batch5800079At20 : aboveWheel cut20 5800079 = 741203 := by
+  let rows : List PhiRow := [(41,21062,21062),(43,20079,19602),(47,18377,17523),(53,16297,15211),(59,14646,13390),(61,14165,12708),(67,12897,11354),(71,12170,10524)]
+  have ok : phiRowsOK cut12 5800079 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=862577) rows batch5800079At12 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem upperInputFixed7 : aboveWheel cut7 5800079 = 1047062 :=
-  addPrime (p:=17) (q:=341181) (prior:=1112504) (below:=65442) cut6 (by decide) (by decide) upperInputFixed6 (by decide +kernel) (by decide)
+private theorem batch5800079At32 : aboveWheel cut32 5800079 = 657399 := by
+  let rows : List PhiRow := [(73,10060,10060),(79,9288,9139),(83,8831,8555),(89,8227,7853),(97,7546,7105),(101,7243,6734),(103,7095,6515),(107,6824,6193),(109,6699,6013),(113,6455,5728),(127,5735,5047),(131,5561,4862)]
+  have ok : phiRowsOK cut20 5800079 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=741203) rows batch5800079At20 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem upperInputFixed8 : aboveWheel cut8 5800079 = 991954 :=
-  addPrime (p:=19) (q:=305267) (prior:=1047062) (below:=55108) cut7 (by decide) (by decide) upperInputFixed7 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed9 : aboveWheel cut9 5800079 = 948827 :=
-  addPrime (p:=23) (q:=252177) (prior:=991954) (below:=43127) cut8 (by decide) (by decide) upperInputFixed8 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed10 : aboveWheel cut10 5800079 = 916110 :=
-  addPrime (p:=29) (q:=200002) (prior:=948827) (below:=32717) cut9 (by decide) (by decide) upperInputFixed9 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed11 : aboveWheel cut11 5800079 = 886556 :=
-  addPrime (p:=31) (q:=187099) (prior:=916110) (below:=29554) cut10 (by decide) (by decide) upperInputFixed10 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed12 : aboveWheel cut12 5800079 = 862577 :=
-  addPrime (p:=37) (q:=156758) (prior:=886556) (below:=23979) cut11 (by decide) (by decide) upperInputFixed11 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed13 : aboveWheel cut13 5800079 = 841515 :=
-  addPrime (p:=41) (q:=141465) (prior:=862577) (below:=21062) cut12 (by decide) (by decide) upperInputFixed12 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed14 : aboveWheel cut14 5800079 = 821913 :=
-  addPrime (p:=43) (q:=134885) (prior:=841515) (below:=19602) cut13 (by decide) (by decide) upperInputFixed13 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed15 : aboveWheel cut15 5800079 = 804390 :=
-  addPrime (p:=47) (q:=123405) (prior:=821913) (below:=17523) cut14 (by decide) (by decide) upperInputFixed14 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed16 : aboveWheel cut16 5800079 = 789179 :=
-  addPrime (p:=53) (q:=109435) (prior:=804390) (below:=15211) cut15 (by decide) (by decide) upperInputFixed15 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed17 : aboveWheel cut17 5800079 = 775789 :=
-  addPrime (p:=59) (q:=98306) (prior:=789179) (below:=13390) cut16 (by decide) (by decide) upperInputFixed16 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed18 : aboveWheel cut18 5800079 = 763081 :=
-  addPrime (p:=61) (q:=95083) (prior:=775789) (below:=12708) cut17 (by decide) (by decide) upperInputFixed17 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed19 : aboveWheel cut19 5800079 = 751727 :=
-  addPrime (p:=67) (q:=86568) (prior:=763081) (below:=11354) cut18 (by decide) (by decide) upperInputFixed18 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed20 : aboveWheel cut20 5800079 = 741203 :=
-  addPrime (p:=71) (q:=81691) (prior:=751727) (below:=10524) cut19 (by decide) (by decide) upperInputFixed19 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed21 : aboveWheel cut21 5800079 = 731143 :=
-  addPrime (p:=73) (q:=79453) (prior:=741203) (below:=10060) cut20 (by decide) (by decide) upperInputFixed20 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed22 : aboveWheel cut22 5800079 = 722004 :=
-  addPrime (p:=79) (q:=73418) (prior:=731143) (below:=9139) cut21 (by decide) (by decide) upperInputFixed21 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed23 : aboveWheel cut23 5800079 = 713449 :=
-  addPrime (p:=83) (q:=69880) (prior:=722004) (below:=8555) cut22 (by decide) (by decide) upperInputFixed22 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed24 : aboveWheel cut24 5800079 = 705596 :=
-  addPrime (p:=89) (q:=65169) (prior:=713449) (below:=7853) cut23 (by decide) (by decide) upperInputFixed23 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed25 : aboveWheel cut25 5800079 = 698491 :=
-  addPrime (p:=97) (q:=59794) (prior:=705596) (below:=7105) cut24 (by decide) (by decide) upperInputFixed24 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed26 : aboveWheel cut26 5800079 = 691757 :=
-  addPrime (p:=101) (q:=57426) (prior:=698491) (below:=6734) cut25 (by decide) (by decide) upperInputFixed25 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed27 : aboveWheel cut27 5800079 = 685242 :=
-  addPrime (p:=103) (q:=56311) (prior:=691757) (below:=6515) cut26 (by decide) (by decide) upperInputFixed26 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed28 : aboveWheel cut28 5800079 = 679049 :=
-  addPrime (p:=107) (q:=54206) (prior:=685242) (below:=6193) cut27 (by decide) (by decide) upperInputFixed27 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed29 : aboveWheel cut29 5800079 = 673036 :=
-  addPrime (p:=109) (q:=53211) (prior:=679049) (below:=6013) cut28 (by decide) (by decide) upperInputFixed28 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed30 : aboveWheel cut30 5800079 = 667308 :=
-  addPrime (p:=113) (q:=51328) (prior:=673036) (below:=5728) cut29 (by decide) (by decide) upperInputFixed29 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed31 : aboveWheel cut31 5800079 = 662261 :=
-  addPrime (p:=127) (q:=45669) (prior:=667308) (below:=5047) cut30 (by decide) (by decide) upperInputFixed30 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed32 : aboveWheel cut32 5800079 = 657399 :=
-  addPrime (p:=131) (q:=44275) (prior:=662261) (below:=4862) cut31 (by decide) (by decide) upperInputFixed31 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed33 : aboveWheel cut33 5800079 = 652790 :=
-  addPrime (p:=137) (q:=42336) (prior:=657399) (below:=4609) cut32 (by decide) (by decide) upperInputFixed32 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed34 : aboveWheel cut34 5800079 = 648283 :=
-  addPrime (p:=139) (q:=41727) (prior:=652790) (below:=4507) cut33 (by decide) (by decide) upperInputFixed33 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed35 : aboveWheel cut35 5800079 = 644100 :=
-  addPrime (p:=149) (q:=38926) (prior:=648283) (below:=4183) cut34 (by decide) (by decide) upperInputFixed34 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed36 : aboveWheel cut36 5800079 = 639992 :=
-  addPrime (p:=151) (q:=38411) (prior:=644100) (below:=4108) cut35 (by decide) (by decide) upperInputFixed35 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed37 : aboveWheel cut37 5800079 = 636052 :=
-  addPrime (p:=157) (q:=36943) (prior:=639992) (below:=3940) cut36 (by decide) (by decide) upperInputFixed36 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed38 : aboveWheel cut38 5800079 = 632266 :=
-  addPrime (p:=163) (q:=35583) (prior:=636052) (below:=3786) cut37 (by decide) (by decide) upperInputFixed37 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed39 : aboveWheel cut39 5800079 = 628573 :=
-  addPrime (p:=167) (q:=34731) (prior:=632266) (below:=3693) cut38 (by decide) (by decide) upperInputFixed38 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed40 : aboveWheel cut40 5800079 = 625015 :=
-  addPrime (p:=173) (q:=33526) (prior:=628573) (below:=3558) cut39 (by decide) (by decide) upperInputFixed39 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem upperInputFixed41 : aboveWheel cut41 5800079 = 621575 :=
-  addPrime (p:=179) (q:=32402) (prior:=625015) (below:=3440) cut40 (by decide) (by decide) upperInputFixed40 (by decide +kernel) (by decide)
+private theorem batch5800079At41 : aboveWheel cut41 5800079 = 621575 := by
+  let rows : List PhiRow := [(137,5313,4609),(139,5232,4507),(149,4878,4183),(151,4811,4108),(157,4629,3940),(163,4451,3786),(167,4349,3693),(173,4190,3558),(179,4048,3440)]
+  have ok : phiRowsOK cut20 5800079 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=657399) rows batch5800079At32 ok (by decide +kernel) (by decide +kernel)
+
+private theorem upperInputFixed41 : aboveWheel cut41 5800079 = 621575 := batch5800079At41
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem upperInputSurvivors : roughCount 179 5800079 = 621575 := by
@@ -2027,139 +1991,50 @@ private theorem upperInputSurvivors : roughCount 179 5800079 = 621575 := by
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed4 : aboveWheel cut4 4169056 = 952926 := by decide +kernel
+private theorem batch4169056Base : aboveWheel cut4 4169056 = 952926 := by decide +kernel
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed5 : aboveWheel cut5 4169056 = 866297 :=
-  addPrime (p:=11) (q:=379005) (prior:=952926) (below:=86629) cut4 (by decide) (by decide) firstInputWitnessFixed4 (by decide +kernel) (by decide)
+private theorem batch4169056At12 : aboveWheel cut12 4169056 = 620011 := by
+  let rows : List PhiRow := [(11,86629,86629),(13,73302,66638),(17,56054,47038),(19,50154,39612),(23,41432,30997),(29,32859,23515),(31,30740,21249),(37,25755,17237)]
+  have ok : phiRowsOK cut4 4169056 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=952926) rows batch4169056Base ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed6 : aboveWheel cut6 4169056 = 799659 :=
-  addPrime (p:=13) (q:=320696) (prior:=866297) (below:=66638) cut5 (by decide) (by decide) firstInputWitnessFixed5 (by decide +kernel) (by decide)
+private theorem batch4169056At20 : aboveWheel cut20 4169056 = 532890 := by
+  let rows : List PhiRow := [(41,15150,15150),(43,14447,14100),(47,13213,12593),(53,11723,10919),(59,10529,9594),(61,10183,9106),(67,9270,8125),(71,8748,7534)]
+  have ok : phiRowsOK cut12 4169056 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=620011) rows batch4169056At12 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed7 : aboveWheel cut7 4169056 = 752621 :=
-  addPrime (p:=17) (q:=245238) (prior:=799659) (below:=47038) cut6 (by decide) (by decide) firstInputWitnessFixed6 (by decide +kernel) (by decide)
+private theorem batch4169056At32 : aboveWheel cut32 4169056 = 472860 := by
+  let rows : List PhiRow := [(73,7202,7202),(79,6642,6533),(83,6319,6119),(89,5882,5616),(97,5402,5088),(101,5174,4812),(103,5068,4661),(107,4882,4439),(109,4790,4314),(113,4621,4121),(127,4098,3631),(131,3970,3494)]
+  have ok : phiRowsOK cut20 4169056 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=532890) rows batch4169056At20 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed8 : aboveWheel cut8 4169056 = 713009 :=
-  addPrime (p:=19) (q:=219424) (prior:=752621) (below:=39612) cut7 (by decide) (by decide) firstInputWitnessFixed7 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed9 : aboveWheel cut9 4169056 = 682012 :=
-  addPrime (p:=23) (q:=181263) (prior:=713009) (below:=30997) cut8 (by decide) (by decide) firstInputWitnessFixed8 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed10 : aboveWheel cut10 4169056 = 658497 :=
-  addPrime (p:=29) (q:=143760) (prior:=682012) (below:=23515) cut9 (by decide) (by decide) firstInputWitnessFixed9 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed11 : aboveWheel cut11 4169056 = 637248 :=
-  addPrime (p:=31) (q:=134485) (prior:=658497) (below:=21249) cut10 (by decide) (by decide) firstInputWitnessFixed10 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed12 : aboveWheel cut12 4169056 = 620011 :=
-  addPrime (p:=37) (q:=112677) (prior:=637248) (below:=17237) cut11 (by decide) (by decide) firstInputWitnessFixed11 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed13 : aboveWheel cut13 4169056 = 604861 :=
-  addPrime (p:=41) (q:=101684) (prior:=620011) (below:=15150) cut12 (by decide) (by decide) firstInputWitnessFixed12 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed14 : aboveWheel cut14 4169056 = 590761 :=
-  addPrime (p:=43) (q:=96954) (prior:=604861) (below:=14100) cut13 (by decide) (by decide) firstInputWitnessFixed13 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed15 : aboveWheel cut15 4169056 = 578168 :=
-  addPrime (p:=47) (q:=88703) (prior:=590761) (below:=12593) cut14 (by decide) (by decide) firstInputWitnessFixed14 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed16 : aboveWheel cut16 4169056 = 567249 :=
-  addPrime (p:=53) (q:=78661) (prior:=578168) (below:=10919) cut15 (by decide) (by decide) firstInputWitnessFixed15 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed17 : aboveWheel cut17 4169056 = 557655 :=
-  addPrime (p:=59) (q:=70661) (prior:=567249) (below:=9594) cut16 (by decide) (by decide) firstInputWitnessFixed16 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed18 : aboveWheel cut18 4169056 = 548549 :=
-  addPrime (p:=61) (q:=68345) (prior:=557655) (below:=9106) cut17 (by decide) (by decide) firstInputWitnessFixed17 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed19 : aboveWheel cut19 4169056 = 540424 :=
-  addPrime (p:=67) (q:=62224) (prior:=548549) (below:=8125) cut18 (by decide) (by decide) firstInputWitnessFixed18 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed20 : aboveWheel cut20 4169056 = 532890 :=
-  addPrime (p:=71) (q:=58719) (prior:=540424) (below:=7534) cut19 (by decide) (by decide) firstInputWitnessFixed19 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed21 : aboveWheel cut21 4169056 = 525688 :=
-  addPrime (p:=73) (q:=57110) (prior:=532890) (below:=7202) cut20 (by decide) (by decide) firstInputWitnessFixed20 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed22 : aboveWheel cut22 4169056 = 519155 :=
-  addPrime (p:=79) (q:=52772) (prior:=525688) (below:=6533) cut21 (by decide) (by decide) firstInputWitnessFixed21 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed23 : aboveWheel cut23 4169056 = 513036 :=
-  addPrime (p:=83) (q:=50229) (prior:=519155) (below:=6119) cut22 (by decide) (by decide) firstInputWitnessFixed22 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed24 : aboveWheel cut24 4169056 = 507420 :=
-  addPrime (p:=89) (q:=46843) (prior:=513036) (below:=5616) cut23 (by decide) (by decide) firstInputWitnessFixed23 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed25 : aboveWheel cut25 4169056 = 502332 :=
-  addPrime (p:=97) (q:=42979) (prior:=507420) (below:=5088) cut24 (by decide) (by decide) firstInputWitnessFixed24 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed26 : aboveWheel cut26 4169056 = 497520 :=
-  addPrime (p:=101) (q:=41277) (prior:=502332) (below:=4812) cut25 (by decide) (by decide) firstInputWitnessFixed25 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed27 : aboveWheel cut27 4169056 = 492859 :=
-  addPrime (p:=103) (q:=40476) (prior:=497520) (below:=4661) cut26 (by decide) (by decide) firstInputWitnessFixed26 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed28 : aboveWheel cut28 4169056 = 488420 :=
-  addPrime (p:=107) (q:=38963) (prior:=492859) (below:=4439) cut27 (by decide) (by decide) firstInputWitnessFixed27 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed29 : aboveWheel cut29 4169056 = 484106 :=
-  addPrime (p:=109) (q:=38248) (prior:=488420) (below:=4314) cut28 (by decide) (by decide) firstInputWitnessFixed28 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed30 : aboveWheel cut30 4169056 = 479985 :=
-  addPrime (p:=113) (q:=36894) (prior:=484106) (below:=4121) cut29 (by decide) (by decide) firstInputWitnessFixed29 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed31 : aboveWheel cut31 4169056 = 476354 :=
-  addPrime (p:=127) (q:=32827) (prior:=479985) (below:=3631) cut30 (by decide) (by decide) firstInputWitnessFixed30 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed32 : aboveWheel cut32 4169056 = 472860 :=
-  addPrime (p:=131) (q:=31824) (prior:=476354) (below:=3494) cut31 (by decide) (by decide) firstInputWitnessFixed31 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed33 : aboveWheel cut33 4169056 = 469534 :=
-  addPrime (p:=137) (q:=30431) (prior:=472860) (below:=3326) cut32 (by decide) (by decide) firstInputWitnessFixed32 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed34 : aboveWheel cut34 4169056 = 466269 :=
-  addPrime (p:=139) (q:=29993) (prior:=469534) (below:=3265) cut33 (by decide) (by decide) firstInputWitnessFixed33 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed35 : aboveWheel cut35 4169056 = 463227 :=
-  addPrime (p:=149) (q:=27980) (prior:=466269) (below:=3042) cut34 (by decide) (by decide) firstInputWitnessFixed34 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed36 : aboveWheel cut36 4169056 = 460236 :=
-  addPrime (p:=151) (q:=27609) (prior:=463227) (below:=2991) cut35 (by decide) (by decide) firstInputWitnessFixed35 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem firstInputWitnessFixed37 : aboveWheel cut37 4169056 = 457355 :=
-  addPrime (p:=157) (q:=26554) (prior:=460236) (below:=2881) cut36 (by decide) (by decide) firstInputWitnessFixed36 (by decide +kernel) (by decide)
+private theorem batch4169056At37 : aboveWheel cut37 4169056 = 457355 := by
+  let rows : List PhiRow := [(137,3796,3326),(139,3741,3265),(149,3491,3042),(151,3438,2991),(157,3308,2881)]
+  have ok : phiRowsOK cut20 4169056 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=472860) rows batch4169056At32 ok (by decide +kernel) (by decide +kernel)
+
+private theorem firstInputWitnessFixed37 : aboveWheel cut37 4169056 = 457355 := batch4169056At37
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem firstInputWitnessSurvivors : roughCount 160 4169056 = 457355 := by
@@ -2189,9 +2064,7 @@ private theorem check2764890_1 : pairedTerms tabRank 2764890 141 1216 = 106441 :
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 2764890 (141+240) 976 = 51734 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=240) (b:=976) (left:=54707) (right:=51734) check2764890_0 here (by decide)
+  exact sumFromRows (b:=976) rows check2764890_0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem lowerInputPair1522 : pairedTerms tabRank 2764890 141 1522 = 108343 := by
@@ -2200,9 +2073,7 @@ private theorem lowerInputPair1522 : pairedTerms tabRank 2764890 141 1522 = 1083
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 2764890 (141+1216) 306 = 1902 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1216) (b:=306) (left:=106441) (right:=1902) check2764890_1 here (by decide)
+  exact sumFromRows (b:=306) rows check2764890_1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem lowerInputPairs : ∃ rank : ℕ → ℕ, (∀ z < 53248, rank z = Nat.count Nat.Prime z) ∧
@@ -2228,9 +2099,7 @@ private theorem check5800079_1 : pairedTerms tabRank 5800079 180 1216 = 200047 :
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 5800079 (180+240) 976 = 109106 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=240) (b:=976) (left:=90941) (right:=109106) check5800079_0 here (by decide)
+  exact sumFromRows (b:=976) rows check5800079_0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem upperInputPair2229 : pairedTerms tabRank 5800079 180 2229 = 221615 := by
@@ -2239,9 +2108,7 @@ private theorem upperInputPair2229 : pairedTerms tabRank 5800079 180 2229 = 2216
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 5800079 (180+1216) 1013 = 21568 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1216) (b:=1013) (left:=200047) (right:=21568) check5800079_1 here (by decide)
+  exact sumFromRows (b:=1013) rows check5800079_1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem upperInputPairs : ∃ rank : ℕ → ℕ, (∀ z < 53248, rank z = Nat.count Nat.Prime z) ∧
@@ -2267,9 +2134,7 @@ private theorem check4169056_1 : pairedTerms tabRank 4169056 161 256 = 76788 := 
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 4169056 (161+128) 128 = 25845 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=128) (b:=128) (left:=50943) (right:=25845) check4169056_0 here (by decide)
+  exact sumFromRows (b:=128) rows check4169056_0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check4169056_2 : pairedTerms tabRank 4169056 161 384 = 97109 := by
@@ -2278,9 +2143,7 @@ private theorem check4169056_2 : pairedTerms tabRank 4169056 161 384 = 97109 := 
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 4169056 (161+256) 128 = 20321 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=256) (b:=128) (left:=76788) (right:=20321) check4169056_1 here (by decide)
+  exact sumFromRows (b:=128) rows check4169056_1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check4169056_3 : pairedTerms tabRank 4169056 161 512 = 113378 := by
@@ -2289,9 +2152,7 @@ private theorem check4169056_3 : pairedTerms tabRank 4169056 161 512 = 113378 :=
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 4169056 (161+384) 128 = 16269 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=384) (b:=128) (left:=97109) (right:=16269) check4169056_2 here (by decide)
+  exact sumFromRows (b:=128) rows check4169056_2 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check4169056_4 : pairedTerms tabRank 4169056 161 1024 = 147532 := by
@@ -2300,9 +2161,7 @@ private theorem check4169056_4 : pairedTerms tabRank 4169056 161 1024 = 147532 :
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 4169056 (161+512) 512 = 34154 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=512) (b:=512) (left:=113378) (right:=34154) check4169056_3 here (by decide)
+  exact sumFromRows (b:=512) rows check4169056_3 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check4169056_5 : pairedTerms tabRank 4169056 161 1664 = 162332 := by
@@ -2311,9 +2170,7 @@ private theorem check4169056_5 : pairedTerms tabRank 4169056 161 1664 = 162332 :
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 4169056 (161+1024) 640 = 14800 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1024) (b:=640) (left:=147532) (right:=14800) check4169056_4 here (by decide)
+  exact sumFromRows (b:=640) rows check4169056_4 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem firstInputWitnessPair1881 : pairedTerms tabRank 4169056 161 1881 = 163111 := by
@@ -2322,9 +2179,7 @@ private theorem firstInputWitnessPair1881 : pairedTerms tabRank 4169056 161 1881
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms tabRank 4169056 (161+1664) 217 = 779 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1664) (b:=217) (left:=162332) (right:=779) check4169056_5 here (by decide)
+  exact sumFromRows (b:=217) rows check4169056_5 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem firstInputWitnessPairs : ∃ rank : ℕ → ℕ, (∀ z < 53248, rank z = Nat.count Nat.Prime z) ∧
@@ -3195,691 +3050,109 @@ private theorem near_interval_witnesses (start : Nat.count Nat.Prime 2764891 = 2
 
 end PartnerGap
 
-private def extendAt (base : List ℕ) (x measured : ℕ) : List ℕ → ℕ
-  | [] => measured
-  | p :: ps => if x = 0 then 0 else if x ≤ p then 1 else
-      extendAt base x measured ps - aboveWheel (ps++base) (x/p)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem extendAt_sound (base ps : List ℕ) (x measured : ℕ) (checked : aboveWheel base x = measured) :
-    extendAt base x measured ps = aboveWheel (ps++base) x := by
-  induction ps with
-  | nil => simpa [extendAt] using checked.symm
-  | cons p ps ih => simp only [List.cons_append, extendAt, aboveWheel, ih]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed4 : aboveWheel cut4 80488326 = 18397331 := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed5 : aboveWheel cut5 80488326 = 16724846 :=
-  addPrime (p:=11) (q:=7317120) (prior:=18397331) (below:=1672485) cut4 (by decide) (by decide) thirdFixed4 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed6 : aboveWheel cut6 80488326 = 15438320 :=
-  addPrime (p:=13) (q:=6191409) (prior:=16724846) (below:=1286526) cut5 (by decide) (by decide) thirdFixed5 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed7 : aboveWheel cut7 80488326 = 14530183 :=
-  addPrime (p:=17) (q:=4734607) (prior:=15438320) (below:=908137) cut6 (by decide) (by decide) thirdFixed6 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed8 : aboveWheel cut8 80488326 = 13765437 :=
-  addPrime (p:=19) (q:=4236227) (prior:=14530183) (below:=764746) cut7 (by decide) (by decide) thirdFixed7 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed9 : aboveWheel cut9 80488326 = 13166939 :=
-  addPrime (p:=23) (q:=3499492) (prior:=13765437) (below:=598498) cut8 (by decide) (by decide) thirdFixed8 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed10 : aboveWheel cut10 80488326 = 12712904 :=
-  addPrime (p:=29) (q:=2775459) (prior:=13166939) (below:=454035) cut9 (by decide) (by decide) thirdFixed9 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed11 : aboveWheel cut11 80488326 = 12302814 :=
-  addPrime (p:=31) (q:=2596397) (prior:=12712904) (below:=410090) cut10 (by decide) (by decide) thirdFixed10 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed12 : aboveWheel cut12 80488326 = 11970320 :=
-  addPrime (p:=37) (q:=2175360) (prior:=12302814) (below:=332494) cut11 (by decide) (by decide) thirdFixed11 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed13 : aboveWheel cut13 80488326 = 11678379 :=
-  addPrime (p:=41) (q:=1963129) (prior:=11970320) (below:=291941) cut12 (by decide) (by decide) thirdFixed12 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed14 : aboveWheel cut14 80488326 = 11406832 :=
-  addPrime (p:=43) (q:=1871821) (prior:=11678379) (below:=271547) cut13 (by decide) (by decide) thirdFixed13 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed15 : aboveWheel cut15 80488326 = 11164164 :=
-  addPrime (p:=47) (q:=1712517) (prior:=11406832) (below:=242668) cut14 (by decide) (by decide) thirdFixed14 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed16 : aboveWheel cut16 80488326 = 10953516 :=
-  addPrime (p:=53) (q:=1518647) (prior:=11164164) (below:=210648) cut15 (by decide) (by decide) thirdFixed15 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed17 : aboveWheel cut17 80488326 = 10767805 :=
-  addPrime (p:=59) (q:=1364208) (prior:=10953516) (below:=185711) cut16 (by decide) (by decide) thirdFixed16 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed18 : aboveWheel cut18 80488326 = 10591171 :=
-  addPrime (p:=61) (q:=1319480) (prior:=10767805) (below:=176634) cut17 (by decide) (by decide) thirdFixed17 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed19 : aboveWheel cut19 80488326 = 10432915 :=
-  addPrime (p:=67) (q:=1201318) (prior:=10591171) (below:=158256) cut18 (by decide) (by decide) thirdFixed18 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed20 : aboveWheel cut20 80488326 = 10285739 :=
-  addPrime (p:=71) (q:=1133638) (prior:=10432915) (below:=147176) cut19 (by decide) (by decide) thirdFixed19 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed21 : aboveWheel cut21 80488326 = 10144549 :=
-  addPrime (p:=73) (q:=1102579) (prior:=10285739) (below:=141190) cut20 (by decide) (by decide) thirdFixed20 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed22 : aboveWheel cut22 80488326 = 10015790 :=
-  addPrime (p:=79) (q:=1018839) (prior:=10144549) (below:=128759) cut21 (by decide) (by decide) thirdFixed21 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed23 : aboveWheel cut23 80488326 = 9894736 :=
-  addPrime (p:=83) (q:=969738) (prior:=10015790) (below:=121054) cut22 (by decide) (by decide) thirdFixed22 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed24 : aboveWheel cut24 80488326 = 9783164 :=
-  addPrime (p:=89) (q:=904363) (prior:=9894736) (below:=111572) cut23 (by decide) (by decide) thirdFixed23 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed25 : aboveWheel cut25 80488326 = 9681927 :=
-  addPrime (p:=97) (q:=829776) (prior:=9783164) (below:=101237) cut24 (by decide) (by decide) thirdFixed24 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed26 : aboveWheel cut26 80488326 = 9585705 :=
-  addPrime (p:=101) (q:=796914) (prior:=9681927) (below:=96222) cut25 (by decide) (by decide) thirdFixed25 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed27 : aboveWheel cut27 80488326 = 9492310 :=
-  addPrime (p:=103) (q:=781440) (prior:=9585705) (below:=93395) cut26 (by decide) (by decide) thirdFixed26 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow28 : aboveWheel cut27 752227 = 88984 := by
-  have lo : aboveWheel cut20 752227 = 96387 := by decide +kernel
-  have hi : extendAt cut20 752227 96387 [103,101,97,89,83,79,73] = 88984 := by decide +kernel
-  exact (extendAt_sound cut20 [103,101,97,89,83,79,73] 752227 96387 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed28 : aboveWheel cut28 80488326 = 9403326 :=
-  addPrime (p:=107) (q:=752227) (prior:=9492310) (below:=88984) cut27 (by decide) (by decide) thirdFixed27 thirdBelow28 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow29 : aboveWheel cut28 738425 = 86482 := by
-  have lo : aboveWheel cut21 738425 = 93358 := by decide +kernel
-  have hi : extendAt cut21 738425 93358 [107,103,101,97,89,83,79] = 86482 := by decide +kernel
-  exact (extendAt_sound cut21 [107,103,101,97,89,83,79] 738425 93358 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed29 : aboveWheel cut29 80488326 = 9316844 :=
-  addPrime (p:=109) (q:=738425) (prior:=9403326) (below:=86482) cut28 (by decide) (by decide) thirdFixed28 thirdBelow29 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow30 : aboveWheel cut29 712286 = 82598 := by
-  have lo : aboveWheel cut22 712286 = 88944 := by decide +kernel
-  have hi : extendAt cut22 712286 88944 [109,107,103,101,97,89,83] = 82598 := by decide +kernel
-  exact (extendAt_sound cut22 [109,107,103,101,97,89,83] 712286 88944 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed30 : aboveWheel cut30 80488326 = 9234246 :=
-  addPrime (p:=113) (q:=712286) (prior:=9316844) (below:=82598) cut29 (by decide) (by decide) thirdFixed29 thirdBelow30 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow31 : aboveWheel cut30 633766 = 72708 := by
-  have lo : aboveWheel cut22 633766 = 79134 := by decide +kernel
-  have hi : extendAt cut22 633766 79134 [113,109,107,103,101,97,89,83] = 72708 := by decide +kernel
-  exact (extendAt_sound cut22 [113,109,107,103,101,97,89,83] 633766 79134 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed31 : aboveWheel cut31 80488326 = 9161538 :=
-  addPrime (p:=127) (q:=633766) (prior:=9234246) (below:=72708) cut30 (by decide) (by decide) thirdFixed30 thirdBelow31 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow32 : aboveWheel cut31 614414 = 69866 := by
-  have lo : aboveWheel cut22 614414 = 76729 := by decide +kernel
-  have hi : extendAt cut22 614414 76729 [127,113,109,107,103,101,97,89,83] = 69866 := by decide +kernel
-  exact (extendAt_sound cut22 [127,113,109,107,103,101,97,89,83] 614414 76729 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed32 : aboveWheel cut32 80488326 = 9091672 :=
-  addPrime (p:=131) (q:=614414) (prior:=9161538) (below:=69866) cut31 (by decide) (by decide) thirdFixed31 thirdBelow32 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow33 : aboveWheel cut32 587506 = 66193 := by
-  have lo : aboveWheel cut22 587506 = 73364 := by decide +kernel
-  have hi : extendAt cut22 587506 73364 [131,127,113,109,107,103,101,97,89,83] = 66193 := by decide +kernel
-  exact (extendAt_sound cut22 [131,127,113,109,107,103,101,97,89,83] 587506 73364 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed33 : aboveWheel cut33 80488326 = 9025479 :=
-  addPrime (p:=137) (q:=587506) (prior:=9091672) (below:=66193) cut32 (by decide) (by decide) thirdFixed32 thirdBelow33 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow34 : aboveWheel cut33 579052 = 64679 := by
-  have lo : aboveWheel cut23 579052 = 71425 := by decide +kernel
-  have hi : extendAt cut23 579052 71425 [137,131,127,113,109,107,103,101,97,89] = 64679 := by decide +kernel
-  exact (extendAt_sound cut23 [137,131,127,113,109,107,103,101,97,89] 579052 71425 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed34 : aboveWheel cut34 80488326 = 8960800 :=
-  addPrime (p:=139) (q:=579052) (prior:=9025479) (below:=64679) cut33 (by decide) (by decide) thirdFixed33 thirdBelow34 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow35 : aboveWheel cut34 540190 = 59789 := by
-  have lo : aboveWheel cut23 540190 = 66632 := by decide +kernel
-  have hi : extendAt cut23 540190 66632 [139,137,131,127,113,109,107,103,101,97,89] = 59789 := by decide +kernel
-  exact (extendAt_sound cut23 [139,137,131,127,113,109,107,103,101,97,89] 540190 66632 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed35 : aboveWheel cut35 80488326 = 8901011 :=
-  addPrime (p:=149) (q:=540190) (prior:=8960800) (below:=59789) cut34 (by decide) (by decide) thirdFixed34 thirdBelow35 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow36 : aboveWheel cut35 533035 = 58522 := by
-  have lo : aboveWheel cut23 533035 = 65748 := by decide +kernel
-  have hi : extendAt cut23 533035 65748 [149,139,137,131,127,113,109,107,103,101,97,89] = 58522 := by decide +kernel
-  exact (extendAt_sound cut23 [149,139,137,131,127,113,109,107,103,101,97,89] 533035 65748 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed36 : aboveWheel cut36 80488326 = 8842489 :=
-  addPrime (p:=151) (q:=533035) (prior:=8901011) (below:=58522) cut35 (by decide) (by decide) thirdFixed35 thirdBelow36 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow37 : aboveWheel cut36 512664 = 55797 := by
-  have lo : aboveWheel cut23 512664 = 63221 := by decide +kernel
-  have hi : extendAt cut23 512664 63221 [151,149,139,137,131,127,113,109,107,103,101,97,89] = 55797 := by decide +kernel
-  exact (extendAt_sound cut23 [151,149,139,137,131,127,113,109,107,103,101,97,89] 512664 63221 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed37 : aboveWheel cut37 80488326 = 8786692 :=
-  addPrime (p:=157) (q:=512664) (prior:=8842489) (below:=55797) cut36 (by decide) (by decide) thirdFixed36 thirdBelow37 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow38 : aboveWheel cut37 493793 = 53305 := by
-  have lo : aboveWheel cut24 493793 = 60177 := by decide +kernel
-  have hi : extendAt cut24 493793 60177 [157,151,149,139,137,131,127,113,109,107,103,101,97] = 53305 := by decide +kernel
-  exact (extendAt_sound cut24 [157,151,149,139,137,131,127,113,109,107,103,101,97] 493793 60177 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed38 : aboveWheel cut38 80488326 = 8733387 :=
-  addPrime (p:=163) (q:=493793) (prior:=8786692) (below:=53305) cut37 (by decide) (by decide) thirdFixed37 thirdBelow38 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow39 : aboveWheel cut38 481966 = 51624 := by
-  have lo : aboveWheel cut24 481966 = 58736 := by decide +kernel
-  have hi : extendAt cut24 481966 58736 [163,157,151,149,139,137,131,127,113,109,107,103,101,97] = 51624 := by decide +kernel
-  exact (extendAt_sound cut24 [163,157,151,149,139,137,131,127,113,109,107,103,101,97] 481966 58736 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed39 : aboveWheel cut39 80488326 = 8681763 :=
-  addPrime (p:=167) (q:=481966) (prior:=8733387) (below:=51624) cut38 (by decide) (by decide) thirdFixed38 thirdBelow39 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow40 : aboveWheel cut39 465250 = 49418 := by
-  have lo : aboveWheel cut24 465250 = 56680 := by decide +kernel
-  have hi : extendAt cut24 465250 56680 [167,163,157,151,149,139,137,131,127,113,109,107,103,101,97] = 49418 := by decide +kernel
-  exact (extendAt_sound cut24 [167,163,157,151,149,139,137,131,127,113,109,107,103,101,97] 465250 56680 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed40 : aboveWheel cut40 80488326 = 8632345 :=
-  addPrime (p:=173) (q:=465250) (prior:=8681763) (below:=49418) cut39 (by decide) (by decide) thirdFixed39 thirdBelow40 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow41 : aboveWheel cut40 449655 = 47404 := by
-  have lo : aboveWheel cut25 449655 = 54172 := by decide +kernel
-  have hi : extendAt cut25 449655 54172 [173,167,163,157,151,149,139,137,131,127,113,109,107,103,101] = 47404 := by decide +kernel
-  exact (extendAt_sound cut25 [173,167,163,157,151,149,139,137,131,127,113,109,107,103,101] 449655 54172 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed41 : aboveWheel cut41 80488326 = 8584941 :=
-  addPrime (p:=179) (q:=449655) (prior:=8632345) (below:=47404) cut40 (by decide) (by decide) thirdFixed40 thirdBelow41 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow42 : aboveWheel cut41 444686 = 46552 := by
-  have lo : aboveWheel cut25 444686 = 53579 := by decide +kernel
-  have hi : extendAt cut25 444686 53579 [179,173,167,163,157,151,149,139,137,131,127,113,109,107,103,101] = 46552 := by decide +kernel
-  exact (extendAt_sound cut25 [179,173,167,163,157,151,149,139,137,131,127,113,109,107,103,101] 444686 53579 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed42 : aboveWheel cut42 80488326 = 8538389 :=
-  addPrime (p:=181) (q:=444686) (prior:=8584941) (below:=46552) cut41 (by decide) (by decide) thirdFixed41 thirdBelow42 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow43 : aboveWheel cut42 421404 = 43752 := by
-  have lo : aboveWheel cut25 421404 = 50741 := by decide +kernel
-  have hi : extendAt cut25 421404 50741 [181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103,101] = 43752 := by decide +kernel
-  exact (extendAt_sound cut25 [181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103,101] 421404 50741 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed43 : aboveWheel cut43 80488326 = 8494637 :=
-  addPrime (p:=191) (q:=421404) (prior:=8538389) (below:=43752) cut42 (by decide) (by decide) thirdFixed42 thirdBelow43 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow44 : aboveWheel cut43 417037 = 43005 := by
-  have lo : aboveWheel cut26 417037 = 49667 := by decide +kernel
-  have hi : extendAt cut26 417037 49667 [191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103] = 43005 := by decide +kernel
-  exact (extendAt_sound cut26 [191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103] 417037 49667 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed44 : aboveWheel cut44 80488326 = 8451632 :=
-  addPrime (p:=193) (q:=417037) (prior:=8494637) (below:=43005) cut43 (by decide) (by decide) thirdFixed43 thirdBelow44 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow45 : aboveWheel cut44 408570 = 41837 := by
-  have lo : aboveWheel cut26 408570 = 48655 := by decide +kernel
-  have hi : extendAt cut26 408570 48655 [193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103] = 41837 := by decide +kernel
-  exact (extendAt_sound cut26 [193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103] 408570 48655 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed45 : aboveWheel cut45 80488326 = 8409795 :=
-  addPrime (p:=197) (q:=408570) (prior:=8451632) (below:=41837) cut44 (by decide) (by decide) thirdFixed44 thirdBelow45 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow46 : aboveWheel cut45 404463 = 41145 := by
-  have lo : aboveWheel cut26 404463 = 48164 := by decide +kernel
-  have hi : extendAt cut26 404463 48164 [197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103] = 41145 := by decide +kernel
-  exact (extendAt_sound cut26 [197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107,103] 404463 48164 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed46 : aboveWheel cut46 80488326 = 8368650 :=
-  addPrime (p:=199) (q:=404463) (prior:=8409795) (below:=41145) cut45 (by decide) (by decide) thirdFixed45 thirdBelow46 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow47 : aboveWheel cut46 381461 = 38514 := by
-  have lo : aboveWheel cut27 381461 = 44912 := by decide +kernel
-  have hi : extendAt cut27 381461 44912 [199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107] = 38514 := by decide +kernel
-  exact (extendAt_sound cut27 [199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107] 381461 44912 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed47 : aboveWheel cut47 80488326 = 8330136 :=
-  addPrime (p:=211) (q:=381461) (prior:=8368650) (below:=38514) cut46 (by decide) (by decide) thirdFixed46 thirdBelow47 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow48 : aboveWheel cut47 360934 = 36186 := by
-  have lo : aboveWheel cut27 360934 = 42479 := by decide +kernel
-  have hi : extendAt cut27 360934 42479 [211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107] = 36186 := by decide +kernel
-  exact (extendAt_sound cut27 [211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107] 360934 42479 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed48 : aboveWheel cut48 80488326 = 8293950 :=
-  addPrime (p:=223) (q:=360934) (prior:=8330136) (below:=36186) cut47 (by decide) (by decide) thirdFixed47 thirdBelow48 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow49 : aboveWheel cut48 354574 = 35352 := by
-  have lo : aboveWheel cut27 354574 = 41730 := by decide +kernel
-  have hi : extendAt cut27 354574 41730 [223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107] = 35352 := by decide +kernel
-  exact (extendAt_sound cut27 [223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109,107] 354574 41730 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed49 : aboveWheel cut49 80488326 = 8258598 :=
-  addPrime (p:=227) (q:=354574) (prior:=8293950) (below:=35352) cut48 (by decide) (by decide) thirdFixed48 thirdBelow49 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow50 : aboveWheel cut49 351477 = 34830 := by
-  have lo : aboveWheel cut28 351477 = 40920 := by decide +kernel
-  have hi : extendAt cut28 351477 40920 [227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109] = 34830 := by decide +kernel
-  exact (extendAt_sound cut28 [227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109] 351477 40920 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed50 : aboveWheel cut50 80488326 = 8223768 :=
-  addPrime (p:=229) (q:=351477) (prior:=8258598) (below:=34830) cut49 (by decide) (by decide) thirdFixed49 thirdBelow50 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow51 : aboveWheel cut50 345443 = 34019 := by
-  have lo : aboveWheel cut28 345443 = 40204 := by decide +kernel
-  have hi : extendAt cut28 345443 40204 [229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109] = 34019 := by decide +kernel
-  exact (extendAt_sound cut28 [229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109] 345443 40204 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed51 : aboveWheel cut51 80488326 = 8189749 :=
-  addPrime (p:=233) (q:=345443) (prior:=8223768) (below:=34019) cut50 (by decide) (by decide) thirdFixed50 thirdBelow51 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow52 : aboveWheel cut51 336771 = 32975 := by
-  have lo : aboveWheel cut28 336771 = 39184 := by decide +kernel
-  have hi : extendAt cut28 336771 39184 [233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109] = 32975 := by decide +kernel
-  exact (extendAt_sound cut28 [233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113,109] 336771 39184 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed52 : aboveWheel cut52 80488326 = 8156774 :=
-  addPrime (p:=239) (q:=336771) (prior:=8189749) (below:=32975) cut51 (by decide) (by decide) thirdFixed51 thirdBelow52 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow53 : aboveWheel cut52 333976 = 32529 := by
-  have lo : aboveWheel cut29 333976 = 38448 := by decide +kernel
-  have hi : extendAt cut29 333976 38448 [239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113] = 32529 := by decide +kernel
-  exact (extendAt_sound cut29 [239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113] 333976 38448 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed53 : aboveWheel cut53 80488326 = 8124245 :=
-  addPrime (p:=241) (q:=333976) (prior:=8156774) (below:=32529) cut52 (by decide) (by decide) thirdFixed52 thirdBelow53 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow54 : aboveWheel cut53 320670 = 31037 := by
-  have lo : aboveWheel cut29 320670 = 36899 := by decide +kernel
-  have hi : extendAt cut29 320670 36899 [241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113] = 31037 := by decide +kernel
-  exact (extendAt_sound cut29 [241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127,113] 320670 36899 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed54 : aboveWheel cut54 80488326 = 8093208 :=
-  addPrime (p:=251) (q:=320670) (prior:=8124245) (below:=31037) cut53 (by decide) (by decide) thirdFixed53 thirdBelow54 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow55 : aboveWheel cut54 313184 = 30130 := by
-  have lo : aboveWheel cut30 313184 = 35636 := by decide +kernel
-  have hi : extendAt cut30 313184 35636 [251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127] = 30130 := by decide +kernel
-  exact (extendAt_sound cut30 [251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127] 313184 35636 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed55 : aboveWheel cut55 80488326 = 8063078 :=
-  addPrime (p:=257) (q:=313184) (prior:=8093208) (below:=30130) cut54 (by decide) (by decide) thirdFixed54 thirdBelow55 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow56 : aboveWheel cut55 306039 = 29295 := by
-  have lo : aboveWheel cut30 306039 = 34807 := by decide +kernel
-  have hi : extendAt cut30 306039 34807 [257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127] = 29295 := by decide +kernel
-  exact (extendAt_sound cut30 [257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131,127] 306039 34807 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed56 : aboveWheel cut56 80488326 = 8033783 :=
-  addPrime (p:=263) (q:=306039) (prior:=8063078) (below:=29295) cut55 (by decide) (by decide) thirdFixed55 thirdBelow56 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow57 : aboveWheel cut56 299213 = 28492 := by
-  have lo : aboveWheel cut31 299213 = 33704 := by decide +kernel
-  have hi : extendAt cut31 299213 33704 [263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131] = 28492 := by decide +kernel
-  exact (extendAt_sound cut31 [263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131] 299213 33704 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed57 : aboveWheel cut57 80488326 = 8005291 :=
-  addPrime (p:=269) (q:=299213) (prior:=8033783) (below:=28492) cut56 (by decide) (by decide) thirdFixed56 thirdBelow57 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow58 : aboveWheel cut57 297004 = 28154 := by
-  have lo : aboveWheel cut31 297004 = 33456 := by decide +kernel
-  have hi : extendAt cut31 297004 33456 [269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131] = 28154 := by decide +kernel
-  exact (extendAt_sound cut31 [269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137,131] 297004 33456 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed58 : aboveWheel cut58 80488326 = 7977137 :=
-  addPrime (p:=271) (q:=297004) (prior:=8005291) (below:=28154) cut57 (by decide) (by decide) thirdFixed57 thirdBelow58 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow59 : aboveWheel cut58 290571 = 27420 := by
-  have lo : aboveWheel cut32 290571 = 32425 := by decide +kernel
-  have hi : extendAt cut32 290571 32425 [271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137] = 27420 := by decide +kernel
-  exact (extendAt_sound cut32 [271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137] 290571 32425 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed59 : aboveWheel cut59 80488326 = 7949717 :=
-  addPrime (p:=277) (q:=290571) (prior:=7977137) (below:=27420) cut58 (by decide) (by decide) thirdFixed58 thirdBelow59 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow60 : aboveWheel cut59 286435 = 26911 := by
-  have lo : aboveWheel cut32 286435 = 31957 := by decide +kernel
-  have hi : extendAt cut32 286435 31957 [277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137] = 26911 := by decide +kernel
-  exact (extendAt_sound cut32 [277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137] 286435 31957 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed60 : aboveWheel cut60 80488326 = 7922806 :=
-  addPrime (p:=281) (q:=286435) (prior:=7949717) (below:=26911) cut59 (by decide) (by decide) thirdFixed59 thirdBelow60 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow61 : aboveWheel cut60 284411 = 26609 := by
-  have lo : aboveWheel cut32 284411 = 31727 := by decide +kernel
-  have hi : extendAt cut32 284411 31727 [281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137] = 26609 := by decide +kernel
-  exact (extendAt_sound cut32 [281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139,137] 284411 31727 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed61 : aboveWheel cut61 80488326 = 7896197 :=
-  addPrime (p:=283) (q:=284411) (prior:=7922806) (below:=26609) cut60 (by decide) (by decide) thirdFixed60 thirdBelow61 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow62 : aboveWheel cut61 274704 = 25590 := by
-  have lo : aboveWheel cut33 274704 = 30346 := by decide +kernel
-  have hi : extendAt cut33 274704 30346 [283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139] = 25590 := by decide +kernel
-  exact (extendAt_sound cut33 [283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149,139] 274704 30346 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed62 : aboveWheel cut62 80488326 = 7870607 :=
-  addPrime (p:=293) (q:=274704) (prior:=7896197) (below:=25590) cut61 (by decide) (by decide) thirdFixed61 thirdBelow62 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow63 : aboveWheel cut62 262176 = 24315 := by
-  have lo : aboveWheel cut34 262176 = 28685 := by decide +kernel
-  have hi : extendAt cut34 262176 28685 [293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149] = 24315 := by decide +kernel
-  exact (extendAt_sound cut34 [293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149] 262176 28685 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed63 : aboveWheel cut63 80488326 = 7846292 :=
-  addPrime (p:=307) (q:=262176) (prior:=7870607) (below:=24315) cut62 (by decide) (by decide) thirdFixed62 thirdBelow63 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow64 : aboveWheel cut63 258804 = 23926 := by
-  have lo : aboveWheel cut34 258804 = 28320 := by decide +kernel
-  have hi : extendAt cut34 258804 28320 [307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149] = 23926 := by decide +kernel
-  exact (extendAt_sound cut34 [307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151,149] 258804 28320 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed64 : aboveWheel cut64 80488326 = 7822366 :=
-  addPrime (p:=311) (q:=258804) (prior:=7846292) (below:=23926) cut63 (by decide) (by decide) thirdFixed63 thirdBelow64 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow65 : aboveWheel cut64 257151 = 23687 := by
-  have lo : aboveWheel cut35 257151 = 27897 := by decide +kernel
-  have hi : extendAt cut35 257151 27897 [311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151] = 23687 := by decide +kernel
-  exact (extendAt_sound cut35 [311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151] 257151 27897 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed65 : aboveWheel cut65 80488326 = 7798679 :=
-  addPrime (p:=313) (q:=257151) (prior:=7822366) (below:=23687) cut64 (by decide) (by decide) thirdFixed64 thirdBelow65 (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow66 : aboveWheel cut65 253906 = 23315 := by
-  have lo : aboveWheel cut35 253906 = 27533 := by decide +kernel
-  have hi : extendAt cut35 253906 27533 [313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151] = 23315 := by decide +kernel
-  exact (extendAt_sound cut35 [313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157,151] 253906 27533 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed66 : aboveWheel cut66 80488326 = 7775364 :=
-  addPrime (p:=317) (q:=253906) (prior:=7798679) (below:=23315) cut65 (by decide) (by decide) thirdFixed65 thirdBelow66 (by decide)
 private def cut67 := 331 :: cut66
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow67 : aboveWheel cut66 243167 = 22257 := by
-  have lo : aboveWheel cut36 243167 = 26122 := by decide +kernel
-  have hi : extendAt cut36 243167 26122 [317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157] = 22257 := by decide +kernel
-  exact (extendAt_sound cut36 [317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163,157] 243167 26122 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed67 : aboveWheel cut67 80488326 = 7753107 :=
-  addPrime (p:=331) (q:=243167) (prior:=7775364) (below:=22257) cut66 (by decide) (by decide) thirdFixed66 thirdBelow67 (by decide)
 private def cut68 := 337 :: cut67
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow68 : aboveWheel cut67 238837 = 21792 := by
-  have lo : aboveWheel cut37 238837 = 25445 := by decide +kernel
-  have hi : extendAt cut37 238837 25445 [331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163] = 21792 := by decide +kernel
-  exact (extendAt_sound cut37 [331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167,163] 238837 25445 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed68 : aboveWheel cut68 80488326 = 7731315 :=
-  addPrime (p:=337) (q:=238837) (prior:=7753107) (below:=21792) cut67 (by decide) (by decide) thirdFixed67 thirdBelow68 (by decide)
 private def cut69 := 347 :: cut68
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow69 : aboveWheel cut68 231954 = 21141 := by
-  have lo : aboveWheel cut38 231954 = 24523 := by decide +kernel
-  have hi : extendAt cut38 231954 24523 [337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167] = 21141 := by decide +kernel
-  exact (extendAt_sound cut38 [337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167] 231954 24523 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed69 : aboveWheel cut69 80488326 = 7710174 :=
-  addPrime (p:=347) (q:=231954) (prior:=7731315) (below:=21141) cut68 (by decide) (by decide) thirdFixed68 thirdBelow69 (by decide)
 private def cut70 := 349 :: cut69
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow70 : aboveWheel cut69 230625 = 20971 := by
-  have lo : aboveWheel cut38 230625 = 24382 := by decide +kernel
-  have hi : extendAt cut38 230625 24382 [347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167] = 20971 := by decide +kernel
-  exact (extendAt_sound cut38 [347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173,167] 230625 24382 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed70 : aboveWheel cut70 80488326 = 7689203 :=
-  addPrime (p:=349) (q:=230625) (prior:=7710174) (below:=20971) cut69 (by decide) (by decide) thirdFixed69 thirdBelow70 (by decide)
 private def cut71 := 353 :: cut70
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow71 : aboveWheel cut70 228012 = 20665 := by
-  have lo : aboveWheel cut39 228012 = 23903 := by decide +kernel
-  have hi : extendAt cut39 228012 23903 [349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173] = 20665 := by decide +kernel
-  exact (extendAt_sound cut39 [349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179,173] 228012 23903 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed71 : aboveWheel cut71 80488326 = 7668538 :=
-  addPrime (p:=353) (q:=228012) (prior:=7689203) (below:=20665) cut70 (by decide) (by decide) thirdFixed70 thirdBelow71 (by decide)
 private def cut72 := 359 :: cut71
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow72 : aboveWheel cut71 224201 = 20283 := by
-  have lo : aboveWheel cut40 224201 = 23326 := by decide +kernel
-  have hi : extendAt cut40 224201 23326 [353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179] = 20283 := by decide +kernel
-  exact (extendAt_sound cut40 [353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179] 224201 23326 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed72 : aboveWheel cut72 80488326 = 7648255 :=
-  addPrime (p:=359) (q:=224201) (prior:=7668538) (below:=20283) cut71 (by decide) (by decide) thirdFixed71 thirdBelow72 (by decide)
 private def cut73 := 367 :: cut72
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow73 : aboveWheel cut72 219314 = 19807 := by
-  have lo : aboveWheel cut40 219314 = 22807 := by decide +kernel
-  have hi : extendAt cut40 219314 22807 [359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179] = 19807 := by decide +kernel
-  exact (extendAt_sound cut40 [359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181,179] 219314 22807 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed73 : aboveWheel cut73 80488326 = 7628448 :=
-  addPrime (p:=367) (q:=219314) (prior:=7648255) (below:=19807) cut72 (by decide) (by decide) thirdFixed72 thirdBelow73 (by decide)
 private def cut74 := 373 :: cut73
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow74 : aboveWheel cut73 215786 = 19466 := by
-  have lo : aboveWheel cut41 215786 = 22281 := by decide +kernel
-  have hi : extendAt cut41 215786 22281 [367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181] = 19466 := by decide +kernel
-  exact (extendAt_sound cut41 [367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191,181] 215786 22281 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed74 : aboveWheel cut74 80488326 = 7608982 :=
-  addPrime (p:=373) (q:=215786) (prior:=7628448) (below:=19466) cut73 (by decide) (by decide) thirdFixed73 thirdBelow74 (by decide)
 private def cut75 := 379 :: cut74
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow75 : aboveWheel cut74 212370 = 19142 := by
-  have lo : aboveWheel cut42 212370 = 21771 := by decide +kernel
-  have hi : extendAt cut42 212370 21771 [373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191] = 19142 := by decide +kernel
-  exact (extendAt_sound cut42 [373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191] 212370 21771 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed75 : aboveWheel cut75 80488326 = 7589840 :=
-  addPrime (p:=379) (q:=212370) (prior:=7608982) (below:=19142) cut74 (by decide) (by decide) thirdFixed74 thirdBelow75 (by decide)
 private def cut76 := 383 :: cut75
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow76 : aboveWheel cut75 210152 = 18925 := by
-  have lo : aboveWheel cut42 210152 = 21543 := by decide +kernel
-  have hi : extendAt cut42 210152 21543 [379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191] = 18925 := by decide +kernel
-  exact (extendAt_sound cut42 [379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193,191] 210152 21543 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed76 : aboveWheel cut76 80488326 = 7570915 :=
-  addPrime (p:=383) (q:=210152) (prior:=7589840) (below:=18925) cut75 (by decide) (by decide) thirdFixed75 thirdBelow76 (by decide)
 private def cut77 := 389 :: cut76
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow77 : aboveWheel cut76 206910 = 18604 := by
-  have lo : aboveWheel cut43 206910 = 21049 := by decide +kernel
-  have hi : extendAt cut43 206910 21049 [383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193] = 18604 := by decide +kernel
-  exact (extendAt_sound cut43 [383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197,193] 206910 21049 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed77 : aboveWheel cut77 80488326 = 7552311 :=
-  addPrime (p:=389) (q:=206910) (prior:=7570915) (below:=18604) cut76 (by decide) (by decide) thirdFixed76 thirdBelow77 (by decide)
 private def cut78 := 397 :: cut77
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow78 : aboveWheel cut77 202741 = 18229 := by
-  have lo : aboveWheel cut44 202741 = 20486 := by decide +kernel
-  have hi : extendAt cut44 202741 20486 [389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197] = 18229 := by decide +kernel
-  exact (extendAt_sound cut44 [389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199,197] 202741 20486 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed78 : aboveWheel cut78 80488326 = 7534082 :=
-  addPrime (p:=397) (q:=202741) (prior:=7552311) (below:=18229) cut77 (by decide) (by decide) thirdFixed77 thirdBelow78 (by decide)
 private def cut79 := 401 :: cut78
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow79 : aboveWheel cut78 200719 = 18036 := by
-  have lo : aboveWheel cut45 200719 = 20153 := by decide +kernel
-  have hi : extendAt cut45 200719 20153 [397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199] = 18036 := by decide +kernel
-  exact (extendAt_sound cut45 [397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211,199] 200719 20153 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed79 : aboveWheel cut79 80488326 = 7516046 :=
-  addPrime (p:=401) (q:=200719) (prior:=7534082) (below:=18036) cut78 (by decide) (by decide) thirdFixed78 thirdBelow79 (by decide)
 private def cut80 := 409 :: cut79
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow80 : aboveWheel cut79 196792 = 17687 := by
-  have lo : aboveWheel cut46 196792 = 19629 := by decide +kernel
-  have hi : extendAt cut46 196792 19629 [401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211] = 17687 := by decide +kernel
-  exact (extendAt_sound cut46 [401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223,211] 196792 19629 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed80 : aboveWheel cut80 80488326 = 7498359 :=
-  addPrime (p:=409) (q:=196792) (prior:=7516046) (below:=17687) cut79 (by decide) (by decide) thirdFixed79 thirdBelow80 (by decide)
 private def cut81 := 419 :: cut80
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow81 : aboveWheel cut80 192096 = 17276 := by
-  have lo : aboveWheel cut47 192096 = 19047 := by decide +kernel
-  have hi : extendAt cut47 192096 19047 [409,401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223] = 17276 := by decide +kernel
-  exact (extendAt_sound cut47 [409,401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223] 192096 19047 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed81 : aboveWheel cut81 80488326 = 7481083 :=
-  addPrime (p:=419) (q:=192096) (prior:=7498359) (below:=17276) cut80 (by decide) (by decide) thirdFixed80 thirdBelow81 (by decide)
 private def cut82 := 421 :: cut81
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdBelow82 : aboveWheel cut81 191183 = 17193 := by
-  have lo : aboveWheel cut47 191183 = 18957 := by decide +kernel
-  have hi : extendAt cut47 191183 18957 [419,409,401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223] = 17193 := by decide +kernel
-  exact (extendAt_sound cut47 [419,409,401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227,223] 191183 18957 lo).symm.trans hi
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem thirdFixed82 : aboveWheel cut82 80488326 = 7463890 :=
-  addPrime (p:=421) (q:=191183) (prior:=7481083) (below:=17193) cut81 (by decide) (by decide) thirdFixed81 thirdBelow82 (by decide)
 private def cut83 := 431 :: cut82
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem thirdBelow83 : aboveWheel cut82 186747 = 16820 := by
-  have lo : aboveWheel cut48 186747 = 18414 := by decide +kernel
-  have hi : extendAt cut48 186747 18414 [421,419,409,401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227] = 16820 := by decide +kernel
-  exact (extendAt_sound cut48 [421,419,409,401,397,389,383,379,373,367,359,353,349,347,337,331,317,313,311,307,293,283,281,277,271,269,263,257,251,241,239,233,229,227] 186747 18414 lo).symm.trans hi
+private theorem batch80488326Base : aboveWheel cut4 80488326 = 18397331 := by decide +kernel
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem thirdFixed83 : aboveWheel cut83 80488326 = 7447070 :=
-  addPrime (p:=431) (q:=186747) (prior:=7463890) (below:=16820) cut82 (by decide) (by decide) thirdFixed82 thirdBelow83 (by decide)
+private theorem batch80488326At12 : aboveWheel cut12 80488326 = 11970320 := by
+  let rows : List PhiRow := [(11,1672485,1672485),(13,1415179,1286526),(17,1082196,908137),(19,968281,764746),(23,799884,598498),(29,634390,454035),(31,593462,410090),(37,497225,332494)]
+  have ok : phiRowsOK cut4 80488326 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=18397331) rows batch80488326Base ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At20 : aboveWheel cut20 80488326 = 10285739 := by
+  let rows : List PhiRow := [(41,291941,291941),(43,278350,271547),(47,254657,242668),(53,225833,210648),(59,202864,185711),(61,196211,176634),(67,178645,158256),(71,168581,147176)]
+  have ok : phiRowsOK cut12 80488326 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=11970320) rows batch80488326At12 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At32 : aboveWheel cut32 80488326 = 9091672 := by
+  let rows : List PhiRow := [(73,141190,141190),(79,130492,128759),(83,124208,121054),(89,115847,111572),(97,106308,101237),(101,102105,96222),(103,100130,93395),(107,96387,88984),(109,94622,86482),(113,91283,82598),(127,81219,72708),(131,78753,69866)]
+  have ok : phiRowsOK cut20 80488326 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=10285739) rows batch80488326At20 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At44 : aboveWheel cut44 80488326 = 8451632 := by
+  let rows : List PhiRow := [(137,75300,66193),(139,74215,64679),(149,69246,59789),(151,68333,58522),(157,65717,55797),(163,63297,53305),(167,61783,51624),(173,59640,49418),(179,57636,47404),(181,57007,46552),(191,54011,43752),(193,53455,43005)]
+  have ok : phiRowsOK cut20 80488326 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=9091672) rows batch80488326At32 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At56 : aboveWheel cut56 80488326 = 8033783 := by
+  let rows : List PhiRow := [(197,52364,41837),(199,51845,41145),(211,48897,38514),(223,46265,36186),(227,45450,35352),(229,45055,34830),(233,44276,34019),(239,43162,32975),(241,42801,32529),(251,41098,31037),(257,40128,30130),(263,39204,29295)]
+  have ok : phiRowsOK cut20 80488326 (cut44.take 24) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=8451632) rows batch80488326At44 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At68 : aboveWheel cut68 80488326 = 7731315 := by
+  let rows : List PhiRow := [(269,38332,28492),(271,38049,28154),(277,37226,27420),(281,36690,26911),(283,36431,26609),(293,35179,25590),(307,33569,24315),(311,33143,23926),(313,32927,23687),(317,32504,23315),(331,31130,22257),(337,30571,21792)]
+  have ok : phiRowsOK cut20 80488326 (cut56.take 36) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut56.take 36) (initial:=8033783) rows batch80488326At56 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At80 : aboveWheel cut80 80488326 = 7498359 := by
+  let rows : List PhiRow := [(347,29694,21141),(349,29529,20971),(353,29180,20665),(359,28692,20283),(367,28058,19807),(373,27616,19466),(379,27171,19142),(383,26884,18925),(389,26462,18604),(397,25926,18229),(401,25668,18036),(409,25160,17687)]
+  have ok : phiRowsOK cut20 80488326 (cut68.take 48) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut68.take 48) (initial:=7731315) rows batch80488326At68 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem batch80488326At83 : aboveWheel cut83 80488326 = 7447070 := by
+  let rows : List PhiRow := [(419,24556,17276),(421,24440,17193),(431,23874,16820)]
+  have ok : phiRowsOK cut20 80488326 (cut80.take 60) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut80.take 60) (initial:=7498359) rows batch80488326At80 ok (by decide +kernel) (by decide +kernel)
+
+private theorem thirdFixed83 : aboveWheel cut83 80488326 = 7447070 := batch80488326At83
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem thirdCut_exact : orderedPrimes 431 = cut83++wheelBasis := by
@@ -3929,9 +3202,7 @@ private theorem check80488326_1 : pairedTerms thirdRank 80488326 432 256 = 55110
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+128) 128 = 264691 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=128) (b:=128) (left:=286416) (right:=264691) check80488326_0 here (by decide)
+  exact sumFromRows (b:=128) rows check80488326_0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_2 : pairedTerms thirdRank 80488326 432 384 = 722603 := by
@@ -3940,9 +3211,7 @@ private theorem check80488326_2 : pairedTerms thirdRank 80488326 432 384 = 72260
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+256) 128 = 171496 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=256) (b:=128) (left:=551107) (right:=171496) check80488326_1 here (by decide)
+  exact sumFromRows (b:=128) rows check80488326_1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_3 : pairedTerms thirdRank 80488326 432 512 = 888799 := by
@@ -3951,9 +3220,7 @@ private theorem check80488326_3 : pairedTerms thirdRank 80488326 432 512 = 88879
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+384) 128 = 166196 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=384) (b:=128) (left:=722603) (right:=166196) check80488326_2 here (by decide)
+  exact sumFromRows (b:=128) rows check80488326_2 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_4 : pairedTerms thirdRank 80488326 432 640 = 1041489 := by
@@ -3962,9 +3229,7 @@ private theorem check80488326_4 : pairedTerms thirdRank 80488326 432 640 = 10414
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+512) 128 = 152690 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=512) (b:=128) (left:=888799) (right:=152690) check80488326_3 here (by decide)
+  exact sumFromRows (b:=128) rows check80488326_3 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_5 : pairedTerms thirdRank 80488326 432 768 = 1151085 := by
@@ -3973,9 +3238,7 @@ private theorem check80488326_5 : pairedTerms thirdRank 80488326 432 768 = 11510
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+640) 128 = 109596 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=640) (b:=128) (left:=1041489) (right:=109596) check80488326_4 here (by decide)
+  exact sumFromRows (b:=128) rows check80488326_4 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_6 : pairedTerms thirdRank 80488326 432 1280 = 1537195 := by
@@ -3984,9 +3247,7 @@ private theorem check80488326_6 : pairedTerms thirdRank 80488326 432 1280 = 1537
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+768) 512 = 386110 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=768) (b:=512) (left:=1151085) (right:=386110) check80488326_5 here (by decide)
+  exact sumFromRows (b:=512) rows check80488326_5 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_7 : pairedTerms thirdRank 80488326 432 1792 = 1793805 := by
@@ -3995,9 +3256,7 @@ private theorem check80488326_7 : pairedTerms thirdRank 80488326 432 1792 = 1793
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+1280) 512 = 256610 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1280) (b:=512) (left:=1537195) (right:=256610) check80488326_6 here (by decide)
+  exact sumFromRows (b:=512) rows check80488326_6 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_8 : pairedTerms thirdRank 80488326 432 2304 = 2006293 := by
@@ -4006,9 +3265,7 @@ private theorem check80488326_8 : pairedTerms thirdRank 80488326 432 2304 = 2006
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+1792) 512 = 212488 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1792) (b:=512) (left:=1793805) (right:=212488) check80488326_7 here (by decide)
+  exact sumFromRows (b:=512) rows check80488326_7 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_9 : pairedTerms thirdRank 80488326 432 2816 = 2153371 := by
@@ -4017,9 +3274,7 @@ private theorem check80488326_9 : pairedTerms thirdRank 80488326 432 2816 = 2153
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+2304) 512 = 147078 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=2304) (b:=512) (left:=2006293) (right:=147078) check80488326_8 here (by decide)
+  exact sumFromRows (b:=512) rows check80488326_8 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_10 : pairedTerms thirdRank 80488326 432 3648 = 2359902 := by
@@ -4028,9 +3283,7 @@ private theorem check80488326_10 : pairedTerms thirdRank 80488326 432 3648 = 235
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+2816) 832 = 206531 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=2816) (b:=832) (left:=2153371) (right:=206531) check80488326_9 here (by decide)
+  exact sumFromRows (b:=832) rows check80488326_9 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_11 : pairedTerms thirdRank 80488326 432 4672 = 2527633 := by
@@ -4039,9 +3292,7 @@ private theorem check80488326_11 : pairedTerms thirdRank 80488326 432 4672 = 252
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+3648) 1024 = 167731 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=3648) (b:=1024) (left:=2359902) (right:=167731) check80488326_10 here (by decide)
+  exact sumFromRows (b:=1024) rows check80488326_10 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_12 : pairedTerms thirdRank 80488326 432 5696 = 2637640 := by
@@ -4050,9 +3301,7 @@ private theorem check80488326_12 : pairedTerms thirdRank 80488326 432 5696 = 263
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+4672) 1024 = 110007 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=4672) (b:=1024) (left:=2527633) (right:=110007) check80488326_11 here (by decide)
+  exact sumFromRows (b:=1024) rows check80488326_11 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_13 : pairedTerms thirdRank 80488326 432 6720 = 2707834 := by
@@ -4061,9 +3310,7 @@ private theorem check80488326_13 : pairedTerms thirdRank 80488326 432 6720 = 270
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+5696) 1024 = 70194 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=5696) (b:=1024) (left:=2637640) (right:=70194) check80488326_12 here (by decide)
+  exact sumFromRows (b:=1024) rows check80488326_12 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem check80488326_14 : pairedTerms thirdRank 80488326 432 7744 = 2742751 := by
@@ -4072,9 +3319,7 @@ private theorem check80488326_14 : pairedTerms thirdRank 80488326 432 7744 = 274
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+6720) 1024 = 34917 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=6720) (b:=1024) (left:=2707834) (right:=34917) check80488326_13 here (by decide)
+  exact sumFromRows (b:=1024) rows check80488326_13 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem thirdPair8540 : pairedTerms thirdRank 80488326 432 8540 = 2750904 := by
@@ -4083,9 +3328,7 @@ private theorem thirdPair8540 : pairedTerms thirdRank 80488326 432 8540 = 275090
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms thirdRank 80488326 (432+7744) 796 = 8153 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=7744) (b:=796) (left:=2742751) (right:=8153) check80488326_14 here (by decide)
+  exact sumFromRows (b:=796) rows check80488326_14 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem third_witness_sum : ∃ rank : ℕ → ℕ, (∀ z < 187392, rank z = Nat.count Nat.Prime z) ∧
@@ -4110,18 +3353,6 @@ set_option maxRecDepth 12000 in
 private theorem third_partner_value : Nat.nth Nat.Prime 4696248 = 80488327 := by
   rw [←third_partner_endpoint]
   exact Nat.nth_count (by norm_num : Nat.Prime 80488327)
-
-private theorem splitAbove {base trail : List ℕ} {x measured result : ℕ}
-    (meas : aboveWheel base x = measured) (checked : extendAt base x measured trail = result) :
-    aboveWheel (trail++base) x = result :=
-  (extendAt_sound _ _ _ _ meas).symm.trans checked
-
-private theorem addSplit {p x result : ℕ} (base trail : List ℕ) (q prior below measured : ℕ)
-    (left : aboveWheel (trail++base) x = prior) (hp : p < x) (hq : x/p = q)
-    (low : aboveWheel base q = measured) (high : extendAt base q measured trail = below)
-    (answer : prior-below = result) : aboveWheel (p::(trail++base)) x = result :=
-  addPrime _ hp hq left (splitAbove low high) answer
-
 
 private def cut84 := 433 :: cut83
 
@@ -4173,612 +3404,109 @@ private def cut107 := 587 :: cut106
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed4 : aboveWheel cut4 204663736 = 46780283 := by decide +kernel
+private theorem batch204663736Base : aboveWheel cut4 204663736 = 46780283 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed5 : aboveWheel cut5 204663736 = 42527530 := by
-  exact addPrime (p:=11) (q:=18605794) (prior:=46780283) (below:=4252753) cut4 (by decide) (by decide) fourthFixed4 (by decide +kernel) (by decide)
+private theorem batch204663736At12 : aboveWheel cut12 204663736 = 30437793 := by
+  let rows : List PhiRow := [(11,4252753,4252753),(13,3598484,3271349),(17,2751781,2309188),(19,2462120,1944579),(23,2033925,1521841),(29,1613114,1154504),(31,1509042,1042782),(37,1264332,845494)]
+  have ok : phiRowsOK cut4 204663736 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=46780283) rows batch204663736Base ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed6 : aboveWheel cut6 204663736 = 39256181 := by
-  exact addPrime (p:=13) (q:=15743364) (prior:=42527530) (below:=3271349) cut5 (by decide) (by decide) fourthFixed5 (by decide +kernel) (by decide)
+private theorem batch204663736At20 : aboveWheel cut20 204663736 = 26155710 := by
+  let rows : List PhiRow := [(41,742370,742370),(43,707835,690548),(47,647602,617061),(53,574277,535525),(59,515876,471996),(61,498965,448823),(67,454269,401992),(71,428676,373768)]
+  have ok : phiRowsOK cut12 204663736 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=30437793) rows batch204663736At12 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed7 : aboveWheel cut7 204663736 = 36946993 := by
-  exact addPrime (p:=17) (q:=12039043) (prior:=39256181) (below:=2309188) cut6 (by decide) (by decide) fourthFixed6 (by decide +kernel) (by decide)
+private theorem batch204663736At32 : aboveWheel cut32 204663736 = 23118994 := by
+  let rows : List PhiRow := [(73,358501,358501),(79,331308,326870),(83,315349,307296),(89,294121,283272),(97,269903,257128),(101,259232,244512),(103,254197,237472),(107,244720,226463),(109,240232,220293),(113,231732,210586),(127,206222,185720),(131,199938,178603)]
+  have ok : phiRowsOK cut20 204663736 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=26155710) rows batch204663736At20 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed8 : aboveWheel cut8 204663736 = 35002414 := by
-  exact addPrime (p:=19) (q:=10771775) (prior:=36946993) (below:=1944579) cut7 (by decide) (by decide) fourthFixed7 (by decide +kernel) (by decide)
+private theorem batch204663736At44 : aboveWheel cut44 204663736 = 21473343 := by
+  let rows : List PhiRow := [(137,191196,169419),(139,188451,165694),(149,175827,153331),(151,173514,150194),(157,166885,143377),(163,160748,137093),(167,156905,132869),(173,151484,127359),(179,146404,122209),(181,144787,120070),(191,137218,112958),(193,135801,111078)]
+  have ok : phiRowsOK cut20 204663736 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=23118994) rows batch204663736At32 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed9 : aboveWheel cut9 204663736 = 33480573 := by
-  exact addPrime (p:=23) (q:=8898423) (prior:=35002414) (below:=1521841) cut8 (by decide) (by decide) fourthFixed8 (by decide +kernel) (by decide)
+private theorem batch204663736At56 : aboveWheel cut56 204663736 = 20391979 := by
+  let rows : List PhiRow := [(197,133045,108136),(199,131719,106389),(211,124237,99639),(223,117571,93653),(227,115502,91461),(229,114488,90150),(233,112529,88090),(239,109699,85365),(241,108799,84204),(251,104469,80362),(257,102032,78062),(263,99713,75853)]
+  have ok : phiRowsOK cut20 204663736 (cut44.take 24) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=21473343) rows batch204663736At44 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed10 : aboveWheel cut10 204663736 = 32326069 := by
-  exact addPrime (p:=29) (q:=7057370) (prior:=33480573) (below:=1154504) cut9 (by decide) (by decide) fourthFixed9 (by decide +kernel) (by decide)
+private theorem batch204663736At68 : aboveWheel cut68 204663736 = 19612021 := by
+  let rows : List PhiRow := [(269,97487,73771),(271,96771,72859),(277,94671,70906),(281,93332,69559),(283,92671,68739),(293,89505,66028),(307,85430,62682),(311,84337,61587),(313,83791,60931),(317,82740,59903),(331,79252,57124),(337,77841,55869)]
+  have ok : phiRowsOK cut20 204663736 (cut56.take 36) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut56.take 36) (initial:=20391979) rows batch204663736At56 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed11 : aboveWheel cut11 204663736 = 31283287 := by
-  exact addPrime (p:=31) (q:=6602056) (prior:=32326069) (below:=1042782) cut10 (by decide) (by decide) fourthFixed10 (by decide +kernel) (by decide)
+private theorem batch204663736At80 : aboveWheel cut80 204663736 = 19022814 := by
+  let rows : List PhiRow := [(347,75596,54019),(349,75164,53500),(353,74317,52689),(359,73074,51596),(367,71482,50278),(373,70334,49296),(379,69220,48352),(383,68498,47711),(389,67453,46820),(397,66080,45705),(401,65423,45122),(409,64144,44119)]
+  have ok : phiRowsOK cut20 204663736 (cut68.take 48) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut68.take 48) (initial:=19612021) rows batch204663736At68 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed12 : aboveWheel cut12 204663736 = 30437793 := by
-  exact addPrime (p:=37) (q:=5531452) (prior:=31283287) (below:=845494) cut11 (by decide) (by decide) fourthFixed11 (by decide +kernel) (by decide)
+private theorem batch204663736At92 : aboveWheel cut92 204663736 = 18545081 := by
+  let rows : List PhiRow := [(419,62615,42924),(421,62317,42596),(431,60867,41507),(433,60585,41209),(439,59761,40535),(443,59218,40073),(449,58436,39469),(457,57407,38714),(461,56914,38315),(463,56668,38062),(467,56180,37671),(479,54768,36658)]
+  have ok : phiRowsOK cut20 204663736 (cut80.take 60) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut80.take 60) (initial:=19022814) rows batch204663736At80 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed13 : aboveWheel cut13 204663736 = 29695423 := by
-  exact addPrime (p:=41) (q:=4991798) (prior:=30437793) (below:=742370) cut12 (by decide) (by decide) fourthFixed12 (by decide +kernel) (by decide)
+private theorem batch204663736At104 : aboveWheel cut104 204663736 = 18145379 := by
+  let rows : List PhiRow := [(487,53865,36007),(491,53428,35660),(499,52568,35050),(503,52152,34730),(509,51541,34302),(521,50351,33502),(523,50156,33338),(541,48490,32245),(547,47957,31874),(557,47101,31331),(563,46595,30985),(569,46106,30678)]
+  have ok : phiRowsOK cut20 204663736 (cut92.take 72) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut92.take 72) (initial:=18545081) rows batch204663736At92 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem fourthFixed14 : aboveWheel cut14 204663736 = 29004875 := by
-  exact addPrime (p:=43) (q:=4759621) (prior:=29695423) (below:=690548) cut13 (by decide) (by decide) fourthFixed13 (by decide +kernel) (by decide)
+private theorem batch204663736At107 : aboveWheel cut107 204663736 = 18054791 := by
+  let rows : List PhiRow := [(571,45941,30559),(577,45466,30261),(587,44689,29768)]
+  have ok : phiRowsOK cut20 204663736 (cut104.take 84) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut104.take 84) (initial:=18145379) rows batch204663736At104 ok (by decide +kernel) (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed15 : aboveWheel cut15 204663736 = 28387814 := by
-  exact addPrime (p:=47) (q:=4354547) (prior:=29004875) (below:=617061) cut14 (by decide) (by decide) fourthFixed14 (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed16 : aboveWheel cut16 204663736 = 27852289 := by
-  exact addPrime (p:=53) (q:=3861579) (prior:=28387814) (below:=535525) cut15 (by decide) (by decide) fourthFixed15 (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed17 : aboveWheel cut17 204663736 = 27380293 := by
-  exact addPrime (p:=59) (q:=3468876) (prior:=27852289) (below:=471996) cut16 (by decide) (by decide) fourthFixed16 (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed18 : aboveWheel cut18 204663736 = 26931470 :=
-  addSplit (p:=61) cut13 (cut17.take 4) 3355143 27380293 448823 486774 fourthFixed17
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed19 : aboveWheel cut19 204663736 = 26529478 :=
-  addSplit (p:=67) cut14 (cut18.take 4) 3054682 26931470 401992 432847 fourthFixed18
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed20 : aboveWheel cut20 204663736 = 26155710 :=
-  addSplit (p:=71) cut15 (cut19.take 4) 2882587 26529478 373768 399763 fourthFixed19
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed21 : aboveWheel cut21 204663736 = 25797209 :=
-  addSplit (p:=73) cut16 (cut20.take 4) 2803612 26155710 358501 381483 fourthFixed20
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed22 : aboveWheel cut22 204663736 = 25470339 :=
-  addSplit (p:=79) cut17 (cut21.take 4) 2590680 25797209 326870 346595 fourthFixed21
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed23 : aboveWheel cut23 204663736 = 25163043 :=
-  addSplit (p:=83) cut18 (cut22.take 4) 2465828 25470339 307296 324545 fourthFixed22
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed24 : aboveWheel cut24 204663736 = 24879771 :=
-  addSplit (p:=89) cut19 (cut23.take 4) 2299592 25163043 283272 298236 fourthFixed23
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed25 : aboveWheel cut25 204663736 = 24622643 :=
-  addSplit (p:=97) cut20 (cut24.take 4) 2109935 24879771 257128 269903 fourthFixed24
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed26 : aboveWheel cut26 204663736 = 24378131 :=
-  addSplit (p:=101) cut20 (cut25.take 5) 2026373 24622643 244512 259232 fourthFixed25
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed27 : aboveWheel cut27 204663736 = 24140659 :=
-  addSplit (p:=103) cut20 (cut26.take 6) 1987026 24378131 237472 254197 fourthFixed26
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed28 : aboveWheel cut28 204663736 = 23914196 :=
-  addSplit (p:=107) cut20 (cut27.take 7) 1912745 24140659 226463 244720 fourthFixed27
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed29 : aboveWheel cut29 204663736 = 23693903 :=
-  addSplit (p:=109) cut20 (cut28.take 8) 1877648 23914196 220293 240232 fourthFixed28
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed30 : aboveWheel cut30 204663736 = 23483317 :=
-  addSplit (p:=113) cut20 (cut29.take 9) 1811183 23693903 210586 231732 fourthFixed29
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed31 : aboveWheel cut31 204663736 = 23297597 :=
-  addSplit (p:=127) cut20 (cut30.take 10) 1611525 23483317 185720 206222 fourthFixed30
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed32 : aboveWheel cut32 204663736 = 23118994 :=
-  addSplit (p:=131) cut20 (cut31.take 11) 1562318 23297597 178603 199938 fourthFixed31
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed33 : aboveWheel cut33 204663736 = 22949575 :=
-  addSplit (p:=137) cut20 (cut32.take 12) 1493895 23118994 169419 191196 fourthFixed32
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed34 : aboveWheel cut34 204663736 = 22783881 :=
-  addSplit (p:=139) cut20 (cut33.take 13) 1472400 22949575 165694 188451 fourthFixed33
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed35 : aboveWheel cut35 204663736 = 22630550 :=
-  addSplit (p:=149) cut20 (cut34.take 14) 1373582 22783881 153331 175827 fourthFixed34
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed36 : aboveWheel cut36 204663736 = 22480356 :=
-  addSplit (p:=151) cut20 (cut35.take 15) 1355388 22630550 150194 173514 fourthFixed35
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed37 : aboveWheel cut37 204663736 = 22336979 :=
-  addSplit (p:=157) cut20 (cut36.take 16) 1303590 22480356 143377 166885 fourthFixed36
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed38 : aboveWheel cut38 204663736 = 22199886 :=
-  addSplit (p:=163) cut20 (cut37.take 17) 1255605 22336979 137093 160748 fourthFixed37
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed39 : aboveWheel cut39 204663736 = 22067017 :=
-  addSplit (p:=167) cut20 (cut38.take 18) 1225531 22199886 132869 156905 fourthFixed38
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed40 : aboveWheel cut40 204663736 = 21939658 :=
-  addSplit (p:=173) cut20 (cut39.take 19) 1183027 22067017 127359 151484 fourthFixed39
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed41 : aboveWheel cut41 204663736 = 21817449 :=
-  addSplit (p:=179) cut20 (cut40.take 20) 1143372 21939658 122209 146404 fourthFixed40
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed42 : aboveWheel cut42 204663736 = 21697379 :=
-  addSplit (p:=181) cut20 (cut41.take 21) 1130738 21817449 120070 144787 fourthFixed41
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed43 : aboveWheel cut43 204663736 = 21584421 :=
-  addSplit (p:=191) cut20 (cut42.take 22) 1071537 21697379 112958 137218 fourthFixed42
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed44 : aboveWheel cut44 204663736 = 21473343 :=
-  addSplit (p:=193) cut20 (cut43.take 23) 1060433 21584421 111078 135801 fourthFixed43
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed45 : aboveWheel cut45 204663736 = 21365207 :=
-  addSplit (p:=197) cut20 (cut44.take 24) 1038902 21473343 108136 133045 fourthFixed44
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed46 : aboveWheel cut46 204663736 = 21258818 :=
-  addSplit (p:=199) cut20 (cut45.take 25) 1028460 21365207 106389 131719 fourthFixed45
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed47 : aboveWheel cut47 204663736 = 21159179 :=
-  addSplit (p:=211) cut20 (cut46.take 26) 969970 21258818 99639 124237 fourthFixed46
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed48 : aboveWheel cut48 204663736 = 21065526 :=
-  addSplit (p:=223) cut20 (cut47.take 27) 917774 21159179 93653 117571 fourthFixed47
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed49 : aboveWheel cut49 204663736 = 20974065 :=
-  addSplit (p:=227) cut20 (cut48.take 28) 901602 21065526 91461 115502 fourthFixed48
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed50 : aboveWheel cut50 204663736 = 20883915 :=
-  addSplit (p:=229) cut20 (cut49.take 29) 893728 20974065 90150 114488 fourthFixed49
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed51 : aboveWheel cut51 204663736 = 20795825 :=
-  addSplit (p:=233) cut20 (cut50.take 30) 878385 20883915 88090 112529 fourthFixed50
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed52 : aboveWheel cut52 204663736 = 20710460 :=
-  addSplit (p:=239) cut20 (cut51.take 31) 856333 20795825 85365 109699 fourthFixed51
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed53 : aboveWheel cut53 204663736 = 20626256 :=
-  addSplit (p:=241) cut20 (cut52.take 32) 849227 20710460 84204 108799 fourthFixed52
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed54 : aboveWheel cut54 204663736 = 20545894 :=
-  addSplit (p:=251) cut20 (cut53.take 33) 815393 20626256 80362 104469 fourthFixed53
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed55 : aboveWheel cut55 204663736 = 20467832 :=
-  addSplit (p:=257) cut20 (cut54.take 34) 796356 20545894 78062 102032 fourthFixed54
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed56 : aboveWheel cut56 204663736 = 20391979 :=
-  addSplit (p:=263) cut20 (cut55.take 35) 778189 20467832 75853 99713 fourthFixed55
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed57 : aboveWheel cut57 204663736 = 20318208 :=
-  addSplit (p:=269) cut20 (cut56.take 36) 760831 20391979 73771 97487 fourthFixed56
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed58 : aboveWheel cut58 204663736 = 20245349 :=
-  addSplit (p:=271) cut20 (cut57.take 37) 755216 20318208 72859 96771 fourthFixed57
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed59 : aboveWheel cut59 204663736 = 20174443 :=
-  addSplit (p:=277) cut20 (cut58.take 38) 738858 20245349 70906 94671 fourthFixed58
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed60 : aboveWheel cut60 204663736 = 20104884 :=
-  addSplit (p:=281) cut20 (cut59.take 39) 728340 20174443 69559 93332 fourthFixed59
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed61 : aboveWheel cut61 204663736 = 20036145 :=
-  addSplit (p:=283) cut20 (cut60.take 40) 723193 20104884 68739 92671 fourthFixed60
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed62 : aboveWheel cut62 204663736 = 19970117 :=
-  addSplit (p:=293) cut20 (cut61.take 41) 698511 20036145 66028 89505 fourthFixed61
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed63 : aboveWheel cut63 204663736 = 19907435 :=
-  addSplit (p:=307) cut20 (cut62.take 42) 666657 19970117 62682 85430 fourthFixed62
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed64 : aboveWheel cut64 204663736 = 19845848 :=
-  addSplit (p:=311) cut20 (cut63.take 43) 658082 19907435 61587 84337 fourthFixed63
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed65 : aboveWheel cut65 204663736 = 19784917 :=
-  addSplit (p:=313) cut20 (cut64.take 44) 653877 19845848 60931 83791 fourthFixed64
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed66 : aboveWheel cut66 204663736 = 19725014 :=
-  addSplit (p:=317) cut20 (cut65.take 45) 645626 19784917 59903 82740 fourthFixed65
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed67 : aboveWheel cut67 204663736 = 19667890 :=
-  addSplit (p:=331) cut20 (cut66.take 46) 618319 19725014 57124 79252 fourthFixed66
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed68 : aboveWheel cut68 204663736 = 19612021 :=
-  addSplit (p:=337) cut20 (cut67.take 47) 607310 19667890 55869 77841 fourthFixed67
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed69 : aboveWheel cut69 204663736 = 19558002 :=
-  addSplit (p:=347) cut20 (cut68.take 48) 589809 19612021 54019 75596 fourthFixed68
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed70 : aboveWheel cut70 204663736 = 19504502 :=
-  addSplit (p:=349) cut20 (cut69.take 49) 586429 19558002 53500 75164 fourthFixed69
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed71 : aboveWheel cut71 204663736 = 19451813 :=
-  addSplit (p:=353) cut20 (cut70.take 50) 579783 19504502 52689 74317 fourthFixed70
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed72 : aboveWheel cut72 204663736 = 19400217 :=
-  addSplit (p:=359) cut20 (cut71.take 51) 570093 19451813 51596 73074 fourthFixed71
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed73 : aboveWheel cut73 204663736 = 19349939 :=
-  addSplit (p:=367) cut20 (cut72.take 52) 557666 19400217 50278 71482 fourthFixed72
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed74 : aboveWheel cut74 204663736 = 19300643 :=
-  addSplit (p:=373) cut20 (cut73.take 53) 548696 19349939 49296 70334 fourthFixed73
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed75 : aboveWheel cut75 204663736 = 19252291 :=
-  addSplit (p:=379) cut20 (cut74.take 54) 540009 19300643 48352 69220 fourthFixed74
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed76 : aboveWheel cut76 204663736 = 19204580 :=
-  addSplit (p:=383) cut20 (cut75.take 55) 534370 19252291 47711 68498 fourthFixed75
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed77 : aboveWheel cut77 204663736 = 19157760 :=
-  addSplit (p:=389) cut20 (cut76.take 56) 526127 19204580 46820 67453 fourthFixed76
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed78 : aboveWheel cut78 204663736 = 19112055 :=
-  addSplit (p:=397) cut20 (cut77.take 57) 515525 19157760 45705 66080 fourthFixed77
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed79 : aboveWheel cut79 204663736 = 19066933 :=
-  addSplit (p:=401) cut20 (cut78.take 58) 510383 19112055 45122 65423 fourthFixed78
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed80 : aboveWheel cut80 204663736 = 19022814 :=
-  addSplit (p:=409) cut20 (cut79.take 59) 500400 19066933 44119 64144 fourthFixed79
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed81 : aboveWheel cut81 204663736 = 18979890 :=
-  addSplit (p:=419) cut20 (cut80.take 60) 488457 19022814 42924 62615 fourthFixed80
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed82 : aboveWheel cut82 204663736 = 18937294 :=
-  addSplit (p:=421) cut20 (cut81.take 61) 486137 18979890 42596 62317 fourthFixed81
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed83 : aboveWheel cut83 204663736 = 18895787 :=
-  addSplit (p:=431) cut20 (cut82.take 62) 474857 18937294 41507 60867 fourthFixed82
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed84 : aboveWheel cut84 204663736 = 18854578 :=
-  addSplit (p:=433) cut20 (cut83.take 63) 472664 18895787 41209 60585 fourthFixed83
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed85 : aboveWheel cut85 204663736 = 18814043 :=
-  addSplit (p:=439) cut20 (cut84.take 64) 466204 18854578 40535 59761 fourthFixed84
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed86 : aboveWheel cut86 204663736 = 18773970 :=
-  addSplit (p:=443) cut20 (cut85.take 65) 461994 18814043 40073 59218 fourthFixed85
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed87 : aboveWheel cut87 204663736 = 18734501 :=
-  addSplit (p:=449) cut20 (cut86.take 66) 455821 18773970 39469 58436 fourthFixed86
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed88 : aboveWheel cut88 204663736 = 18695787 :=
-  addSplit (p:=457) cut20 (cut87.take 67) 447841 18734501 38714 57407 fourthFixed87
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed89 : aboveWheel cut89 204663736 = 18657472 :=
-  addSplit (p:=461) cut20 (cut88.take 68) 443956 18695787 38315 56914 fourthFixed88
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed90 : aboveWheel cut90 204663736 = 18619410 :=
-  addSplit (p:=463) cut20 (cut89.take 69) 442038 18657472 38062 56668 fourthFixed89
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed91 : aboveWheel cut91 204663736 = 18581739 :=
-  addSplit (p:=467) cut20 (cut90.take 70) 438252 18619410 37671 56180 fourthFixed90
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed92 : aboveWheel cut92 204663736 = 18545081 :=
-  addSplit (p:=479) cut20 (cut91.take 71) 427272 18581739 36658 54768 fourthFixed91
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed93 : aboveWheel cut93 204663736 = 18509074 :=
-  addSplit (p:=487) cut20 (cut92.take 72) 420254 18545081 36007 53865 fourthFixed92
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed94 : aboveWheel cut94 204663736 = 18473414 :=
-  addSplit (p:=491) cut20 (cut93.take 73) 416830 18509074 35660 53428 fourthFixed93
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed95 : aboveWheel cut95 204663736 = 18438364 :=
-  addSplit (p:=499) cut20 (cut94.take 74) 410147 18473414 35050 52568 fourthFixed94
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed96 : aboveWheel cut96 204663736 = 18403634 :=
-  addSplit (p:=503) cut20 (cut95.take 75) 406886 18438364 34730 52152 fourthFixed95
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed97 : aboveWheel cut97 204663736 = 18369332 :=
-  addSplit (p:=509) cut20 (cut96.take 76) 402089 18403634 34302 51541 fourthFixed96
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed98 : aboveWheel cut98 204663736 = 18335830 :=
-  addSplit (p:=521) cut20 (cut97.take 77) 392828 18369332 33502 50351 fourthFixed97
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed99 : aboveWheel cut99 204663736 = 18302492 :=
-  addSplit (p:=523) cut20 (cut98.take 78) 391326 18335830 33338 50156 fourthFixed98
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed100 : aboveWheel cut100 204663736 = 18270247 :=
-  addSplit (p:=541) cut20 (cut99.take 79) 378306 18302492 32245 48490 fourthFixed99
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed101 : aboveWheel cut101 204663736 = 18238373 :=
-  addSplit (p:=547) cut20 (cut100.take 80) 374156 18270247 31874 47957 fourthFixed100
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed102 : aboveWheel cut102 204663736 = 18207042 :=
-  addSplit (p:=557) cut20 (cut101.take 81) 367439 18238373 31331 47101 fourthFixed101
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed103 : aboveWheel cut103 204663736 = 18176057 :=
-  addSplit (p:=563) cut20 (cut102.take 82) 363523 18207042 30985 46595 fourthFixed102
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed104 : aboveWheel cut104 204663736 = 18145379 :=
-  addSplit (p:=569) cut20 (cut103.take 83) 359690 18176057 30678 46106 fourthFixed103
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed105 : aboveWheel cut105 204663736 = 18114820 :=
-  addSplit (p:=571) cut20 (cut104.take 84) 358430 18145379 30559 45941 fourthFixed104
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed106 : aboveWheel cut106 204663736 = 18084559 :=
-  addSplit (p:=577) cut20 (cut105.take 85) 354703 18114820 30261 45466 fourthFixed105
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem fourthFixed107 : aboveWheel cut107 204663736 = 18054791 :=
-  addSplit (p:=587) cut20 (cut106.take 86) 348660 18084559 29768 44689 fourthFixed106
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide)
+private theorem fourthFixed107 : aboveWheel cut107 204663736 = 18054791 := batch204663736At107
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -4875,9 +3603,7 @@ private theorem correction2048 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+1024) 1024 = 1158684 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1024) (b:=1024) (left:=2667969) (right:=1158684) correction1024 here (by decide)
+  exact sumFromRows (b:=1024) rows correction1024 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4887,9 +3613,7 @@ private theorem correction3072 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+2048) 1024 = 790060 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=2048) (b:=1024) (left:=3826653) (right:=790060) correction2048 here (by decide)
+  exact sumFromRows (b:=1024) rows correction2048 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4899,9 +3623,7 @@ private theorem correction4096 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+3072) 1024 = 548584 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=3072) (b:=1024) (left:=4616713) (right:=548584) correction3072 here (by decide)
+  exact sumFromRows (b:=1024) rows correction3072 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4911,9 +3633,7 @@ private theorem correction5120 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+4096) 1024 = 407977 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=4096) (b:=1024) (left:=5165297) (right:=407977) correction4096 here (by decide)
+  exact sumFromRows (b:=1024) rows correction4096 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4923,9 +3643,7 @@ private theorem correction6144 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+5120) 1024 = 318939 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=5120) (b:=1024) (left:=5573274) (right:=318939) correction5120 here (by decide)
+  exact sumFromRows (b:=1024) rows correction5120 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4935,9 +3653,7 @@ private theorem correction7168 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+6144) 1024 = 249831 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=6144) (b:=1024) (left:=5892213) (right:=249831) correction6144 here (by decide)
+  exact sumFromRows (b:=1024) rows correction6144 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4947,9 +3663,7 @@ private theorem correction8192 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+7168) 1024 = 186601 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=7168) (b:=1024) (left:=6142044) (right:=186601) correction7168 here (by decide)
+  exact sumFromRows (b:=1024) rows correction7168 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4959,9 +3673,7 @@ private theorem correction9216 : pairedTerms (packedRank rankData) 204663736 590
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+8192) 1024 = 151503 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=8192) (b:=1024) (left:=6328645) (right:=151503) correction8192 here (by decide)
+  exact sumFromRows (b:=1024) rows correction8192 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4971,9 +3683,7 @@ private theorem correction10240 : pairedTerms (packedRank rankData) 204663736 59
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+9216) 1024 = 104714 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=9216) (b:=1024) (left:=6480148) (right:=104714) correction9216 here (by decide)
+  exact sumFromRows (b:=1024) rows correction9216 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4983,9 +3693,7 @@ private theorem correction11264 : pairedTerms (packedRank rankData) 204663736 59
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+10240) 1024 = 74558 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=10240) (b:=1024) (left:=6584862) (right:=74558) correction10240 here (by decide)
+  exact sumFromRows (b:=1024) rows correction10240 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -4995,9 +3703,7 @@ private theorem correction12288 : pairedTerms (packedRank rankData) 204663736 59
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+11264) 1024 = 49099 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=11264) (b:=1024) (left:=6659420) (right:=49099) correction11264 here (by decide)
+  exact sumFromRows (b:=1024) rows correction11264 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -5007,9 +3713,7 @@ private theorem correction13312 : pairedTerms (packedRank rankData) 204663736 59
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+12288) 1024 = 22077 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=12288) (b:=1024) (left:=6708519) (right:=22077) correction12288 here (by decide)
+  exact sumFromRows (b:=1024) rows correction12288 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 0 in
@@ -5019,9 +3723,7 @@ private theorem correction13717 : pairedTerms (packedRank rankData) 204663736 59
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms (packedRank rankData) 204663736 (590+13312) 405 = 1502 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=13312) (b:=405) (left:=6730596) (right:=1502) correction13312 here (by decide)
+  exact sumFromRows (b:=405) rows correction13312 ok (by decide +kernel) (by decide +kernel)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
@@ -5035,6 +3737,448 @@ theorem fourth_partner_endpoint : Nat.count Nat.Prime 204663737 = 11322799 := by
     (by decide) (by decide +kernel) (by decide +kernel) (by decide) reads sum
   exact @count_from_meissel_values 589 204663736 18054791 107 6732098 11322799
     (by decide) (by decide) (by decide) fourth_survivors cut p (by decide)
+
+private def cut108 := 593 :: cut107
+private def cut109 := 599 :: cut108
+private def cut110 := 601 :: cut109
+private def cut111 := 607 :: cut110
+private def cut112 := 613 :: cut111
+private def cut113 := 617 :: cut112
+private def cut114 := 619 :: cut113
+private def cut115 := 631 :: cut114
+private def cut116 := 641 :: cut115
+private def cut117 := 643 :: cut116
+private def cut118 := 647 :: cut117
+private def cut119 := 653 :: cut118
+private def cut120 := 659 :: cut119
+private def cut121 := 661 :: cut120
+private def cut122 := 673 :: cut121
+private def cut123 := 677 :: cut122
+private def cut124 := 683 :: cut123
+private def cut125 := 691 :: cut124
+private def cut126 := 701 :: cut125
+private def cut127 := 709 :: cut126
+private def cut128 := 719 :: cut127
+private def cut129 := 727 :: cut128
+private def cut130 := 733 :: cut129
+private def cut131 := 739 :: cut130
+private def cut132 := 743 :: cut131
+private def cut133 := 751 :: cut132
+private def cut134 := 757 :: cut133
+private def cut135 := 761 :: cut134
+private def cut136 := 769 :: cut135
+private def cut137 := 773 :: cut136
+private def cut138 := 787 :: cut137
+private def cut139 := 797 :: cut138
+private def cut140 := 809 :: cut139
+private def cut141 := 811 :: cut140
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19Base : aboveWheel cut4 533974900 = 122051405 := by decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At12 : aboveWheel cut12 533974900 = 79413272 := by
+  let rows : List PhiRow := [(11,11095583,11095583),(13,9388570,8535063),(17,7179494,6024751),(19,6423759,5073475),(23,5306583,3970547),(29,4208669,3012136),(31,3937141,2720644),(37,3298686,2205934)]
+  have ok : phiRowsOK cut4 533974900 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=122051405) rows q19Base ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At20 : aboveWheel cut20 533974900 = 68241721 := by
+  let rows : List PhiRow := [(41,1936910,1936910),(43,1846818,1801757),(47,1689647,1610042),(53,1498360,1397334),(59,1345984,1231474),(61,1301857,1170860),(67,1185265,1048494),(71,1118493,974680)]
+  have ok : phiRowsOK cut12 533974900 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=79413272) rows q19At12 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At32 : aboveWheel cut32 533974900 = 60329543 := by
+  let rows : List PhiRow := [(73,934664,934664),(79,863706,851956),(83,822093,800766),(89,766706,737973),(97,703500,669723),(101,675654,636766),(103,662540,618423),(107,637795,589764),(109,626104,573746),(113,603951,548569),(127,537416,484068),(131,521015,465760)]
+  have ok : phiRowsOK cut20 533974900 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=68241721) rows q19At20 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At44 : aboveWheel cut44 533974900 = 56016502 := by
+  let rows : List PhiRow := [(137,498218,442134),(139,491055,432697),(149,458115,400854),(151,452063,392953),(157,434810,375463),(163,418835,359340),(167,408788,348513),(173,394632,334321),(179,381422,321153),(181,377225,315714),(191,357482,297323),(193,353783,292576)]
+  have ok : phiRowsOK cut20 533974900 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=60329543) rows q19At32 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At56 : aboveWheel cut56 533974900 = 53156908 := by
+  let rows : List PhiRow := [(197,346622,285002),(199,343131,280541),(211,323635,262985),(223,306253,247402),(227,300847,241753),(229,298231,238417),(233,293133,233106),(239,285778,226065),(241,283407,223052),(251,272130,213012),(257,265787,206987),(263,259741,201272)]
+  have ok : phiRowsOK cut20 533974900 (cut44.take 24) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=56016502) rows q19At44 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At68 : aboveWheel cut68 533974900 = 51083912 := by
+  let rows : List PhiRow := [(269,253949,195802),(271,252071,193463),(277,246631,188364),(281,243128,184794),(283,241408,182657),(293,233175,175523),(307,222558,166676),(311,219695,163823),(313,218300,162098),(317,215556,159365),(331,206435,151874),(337,202777,148557)]
+  have ok : phiRowsOK cut20 533974900 (cut56.take 36) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut56.take 36) (initial:=53156908) rows q19At56 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At80 : aboveWheel cut80 533974900 = 49519099 := by
+  let rows : List PhiRow := [(347,196944,143649),(349,195824,142284),(353,193609,140121),(359,190368,137206),(367,186221,133665),(373,183234,130988),(379,180344,128430),(383,178450,126615),(389,175713,124184),(397,172182,121236),(401,170469,119600),(409,167132,116835)]
+  have ok : phiRowsOK cut20 533974900 (cut68.take 48) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut68.take 48) (initial:=51083912) rows q19At68 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At92 : aboveWheel cut92 533974900 = 48260318 := by
+  let rows : List PhiRow := [(419,163152,113639),(421,162379,112731),(431,158617,109709),(433,157890,108865),(439,155736,107019),(443,154330,105727),(449,152277,103996),(457,149618,101824),(461,148314,100625),(463,147672,99901),(467,146410,98761),(479,142750,95984)]
+  have ok : phiRowsOK cut20 533974900 (cut80.take 60) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut80.take 60) (initial:=49519099) rows q19At80 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At104 : aboveWheel cut104 533974900 = 47225811 := by
+  let rows : List PhiRow := [(487,140398,94116),(491,139255,93091),(499,137027,91333),(503,135941,90367),(509,134346,89081),(521,131264,86806),(523,130773,86274),(541,126415,83168),(547,125029,82085),(557,122793,80401),(563,121488,79389),(569,120204,78396)]
+  have ok : phiRowsOK cut20 533974900 (cut92.take 72) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut92.take 72) (initial:=48260318) rows q19At92 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At116 : aboveWheel cut116 533974900 = 46349897 := by
+  let rows : List PhiRow := [(571,119784,77962),(577,118549,77003),(587,116531,75543),(593,115356,74621),(599,114202,73742),(601,113819,73378),(607,112700,72525),(613,111595,71706),(617,110867,71123),(619,110508,70786),(631,108414,69341),(641,106731,68184)]
+  have ok : phiRowsOK cut20 533974900 (cut104.take 84) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut104.take 84) (initial:=47225811) rows q19At104 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At128 : aboveWheel cut128 533974900 = 45579178 := by
+  let rows : List PhiRow := [(643,106397,67867),(647,105740,67359),(653,104772,66649),(659,103817,65968),(661,103507,65691),(673,101657,64457),(677,101062,64020),(683,100176,63395),(691,99016,62613),(701,97606,61677),(709,96505,60934),(719,95163,60089)]
+  have ok : phiRowsOK cut20 533974900 (cut116.take 96) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut116.take 96) (initial:=46349897) rows q19At116 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At140 : aboveWheel cut140 533974900 = 44898956 := by
+  let rows : List PhiRow := [(727,94120,59409),(733,93348,58897),(739,92588,58401),(743,92098,58060),(751,91118,57459),(757,90390,56986),(761,89915,56667),(769,88980,56093),(773,88522,55797),(787,86939,54834),(797,85853,54187),(809,84580,53432)]
+  have ok : phiRowsOK cut20 533974900 (cut128.take 108) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut128.take 108) (initial:=45579178) rows q19At128 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19At141 : aboveWheel cut141 533974900 = 44845648 := by
+  let rows : List PhiRow := [(811,84377,53308)]
+  have ok : phiRowsOK cut20 533974900 (cut140.take 120) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut140.take 120) (initial:=44898956) rows q19At140 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19Cut : orderedPrimes 811 = cut141++wheelBasis := by
+  have s0 := ordered_extend 589 30
+  have v0 : advanceCut 589 30 = [619,617,613,607,601,599,593] := by decide +kernel
+  rw [v0, fourthCut_exact] at s0
+  have s1 := ordered_extend 619 30
+  have v1 : advanceCut 619 30 = [647,643,641,631] := by decide +kernel
+  rw [v1, s0] at s1
+  have s2 := ordered_extend 649 30
+  have v2 : advanceCut 649 30 = [677,673,661,659,653] := by decide +kernel
+  rw [v2, s1] at s2
+  have s3 := ordered_extend 679 30
+  have v3 : advanceCut 679 30 = [709,701,691,683] := by decide +kernel
+  rw [v3, s2] at s3
+  have s4 := ordered_extend 709 30
+  have v4 : advanceCut 709 30 = [739,733,727,719] := by decide +kernel
+  rw [v4, s3] at s4
+  have s5 := ordered_extend 739 30
+  have v5 : advanceCut 739 30 = [769,761,757,751,743] := by decide +kernel
+  rw [v5, s4] at s5
+  have s6 := ordered_extend 769 30
+  have v6 : advanceCut 769 30 = [797,787,773] := by decide +kernel
+  rw [v6, s5] at s6
+  have s7 := ordered_extend 799 12
+  have v7 : advanceCut 799 12 = [811,809] := by decide +kernel
+  rw [v7, s6] at s7
+  exact s7
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19Survivors : roughCount 811 533974900 = 44845648 := by
+  have valid := ordered_valid 811
+  have pr := fun p h => ((in_ordered 811 p).mp h).1
+  have count := phiEval_sound _ valid.2 pr 533974900
+  rw [ordered_set, survivors_at_cutoff (by decide : 0 < 533974900)] at count
+  rw [←count, ←shortPhi_correct _ valid.1 valid.2 pr, q19Cut, ←aboveWheel_eq]
+  exact q19At141
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction1024 : pairedTerms (packedRank rankData) 533974900 812 1024 = 5054154 := by
+  let rows : List (ℕ × ℕ) := [(32,261567),(32,202560),(32,245539),(32,189092),(32,229093),(32,177939),(32,258731),(32,209561),(32,203334),(32,198487),(32,115264),(32,150497),(32,147020),(32,179945),(32,174306),(32,205587),(32,33818),(32,131300),(32,64198),(32,220137),(32,153936),(32,151443),(32,88833),(32,174427),(32,142295),(32,140329),(32,109688),(32,80748),(32,106189),(32,104585),(32,128130),(32,75576)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  have here : pairedTerms (packedRank rankData) 533974900 (812+0) 1024 = 5054154 :=
+    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
+  exact here
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction2048 : pairedTerms (packedRank rankData) 533974900 812 2048 = 7727762 := by
+  let rows : List (ℕ × ℕ) := [(32,74209),(32,122503),(32,96309),(32,71147),(32,93155),(32,137934),(32,67980),(32,133677),(32,65973),(32,130130),(32,42790),(32,63144),(32,103874),(32,81962),(32,101369),(32,79723),(32,78963),(32,117109),(32,76944),(32,75980),(32,37599),(32,55581),(32,73526),(32,54354),(32,71636),(32,70713),(32,122507),(32,103768),(32,51371),(32,67700),(32,67141),(32,82837)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+1024) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction1024 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction3072 : pairedTerms (packedRank rankData) 533974900 812 3072 = 9463142 := by
+  let rows : List (ℕ × ℕ) := [(32,49162),(32,64884),(32,48131),(32,63683),(32,62781),(32,62171),(32,61514),(32,30505),(32,45377),(32,44814),(32,74098),(32,44087),(32,72731),(32,43085),(32,71375),(32,70679),(32,42083),(32,41686),(32,68681),(32,40901),(32,54008),(32,80409),(32,53060),(32,52589),(32,52192),(32,51691),(32,51322),(32,38239),(32,50527),(32,37604),(32,62073),(32,49238)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+2048) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction2048 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction4096 : pairedTerms (packedRank rankData) 533974900 812 4096 = 10740499 := by
+  let rows : List (ℕ × ℕ) := [(32,36614),(32,84772),(32,11999),(32,47624),(32,47374),(32,46940),(32,46581),(32,57697),(32,34370),(32,22734),(32,56426),(32,56017),(32,55600),(32,11005),(32,54760),(32,21739),(32,43157),(32,42794),(32,31899),(32,63301),(32,20929),(32,31238),(32,31064),(32,61522),(32,40763),(32,20262),(32,40256),(32,20014),(32,59558),(32,29597),(32,19562),(32,29189)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+3072) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction3072 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction5120 : pairedTerms (packedRank rankData) 533974900 812 5120 = 11828056 := by
+  let rows : List (ℕ × ℕ) := [(32,48269),(32,47946),(32,47642),(32,37895),(32,28232),(32,37369),(32,37176),(32,18442),(32,36705),(32,27356),(32,27224),(32,35990),(32,35753),(32,26636),(32,17625),(32,52603),(32,43553),(32,34609),(32,25835),(32,34304),(32,34052),(32,16954),(32,25198),(32,50170),(32,33217),(32,24782),(32,24676),(32,32603),(32,32428),(32,56387),(32,32044),(32,23882)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+4096) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction4096 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction6144 : pairedTerms (packedRank rankData) 533974900 812 6144 = 12648663 := by
+  let rows : List (ℕ × ℕ) := [(32,15834),(32,15722),(32,15649),(32,38903),(32,38679),(32,23058),(32,30590),(32,15230),(32,37805),(32,22584),(32,37408),(32,29760),(32,37001),(32,44118),(32,14641),(32,14564),(32,28963),(32,14419),(32,14320),(32,42708),(32,21254),(32,14098),(32,28007),(32,27858),(32,27734),(32,27551),(32,27386),(32,20439),(32,27154),(32,27017),(32,26823),(32,13330)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+5120) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction5120 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction7168 : pairedTerms (packedRank rankData) 533974900 812 7168 = 13349081 := by
+  let rows : List (ℕ × ℕ) := [(32,39840),(32,33015),(32,19711),(32,19605),(32,12990),(32,19432),(32,19313),(32,25594),(32,31843),(32,12693),(32,18912),(32,25105),(32,18724),(32,6211),(32,18548),(32,18445),(32,30572),(32,24322),(32,36293),(32,30078),(32,17961),(32,17866),(32,29633),(32,23592),(32,17614),(32,11714),(32,17468),(32,17394),(32,34577),(32,11467),(32,22834),(32,17052)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+6144) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction6144 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction8192 : pairedTerms (packedRank rankData) 533974900 812 8192 = 13936977 := by
+  let rows : List (ℕ × ℕ) := [(32,16926),(32,11245),(32,16793),(32,27869),(32,16655),(32,22041),(32,10983),(32,27293),(32,16314),(32,32458),(32,16158),(32,10721),(32,21360),(32,10607),(32,21147),(32,10536),(32,15708),(32,20865),(32,15576),(32,15508),(32,25725),(32,20458),(32,25454),(32,25338),(32,15144),(32,15068),(32,24997),(32,19913),(32,9913),(32,14807),(32,24558),(32,9758)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+7168) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction7168 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction9216 : pairedTerms (packedRank rankData) 533974900 812 9216 = 14449372 := by
+  let rows : List (ℕ × ℕ) := [(32,19480),(32,24190),(32,4815),(32,14401),(32,23884),(32,14259),(32,23647),(32,14116),(32,14046),(32,18653),(32,18561),(32,9236),(32,22974),(32,22866),(32,22722),(32,13577),(32,18015),(32,4493),(32,8927),(32,26660),(32,8853),(32,17631),(32,17528),(32,17461),(32,17372),(32,17277),(32,17207),(32,12858),(32,21313),(32,8492),(32,8458),(32,8423)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+8192) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction8192 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction10240 : pairedTerms (packedRank rankData) 533974900 812 10240 = 14869063 := by
+  let rows : List (ℕ × ℕ) := [(32,8392),(32,20863),(32,16616),(32,16525),(32,20565),(32,8196),(32,12235),(32,20313),(32,16161),(32,20106),(32,8005),(32,7964),(32,11890),(32,15793),(32,15719),(32,11739),(32,7791),(32,11643),(32,15465),(32,19231),(32,7654),(32,15240),(32,11386),(32,11330),(32,3766),(32,18716),(32,18614),(32,7413),(32,11070),(32,14690),(32,7320),(32,7280)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+9216) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction9216 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction11264 : pairedTerms (packedRank rankData) 533974900 812 11264 = 15235043 := by
+  let rows : List (ℕ × ℕ) := [(32,18127),(32,10833),(32,10800),(32,21465),(32,3560),(32,10628),(32,14115),(32,10539),(32,13995),(32,10441),(32,10407),(32,6910),(32,13760),(32,17101),(32,10217),(32,6782),(32,10124),(32,10089),(32,6700),(32,10005),(32,13288),(32,6617),(32,9878),(32,13123),(32,16334),(32,6508),(32,12951),(32,16106),(32,12820),(32,12756),(32,9515),(32,9486)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+10240) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction10240 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction12288 : pairedTerms (packedRank rankData) 533974900 812 12288 = 15563456 := by
+  let rows : List (ℕ × ℕ) := [(32,9437),(32,9412),(32,15583),(32,6199),(32,6187),(32,15393),(32,12259),(32,9153),(32,6082),(32,12116),(32,12065),(32,12004),(32,11937),(32,11881),(32,14775),(32,8816),(32,14613),(32,8721),(32,8690),(32,11523),(32,8595),(32,5704),(32,11361),(32,11300),(32,2814),(32,11193),(32,11151),(32,11091),(32,13778),(32,8231),(32,10925),(32,5424)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+11264) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction11264 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction13312 : pairedTerms (packedRank rankData) 533974900 812 13312 = 15828275 := by
+  let rows : List (ℕ × ℕ) := [(32,10813),(32,10764),(32,10718),(32,5331),(32,10631),(32,5294),(32,7906),(32,10500),(32,5223),(32,10390),(32,7753),(32,10293),(32,7686),(32,5103),(32,7618),(32,5057),(32,10067),(32,5006),(32,14946),(32,12387),(32,9850),(32,7351),(32,7309),(32,4852),(32,9678),(32,14442),(32,4787),(32,2386),(32,9492),(32,9449),(32,9397),(32,2340)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+12288) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction12288 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction14336 : pairedTerms (packedRank rankData) 533974900 812 14336 = 16056542 := by
+  let rows : List (ℕ × ℕ) := [(32,6991),(32,6972),(32,4626),(32,9182),(32,2284),(32,4554),(32,11329),(32,2254),(32,11227),(32,8937),(32,6674),(32,6630),(32,6587),(32,13108),(32,4343),(32,8632),(32,6445),(32,6420),(32,8508),(32,10584),(32,8427),(32,8379),(32,6248),(32,10351),(32,4118),(32,8193),(32,6126),(32,4063),(32,2025),(32,10072),(32,6010),(32,7968)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+13312) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction13312 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction15360 : pairedTerms (packedRank rankData) 533974900 812 15360 = 16257541 := by
+  let rows : List (ℕ × ℕ) := [(32,5947),(32,5924),(32,7842),(32,7804),(32,9707),(32,7718),(32,5763),(32,9547),(32,3796),(32,9435),(32,5621),(32,3731),(32,5570),(32,5537),(32,5507),(32,9119),(32,9076),(32,0),(32,10798),(32,7148),(32,8878),(32,1766),(32,5270),(32,8716),(32,5199),(32,5164),(32,5137),(32,1701),(32,10161),(32,6730),(32,5019),(32,1668)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+14336) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction14336 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction16384 : pairedTerms (packedRank rankData) 533974900 812 16384 = 16409966 := by
+  let rows : List (ℕ × ℕ) := [(32,6620),(32,6567),(32,4901),(32,1629),(32,3240),(32,8048),(32,3203),(32,6352),(32,6313),(32,4702),(32,3118),(32,4643),(32,4619),(32,4586),(32,6077),(32,4527),(32,6000),(32,4476),(32,2972),(32,2957),(32,5880),(32,1460),(32,7268),(32,5770),(32,2869),(32,5710),(32,7090),(32,4230),(32,4194),(32,4168),(32,2758),(32,5478)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+15360) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction15360 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction17408 : pairedTerms (packedRank rankData) 533974900 812 17408 = 16541400 := by
+  let rows : List (ℕ × ℕ) := [(32,4085),(32,4062),(32,1345),(32,5349),(32,5309),(32,5272),(32,6540),(32,3892),(32,5161),(32,5129),(32,2546),(32,5059),(32,5031),(32,2499),(32,3723),(32,3700),(32,3671),(32,3641),(32,3621),(32,2401),(32,4776),(32,2368),(32,7056),(32,3502),(32,5800),(32,1153),(32,5720),(32,3405),(32,3384),(32,5605),(32,2220),(32,4409)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+16384) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction16384 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction18432 : pairedTerms (packedRank rankData) 533974900 812 18432 = 16633983 := by
+  let rows : List (ℕ × ℕ) := [(32,4372),(32,3260),(32,6446),(32,2128),(32,4229),(32,2099),(32,5209),(32,3105),(32,3079),(32,4072),(32,2023),(32,3009),(32,996),(32,1975),(32,2933),(32,3868),(32,2876),(32,2853),(32,1890),(32,1876),(32,934),(32,4628),(32,918),(32,2741),(32,2716),(32,2692),(32,3556),(32,885),(32,2625),(32,1739),(32,3447),(32,3404)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+17408) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction17408 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction19456 : pairedTerms (packedRank rankData) 533974900 812 19456 = 16712362 := by
+  let rows : List (ℕ × ℕ) := [(32,3357),(32,1662),(32,2479),(32,0),(32,4890),(32,4822),(32,3181),(32,3932),(32,2338),(32,3090),(32,2297),(32,2274),(32,0),(32,2247),(32,2969),(32,2927),(32,2176),(32,2863),(32,1417),(32,2109),(32,2082),(32,2062),(32,3397),(32,2670),(32,1975),(32,2605),(32,1931),(32,2552),(32,2527),(32,2494),(32,1840),(32,1214)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+18432) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction18432 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction20480 : pairedTerms (packedRank rankData) 533974900 812 20480 = 16761797 := by
+  let rows : List (ℕ × ℕ) := [(32,1804),(32,1189),(32,3515),(32,1732),(32,1711),(32,1692),(32,1665),(32,1648),(32,2165),(32,536),(32,1585),(32,1564),(32,1030),(32,1020),(32,2513),(32,2469),(32,1455),(32,0),(32,1421),(32,2322),(32,1372),(32,1362),(32,1336),(32,2622),(32,1283),(32,422),(32,1250),(32,2047),(32,2001),(32,1176),(32,387),(32,1141)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+19456) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction19456 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction21504 : pairedTerms (packedRank rankData) 533974900 812 21504 = 16791317 := by
+  let rows : List (ℕ × ℕ) := [(32,1494),(32,735),(32,1084),(32,1771),(32,347),(32,684),(32,1680),(32,1317),(32,1599),(32,1561),(32,615),(32,1196),(32,587),(32,1152),(32,846),(32,1098),(32,538),(32,1314),(32,763),(32,494),(32,728),(32,477),(32,936),(32,907),(32,1095),(32,844),(32,812),(32,586),(32,376),(32,361),(32,1028),(32,495)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+20480) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=1024) rows q19Correction20480 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 0 in
+private theorem q19Correction22296 : pairedTerms (packedRank rankData) 533974900 812 22296 = 16797332 := by
+  let rows : List (ℕ × ℕ) := [(32,158),(32,460),(32,585),(32,276),(32,400),(32,378),(32,242),(32,569),(32,108),(32,304),(32,377),(32,413),(32,302),(32,212),(32,259),(32,177),(32,107),(32,151),(32,126),(32,72),(32,95),(32,102),(32,87),(32,51),(24,4)]
+  have ok : pairChunksOK (packedRank rankData) 533974900 (812+21504) rows = true := by
+    dsimp only [rows]
+    repeat' (apply pairChunks_cons; · decide +kernel)
+    rfl
+  exact sumFromRows (b:=792) rows q19Correction21504 ok (by decide +kernel) (by decide +kernel)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 12000 in
+private theorem q19_partner_endpoint : Nat.count Nat.Prime 533974901 = 28048456 := by
+  let rank := packedRank rankData
+  have reads : ∀ z < 1262592, rank z = Nat.count Nat.Prime z := fun z hz => unifiedRank_sound z (by omega)
+  have cut : Nat.count Nat.Prime 812 = 141 :=
+    (reads 812 (by decide)).symm.trans (by decide +kernel : packedRank rankData 812 = 141)
+  have sum := (pairedTerms_sum (packedRank rankData) 533974900 812 22296).symm.trans q19Correction22296
+  have p := @rank_interval_transfer 533974900 812 22296 1262592 16797332 rank
+    (by decide) (by decide +kernel) (by decide +kernel) (by decide) reads sum
+  exact @count_from_meissel_values 811 533974900 44845648 141 16797332 28048456
+    (by decide) (by decide) (by decide) q19Survivors cut p (by decide)
 
 namespace PartnerGap
 
@@ -6107,195 +5251,60 @@ end PartnerGap
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed4 : aboveWheel cut4 12879858 = 2943967 := by decide +kernel
+private theorem batch12879858Base : aboveWheel cut4 12879858 = 2943967 := by decide +kernel
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed5 : aboveWheel cut5 12879858 = 2676334 :=
-  addPrime (p:=11) (q:=1170896) (prior:=2943967) (below:=267633) cut4 (by decide) (by decide) nearFifteenFixed4 (by decide +kernel) (by decide)
+private theorem batch12879858At12 : aboveWheel cut12 12879858 = 1915507 := by
+  let rows : List PhiRow := [(11,267633,267633),(13,226459,205872),(17,173174,145321),(19,154945,122376),(23,127998,95770),(29,101517,72652),(31,94966,65622),(37,79566,53214)]
+  have ok : phiRowsOK cut4 12879858 (cut4.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut4) (trail:=cut4.take 0) (initial:=2943967) rows batch12879858Base ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed6 : aboveWheel cut6 12879858 = 2470462 :=
-  addPrime (p:=13) (q:=990758) (prior:=2676334) (below:=205872) cut5 (by decide) (by decide) nearFifteenFixed5 (by decide +kernel) (by decide)
+private theorem batch12879858At20 : aboveWheel cut20 12879858 = 1645625 := by
+  let rows : List PhiRow := [(41,46738,46738),(43,44559,43492),(47,40777,38889),(53,36165,33778),(59,32484,29780),(61,31427,28322),(67,28614,25349),(71,27001,23534)]
+  have ok : phiRowsOK cut12 12879858 (cut12.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut12) (trail:=cut12.take 0) (initial:=1915507) rows batch12879858At12 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed7 : aboveWheel cut7 12879858 = 2325141 :=
-  addPrime (p:=17) (q:=757638) (prior:=2470462) (below:=145321) cut6 (by decide) (by decide) nearFifteenFixed6 (by decide +kernel) (by decide)
+private theorem batch12879858At32 : aboveWheel cut32 12879858 = 1457365 := by
+  let rows : List PhiRow := [(73,22539,22539),(79,20822,20510),(83,19812,19235),(89,18458,17666),(97,16928,15979),(101,16239,15136),(103,15927,14667),(107,15324,13942),(109,15039,13520),(113,14497,12883),(127,12886,11322),(131,12489,10861)]
+  have ok : phiRowsOK cut20 12879858 (cut20.take 0) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut20.take 0) (initial:=1645625) rows batch12879858At20 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed8 : aboveWheel cut8 12879858 = 2202765 :=
-  addPrime (p:=19) (q:=677887) (prior:=2325141) (below:=122376) cut7 (by decide) (by decide) nearFifteenFixed7 (by decide +kernel) (by decide)
+private theorem batch12879858At44 : aboveWheel cut44 12879858 = 1357702 := by
+  let rows : List PhiRow := [(137,11939,10284),(139,11758,10038),(149,10964,9275),(151,10816,9080),(157,10398,8669),(163,10004,8278),(167,9759,8023),(173,9419,7699),(179,9097,7400),(181,8993,7275),(191,8523,6873),(193,8430,6769)]
+  have ok : phiRowsOK cut20 12879858 (cut32.take 12) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut32.take 12) (initial:=1457365) rows batch12879858At32 ok (by decide +kernel) (by decide +kernel)
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed9 : aboveWheel cut9 12879858 = 2106995 :=
-  addPrime (p:=23) (q:=559993) (prior:=2202765) (below:=95770) cut8 (by decide) (by decide) nearFifteenFixed8 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed10 : aboveWheel cut10 12879858 = 2034343 :=
-  addPrime (p:=29) (q:=444133) (prior:=2106995) (below:=72652) cut9 (by decide) (by decide) nearFifteenFixed9 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed11 : aboveWheel cut11 12879858 = 1968721 :=
-  addPrime (p:=31) (q:=415479) (prior:=2034343) (below:=65622) cut10 (by decide) (by decide) nearFifteenFixed10 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed12 : aboveWheel cut12 12879858 = 1915507 :=
-  addPrime (p:=37) (q:=348104) (prior:=1968721) (below:=53214) cut11 (by decide) (by decide) nearFifteenFixed11 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed13 : aboveWheel cut13 12879858 = 1868769 :=
-  addPrime (p:=41) (q:=314142) (prior:=1915507) (below:=46738) cut12 (by decide) (by decide) nearFifteenFixed12 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed14 : aboveWheel cut14 12879858 = 1825277 :=
-  addPrime (p:=43) (q:=299531) (prior:=1868769) (below:=43492) cut13 (by decide) (by decide) nearFifteenFixed13 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed15 : aboveWheel cut15 12879858 = 1786388 :=
-  addPrime (p:=47) (q:=274039) (prior:=1825277) (below:=38889) cut14 (by decide) (by decide) nearFifteenFixed14 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed16 : aboveWheel cut16 12879858 = 1752610 :=
-  addPrime (p:=53) (q:=243016) (prior:=1786388) (below:=33778) cut15 (by decide) (by decide) nearFifteenFixed15 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed17 : aboveWheel cut17 12879858 = 1722830 :=
-  addPrime (p:=59) (q:=218302) (prior:=1752610) (below:=29780) cut16 (by decide) (by decide) nearFifteenFixed16 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed18 : aboveWheel cut18 12879858 = 1694508 :=
-  addPrime (p:=61) (q:=211145) (prior:=1722830) (below:=28322) cut17 (by decide) (by decide) nearFifteenFixed17 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed19 : aboveWheel cut19 12879858 = 1669159 :=
-  addPrime (p:=67) (q:=192236) (prior:=1694508) (below:=25349) cut18 (by decide) (by decide) nearFifteenFixed18 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed20 : aboveWheel cut20 12879858 = 1645625 :=
-  addPrime (p:=71) (q:=181406) (prior:=1669159) (below:=23534) cut19 (by decide) (by decide) nearFifteenFixed19 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed21 : aboveWheel cut21 12879858 = 1623086 :=
-  addPrime (p:=73) (q:=176436) (prior:=1645625) (below:=22539) cut20 (by decide) (by decide) nearFifteenFixed20 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed22 : aboveWheel cut22 12879858 = 1602576 :=
-  addPrime (p:=79) (q:=163036) (prior:=1623086) (below:=20510) cut21 (by decide) (by decide) nearFifteenFixed21 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed23 : aboveWheel cut23 12879858 = 1583341 :=
-  addPrime (p:=83) (q:=155179) (prior:=1602576) (below:=19235) cut22 (by decide) (by decide) nearFifteenFixed22 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed24 : aboveWheel cut24 12879858 = 1565675 :=
-  addPrime (p:=89) (q:=144717) (prior:=1583341) (below:=17666) cut23 (by decide) (by decide) nearFifteenFixed23 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed25 : aboveWheel cut25 12879858 = 1549696 :=
-  addPrime (p:=97) (q:=132782) (prior:=1565675) (below:=15979) cut24 (by decide) (by decide) nearFifteenFixed24 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed26 : aboveWheel cut26 12879858 = 1534560 :=
-  addPrime (p:=101) (q:=127523) (prior:=1549696) (below:=15136) cut25 (by decide) (by decide) nearFifteenFixed25 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed27 : aboveWheel cut27 12879858 = 1519893 :=
-  addPrime (p:=103) (q:=125047) (prior:=1534560) (below:=14667) cut26 (by decide) (by decide) nearFifteenFixed26 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed28 : aboveWheel cut28 12879858 = 1505951 :=
-  addPrime (p:=107) (q:=120372) (prior:=1519893) (below:=13942) cut27 (by decide) (by decide) nearFifteenFixed27 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed29 : aboveWheel cut29 12879858 = 1492431 :=
-  addPrime (p:=109) (q:=118163) (prior:=1505951) (below:=13520) cut28 (by decide) (by decide) nearFifteenFixed28 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed30 : aboveWheel cut30 12879858 = 1479548 :=
-  addPrime (p:=113) (q:=113981) (prior:=1492431) (below:=12883) cut29 (by decide) (by decide) nearFifteenFixed29 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed31 : aboveWheel cut31 12879858 = 1468226 :=
-  addPrime (p:=127) (q:=101416) (prior:=1479548) (below:=11322) cut30 (by decide) (by decide) nearFifteenFixed30 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed32 : aboveWheel cut32 12879858 = 1457365 :=
-  addPrime (p:=131) (q:=98319) (prior:=1468226) (below:=10861) cut31 (by decide) (by decide) nearFifteenFixed31 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed33 : aboveWheel cut33 12879858 = 1447081 :=
-  addPrime (p:=137) (q:=94013) (prior:=1457365) (below:=10284) cut32 (by decide) (by decide) nearFifteenFixed32 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed34 : aboveWheel cut34 12879858 = 1437043 :=
-  addPrime (p:=139) (q:=92660) (prior:=1447081) (below:=10038) cut33 (by decide) (by decide) nearFifteenFixed33 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed35 : aboveWheel cut35 12879858 = 1427768 :=
-  addPrime (p:=149) (q:=86442) (prior:=1437043) (below:=9275) cut34 (by decide) (by decide) nearFifteenFixed34 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed36 : aboveWheel cut36 12879858 = 1418688 :=
-  addPrime (p:=151) (q:=85297) (prior:=1427768) (below:=9080) cut35 (by decide) (by decide) nearFifteenFixed35 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed37 : aboveWheel cut37 12879858 = 1410019 :=
-  addPrime (p:=157) (q:=82037) (prior:=1418688) (below:=8669) cut36 (by decide) (by decide) nearFifteenFixed36 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed38 : aboveWheel cut38 12879858 = 1401741 :=
-  addPrime (p:=163) (q:=79017) (prior:=1410019) (below:=8278) cut37 (by decide) (by decide) nearFifteenFixed37 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed39 : aboveWheel cut39 12879858 = 1393718 :=
-  addPrime (p:=167) (q:=77124) (prior:=1401741) (below:=8023) cut38 (by decide) (by decide) nearFifteenFixed38 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed40 : aboveWheel cut40 12879858 = 1386019 :=
-  addPrime (p:=173) (q:=74450) (prior:=1393718) (below:=7699) cut39 (by decide) (by decide) nearFifteenFixed39 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed41 : aboveWheel cut41 12879858 = 1378619 :=
-  addPrime (p:=179) (q:=71954) (prior:=1386019) (below:=7400) cut40 (by decide) (by decide) nearFifteenFixed40 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed42 : aboveWheel cut42 12879858 = 1371344 :=
-  addPrime (p:=181) (q:=71159) (prior:=1378619) (below:=7275) cut41 (by decide) (by decide) nearFifteenFixed41 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed43 : aboveWheel cut43 12879858 = 1364471 :=
-  addPrime (p:=191) (q:=67433) (prior:=1371344) (below:=6873) cut42 (by decide) (by decide) nearFifteenFixed42 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed44 : aboveWheel cut44 12879858 = 1357702 :=
-  addPrime (p:=193) (q:=66735) (prior:=1364471) (below:=6769) cut43 (by decide) (by decide) nearFifteenFixed43 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed45 : aboveWheel cut45 12879858 = 1351091 :=
-  addPrime (p:=197) (q:=65379) (prior:=1357702) (below:=6611) cut44 (by decide) (by decide) nearFifteenFixed44 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed46 : aboveWheel cut46 12879858 = 1344567 :=
-  addPrime (p:=199) (q:=64722) (prior:=1351091) (below:=6524) cut45 (by decide) (by decide) nearFifteenFixed45 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed47 : aboveWheel cut47 12879858 = 1338412 :=
-  addPrime (p:=211) (q:=61041) (prior:=1344567) (below:=6155) cut46 (by decide) (by decide) nearFifteenFixed46 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed48 : aboveWheel cut48 12879858 = 1332583 :=
-  addPrime (p:=223) (q:=57757) (prior:=1338412) (below:=5829) cut47 (by decide) (by decide) nearFifteenFixed47 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed49 : aboveWheel cut49 12879858 = 1326865 :=
-  addPrime (p:=227) (q:=56739) (prior:=1332583) (below:=5718) cut48 (by decide) (by decide) nearFifteenFixed48 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed50 : aboveWheel cut50 12879858 = 1321201 :=
-  addPrime (p:=229) (q:=56243) (prior:=1326865) (below:=5664) cut49 (by decide) (by decide) nearFifteenFixed49 (by decide +kernel) (by decide)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 12000 in
-private theorem nearFifteenFixed51 : aboveWheel cut51 12879858 = 1315634 :=
-  addPrime (p:=233) (q:=55278) (prior:=1321201) (below:=5567) cut50 (by decide) (by decide) nearFifteenFixed50 (by decide +kernel) (by decide)
+private theorem batch12879858At51 : aboveWheel cut51 12879858 = 1315634 := by
+  let rows : List PhiRow := [(197,8257,6611),(199,8172,6524),(211,7703,6155),(223,7286,5829),(227,7150,5718),(229,7085,5664),(233,6964,5567)]
+  have ok : phiRowsOK cut20 12879858 (cut44.take 24) rows = true := by
+    dsimp only [rows]
+    repeat' (apply phiRows_cons; · decide +kernel)
+    rfl
+  exact phiRows_value (base:=cut20) (trail:=cut44.take 24) (initial:=1357702) rows batch12879858At44 ok (by decide +kernel) (by decide +kernel)
+
+private theorem nearFifteenFixed51 : aboveWheel cut51 12879858 = 1315634 := batch12879858At51
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenSurvivors : roughCount 234 12879858 = 1315634 := by
@@ -6329,9 +5338,7 @@ private theorem nearFifteenPacked1 : pairedTerms wideRank 12879858 235 256 = 162
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+128) 128 = 67389 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=128) (b:=128) (left:=94703) (right:=67389) nearFifteenPacked0 here (by decide)
+  exact sumFromRows (b:=128) rows nearFifteenPacked0 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPacked2 : pairedTerms wideRank 12879858 235 384 = 211593 := by
@@ -6340,9 +5347,7 @@ private theorem nearFifteenPacked2 : pairedTerms wideRank 12879858 235 384 = 211
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+256) 128 = 49501 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=256) (b:=128) (left:=162092) (right:=49501) nearFifteenPacked1 here (by decide)
+  exact sumFromRows (b:=128) rows nearFifteenPacked1 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPacked3 : pairedTerms wideRank 12879858 235 512 = 250269 := by
@@ -6351,9 +5356,7 @@ private theorem nearFifteenPacked3 : pairedTerms wideRank 12879858 235 512 = 250
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+384) 128 = 38676 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=384) (b:=128) (left:=211593) (right:=38676) nearFifteenPacked2 here (by decide)
+  exact sumFromRows (b:=128) rows nearFifteenPacked2 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPacked4 : pairedTerms wideRank 12879858 235 1024 = 350837 := by
@@ -6362,9 +5365,7 @@ private theorem nearFifteenPacked4 : pairedTerms wideRank 12879858 235 1024 = 35
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+512) 512 = 100568 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=512) (b:=512) (left:=250269) (right:=100568) nearFifteenPacked3 here (by decide)
+  exact sumFromRows (b:=512) rows nearFifteenPacked3 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPacked5 : pairedTerms wideRank 12879858 235 1664 = 419269 := by
@@ -6373,9 +5374,7 @@ private theorem nearFifteenPacked5 : pairedTerms wideRank 12879858 235 1664 = 41
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+1024) 640 = 68432 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1024) (b:=640) (left:=350837) (right:=68432) nearFifteenPacked4 here (by decide)
+  exact sumFromRows (b:=640) rows nearFifteenPacked4 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPacked6 : pairedTerms wideRank 12879858 235 2688 = 466942 := by
@@ -6384,9 +5383,7 @@ private theorem nearFifteenPacked6 : pairedTerms wideRank 12879858 235 2688 = 46
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+1664) 1024 = 47673 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=1664) (b:=1024) (left:=419269) (right:=47673) nearFifteenPacked5 here (by decide)
+  exact sumFromRows (b:=1024) rows nearFifteenPacked5 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPacked7 : pairedTerms wideRank 12879858 235 3354 = 473702 := by
@@ -6395,9 +5392,7 @@ private theorem nearFifteenPacked7 : pairedTerms wideRank 12879858 235 3354 = 47
     dsimp only [rows]
     repeat' (apply pairChunks_cons; · decide +kernel)
     rfl
-  have here : pairedTerms wideRank 12879858 (235+2688) 666 = 6760 :=
-    pairChunks_value rows ok (by decide +kernel) (by decide +kernel)
-  exact pairedTerms_join (a:=2688) (b:=666) (left:=466942) (right:=6760) nearFifteenPacked6 here (by decide)
+  exact sumFromRows (b:=666) rows nearFifteenPacked6 ok (by decide +kernel) (by decide +kernel)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 12000 in
 private theorem nearFifteenPairs : ∃ rank : ℕ → ℕ, (∀ z < 102400, rank z = Nat.count Nat.Prime z) ∧
@@ -7151,6 +6146,18 @@ theorem remaining_two_partners
     (70883561 ∈ { m : ℕ | 0 < m ∧ (m+201089) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (201089-1)) }) :=
   ⟨A247824EndpointCounts.PartnerGap.partner201023 input_endpoint_counts.1 a,
    A247824EndpointCounts.PartnerGap.partner201089 input_endpoint_counts.1 b⟩
+
+/-- The quotient-19 partner interval starts at prime number 28,048,457. -/
+theorem quotient_nineteen_endpoint : Nat.count Nat.Prime 533974901 = 28048456 :=
+  A247824EndpointCounts.q19_partner_endpoint
+
+/-- Every index in the opening interval except 201089 has a verified divisibility witness. -/
+theorem first_window_except_one (n : ℕ) (low : 201001 ≤ n) (high : n ≤ 201128) (excluded : n ≠ 201089) :
+    ({ m : ℕ | 0 < m ∧ (m+n) ∣ (Nat.nth Nat.Prime (m-1)+Nat.nth Nat.Prime (n-1)) }).Nonempty := by
+  by_cases first : n = 201023
+  · subst n
+    exact ⟨28048457,A247824EndpointCounts.PartnerGap.partner201023 input_endpoint_counts.1 quotient_nineteen_endpoint⟩
+  · exact first_window_except_two n low high (by simp [first,excluded])
 
 theorem main : H1 → H2 → H3 → OMA.R_OeisA247824_conjecture_1_R1_H1_R1_H3_R1.H2 := by
   intro anchors checks sieve n lower upper
