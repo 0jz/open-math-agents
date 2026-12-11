@@ -3,6 +3,8 @@ import Mathlib.Data.Nat.ChineseRemainder
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.NumberTheory.Primorial
+import Mathlib.NumberTheory.AlmostPrime
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.Tactic.ReduceModChar
 
@@ -30,6 +32,13 @@ forbidden residues of larger primes in dyadic intervals. For each input above
 100 million it gives eight splits where both candidates survive to a cutoff of
 order (log n)^(9/8). A short-summand version gives upper and lower bounds on the least prime factor
 of either candidate if it is composite.
+
+The power sieve below strengthens this to a uniform polynomial cutoff.
+For every n > 357 there are at least fifteen choices of a with 0 < 3a < n
+such that every prime divisor p of either 6a(n−3a) ± 1 satisfies p^48 > n.
+In particular each number has at most 95 prime factors with multiplicity.
+This is a simultaneous almost-prime result. The exact twin-prime conditions
+in both remaining hypotheses are unchanged.
 -/
 namespace OMA.R_oeis_a219842_R1_H4_R1
 
@@ -6284,6 +6293,720 @@ theorem residual_factor {n a k z v : ℕ} (ha : 0 < a) (hb : 3*a < n) (hshort : 
     _ = 3^k*(x^k*n^k) := by simp only [mul_pow]
     _ ≤ 3^k*(n*n^k) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hshort.le)
     _ = _ := by rw [pow_succ']
+
+
+namespace PowerSieve
+open Finset
+
+/-- All the primes in T divide the difference, so their product does too. -/
+private theorem same_residue {T : Finset ℕ} (hp : ∀ p ∈ T, p.Prime)
+    {x y : ℕ} (h : ∀ p ∈ T, x%p = y%p) : x % (∏ p ∈ T, p) = y % (∏ p ∈ T, p) := by
+  have forward (u v : ℕ) (hle : u ≤ v) (he : ∀ p ∈ T, u%p=v%p) :
+      u ≡ v [MOD ∏ p ∈ T, p] := by
+    apply (Nat.modEq_iff_dvd' hle).mpr
+    exact Finset.prod_primes_dvd _ (fun p hq => (hp p hq).prime)
+      (fun p hq => (Nat.modEq_iff_dvd' hle).mp (he p hq))
+  rcases le_total x y with hle|hle
+  · exact forward x y hle h
+  · exact (forward y x hle fun p hq => (h p hq).symm).symm
+
+private theorem mul_rate_budget {v x e r : ℝ} (hV : 0 ≤ v) (hx : 0 ≤ x)
+    (he : 1 ≤ e) (hr : 0 ≤ r) :
+    (1+e)*v*x ≤ ((1-r)+e*(1+3*r))*v*x := by
+  have hh := mul_nonneg (sub_nonneg.mpr he) hr
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by nlinarith) hV) hx
+
+/-- Quantitative error recurrence when deleting one more set of residues.
+For a very short interval, nonnegativity and the preceding upper bound suffice. -/
+private theorem error_step {u v y e old new deleted : ℝ}
+    (hu : 0 ≤ u) (hu' : u < 1) (hv : 0 ≤ v) (hy : 0 ≤ y) (he : 0 ≤ e)
+    (hold : |old - y*v| ≤ e*y*v) (hsplit : new = old - deleted)
+    (hnew : 0 ≤ new) (hdel : 0 ≤ deleted)
+    (hrec : 1 ≤ e ∨ |deleted - u*y*v| ≤ 3*e*u*y*v) :
+    |new - y*((1-u)*v)| ≤ e*((1+3*u)/(1-u))*y*((1-u)*v) := by
+  rw [show e*((1+3*u)/(1-u))*y*((1-u)*v) = e*(1+3*u)*y*v by
+    have hne : 1-u ≠ 0 := by linarith
+    field_simp]
+  rcases hrec with h|h
+  · have hm := mul_rate_budget hv hy h hu
+    have hlow := mul_nonneg (mul_nonneg (sub_nonneg.mpr h) hy) hv
+    have hterm := mul_nonneg (mul_nonneg (mul_nonneg he hu) hy) hv
+    have hterm' := mul_nonneg (mul_nonneg hu hy) hv
+    rw [abs_le] at hold ⊢
+    constructor <;> linarith
+  · rw [abs_le] at hold h ⊢
+    constructor <;> linarith
+
+/-- If every forbidden class has discrepancy bounded by 3e on restriction,
+the union has the corresponding error multiplied by its local proportion. -/
+private theorem fibers_error {s : Finset ℕ} (f : ℕ → ℝ) (p : ℕ) (v e y : ℝ)
+    (h : ∀ b ∈ s, |f b - (y/p)*v| ≤ 3*e*(y/p)*v) :
+    |(∑ b ∈ s, f b) - (s.card/(p:ℝ))*y*v| ≤ 3*e*(s.card/(p:ℝ))*y*v := by
+  have hsum := (Finset.abs_sum_le_sum_abs (fun b => f b - (y/p)*v) s).trans (Finset.sum_le_sum h)
+  rw [sum_sub_distrib, sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul] at hsum
+  rw [show (s.card/(p:ℝ))*y*v=(s.card:ℝ)*(y/p*v) by ring,
+    show 3*e*(s.card/(p:ℝ))*y*v=(s.card:ℝ)*(3*e*(y/p)*v) by ring]
+  exact hsum
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 4000 in
+/-- At least fifteen positive splits simultaneously avoid every prime through
+2^j once n is at least 2^(38(j+1)+1). The cutoff is a fixed power of n. -/
+theorem power_sieve (n j : ℕ) (hj : 2 ≤ j) (hn : 2^(38*(j+1)+1) ≤ n) :
+    ∃ A : Finset ℕ, 15 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧
+      ∀ p, p.Prime → p ≤ 2^j → ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  /- Numbers remaining after the tests at the primes in P. -/
+  let sift (B : ℕ → Finset ℕ) (A P : Finset ℕ) : Finset ℕ :=
+    A.filter fun x => ∀ p ∈ P, x % p ∉ B p
+
+  let rate (B : ℕ → Finset ℕ) (p : ℕ) : ℝ := (B p).card / (p : ℝ)
+
+  let density (B : ℕ → Finset ℕ) (P : Finset ℕ) : ℝ :=
+    ∏ p ∈ P, (1 - rate B p)
+
+  /- The discrepancy of every choice of one residue at each prime is at most
+  one. The real number Y is the length before rounding. -/
+  let Uniform (A P : Finset ℕ) (Y : ℝ) : Prop :=
+    ∀ T ⊆ P, ∀ r : ℕ → ℕ, (∀ p ∈ T, r p < p) →
+      |((A.filter fun x => ∀ p ∈ T, x % p = r p).card : ℝ) -
+        Y / (∏ p ∈ T, (p : ℝ))| ≤ 1
+
+  have uniform_empty {A P : Finset ℕ} {Y : ℝ} (h : Uniform A P Y) :
+      |(A.card : ℝ) - Y| ≤ 1 := by
+    simpa using h ∅ (empty_subset _) (fun _ => 0) (by simp)
+
+  have uniform_mono {A P Q : Finset ℕ} {Y : ℝ}
+      (h : Uniform A P Y) (hs : Q ⊆ P) : Uniform A Q Y :=
+    fun T hT => h T (hT.trans hs)
+
+  have uniform_restrict {A P : Finset ℕ} {Y : ℝ} {p b : ℕ}
+      (h : Uniform A (insert p P) Y) (hn : p ∉ P) (hb : b < p) :
+      Uniform (A.filter (fun x => x % p = b)) P (Y/p) := by
+    intro T hT r hr
+    have hpt : p ∉ T := fun hp => hn (hT hp)
+    let f (q : ℕ) := if q = p then b else r q
+    have hs : ∀ q ∈ T, f q = r q := fun q hq => if_neg (by rintro rfl; exact hpt hq)
+    have hvalid : ∀ q ∈ insert p T, f q < q := by
+      intro q hq
+      rcases mem_insert.mp hq with rfl|hq
+      · simpa [f] using hb
+      · rw [hs q hq]; exact hr q hq
+    have eq : (A.filter fun x => x % p = b).filter (fun x => ∀ q ∈ T, x % q = r q) =
+        A.filter (fun x => ∀ q ∈ insert p T, x % q = f q) := by
+      ext x
+      simp only [mem_filter, forall_mem_insert, and_assoc]
+      rw [show f p=b by simp [f]]
+      exact and_congr_right fun _ => and_congr_right fun _ => forall_congr' fun q =>
+        forall_congr' fun hq => by rw [hs q hq]
+    rw [eq]
+    have H := h (insert p T) (insert_subset_insert p hT) f hvalid
+    rw [prod_insert hpt] at H
+    simpa only [div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm, mul_left_comm] using H
+
+  /- Splitting off a prime counts the previously surviving elements in its
+  forbidden fibers exactly, with no assumption of independence. -/
+  have split_count (B : ℕ → Finset ℕ) (A P : Finset ℕ) (p : ℕ) :
+      ((sift B A (insert p P)).card : ℝ) = (sift B A P).card -
+        ∑ b ∈ B p, ((sift B (A.filter (fun x => x%p=b)) P).card : ℝ) := by
+    classical
+    let W := sift B A P
+    have he (b : ℕ) : sift B (A.filter (fun x => x%p=b)) P = W.filter (fun x => x%p=b) := by
+      ext x
+      simp [sift,W,and_assoc,and_comm]
+    have hc : sift B A (insert p P) = W.filter (fun x => x%p ∉ B p) := by
+      ext x
+      simp [sift,W,and_left_comm,and_comm]
+    have hcount := sum_card_fiberwise_eq_card_filter W (B p) (fun x => x%p)
+    have htotal := card_filter_add_card_filter_not (s := W) (fun x => x%p ∈ B p)
+    rw [hc, eq_sub_iff_add_eq]
+    simp_rw [he]
+    rw [← Nat.cast_sum, hcount, ← Nat.cast_add, add_comm, htotal]
+
+  /- In X consecutive positions, any choice of one residue modulo each of a set
+  of primes occurs either floor(X/M) or ceil(X/M) times, with M their product. -/
+  have uniform_range (X : ℕ) (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime) :
+      Uniform (range X) P X := by
+    intro T hT r hr
+    have hprime (p : ℕ) (hq : p ∈ T) := hp p (hT hq)
+    let M := ∏ p ∈ T, p
+    have hM : 0 < M := Finset.prod_pos fun p hq => (hprime p hq).pos
+    have hn (p : ℕ) (hq : p ∈ T) : id p ≠ 0 := (hprime p hq).ne_zero
+    have hcop : Set.Pairwise (↑T : Set ℕ) Nat.Coprime := by
+      intro p hp q hq hne; exact (Nat.coprime_primes (hprime p hp) (hprime q hq)).mpr hne
+    let c := Nat.chineseRemainderOfFinset r id T hn hcop
+    have hc : c.val < M := Nat.chineseRemainderOfFinset_lt_prod r id hn hcop
+    let S := (range X).filter fun x => ∀ p ∈ T, x%p=r p
+    have lower : X/M ≤ S.card := by
+      rw [← card_range (X/M)]
+      apply card_le_card_of_injOn (fun t => M*t + c.val)
+      · intro t ht
+        have ht' := Finset.mem_range.mp ht
+        have hle := Nat.mul_le_mul_left M (show t+1 ≤ X/M by omega)
+        rw [Nat.mul_add, Nat.mul_one] at hle
+        have hd := Nat.mul_div_le X M
+        refine mem_filter.mpr ⟨mem_range.mpr (by dsimp; omega),?_⟩
+        intro p hq
+        have he : c.val % p = r p := Nat.mod_eq_of_modEq (c.property p hq) (hr p hq)
+        have hpM : p ∣ M := Finset.dvd_prod_of_mem (fun p : ℕ => p) hq
+        have hzero := Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left hpM t)
+        rw [Nat.add_mod,hzero,zero_add,Nat.mod_mod,he]
+      · intro i _ j _ h
+        exact Nat.eq_of_mul_eq_mul_left hM (Nat.add_right_cancel h)
+    have upper : S.card ≤ X/M + 1 := by
+      rw [← card_range (X/M + 1)]
+      apply card_le_card_of_injOn (fun x => x/M)
+      · intro x hx
+        exact mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (mem_range.mp (mem_filter.mp hx).1).le))
+      · intro x hx y hy h
+        have he : x%M = y%M := same_residue hprime fun p hq =>
+          ((mem_filter.mp hx).2 p hq).trans ((mem_filter.mp hy).2 p hq).symm
+        change x/M=y/M at h
+        have eq := Nat.mod_add_div x M
+        rw [he, h, Nat.mod_add_div] at eq
+        exact eq.symm
+    have hM' : (0:ℝ) < M := by exact_mod_cast hM
+    have hu : (X:ℝ)/M ≤ ↑(X/M)+1 := by
+      apply (div_le_iff₀ hM').mpr
+      exact_mod_cast (by rw [Nat.mul_comm]; exact (Nat.lt_mul_div_succ X hM).le :
+        X ≤ (X/M+1)*M)
+    have hl : ((X/M:ℕ):ℝ) ≤ (X:ℝ)/M := by
+      apply (le_div_iff₀ hM').mpr
+      exact_mod_cast Nat.div_mul_le_self X M
+    have hl' : ((X/M:ℕ):ℝ) ≤ S.card := by exact_mod_cast lower
+    have hu' : (S.card:ℝ) ≤ ((X/M:ℕ):ℝ)+1 := by exact_mod_cast upper
+    rw [← Nat.cast_prod]
+    change |(S.card:ℝ)-(X:ℝ)/M| ≤ 1
+    rw [abs_le]
+    constructor <;> linarith
+
+  let band (j : ℕ) : Finset ℕ := (Ioc (2^j) (2*2^j)).filter Nat.Prime
+  let primesTo (j : ℕ) : Finset ℕ := (Ioc 4 (2^j)).filter Nat.Prime
+
+  /- Relative discrepancy budget at the start of the j-th dyadic interval,
+  when the length prior to rounding is at least 2^N. -/
+  let budget (j N : ℕ) : ℝ := (37*((j:ℝ)+1)/(N+1))^40
+
+  have budget_pos (j N : ℕ) : 0 < budget j N := by unfold budget; positivity
+
+  have budget_large {j N : ℕ} (h : N+1 ≤ 37*(j+1)) : 1 ≤ budget j N := by
+    apply one_le_pow₀
+    rw [one_le_div (by positivity)]
+    exact_mod_cast h
+
+  have budget_restrict {j N : ℕ} (h : 37*(j+1) ≤ N+1) :
+      budget j (N-(j+1)) ≤ 3*budget j N := by
+    have hle : j+1 ≤ N := by omega
+    have hN : ((N:ℝ)+1) ≤ (37/36:ℝ)*((N-(j+1):ℕ)+1 : ℝ) := by
+      have h' : (37:ℝ)*(j+1) ≤ (N:ℝ)+1 := by exact_mod_cast h
+      rw [Nat.cast_sub hle, Nat.cast_add, Nat.cast_one]
+      linarith
+    have hs : (37/36:ℝ)^40 ≤ 3 := by norm_num
+    unfold budget
+    calc
+      _ ≤ ((37/36:ℝ)*(37*(j+1)/(N+1)))^40 := by
+        apply pow_le_pow_left₀ (by positivity)
+        rw [← mul_div_assoc]
+        apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+        nlinarith only [mul_le_mul_of_nonneg_left hN (by positivity : (0:ℝ) ≤ 37*(j+1))]
+      _ ≤ _ := by rw [mul_pow]; exact mul_le_mul_of_nonneg_right hs (by positivity)
+
+  /- The unit rounding discrepancy at the empty sieve fits the starting budget. -/
+  have budget_base (N : ℕ) : 1 ≤ budget 2 N * 2^N := by
+    induction N with
+    | zero => norm_num [budget]
+    | succ N ih =>
+      by_cases h : N+1+1 ≤ 37*(2+1)
+      · exact one_le_mul_of_one_le_of_one_le (budget_large h) (one_le_pow₀ (by norm_num))
+      have hratio : ((N:ℝ)+2) ≤ (61/60:ℝ)*((N:ℝ)+1) := by
+        have hn : (110:ℝ) ≤ N := by exact_mod_cast (show 110 ≤ N by omega)
+        linarith
+      have hs : (61/60:ℝ)^40 ≤ 2 := by norm_num
+      have hstep : budget 2 N ≤ 2*budget 2 (N+1) := by
+        unfold budget
+        push_cast
+        calc
+          _ ≤ ((61/60:ℝ)*(37*(2+1)/((N:ℝ)+1+1)))^40 := by
+            apply pow_le_pow_left₀ (by positivity)
+            rw [← mul_div_assoc]
+            apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+            linarith
+          _ ≤ _ := by rw [mul_pow]; exact mul_le_mul_of_nonneg_right hs (by positivity)
+      rw [pow_succ]
+      exact ih.trans (by nlinarith only [mul_le_mul_of_nonneg_right hstep (by positivity : (0:ℝ) ≤ 2^N)])
+
+  /- The relative-error inflation from adjoining a prime whose forbidden
+  proportion is u. It permits three times the previous error in the restricted problem. -/
+  let factor (B : ℕ → Finset ℕ) (p : ℕ) : ℝ :=
+    (1+3*rate B p)/(1-rate B p)
+
+  have rate_nonneg (B : ℕ → Finset ℕ) (p : ℕ) : 0 ≤ rate B p := by
+    unfold rate; positivity
+
+  have rate_lt_one {B : ℕ → Finset ℕ} {p : ℕ} (hp : 5 ≤ p) (hc : (B p).card ≤ 4) :
+      rate B p < 1 := by
+    have hpos : (0:ℝ) < p := by exact_mod_cast (show 0 < p by omega)
+    unfold rate; rw [div_lt_one hpos]
+    exact_mod_cast (show (B p).card < p by omega)
+
+  have factor_ge_one {B : ℕ → Finset ℕ} {p : ℕ} (hp : 5 ≤ p) (hc : (B p).card ≤ 4) :
+      1 ≤ factor B p := by
+    unfold factor; rw [one_le_div (sub_pos.mpr (rate_lt_one hp hc))]
+    linarith [rate_nonneg B p]
+
+  have band_lower {j p : ℕ} (hj : 2 ≤ j) (hp : p ∈ band j) : 5 ≤ p := by
+    have h := (mem_Ioc.mp (mem_filter.mp hp).1).1
+    have ht : 4 ≤ 2^j := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hj
+    omega
+
+  have factor_upper {j p : ℕ} {B : ℕ → Finset ℕ}
+      (hj : 2 ≤ j) (hp : p ∈ band j) (hc : (B p).card ≤ 4) :
+      factor B p ≤ 1+16/((2:ℝ)^j-3) := by
+    have h5 := band_lower hj hp
+    have hr := rate_lt_one h5 hc
+    have hnonneg := rate_nonneg B p
+    have hD : (4:ℝ) ≤ 2^j := by exact_mod_cast (Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hj)
+    have hp' : (2:ℝ)^j+1 ≤ p := by exact_mod_cast (mem_Ioc.mp (mem_filter.mp hp).1).1
+    have hD' : 0 < (2:ℝ)^j-3 := by linarith
+    have hrate : rate B p*((2:ℝ)^j+1) ≤ 4 := calc
+      _ ≤ rate B p*p := mul_le_mul_of_nonneg_left hp' hnonneg
+      _ = (B p).card := div_mul_cancel₀ _ (by linarith : (p:ℝ) ≠ 0)
+      _ ≤ 4 := by exact_mod_cast hc
+    unfold factor; rw [ div_le_iff₀ (by linarith : 0 < 1-rate B p)]
+    field_simp
+    nlinarith only [hrate]
+
+  have weight_bound_small (j : ℕ) (hj : 2 ≤ j) (hj' : j < 9) :
+      (1+16/((2:ℝ)^j-3))^(band j).card ≤ (((j:ℝ)+2)/(j+1))^40 := by
+    interval_cases j
+    · rw [show (band 2).card=2 by decide +kernel]; norm_num
+    · rw [show (band 3).card=2 by decide +kernel]; norm_num
+    · rw [show (band 4).card=5 by decide +kernel]; norm_num
+    · rw [show (band 5).card=7 by decide +kernel]; norm_num
+    · rw [show (band 6).card=13 by decide +kernel]; norm_num
+    · rw [show (band 7).card=23 by decide +kernel]; norm_num
+    · rw [show (band 8).card=43 by decide +kernel]; norm_num
+
+  /- The cost of all primes in a dyadic band fits the change in the
+  discrepancy budget between successive levels. -/
+  have weight_bound_large (j : ℕ) (hj : 9 ≤ j) :
+      (1+16/((2:ℝ)^j-3))^(band j).card ≤ (((j:ℝ)+2)/(j+1))^40 := by
+    let D := (2:ℝ)^j
+    have h9 : (9:ℝ) ≤ j := by exact_mod_cast hj
+    have hD : (512:ℝ) ≤ D := by
+      dsimp [D]
+      exact_mod_cast (show 512 ≤ (2:ℕ)^j from Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hj)
+    have hD' : 0 < D-3 := by linarith
+    let m := (band j).card
+    have hcard : (j:ℝ)*m ≤ 2*D := by
+      dsimp [m,D,band]; exact_mod_cast dyadic_prime_count j
+    have hratio : (m:ℝ)*(16/(D-3)) ≤ 40*(1-(((j:ℝ)+2)/(j+1))⁻¹) := by
+      rw [show 1-(((j:ℝ)+2)/(j+1))⁻¹ = 1/((j:ℝ)+2) by rw [inv_div]; field_simp; ring]
+      have hpos : (0:ℝ) < j := by linarith
+      apply le_of_mul_le_mul_left _ hpos
+      field_simp
+      nlinarith only [mul_le_mul_of_nonneg_right hcard (by positivity : 0 ≤ (j:ℝ)+2),
+        mul_nonneg (sub_nonneg.mpr h9) (by linarith : 0 ≤ D-15), hD, h9]
+    have hx : 0 < 1+16/(D-3) := by positivity
+    have hy : 0 < ((j:ℝ)+2)/(j+1) := by positivity
+    apply (Real.log_le_log_iff (pow_pos hx m) (pow_pos hy 40)).mp
+    rw [Real.log_pow,Real.log_pow]
+    push_cast
+    apply le_trans _ (hratio.trans (mul_le_mul_of_nonneg_left (Real.one_sub_inv_le_log_of_pos hy) (by norm_num)))
+    exact mul_le_mul_of_nonneg_left (by linarith [Real.log_le_sub_one_of_pos hx]) (by positivity)
+
+  have band_weight (B : ℕ → Finset ℕ) (j : ℕ) (hj : 2 ≤ j)
+      (hc : ∀ p ∈ band j, (B p).card ≤ 4) :
+      (∏ p ∈ band j, factor B p) ≤ (((j:ℝ)+2)/(j+1))^40 := by
+    have h := Finset.prod_le_prod
+      (s := band j) (f := factor B) (g := fun _ => 1+16/((2:ℝ)^j-3))
+      (fun p hp => zero_le_one.trans (factor_ge_one (band_lower hj hp) (hc p hp)))
+      (fun p hp => factor_upper hj hp (hc p hp))
+    rw [prod_const] at h
+    rcases lt_or_ge j 9 with hl|hl
+    · exact h.trans (weight_bound_small j hj hl)
+    · exact h.trans (weight_bound_large j hl)
+
+  have density_pos {B : ℕ → Finset ℕ} {P : Finset ℕ}
+      (h : ∀ p ∈ P, 5 ≤ p ∧ (B p).card ≤ 4) : 0 < density B P :=
+    Finset.prod_pos fun p hp => sub_pos.mpr (rate_lt_one (h p hp).1 (h p hp).2)
+
+  have prefix_ok {j p : ℕ} (hp : p ∈ primesTo j) : p.Prime ∧ 5 ≤ p := by
+    obtain ⟨h,hp⟩ := mem_filter.mp hp
+    exact ⟨hp,(mem_Ioc.mp h).1⟩
+
+  have by_band (B : ℕ → Finset ℕ)
+      (hgood : ∀ p, p.Prime → 5 ≤ p → (B p).card ≤ 4 ∧ ∀ b ∈ B p, b < p)
+      (j : ℕ) (hj : 2 ≤ j)
+      (hprev : ∀ (A : Finset ℕ) (Y : ℝ) (N : ℕ), 2^N ≤ Y → Uniform A (primesTo j) Y →
+        |((sift B A (primesTo j)).card : ℝ) - Y * density B (primesTo j)| ≤
+          budget j N * Y * density B (primesTo j))
+      (T : Finset ℕ) (hT : T ⊆ band j) (A : Finset ℕ) (Y : ℝ) (N : ℕ)
+      (hN : 2^N ≤ Y) (hd : Uniform A (primesTo j ∪ T) Y) :
+      |((sift B A (primesTo j ∪ T)).card : ℝ) - Y * density B (primesTo j ∪ T)| ≤
+        (budget j N * ∏ p ∈ T, factor B p) * Y * density B (primesTo j ∪ T) := by
+    induction T using Finset.induction_on generalizing A Y N with
+    | empty => simpa using hprev A Y N hN (by simpa using hd)
+    | @insert p T hp ih =>
+      obtain ⟨hpb,hT'⟩ := insert_subset_iff.mp hT
+      have h5 := band_lower hj hpb
+      obtain ⟨hrange,hprime⟩ := mem_filter.mp hpb
+      obtain ⟨hlo,hhi⟩ := mem_Ioc.mp hrange
+      obtain ⟨hcard,hres⟩ := hgood p hprime h5
+      let P := primesTo j ∪ T
+      have hnot : p ∉ P := by
+        intro hmem
+        obtain h|h := mem_union.mp hmem
+        · exact (Nat.not_le_of_gt hlo) (mem_Ioc.mp (mem_filter.mp h).1).2
+        · exact hp h
+      have hP (q : ℕ) (hq : q ∈ P) : 5 ≤ q ∧ (B q).card ≤ 4 := by
+        obtain h|h := mem_union.mp hq
+        · obtain ⟨hpr,h5q⟩ := prefix_ok h
+          exact ⟨h5q,(hgood q hpr h5q).1⟩
+        · have hq' := hT' h
+          exact ⟨band_lower hj hq',(hgood q (mem_filter.mp hq').2 (band_lower hj hq')).1⟩
+      let W := ∏ q ∈ T, factor B q
+      have hw : 1 ≤ W := Finset.one_le_prod fun q hq =>
+        factor_ge_one (band_lower hj (hT' hq)) (hgood q (mem_filter.mp (hT' hq)).2
+          (band_lower hj (hT' hq))).1
+      have hy : 0 < Y := lt_of_lt_of_le (by positivity) hN
+      have hv := density_pos hP
+      have hbudget := budget_pos j N
+      have hem : 0 ≤ budget j N * W := mul_nonneg hbudget.le (by linarith)
+      rw [union_insert] at hd ⊢
+      have hprev' := ih hT' A Y N hN (uniform_mono hd (subset_insert p P))
+      have hden : density B (insert p P) = (1-rate B p)*density B P := prod_insert hnot
+      rw [prod_insert hp, mul_comm (factor B p), ← mul_assoc (budget j N), hden]
+      let F (b : ℕ) : ℝ := (sift B (A.filter (fun x => x%p=b)) P).card
+      apply error_step (rate_nonneg B p) (rate_lt_one h5 hcard) hv.le hy.le hem hprev'
+        (split_count B A P p) (by positivity) (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _)
+      rcases le_total (N+1) (37*(j+1)) with hshort|hlong
+      · exact Or.inl (one_le_mul_of_one_le_of_one_le (budget_large hshort) hw)
+      right
+      apply fibers_error F p (density B P) (budget j N*W) Y
+      intro b hb
+      have hrs := uniform_restrict hd hnot (hres b hb)
+      have hshift : (2:ℝ)^(N-(j+1)) ≤ Y/p := by
+        apply (le_div_iff₀ (by exact_mod_cast hprime.pos : (0:ℝ) < p)).mpr
+        have hp' : (p:ℝ) ≤ 2^(j+1) := by exact_mod_cast (by rw [pow_succ']; exact hhi : p ≤ 2^(j+1))
+        calc
+          _ ≤ (2:ℝ)^(N-(j+1)) * 2^(j+1) := by gcongr
+          _ = 2^N := by rw [← pow_add, Nat.sub_add_cancel (by omega)]
+          _ ≤ _ := hN
+      have hc := ih hT' _ _ _ hshift hrs
+      apply hc.trans
+      have hw' : 0 ≤ W := by linarith
+      have he := mul_le_mul_of_nonneg_right (budget_restrict hlong) hw'
+      rw [mul_assoc] at he
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right he (by positivity)) hv.le
+
+  have next_primes (j : ℕ) (hj : 2 ≤ j) :
+      primesTo (j+1) = primesTo j ∪ band j := by
+    have hD : 4 ≤ 2^j := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hj
+    unfold primesTo band
+    rw [pow_succ', ← filter_union, Ioc_union_Ioc_eq_Ioc hD (by omega)]
+
+  have band_cost (B : ℕ → Finset ℕ) (j N : ℕ) (hj : 2 ≤ j)
+      (hc : ∀ p ∈ band j, (B p).card ≤ 4) :
+      budget j N * (∏ p ∈ band j, factor B p) ≤ budget (j+1) N := by
+    apply (mul_le_mul_of_nonneg_left (band_weight B j hj hc) (budget_pos j N).le).trans
+    unfold budget
+    rw [← mul_pow, Nat.cast_add, Nat.cast_one]
+    exact le_of_eq (by congr 1; field_simp; ring)
+
+  /- A lower and upper sieve for any choice of up to four forbidden residues
+  at every prime from 5 through 2^j, uniformly over their positions. -/
+  have discrepancy (B : ℕ → Finset ℕ)
+      (hgood : ∀ p, p.Prime → 5 ≤ p → (B p).card ≤ 4 ∧ ∀ b ∈ B p, b < p)
+      (j : ℕ) (hj : 2 ≤ j) (A : Finset ℕ) (Y : ℝ) (N : ℕ) (hN : 2^N ≤ Y)
+      (hd : Uniform A (primesTo j) Y) :
+      |((sift B A (primesTo j)).card : ℝ) - Y * density B (primesTo j)| ≤
+        budget j N * Y * density B (primesTo j) := by
+    induction j, hj using Nat.le_induction generalizing A Y N with
+    | base =>
+      have h := uniform_empty hd
+      have hb := (budget_base N).trans (mul_le_mul_of_nonneg_left hN (budget_pos 2 N).le)
+      rw [show primesTo 2=∅ by decide]
+      simpa [sift,density] using (h.trans hb)
+    | succ j hj ih =>
+      have hc (p : ℕ) (hp : p ∈ band j) := (hgood p (mem_filter.mp hp).2 (band_lower hj hp)).1
+      have hy : 0 < Y := lt_of_lt_of_le (by positivity) hN
+      have hv : 0 < density B (primesTo (j+1)) := density_pos (fun p hp =>
+        ⟨(prefix_ok hp).2,(hgood p (prefix_ok hp).1 (prefix_ok hp).2).1⟩)
+      rw [next_primes j hj] at hd hv ⊢
+      exact (by_band B hgood j hj ih (band j) (Subset.refl _) A Y N hN hd).trans
+        (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (band_cost B j N hj hc) hy.le) hv.le)
+
+  /- A lower bound on the surviving proportion. This deliberately uses the
+  same weights as the error estimate, so no prime number theorem is required. -/
+  have density_lower (B : ℕ → Finset ℕ)
+      (hc : ∀ p, p.Prime → 5 ≤ p → (B p).card ≤ 4) (j : ℕ) (hj : 2 ≤ j) :
+      1 ≤ ((j:ℝ)+1)^40 * density B (primesTo j) := by
+    induction j, hj using Nat.le_induction with
+    | base => rw [show primesTo 2 = ∅ by decide]; norm_num [density]
+    | succ j hj ih =>
+      have hcard (p : ℕ) (hp : p ∈ band j) := hc p (mem_filter.mp hp).2 (band_lower hj hp)
+      have hpos := density_pos (B := B) (P := primesTo j) (fun p hp =>
+        ⟨(prefix_ok hp).2,hc p (prefix_ok hp).1 (prefix_ok hp).2⟩)
+      have hpos' := density_pos (B := B) (P := band j) fun p hp => ⟨band_lower hj hp,hcard p hp⟩
+      have hdis : Disjoint (primesTo j) (band j) := by
+        apply disjoint_filter_filter
+        exact Ioc_disjoint_Ioc_of_le le_rfl
+      have hstep : 1 ≤ ((((j:ℝ)+2)/(j+1))^40) * density B (band j) := by
+        apply le_trans _ (mul_le_mul_of_nonneg_right (band_weight B j hj hcard) hpos'.le)
+        unfold density
+        rw [← prod_mul_distrib]
+        apply Finset.one_le_prod
+        intro p hp
+        unfold factor; rw [ div_mul_cancel₀ _ (sub_pos.mpr (rate_lt_one (band_lower hj hp) (hcard p hp))).ne']
+        linarith [rate_nonneg B p]
+      have h := one_le_mul_of_one_le_of_one_le ih hstep
+      rw [next_primes j hj, show density B (primesTo j ∪ band j) =
+        density B (primesTo j) * density B (band j) from prod_union hdis]
+      apply h.trans
+      push_cast
+      apply le_of_eq
+      rw [div_pow]
+      field_simp
+      ring
+
+  /- With length at least 2^(38(j+1)−1), at least half the predicted
+  population survives. In particular the sieve leaves at least 16 integers. -/
+  have plentiful (B : ℕ → Finset ℕ)
+      (hgood : ∀ p, p.Prime → 5 ≤ p → (B p).card ≤ 4 ∧ ∀ b ∈ B p, b < p)
+      (j N : ℕ) (hj : 2 ≤ j) (hN : 38*(j+1) ≤ N+1) :
+      let S := sift B (range (2^N)) (primesTo j)
+      ((2:ℝ)^N * density B (primesTo j) ≤ 2*(S.card:ℝ)) ∧ 16 ≤ S.card := by
+    intro S
+    let V := density B (primesTo j)
+    have hv : 0 < V := density_pos (fun p hp =>
+      ⟨(prefix_ok hp).2,(hgood p (prefix_ok hp).1 (prefix_ok hp).2).1⟩)
+    have hlen : (2:ℝ)^N ≤ ((2^N:ℕ):ℝ) := by simp
+    have hd := discrepancy B hgood j hj _ _ N hlen (uniform_range _ _ fun p hp => (prefix_ok hp).1)
+    push_cast at hd
+    change |(S.card:ℝ)-2^N*V| ≤ budget j N * 2^N*V at hd
+    have hbudget : budget j N ≤ 1/2 := by
+      have hr : 37*((j:ℝ)+1)/(N+1) ≤ 37/38 := by
+        have h : (38:ℝ)*(j+1) ≤ (N:ℝ)+1 := by exact_mod_cast hN
+        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+        linarith
+      exact (pow_le_pow_left₀ (by positivity) hr 40).trans (by norm_num)
+    have hhalf : (2:ℝ)^N * V ≤ 2*(S.card:ℝ) := by
+      have hh := mul_le_mul_of_nonneg_right hbudget (show 0 ≤ (2:ℝ)^N * V by positivity)
+      linarith [(abs_le.mp hd).1]
+    refine ⟨hhalf,?_⟩
+    have hsize : 32*((j:ℝ)+1)^40 ≤ (2:ℝ)^N := by
+      have hj' : ((j:ℝ)+1)^2 ≤ 2^(j+2) := by
+        clear hhalf hd hbudget hv V S hN
+        induction j, hj using Nat.le_induction with
+        | base => norm_num
+        | succ k hk ih =>
+          have hk' : (2:ℝ) ≤ k := by exact_mod_cast hk
+          rw [show k+1+2=k+2+1 by omega, pow_succ (2:ℝ) (k+2)]
+          push_cast
+          nlinarith
+      calc
+        _ = 32*(((j:ℝ)+1)^2)^20 := by rw [← pow_mul]
+        _ ≤ 32*((2:ℝ)^(j+2))^20 := by gcongr
+        _ = 2^(5+(j+2)*20) := by rw [pow_add (2:ℝ) 5, pow_mul (2:ℝ) (j+2)]; norm_num
+        _ ≤ _ := pow_le_pow_right₀ (by norm_num) (by omega)
+    have hden : 1 ≤ ((j:ℝ)+1)^40 * V := density_lower B (fun p hp h5 => (hgood p hp h5).1) j hj
+    have hs : (16:ℝ) ≤ S.card := by
+      linarith [mul_le_mul_of_nonneg_right hsize hv.le]
+    exact_mod_cast hs
+
+  /- A forbidden split modulo p makes one of the two neighbors zero modulo p. -/
+  let forbidden (n p : ℕ) : Finset ℕ :=
+    (range p).filter fun a =>
+      let x : ZMod p := a
+      6*x*((n : ZMod p)-3*x)=1 ∨ 6*x*((n : ZMod p)-3*x) = -1
+
+  have forbidden_ok (n p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
+      (forbidden n p).card ≤ 4 ∧ ∀ b ∈ forbidden n p, b < p := by
+    let inst : Fact p.Prime := ⟨hp⟩
+    let S := {x : ZMod p | 6*x*((n : ZMod p)-3*x)=1 ∨ 6*x*((n : ZMod p)-3*x) = -1}.toFinset
+    have hlt (b : ℕ) (hb : b ∈ forbidden n p) := mem_range.mp (mem_filter.mp hb).1
+    refine ⟨le_trans (b := S.card) ?_ (bad_card h5 n),hlt⟩
+    apply card_le_card_of_injOn (fun x : ℕ => (x : ZMod p))
+    · intro b hb
+      change (b : ZMod p) ∈ S
+      simpa only [S,Set.mem_toFinset,Set.mem_ofPred_eq] using (mem_filter.mp hb).2
+    · intro a ha b hb h
+      exact ((ZMod.natCast_eq_natCast_iff a b p).mp h).eq_of_lt_of_lt (hlt a ha) (hlt b hb)
+
+  have safe_split {n a j : ℕ} (ha : 0 < a) (hlt : 3*a < n)
+      (hs : ∀ p ∈ primesTo j, a%p ∉ forbidden n p) :
+      ∀ p, p.Prime → p ≤ 2^j → ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+    intro p hp hpz
+    let inst : Fact p.Prime := ⟨hp⟩
+    let v := 6*a*(n-3*a)
+    have hv : 0 < v := Nat.mul_pos (by omega) (by omega)
+    have safe : (v : ZMod p) ≠ 1 ∧ (v : ZMod p) ≠ -1 := by
+      by_cases h5 : 5 ≤ p
+      · have hmem : p ∈ primesTo j := mem_filter.mpr ⟨mem_Ioc.mpr ⟨h5,hpz⟩,hp⟩
+        apply not_or.mp
+        intro h
+        apply hs p hmem
+        apply mem_filter.mpr
+        refine ⟨mem_range.mpr (Nat.mod_lt a hp.pos),?_⟩
+        have hc : ((a%p : ℕ) : ZMod p) = (a : ZMod p) :=
+          (ZMod.natCast_eq_natCast_iff' ..).mpr (Nat.mod_mod _ _)
+        have he : (v : ZMod p) = 6*(a : ZMod p)*((n : ZMod p)-3*a) := by
+          dsimp [v]; push_cast [Nat.cast_sub hlt.le]; rfl
+        rw [he] at h
+        simpa only [hc] using h
+      · have hd : p ∣ 6 := by
+          have hl := hp.two_le
+          have hu : p ≤ 4 := by omega
+          have h4 : p ≠ 4 := by rintro rfl; exact (by decide : ¬ Nat.Prime 4) hp
+          rcases show p = 2 ∨ p = 3 by omega with rfl|rfl <;> decide
+        have hdiv : p ∣ v := dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hd _) _
+        rw [(ZMod.natCast_eq_zero_iff ..).mpr hdiv]; simp
+    change ¬ p ∣ v-1 ∧ ¬ p ∣ v+1
+    constructor
+    · intro h
+      have he := (ZMod.natCast_eq_zero_iff _ p).mpr h
+      rw [Nat.cast_sub (by omega), Nat.cast_one, sub_eq_zero] at he
+      exact safe.1 he
+    · intro h
+      have he := (ZMod.natCast_eq_zero_iff _ p).mpr h
+      rw [Nat.cast_add, Nat.cast_one] at he
+      exact safe.2 (eq_neg_of_add_eq_zero_left he)
+
+  let N := 38*(j+1)-1
+  let S := sift (forbidden n) (range (2^N)) (primesTo j)
+  have hc : 16 ≤ S.card := (plentiful (forbidden n) (forbidden_ok n) j N hj (by dsimp [N]; omega)).2
+  have hspace : 4*2^N ≤ n := by
+    rw [show 4*2^N = 2^(38*(j+1)+1) by
+      rw [show 38*(j+1)+1=2+N by dsimp [N]; omega,pow_add]; rfl]
+    exact hn
+  refine ⟨S.erase 0,?_,?_⟩
+  · by_cases hm : 0 ∈ S
+    · rw [card_erase_of_mem hm]; omega
+    · rw [erase_eq_of_notMem hm]; omega
+  · intro a ha
+    obtain ⟨h0,hmem⟩ := mem_erase.mp ha
+    obtain ⟨hr,hs⟩ := mem_filter.mp hmem
+    have hlt := mem_range.mp hr
+    exact ⟨by omega, by omega, safe_split (by omega) (by omega) hs⟩
+
+/-- A rough integer too small to accommodate K+1 large factors has at most
+K prime factors, counted with their multiplicities. -/
+private theorem rough_almost {z v K : ℕ} (hz : 0 < z) (hv : v ≠ 0)
+    (hu : v < z^(K+1)) (hs : ∀ p, p.Prime → p ≤ z → ¬ p ∣ v) :
+    Nat.IsAtMostAlmostPrime K v := by
+  have pow_prod (l : List ℕ) (hl : ∀ p ∈ l, z ≤ p) : z^l.length ≤ l.prod := by
+    induction l with
+    | nil => simp
+    | cons p l ih =>
+      rw [List.length_cons, pow_succ', List.prod_cons]
+      exact Nat.mul_le_mul (hl p List.mem_cons_self) (ih fun q hq => hl q (List.mem_cons_of_mem _ hq))
+  have hfact := pow_prod v.primeFactorsList (fun p hp => le_of_not_gt fun h =>
+    hs p (Nat.prime_of_mem_primeFactorsList hp) h.le (Nat.dvd_of_mem_primeFactorsList hp))
+  rw [Nat.prod_primeFactorsList hv] at hfact
+  rw [Nat.IsAtMostAlmostPrime, ArithmeticFunction.cardFactors_apply]
+  refine ⟨hv,?_⟩
+  by_contra! h
+  exact (Nat.not_le_of_gt hu) ((Nat.pow_le_pow_right hz h).trans hfact)
+
+private theorem both_almost {z v K : ℕ} (hz : 0 < z) (hv : 2 ≤ v)
+    (hu : v+1 < z^(K+1)) (hs : ∀ p, p.Prime → p ≤ z → ¬ p ∣ v-1 ∧ ¬ p ∣ v+1) :
+    Nat.IsAtMostAlmostPrime K (v-1) ∧ Nat.IsAtMostAlmostPrime K (v+1) :=
+  ⟨rough_almost hz (by omega) (by omega) (fun p hp h => (hs p hp h).1),
+   rough_almost hz (by omega) hu (fun p hp h => (hs p hp h).2)⟩
+
+private theorem wheel_splits (z n : ℕ)
+    (hroom : 3 * primorial z * 15 < n) :
+    ∃ A : Finset ℕ, 15 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧
+      ∀ p, p.Prime → p ≤ z → ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  let M := primorial z
+  have hM : 0 < M := primorial_pos _
+  change 3*M*15 < n at hroom
+  let f (t : ℕ) := M*(t+1)
+  have hinj : Function.Injective f := by
+    intro x y h
+    exact Nat.succ.inj (Nat.eq_of_mul_eq_mul_left hM h)
+  refine ⟨(range 15).image f,by rw [card_image_of_injective _ hinj,card_range],?_⟩
+  intro a ha
+  obtain ⟨t,ht,rfl⟩ := mem_image.mp ha
+  have hlow : 0 < f t := Nat.mul_pos hM (Nat.succ_pos _)
+  have hhigh : f t ≤ M*15 := Nat.mul_le_mul_left M (mem_range.mp ht)
+  have hlt : 3*f t < n := by omega
+  let v := 6*f t*(n-3*f t)
+  have hv : 2 ≤ v := by
+    exact le_trans (show 2 ≤ 6*f t by omega) (Nat.le_mul_of_pos_right _ (by omega))
+  refine ⟨hlow,hlt,?_⟩
+  intro p hp hpz
+  have hdv : p ∣ v :=
+    dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (hp.dvd_primorial_iff.mpr hpz) _) _) _
+  constructor
+  · intro d
+    have h := Nat.dvd_sub hdv d
+    rw [show v - (v-1) = 1 by omega] at h
+    exact hp.not_dvd_one h
+  · intro d
+    have h := Nat.dvd_sub d hdv
+    rw [show v+1-v = 1 by omega] at h
+    exact hp.not_dvd_one h
+
+private theorem wheel_room (z n : ℕ) (hr : 2^(2*z+6) ≤ n) :
+    3 * primorial z * 15 < n := by
+  apply lt_of_lt_of_le _ hr
+  have he : (2:ℕ)^(2*z+6)=4^z*64 := by rw [pow_add,pow_mul]; rfl
+  rw [he]
+  have hp := primorial_le_four_pow z
+  have hpos := primorial_pos z
+  omega
+
+/-- For every input in Sun's range the simultaneous cutoff z is large
+enough that z^48 exceeds n, including the finite range below the power sieve. -/
+theorem uniform_cutoff (n : ℕ) (hn : 357 < n) :
+    ∃ z : ℕ, 0 < z ∧ n < z^48 ∧ ∃ A : Finset ℕ, 15 ≤ A.card ∧ ∀ a ∈ A,
+      0 < a ∧ 3*a < n ∧
+      ∀ p, p.Prime → p ≤ z → ¬ p ∣ 6*a*(n-3*a)-1 ∧ ¬ p ∣ 6*a*(n-3*a)+1 := by
+  have hn0 : n ≠ 0 := by omega
+  by_cases h₁ : n < 2^24
+  · exact ⟨3,by decide,h₁.trans_le (by decide),wheel_splits 3 n
+      (lt_of_le_of_lt (by decide +kernel) hn)⟩
+  by_cases h₂ : n < 2^146
+  · exact ⟨9,by decide,h₂.trans_le (by decide),wheel_splits 9 n (wheel_room 9 n (le_of_not_gt h₁))⟩
+  by_cases h₃ : n < 2^(2*144+6)
+  · exact ⟨70,by decide,h₃.trans_le (by decide +kernel),wheel_splits 70 n (wheel_room 70 n (le_of_not_gt h₂))⟩
+  let L := Nat.log 2 n
+  by_cases h₄ : L < 343
+  · have hmid := Nat.lt_pow_of_log_lt (by decide : 1 < 2) (show Nat.log 2 n < 343 from h₄)
+    exact ⟨144,by decide,hmid.trans_le (by decide +kernel),wheel_splits 144 n
+      (wheel_room 144 n (le_of_not_gt h₃))⟩
+  let j := (L-1)/38-1
+  have hj : 8 ≤ j := by dsimp [j]; omega
+  have hscale : 2^(38*(j+1)+1) ≤ n := (Nat.le_log_iff_pow_le (by decide) hn0).mp
+    (show 38*(j+1)+1 ≤ L by dsimp [j]; omega)
+  have hu : n < (2^j)^48 := by
+    have hnext : n < 2^(L+1) := Nat.lt_pow_succ_log_self (by decide) n
+    rw [← pow_mul]
+    exact hnext.trans_le (Nat.pow_le_pow_right (by decide) (by dsimp [j]; omega))
+  exact ⟨2^j,by positivity,hu,power_sieve n j (by omega) hscale⟩
+
+/-- At least fifteen positive splits have both neighbors with at most
+95 prime factors each, counted with multiplicity. -/
+theorem almost_splits (n : ℕ) (hn : 357 < n) :
+    ∃ A : Finset ℕ, 15 ≤ A.card ∧ ∀ a ∈ A, 0 < a ∧ 3*a < n ∧
+      Nat.IsAtMostAlmostPrime 95 (6*a*(n-3*a)-1) ∧
+      Nat.IsAtMostAlmostPrime 95 (6*a*(n-3*a)+1) := by
+  obtain ⟨z,hz,hbound,A,hcard,hA⟩ := uniform_cutoff n hn
+  have hu : n^2 < z^(95+1) := by
+    rw [show 95+1=48*2 by decide,pow_mul]
+    exact Nat.pow_lt_pow_left hbound (by decide)
+  refine ⟨A,hcard,?_⟩
+  intro a ha
+  obtain ⟨h0,hlt,hs⟩ := hA a ha
+  let b := n-3*a
+  have hb : 0 < b := by dsimp [b]; omega
+  have he : n=3*a+b := by dsimp [b]; omega
+  have hv : 2 ≤ 6*a*b := le_trans (show 2 ≤ 6*a by omega) (Nat.le_mul_of_pos_right _ hb)
+  have hsize : 6*a*b+1 < n^2 := by rw [he]; nlinarith
+  exact ⟨h0,hlt,both_almost hz hv (hsize.trans hu) hs⟩
+
+end PowerSieve
 
 /-- The remaining nonmultiples of three, after removing the initial interval
 and the twelve disjoint divisor families. Membership is decoded by a remainder. -/
