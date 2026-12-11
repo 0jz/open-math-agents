@@ -45,9 +45,9 @@ private lemma closed (m : ℕ) : a (m + 3) = P m := by
 private noncomputable def B : ℚ⟦X⟧ := mk fun n => ((6 + n).choose 6 : ℚ)
 
 private lemma gf : mk (fun n : ℕ => P n) * (1 - X) ^ 7 = 23 + 54 * X + 13 * X ^ 2 := by
-  have h : mk (fun n : ℕ => P n) = (23 + 54 * X ^ 1 + 13 * X ^ 2) * B := by
+  have h : mk (fun n : ℕ => P n) = (C 23 + C 54 * X ^ 1 + C 13 * X ^ 2) * B := by
     ext n
-    simp only [B, add_mul, mul_assoc, coeff_mk, map_add, coeff_ofNat_mul, coeff_X_pow_mul']
+    simp only [B, add_mul, mul_assoc, coeff_mk, map_add, coeff_C_mul, coeff_X_pow_mul']
     rcases n with _ | _ | n
     · norm_num [P, Nat.choose]
     · norm_num [P, Nat.choose]
@@ -58,6 +58,7 @@ private lemma gf : mk (fun n : ℕ => P n) * (1 - X) ^ 7 = 23 + 54 * X + 13 * X 
       ring
   rw [h, mul_assoc, show B * (1 - X)^7 = 1 from mk_add_choose_mul_one_sub_pow_eq_one ℚ 6,
     mul_one, pow_one]
+  simp only [map_ofNat]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a027481.main := by
   constructor
