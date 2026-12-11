@@ -275,6 +275,8 @@ ready_review_slot() {
   if [[ -d "$ROOT/base_$slot" && ${SYNCED[$slot]:-} == "$TOOLS_REV" ]] &&
       (( NOW - ${SYNCED_AT[$slot]:-0} < ${SLOT_REFRESH_AGE:-900} )); then return 0; fi
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
+  # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
+  (( ! ${REFRESH_YIELD:-0} )) || return 1
   (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || return 1
   can_prepare_review_slot "$slot" || return 1
   if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; fi
