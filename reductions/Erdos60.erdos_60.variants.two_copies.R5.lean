@@ -200,7 +200,7 @@ private theorem free_upper {n : ℕ} {F : SimpleGraph (Fin n)} (free : C.Free F)
 
 /-- Every edge in the unique cycle of a graph above the extremal number
 can be deleted to obtain a maximum C4-free graph on the same vertices. -/
-theorem single_deletion {n : ℕ} (G : SimpleGraph (Fin n)) (over : extremalNumber n C<G.edgeSet.ncard)
+theorem single_deletion {n : ℕ} (G : SimpleGraph (Fin n)) (aboveExtremum : extremalNumber n C<G.edgeSet.ncard)
     (few : G.copyCount C≤1) (c : C.Copy G) {u v : Fin n} (edge : c.toSubgraph.Adj u v) :
     extreme (cut G u v) := by
   have free := (cut_free_iff G u v).mpr (fun d => by rw [(one_iff G).mp few d c]; exact edge)
@@ -220,7 +220,7 @@ private def wedges : Finset (Fin 4 × Fin 4 × Fin 4) :=
 /-- A labelled one-cycle counterexample gives exactly eight ordered incident
 edge exchanges: four choices of center and two choices of edge order. No
 graph above the extremal threshold with more copies gives an exchange. -/
-theorem exchange_multiplicity {n : ℕ} (G : SimpleGraph (Fin n)) (over : extremalNumber n C<G.edgeSet.ncard) :
+theorem exchange_multiplicity {n : ℕ} (G : SimpleGraph (Fin n)) (aboveExtremum : extremalNumber n C<G.edgeSet.ncard) :
     (exchangesIn G).card=if G.copyCount C=1 then 8 else 0 := by
   classical
   by_cases single : G.copyCount C=1
@@ -245,7 +245,7 @@ theorem exchange_multiplicity {n : ℕ} (G : SimpleGraph (Fin n)) (over : extrem
         have a : c.toSubgraph.Adj (c i) (c j) := (edge_image ..).mpr ⟨i,j,ij,rfl,rfl⟩
         have b : c.toSubgraph.Adj (c i) (c k) := (edge_image ..).mpr ⟨i,k,ik,rfl,rfl⟩
         exact mem_filter.mpr ⟨mem_univ _,fun e => jk (c.injective e),c.toHom.map_adj ij,c.toHom.map_adj ik,
-          single_deletion G over (by omega) c a,single_deletion G over (by omega) c b⟩
+          single_deletion G aboveExtremum (by omega) c a,single_deletion G aboveExtremum (by omega) c b⟩
       · intro hit
         obtain ⟨vw,_,_,eu,ew⟩ := (mem_filter.mp hit).2
         obtain ⟨i,j,ij,iu,jv⟩ := (edge_image ..).mp ((cut_free_iff G u v).mp eu.1 c)
@@ -261,7 +261,7 @@ theorem exchange_multiplicity {n : ℕ} (G : SimpleGraph (Fin n)) (over : extrem
     rintro ⟨u,v,w⟩ hit
     obtain ⟨vw,uv,uw,ef,ek⟩ := (mem_filter.mp hit).2
     have atMost := unique_from_cuts G uv uw vw ef.1 ek.1
-    have notFree : ¬C.Free G := fun h => (not_lt_of_ge (free_upper h)) over
+    have notFree : ¬C.Free G := fun h => (not_lt_of_ge (free_upper h)) aboveExtremum
     have positive : 0<G.copyCount C := Nat.pos_of_ne_zero (fun h => notFree (copyCount_eq_zero.mp h))
     omega
 
@@ -275,18 +275,18 @@ def H1 : Prop := ∀ n : ℕ, ∀ G : SimpleGraph (Fin n), extremalNumber n C<G.
   G.copyCount C≤1 → ∃ u v w : Fin n, v≠w ∧ G.Adj u v ∧ G.Adj u w ∧ extreme (cut G u v) ∧ extreme (cut G u w)
 
 theorem H1_holds : H1 := by
-  intro n G over few
+  intro n G aboveExtremum few
   have pos : 0<G.copyCount C := by
     by_contra! h
     have free := copyCount_eq_zero.mp (Nat.eq_zero_of_le_zero h)
-    exact (not_lt_of_ge (free_upper free)) over
+    exact (not_lt_of_ge (free_upper free)) aboveExtremum
   obtain ⟨c⟩ := copyCount_pos.mp pos
   have e1 : C.Adj 0 1 := by decide
   have e2 : C.Adj 0 3 := by decide
   have first : c.toSubgraph.Adj (c 0) (c 1) := (edge_image ..).mpr ⟨0,1,e1,rfl,rfl⟩
   have last : c.toSubgraph.Adj (c 0) (c 3) := (edge_image ..).mpr ⟨0,3,e2,rfl,rfl⟩
   exact ⟨c 0,c 1,c 3,fun e => (by decide : (1:Fin 4)≠3) (c.injective e),
-    c.toHom.map_adj e1,c.toHom.map_adj e2,single_deletion G over few c first,single_deletion G over few c last⟩
+    c.toHom.map_adj e1,c.toHom.map_adj e2,single_deletion G aboveExtremum few c first,single_deletion G aboveExtremum few c last⟩
 
 /-- Eventually two maximum labeled C4-free graphs never differ by
 exchanging just one edge for another incident to the same vertex. -/
@@ -295,12 +295,12 @@ def H2 : Prop := ∀ᶠ n : ℕ in atTop, ¬exchange n
 theorem main : H1 → H2 → type_of% @Erdos60.erdos_60.variants.two_copies := by
   intro structureLaw absent
   filter_upwards [absent] with n no
-  intro G inst over
+  intro G inst aboveExtremum
   classical
   rw [actual_count]
   by_contra! low
   have overSet : extremalNumber n C<G.edgeSet.ncard := by
-    rw [Set.ncard_eq_toFinset_card' G.edgeSet]; exact over
+    rw [Set.ncard_eq_toFinset_card' G.edgeSet]; exact aboveExtremum
   obtain ⟨u,v,w,vw,uv,uw,ef,ek⟩ := structureLaw n G overSet (by omega)
   let F := cut G u v
   let K := cut G u w
@@ -327,12 +327,12 @@ theorem equivalent : H2 ↔ type_of% @Erdos60.erdos_60.variants.two_copies := by
   have size := cut_count G uv
   change (cut G u v).edgeSet.ncard+1=G.edgeSet.ncard at size
   rw [←cutF,ef.2] at size
-  have use (J : SimpleGraph (Fin n)) (over : extremalNumber n C<J.edgeSet.ncard) : 2≤J.copyCount C := by
+  have applyBound (J : SimpleGraph (Fin n)) (aboveExtremum : extremalNumber n C<J.edgeSet.ncard) : 2≤J.copyCount C := by
     let inst : DecidableRel J.Adj := Classical.decRel _
     have b : J.edgeSet.ncard=J.edgeFinset.card := Set.ncard_eq_toFinset_card' _
-    have two := @large J inst (by rw [←b]; exact over)
+    have two := @large J inst (by rw [←b]; exact aboveExtremum)
     rwa [actual_count] at two
-  have two := use G (by omega)
+  have two := applyBound G (by omega)
   omega
 
 end OMA.R_Erdos60_erdos_60_variants_two_copies_R5
