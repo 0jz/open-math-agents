@@ -320,9 +320,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a250204_R1.H2 := by
   let m := n*6^t
   have admiss : m%5≠4 := by simpa only [m,same_class] using valid
   have wit : ∃ k : ℕ, 0<k ∧ (m*6^k+1).Prime := by
-    by_cases done : 174200≤m
+    by_cases done : 174200 ≤ m
     · exact high m done below admiss
-    · have left : 29052≤m := by change 174308≤m*6 at top; omega
+    · have left : 29052 ≤ m := by change 174308 ≤ m*6 at top; omega
       rcases rest m left (by omega) admiss with ⟨k,hk,_,h⟩|⟨j,a,hj,h⟩
       · exact ⟨k,hk,h⟩
       · exact ⟨j+1,by omega,prime_of_certificate (by omega) (known_factor below hj) h⟩
