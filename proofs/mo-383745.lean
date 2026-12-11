@@ -1,16 +1,18 @@
 import OMAStatements.S_mo_383745
 
-open OMA.S_mo_383745 Matrix Real
+open OMA.S_mo_383745 Real
 
--- The kernel direction of the correlation matrix is the all-ones vector.
--- Testing the transformed form there would force arcsin (1/2) ≥ π/4.
+-- Counterexample from the original Lean refutation, PR #13767 by @AkiRA-COM-FP.
+-- The constant vector lies in the kernel of the correlation matrix.
+-- The arcsine transform takes a strictly positive value on this vector.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_383745.main) := by
   intro h
-  obtain ⟨a, _, _, ha⟩ := h 3 (of fun i j => if i = j then 1 else -(1 / 2))
-    ⟨.ext fun i j => by simp [eq_comm], fun v => by
-      simp [quadratic, Fin.sum_univ_three]
-      nlinarith [sq_nonneg (v 0 - v 1), sq_nonneg (v 0 + v 1 - 2 * v 2)]⟩ (by simp)
+  obtain ⟨a, _, _, ha⟩ := h 3 (Matrix.of fun i j => if i = j then 1 else -(1 / 2))
+    ⟨.ext fun i j => by simp only [Matrix.of_apply, eq_comm], fun v => by
+      norm_num [quadratic, Fin.sum_univ_three, Matrix.of_apply]
+      nlinarith [sq_nonneg (v 0 - v 1), sq_nonneg (v 0 - v 2), sq_nonneg (v 1 - v 2)]⟩ (fun _ => if_pos rfl)
+  have e : arcsin (1 / 2) = π / 6 := by
+    rw [← sin_pi_div_six, arcsin_sin] <;> linarith [pi_pos]
   have hn := ha fun _ => 1
-  norm_num [quadratic, entryArcsine, Fin.sum_univ_three, smul_apply, arcsin_neg] at hn
-  have := (@pi_div_four_le_arcsin (1 / 2)).mp (by linarith)
-  linarith [one_lt_sqrt_two]
+  norm_num [quadratic, entryArcsine, Fin.sum_univ_three, Matrix.of_apply, arcsin_one, arcsin_neg, e] at hn
+  linarith [pi_pos]
