@@ -3123,8 +3123,8 @@ def H2 : Prop :=
     let A := f.rootSet f.SplittingField
     Irreducible f → MulAction.IsPreprimitive (MulAction.toPermHom f.Gal A).range A
 
-/-- A short cycle in the primitive action, only if neither neighboring
-integer yields one directly. The cycle length can be composite. -/
+/-- A short cycle or a full cycle in the primitive action, only if neither
+neighbor yields a short cycle directly. The cycle length can be composite. -/
 def H3 : Prop :=
   ∀ n : ℕ, 1 ≤ n → (¬ ∃ k : ℕ, 0 < k ∧ n = 8 * k * (k + 1)) → ¬ (n+2).Prime → ¬ n.Prime →
     ¬ (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
@@ -3134,7 +3134,7 @@ def H3 : Prop :=
     let G := (MulAction.toPermHom f.Gal A).range
     Irreducible f → MulAction.IsPreprimitive G A →
       ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
-        2*g.support.card < n)
+        2*g.support.card < n ∨ g.support.card = n)
 
 section
 open OMA.R_OeisA217785_conjecture_4_R1_H1_R1
@@ -3225,6 +3225,22 @@ theorem main : H1 → H2 → H3 → OMA.R_OeisA217785_conjecture_4_R1_H1_R1.H1 :
   have hprim : MulAction.IsPreprimitive G A := by
     by_contra hnp
     exact hnp (hb n hn hx h hp (SunPartitions.restrictions hirr hnp) hirr)
-  exact finish hn hx hirr hprim (fun hnt => hc n hn hx h hp hnt hirr hprim)
+  by_contra hno
+  apply hno
+  apply finish hn hx hirr hprim
+  intro hnt
+  obtain ⟨g,hg,hcy,hs⟩ := hc n hn hx h hp hnt hirr hprim
+  rcases hs with hs|hs|hs
+  · exact ⟨g,hg,hcy,Or.inl hs⟩
+  · exact ⟨g,hg,hcy,Or.inr hs⟩
+  have hcard : Fintype.card A = n :=
+    (card_rootSet_eq_natDegree hirr.separable (SplittingField.splits f)).trans hd
+  have hsupp : g.support = Finset.univ := Finset.eq_univ_of_card _ (hs.trans hcard.symm)
+  have hset : {x | g x ≠ x} = Set.univ := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
+    exact Equiv.Perm.mem_support.mp (hsupp ▸ Finset.mem_univ x)
+  apply (hno (SunCycles.lift_cycle hg ?_)).elim
+  simpa [hset] using hcy.isCycleOn
 end
 end OMA.R_OeisA217785_conjecture_4_R1_H1_R1_H1_R1
