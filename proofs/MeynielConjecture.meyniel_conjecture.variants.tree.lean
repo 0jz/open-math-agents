@@ -51,3 +51,5 @@ theorem OMA.solution : type_of% @MeynielConjecture.meyniel_conjecture.variants.t
   have : Nonempty V := ⟨c0⟩
   exact le_antisymm (Nat.sInf_le ⟨fun _ => c0, fun r => ⟨B, hwins B c0 r (Walk.start_mem_support _) (Nat.le_add_right _ _)⟩⟩)
     (MeynielConjecture.one_le_copNumber G)
+
+-- recheck
