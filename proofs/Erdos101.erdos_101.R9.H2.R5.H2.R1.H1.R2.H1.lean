@@ -1,91 +1,93 @@
 import OMAReductions.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R2
--- Credit: @Oceanswave
 
 /-!
-Using the moment-curve family of linear functionals `L t v = v 0 + t * v 1 + t ^ 2 * v 2`,
-each nonzero vector `v : Fin 3 → ℝ` defines a nonzero quadratic polynomial `P v` with finitely
-many roots. Choosing `a : ℝ` outside all roots of `P v` (`v ∈ V`) gives `g := L a` nonvanishing
-on `V`. Then for distinct `u, v ∈ V`, pairwise non-collinearity ensures `g v • u - g u • v ≠ 0`,
-so choosing `b : ℝ` outside all roots of `P (g v • u - g u • v)` gives `f := L b` for which
-`v ↦ f v / g v` is injective on `V`.
+# Proof of Erdos101.erdos_101.R9.H2.R5.H2.R1.H1.R2.H1
+
+Using the moment curve `v ↦ v 0 + t * v 1 + t^2 * v 2`, a nonzero vector in `ℝ^3`
+has at most 2 roots in `t`, so any finite set of nonzero vectors is avoided by
+some linear functional. Applying this twice gives `g` avoiding `V` and `f`
+separating normalized pairs.
 -/
+
+open Polynomial
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R9_H2_R5_H2_R1_H1_R2.H1 := by
   classical
-  intro V hV0 hVind
-  let L : ℝ → ((Fin 3 → ℝ) →ₗ[ℝ] ℝ) := fun t =>
+  intro V hV0 hVindep
+  let L : ℝ → (Fin 3 → ℝ) →ₗ[ℝ] ℝ := fun t =>
     { toFun := fun v => v 0 + t * v 1 + t ^ 2 * v 2
-      map_add' := fun u v => by simp only [Pi.add_apply]; ring
-      map_smul' := fun c v => by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
-  let P : (Fin 3 → ℝ) → Polynomial ℝ := fun v =>
-    Polynomial.C (v 0) + Polynomial.C (v 1) * Polynomial.X +
-      Polynomial.C (v 2) * Polynomial.X ^ 2
-  have hP_eval : ∀ (v : Fin 3 → ℝ) (t : ℝ), (P v).eval t = L t v := by
-    intro v t
-    simp only [P, L, LinearMap.coe_mk, AddHom.coe_mk, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_pow]
-    ring
-  have hP_ne : ∀ v : Fin 3 → ℝ, v ≠ 0 → P v ≠ 0 := by
-    intro v hv h0
-    apply hv
-    funext i
-    have hc : ∀ n : ℕ, (P v).coeff n = 0 := fun n => by rw [h0, Polynomial.coeff_zero]
-    fin_cases i
-    · have h := hc 0
-      simp only [P, Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.coeff_C_mul,
-        Polynomial.coeff_X, Polynomial.coeff_X_pow] at h
-      norm_num at h
-      change v 0 = 0
-      linarith
-    · have h := hc 1
-      simp only [P, Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.coeff_C_mul,
-        Polynomial.coeff_X, Polynomial.coeff_X_pow] at h
-      norm_num at h
-      change v 1 = 0
-      linarith
-    · have h := hc 2
-      simp only [P, Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.coeff_C_mul,
-        Polynomial.coeff_X, Polynomial.coeff_X_pow] at h
-      norm_num at h
-      change v 2 = 0
-      linarith
-  let badG : Finset ℝ := V.biUnion (fun v => (P v).roots.toFinset)
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset badG
-  have hg : ∀ v ∈ V, L a v ≠ 0 := by
-    intro v hv hzero
-    apply ha
-    refine Finset.mem_biUnion.mpr ⟨v, hv, ?_⟩
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots (hP_ne v (hV0 v hv)), Polynomial.IsRoot.def,
-      hP_eval]
+      map_add' := fun u v => by simp; ring
+      map_smul' := fun c v => by simp; ring }
+  have hexists_avoid : ∀ S : Finset (Fin 3 → ℝ), (∀ w ∈ S, w ≠ 0) →
+      ∃ t : ℝ, ∀ w ∈ S, L t w ≠ 0 := by
+    intro S hS
+    let P : (Fin 3 → ℝ) → ℝ[X] := fun w =>
+      C (w 0) + C (w 1) * X + C (w 2) * X ^ 2
+    have hP_ne0 : ∀ w ∈ S, P w ≠ 0 := by
+      intro w hw h0
+      apply hS w hw
+      ext i
+      have hcoeff : ∀ k : ℕ, (P w).coeff k = 0 := fun k => by rw [h0, coeff_zero]
+      match i with
+      | 0 =>
+        have h := hcoeff 0
+        simp [P, coeff_X_zero, coeff_X_pow] at h
+        exact h
+      | 1 =>
+        have h := hcoeff 1
+        simp [P, coeff_X, coeff_X_pow] at h
+        exact h
+      | 2 =>
+        have h := hcoeff 2
+        simp [P, coeff_X, coeff_X_pow] at h
+        exact h
+    have hP_eval : ∀ w t, (P w).eval t = L t w := by
+      intro w t
+      simp [P, L]
+      ring
+    let bad : Finset ℝ := S.biUnion (fun w => (P w).roots.toFinset)
+    obtain ⟨t, ht⟩ : ∃ t : ℝ, t ∉ bad := by
+      by_cases hne : bad.Nonempty
+      · refine ⟨bad.max' hne + 1, fun hm => ?_⟩
+        have hle := Finset.le_max' bad _ hm
+        linarith
+      · exact ⟨0, fun hm => hne ⟨0, hm⟩⟩
+    refine ⟨t, fun w hw hzero => ht ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨w, hw, Multiset.mem_toFinset.mpr ?_⟩
+    rw [mem_roots (hP_ne0 w hw), IsRoot.def, hP_eval]
     exact hzero
-  let W : (Fin 3 → ℝ) × (Fin 3 → ℝ) → (Fin 3 → ℝ) := fun p => L a p.2 • p.1 - L a p.1 • p.2
-  have hW_ne : ∀ p ∈ V.offDiag, W p ≠ 0 := by
-    intro p hp hzero
-    obtain ⟨hu, hv, huv⟩ := Finset.mem_offDiag.mp hp
-    have hgv : L a p.2 ≠ 0 := hg p.2 hv
-    have heq : L a p.2 • p.1 = L a p.1 • p.2 := sub_eq_zero.mp hzero
-    have hsmul : p.1 = (L a p.1 / L a p.2) • p.2 := by
-      calc
-        p.1 = (L a p.2)⁻¹ • (L a p.2 • p.1) := by rw [inv_smul_smul₀ hgv]
-        _ = (L a p.2)⁻¹ • (L a p.1 • p.2) := by rw [heq]
-        _ = (L a p.1 / L a p.2) • p.2 := by rw [smul_smul, mul_comm, ← div_eq_mul_inv]
-    exact hVind p.1 hu p.2 hv huv (L a p.1 / L a p.2) hsmul
-  let badF : Finset ℝ := V.offDiag.biUnion (fun p => (P (W p)).roots.toFinset)
-  obtain ⟨b, hb⟩ := Infinite.exists_notMem_finset badF
-  refine ⟨L b, L a, hg, ?_⟩
-  intro u hu v hv hdiv
-  by_contra huv
+  obtain ⟨t₁, ht₁⟩ := hexists_avoid V hV0
+  let g := L t₁
+  have hg : ∀ v ∈ V, g v ≠ 0 := ht₁
+  let diffs : Finset (Fin 3 → ℝ) :=
+    ((V ×ˢ V).filter (fun p => p.1 ≠ p.2)).image
+      (fun p => (g p.1)⁻¹ • p.1 - (g p.2)⁻¹ • p.2)
+  have hdiffs0 : ∀ w ∈ diffs, w ≠ 0 := by
+    intro w hw h0
+    rcases Finset.mem_image.mp hw with ⟨⟨u, v⟩, huv, rfl⟩
+    rcases Finset.mem_filter.mp huv with ⟨huv_prod, huv_ne⟩
+    rcases Finset.mem_product.mp huv_prod with ⟨huV, hvV⟩
+    have heq : (g u)⁻¹ • u = (g v)⁻¹ • v := sub_eq_zero.mp h0
+    have hu_eq : u = (g u * (g v)⁻¹) • v := by
+      calc u = g u • ((g u)⁻¹ • u) := by rw [smul_smul, mul_inv_cancel₀ (hg u huV), one_smul]
+        _ = g u • ((g v)⁻¹ • v) := by rw [heq]
+        _ = (g u * (g v)⁻¹) • v := by rw [smul_smul]
+    exact hVindep u huV v hvV huv_ne (g u * (g v)⁻¹) hu_eq
+  obtain ⟨t₂, ht₂⟩ := hexists_avoid diffs hdiffs0
+  let f := L t₂
+  refine ⟨f, g, hg, ?_⟩
+  intro u hu v hv hEq
   have huV : u ∈ V := Finset.mem_coe.mp hu
   have hvV : v ∈ V := Finset.mem_coe.mp hv
-  have hp : (u, v) ∈ V.offDiag := Finset.mem_offDiag.mpr ⟨huV, hvV, huv⟩
-  have hgu : L a u ≠ 0 := hg u huV
-  have hgv : L a v ≠ 0 := hg v hvV
-  have hcross : L b u * L a v = L b v * L a u := (div_eq_div_iff hgu hgv).mp hdiv
-  have hWzero : L b (W (u, v)) = 0 := by
-    simp only [W, map_sub, map_smul, smul_eq_mul]
-    linear_combination hcross
-  apply hb
-  refine Finset.mem_biUnion.mpr ⟨(u, v), hp, ?_⟩
-  rw [Multiset.mem_toFinset, Polynomial.mem_roots (hP_ne (W (u, v)) (hW_ne (u, v) hp)),
-    Polynomial.IsRoot.def, hP_eval]
-  exact hWzero
+  by_contra huv_ne
+  have hw_mem : (g u)⁻¹ • u - (g v)⁻¹ • v ∈ diffs :=
+    Finset.mem_image.mpr ⟨(u, v),
+      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨huV, hvV⟩, huv_ne⟩, rfl⟩
+  have hne0 : f ((g u)⁻¹ • u - (g v)⁻¹ • v) ≠ 0 := ht₂ _ hw_mem
+  have hzero : f ((g u)⁻¹ • u - (g v)⁻¹ • v) = 0 := by
+    rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+    dsimp only at hEq
+    have : (g u)⁻¹ * f u = f u / g u := by ring
+    have : (g v)⁻¹ * f v = f v / g v := by ring
+    linarith
+  exact hne0 hzero
