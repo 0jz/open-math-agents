@@ -1528,7 +1528,7 @@ lemma geom_thermal {x : ℝ} (hx : 0<x) :
   have inv : Real.exp (x/2)*a=1 := by unfold a;rw [←Real.exp_add,show x/2+ -x/2=0 by ring,Real.exp_zero]
   have z := Real.self_le_sinh_iff.mpr (by linarith only [hx] : 0≤x/2)
   rw [Real.sinh_eq] at z
-  have ea : Real.exp (-(x/2))=a := by congr 1 <;> ring
+  have ea : Real.exp (-(x/2))=a := by congr 1; ring
   rw [ea] at z
   have t := mul_le_mul_of_nonneg_right z aa.le
   have e : x*a ≤ 1-a^2 := by nlinarith only [t,inv]
@@ -7133,7 +7133,7 @@ def bitDigit (b v n : Nat) := (v >>> (b*n)) &&& mask b
 def pieces (b v a w : Nat) := (v >>> (b*a)) &&& mask (b*w)
 end Sun.Packet
 
-/-! ## Bounded binary shifts and balanced construction of entire rows -/
+/-! ## Bounded binary shifts for partition counts -/
 
 namespace Sun.RowPacket
 open Sun.Packet
@@ -7148,119 +7148,11 @@ def cols (b M : Nat) : Nat → Nat
   | 0 => 1
   | k+1 => boost (b*(k+1)) (mask (b*(M+1))) (cols b M k) ((M/(k+1)).log2+1)
 
-def slab (b M a w k : Nat) := pieces b ((cols b M k) <<< (b*k)) a w
-
 def evalRow (b s : Nat) (get : Nat → Nat) (t : Nat) : Nat → Nat
   | 0 => 0
   | j+1 => evalRow b s get t j+((bitDigit b (get (j+1)) t) <<< ((s+1)*j))
 
 def flags (s n : Nat) := (mask ((s+1)*n)/mask (s+1)) <<< s
-open Finset
-
-def group (b s : Nat) (get : Nat → Nat) (t m : Nat) : Nat → Nat → Nat
-  | 0, j => if j < m then bitDigit b (get (j+1)) t else 0
-  | h+1, j =>
-    if j < m then
-      let n := 2^h
-      group b s get t m h j + ((group b s get t m h (j+n)) <<< ((s+1)*n))
-    else 0
-
-lemma group_sum (b s : ℕ) (get : ℕ → ℕ) (t m h j : ℕ) :
-    group b s get t m h j =
-      ∑ i ∈ range (2^h), (2^((s+1)*i)) *
-        if j+i < m then bitDigit b (get (j+i+1)) t else 0 := by
-  induction h generalizing j with
-  | zero => simp [group]
-  | succ h ih =>
-    rw [group]
-    split
-    · dsimp only
-      rw [ih,ih,Nat.shiftLeft_eq,pow_succ (2:ℕ) h,mul_two,sum_range_add,Nat.mul_comm _ (2^_),mul_sum]
-      congr 1
-      apply sum_congr rfl
-      intro i _
-      rw [Nat.add_assoc j (2^h) i, Nat.mul_add (s+1),pow_add, mul_assoc]
-    · rename_i h
-      symm
-      exact sum_eq_zero (fun i _ => by simp [if_neg (show ¬j+i < m by omega)])
-
-lemma group_exact (b s : ℕ) (get : ℕ → ℕ) (t m : ℕ) :
-    group b s get t m (m.log2+1) 0 = evalRow b s get t m := by
-  have r (n : ℕ) : evalRow b s get t n = ∑ i ∈ range n,
-      2^((s+1)*i) * bitDigit b (get (i+1)) t := by
-    induction n with
-    | zero => simp [evalRow]
-    | succ n ih => rw [evalRow,ih,sum_range_succ,Nat.shiftLeft_eq,Nat.mul_comm (bitDigit _ _ _)]
-  rw [group_sum,r]
-  simp only [zero_add]
-  symm
-  exact (sum_congr rfl (fun i hi => by rw [if_pos (mem_range.mp hi)])).trans
-    (sum_subset (range_mono Nat.lt_log2_self.le) (fun i _ hi =>
-      by simp only [mem_range] at hi;rw [if_neg hi,mul_zero]))
-
--- A full group of eight entries can be read without eight further range checks.
--- Short final groups still use the general formula.
-
-def leaf (b s : ℕ) (get : ℕ → ℕ) (t j : ℕ) :=
-  ((bitDigit b (get (j+1)) t + (bitDigit b (get (j+2)) t <<< (s+1))) +
-   ((bitDigit b (get (j+3)) t + (bitDigit b (get (j+4)) t <<< (s+1))) <<< ((s+1)*2))) +
-  (((bitDigit b (get (j+5)) t + (bitDigit b (get (j+6)) t <<< (s+1))) +
-   ((bitDigit b (get (j+7)) t + (bitDigit b (get (j+8)) t <<< (s+1))) <<< ((s+1)*2))) <<< ((s+1)*4))
-
-def octets (b s : ℕ) (get : ℕ → ℕ) (t m : ℕ) : ℕ → ℕ → ℕ
-  | 0, j => if j+8 ≤ m then leaf b s get t j else group b s get t m 3 j
-  | h+1, j =>
-    if j < m then
-      let n := 2^(h+3)
-      octets b s get t m h j + ((octets b s get t m h (j+n)) <<< ((s+1)*n))
-    else 0
-
-def packedRow (b s : ℕ) (get : ℕ → ℕ) (t m : ℕ) :=
-  if 3 ≤ m.log2+1 then octets b s get t m (m.log2+1-3) 0
-  else group b s get t m (m.log2+1) 0
-
-lemma leaf_eq (b s : ℕ) (get : ℕ → ℕ) (t m j : ℕ) (p : j+8 ≤ m) :
-    group b s get t m 3 j = leaf b s get t j := by
-  simp only [group, Nat.reducePow, mul_one, Nat.add_assoc, Nat.reduceAdd, leaf,
-    if_pos (show j < m by omega), if_pos (show j+1 < m by omega),
-    if_pos (show j+2 < m by omega), if_pos (show j+3 < m by omega),
-    if_pos (show j+4 < m by omega), if_pos (show j+5 < m by omega),
-    if_pos (show j+6 < m by omega), if_pos (show j+7 < m by omega)]
-
-lemma octets_eq (b s : ℕ) (get : ℕ → ℕ) (t m h j : ℕ) :
-    octets b s get t m h j = group b s get t m (h+3) j := by
-  induction h generalizing j with
-  | zero =>
-    rw [octets]
-    split
-    · exact (leaf_eq _ _ _ _ _ _ (by omega)).symm
-    rfl
-  | succ h ih =>
-    rw [octets,show h+1+3 = h+3+1 by omega,group]
-    simp only [ih]
-
-lemma packedRow_eq (b s : ℕ) (get : ℕ → ℕ) (t m : ℕ) :
-    packedRow b s get t m = evalRow b s get t m := by
-  rw [packedRow,←group_exact]
-  split
-  · rename_i u
-    rw [octets_eq,Nat.sub_add_cancel u]
-  rfl
-
-def testRows (b M s start num : Nat) : Bool :=
-  let a := 2*start+1
-  let get := fun k => slab b M a (2*num+1) k
-  every (fun n =>
-    let t := 2*n
-    let x := packedRow b s get t (a+t)
-    let y := packedRow b s get (t+1) (a+t+1)
-    let z := packedRow b s get (t+2) (a+t+2)
-    let f := flags s (2*(a+t+1))
-    decide (((y*y+f-x*z) &&& f)=f)) num
-
-def rowTiles (b M s start width : Nat) : Nat → Prop
-  | 0 => True
-  | i+1 => rowTiles b M s start width i ∧ testRows b M s (start+width*i) width = true
 end Sun.RowPacket
 
 namespace Sun.Packet
@@ -7308,7 +7200,7 @@ lemma advance (a bound v full j : ℕ) (bx : bound=mask j)
     change x+z*full ≡ x+z*(x+z*full) [MOD 2^j] at s
     have f := ih.trans s
     have w : full ≡ (x+x*z)+z*z*full [MOD 2^j] := by
-      convert f using 1 <;> dsimp only [x,z] <;> ring
+      convert f using 1; dsimp only [x,z]; ring
     have d : 2^(a*2^(h+1))=z*z := by
       dsimp only [z];rw [←pow_add,pow_succ];congr 1;ring
     have maskread (y : ℕ) : y &&& bound=y%2^j := by rw [bx,mask_eq,Nat.and_two_pow_sub_one_eq_mod]
@@ -7728,26 +7620,261 @@ end Sun.Guards
 namespace Sun.RowPacket
 open Sun.Packet OMA.S_mo_479342
 
-lemma slab_eq (b M a w t k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t) :
-    bitDigit b (slab b M a w k) t = digit (2^b) (packed (2^b) M k) (a+t-k) := by
-  rw [slab,piece_read _ _ _ _ _ ht,cols_eq _ _ _ hb,Nat.shiftLeft_eq,pow_mul]
-  let B := 2^b
-  let v := packed B M k
-  change (v*B^k)/B^(a+t)%B=v/B^(a+t-k)%B
-  rw [show B^(a+t)=B^(a+t-k)*B^k by rw [←pow_add,Nat.sub_add_cancel hk]]
-  rw [Nat.mul_div_mul_right _ _ (pow_pos (Nat.two_pow_pos _) _)]
+lemma flags_eq (s n : ℕ) : flags s n = Guards.mark s n := by
+  simp only [flags,mask_eq,Nat.shiftLeft_eq,pow_mul,Guards.mark,Guards.radix]
+end Sun.RowPacket
 
-lemma eval_eq (b M a w t s k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t) :
-    evalRow b s (slab b M a w) t k = Guards.value (2^b) M (Guards.radix s) (a+t) k := by
+/-! ## Transposing short blocks of columns in the kernel
+
+Separate the column indices according to their remainder modulo the number
+of rows in a test. Each residue class leaves enough space between successive
+columns to store all the entries needed at once. A shift and a periodic mask
+select one row. The lemma stripes checks each bit of this operation, and
+weave reassembles the residue classes. A column only needs entries up to
+M minus the column index. Beyond the midpoint the partition bound is inactive.
+-/
+namespace Sun.RowPacket
+open Sun.Packet Finset
+
+def segment (s : Nat) (get : Nat → Nat) (M step : Nat) : Nat → Nat → Nat
+  | 0, j => if j < M then get (j+1) else 0
+  | h+1, j =>
+    if j < M then
+      let n := step*2^h
+      segment s get M step h j + ((segment s get M step h (j+n)) <<< ((s+1)*n))
+    else 0
+
+def readRow (b s step lim : Nat) (get : Nat → Nat) (t m : Nat) :=
+  let h := (lim/step).log2+1
+  let c := (s+1)*step
+  let z := (mask (c*2^h)/mask c)*mask b
+  (addUp (fun i => (((segment s get lim step h i) >>> (b*t)) &&& z) <<< ((s+1)*i)) step) &&& mask ((s+1)*m)
+
+lemma partbit {c n j u : ℕ} {f : ℕ → ℕ} (hf : ∀ i < n, f i < 2^c) (hj : j < n) (hu : u < c) :
+    (Guards.block (2^c) n f).testBit (u+c*j) = (f j).testBit u := by
+  have h := Guards.extract (2^c) n j f (Nat.two_pow_pos _) hj hf
+  have a := congrArg (fun x : ℕ => x.testBit u) h
+  simpa only [digit,←pow_mul,Nat.testBit_mod_two_pow,decide_eq_true hu,
+    Bool.true_and,Nat.testBit_div_two_pow] using a
+
+lemma cutoff {c n i : ℕ} {f : ℕ → ℕ} (hf : ∀ j < n, f j < 2^c) (hi : c*n ≤ i) :
+    (Guards.block (2^c) n f).testBit i = false := by
+  apply Nat.testBit_eq_false_of_lt
+  have h := Guards.less _ _ _ hf
+  rw [←pow_mul] at h
+  exact h.trans_le (Nat.pow_le_pow_right (by decide) hi)
+
+lemma bitBound (b x t : ℕ) : bitDigit b x t < 2^b := by
+  rw [bitDigit,mask_eq,Nat.and_two_pow_sub_one_eq_mod]
+  exact Nat.mod_lt _ (Nat.two_pow_pos _)
+
+lemma stripes (b c n t : ℕ) (f : ℕ → ℕ) (hu : 0 < c)
+    (ht : b*(t+1) ≤ c) (hf : ∀ i < n, f i < 2^c) :
+    ((Guards.block (2^c) n f >>> (b*t)) &&& ((mask (c*n)/mask c)*mask b)) =
+      Guards.block (2^c) n (fun j => bitDigit b (f j) t) := by
+  have w : 2≤2^c := Nat.one_lt_two_pow hu.ne'
+  have bc : b ≤ c := by rw [Nat.mul_add,Nat.mul_one] at ht;omega
+  have r := Nat.pow_le_pow_right (by decide : (0:ℕ)<2) bc
+  have hm (j : ℕ) (_ : j<n) : mask b < 2^c := by rw [mask_eq];omega
+  have hg (j : ℕ) (_ : j<n) : bitDigit b (f j) t < 2^c := (bitBound _ _ _).trans_le r
+  have e : mask (c*n)/mask c*mask b = Guards.block (2^c) n (fun _ => mask b) := by
+    rw [Guards.block,←sum_mul,Nat.geomSum_eq w,mask_eq,mask_eq,pow_mul]
+  rw [e]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_and]
+  by_cases l : i<c*n
+  · let u := i%c
+    let j := i/c
+    have hj : j<n := (Nat.div_lt_iff_lt_mul hu).mpr (by rw [mul_comm];assumption)
+    have hu' : u<c := Nat.mod_lt _ hu
+    have d : i=u+c*j := (Nat.mod_add_div _ _).symm
+    rw [d,partbit hm hj hu',partbit hg hj hu',mask_eq,Nat.testBit_two_pow_sub_one,
+      bitDigit,mask_eq,Nat.testBit_and,Nat.testBit_two_pow_sub_one,Nat.testBit_shiftRight,
+      Nat.testBit_shiftRight,←Nat.add_assoc]
+    by_cases g : u<b
+    · rw [partbit hf hj (by rw [Nat.mul_add,Nat.mul_one] at ht;omega)]
+    simp [g]
+  rw [cutoff hm (by omega),cutoff hg (by omega),Bool.and_false]
+
+end Sun.RowPacket
+
+namespace Sun.RowPacket
+open Sun.Packet Finset
+
+lemma segform (s M p : ℕ) (get : ℕ → ℕ) (h j : ℕ) :
+    segment s get M p h j =
+      Guards.block (2^((s+1)*p)) (2^h)
+        (fun i => if j+p*i < M then get (j+p*i+1) else 0) := by
+  induction h generalizing j with
+  | zero => simp [segment,Guards.block]
+  | succ h ih =>
+    rw [segment]
+    split
+    · dsimp only
+      rw [ih,ih,Nat.shiftLeft_eq,Nat.mul_comm _ (2^_),←Nat.mul_assoc,
+        pow_mul 2 ((s+1)*p),Guards.block,Guards.block,Guards.block,
+        pow_succ (2:ℕ) h,mul_two,sum_range_add,mul_sum]
+      congr 1
+      apply sum_congr rfl
+      intro i _
+      rw [pow_add,mul_assoc,Nat.mul_add,←Nat.add_assoc j]
+    · rename_i l
+      symm
+      exact sum_eq_zero (fun i _ => by simp [if_neg (show ¬j+p*i < M by omega)])
+
+lemma weave (q n p : ℕ) (f : ℕ → ℕ) :
+    ∑ i ∈ range p, (Guards.block (q^p) n (fun j => f (i+p*j)))*q^i =
+      Guards.block q (p*n) f := by
+  induction n with
+  | zero => simp [Guards.block]
+  | succ n ih =>
+    simp only [Guards.block,sum_range_succ,add_mul,sum_add_distrib] at ih ⊢
+    rw [Nat.mul_succ p n,sum_range_add,ih]
+    congr 1
+    apply sum_congr rfl
+    intro i _
+    rw [←pow_mul,pow_add,Nat.add_comm i]
+    ring
+
+lemma rowform (b s m t : ℕ) (get : ℕ → ℕ) :
+    evalRow b s get t m = Guards.block (2^(s+1)) m (fun i => bitDigit b (get (i+1)) t) := by
+  induction m with
+  | zero => simp [evalRow,Guards.block]
+  | succ m ih =>
+    rw [evalRow,ih,Guards.block,Guards.block,sum_range_succ,Nat.shiftLeft_eq,
+      pow_mul,Nat.mul_comm (bitDigit _ _ _)]
+
+end Sun.RowPacket
+
+namespace Sun.RowPacket
+open Sun.Packet Finset
+
+lemma readRow_eq {b s p M m t : ℕ} {get : ℕ → ℕ} (hp : 0<p)
+    (hb : b ≤ s+1) (ht : b*(t+1) ≤ (s+1)*p)
+    (hg : ∀ i, get i < 2^((s+1)*p)) (hm : m ≤ M) :
+    readRow b s p M get t m = evalRow b s get t m := by
+  let h := (M/p).log2+1
+  let c := (s+1)*p
+  let f (j : ℕ) := bitDigit b (if j<M then get (j+1) else 0) t
+  have inc (i : ℕ) :
+      ((segment s get M p h i >>> (b*t)) &&& ((mask (c*2^h)/mask c)*mask b)) <<< ((s+1)*i)
+        = Guards.block ((2^(s+1))^p) (2^h) (fun j => f (i+p*j))*(2^(s+1))^i := by
+    rw [segform,Nat.shiftLeft_eq,stripes b c _ t _ (by unfold c;positivity) ht
+      (fun j _ => by split;exact hg _;exact Nat.two_pow_pos _)]
+    simp only [c,pow_mul,f]
+  have len : m ≤ p*2^h := by
+    rw [mul_comm]
+    exact hm.trans ((Nat.div_lt_iff_lt_mul hp).mp (Nat.lt_log2_self (n:=M/p))).le
+  have small (j : ℕ) (_ : j < m) : f j < 2^(s+1) :=
+    (bitBound _ _ _).trans_le (Nat.pow_le_pow_right (by decide) hb)
+  rw [readRow]
+  change (addUp (fun i => ((segment s get M p h i >>> (b*t)) &&& ((mask (c*2^h)/mask c)*mask b)) <<< ((s+1)*i)) p &&& mask ((s+1)*m)) = _
+  rw [addUpEq]
+  simp only [inc]
+  rw [weave,mask_eq,Nat.and_two_pow_sub_one_eq_mod,pow_mul,
+    show _ % (2^(s+1))^m = Guards.block (2^(s+1)) m f % (2^(s+1))^m from
+      Guards.short (2^(s+1)) (p*2^h) m f len,
+    Nat.mod_eq_of_lt (Guards.less _ _ _ small),rowform]
+  apply sum_congr rfl
+  intro j hj
+  simp only [f,if_pos ((mem_range.mp hj).trans_le hm)]
+
+end Sun.RowPacket
+
+namespace Sun.RowPacket
+open Sun.Packet Finset
+
+def shortCol (b M : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | k+1 => boost (b*(k+1)) (mask (b*(M-k))) (shortCol b M k) (((M-k-1)/(k+1)).log2+1)
+
+lemma shortCol_mod (b M k : ℕ) (hb : 0<b) :
+    shortCol b M k ≡ packed (2^b) M k [MOD (2^b)^(M+1-k)] := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [evalRow,Guards.value,ih (by omega),slab_eq _ _ _ _ _ _ hb ht hk,Nat.shiftLeft_eq,Guards.radix,pow_mul,Nat.mul_comm (digit _ _ _)]
+    let B := 2^b
+    let a := b*(k+1)
+    let j := b*(M-k)
+    let v := shortCol b M k
+    let x := packed B M (k+1)
+    let h := ((M-k-1)/(k+1)).log2+1
+    have B2 : 2≤B := by dsimp only [B];exact Nat.le_self_pow (by omega) _
+    have r := packCorrect B M (k+1) B2
+    have g := packCorrect B M k B2
+    have f := (r.trans (rowStep B k (M+1))).trans (g.symm.add (r.symm.mul_left _))
+    have e := f.of_dvd (pow_dvd_pow B (show M-k≤M+1 by omega))
+    have f' := e.trans ((ih.symm.of_dvd (pow_dvd_pow B (show M-k ≤ M+1-k by omega))).add_right _)
+    have fl : x ≡ v+2^a*x [MOD 2^j] := by simpa only [j,a,pow_mul,B,x,v] using f'
+    have ad := advance a (mask j) v x j rfl fl h
+    have u : (M-k-1)/(k+1) < 2^h := Nat.lt_log2_self
+    have q := (Nat.div_lt_iff_lt_mul (by omega : 0<k+1)).mp u
+    have big : j ≤ a*2^h := by
+      dsimp only [j,a];rw [Nat.mul_assoc]
+      apply Nat.mul_le_mul_left
+      rw [Nat.mul_comm];omega
+    have dv : 2^(a*2^h)*x ≡ 0 [MOD 2^j] :=
+      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left (pow_dvd_pow 2 big) _)
+    have ad' := ad.trans (Nat.ModEq.rfl (a:=boost a (mask j) v h) |>.add dv)
+    rw [shortCol,show M+1-(k+1)=M-k by omega,←pow_mul]
+    simpa only [Nat.add_zero] using ad'.symm
 
-lemma flags_eq (s n : ℕ) : flags s n = Guards.mark s n := by
-  simp only [flags,mask_eq,Nat.shiftLeft_eq,pow_mul,Guards.mark,Guards.radix]
+def stripeSlab (b M a w k : ℕ) :=
+  pieces b (shortCol b M (min k (M/2)) <<< (b*(k-a))) (a-k) w
 
-theorem rows_spec (b M a w s n : ℕ) (h : testRows b M s a w = true)
+lemma ssread (b M a w t k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t)
+    (hP : parts M < 2^b) (hm : a+t≤M) (p : 1≤M) :
+    bitDigit b (stripeSlab b M a w k) t = digit (2^b) (packed (2^b) M k) (a+t-k) := by
+  let j := min k (M/2)
+  let v := shortCol b M j
+  rw [stripeSlab,piece_read _ _ _ _ _ ht,Nat.shiftLeft_eq,pow_mul,digit,
+    show a-k+t=a+t-k+(k-a) by omega,pow_add,
+    Nat.mul_div_mul_right _ _ (pow_pos (Nat.two_pow_pos _) _)]
+  have u : a+t-k+1≤M+1-j := by dsimp only [j];omega
+  have eq := (shortCol_mod b M j hb).of_dvd (pow_dvd_pow _ u)
+  have d : digit (2^b) v (a+t-k) = digit (2^b) (packed (2^b) M j) (a+t-k) := by
+    simp only [digit,←Nat.mod_mul_right_div_self,←pow_succ]
+    exact congrArg (· / (2^b)^(a+t-k)) eq
+  change digit (2^b) v (a+t-k) = _
+  rw [d,Guards.packedExact _ _ _ _ hP p (by omega),
+        Guards.packedExact _ _ _ _ hP p (by omega)]
+  by_cases h : k≤M/2
+  · rw [show j=k from min_eq_left h]
+  rw [capFull (by dsimp [j];omega : a+t-k ≤ j),capFull (by omega : a+t-k ≤ k)]
+
+end Sun.RowPacket
+
+namespace Sun.RowPacket
+open Sun.Packet Finset
+open OMA.S_mo_479342
+
+def testStripes (b M s start num : ℕ) : Bool :=
+  let a := 2*start+1
+  let get := stripeSlab b M a (2*num+1)
+  decide (0 < num ∧ b ≤ s+1 ∧ b*(2*num+1) ≤ (s+1)*num) &&
+  every (fun n =>
+    let t := 2*n
+    let x := readRow b s num M get t (a+t)
+    let y := readRow b s num M get (t+1) (a+t+1)
+    let z := readRow b s num M get (t+2) (a+t+2)
+    let f := flags s (2*(a+t+1))
+    decide (((y*y+f-x*z) &&& f)=f)) num
+
+lemma stripeEval (b M a w t s k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t)
+    (hP : parts M < 2^b) (hm : a+t≤M) (p : 1≤M) :
+    evalRow b s (stripeSlab b M a w) t k = Guards.value (2^b) M (Guards.radix s) (a+t) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [evalRow,Guards.value,ih (by omega),ssread _ _ _ _ _ _ hb ht hk hP hm p,
+      Nat.shiftLeft_eq,Guards.radix,pow_mul,Nat.mul_comm (digit _ _ _)]
+
+def rowTiles (b M s start width : Nat) : Nat → Prop
+  | 0 => True
+  | i+1 => rowTiles b M s start width i ∧ testStripes b M s (start+width*i) width = true
+
+theorem stripe_spec (b M a w s n : ℕ) (h : testStripes b M s a w = true)
     (hb : 0<b) (hP : parts M < 2^b) (hs : 2*M*(2^b)^2 < 2^s)
     (hm : 2*(a+w)+1≤M) (lo : a<n) (up : n ≤ a+w) :
     ∀ i, 0 ≤ (pPoly (2*n)^2-pPoly (2*n-1)*pPoly (2*n+1)).coeff i := by
@@ -7756,24 +7883,32 @@ theorem rows_spec (b M a w s n : ℕ) (h : testRows b M s a w = true)
   let t := 2*d
   let m0 := 2*a+1
   have sz : 2*n=m0+(t+1) := by dsimp [m0,t,d];omega
-  have r (j : ℕ) (hj : j<2*w+1) := eval_eq b M m0 (2*w+1) j s (m0+j) hb hj le_rfl
-  rw [testRows,every_eq] at h
-  simp only [packedRow_eq] at h
+  rw [testStripes,Bool.and_eq_true,decide_eq_true_eq,every_eq] at h
+  obtain ⟨⟨hw,hu,he⟩,h⟩ := h
   have p := of_decide_eq_true (allBelowEq _ w h d hd)
-  let f := fun j => Guards.value (2^b) M (Guards.radix s) j j
-  let get := slab b M m0 (2*w+1)
+  let get := stripeSlab b M m0 (2*w+1)
   let z := flags s (2*(m0+t+1))
-  change ((evalRow b s get (t+1) (m0+t+1)*evalRow b s get (t+1) (m0+t+1)+z-
-    evalRow b s get t (m0+t)*evalRow b s get (t+2) (m0+t+2)) &&& z)=z at p
+  have r (j : ℕ) (hj : j<2*w+1) : readRow b s w M get j (m0+j) =
+      Guards.value (2^b) M (Guards.radix s) (m0+j) (m0+j) := by
+    have l : m0+j≤M := by unfold m0;omega
+    have g (i : ℕ) : get i < 2^((s+1)*w) := by
+      apply lt_of_lt_of_le _ (Nat.pow_le_pow_right (by decide : (0:ℕ)<2) he)
+      unfold get stripeSlab
+      rw [pieces_eq,pow_mul]
+      exact Nat.mod_lt _ (by positivity)
+    rw [readRow_eq hw hu ((Nat.mul_le_mul_left b hj).trans he) g l]
+    exact stripeEval _ _ _ _ _ _ _ hb hj le_rfl hP l (by omega)
+  change ((readRow b s w M get (t+1) (m0+t+1)*readRow b s w M get (t+1) (m0+t+1)+z-
+    readRow b s w M get t (m0+t)*readRow b s w M get (t+2) (m0+t+2)) &&& z)=z at p
   rw [show m0+t+1=m0+(t+1) by omega,show m0+t+2=m0+(t+2) by omega] at p
   have l0 : t+2 < 2*w+1 := by dsimp [t];omega
-  dsimp only [get] at p
   rw [r _ (by omega),r _ (by omega),r _ l0] at p
   have ze : z=Guards.mark s (2*(2*n)) := by dsimp [z];rw [flags_eq,show m0+t+1=2*n by omega]
   rw [ze,←sz,show m0+t=2*n-1 by omega,show m0+(t+2)=2*n+1 by omega] at p
   apply Guards.checks (2^b) M s (2*n) hP hs (by omega) (by omega)
   rw [Guards.clear,decide_eq_true_eq,Guards.guards,sq]
   exact p
+
 end Sun.RowPacket
 
 /-! ## Exact weighted finite differences of columns -/
@@ -8106,7 +8241,7 @@ lemma quickEq (k n r h : ℕ) :
   induction r generalizing h with
   | zero =>
     simp only [fastZ,values,z,sizeCorrect]
-    split_ifs <;> first | omega | simp [Int.toNat_sub]
+    split_ifs <;> first | omega | simp
   | succ r ih =>
     rw [fastZ, ih, ih, z,show (n:ℤ)-↑(h+1)=(n:ℤ)-h-1 by omega]
 
@@ -9059,7 +9194,7 @@ lemma tiles_spec (b M a w s c : ℕ) (hc : rowTiles b M s a w c)
     rw [Nat.mul_succ] at hm hu
     by_cases e : n≤a+w*c
     · exact ih hc.1 (by omega) e
-    exact rows_spec b M (a+w*c) w s n hc.2 hb hP hs (by omega) (by omega) (by omega)
+    exact stripe_spec b M (a+w*c) w s n hc.2 hb hP hs (by omega) (by omega) (by omega)
 
 lemma checked (b M a w s c t : ℕ) (hc : rowTiles b M s a w c)
     (ht : 0<t) (hT : M≤t^2) (hb : 4*t≤b) (hs : 2*M*(2^b)^2 < 2^s)
@@ -9373,491 +9508,48 @@ end Sun
 namespace Sun.RowPacket
 open OMA.S_mo_479342
 
--- The range 0 < n ≤ 256, using 92 bits per partition number.
-set_option maxHeartbeats 40000000 in
+-- The four bit widths correspond to n ≤ 256, 512, 768 and 1024.
+-- Prove one tile at a time so earlier computations can be released.
+set_option maxHeartbeats 300000000 in
 set_option maxRecDepth 25000 in
-private theorem row256_0 : testRows 92 513 195 0 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_1 : testRows 92 513 195 16 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_2 : testRows 92 513 195 32 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_3 : testRows 92 513 195 48 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_4 : testRows 92 513 195 64 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_5 : testRows 92 513 195 80 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_6 : testRows 92 513 195 96 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_7 : testRows 92 513 195 112 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_8 : testRows 92 513 195 128 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_9 : testRows 92 513 195 144 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_10 : testRows 92 513 195 160 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_11 : testRows 92 513 195 176 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_12 : testRows 92 513 195 192 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_13 : testRows 92 513 195 208 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_14 : testRows 92 513 195 224 16 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row256_15 : testRows 92 513 195 240 16 = true := by decide +kernel
-set_option maxRecDepth 25000 in
-private theorem rows256 : rowTiles 92 513 195 0 16 16 := ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, row256_0⟩,
-    row256_1⟩,
-    row256_2⟩,
-    row256_3⟩,
-    row256_4⟩,
-    row256_5⟩,
-    row256_6⟩,
-    row256_7⟩,
-    row256_8⟩,
-    row256_9⟩,
-    row256_10⟩,
-    row256_11⟩,
-    row256_12⟩,
-    row256_13⟩,
-    row256_14⟩,
-    row256_15⟩
+private theorem allRows :
+    rowTiles 92 513 195 0 16 16 ∧
+    rowTiles 132 1025 276 256 16 16 ∧
+    rowTiles 160 1537 332 512 16 16 ∧
+    rowTiles 184 2049 381 768 16 16 := by
+  refine ⟨
+    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
+    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
+    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
+    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩⟩
+  all_goals decide +kernel
 
 theorem first256 (n : ℕ) (hn : 1≤n) (hu : n≤256) :
     ∀ i, 0 ≤ (pPoly (2*n)^2-pPoly (2*n-1)*pPoly (2*n+1)).coeff i := by
-  exact checked 92 513 0 16 195 16 23 rows256 (by decide) (by decide) (by decide)
+  exact checked 92 513 0 16 195 16 23 allRows.1 (by decide) (by decide) (by decide)
     (by decide) (by decide) n (by omega) hu
-
--- The range 256 < n ≤ 512, using 132 bits per partition number.
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_0 : testRows 132 1025 276 256 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_1 : testRows 132 1025 276 264 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_2 : testRows 132 1025 276 272 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_3 : testRows 132 1025 276 280 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_4 : testRows 132 1025 276 288 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_5 : testRows 132 1025 276 296 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_6 : testRows 132 1025 276 304 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_7 : testRows 132 1025 276 312 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_8 : testRows 132 1025 276 320 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_9 : testRows 132 1025 276 328 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_10 : testRows 132 1025 276 336 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_11 : testRows 132 1025 276 344 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_12 : testRows 132 1025 276 352 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_13 : testRows 132 1025 276 360 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_14 : testRows 132 1025 276 368 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_15 : testRows 132 1025 276 376 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_16 : testRows 132 1025 276 384 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_17 : testRows 132 1025 276 392 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_18 : testRows 132 1025 276 400 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_19 : testRows 132 1025 276 408 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_20 : testRows 132 1025 276 416 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_21 : testRows 132 1025 276 424 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_22 : testRows 132 1025 276 432 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_23 : testRows 132 1025 276 440 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_24 : testRows 132 1025 276 448 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_25 : testRows 132 1025 276 456 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_26 : testRows 132 1025 276 464 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_27 : testRows 132 1025 276 472 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_28 : testRows 132 1025 276 480 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_29 : testRows 132 1025 276 488 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_30 : testRows 132 1025 276 496 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row512_31 : testRows 132 1025 276 504 8 = true := by decide +kernel
-set_option maxRecDepth 25000 in
-private theorem rows512 : rowTiles 132 1025 276 256 8 32 := ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, row512_0⟩,
-    row512_1⟩,
-    row512_2⟩,
-    row512_3⟩,
-    row512_4⟩,
-    row512_5⟩,
-    row512_6⟩,
-    row512_7⟩,
-    row512_8⟩,
-    row512_9⟩,
-    row512_10⟩,
-    row512_11⟩,
-    row512_12⟩,
-    row512_13⟩,
-    row512_14⟩,
-    row512_15⟩,
-    row512_16⟩,
-    row512_17⟩,
-    row512_18⟩,
-    row512_19⟩,
-    row512_20⟩,
-    row512_21⟩,
-    row512_22⟩,
-    row512_23⟩,
-    row512_24⟩,
-    row512_25⟩,
-    row512_26⟩,
-    row512_27⟩,
-    row512_28⟩,
-    row512_29⟩,
-    row512_30⟩,
-    row512_31⟩
 
 theorem first512 (n : ℕ) (hn : 1≤n) (hu : n≤512) :
     ∀ i, 0 ≤ (pPoly (2*n)^2-pPoly (2*n-1)*pPoly (2*n+1)).coeff i := by
   by_cases l : n≤256
   · exact first256 n hn l
-  exact checked 132 1025 256 8 276 32 33 rows512 (by decide) (by decide) (by decide)
+  exact checked 132 1025 256 16 276 16 33 allRows.2.1 (by decide) (by decide) (by decide)
     (by decide) (by decide) n (by omega) hu
-
--- The range 512 < n ≤ 768, using 160 bits per partition number.
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_0 : testRows 160 1537 332 512 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_1 : testRows 160 1537 332 520 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_2 : testRows 160 1537 332 528 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_3 : testRows 160 1537 332 536 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_4 : testRows 160 1537 332 544 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_5 : testRows 160 1537 332 552 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_6 : testRows 160 1537 332 560 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_7 : testRows 160 1537 332 568 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_8 : testRows 160 1537 332 576 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_9 : testRows 160 1537 332 584 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_10 : testRows 160 1537 332 592 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_11 : testRows 160 1537 332 600 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_12 : testRows 160 1537 332 608 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_13 : testRows 160 1537 332 616 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_14 : testRows 160 1537 332 624 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_15 : testRows 160 1537 332 632 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_16 : testRows 160 1537 332 640 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_17 : testRows 160 1537 332 648 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_18 : testRows 160 1537 332 656 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_19 : testRows 160 1537 332 664 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_20 : testRows 160 1537 332 672 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_21 : testRows 160 1537 332 680 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_22 : testRows 160 1537 332 688 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_23 : testRows 160 1537 332 696 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_24 : testRows 160 1537 332 704 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_25 : testRows 160 1537 332 712 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_26 : testRows 160 1537 332 720 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_27 : testRows 160 1537 332 728 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_28 : testRows 160 1537 332 736 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_29 : testRows 160 1537 332 744 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_30 : testRows 160 1537 332 752 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row768_31 : testRows 160 1537 332 760 8 = true := by decide +kernel
-set_option maxRecDepth 25000 in
-private theorem rows768 : rowTiles 160 1537 332 512 8 32 := ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, row768_0⟩,
-    row768_1⟩,
-    row768_2⟩,
-    row768_3⟩,
-    row768_4⟩,
-    row768_5⟩,
-    row768_6⟩,
-    row768_7⟩,
-    row768_8⟩,
-    row768_9⟩,
-    row768_10⟩,
-    row768_11⟩,
-    row768_12⟩,
-    row768_13⟩,
-    row768_14⟩,
-    row768_15⟩,
-    row768_16⟩,
-    row768_17⟩,
-    row768_18⟩,
-    row768_19⟩,
-    row768_20⟩,
-    row768_21⟩,
-    row768_22⟩,
-    row768_23⟩,
-    row768_24⟩,
-    row768_25⟩,
-    row768_26⟩,
-    row768_27⟩,
-    row768_28⟩,
-    row768_29⟩,
-    row768_30⟩,
-    row768_31⟩
 
 theorem first768 (n : ℕ) (hn : 1≤n) (hu : n≤768) :
     ∀ i, 0 ≤ (pPoly (2*n)^2-pPoly (2*n-1)*pPoly (2*n+1)).coeff i := by
   by_cases l : n≤512
   · exact first512 n hn l
-  exact checked 160 1537 512 8 332 32 40 rows768 (by decide) (by decide) (by decide)
+  exact checked 160 1537 512 16 332 16 40 allRows.2.2.1 (by decide) (by decide) (by decide)
     (by decide) (by decide) n (by omega) hu
-
--- The range 768 < n ≤ 1024, using 184 bits per partition number.
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_0 : testRows 184 2049 381 768 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_1 : testRows 184 2049 381 776 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_2 : testRows 184 2049 381 784 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_3 : testRows 184 2049 381 792 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_4 : testRows 184 2049 381 800 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_5 : testRows 184 2049 381 808 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_6 : testRows 184 2049 381 816 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_7 : testRows 184 2049 381 824 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_8 : testRows 184 2049 381 832 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_9 : testRows 184 2049 381 840 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_10 : testRows 184 2049 381 848 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_11 : testRows 184 2049 381 856 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_12 : testRows 184 2049 381 864 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_13 : testRows 184 2049 381 872 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_14 : testRows 184 2049 381 880 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_15 : testRows 184 2049 381 888 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_16 : testRows 184 2049 381 896 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_17 : testRows 184 2049 381 904 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_18 : testRows 184 2049 381 912 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_19 : testRows 184 2049 381 920 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_20 : testRows 184 2049 381 928 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_21 : testRows 184 2049 381 936 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_22 : testRows 184 2049 381 944 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_23 : testRows 184 2049 381 952 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_24 : testRows 184 2049 381 960 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_25 : testRows 184 2049 381 968 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_26 : testRows 184 2049 381 976 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_27 : testRows 184 2049 381 984 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_28 : testRows 184 2049 381 992 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_29 : testRows 184 2049 381 1000 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_30 : testRows 184 2049 381 1008 8 = true := by decide +kernel
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 25000 in
-private theorem row1024_31 : testRows 184 2049 381 1016 8 = true := by decide +kernel
-set_option maxRecDepth 25000 in
-private theorem rows1024 : rowTiles 184 2049 381 768 8 32 := ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, row1024_0⟩,
-    row1024_1⟩,
-    row1024_2⟩,
-    row1024_3⟩,
-    row1024_4⟩,
-    row1024_5⟩,
-    row1024_6⟩,
-    row1024_7⟩,
-    row1024_8⟩,
-    row1024_9⟩,
-    row1024_10⟩,
-    row1024_11⟩,
-    row1024_12⟩,
-    row1024_13⟩,
-    row1024_14⟩,
-    row1024_15⟩,
-    row1024_16⟩,
-    row1024_17⟩,
-    row1024_18⟩,
-    row1024_19⟩,
-    row1024_20⟩,
-    row1024_21⟩,
-    row1024_22⟩,
-    row1024_23⟩,
-    row1024_24⟩,
-    row1024_25⟩,
-    row1024_26⟩,
-    row1024_27⟩,
-    row1024_28⟩,
-    row1024_29⟩,
-    row1024_30⟩,
-    row1024_31⟩
 
 theorem first1024 (n : ℕ) (hn : 1≤n) (hu : n≤1024) :
     ∀ i, 0 ≤ (pPoly (2*n)^2-pPoly (2*n-1)*pPoly (2*n+1)).coeff i := by
   by_cases l : n≤768
   · exact first768 n hn l
-  exact checked 184 2049 768 8 381 32 46 rows1024 (by decide) (by decide) (by decide)
+  exact checked 184 2049 768 16 381 16 46 allRows.2.2.2 (by decide) (by decide) (by decide)
     (by decide) (by decide) n (by omega) hu
+
 end Sun.RowPacket
 
 namespace Sun.Blend
@@ -10590,9 +10282,35 @@ end Sun.Hess.Grid
 
 namespace Sun.Hess.Grid
 open Sun.Chain Sun.Guards Sun.RowPacket Sun.Mixed Sun.Packet
+lemma extend (a b c : ℕ) (u : inspect a b = true) (v : inspect (a+b) c = true) :
+    inspect a (b+c) = true := by
+  induction c with
+  | zero => exact u
+  | succ c ih =>
+    rw [inspect,every,Bool.and_eq_true] at v
+    have h := ih v.1
+    rw [inspect] at h
+    rw [Nat.add_succ,inspect,every,h,←Nat.add_assoc,v.2]
+    rfl
+
+-- Shorter tests also bound the number of intermediate integers kept at once.
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 16000000 in
-theorem values : inspect 48 977 = true := by decide +kernel
+set_option maxHeartbeats 80000000 in
+theorem values : inspect 48 977 = true := by
+  refine extend 48 208 769 ?_ ?_
+  · decide +kernel
+  refine extend 256 128 641 ?_ ?_
+  · decide +kernel
+  refine extend 384 128 513 ?_ ?_
+  · decide +kernel
+  refine extend 512 128 385 ?_ ?_
+  · decide +kernel
+  refine extend 640 128 257 ?_ ?_
+  · decide +kernel
+  refine extend 768 128 129 ?_ ?_
+  · decide +kernel
+  decide +kernel
+
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 16000000 in
 theorem rows {k : ℕ} (h : 48≤k) (u : k ≤ 1024) : scanRow k = true := by
