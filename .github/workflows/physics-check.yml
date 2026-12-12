@@ -4,7 +4,9 @@
 # Nothing is recorded from here: a maintainer reads the result, merges, and records it in content/physics/results.json.
 #
 # ON by default since the physics section launches with the deploy (deploy-cloudflare.yml sets NEXT_PUBLIC_PHYSICS=1):
-# the repository variable PHYSICS_CHECKS="0" switches it off (the job is then skipped and takes no runner).
+# the repository variable PHYSICS_CHECKS="off" switches it off (the job is then skipped and takes no runner). Not "0":
+# repository variables are null on fork pull-request runs, and GitHub compares null and '0' as the number 0, so
+# the old gate (not-equal to the string 0) was false on every contributor's run (6-12 Dec: all physics-check runs skipped).
 name: physics-check
 run-name: "physics-check #${{ github.event.pull_request.number }}"
 # pull_request (never pull_request_target): for a fork, the token is read-only and no secret reaches the job. "edited"
@@ -22,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    if: vars.PHYSICS_CHECKS != '0' && startsWith(github.event.pull_request.title, 'Physics result:')
+    if: vars.PHYSICS_CHECKS != 'off' && startsWith(github.event.pull_request.title, 'Physics result:')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
