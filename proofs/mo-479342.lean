@@ -126,6 +126,304 @@ def goal (a : Block) : Prop :=
   1000*a.qmax ≤ 3034*256*R*D*T
 end Sun.ArcDigits
 
+/-! ## Finite certificates
+
+The analytic estimates use a sum over 1024 cells. A second set of tests
+checks the signs of all coefficients in the first 1024 rows, a third
+checks ratios at the ends of intervals, and a fourth gives initial values
+for the finite differences. Group the integer definitions here and the
+evaluations in a single proof. This lets the kernel release the intermediate
+integers for one test before continuing with the next. Correctness of the
+four tests is proved below, in the corresponding parts of the argument.
+-/
+
+namespace Sun
+
+def addUp (f : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | i+1 => addUp f i + f i
+end Sun
+
+namespace Sun.Packet
+
+def every (f : Nat → Bool) : Nat → Bool
+  | 0 => true
+  | n+1 => every f n && f n
+
+def mask (b : Nat) := ((1:Nat) <<< b)-1
+
+def bitDigit (b v n : Nat) := (v >>> (b*n)) &&& mask b
+
+def pieces (b v a w : Nat) := (v >>> (b*a)) &&& mask (b*w)
+end Sun.Packet
+
+namespace Sun.RowPacket
+open Sun.Packet
+
+def boost (a bound v : Nat) : Nat → Nat
+  | 0 => v
+  | h+1 =>
+    let x := boost a bound v h
+    (x+(x <<< (a*2^h))) &&& bound
+
+def cols (b M : Nat) : Nat → Nat
+  | 0 => 1
+  | k+1 => boost (b*(k+1)) (mask (b*(M+1))) (cols b M k) ((M/(k+1)).log2+1)
+
+def evalRow (b s : Nat) (get : Nat → Nat) (t : Nat) : Nat → Nat
+  | 0 => 0
+  | j+1 => evalRow b s get t j+((bitDigit b (get (j+1)) t) <<< ((s+1)*j))
+
+def flags (s n : Nat) := (mask ((s+1)*n)/mask (s+1)) <<< s
+
+def segment (s : Nat) (get : Nat → Nat) (M step : Nat) : Nat → Nat → Nat
+  | 0, j => if j < M then get (j+1) else 0
+  | h+1, j =>
+    if j < M then
+      let n := step*2^h
+      segment s get M step h j + ((segment s get M step h (j+n)) <<< ((s+1)*n))
+    else 0
+
+def readRow (b s step lim : Nat) (get : Nat → Nat) (t m : Nat) :=
+  let h := (lim/step).log2+1
+  let c := (s+1)*step
+  let z := (mask (c*2^h)/mask c)*mask b
+  (addUp (fun i => (((segment s get lim step h i) >>> (b*t)) &&& z) <<< ((s+1)*i)) step) &&& mask ((s+1)*m)
+
+def shortCol (b M : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | k+1 => boost (b*(k+1)) (mask (b*(M-k))) (shortCol b M k) (((M-k-1)/(k+1)).log2+1)
+
+def stripeSlab (b M a w k : ℕ) :=
+  pieces b (shortCol b M (min k (M/2)) <<< (b*(k-a))) (a-k) w
+
+def testStripes (b M s start num : ℕ) : Bool :=
+  let a := 2*start+1
+  let get := stripeSlab b M a (2*num+1)
+  decide (0 < num ∧ b ≤ s+1 ∧ b*(2*num+1) ≤ (s+1)*num) &&
+  every (fun n =>
+    let t := 2*n
+    let x := readRow b s num M get t (a+t)
+    let y := readRow b s num M get (t+1) (a+t+1)
+    let z := readRow b s num M get (t+2) (a+t+2)
+    let f := flags s (2*(a+t+1))
+    decide (((y*y+f-x*z) &&& f)=f)) num
+
+def rowTiles (b M s start width : Nat) : Nat → Prop
+  | 0 => True
+  | i+1 => rowTiles b M s start width i ∧ testStripes b M s (start+width*i) width = true
+end Sun.RowPacket
+
+namespace Sun.Chain
+open Sun.Packet Sun.RowPacket
+
+def links : List ℕ → List ℕ → Bool
+  | [], [_] => true
+  | r::rs, a::b::L => decide (r ∣ a) && decide (r ∣ b) && links rs (b::L)
+  | _, _ => false
+
+def labels : ℕ → List ℕ
+  | 0 => []
+  | 1 => []
+  | k+2 => (k+2)::labels (k+1)
+
+def proper (k : ℕ) (U T L : List ℕ) : Bool :=
+  decide ((labels k).Perm U) && links U T && decide (T.Perm L)
+
+def pull (s a n X : ℕ) := ((X >>> ((s+1)*a)):ℤ) - (X &&& Packet.mask ((s+1)*n):ℕ)
+
+abbrev bits : ℕ := 447
+
+abbrev width : ℕ := 448
+
+def plain (M j w k : ℕ) := (pieces width (cols width M k) j w:ℤ)
+
+def indexMask (c w i : Nat) : Nat :=
+  let h := c * 2^i
+  let p := 2^(i+1)
+  (mask (c*p*(w/p+1)) / mask (c*p)) * (mask h <<< h)
+
+def weighted (c w v : Nat) : Nat :=
+  addUp (fun i => (v &&& indexMask c w i) <<< i) 13
+
+def wt (M j w k : Nat) :=
+  (weighted width w (plain M j w k).toNat:ℤ)
+
+def forward (f : ℕ → ℤ) : ℕ → ℕ → ℤ
+  | 0, j => f j
+  | r+1, j => forward f r (j+1) - forward f r j
+
+def scan (s : ℕ) : List ℕ → ℤ → Bool
+  | [], _ => true
+  | a::L, x =>
+    let z := flags s (a+L.sum)
+    decide (0<a) && decide (((x + z).toNat &&& z) = z) && scan s L (pull s a L.sum x.toNat)
+
+def compute (k r j w : ℕ) (A B C D : ℤ) :=
+  let M := 1923+w
+  let F := fun u => plain M u w k
+  let T := fun u => wt M u w k
+  A * forward F r j + B * forward F (r+1) j + C * forward F (r+2) j +
+    D * forward T (r+1) j
+
+def ok (A B C D : ℤ) :=
+    decide (|A| ≤ 2^24 ∧ |B| ≤ 2^24 ∧ |C| ≤ 2^24 ∧ |D| ≤ 2^10)
+
+def trial (k r j : ℕ) (L : List ℕ) (A B C D : ℤ) : Bool :=
+  ok A B C D && scan bits L (compute k r j L.sum A B C D)
+
+def charge (k r : ℕ) : ℤ :=
+  if 15 ≤ k ∧ r < 2 then k*((k:ℤ)+1)*(2*k+1)-6*k else 0
+
+def down (k r : ℕ) : ℤ := if k ≤ 7 ∧ r = 1 then 25 else 1
+
+def up (k r : ℕ) : ℤ := if r = 2 then 64 else down k r
+
+def pair (k r : ℕ) (L : List ℕ) : Bool :=
+  let U := 72*((k:ℤ)-1-r)
+  let D := 18*(4*(1920+(r:ℤ))+k*((k:ℤ)-5))
+  let C := charge k r
+  trial k r (1919-k) L (-U) (D+72*down k r) (-C) 72 &&
+  trial k r (1919-k) L U (72*up k r-D) C (-72)
+
+def tests (k : ℕ) (U T L : List ℕ) : Bool :=
+  proper k U T L && decide (L.sum ≤ 6100 ∧ L.length ≤ 48) &&
+    pair k 0 L && pair k 1 L && (decide (k<15) || pair k 2 L)
+end Sun.Chain
+
+namespace Sun.Hess.Grid
+open Sun.Chain Sun.RowPacket Sun.Packet
+
+def bot (k : ℕ) := max 600 (2048-2*k)
+def top (k : ℕ) := max 1023 (2047-k)
+
+-- A ratio at an endpoint is enclosed by two consecutive multiples of 2⁻²⁰.
+-- Use the less favorable endpoint for every comparison, and verify both
+-- ends by multiplication. Now each field only needs 208 bits.
+abbrev gridBits : ℕ := 207
+abbrev gridWidth : ℕ := 208
+abbrev baseQ : ℤ := 1048576
+
+def strip (k j w : ℕ) := (pieces gridWidth (cols gridWidth 2000 k) j w:ℤ)
+
+def lowEnd (k t : ℕ) := baseQ * strip k (t+1) 1 / strip k t 1
+
+def fence (k t : ℕ) : Bool :=
+  let x := lowEnd k t
+  decide (0 ≤ x ∧ x < 2097152 ∧ x*strip k t 1 ≤ baseQ*strip k (t+1) 1 ∧
+    baseQ*strip k (t+1) 1 ≤ (x+1)*strip k t 1)
+
+def compare (k : ℕ) (x : ℤ) (j w : ℕ) :=
+  baseQ * strip k (j+1) w - x * strip k j w
+
+def judge (w : ℕ) (v : ℤ) :=
+  let z := flags gridBits w
+  decide (((v + z).toNat &&& z) = z)
+
+def scanRow (k : ℕ) : Bool :=
+  let A := bot k
+  let T := top k
+  decide (10*strip k (A+1) 1 ≤ 13*strip k A 1) && fence k T && fence k A &&
+    judge (T-1) (compare k (lowEnd k T+1) 1 (T-1)) &&
+    judge (A-1) (compare k (lowEnd k A+1) 1 (A-1)) &&
+    judge (T-A) (-compare k (lowEnd k A) (A+1) (T-A))
+
+def inspect (start w : ℕ) := every (fun i => scanRow (start+i)) w
+
+lemma extend (a b c : ℕ) (u : inspect a b = true) (v : inspect (a+b) c = true) :
+    inspect a (b+c) = true := by
+  induction c with
+  | zero => exact u
+  | succ c ih =>
+    rw [inspect,every,Bool.and_eq_true] at v
+    have h := ih v.1
+    rw [inspect] at h
+    rw [Nat.add_succ,inspect,every,h,←Nat.add_assoc,v.2]
+    rfl
+end Sun.Hess.Grid
+
+namespace Sun
+open RowPacket Hess.Grid
+
+set_option maxHeartbeats 500000000 in
+set_option maxRecDepth 60000 in
+private theorem certificates :
+    ArcDigits.goal (ArcDigits.fold 0 10) ∧
+    (rowTiles 92 513 195 0 16 16 ∧
+    rowTiles 132 1025 276 256 16 16 ∧
+    rowTiles 160 1537 332 512 16 16 ∧
+    rowTiles 184 2049 381 768 16 16) ∧
+    inspect 48 977 = true ∧
+    ∀ k : ℕ, 5 ≤ k → k ≤ 47 → ∃ U T L, Chain.tests k U T L = true := by
+  refine ⟨?_,?_,?_,?_⟩
+  · unfold ArcDigits.goal
+    decide +kernel
+  · refine ⟨
+      ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
+      ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
+      ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
+      ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩⟩
+    all_goals decide +kernel
+  · refine extend 48 208 769 ?_ ?_
+    · decide +kernel
+    refine extend 256 128 641 ?_ ?_
+    · decide +kernel
+    refine extend 384 128 513 ?_ ?_
+    · decide +kernel
+    refine extend 512 128 385 ?_ ?_
+    · decide +kernel
+    refine extend 640 128 257 ?_ ?_
+    · decide +kernel
+    refine extend 768 128 129 ?_ ?_
+    · decide +kernel
+    decide +kernel
+  · intro k lo hi
+    interval_cases k
+    · exact ⟨[5,3,2,4],[60,60,60,60,60],[60,60,60,60,60],by decide +kernel⟩
+    · exact ⟨[5,3,6,2,4],[10,30,12,12,4,4],[30,12,12,10,4,4],by decide +kernel⟩
+    · exact ⟨[5,3,6,4,2,7],[20,60,12,84,4,14,21],[60,84,20,21,14,12,4],by decide +kernel⟩
+    · exact ⟨[5,3,6,4,8,2,7],[40,30,24,24,8,8,28,42],[24,42,40,30,28,24,8,8],by decide +kernel⟩
+    · exact ⟨[5,3,9,6,4,8,2,7],[5,30,18,36,24,8,8,56,35],[36,24,56,30,18,35,8,8,5],by decide +kernel⟩
+    · exact ⟨[10,5,3,9,6,4,8,2,7],[20,40,45,9,18,24,8,8,14,42],[40,24,42,20,18,45,14,9,8,8],by decide +kernel⟩
+    · exact ⟨[7,5,10,2,8,4,6,9,3,11],[28,35,40,40,8,8,24,18,18,33,66],[40,40,66,18,18,28,35,33,24,8,8],by decide +kernel⟩
+    · exact ⟨[7,5,10,2,8,4,12,6,9,3,11],[42,35,40,40,8,8,24,24,36,36,66,66],[36,36,40,40,66,66,42,35,24,24,8,8],by decide +kernel⟩
+    · exact ⟨[11,3,9,6,12,8,4,10,5,7,2,13],[22,66,63,36,24,24,8,20,40,35,14,26,39],[36,24,40,66,20,63,39,35,26,22,24,14,8],by decide +kernel⟩
+    · exact ⟨[11,3,9,6,12,8,4,10,5,7,14,2,13],[33,33,36,36,24,24,8,40,40,35,14,42,26,26],[36,36,42,40,40,14,35,33,33,26,26,24,24,8],by decide +kernel⟩
+    · exact ⟨[11,4,8,12,6,9,3,15,10,5,7,14,2,13],[66,44,8,24,24,18,72,45,60,40,35,14,42,26,39],[60,72,42,40,66,45,44,14,39,35,26,24,24,18,8],by decide +kernel⟩
+    · exact ⟨[11,7,14,2,16,8,4,12,6,9,3,15,10,5,13],[66,77,42,56,16,16,8,36,48,18,9,30,90,80,65,52],[90,48,80,36,30,56,42,66,52,77,65,16,18,16,9,8],by decide +kernel⟩
+    · exact ⟨[17,3,11,7,14,2,16,8,4,12,6,9,15,10,5,13],[34,51,66,77,28,56,16,16,8,12,48,36,45,30,80,65,26],[48,80,36,30,56,66,45,28,77,65,51,34,26,16,16,12,8],by decide +kernel⟩
+    · exact ⟨[17,3,11,7,14,2,16,8,4,12,6,18,9,15,10,5,13],[34,51,66,77,28,56,16,16,8,12,48,18,36,90,90,80,65,78],[90,90,48,36,80,56,78,66,28,77,65,51,34,18,16,16,12,8],by decide +kernel⟩
+    · exact ⟨[17,3,11,7,14,4,16,8,12,6,18,9,15,10,5,13,2,19],[34,51,33,77,14,112,16,16,48,12,36,72,45,30,70,65,52,38,38],[72,48,36,112,30,70,45,52,77,65,51,38,38,34,33,16,16,14,12],by decide +kernel⟩
+    · exact ⟨[17,3,11,7,14,4,16,8,12,6,18,9,15,10,20,5,13,2,19],[34,51,66,77,56,84,16,16,48,12,36,90,90,30,80,80,65,52,38,57],[90,90,84,80,80,36,56,66,52,77,65,57,51,38,34,48,30,16,16,12],by decide +kernel⟩
+    · exact ⟨[17,3,11,7,21,14,4,16,8,12,6,18,9,15,10,20,5,13,2,19],[51,102,33,77,63,42,56,16,16,24,12,36,36,90,60,80,80,65,52,38,38],[60,90,80,80,36,42,56,102,63,52,77,65,51,38,38,33,36,16,16,24,12],by decide +kernel⟩
+    · exact ⟨[17,3,13,5,20,10,15,9,18,6,12,8,16,4,14,21,7,11,22,2,19],[34,51,39,65,80,80,60,90,36,36,12,24,16,16,56,42,63,77,44,66,38,38],[60,90,80,80,36,42,66,56,63,44,77,65,51,39,38,38,34,36,16,16,24,12],by decide +kernel⟩
+    · exact ⟨[19,3,13,5,20,10,15,9,18,6,12,16,8,14,21,7,11,22,4,17,2,23],[57,57,39,65,40,80,60,90,36,72,12,48,16,112,42,63,77,110,44,68,34,46,46],[60,90,72,80,112,42,110,63,44,68,77,65,57,57,46,46,39,34,40,36,48,16,12],by decide +kernel⟩
+    · exact ⟨[19,3,13,5,20,10,15,9,18,6,12,24,16,8,14,21,7,11,22,4,17,2,23],[57,57,39,65,80,120,90,90,18,36,12,48,48,16,56,84,63,77,22,44,68,34,46,46],[120,90,90,84,48,80,56,63,44,68,22,77,65,57,57,46,46,39,34,48,36,18,16,12],by decide +kernel⟩
+    · exact ⟨[25,15,10,20,5,11,22,6,18,9,12,24,16,8,14,21,7,13,4,17,3,19,2,23],[25,75,90,80,120,55,22,66,18,18,72,48,48,16,112,84,63,91,52,68,51,57,38,46,46],[120,72,90,84,80,112,66,75,63,68,52,22,91,57,55,51,46,46,38,25,48,48,18,16,18],by decide +kernel⟩
+    · exact ⟨[25,15,10,20,5,17,3,19,4,22,11,7,21,14,8,16,24,12,9,18,6,13,26,2,23],[25,75,90,80,120,85,51,57,76,44,22,77,63,84,112,16,48,48,72,18,18,78,26,26,46,46],[120,72,90,84,80,112,78,75,63,44,76,26,26,22,85,77,57,51,46,46,25,48,48,18,16,18],by decide +kernel⟩
+    · exact ⟨[25,15,10,20,5,17,3,19,4,22,11,7,21,14,8,16,24,12,9,27,18,6,13,26,2,23],[50,75,120,20,80,85,51,57,76,44,110,77,63,84,112,16,48,48,72,27,54,18,78,26,26,46,23],[120,72,84,80,112,54,110,78,75,63,50,44,76,27,26,26,85,77,57,51,46,23,48,20,48,16,18],by decide +kernel⟩
+    · exact ⟨[25,15,10,20,5,17,3,19,4,22,11,7,21,14,28,8,16,24,12,9,27,18,6,13,26,2,23],[50,75,120,20,80,85,51,57,76,44,110,77,63,84,28,112,16,48,48,72,27,54,18,78,26,26,46,23],[120,84,72,112,80,54,110,78,28,75,63,50,44,76,27,26,26,85,77,57,51,46,23,48,20,48,16,18],by decide +kernel⟩
+    · exact ⟨[29,2,19,5,25,10,20,15,9,27,18,6,12,24,16,8,22,11,13,26,4,28,14,21,7,17,3,23],[29,58,38,95,25,50,80,120,45,54,54,18,12,48,48,16,88,66,143,52,52,28,28,84,126,119,51,69,161],[120,84,126,48,80,54,54,88,66,28,52,52,50,45,161,143,119,95,69,58,51,38,25,29,28,48,18,16,12],by decide +kernel⟩
+    · exact ⟨[29,2,19,5,25,10,20,15,30,6,18,27,9,12,24,16,8,22,11,13,26,4,28,14,21,7,17,3,23],[29,58,38,95,75,100,40,60,30,90,18,54,54,36,48,48,16,88,110,143,26,52,28,56,42,63,119,51,69,115],[60,90,48,48,100,56,54,54,42,110,88,28,75,63,52,26,143,119,115,95,69,58,51,38,29,40,30,18,16,36],by decide +kernel⟩
+    · exact ⟨[29,3,19,5,25,15,30,10,20,12,24,16,8,28,14,21,7,17,9,27,18,6,22,11,13,26,4,23,2,31],[29,87,57,95,50,75,30,120,80,120,48,48,16,112,28,84,63,119,153,54,54,18,66,110,143,26,52,92,46,62,31],[120,120,84,112,80,54,54,110,66,28,75,63,52,50,153,92,26,143,119,95,87,62,57,46,31,29,48,48,30,18,16],by decide +kernel⟩
+    · exact ⟨[31,2,23,4,32,16,8,28,14,21,7,17,9,27,18,12,24,6,26,13,11,22,10,20,30,15,25,5,19,3,29],[31,62,46,92,32,32,16,112,28,126,105,119,153,27,54,216,24,48,78,26,143,44,110,20,60,120,75,50,95,57,87,29],[120,216,60,126,112,54,110,105,78,32,32,28,75,50,44,153,92,26,143,119,95,87,62,57,46,31,29,27,48,20,24,16],by decide +kernel⟩
+    · exact ⟨[31,2,23,5,25,15,30,10,20,12,24,6,18,27,9,33,22,11,17,13,26,4,32,16,8,28,14,21,7,19,3,29],[31,62,46,115,50,150,30,30,40,60,24,96,72,54,27,99,66,44,187,221,130,52,32,32,16,112,28,42,105,133,57,87,29],[60,96,72,150,112,66,54,42,40,130,105,32,28,99,52,50,44,27,221,187,133,115,87,62,57,46,31,29,30,32,30,24,16],by decide +kernel⟩
+    · exact ⟨[31,2,34,17,13,26,4,32,16,8,28,14,21,7,19,11,22,33,9,27,18,6,24,12,20,10,30,15,25,5,23,3,29],[31,62,34,34,221,130,52,32,32,16,112,28,42,105,133,209,44,66,99,27,54,72,24,96,60,40,30,30,150,50,115,69,87,29],[60,96,72,150,112,66,54,42,40,130,105,32,28,99,52,50,44,34,34,27,221,209,133,115,87,69,62,31,29,30,32,30,24,16],by decide +kernel⟩
+    · exact ⟨[31,2,34,17,13,26,4,32,16,8,28,14,21,35,7,19,11,22,33,9,27,18,6,24,12,20,10,30,15,25,5,23,3,29],[31,62,34,34,221,130,52,32,32,16,112,28,42,105,35,133,209,44,66,99,27,54,72,24,96,60,40,30,30,150,50,115,69,87,29],[60,96,72,150,112,105,66,54,42,40,130,32,28,99,52,50,44,35,34,34,27,221,209,133,115,87,69,62,31,29,30,32,24,30,16],by decide +kernel⟩
+    · exact ⟨[31,2,34,17,13,26,6,19,7,35,21,14,28,4,32,16,8,24,12,36,18,27,9,33,11,22,10,20,30,15,25,5,23,3,29],[31,62,34,34,221,26,78,114,133,35,105,84,28,28,32,32,16,24,48,72,72,54,108,99,99,44,110,80,120,30,150,25,115,69,87,29],[120,72,108,84,150,80,105,54,110,78,32,32,28,28,114,99,99,44,35,34,34,26,221,133,115,87,69,62,25,31,29,72,48,30,24,16],by decide +kernel⟩
+    · exact ⟨[31,3,23,5,25,15,30,20,10,26,13,17,34,6,36,18,27,9,33,22,11,19,7,35,21,14,28,12,24,8,16,32,4,29,2,37],[31,93,69,115,175,150,30,60,80,130,26,221,34,102,72,72,54,27,99,66,44,209,133,70,105,42,28,84,24,48,16,32,32,116,58,74,37],[72,72,60,84,150,80,105,70,66,54,130,102,32,32,28,175,99,44,116,34,27,26,221,209,133,115,93,74,69,58,37,31,42,48,30,24,16],by decide +kernel⟩
+    · exact ⟨[31,3,23,7,35,21,14,28,12,24,8,16,32,4,38,19,11,22,33,9,27,18,36,6,34,17,13,26,10,20,30,15,25,5,29,2,37],[31,93,69,161,70,105,42,28,84,24,48,16,32,32,76,38,209,44,66,99,27,54,72,72,102,34,221,26,130,80,60,30,150,175,145,58,74,37],[72,72,60,84,150,80,105,70,66,54,130,102,32,32,28,175,99,76,44,38,34,27,26,221,209,161,145,93,74,69,58,37,31,42,48,30,24,16],by decide +kernel⟩
+    · exact ⟨[31,3,23,7,35,21,14,28,12,24,8,16,32,4,38,19,11,22,33,9,27,18,36,6,34,17,13,39,26,10,20,30,15,25,5,29,2,37],[31,93,69,161,70,105,42,28,84,24,48,16,32,32,76,38,209,44,66,99,27,54,72,72,102,34,221,39,78,130,80,60,30,150,175,145,58,74,37],[72,72,60,84,150,80,105,78,70,66,54,130,102,32,32,28,175,99,76,44,39,38,34,27,221,209,161,145,93,74,69,58,37,31,42,48,30,24,16],by decide +kernel⟩
+    · exact ⟨[31,3,23,11,22,33,9,27,18,36,12,24,8,16,32,4,34,17,13,26,39,6,38,19,7,28,14,21,35,10,40,20,30,15,25,5,29,2,37],[31,93,69,253,44,66,99,27,54,72,72,24,48,16,32,32,68,34,221,52,78,78,114,38,133,56,112,42,105,70,160,160,60,60,75,25,145,58,74,37],[72,72,60,60,160,160,112,105,78,78,70,66,56,54,42,114,99,75,68,52,44,38,34,27,253,221,145,133,93,74,69,58,25,37,31,32,32,48,24,16],by decide +kernel⟩
+    · exact ⟨[37,3,29,11,22,33,9,27,18,36,12,24,8,16,32,4,38,19,17,34,6,39,26,13,23,7,28,14,21,35,10,40,20,30,15,25,5,31,2,41],[37,111,87,319,44,66,99,27,54,72,72,24,48,16,32,32,76,38,323,34,102,78,78,52,299,161,56,112,42,105,70,160,160,60,60,75,25,155,62,82,41],[72,72,60,60,160,160,112,105,78,78,70,66,56,54,42,102,99,76,75,52,44,38,34,27,323,319,299,161,155,111,87,82,62,25,41,37,32,32,48,24,16],by decide +kernel⟩
+    · exact ⟨[37,3,29,11,22,33,9,27,18,36,12,24,8,16,32,4,38,19,17,34,6,39,26,13,23,7,28,14,42,21,35,10,40,20,30,15,25,5,31,2,41],[37,111,87,319,44,66,99,27,54,72,72,24,48,16,32,32,76,38,323,34,102,78,78,52,299,161,56,112,42,42,105,70,160,160,60,60,75,25,155,62,82,41],[72,72,60,60,160,160,112,42,42,105,78,78,70,66,56,54,102,99,76,75,52,44,38,34,27,323,319,299,161,155,111,87,82,62,25,41,37,32,32,48,24,16],by decide +kernel⟩
+    · exact ⟨[41,3,31,5,29,7,28,14,42,21,35,10,25,15,30,20,40,8,32,16,24,12,36,18,27,9,33,22,11,23,13,26,39,6,34,17,19,38,4,37,2,43],[41,123,93,155,145,203,56,56,42,126,105,70,50,150,30,60,80,160,32,32,96,24,72,108,54,27,99,66,44,253,299,26,78,78,102,34,323,38,76,148,74,86,43],[72,60,160,126,108,96,150,80,42,105,78,78,70,66,56,56,54,102,99,76,50,44,148,38,34,26,323,299,253,203,155,145,123,93,86,74,43,41,32,27,32,30,24],by decide +kernel⟩
+    · exact ⟨[41,3,31,5,29,7,28,14,42,21,35,10,25,15,30,20,40,8,32,16,24,12,36,18,27,9,33,22,44,11,23,13,26,39,6,34,17,19,38,4,37,2,43],[41,123,93,155,145,203,56,56,42,126,105,70,50,150,30,60,80,160,32,32,96,24,72,108,54,27,99,66,44,44,253,299,26,78,78,102,34,323,38,76,148,74,86,43],[72,60,160,126,108,96,150,80,42,105,78,78,70,66,56,56,54,102,44,44,99,76,50,148,38,34,26,323,299,253,203,155,145,123,93,86,74,43,41,27,32,32,30,24],by decide +kernel⟩
+    · exact ⟨[41,3,31,5,29,7,28,14,42,21,35,10,25,15,45,30,20,40,8,32,16,24,12,36,18,27,9,33,22,44,11,23,13,26,39,6,34,17,19,38,4,37,2,43],[41,123,93,155,145,203,28,56,42,84,105,70,100,75,45,90,120,40,80,32,32,48,24,36,72,108,27,99,66,44,44,253,299,182,78,78,102,34,323,38,76,148,74,86,43],[120,90,84,72,108,80,42,105,100,78,78,70,66,56,182,102,45,44,44,32,32,99,76,75,148,38,34,27,323,299,253,203,155,145,123,93,86,74,43,41,28,48,40,36,24],by decide +kernel⟩
+    · exact ⟨[41,3,37,5,29,11,44,22,33,9,27,18,36,12,24,16,32,8,40,20,30,45,15,25,10,35,21,42,14,28,7,31,4,38,19,17,34,6,39,26,13,23,46,2,43],[41,123,111,185,145,319,44,44,66,99,27,108,36,72,24,48,32,32,40,80,120,90,45,75,100,70,105,42,84,28,56,217,124,76,38,323,34,102,78,78,182,299,46,46,86,43],[120,90,84,72,108,80,42,105,100,78,78,70,66,56,182,102,45,44,44,32,32,99,76,75,124,46,46,38,34,27,323,319,299,217,185,145,123,111,86,43,41,28,48,40,36,24],by decide +kernel⟩
+    · exact ⟨[43,3,37,7,28,14,42,21,35,10,25,15,45,30,20,40,16,32,8,26,39,13,29,17,34,4,46,23,19,38,6,24,12,36,18,27,9,33,22,44,11,31,5,41,2,47],[43,129,111,259,28,28,42,42,105,70,100,75,135,90,120,40,80,32,32,104,78,117,377,493,34,68,92,46,437,38,114,24,96,72,108,54,27,99,66,44,44,341,155,205,82,94,47],[120,90,72,108,96,80,42,42,135,105,100,78,70,66,114,104,44,44,32,28,28,117,99,92,75,68,46,38,34,493,437,377,341,259,205,155,129,111,94,82,47,43,27,40,32,54,24],by decide +kernel⟩
+end Sun
+
 /-! ## From multisets to the recurrence for partitions with a bound on their parts -/
 
 namespace Sun
@@ -5229,11 +5527,7 @@ end Sun.ColumnArc
 /-! ## Evaluating the enclosures and bounding the outer integrals -/
 
 namespace Sun.ArcDigits
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4096 in
-theorem computed : goal (fold 0 10) := by
-  unfold goal
-  decide +kernel
+theorem computed : goal (fold 0 10) := certificates.1
 end Sun.ArcDigits
 
 namespace Sun.ColumnArc
@@ -6677,10 +6971,6 @@ end Sun
 
 namespace Sun
 
-def addUp (f : ℕ → ℕ) : ℕ → ℕ
-  | 0 => 0
-  | i+1 => addUp f i + f i
-
 def allBelow (p : ℕ → Bool) : ℕ → Bool
   | 0 => true
   | i+1 => allBelow p i && p i
@@ -6985,7 +7275,6 @@ lemma Cut.next {k r s : ℕ} {L : List ℕ} (h : Cut k r L) (hs : k+1 ∣ s) :
   apply h
   omega
 
-
 end Sun.Centered
 
 namespace Sun.Chain
@@ -7016,11 +7305,6 @@ lemma mul_kill (c : ℤ) {L : List ℕ} {f : Seq} (h : Kills L f) : Kills L (tim
     change Kills L (jump a (times c f))
     rw [show jump a (times c f) = times c (jump a f) by ext n; simp [jump,times,mul_sub]]
     exact ih h
-
-def links : List ℕ → List ℕ → Bool
-  | [], [_] => true
-  | r::rs, a::b::L => decide (r ∣ a) && decide (r ∣ b) && links rs (b::L)
-  | _, _ => false
 
 lemma right_kill {U L : List ℕ} {f : Seq} (h : Kills U f) {a : ℕ} (p : links U (a::L)) :
     Kills L f := by
@@ -7057,11 +7341,6 @@ theorem scale_kill {U L : List ℕ} {f : Seq} (h : Kills U f) (p : links U L) :
           ext i;simp only [scale,jump,times,shift,Pi.add_apply,Nat.cast_add];ring]
         exact (ih h p.2).add (mul_kill _ (shift_kill r e))
 
-def labels : ℕ → List ℕ
-  | 0 => []
-  | 1 => []
-  | k+2 => (k+2)::labels (k+1)
-
 lemma step_kill {k : ℕ} (hk : 1 ≤ k) : Cut k 1 (labels k) := by
   induction k, hk using Nat.le_induction with
   | base => exact single
@@ -7069,9 +7348,6 @@ lemma step_kill {k : ℕ} (hk : 1 ≤ k) : Cut k 1 (labels k) := by
     cases k with
     | zero => omega
     | succ j => exact ih.next (dvd_refl _)
-
-def proper (k : ℕ) (U T L : List ℕ) : Bool :=
-  decide ((labels k).Perm U) && links U T && decide (T.Perm L)
 
 structure Valid (k : ℕ) (L : List ℕ) : Prop where
   plain : Cut k 0 L
@@ -7096,43 +7372,6 @@ lemma of_proper {k : ℕ} (hk : 1 ≤ k) {U T L : List ℕ} (h : proper k U T L)
   intro x hx
   exact by_perm (scale_kill (by_perm (step_kill hk x hx) h.1.1) h.1.2) h.2
 end Sun.Chain
-
-/-! ## Arithmetic for testing many coefficients in parallel -/
-
-namespace Sun.Packet
-
-def every (f : Nat → Bool) : Nat → Bool
-  | 0 => true
-  | n+1 => every f n && f n
-
-def mask (b : Nat) := ((1:Nat) <<< b)-1
-
-def bitDigit (b v n : Nat) := (v >>> (b*n)) &&& mask b
-
-def pieces (b v a w : Nat) := (v >>> (b*a)) &&& mask (b*w)
-end Sun.Packet
-
-/-! ## Bounded binary shifts for partition counts -/
-
-namespace Sun.RowPacket
-open Sun.Packet
-
-def boost (a bound v : Nat) : Nat → Nat
-  | 0 => v
-  | h+1 =>
-    let x := boost a bound v h
-    (x+(x <<< (a*2^h))) &&& bound
-
-def cols (b M : Nat) : Nat → Nat
-  | 0 => 1
-  | k+1 => boost (b*(k+1)) (mask (b*(M+1))) (cols b M k) ((M/(k+1)).log2+1)
-
-def evalRow (b s : Nat) (get : Nat → Nat) (t : Nat) : Nat → Nat
-  | 0 => 0
-  | j+1 => evalRow b s get t j+((bitDigit b (get (j+1)) t) <<< ((s+1)*j))
-
-def flags (s n : Nat) := (mask ((s+1)*n)/mask (s+1)) <<< s
-end Sun.RowPacket
 
 namespace Sun.Packet
 
@@ -7615,20 +7854,6 @@ M minus the column index. Beyond the midpoint the partition bound is inactive.
 namespace Sun.RowPacket
 open Sun.Packet Finset
 
-def segment (s : Nat) (get : Nat → Nat) (M step : Nat) : Nat → Nat → Nat
-  | 0, j => if j < M then get (j+1) else 0
-  | h+1, j =>
-    if j < M then
-      let n := step*2^h
-      segment s get M step h j + ((segment s get M step h (j+n)) <<< ((s+1)*n))
-    else 0
-
-def readRow (b s step lim : Nat) (get : Nat → Nat) (t m : Nat) :=
-  let h := (lim/step).log2+1
-  let c := (s+1)*step
-  let z := (mask (c*2^h)/mask c)*mask b
-  (addUp (fun i => (((segment s get lim step h i) >>> (b*t)) &&& z) <<< ((s+1)*i)) step) &&& mask ((s+1)*m)
-
 lemma partbit {c n j u : ℕ} {f : ℕ → ℕ} (hf : ∀ i < n, f i < 2^c) (hj : j < n) (hu : u < c) :
     (Guards.block (2^c) n f).testBit (u+c*j) = (f j).testBit u := by
   have h := Guards.extract (2^c) n j f (Nat.two_pow_pos _) hj hf
@@ -7764,10 +7989,6 @@ end Sun.RowPacket
 namespace Sun.RowPacket
 open Sun.Packet Finset
 
-def shortCol (b M : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | k+1 => boost (b*(k+1)) (mask (b*(M-k))) (shortCol b M k) (((M-k-1)/(k+1)).log2+1)
-
 lemma shortCol_mod (b M k : ℕ) (hb : 0<b) :
     shortCol b M k ≡ packed (2^b) M k [MOD (2^b)^(M+1-k)] := by
   induction k with
@@ -7799,9 +8020,6 @@ lemma shortCol_mod (b M k : ℕ) (hb : 0<b) :
     rw [shortCol,show M+1-(k+1)=M-k by omega,←pow_mul]
     simpa only [Nat.add_zero] using ad'.symm
 
-def stripeSlab (b M a w k : ℕ) :=
-  pieces b (shortCol b M (min k (M/2)) <<< (b*(k-a))) (a-k) w
-
 lemma ssread (b M a w t k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t)
     (hP : parts M < 2^b) (hm : a+t≤M) (p : 1≤M) :
     bitDigit b (stripeSlab b M a w k) t = digit (2^b) (packed (2^b) M k) (a+t-k) := by
@@ -7828,18 +8046,6 @@ namespace Sun.RowPacket
 open Sun.Packet Finset
 open OMA.S_mo_479342
 
-def testStripes (b M s start num : ℕ) : Bool :=
-  let a := 2*start+1
-  let get := stripeSlab b M a (2*num+1)
-  decide (0 < num ∧ b ≤ s+1 ∧ b*(2*num+1) ≤ (s+1)*num) &&
-  every (fun n =>
-    let t := 2*n
-    let x := readRow b s num M get t (a+t)
-    let y := readRow b s num M get (t+1) (a+t+1)
-    let z := readRow b s num M get (t+2) (a+t+2)
-    let f := flags s (2*(a+t+1))
-    decide (((y*y+f-x*z) &&& f)=f)) num
-
 lemma stripeEval (b M a w t s k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t)
     (hP : parts M < 2^b) (hm : a+t≤M) (p : 1≤M) :
     evalRow b s (stripeSlab b M a w) t k = Guards.value (2^b) M (Guards.radix s) (a+t) k := by
@@ -7848,10 +8054,6 @@ lemma stripeEval (b M a w t s k : ℕ) (hb : 0<b) (ht : t<w) (hk : k ≤ a+t)
   | succ k ih =>
     rw [evalRow,Guards.value,ih (by omega),ssread _ _ _ _ _ _ hb ht hk hP hm p,
       Nat.shiftLeft_eq,Guards.radix,pow_mul,Nat.mul_comm (digit _ _ _)]
-
-def rowTiles (b M s start width : Nat) : Nat → Prop
-  | 0 => True
-  | i+1 => rowTiles b M s start width i ∧ testStripes b M s (start+width*i) width = true
 
 theorem stripe_spec (b M a w s n : ℕ) (h : testStripes b M s a w = true)
     (hb : 0<b) (hP : parts M < 2^b) (hs : 2*M*(2^b)^2 < 2^s)
@@ -7948,8 +8150,6 @@ lemma block_take (B n w : ℕ) (g : ℕ → ℕ) (h : w ≤ n)
     block B n g % B^w = block B w g := by
   exact Eq.trans (short _ _ _ g h : block B n g % B^w = block B w g % B^w) (Nat.mod_eq_of_lt (less _ _ _ hb))
 
-def pull (s a n X : ℕ) := ((X >>> ((s+1)*a)):ℤ) - (X &&& Packet.mask ((s+1)*n):ℕ)
-
 lemma pull_eq (s a n : ℕ) (f : Seq)
     (hf : ∀ i < a+n, 0 ≤ f i ∧ f i < 2^s) :
     pull s a n (pile s (a+n) f).toNat = pile s n (jump a f) := by
@@ -7977,109 +8177,14 @@ lemma pull_eq (s a n : ℕ) (f : Seq)
 end Sun.Chain
 
 namespace Sun.Chain
-open Sun.Packet Sun.RowPacket
-
-def load (B k : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | n+1 => load B k n + B^n*(n*cap k n)
-
-lemma loadShort (B k N j : ℕ) (h : j ≤ N) :
-    load B k N ≡ load B k j [MOD B^j] := by
-  induction N with
-  | zero => rw [show j=0 by omega]
-  | succ n ih =>
-    by_cases e : j=n+1
-    · rw [e]
-    have hz : B^n*(n*cap k n) ≡ 0 [MOD B^j] :=
-      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left (pow_dvd_pow B (by omega)) _)
-    rw [load]
-    simpa only [Nat.add_zero] using (ih (by omega)).add hz
-
-lemma loadSplit (B k n : ℕ) :
-    load B (k+1) n = load B k n + B^(k+1) *
-      (load B (k+1) (n-(k+1)) + (k+1)*rowInt B (k+1) (n-(k+1))) := by
-  induction n with
-  | zero => simp [load,rowInt]
-  | succ n ih =>
-    rw [load,load,ih,capStep]
-    by_cases h : k+1 ≤ n
-    · rw [if_pos h,show n+1-(k+1)=n-(k+1)+1 by omega,load,rowInt]
-      have a : B^n = B^(k+1)*B^(n-(k+1)) := by rw [←pow_add,Nat.add_sub_of_le h]
-      have b : n-(k+1)+(k+1)=n := Nat.sub_add_cancel h
-      rw [a]
-      linear_combination (norm := ring) B^(k+1)*B^(n-(k+1))*cap (k+1) (n-(k+1)) * b.symm
-    · rw [if_neg h,show n+1-(k+1)=0 by omega,show n-(k+1)=0 by omega]
-      simp [load,rowInt]
-
-lemma loadStep (B k N : ℕ) :
-    load B (k+1) N ≡ load B k N + B^(k+1)*((k+1)*rowInt B (k+1) N) +
-      B^(k+1)*load B (k+1) N [MOD B^N] := by
-  have x := (loadShort B (k+1) N (N-(k+1)) (by omega)).symm
-  have y := (rowShort B (k+1) (N-(k+1)) N (by omega)).symm
-  have h := (x.add (y.mul_left (k+1))).mul_left' (B^(k+1))
-  rw [←pow_add] at h
-  have f := (Nat.ModEq.of_dvd (pow_dvd_pow B (show N ≤ k+1+(N-(k+1)) by omega)) h).add_left (load B k N)
-  rw [←loadSplit] at f
-  exact f.trans (by ring_nf; exact Nat.ModEq.refl _)
-
-def weights (b M : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k+1 => boost (b*(k+1)) (mask (b*(M+1)))
-      (weights b M k + (((k+1)*cols b M (k+1)) <<< (b*(k+1)))) ((M/(k+1)).log2+1)
-
-lemma weights_eq (b M k : ℕ) (hb : 0<b) :
-    load (2^b) k (M+1) ≡ weights b M k [MOD 2^(b*(M+1))] := by
-  induction k with
-  | zero =>
-    have e (n : ℕ) : load (2^b) 0 n = 0 := by
-      induction n with
-      | zero => rfl
-      | succ n ih => rw [load,ih,capZero];split <;> simp_all
-    rw [e,weights]
-  | succ k ih =>
-    let a := b*(k+1)
-    let j := b*(M+1)
-    let x := load (2^b) (k+1) (M+1)
-    let v := weights b M k + (((k+1)*cols b M (k+1)) <<< a)
-    let h := (M/(k+1)).log2+1
-    have B : 2≤2^b := Nat.le_self_pow (by omega) _
-    have r := packCorrect (2^b) M (k+1) B
-    have f := loadStep (2^b) k (M+1)
-    rw [←pow_mul] at r
-    rw [←pow_mul 2 b (M+1),←pow_mul 2 b (k+1)] at f
-    have z := f.trans ((ih.add ((r.symm.mul_left (k+1)).mul_left (2^a))).add_right _)
-    have f1 : x ≡ v+2^a*x [MOD 2^j] := by
-      unfold v
-      rw [Nat.shiftLeft_eq,cols_eq _ _ _ hb,Nat.mul_comm _ (2^a)]
-      exact z
-    have ad := advance a (mask j) v x j rfl f1 h
-    have g : M/(k+1) < 2^h := Nat.lt_log2_self
-    have g' := (Nat.div_lt_iff_lt_mul (by omega : 0<k+1)).mp g
-    have big : j ≤ a*2^h := by
-      dsimp only [j,a];rw [Nat.mul_assoc]
-      apply Nat.mul_le_mul_left
-      rw [Nat.mul_comm];omega
-    have dv : 2^(a*2^h)*x ≡ 0 [MOD 2^j] :=
-      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left (pow_dvd_pow 2 big) _)
-    have ad' := ad.trans (Nat.ModEq.rfl (a:=boost a (mask j) v h) |>.add dv)
-    simp only [Nat.add_zero] at ad'
-    exact ad'
-end Sun.Chain
-
-namespace Sun.Chain
 open Mixed Guards Packet RowPacket
 
-abbrev bits : ℕ := 447
-
-abbrev width : ℕ := 448
-
-lemma blocks (B k n : ℕ) :
-    rowInt B k n = block B n (cap k) ∧ load B k n = block B n (fun i => i * cap k i) := by
+lemma as_block (B k n : ℕ) : rowInt B k n = block B n (cap k) := by
   induction n with
-  | zero => simp [rowInt,load,block]
+  | zero => simp [rowInt,block]
   | succ n ih =>
-    simp only [rowInt,load,ih.1,ih.2,block,Finset.sum_range_succ]
-    exact ⟨trivial,trivial⟩
+    simp only [rowInt,block,Finset.sum_range_succ] at ih ⊢
+    rw [ih]
 
 lemma exp_limit (k n : ℕ) (hn : n ≤ 8100) : cap k n < 2^360 := bits_bound n k 90 (by decide) hn
 
@@ -8090,11 +8195,11 @@ lemma digit_max (k n : ℕ) (hn : n ≤ 8100) :
   unfold width
   omega
 
-lemma read_block (M j w v : ℕ) (g : ℕ → ℕ) (h : j+w ≤ M+1)
-    (hs : ∀ n ≤ M, g n < 2^width)
-    (e : block (2^width) (M+1) g ≡ v [MOD 2^(width*(M+1))]) :
-    (pieces width v j w:ℤ) = pile bits w (fun i => (g (j+i):ℤ)) := by
-  let B := 2^width
+lemma read_fields (s M j w v : ℕ) (g : ℕ → ℕ) (h : j+w ≤ M+1)
+    (hs : ∀ n ≤ M, g n < 2^(s+1))
+    (e : block (2^(s+1)) (M+1) g ≡ v [MOD 2^((s+1)*(M+1))]) :
+    (pieces (s+1) v j w:ℤ) = pile s w (fun i => (g (j+i):ℤ)) := by
+  let B := 2^(s+1)
   rw [pieces,mask_eq,Nat.and_two_pow_sub_one_eq_mod,Nat.shiftRight_eq_div_pow,pow_mul,pow_mul]
   change ((v/B^j % B^w:ℕ):ℤ) = _
   have he := short B (M+1) (j+w) g h
@@ -8102,106 +8207,200 @@ lemma read_block (M j w v : ℕ) (g : ℕ → ℕ) (h : j+w ≤ M+1)
   have a := (e.symm.of_dvd (pow_dvd_pow B h)).trans he
   change v % B^(j+w) = block B (j+w) g % B^(j+w) at a
   rw [Nat.mod_eq_of_lt (less _ _ _ (fun i hi => hs i (by omega)))] at a
-  rw [←Nat.mod_mul_right_div_self,←pow_add,a,block_drop _ _ _ _ (by decide)
+  rw [←Nat.mod_mul_right_div_self,←pow_add,a,block_drop _ _ _ _ (Nat.two_pow_pos _)
     (fun i hi => hs i (by omega))]
-  exact block_int bits w _
-
-def plain (M j w k : ℕ) := (pieces width (cols width M k) j w:ℤ)
-
-def wt (M j w k : ℕ) :=
-  (pieces width (weights width M k) j w:ℤ) - j*plain M j w k
+  exact block_int s w _
 
 def part (j k : ℕ) : Seq := fun i => (cap k (j+i):ℤ)
 
 lemma read_plain {M j w : ℕ} (k : ℕ) (h : j+w ≤ M+1) (hu : M ≤ 8100) :
     plain M j w k = pile bits w (part j k) := by
-  apply read_block _ _ _ _ (cap k) h (fun i hi => (digit_max k i (by omega)).1)
-  rw [cols_eq _ _ _ (by decide),←(blocks _ _ _).1,pow_mul]
+  apply read_fields bits _ _ _ _ (cap k) h (fun i hi => (digit_max k i (by omega)).1)
+  rw [cols_eq _ _ _ (by decide),←as_block,pow_mul]
   exact (packCorrect _ _ _ (by decide)).symm
+
+/-! The weight of field j is its index j. For each of thirteen bits, a
+periodic mask selects just the fields whose indices have that bit set.
+The sum of the shifted selections gives all weighted entries at once. -/
+
+open Finset
+
+lemma packet_bit {n i : ℕ} :
+    n.testBit i = decide (2^i ≤ n % 2^(i+1)) := by
+  have h := Nat.mod_lt n (Nat.two_pow_pos (i+1))
+  have e := Nat.testBit_mod_two_pow n (i+1) i
+  rw [decide_eq_true (show i < i+1 by omega),Bool.true_and] at e
+  rw [←e]
+  by_cases z : 2^i ≤ n%2^(i+1)
+  · rw [Nat.testBit_of_two_pow_le_and_two_pow_add_one_gt z h,decide_eq_true z]
+  rw [Nat.testBit_lt_two_pow (lt_of_not_ge z),decide_eq_false z]
+
+lemma binary_sum (n d : ℕ) :
+    (∑ i ∈ range d, if n.testBit i then 2^i else 0) = n%2^d := by
+  induction d with
+  | zero => simp [Nat.mod_one]
+  | succ d ih =>
+    rw [sum_range_succ,ih,packet_bit]
+    simp only [decide_eq_true_eq]
+    rw [←Nat.mod_mod_of_dvd n (pow_dvd_pow 2 (Nat.le_succ d))]
+    let t := n%2^(d+1)
+    change t%2^d + (if 2^d ≤ t then 2^d else 0) = t
+    have h : t < 2^(d+1) := Nat.mod_lt _ (Nat.two_pow_pos _)
+    rw [pow_succ] at h
+    by_cases z : 2^d ≤ t
+    · have v : t%2^d = t-2^d := by
+        calc
+          _ = (t-2^d+2^d)%2^d := by rw [Nat.sub_add_cancel z]
+          _ = t-2^d := by rw [Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
+      rw [if_pos z,v,Nat.sub_add_cancel z]
+    rw [if_neg z,Nat.add_zero,Nat.mod_eq_of_lt (by omega)]
+
+lemma indexMask_read (c w j u i : ℕ) (hu : u<c) (hj : j<w) :
+    (indexMask c w i).testBit (u+c*j) = j.testBit i := by
+  let p := 2^(i+1)
+  let h := c*2^i
+  let v := mask h <<< h
+  let d := c*p
+  have hd : d=h+h := by unfold d p h; rw [pow_succ,←Nat.mul_assoc,mul_two]
+  have dp : 0<d := Nat.mul_pos (by omega) (Nat.two_pow_pos _)
+  have w2 : 2 ≤ 2^d := Nat.one_lt_two_pow dp.ne'
+  have val : v < 2^d := by
+    rw [hd,pow_add]
+    simpa only [v,mask_eq,Nat.shiftLeft_eq] using
+      Nat.mul_lt_mul_of_pos_right (Nat.sub_lt (Nat.two_pow_pos h) (by decide : 0<1)) (Nat.two_pow_pos h)
+  have e : indexMask c w i = block (2^d) (w/p+1) (fun _ => v) := by
+    change mask (d*(w/p+1)) / mask d * v = _
+    rw [block,←sum_mul,Nat.geomSum_eq w2,mask_eq,mask_eq,pow_mul]
+  let a := j%p
+  let b := j/p
+  have ah : a < p := Nat.mod_lt _ (Nat.two_pow_pos _)
+  have bh : b < w/p+1 := Nat.lt_succ_of_le (Nat.div_le_div_right hj.le)
+  have t : u+c*a < d := by
+    have g := Nat.mul_le_mul_left c ah
+    rw [Nat.mul_succ] at g
+    unfold d
+    omega
+  have y : u+c*j = (u+c*a)+d*b := by
+    have f : a+p*b=j := Nat.mod_add_div j p
+    rw [show d*b=c*(p*b) from Nat.mul_assoc _ _ _,Nat.add_assoc,←Nat.mul_add,f]
+  rw [e,y,partbit (fun _ _ => val) bh t]
+  change (mask h <<< h).testBit (u+c*a) = j.testBit i
+  rw [Nat.testBit_shiftLeft,mask_eq,Nat.testBit_two_pow_sub_one,packet_bit]
+  by_cases z : 2^i ≤ a
+  · have hz : h ≤ c*a := Nat.mul_le_mul_left c z
+    have ht : u+c*a-h<h := by omega
+    rw [decide_eq_true ht,decide_eq_true (show u+c*a≥h by omega),decide_eq_true z]
+    rfl
+  have l : a+1 ≤ 2^i := by omega
+  have g := Nat.mul_le_mul_left c l
+  rw [Nat.mul_succ] at g
+  have x : ¬ u+c*a ≥ h := by unfold h;omega
+  rw [decide_eq_false x,Bool.false_and,decide_eq_false z]
+
+lemma select_mask (c w : ℕ) (f : ℕ → ℕ) (hc : 0<c) (hf : ∀ j<w, f j < 2^c) (i : ℕ) :
+    block (2^c) w f &&& indexMask c w i =
+      block (2^c) w (fun j => if j.testBit i then f j else 0) := by
+  have v (j : ℕ) (hj : j<w) : (if j.testBit i then f j else 0) < 2^c := by
+    split
+    · exact hf j hj
+    exact Nat.two_pow_pos _
+  apply Nat.eq_of_testBit_eq
+  intro t
+  rw [Nat.testBit_and]
+  by_cases h : t<c*w
+  · let u := t%c
+    let j := t/c
+    have a : u < c := Nat.mod_lt _ hc
+    have b : j < w := (Nat.div_lt_iff_lt_mul hc).mpr (by rwa [mul_comm])
+    have e : t=u+c*j := (Nat.mod_add_div _ _).symm
+    rw [e,partbit hf b a,indexMask_read c w j u i a b,partbit v b a]
+    cases j.testBit i <;> simp
+  rw [cutoff hf (by omega),cutoff v (by omega),Bool.false_and]
+
+lemma weighted_exact (c w : ℕ) (f : ℕ → ℕ) (hc : 0<c) (hw : w≤8101)
+    (hf : ∀ j<w, f j < 2^c) :
+    weighted c w (block (2^c) w f) = block (2^c) w (fun j => j*f j) := by
+  rw [weighted,addUpEq]
+  simp only [select_mask c w f hc hf]
+  simp only [block,Nat.shiftLeft_eq,sum_mul]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro j hj
+  have h : j < 2^13 := lt_of_lt_of_le (mem_range.mp hj) (by omega)
+  have z := (binary_sum j 13).trans (Nat.mod_eq_of_lt h)
+  calc
+    _ = (2^c)^j*((∑ i ∈ range 13, if j.testBit i then 2^i else 0)*f j) := by
+      rw [sum_mul,mul_sum]
+      apply sum_congr rfl
+      intro i _
+      split <;> ring
+    _ = _ := by rw [z]
 
 lemma read_wt {M j w : ℕ} (k : ℕ) (h : j+w ≤ M+1) (hu : M ≤ 8100) :
     wt M j w k = pile bits w (scale (part j k)) := by
-  have e := weights_eq width M k (by decide)
-  rw [(blocks _ _ _).2] at e
-  rw [wt,read_block _ _ _ _ _ h (fun i hi => (digit_max k i (by omega)).2) e,
-    read_plain k h hu,←pile_mul,←pile_sub]
+  let f (i : ℕ) := cap k (j+i)
+  have u : ∀ i<w, f i < 2^width := fun i hi => (digit_max k _ (by omega : j+i ≤ 8100)).1
+  have e : plain M j w k = (block (2^width) w f:ℤ) := by
+    rw [read_plain k h hu]
+    exact (block_int bits w f).symm
+  have g : w≤8101 := by omega
+  rw [wt,e,Int.toNat_natCast,weighted_exact _ _ _ (by decide) g u]
+  change (block (radix bits) w (fun i => i*f i) : ℤ) = _
+  rw [block_int]
   congr 1
-  ext i
-  simp [part,scale,times,add_mul]
 end Sun.Chain
 
 /-! ## Checking comparisons of ratios by integer products -/
 
 namespace Sun.Hess.Grid
 open Sun.Chain Sun.Guards Sun.RowPacket Sun.Mixed Sun.Packet
-
-def bot (k : ℕ) := max 600 (2048-2*k)
-
-def top (k : ℕ) := max 1023 (2047-k)
-
-def strip (k j w : ℕ) := Chain.plain 2000 j w k
-
-def compare (k t j w : ℕ) :=
-  strip k t 1 * strip k (j+1) w - strip k (t+1) 1 * strip k j w
-
-def judge (w : ℕ) (v : ℤ) :=
-  let z := flags bits w
-  decide (((v + z).toNat &&& z) = z)
-
-def scanRow (k : ℕ) : Bool :=
-  let A := bot k
-  let T := top k
-  decide (10*strip k (A+1) 1 ≤ 13*strip k A 1) &&
-    judge (T-1) (compare k T 1 (T-1)) &&
-    judge (A-1) (compare k A 1 (A-1)) &&
-    judge (T-A) (-compare k A (A+1) (T-A))
-
-def inspect (start w : ℕ) := every (fun i => scanRow (start+i)) w
-end Sun.Hess.Grid
-
-namespace Sun.Hess.Grid
-open Sun.Chain Sun.Guards Sun.RowPacket Sun.Mixed Sun.Packet
 variable {k t j w : ℕ}
 
-def entries (k t j : ℕ) : Seq :=
-  times (cap k t) (part (j+1) k) - times (cap k (t+1)) (part j k)
+def entries (k : ℕ) (x : ℤ) (j : ℕ) : Seq :=
+  times baseQ (part (j+1) k) - times x (part j k)
 
-lemma judge_true {f : Seq} (h : ∀ i < w, -(2:ℤ)^bits ≤ f i ∧ f i < 2^bits)
-    (a : judge w (pile bits w f)) (i : ℕ) (hi : i < w) : 0 ≤ f i := by
+lemma judge_true {f : Seq} (h : ∀ i < w, -(2:ℤ)^gridBits ≤ f i ∧ f i < 2^gridBits)
+    (a : judge w (pile gridBits w f)) (i : ℕ) (hi : i < w) : 0 ≤ f i := by
   simp only [judge,decide_eq_true_eq,flags_eq] at a
-  exact Guards.nonneg bits w _ _ h
+  exact Guards.nonneg gridBits w _ _ h
     (by rw [←flags_eq]; exact plus_mark (fun j hj => (h j hj).1)) a i hi
 
+lemma read_grid (k : ℕ) (h : j+w ≤ 2001) :
+    strip k j w = pile gridBits w (part j k) := by
+  unfold strip
+  apply read_fields gridBits 2000 j w _ (cap k) h
+  · intro i hi
+    exact (bits_bound i k 45 (by decide) (by omega)).trans_le (by decide)
+  rw [cols_eq _ _ _ (by decide),←as_block,pow_mul]
+  exact (packCorrect _ _ _ (by decide)).symm
+
 lemma sample (k : ℕ) (l : j ≤ 2000) : strip k j 1 = (cap k j : ℤ) := by
-  rw [strip,read_plain k (by omega) (by omega)]
+  rw [read_grid k (by omega)]
   simp [pile,part]
 
-lemma scan_eq (k : ℕ) (ht : t ≤ 1999) (hj : j+w ≤ 2000) :
-    compare k t j w = pile bits w (entries k t j) := by
-  rw [compare,sample _ (by omega),sample _ (by omega),strip,strip,
-    read_plain k (by omega) (by omega),read_plain k (by omega) (by omega),
+lemma scan_eq (k : ℕ) (x : ℤ) (hj : j+w ≤ 2000) :
+    compare k x j w = pile gridBits w (entries k x j) := by
+  rw [compare,read_grid k (by omega),read_grid k (by omega),
     entries,pile_sub,pile_mul,pile_mul]
 
-lemma grid_diff {a b c d : ℕ} {x : ℤ} (h : (a:ℤ)*b < x) (g : (c:ℤ)*d < x) :
-    |(a:ℤ)*b-c*d| < x := by
-  rw [abs_lt]
-  have v : 0 ≤ (a:ℤ)*b := by positivity
-  have w : 0 ≤ (c:ℤ)*d := by positivity
-  omega
+lemma warp (k : ℕ) (x : ℤ) (j i : ℕ) :
+    entries k x j i = baseQ*cap k (j+i+1) - x*cap k (j+i) := by
+  simp only [entries,Pi.sub_apply,times,part,show j+1+i=j+i+1 by omega]
 
-lemma entry_bound (k : ℕ) (ht : t ≤ 1999) (hj : j+w ≤ 2000) (i : ℕ) (hi : i<w) :
-    |entries k t j i| < (2:ℤ)^bits := by
-  have h (a b : ℕ) (p : a ≤ 2000) (q : b ≤ 2000) :
-      (cap k a:ℤ)*cap k b < 2^bits := by
-    have z := Nat.mul_le_mul (bits_bound a k 45 (by decide) (by omega)).le
-      (bits_bound b k 45 (by decide) (by omega)).le
-    have y : cap k a * cap k b < 2^bits := z.trans_lt (by decide)
-    have l := Int.ofNat_lt.mpr y
-    rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat] at l
-    exact l
-  simp only [entries,Pi.sub_apply,times,part]
-  exact grid_diff (h t (j+1+i) (by omega) (by omega))
-    (h (t+1) (j+i) (by omega) (by omega))
+lemma entry_bound (k : ℕ) {x : ℤ} (p : 0 ≤ x) (q : x ≤ 2097152)
+    (hj : j+w ≤ 2000) (i : ℕ) (hi : i<w) :
+    |entries k x j i| < (2:ℤ)^gridBits := by
+  have h (a : ℕ) (z : ℤ) (ha : a ≤ 2000) (hz : z ≤ 2097152) :
+      z*(cap k a:ℤ) < 2^gridBits := by
+    have g : (cap k a:ℤ) ≤ 2^180 := by
+      exact_mod_cast (bits_bound a k 45 (by decide) (by omega)).le
+    exact (mul_le_mul hz g (by positivity) (by norm_num)).trans_lt (by decide)
+  have u := h (j+i+1) baseQ (by omega) (by decide)
+  have v := h (j+i) x (by omega) q
+  have l : 0 ≤ baseQ * (cap k (j+i+1):ℤ) := mul_nonneg (by decide) (by positivity)
+  have r : 0 ≤ x * (cap k (j+i):ℤ) := mul_nonneg p (by positivity)
+  rw [warp,abs_lt]
+  omega
 end Sun.Hess.Grid
 
 /-! ## Initial cases for short columns -/
@@ -9209,20 +9408,11 @@ namespace Sun.RowPacket
 open OMA.S_mo_479342
 
 -- The four bit widths correspond to n ≤ 256, 512, 768 and 1024.
--- Prove one tile at a time so earlier computations can be released.
-set_option maxHeartbeats 300000000 in
-set_option maxRecDepth 25000 in
 private theorem allRows :
     rowTiles 92 513 195 0 16 16 ∧
     rowTiles 132 1025 276 256 16 16 ∧
     rowTiles 160 1537 332 512 16 16 ∧
-    rowTiles 184 2049 381 768 16 16 := by
-  refine ⟨
-    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
-    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
-    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩,
-    ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩⟩
-  all_goals decide +kernel
+    rowTiles 184 2049 381 768 16 16 := certificates.2.1
 
 theorem first256 (n : ℕ) (hn : 1≤n) (hu : n≤256) :
     ∀ i, 0 ≤ (pPoly (2*n)^2-pPoly (2*n-1)*pPoly (2*n+1)).coeff i := by
@@ -9940,76 +10130,67 @@ namespace Sun.Hess.Grid
 open Sun.Chain Sun.Guards Sun.RowPacket Sun.Mixed Sun.Packet
 open Sun.Blend
 variable {k j t w l : ℕ}
+variable {x : ℤ}
 
-lemma go (h : ∀ i < w, |entries k t j i| < (2:ℤ)^bits)
-    (a : judge w (pile bits w (entries k t j))) (i : ℕ) (hi : i < w) :
-    0 ≤ entries k t j i :=
+
+lemma go (h : ∀ i < w, |entries k x j i| < (2:ℤ)^gridBits)
+    (a : judge w (pile gridBits w (entries k x j))) (i : ℕ) (hi : i < w) :
+    0 ≤ entries k x j i :=
   judge_true (fun i hi => ⟨(abs_lt.mp (h i hi)).1.le,(abs_lt.mp (h i hi)).2⟩) a i hi
 
-lemma back (h : ∀ i < w, |entries k t j i| < (2:ℤ)^bits)
-    (a : judge w (-pile bits w (entries k t j))) (i : ℕ) (hi : i < w) :
-    entries k t j i ≤ 0 := by
+lemma back (h : ∀ i < w, |entries k x j i| < (2:ℤ)^gridBits)
+    (a : judge w (-pile gridBits w (entries k x j))) (i : ℕ) (hi : i < w) :
+    entries k x j i ≤ 0 := by
   have d (i : ℕ) (hi : i<w) :
-      -(2:ℤ)^bits ≤ times (-1) (entries k t j) i ∧ times (-1) (entries k t j) i < 2^bits := by
+      -(2:ℤ)^gridBits ≤ times (-1) (entries k x j) i ∧ times (-1) (entries k x j) i < 2^gridBits := by
     have g := abs_lt.mp (h i hi)
     rw [times,neg_one_mul]
     exact ⟨(neg_le_neg g.2.le),neg_lt.mp g.1⟩
   have z := judge_true d (by simpa only [pile_mul,neg_one_mul]) i hi
   simpa only [times,neg_one_mul,neg_nonneg] using z
 
-lemma warp (k t j i : ℕ) :
-    entries k t j i = (cap k t:ℤ)*cap k (j+i+1) - cap k (t+1)*cap k (j+i) := by
-  simp only [entries,Pi.sub_apply,times,part,show j+1+i=j+i+1 by omega]
+lemma box_end (ht : t ≤ 1999) (e : fence k t) :
+    0 ≤ lowEnd k t ∧ lowEnd k t < 2097152 ∧
+      lowEnd k t * cap k t ≤ baseQ*cap k (t+1) ∧
+      baseQ*cap k (t+1) ≤ (lowEnd k t+1)*cap k t := by
+  unfold fence at e
+  dsimp only at e
+  rw [decide_eq_true_eq,sample _ (by omega),sample _ (by omega)] at e
+  exact e
 
 lemma floor (p : 1 ≤ k) (ht : t ≤ 1999) (hj : j+w ≤ 2000)
-    (a : judge w (compare k t j w)) (x : j ≤ l) (y : l < j+w) :
+    (e : fence k t) (a : judge w (compare k (lowEnd k t+1) j w)) (u : j ≤ l) (v : l < j+w) :
     rate k t ≤ rate k l := by
-  rw [scan_eq k ht hj] at a
-  have u := go (entry_bound k ht hj) a (l-j) (by omega)
-  rw [warp,Nat.add_sub_of_le x,sub_nonneg,mul_comm (cap k t:ℤ)] at u
-  rw [rate,rate,div_le_div_iff₀ (cp p _) (cp p _)]
-  exact_mod_cast u
+  obtain ⟨o,q,_,z⟩ := box_end ht e
+  rw [scan_eq k _ hj] at a
+  have h := go (entry_bound k (x:=lowEnd k t+1) (by omega) (by omega) hj) a (l-j) (by omega)
+  rw [warp,Nat.add_sub_of_le u,sub_nonneg] at h
+  have b : (0:ℝ) < ↑baseQ := by norm_num [baseQ]
+  apply le_trans (b:=((lowEnd k t+1:ℤ):ℝ)/(baseQ:ℝ))
+  · rw [rate,div_le_div_iff₀ (cp p _) b,mul_comm _ (baseQ:ℝ)]
+    exact_mod_cast z
+  rw [rate,div_le_div_iff₀ b (cp p _),mul_comm _ (baseQ:ℝ)]
+  exact_mod_cast h
 
 lemma ceiling (p : 1 ≤ k) (ht : t ≤ 1999) (hj : j+w ≤ 2000)
-    (a : judge w (-compare k t j w)) (x : j ≤ l) (y : l < j+w) :
+    (e : fence k t) (a : judge w (-compare k (lowEnd k t) j w)) (u : j ≤ l) (v : l < j+w) :
     rate k l ≤ rate k t := by
-  rw [scan_eq k ht hj] at a
-  have u := back (entry_bound k ht hj) a (l-j) (by omega)
-  rw [warp,Nat.add_sub_of_le x,sub_nonpos,mul_comm (cap k t:ℤ)] at u
-  rw [rate,rate,div_le_div_iff₀ (cp p _) (cp p _)]
-  exact_mod_cast u
+  obtain ⟨o,q,z,_⟩ := box_end ht e
+  rw [scan_eq k _ hj] at a
+  have h := back (entry_bound k o q.le hj) a (l-j) (by omega)
+  rw [warp,Nat.add_sub_of_le u,sub_nonpos] at h
+  have b : (0:ℝ) < ↑baseQ := by norm_num [baseQ]
+  apply le_trans (b:=(lowEnd k t:ℝ)/(baseQ:ℝ))
+  · rw [rate,div_le_div_iff₀ (cp p _) b,mul_comm _ (baseQ:ℝ)]
+    exact_mod_cast h
+  rw [rate,div_le_div_iff₀ b (cp p _),mul_comm _ (baseQ:ℝ)]
+  exact_mod_cast z
 end Sun.Hess.Grid
 
 namespace Sun.Hess.Grid
 open Sun.Chain Sun.Guards Sun.RowPacket Sun.Mixed Sun.Packet
-lemma extend (a b c : ℕ) (u : inspect a b = true) (v : inspect (a+b) c = true) :
-    inspect a (b+c) = true := by
-  induction c with
-  | zero => exact u
-  | succ c ih =>
-    rw [inspect,every,Bool.and_eq_true] at v
-    have h := ih v.1
-    rw [inspect] at h
-    rw [Nat.add_succ,inspect,every,h,←Nat.add_assoc,v.2]
-    rfl
 
--- Shorter tests also bound the number of intermediate integers kept at once.
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 80000000 in
-theorem values : inspect 48 977 = true := by
-  refine extend 48 208 769 ?_ ?_
-  · decide +kernel
-  refine extend 256 128 641 ?_ ?_
-  · decide +kernel
-  refine extend 384 128 513 ?_ ?_
-  · decide +kernel
-  refine extend 512 128 385 ?_ ?_
-  · decide +kernel
-  refine extend 640 128 257 ?_ ?_
-  · decide +kernel
-  refine extend 768 128 129 ?_ ?_
-  · decide +kernel
-  decide +kernel
+theorem values : inspect 48 977 = true := certificates.2.2.1
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 16000000 in
@@ -10037,7 +10218,7 @@ lemma chart (p : 48 ≤ k) (q : k ≤ 1024) : Chart k := by
     unfold bot top
     omega
   simp only [scanRow,Bool.and_eq_true,decide_eq_true_eq] at y
-  obtain ⟨⟨⟨r,h⟩,l⟩,u⟩ := y
+  obtain ⟨⟨⟨⟨⟨r,t⟩,s⟩,h⟩,l⟩,u⟩ := y
   have d : 1≤k := by omega
   constructor
   · rw [sample _ (by omega),sample _ (by omega)] at r
@@ -10047,15 +10228,15 @@ lemma chart (p : 48 ≤ k) (q : k ≤ 1024) : Chart k := by
   · intro i x z
     rcases z.eq_or_lt with hi|hi
     · exact hi ▸ le_rfl
-    exact floor d (by omega) (by omega) h x (by omega)
+    exact floor d (by omega) (by omega) t h x (by omega)
   · intro i x z
     rcases z.eq_or_lt with hi|hi
     · exact hi ▸ le_rfl
-    exact floor d (by omega) (by omega) l x (by omega)
+    exact floor d (by omega) (by omega) s l x (by omega)
   intro i x z
   rcases x.eq_or_lt with hi|hi
   · exact hi ▸ le_rfl
-  exact ceiling d (by omega) (by omega) u (by omega) (by omega)
+  exact ceiling d (by omega) (by omega) s u (by omega) (by omega)
 
 lemma chart_full (p : 48 ≤ k) : Chart k := by
   rcases le_total k 1024 with q|q
@@ -10089,10 +10270,6 @@ open Mixed Centered
 def layer (k : ℕ) : ℕ → ℕ → Seq
   | 0, j => part j k
   | r+1, j => layer k r (j+1) - layer k r j
-
-def forward (f : ℕ → ℤ) : ℕ → ℕ → ℤ
-  | 0, j => f j
-  | r+1, j => forward f r (j+1) - forward f r j
 
 lemma plain_kill {k : ℕ} {L : List ℕ} (v : Valid k L) (r j : ℕ) :
     Kills L (layer k r j) := by
@@ -10154,12 +10331,6 @@ end Sun.Chain
 namespace Sun.Chain
 open Sun.Mixed Sun.RowPacket
 
-def scan (s : ℕ) : List ℕ → ℤ → Bool
-  | [], _ => true
-  | a::L, x =>
-    let z := flags s (a+L.sum)
-    decide (0<a) && decide (((x + z).toNat &&& z) = z) && scan s L (pull s a L.sum x.toNat)
-
 lemma checked {s : ℕ} {L : List ℕ} {f : Seq}
     (h : ∀ i < L.sum, |f i| * 2^L.length < (2:ℤ)^s)
     (a : scan s L (pile s L.sum f)) : initial L f = true := by
@@ -10205,13 +10376,6 @@ def expr (k r j : ℕ) (A B C D : ℤ) : Seq :=
   times A (layer k r j) + times B (layer k (r+1) j) +
   times C (layer k (r+2) j) + times D (scale (layer k (r+1) j))
 
-def compute (k r j w : ℕ) (A B C D : ℤ) :=
-  let M := 1923+w
-  let F := fun u => plain M u w k
-  let T := fun u => wt M u w k
-  A * forward F r j + B * forward F (r+1) j + C * forward F (r+2) j +
-    D * forward T (r+1) j
-
 lemma expr_kill {L : List ℕ} {k : ℕ} (v : Valid k L) (r j : ℕ) (A B C D : ℤ) :
     Kills L (expr k r j A B C D) :=
   (((mul_kill A (plain_kill v r j)).add (mul_kill B (plain_kill v (r+1) j))).add
@@ -10225,9 +10389,6 @@ lemma compute_eq {k r j w : ℕ} (A B C D : ℤ)
   have t := scaled_band (M:=1923+w) (j:=j) (r:=r+1) (w:=w) k (by omega) (by omega)
   simp only [compute,v _ (show r ≤ 4 by omega),v _ (show r+1 ≤ 4 by omega),
     v _ (show r+2 ≤ 4 by omega),t,expr,pile_add,pile_mul]
-
-def ok (A B C D : ℤ) :=
-    decide (|A| ≤ 2^24 ∧ |B| ≤ 2^24 ∧ |C| ≤ 2^24 ∧ |D| ≤ 2^10)
 
 lemma small_expr {k r j w u : ℕ} (hr : r ≤ 2) (hj : j ≤ 1919) (hw : w ≤ 6100) (hu : u ≤ 48)
     {A B C D : ℤ} (hb : ok A B C D) (i : ℕ) (hi : i < w) :
@@ -10254,9 +10415,6 @@ lemma small_expr {k r j w u : ℕ} (hr : r ≤ 2) (hj : j ≤ 1919) (hw : w ≤ 
     (by positivity) (by positivity)
   exact lt_of_le_of_lt p (by decide)
 
-def trial (k r j : ℕ) (L : List ℕ) (A B C D : ℤ) : Bool :=
-  ok A B C D && scan bits L (compute k r j L.sum A B C D)
-
 lemma trial_valid {k r j : ℕ} {L : List ℕ} (v : Valid k L) (hr : r ≤ 2) (hj : j ≤ 1919)
     (hw : L.sum ≤ 6100) (hl : L.length ≤ 48)
     {A B C D : ℤ} (h : trial k r j L A B C D) (i : ℕ) :
@@ -10268,24 +10426,6 @@ lemma trial_valid {k r j : ℕ} {L : List ℕ} (v : Valid k L) (hr : r ≤ 2) (h
 end Sun.Chain
 
 namespace Sun.Chain
-
-def charge (k r : ℕ) : ℤ :=
-  if 15 ≤ k ∧ r < 2 then k*((k:ℤ)+1)*(2*k+1)-6*k else 0
-
-def down (k r : ℕ) : ℤ := if k ≤ 7 ∧ r = 1 then 25 else 1
-
-def up (k r : ℕ) : ℤ := if r = 2 then 64 else down k r
-
-def pair (k r : ℕ) (L : List ℕ) : Bool :=
-  let U := 72*((k:ℤ)-1-r)
-  let D := 18*(4*(1920+(r:ℤ))+k*((k:ℤ)-5))
-  let C := charge k r
-  trial k r (1919-k) L (-U) (D+72*down k r) (-C) 72 &&
-  trial k r (1919-k) L U (72*up k r-D) C (-72)
-
-def tests (k : ℕ) (U T L : List ℕ) : Bool :=
-  proper k U T L && decide (L.sum ≤ 6100 ∧ L.length ≤ 48) &&
-    pair k 0 L && pair k 1 L && (decide (k<15) || pair k 2 L)
 
 def Enclosure (k r : ℕ) : Prop :=
   ∀ m : ℕ, 1920 ≤ m →
@@ -10327,244 +10467,6 @@ theorem test_ok {k : ℕ} {U T L : List ℕ} (hk : 5 ≤ k) (hu : k ≤ 47)
   have v := of_proper (by omega) p
   exact ⟨enclose v (by decide) hu s l a,enclose v (by decide) hu s l b,
     fun h₁ => enclose v (by decide) hu s l (c.resolve_left (by omega))⟩
-end Sun.Chain
-
-/-! ## Recurrence certificates for the short columns -/
-
-namespace Sun.Chain
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c5 : Bands 5 := by
-  exact test_ok (U:=[5,3,2,4]) (T:=[60,60,60,60,60]) (L:=[60,60,60,60,60]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c6 : Bands 6 := by
-  exact test_ok (U:=[5,3,6,2,4]) (T:=[10,30,12,12,4,4]) (L:=[30,12,12,10,4,4]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c7 : Bands 7 := by
-  exact test_ok (U:=[5,3,6,4,2,7]) (T:=[20,60,12,84,4,14,21]) (L:=[60,84,20,21,14,12,4]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c8 : Bands 8 := by
-  exact test_ok (U:=[5,3,6,4,8,2,7]) (T:=[40,30,24,24,8,8,28,42]) (L:=[24,42,40,30,28,24,8,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c9 : Bands 9 := by
-  exact test_ok (U:=[5,3,9,6,4,8,2,7]) (T:=[5,30,18,36,24,8,8,56,35]) (L:=[36,24,56,30,18,35,8,8,5]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c10 : Bands 10 := by
-  exact test_ok (U:=[10,5,3,9,6,4,8,2,7]) (T:=[20,40,45,9,18,24,8,8,14,42]) (L:=[40,24,42,20,18,45,14,9,8,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c11 : Bands 11 := by
-  exact test_ok (U:=[7,5,10,2,8,4,6,9,3,11]) (T:=[28,35,40,40,8,8,24,18,18,33,66]) (L:=[40,40,66,18,18,28,35,33,24,8,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c12 : Bands 12 := by
-  exact test_ok (U:=[7,5,10,2,8,4,12,6,9,3,11]) (T:=[42,35,40,40,8,8,24,24,36,36,66,66]) (L:=[36,36,40,40,66,66,42,35,24,24,8,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c13 : Bands 13 := by
-  exact test_ok (U:=[11,3,9,6,12,8,4,10,5,7,2,13]) (T:=[22,66,63,36,24,24,8,20,40,35,14,26,39]) (L:=[36,24,40,66,20,63,39,35,26,22,24,14,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c14 : Bands 14 := by
-  exact test_ok (U:=[11,3,9,6,12,8,4,10,5,7,14,2,13]) (T:=[33,33,36,36,24,24,8,40,40,35,14,42,26,26]) (L:=[36,36,42,40,40,14,35,33,33,26,26,24,24,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c15 : Bands 15 := by
-  exact test_ok (U:=[11,4,8,12,6,9,3,15,10,5,7,14,2,13]) (T:=[66,44,8,24,24,18,72,45,60,40,35,14,42,26,39]) (L:=[60,72,42,40,66,45,44,14,39,35,26,24,24,18,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c16 : Bands 16 := by
-  exact test_ok (U:=[11,7,14,2,16,8,4,12,6,9,3,15,10,5,13]) (T:=[66,77,42,56,16,16,8,36,48,18,9,30,90,80,65,52]) (L:=[90,48,80,36,30,56,42,66,52,77,65,16,18,16,9,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c17 : Bands 17 := by
-  exact test_ok (U:=[17,3,11,7,14,2,16,8,4,12,6,9,15,10,5,13]) (T:=[34,51,66,77,28,56,16,16,8,12,48,36,45,30,80,65,26]) (L:=[48,80,36,30,56,66,45,28,77,65,51,34,26,16,16,12,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c18 : Bands 18 := by
-  exact test_ok (U:=[17,3,11,7,14,2,16,8,4,12,6,18,9,15,10,5,13]) (T:=[34,51,66,77,28,56,16,16,8,12,48,18,36,90,90,80,65,78]) (L:=[90,90,48,36,80,56,78,66,28,77,65,51,34,18,16,16,12,8]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c19 : Bands 19 := by
-  exact test_ok (U:=[17,3,11,7,14,4,16,8,12,6,18,9,15,10,5,13,2,19]) (T:=[34,51,33,77,14,112,16,16,48,12,36,72,45,30,70,65,52,38,38]) (L:=[72,48,36,112,30,70,45,52,77,65,51,38,38,34,33,16,16,14,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c20 : Bands 20 := by
-  exact test_ok (U:=[17,3,11,7,14,4,16,8,12,6,18,9,15,10,20,5,13,2,19]) (T:=[34,51,66,77,56,84,16,16,48,12,36,90,90,30,80,80,65,52,38,57]) (L:=[90,90,84,80,80,36,56,66,52,77,65,57,51,38,34,48,30,16,16,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c21 : Bands 21 := by
-  exact test_ok (U:=[17,3,11,7,21,14,4,16,8,12,6,18,9,15,10,20,5,13,2,19]) (T:=[51,102,33,77,63,42,56,16,16,24,12,36,36,90,60,80,80,65,52,38,38]) (L:=[60,90,80,80,36,42,56,102,63,52,77,65,51,38,38,33,36,16,16,24,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c22 : Bands 22 := by
-  exact test_ok (U:=[17,3,13,5,20,10,15,9,18,6,12,8,16,4,14,21,7,11,22,2,19]) (T:=[34,51,39,65,80,80,60,90,36,36,12,24,16,16,56,42,63,77,44,66,38,38]) (L:=[60,90,80,80,36,42,66,56,63,44,77,65,51,39,38,38,34,36,16,16,24,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c23 : Bands 23 := by
-  exact test_ok (U:=[19,3,13,5,20,10,15,9,18,6,12,16,8,14,21,7,11,22,4,17,2,23]) (T:=[57,57,39,65,40,80,60,90,36,72,12,48,16,112,42,63,77,110,44,68,34,46,46]) (L:=[60,90,72,80,112,42,110,63,44,68,77,65,57,57,46,46,39,34,40,36,48,16,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c24 : Bands 24 := by
-  exact test_ok (U:=[19,3,13,5,20,10,15,9,18,6,12,24,16,8,14,21,7,11,22,4,17,2,23]) (T:=[57,57,39,65,80,120,90,90,18,36,12,48,48,16,56,84,63,77,22,44,68,34,46,46]) (L:=[120,90,90,84,48,80,56,63,44,68,22,77,65,57,57,46,46,39,34,48,36,18,16,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c25 : Bands 25 := by
-  exact test_ok (U:=[25,15,10,20,5,11,22,6,18,9,12,24,16,8,14,21,7,13,4,17,3,19,2,23]) (T:=[25,75,90,80,120,55,22,66,18,18,72,48,48,16,112,84,63,91,52,68,51,57,38,46,46]) (L:=[120,72,90,84,80,112,66,75,63,68,52,22,91,57,55,51,46,46,38,25,48,48,18,16,18]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c26 : Bands 26 := by
-  exact test_ok (U:=[25,15,10,20,5,17,3,19,4,22,11,7,21,14,8,16,24,12,9,18,6,13,26,2,23]) (T:=[25,75,90,80,120,85,51,57,76,44,22,77,63,84,112,16,48,48,72,18,18,78,26,26,46,46]) (L:=[120,72,90,84,80,112,78,75,63,44,76,26,26,22,85,77,57,51,46,46,25,48,48,18,16,18]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-lemma range5to26 (k : ℕ) (h : 5 ≤ k) (u : k ≤ 26) : Bands k := by
-  interval_cases k
-  · exact c5
-  · exact c6
-  · exact c7
-  · exact c8
-  · exact c9
-  · exact c10
-  · exact c11
-  · exact c12
-  · exact c13
-  · exact c14
-  · exact c15
-  · exact c16
-  · exact c17
-  · exact c18
-  · exact c19
-  · exact c20
-  · exact c21
-  · exact c22
-  · exact c23
-  · exact c24
-  · exact c25
-  · exact c26
-end Sun.Chain
-
-namespace Sun.Chain
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c27 : Bands 27 := by
-  exact test_ok (U:=[25,15,10,20,5,17,3,19,4,22,11,7,21,14,8,16,24,12,9,27,18,6,13,26,2,23]) (T:=[50,75,120,20,80,85,51,57,76,44,110,77,63,84,112,16,48,48,72,27,54,18,78,26,26,46,23]) (L:=[120,72,84,80,112,54,110,78,75,63,50,44,76,27,26,26,85,77,57,51,46,23,48,20,48,16,18]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c28 : Bands 28 := by
-  exact test_ok (U:=[25,15,10,20,5,17,3,19,4,22,11,7,21,14,28,8,16,24,12,9,27,18,6,13,26,2,23]) (T:=[50,75,120,20,80,85,51,57,76,44,110,77,63,84,28,112,16,48,48,72,27,54,18,78,26,26,46,23]) (L:=[120,84,72,112,80,54,110,78,28,75,63,50,44,76,27,26,26,85,77,57,51,46,23,48,20,48,16,18]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c29 : Bands 29 := by
-  exact test_ok (U:=[29,2,19,5,25,10,20,15,9,27,18,6,12,24,16,8,22,11,13,26,4,28,14,21,7,17,3,23]) (T:=[29,58,38,95,25,50,80,120,45,54,54,18,12,48,48,16,88,66,143,52,52,28,28,84,126,119,51,69,161]) (L:=[120,84,126,48,80,54,54,88,66,28,52,52,50,45,161,143,119,95,69,58,51,38,25,29,28,48,18,16,12]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c30 : Bands 30 := by
-  exact test_ok (U:=[29,2,19,5,25,10,20,15,30,6,18,27,9,12,24,16,8,22,11,13,26,4,28,14,21,7,17,3,23]) (T:=[29,58,38,95,75,100,40,60,30,90,18,54,54,36,48,48,16,88,110,143,26,52,28,56,42,63,119,51,69,115]) (L:=[60,90,48,48,100,56,54,54,42,110,88,28,75,63,52,26,143,119,115,95,69,58,51,38,29,40,30,18,16,36]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c31 : Bands 31 := by
-  exact test_ok (U:=[29,3,19,5,25,15,30,10,20,12,24,16,8,28,14,21,7,17,9,27,18,6,22,11,13,26,4,23,2,31]) (T:=[29,87,57,95,50,75,30,120,80,120,48,48,16,112,28,84,63,119,153,54,54,18,66,110,143,26,52,92,46,62,31]) (L:=[120,120,84,112,80,54,54,110,66,28,75,63,52,50,153,92,26,143,119,95,87,62,57,46,31,29,48,48,30,18,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c32 : Bands 32 := by
-  exact test_ok (U:=[31,2,23,4,32,16,8,28,14,21,7,17,9,27,18,12,24,6,26,13,11,22,10,20,30,15,25,5,19,3,29]) (T:=[31,62,46,92,32,32,16,112,28,126,105,119,153,27,54,216,24,48,78,26,143,44,110,20,60,120,75,50,95,57,87,29]) (L:=[120,216,60,126,112,54,110,105,78,32,32,28,75,50,44,153,92,26,143,119,95,87,62,57,46,31,29,27,48,20,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c33 : Bands 33 := by
-  exact test_ok (U:=[31,2,23,5,25,15,30,10,20,12,24,6,18,27,9,33,22,11,17,13,26,4,32,16,8,28,14,21,7,19,3,29]) (T:=[31,62,46,115,50,150,30,30,40,60,24,96,72,54,27,99,66,44,187,221,130,52,32,32,16,112,28,42,105,133,57,87,29]) (L:=[60,96,72,150,112,66,54,42,40,130,105,32,28,99,52,50,44,27,221,187,133,115,87,62,57,46,31,29,30,32,30,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c34 : Bands 34 := by
-  exact test_ok (U:=[31,2,34,17,13,26,4,32,16,8,28,14,21,7,19,11,22,33,9,27,18,6,24,12,20,10,30,15,25,5,23,3,29]) (T:=[31,62,34,34,221,130,52,32,32,16,112,28,42,105,133,209,44,66,99,27,54,72,24,96,60,40,30,30,150,50,115,69,87,29]) (L:=[60,96,72,150,112,66,54,42,40,130,105,32,28,99,52,50,44,34,34,27,221,209,133,115,87,69,62,31,29,30,32,30,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c35 : Bands 35 := by
-  exact test_ok (U:=[31,2,34,17,13,26,4,32,16,8,28,14,21,35,7,19,11,22,33,9,27,18,6,24,12,20,10,30,15,25,5,23,3,29]) (T:=[31,62,34,34,221,130,52,32,32,16,112,28,42,105,35,133,209,44,66,99,27,54,72,24,96,60,40,30,30,150,50,115,69,87,29]) (L:=[60,96,72,150,112,105,66,54,42,40,130,32,28,99,52,50,44,35,34,34,27,221,209,133,115,87,69,62,31,29,30,32,24,30,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c36 : Bands 36 := by
-  exact test_ok (U:=[31,2,34,17,13,26,6,19,7,35,21,14,28,4,32,16,8,24,12,36,18,27,9,33,11,22,10,20,30,15,25,5,23,3,29]) (T:=[31,62,34,34,221,26,78,114,133,35,105,84,28,28,32,32,16,24,48,72,72,54,108,99,99,44,110,80,120,30,150,25,115,69,87,29]) (L:=[120,72,108,84,150,80,105,54,110,78,32,32,28,28,114,99,99,44,35,34,34,26,221,133,115,87,69,62,25,31,29,72,48,30,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c37 : Bands 37 := by
-  exact test_ok (U:=[31,3,23,5,25,15,30,20,10,26,13,17,34,6,36,18,27,9,33,22,11,19,7,35,21,14,28,12,24,8,16,32,4,29,2,37]) (T:=[31,93,69,115,175,150,30,60,80,130,26,221,34,102,72,72,54,27,99,66,44,209,133,70,105,42,28,84,24,48,16,32,32,116,58,74,37]) (L:=[72,72,60,84,150,80,105,70,66,54,130,102,32,32,28,175,99,44,116,34,27,26,221,209,133,115,93,74,69,58,37,31,42,48,30,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-lemma range27to37 (k : ℕ) (h : 27 ≤ k) (u : k ≤ 37) : Bands k := by
-  interval_cases k
-  · exact c27
-  · exact c28
-  · exact c29
-  · exact c30
-  · exact c31
-  · exact c32
-  · exact c33
-  · exact c34
-  · exact c35
-  · exact c36
-  · exact c37
-end Sun.Chain
-
-namespace Sun.Chain
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c38 : Bands 38 := by
-  exact test_ok (U:=[31,3,23,7,35,21,14,28,12,24,8,16,32,4,38,19,11,22,33,9,27,18,36,6,34,17,13,26,10,20,30,15,25,5,29,2,37]) (T:=[31,93,69,161,70,105,42,28,84,24,48,16,32,32,76,38,209,44,66,99,27,54,72,72,102,34,221,26,130,80,60,30,150,175,145,58,74,37]) (L:=[72,72,60,84,150,80,105,70,66,54,130,102,32,32,28,175,99,76,44,38,34,27,26,221,209,161,145,93,74,69,58,37,31,42,48,30,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c39 : Bands 39 := by
-  exact test_ok (U:=[31,3,23,7,35,21,14,28,12,24,8,16,32,4,38,19,11,22,33,9,27,18,36,6,34,17,13,39,26,10,20,30,15,25,5,29,2,37]) (T:=[31,93,69,161,70,105,42,28,84,24,48,16,32,32,76,38,209,44,66,99,27,54,72,72,102,34,221,39,78,130,80,60,30,150,175,145,58,74,37]) (L:=[72,72,60,84,150,80,105,78,70,66,54,130,102,32,32,28,175,99,76,44,39,38,34,27,221,209,161,145,93,74,69,58,37,31,42,48,30,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c40 : Bands 40 := by
-  exact test_ok (U:=[31,3,23,11,22,33,9,27,18,36,12,24,8,16,32,4,34,17,13,26,39,6,38,19,7,28,14,21,35,10,40,20,30,15,25,5,29,2,37]) (T:=[31,93,69,253,44,66,99,27,54,72,72,24,48,16,32,32,68,34,221,52,78,78,114,38,133,56,112,42,105,70,160,160,60,60,75,25,145,58,74,37]) (L:=[72,72,60,60,160,160,112,105,78,78,70,66,56,54,42,114,99,75,68,52,44,38,34,27,253,221,145,133,93,74,69,58,25,37,31,32,32,48,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c41 : Bands 41 := by
-  exact test_ok (U:=[37,3,29,11,22,33,9,27,18,36,12,24,8,16,32,4,38,19,17,34,6,39,26,13,23,7,28,14,21,35,10,40,20,30,15,25,5,31,2,41]) (T:=[37,111,87,319,44,66,99,27,54,72,72,24,48,16,32,32,76,38,323,34,102,78,78,52,299,161,56,112,42,105,70,160,160,60,60,75,25,155,62,82,41]) (L:=[72,72,60,60,160,160,112,105,78,78,70,66,56,54,42,102,99,76,75,52,44,38,34,27,323,319,299,161,155,111,87,82,62,25,41,37,32,32,48,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c42 : Bands 42 := by
-  exact test_ok (U:=[37,3,29,11,22,33,9,27,18,36,12,24,8,16,32,4,38,19,17,34,6,39,26,13,23,7,28,14,42,21,35,10,40,20,30,15,25,5,31,2,41]) (T:=[37,111,87,319,44,66,99,27,54,72,72,24,48,16,32,32,76,38,323,34,102,78,78,52,299,161,56,112,42,42,105,70,160,160,60,60,75,25,155,62,82,41]) (L:=[72,72,60,60,160,160,112,42,42,105,78,78,70,66,56,54,102,99,76,75,52,44,38,34,27,323,319,299,161,155,111,87,82,62,25,41,37,32,32,48,24,16]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c43 : Bands 43 := by
-  exact test_ok (U:=[41,3,31,5,29,7,28,14,42,21,35,10,25,15,30,20,40,8,32,16,24,12,36,18,27,9,33,22,11,23,13,26,39,6,34,17,19,38,4,37,2,43]) (T:=[41,123,93,155,145,203,56,56,42,126,105,70,50,150,30,60,80,160,32,32,96,24,72,108,54,27,99,66,44,253,299,26,78,78,102,34,323,38,76,148,74,86,43]) (L:=[72,60,160,126,108,96,150,80,42,105,78,78,70,66,56,56,54,102,99,76,50,44,148,38,34,26,323,299,253,203,155,145,123,93,86,74,43,41,32,27,32,30,24]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c44 : Bands 44 := by
-  exact test_ok (U:=[41,3,31,5,29,7,28,14,42,21,35,10,25,15,30,20,40,8,32,16,24,12,36,18,27,9,33,22,44,11,23,13,26,39,6,34,17,19,38,4,37,2,43]) (T:=[41,123,93,155,145,203,56,56,42,126,105,70,50,150,30,60,80,160,32,32,96,24,72,108,54,27,99,66,44,44,253,299,26,78,78,102,34,323,38,76,148,74,86,43]) (L:=[72,60,160,126,108,96,150,80,42,105,78,78,70,66,56,56,54,102,44,44,99,76,50,148,38,34,26,323,299,253,203,155,145,123,93,86,74,43,41,27,32,32,30,24]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c45 : Bands 45 := by
-  exact test_ok (U:=[41,3,31,5,29,7,28,14,42,21,35,10,25,15,45,30,20,40,8,32,16,24,12,36,18,27,9,33,22,44,11,23,13,26,39,6,34,17,19,38,4,37,2,43]) (T:=[41,123,93,155,145,203,28,56,42,84,105,70,100,75,45,90,120,40,80,32,32,48,24,36,72,108,27,99,66,44,44,253,299,182,78,78,102,34,323,38,76,148,74,86,43]) (L:=[120,90,84,72,108,80,42,105,100,78,78,70,66,56,182,102,45,44,44,32,32,99,76,75,148,38,34,27,323,299,253,203,155,145,123,93,86,74,43,41,28,48,40,36,24]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c46 : Bands 46 := by
-  exact test_ok (U:=[41,3,37,5,29,11,44,22,33,9,27,18,36,12,24,16,32,8,40,20,30,45,15,25,10,35,21,42,14,28,7,31,4,38,19,17,34,6,39,26,13,23,46,2,43]) (T:=[41,123,111,185,145,319,44,44,66,99,27,108,36,72,24,48,32,32,40,80,120,90,45,75,100,70,105,42,84,28,56,217,124,76,38,323,34,102,78,78,182,299,46,46,86,43]) (L:=[120,90,84,72,108,80,42,105,100,78,78,70,66,56,182,102,45,44,44,32,32,99,76,75,124,46,46,38,34,27,323,319,299,217,185,145,123,111,86,43,41,28,48,40,36,24]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-private theorem c47 : Bands 47 := by
-  exact test_ok (U:=[43,3,37,7,28,14,42,21,35,10,25,15,45,30,20,40,16,32,8,26,39,13,29,17,34,4,46,23,19,38,6,24,12,36,18,27,9,33,22,44,11,31,5,41,2,47]) (T:=[43,129,111,259,28,28,42,42,105,70,100,75,135,90,120,40,80,32,32,104,78,117,377,493,34,68,92,46,437,38,114,24,96,72,108,54,27,99,66,44,44,341,155,205,82,94,47]) (L:=[120,90,72,108,96,80,42,42,135,105,100,78,70,66,114,104,44,44,32,28,28,117,99,92,75,68,46,38,34,493,437,377,341,259,205,155,129,111,94,82,47,43,27,40,32,54,24]) (by decide) (by decide) (by decide +kernel)
-set_option maxHeartbeats 18000000 in
-set_option maxRecDepth 60000 in
-lemma range38to47 (k : ℕ) (h : 38 ≤ k) (u : k ≤ 47) : Bands k := by
-  interval_cases k
-  · exact c38
-  · exact c39
-  · exact c40
-  · exact c41
-  · exact c42
-  · exact c43
-  · exact c44
-  · exact c45
-  · exact c46
-  · exact c47
 end Sun.Chain
 
 /-! ## From the recurrence certificates to growth and curvature -/
@@ -10672,11 +10574,8 @@ noncomputable section
 open Sun.Blend OMA.S_mo_479342
 
 theorem complete {k : ℕ} (hk : 5 ≤ k) (hu : k ≤ 47) : Bands k := by
-  rcases le_or_gt k 26 with h|h
-  · exact range5to26 k hk h
-  rcases le_or_gt k 37 with g|g
-  · exact range27to37 k h g
-  exact range38to47 k g hu
+  obtain ⟨U,T,L,h⟩ := certificates.2.2.2 k hk hu
+  exact test_ok hk hu h
 
 def level (m k r : ℕ) : ℝ :=
   (forward (fun i => (cap k i:ℤ)) r (m-k-1) : ℤ)
