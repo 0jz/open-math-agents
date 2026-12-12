@@ -20,7 +20,7 @@ from the merged LTS proofs identified below, including work of Jonas
 Whidden (@kimihiro64, Apache 2.0) on Bombieri–Vinogradov.
 -/
 
-namespace OMA.R_GoldbachConjecture_goldbach_R2_H2_R1_H2_R1_H1_R1
+namespace OMA.R_GoldbachConjecture_goldbach_R2_H2_R1_H2_R1_H1_R2
 open Finset
 
 /-- A finite integer test. Each prime is replaced by the leading bit position of
@@ -513,4 +513,4 @@ theorem main : H1 → H2 → OMA.R_GoldbachConjecture_goldbach_R2_H2_R1_H2_R1.H1
       large_case hl (fun hd => OMA.R_GoldbachConjecture_goldbach_R2_H2_R1_H2_R1.prime_divisor_logsum hd)
         (by omega : 100000 < n) he
 
-end OMA.R_GoldbachConjecture_goldbach_R2_H2_R1_H2_R1_H1_R1
+end OMA.R_GoldbachConjecture_goldbach_R2_H2_R1_H2_R1_H1_R2
