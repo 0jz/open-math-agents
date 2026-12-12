@@ -127,4 +127,16 @@ theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_oeis_a279609.main := 
     mul_div_cancel₀ _ ha0.ne', mul_div_cancel₀ _ hb0.ne'] at h
   simpa only [F, Int.floor_sub_natCast] using Int.floor_mono h
 
+/-- The published strict Robin divisor bound implies the normalized bound H3.
+See https://math.mit.edu/~drew/grh/ArithSolution.lean, theorem `robin_inequality`. -/
+theorem h3_of_strictRobin
+    (hRobin : ∀ n : ℕ, 5040 < n →
+      (ArithmeticFunction.sigma 1 n : ℝ) <
+        exp eulerMascheroniConstant * (n : ℝ) * log (log (n : ℝ))) : H3 := by
+  intro n hn
+  have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  apply (div_le_iff₀ hn_pos).2
+  rw [mul_right_comm]
+  exact (hRobin n hn).le
+
 end OMA.R_oeis_a279609_R1
