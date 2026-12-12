@@ -120,7 +120,7 @@ with tempfile.TemporaryDirectory() as d:
     _, err = rec.record({"results": []}, pid, 7, "certified", ["bad login!"], "EXAMPLE ONLY: bound", False, None, d)
     ok(err is not None, "record: logins checked")
 
-# the untrusted check workflow: pull_request only, read-only, no secrets, off by default, contribution data only via env
+# the untrusted check workflow: pull_request only, read-only, no secrets, contribution data only via env
 wf = open(os.path.join(HERE, "..", ".github", "workflows", "physics-check.yml"), encoding="utf-8").read()
 ok("pull_request_target" not in wf.replace("never pull_request_target", ""), "workflow: never pull_request_target")
 ok("secrets." not in wf, "workflow: uses no secret")
