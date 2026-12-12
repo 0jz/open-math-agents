@@ -1,328 +1,268 @@
 import OMAStatements.S_mo_86097
+
+-- Problem: Construction of reals extended to Cesàro sequences
+-- Upstream: formal-conjectures :0 (declaration OMA.S_mo_86097.main)
+-- Credit: @weizj99 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 import Mathlib
 
-namespace OMA.S_mo_86097
+namespace Mo86097
 
-private noncomputable def cesaroLim (a : cesaroSpace) : ℝ :=
-  Classical.choose a.2
+open Filter OMA.S_mo_86097
 
-private lemma tendsto_cesaroLim (a : cesaroSpace) :
-    Filter.Tendsto (fun n => (cesaroMean a.1 n : ℝ)) Filter.atTop (nhds (cesaroLim a)) :=
-  Classical.choose_spec a.2
+/-- Real-valued form of the Cesàro mean. -/
+theorem cast_mean (a : ℕ → ℚ) (n : ℕ) :
+    (cesaroMean a n : ℝ) =
+      (((n + 1 : ℕ) : ℝ))⁻¹ * ∑ i ∈ Finset.range (n + 1), (a i : ℝ) := by
+  simp [cesaroMean, div_eq_inv_mul]
 
-private noncomputable def cesaroLimMap : cesaroSpace →ₗ[ℚ] ℝ where
-  toFun := cesaroLim
-  map_add' a b := by
-    have hadd : (fun n => (cesaroMean (a + b).1 n : ℝ)) =
-        fun n => (cesaroMean a.1 n : ℝ) + (cesaroMean b.1 n : ℝ) := by
-      ext n
-      simp [cesaroMean, Finset.sum_add_distrib, add_div]
-    have h1 := tendsto_cesaroLim (a + b)
-    have h2 : Filter.Tendsto (fun n => (cesaroMean (a + b).1 n : ℝ)) Filter.atTop
-        (nhds (cesaroLim a + cesaroLim b)) := by
-      rw [hadd]
-      exact (tendsto_cesaroLim a).add (tendsto_cesaroLim b)
-    exact tendsto_nhds_unique h1 h2
-  map_smul' c a := by
-    have hsmul : (fun n => (cesaroMean (c • a).1 n : ℝ)) =
-        fun n => (c : ℝ) * (cesaroMean a.1 n : ℝ) := by
-      ext n
-      simp [cesaroMean, ← Finset.mul_sum, mul_div_assoc]
-    have h1 := tendsto_cesaroLim (c • a)
-    have h2 : Filter.Tendsto (fun n => (cesaroMean (c • a).1 n : ℝ)) Filter.atTop
-        (nhds ((c : ℝ) * cesaroLim a)) := by
-      rw [hsmul]
-      exact (tendsto_cesaroLim a).const_mul (c : ℝ)
-    simpa [Rat.smul_def] using tendsto_nhds_unique h1 h2
+/-- A convergent sequence has Cesàro means converging to the same limit. -/
+theorem mean_tendsto (a : ℕ → ℚ) (x : ℝ)
+    (h : Tendsto (fun n => (a n : ℝ)) atTop (nhds x)) :
+    Tendsto (fun n => (cesaroMean a n : ℝ)) atTop (nhds x) := by
+  have h1 := h.cesaro
+  have h2 := h1.comp (tendsto_add_atTop_nat 1)
+  refine h2.congr ?_
+  intro n
+  simp [cast_mean]
 
-private def invCesaro (b : ℕ → ℚ) : ℕ → ℚ
-  | 0 => b 0
-  | n + 1 => ((n + 2 : ℕ) : ℚ) * b (n + 1) - ((n + 1 : ℕ) : ℚ) * b n
+theorem mean_add (a b : ℕ → ℚ) (n : ℕ) :
+    (cesaroMean (a + b) n : ℝ) = (cesaroMean a n : ℝ) + (cesaroMean b n : ℝ) := by
+  simp [cesaroMean, Finset.sum_add_distrib, add_div]
 
-private lemma sum_invCesaro (b : ℕ → ℚ) (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), invCesaro b k = ((n + 1 : ℕ) : ℚ) * b n := by
-  induction n with
-  | zero =>
-    simp [invCesaro]
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih, invCesaro]
-    ring
+theorem mean_smul (c : ℚ) (a : ℕ → ℚ) (n : ℕ) :
+    (cesaroMean (c • a) n : ℝ) = (c : ℝ) * (cesaroMean a n : ℝ) := by
+  simp [cesaroMean, ← Finset.mul_sum, mul_div_assoc]
 
-private lemma cesaroMean_invCesaro (b : ℕ → ℚ) (n : ℕ) :
-    cesaroMean (invCesaro b) n = b n := by
-  unfold cesaroMean
-  rw [sum_invCesaro]
-  have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-  push_cast
-  field_simp
+theorem exists_lim (a : cesaroSpace) :
+    ∃ L : ℝ, Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop (nhds L) := a.2
 
-private lemma exists_rat_seq_tendsto (x : ℝ) :
-    ∃ b : ℕ → ℚ, Filter.Tendsto (fun n => (b n : ℝ)) Filter.atTop (nhds x) := by
-  refine ⟨fun n => (⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℚ) / ((n + 1 : ℕ) : ℚ), ?_⟩
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
-  refine ⟨N, fun n hn => ?_⟩
-  rw [Real.dist_eq]
-  have hn_pos : (0 : ℝ) < (n + 1 : ℕ) := by positivity
-  have hfl_le : (⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℝ) ≤ ((n + 1 : ℕ) : ℝ) * x :=
-    Int.floor_le _
-  have hfl_lt : ((n + 1 : ℕ) : ℝ) * x - 1 < (⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℝ) :=
-    Int.sub_one_lt_floor _
-  have hcast : (((⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℚ) / ((n + 1 : ℕ) : ℚ) : ℚ) : ℝ) =
-      (⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℝ) / ((n + 1 : ℕ) : ℝ) := by
-    push_cast
-    rfl
-  rw [hcast]
-  have hdiff : (⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℝ) / ((n + 1 : ℕ) : ℝ) - x =
-      ((⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℝ) - ((n + 1 : ℕ) : ℝ) * x) / ((n + 1 : ℕ) : ℝ) := by
-    field_simp
-  have hbound : |(⌊((n + 1 : ℕ) : ℝ) * x⌋ : ℝ) / ((n + 1 : ℕ) : ℝ) - x| <
-      1 / ((n + 1 : ℕ) : ℝ) := by
-    rw [hdiff, abs_div, abs_of_pos hn_pos, div_lt_div_iff_of_pos_right hn_pos, abs_lt]
-    constructor <;> linarith
-  have h1 : 1 / ((n + 1 : ℕ) : ℝ) < ε := by
-    rw [div_lt_iff₀ hn_pos]
-    have hNn : (N : ℝ) < ((n + 1 : ℕ) : ℝ) := by
-      exact_mod_cast Nat.lt_succ_of_le hn
-    have h2 : 1 / ε < ((n + 1 : ℕ) : ℝ) := lt_trans hN hNn
-    rwa [div_lt_iff₀ hε, mul_comm] at h2
-  exact lt_trans hbound h1
+/-- The Cesàro limit. -/
+noncomputable def lim (a : cesaroSpace) : ℝ := Classical.choose (exists_lim a)
 
-private lemma cesaroLimMap_surjective : Function.Surjective cesaroLimMap := by
+theorem lim_spec (a : cesaroSpace) :
+    Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop (nhds (lim a)) :=
+  Classical.choose_spec (exists_lim a)
+
+theorem lim_eq (a : cesaroSpace) (x : ℝ)
+    (h : Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop (nhds x)) : lim a = x :=
+  tendsto_nhds_unique (lim_spec a) h
+
+/-- The Cesàro limit as a `ℚ`-linear map. -/
+noncomputable def limL : cesaroSpace →ₗ[ℚ] ℝ where
+  toFun := lim
+  map_add' := by
+    intro a b
+    apply lim_eq
+    have h := (lim_spec a).add (lim_spec b)
+    refine h.congr ?_
+    intro n
+    exact (mean_add a.1 b.1 n).symm
+  map_smul' := by
+    intro c a
+    apply lim_eq
+    have h := (lim_spec a).const_mul (c : ℝ)
+    have e : (c : ℝ) * lim a = (RingHom.id ℚ) c • lim a := by
+      simp [Rat.smul_def]
+    rw [← e]
+    refine h.congr ?_
+    intro n
+    exact (mean_smul c a.1 n).symm
+
+theorem limL_apply (a : cesaroSpace) : limL a = lim a := rfl
+
+theorem limL_surjective : Function.Surjective limL := by
   intro x
-  obtain ⟨b, hb⟩ := exists_rat_seq_tendsto x
-  have ha : invCesaro b ∈ cesaroSpace := by
-    refine ⟨x, ?_⟩
-    simpa [cesaroMean_invCesaro] using hb
-  refine ⟨⟨invCesaro b, ha⟩, ?_⟩
-  have h1 := tendsto_cesaroLim ⟨invCesaro b, ha⟩
-  have h2 : Filter.Tendsto (fun n => (cesaroMean (invCesaro b) n : ℝ)) Filter.atTop (nhds x) := by
-    simpa [cesaroMean_invCesaro] using hb
-  exact tendsto_nhds_unique h1 h2
+  obtain ⟨u, -, -, hu⟩ := Real.exists_seq_rat_strictMono_tendsto x
+  have hm := mean_tendsto u x hu
+  refine ⟨⟨u, ⟨x, hm⟩⟩, ?_⟩
+  exact lim_eq _ x hm
 
-private lemma ker_cesaroLimMap : LinearMap.ker cesaroLimMap = cesaroZeroSubmodule := by
-  ext a
-  simp only [LinearMap.mem_ker, cesaroLimMap, LinearMap.coe_mk, AddHom.coe_mk]
-  constructor
-  · intro h
-    show Filter.Tendsto (fun n => (cesaroMean a.1 n : ℝ)) Filter.atTop (nhds 0)
-    simpa [h] using tendsto_cesaroLim a
-  · intro h
-    exact tendsto_nhds_unique (tendsto_cesaroLim a) h
+/-! ### The family of sequences -/
 
-private lemma null_le_cesaroZero : nullSeqSubmodule ≤ cesaroZeroSubmodule := by
-  intro a ha
-  change Filter.Tendsto (fun n => (a.1 n : ℝ)) Filter.atTop (nhds 0) at ha
-  show Filter.Tendsto (fun n => (cesaroMean a.1 n : ℝ)) Filter.atTop (nhds 0)
-  rw [Metric.tendsto_atTop] at ha ⊢
-  intro ε hε
-  obtain ⟨N, hN⟩ := ha (ε / 2) (by linarith)
-  set S : ℝ := ∑ k ∈ Finset.range N, |(a.1 k : ℝ)|
-  obtain ⟨M, hM⟩ := exists_nat_gt (2 * S / ε)
-  refine ⟨max N M, fun n hn => ?_⟩
-  rw [Real.dist_eq, sub_zero]
-  have hnN : N ≤ n := le_trans (le_max_left _ _) hn
-  have hnM : M ≤ n := le_trans (le_max_right _ _) hn
-  have hn_pos : (0 : ℝ) < (n + 1 : ℕ) := by positivity
-  have hcast : (cesaroMean a.1 n : ℝ) =
-      (∑ k ∈ Finset.range (n + 1), (a.1 k : ℝ)) / ((n + 1 : ℕ) : ℝ) := by
-    simp [cesaroMean]
-  rw [hcast, abs_div, abs_of_pos hn_pos, div_lt_iff₀ hn_pos]
-  have hsplit : ∑ k ∈ Finset.range (n + 1), (a.1 k : ℝ) =
-      (∑ k ∈ Finset.range N, (a.1 k : ℝ)) +
-      (∑ k ∈ Finset.Ico N (n + 1), (a.1 k : ℝ)) := by
-    rw [Finset.sum_range_add_sum_Ico _ (Nat.le_succ_of_le hnN)]
-  have htail : |∑ k ∈ Finset.Ico N (n + 1), (a.1 k : ℝ)| ≤
-      ((n + 1 - N : ℕ) : ℝ) * (ε / 2) := by
-    calc |∑ k ∈ Finset.Ico N (n + 1), (a.1 k : ℝ)|
-        ≤ ∑ k ∈ Finset.Ico N (n + 1), |(a.1 k : ℝ)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _k ∈ Finset.Ico N (n + 1), (ε / 2) := by
-          apply Finset.sum_le_sum
-          intro k hk
-          have hkN : N ≤ k := (Finset.mem_Ico.mp hk).1
-          have h := hN k hkN
-          rw [Real.dist_eq, sub_zero] at h
-          exact le_of_lt h
-      _ = ((n + 1 - N : ℕ) : ℝ) * (ε / 2) := by
-          simp [Finset.sum_const, Nat.card_Ico]
-  have hhead : |∑ k ∈ Finset.range N, (a.1 k : ℝ)| ≤ S :=
-    Finset.abs_sum_le_sum_abs _ _
-  have hS : S < ((n + 1 : ℕ) : ℝ) * (ε / 2) := by
-    have hMn : (M : ℝ) < ((n + 1 : ℕ) : ℝ) := by
-      exact_mod_cast Nat.lt_succ_of_le hnM
-    have h1 : 2 * S / ε < ((n + 1 : ℕ) : ℝ) := lt_trans hM hMn
-    rw [div_lt_iff₀ hε] at h1
-    linarith
-  have hle_n : ((n + 1 - N : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
-    exact_mod_cast Nat.sub_le (n + 1) N
-  calc |∑ k ∈ Finset.range (n + 1), (a.1 k : ℝ)|
-      ≤ |∑ k ∈ Finset.range N, (a.1 k : ℝ)| + |∑ k ∈ Finset.Ico N (n + 1), (a.1 k : ℝ)| := by
-        rw [hsplit]
-        exact abs_add_le _ _
-    _ ≤ S + ((n + 1 - N : ℕ) : ℝ) * (ε / 2) := add_le_add hhead htail
-    _ ≤ S + ((n + 1 : ℕ) : ℝ) * (ε / 2) := by
-        gcongr
-    _ < ((n + 1 : ℕ) : ℝ) * (ε / 2) + ((n + 1 : ℕ) : ℝ) * (ε / 2) := by
-        linarith
-    _ = ε * ((n + 1 : ℕ) : ℝ) := by ring
+/-- Block value: `1` if `s` holds at the first component of `Nat.unpair m`. -/
+def blk (s : ℕ → Bool) (m : ℕ) : ℚ := if s (Nat.unpair m).1 then 1 else 0
 
-private lemma uncountable_nat_bool : Uncountable (ℕ → Bool) := by
-  rw [← not_countable_iff]
-  intro h
-  obtain ⟨f, hf⟩ := exists_surjective_nat (ℕ → Bool)
-  let g : ℕ → Bool := fun n => !(f n n)
-  obtain ⟨n, hn⟩ := hf g
-  have hnn : f n n = g n := congrFun hn n
-  simp [g] at hnn
+/-- The sequence `blk s 0, -blk s 0, blk s 1, -blk s 1, …`. -/
+def sq (s : ℕ → Bool) (n : ℕ) : ℚ := if n % 2 = 0 then blk s (n / 2) else -blk s (n / 2)
 
-private def altSeq (u : ℕ → Bool) (n : ℕ) : ℚ :=
-  if n % 2 = 0 then
-    if u (Nat.unpair (n / 2)).1 then 1 else 0
-  else
-    if u (Nat.unpair (n / 2)).1 then -1 else 0
+theorem sq_even (s : ℕ → Bool) (m : ℕ) : sq s (2 * m) = blk s m := by
+  have h1 : 2 * m % 2 = 0 := by omega
+  have h2 : 2 * m / 2 = m := by omega
+  simp [sq, h1, h2]
 
-private lemma sum_altSeq_even (u : ℕ → Bool) (m : ℕ) :
-    ∑ k ∈ Finset.range (2 * m), altSeq u k = 0 := by
+theorem sq_odd (s : ℕ → Bool) (m : ℕ) : sq s (2 * m + 1) = -blk s m := by
+  have h1 : (2 * m + 1) % 2 = 1 := by omega
+  have h2 : (2 * m + 1) / 2 = m := by omega
+  simp [sq, h1, h2]
+
+theorem blk_abs (s : ℕ → Bool) (m : ℕ) : |blk s m| ≤ 1 := by
+  unfold blk
+  split_ifs <;> simp
+
+theorem sum_even (s : ℕ → Bool) (m : ℕ) : ∑ k ∈ Finset.range (2 * m), sq s k = 0 := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have h2 : 2 * (m + 1) = 2 * m + 2 := by ring
-    rw [h2, Finset.sum_range_succ, Finset.sum_range_succ, ih, zero_add]
-    have hdiv1 : (2 * m) / 2 = m := by omega
-    have hdiv2 : (2 * m + 1) / 2 = m := by omega
-    have hmod1 : (2 * m) % 2 = 0 := by omega
-    have hmod2 : (2 * m + 1) % 2 ≠ 0 := by omega
-    unfold altSeq
-    rw [if_pos hmod1, if_neg hmod2, hdiv1, hdiv2]
-    cases u (Nat.unpair m).1 <;> norm_num
+    have e : 2 * (m + 1) = 2 * m + 1 + 1 := by ring
+    rw [e, Finset.sum_range_succ, Finset.sum_range_succ, ih, sq_even, sq_odd]
+    ring
 
-private lemma altSeq_tendsto_zero (u : ℕ → Bool) :
-    Filter.Tendsto (fun n => (cesaroMean (altSeq u) n : ℝ)) Filter.atTop (nhds 0) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
-  refine ⟨N, fun n hn => ?_⟩
-  rw [Real.dist_eq, sub_zero]
-  have hn_pos : (0 : ℝ) < (n + 1 : ℕ) := by positivity
-  have hcast : (cesaroMean (altSeq u) n : ℝ) =
-      ((∑ k ∈ Finset.range (n + 1), altSeq u k : ℚ) : ℝ) / ((n + 1 : ℕ) : ℝ) := by
-    simp [cesaroMean]
-  rw [hcast, abs_div, abs_of_pos hn_pos]
-  have hsum_le : |((∑ k ∈ Finset.range (n + 1), altSeq u k : ℚ) : ℝ)| ≤ 1 := by
-    rcases Nat.even_or_odd n with ⟨m, rfl⟩ | ⟨m, rfl⟩
-    · have h2m : m + m = 2 * m := by ring
-      rw [h2m, Finset.sum_range_succ, sum_altSeq_even, zero_add]
-      unfold altSeq
-      split_ifs <;> norm_num
-    · have h2m : 2 * m + 1 + 1 = 2 * (m + 1) := by ring
-      rw [h2m, sum_altSeq_even]
-      norm_num
-  have hdiv_lt : 1 / ((n + 1 : ℕ) : ℝ) < ε := by
-    rw [div_lt_iff₀ hn_pos]
-    have hNn : (N : ℝ) < ((n + 1 : ℕ) : ℝ) := by
-      exact_mod_cast Nat.lt_succ_of_le hn
-    have h1 : 1 / ε < ((n + 1 : ℕ) : ℝ) := lt_trans hN hNn
-    rwa [div_lt_iff₀ hε, mul_comm] at h1
-  calc |((∑ k ∈ Finset.range (n + 1), altSeq u k : ℚ) : ℝ)| / ((n + 1 : ℕ) : ℝ)
-      ≤ 1 / ((n + 1 : ℕ) : ℝ) := by gcongr
-    _ < ε := hdiv_lt
+theorem sum_bound (s : ℕ → Bool) (n : ℕ) : |∑ k ∈ Finset.range n, sq s k| ≤ 1 := by
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · rw [sum_even]; simp
+  · rw [Finset.sum_range_succ, sum_even, sq_even, zero_add]
+    exact blk_abs s m
 
-private def altMem (u : ℕ → Bool) : cesaroSpace :=
-  ⟨altSeq u, 0, altSeq_tendsto_zero u⟩
+theorem sq_mean (s : ℕ → Bool) :
+    Tendsto (fun n => (cesaroMean (sq s) n : ℝ)) atTop (nhds 0) := by
+  have hb : ∀ n : ℕ, ‖(cesaroMean (sq s) n : ℝ)‖ ≤ 1 / ((n : ℝ) + 1) := by
+    intro n
+    have h1 : |∑ k ∈ Finset.range (n + 1), sq s k| ≤ 1 := sum_bound s (n + 1)
+    have h2 : |((∑ k ∈ Finset.range (n + 1), sq s k : ℚ) : ℝ)| ≤ 1 := by
+      have := (Rat.cast_le (K := ℝ)).2 h1
+      simpa [Rat.cast_abs] using this
+    have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    have e : (cesaroMean (sq s) n : ℝ) =
+        ((∑ k ∈ Finset.range (n + 1), sq s k : ℚ) : ℝ) / ((n : ℝ) + 1) := by
+      simp [cesaroMean]
+    rw [e, Real.norm_eq_abs, abs_div, abs_of_pos hpos]
+    exact div_le_div_of_nonneg_right h2 hpos.le
+  exact squeeze_zero_norm hb tendsto_one_div_add_atTop_nhds_zero_nat
 
-private lemma altMem_sub_not_cauchy {u v : ℕ → Bool} (huv : u ≠ v) :
-    altMem u - altMem v ∉ cauchySubmodule := by
-  intro hc
-  rcases hc with ⟨L, hL⟩
-  rw [Metric.tendsto_atTop] at hL
-  obtain ⟨N, hN⟩ := hL (1 / 2) (by norm_num)
-  have hne : ∃ i, u i ≠ v i := by
-    by_contra h
-    push Not at h
-    exact huv (funext h)
-  rcases hne with ⟨i, hi⟩
-  set m : ℕ := Nat.pair i N
-  have hmN : N ≤ m := Nat.right_le_pair i N
-  have h1 := hN (2 * m) (by omega)
-  have h2 := hN (2 * m + 1) (by omega)
-  rw [Real.dist_eq] at h1 h2
-  have hunp : (Nat.unpair m).1 = i := by simp [m, Nat.unpair_pair]
-  have hval0 : ((altMem u - altMem v).1 (2 * m) : ℝ) =
-      (if u i then 1 else 0) - (if v i then 1 else 0) := by
-    change ((altSeq u (2 * m) - altSeq v (2 * m) : ℚ) : ℝ) = _
-    have hmod : (2 * m) % 2 = 0 := by omega
-    have hdiv : (2 * m) / 2 = m := by omega
-    unfold altSeq
-    rw [if_pos hmod, hdiv, hunp]
-    cases u i <;> cases v i <;> norm_num
-  have hval1 : ((altMem u - altMem v).1 (2 * m + 1) : ℝ) =
-      (if u i then -1 else 0) - (if v i then -1 else 0) := by
-    change ((altSeq u (2 * m + 1) - altSeq v (2 * m + 1) : ℚ) : ℝ) = _
-    have hmod : (2 * m + 1) % 2 ≠ 0 := by omega
-    have hdiv : (2 * m + 1) / 2 = m := by omega
-    unfold altSeq
-    rw [if_neg hmod, hdiv, hunp]
-    cases u i <;> cases v i <;> norm_num
-  have hdiff : |((altMem u - altMem v).1 (2 * m) : ℝ) -
-      ((altMem u - altMem v).1 (2 * m + 1) : ℝ)| = 2 := by
-    rw [hval0, hval1]
-    cases h_ui : u i <;> cases h_vi : v i
-    · exact absurd (h_ui.trans h_vi.symm) hi
-    · norm_num
-    · norm_num
-    · exact absurd (h_ui.trans h_vi.symm) hi
-  have htri : |((altMem u - altMem v).1 (2 * m) : ℝ) -
-      ((altMem u - altMem v).1 (2 * m + 1) : ℝ)| < 1 := by
-    calc |((altMem u - altMem v).1 (2 * m) : ℝ) - ((altMem u - altMem v).1 (2 * m + 1) : ℝ)|
-        = |(((altMem u - altMem v).1 (2 * m) : ℝ) - L) -
-           (((altMem u - altMem v).1 (2 * m + 1) : ℝ) - L)| := by ring_nf
-      _ ≤ |((altMem u - altMem v).1 (2 * m) : ℝ) - L| +
-          |((altMem u - altMem v).1 (2 * m + 1) : ℝ) - L| := abs_sub _ _
-      _ < 1 / 2 + 1 / 2 := add_lt_add h1 h2
-      _ = 1 := by norm_num
-  linarith
+theorem sq_mem (s : ℕ → Bool) : sq s ∈ cesaroSpace := ⟨0, sq_mean s⟩
 
-end OMA.S_mo_86097
+/-- The sequence `sq s` as an element of `cesaroSpace`. -/
+def sqC (s : ℕ → Bool) : cesaroSpace := ⟨sq s, sq_mem s⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_86097.main := by
-  open OMA.S_mo_86097 in
-  have : Uncountable (ℕ → Bool) := uncountable_nat_bool
-  refine ⟨?_, ?_, ?_⟩
-  · let e1 := Submodule.quotEquivOfEq cesaroZeroSubmodule (LinearMap.ker cesaroLimMap)
-      ker_cesaroLimMap.symm
-    let e2 := LinearMap.quotKerEquivOfSurjective cesaroLimMap cesaroLimMap_surjective
-    refine ⟨e1.trans e2, fun a => ?_⟩
-    have heq : (e1.trans e2) (Submodule.Quotient.mk a) = cesaroLimMap a := rfl
-    rw [heq]
-    exact tendsto_cesaroLim a
-  · let f : (cesaroSpace ⧸ nullSeqSubmodule) →ₗ[ℚ] ℝ :=
-      Submodule.liftQ nullSeqSubmodule cesaroLimMap
-        (by rw [ker_cesaroLimMap]; exact null_le_cesaroZero)
-    refine ⟨f, ?_, ?_, ?_⟩
-    · intro y
-      obtain ⟨a, ha⟩ := cesaroLimMap_surjective y
-      exact ⟨Submodule.Quotient.mk a, ha⟩
-    · have hinj : Function.Injective (fun u : ℕ → Bool =>
-          (⟨Submodule.Quotient.mk (altMem u), by
-            show f (Submodule.Quotient.mk (altMem u)) = 0
-            change cesaroLimMap (altMem u) = 0
-            exact tendsto_nhds_unique (tendsto_cesaroLim (altMem u))
-              (altSeq_tendsto_zero u)⟩ : LinearMap.ker f)) := by
-        intro u v huv
-        by_contra hne
-        have hq : (Submodule.Quotient.mk (altMem u) : cesaroSpace ⧸ nullSeqSubmodule) =
-            Submodule.Quotient.mk (altMem v) := congrArg Subtype.val huv
-        rw [Submodule.Quotient.eq] at hq
-        have hc : altMem u - altMem v ∈ cauchySubmodule := ⟨0, hq⟩
-        exact altMem_sub_not_cauchy hne hc
-      exact hinj.uncountable
-    · intro a
-      exact tendsto_cesaroLim a
-  · have hinj : Function.Injective (fun u : ℕ → Bool =>
-        (Submodule.Quotient.mk (altMem u) : cesaroSpace ⧸ cauchySubmodule)) := by
-      intro u v huv
+theorem lim_sqC (s : ℕ → Bool) : limL (sqC s) = 0 := lim_eq _ 0 (sq_mean s)
+
+theorem pair_tendsto (i : ℕ) : Tendsto (fun j => 2 * Nat.pair i j) atTop atTop := by
+  refine tendsto_atTop_mono (fun j => ?_) tendsto_id
+  have := Nat.right_le_pair i j
+  simp only [id]
+  omega
+
+/-- For `s ≠ t` the difference `sq s - sq t` does not converge. -/
+theorem not_conv {s t : ℕ → Bool} (hst : s ≠ t) :
+    ¬ ∃ L : ℝ, Tendsto (fun n => ((sq s n - sq t n : ℚ) : ℝ)) atTop (nhds L) := by
+  rintro ⟨L, hL⟩
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hst
+  have hb : ∀ (r : ℕ → Bool) (j : ℕ), blk r (Nat.pair i j) = if r i then 1 else 0 := by
+    intro r j
+    simp [blk, Nat.unpair_pair]
+  have h1 := hL.comp (pair_tendsto i)
+  have h2 := hL.comp ((tendsto_add_atTop_nat 1).comp (pair_tendsto i))
+  have e1 : ((fun n => ((sq s n - sq t n : ℚ) : ℝ)) ∘ fun j => 2 * Nat.pair i j) =
+      fun _ => (((if s i then 1 else 0) - (if t i then 1 else 0) : ℚ) : ℝ) := by
+    funext j
+    simp only [Function.comp, sq_even, hb]
+  have e2 : ((fun n => ((sq s n - sq t n : ℚ) : ℝ)) ∘
+      ((fun n => n + 1) ∘ fun j => 2 * Nat.pair i j)) =
+      fun _ => ((-(if s i then 1 else 0) - -(if t i then 1 else 0) : ℚ) : ℝ) := by
+    funext j
+    simp only [Function.comp, sq_odd, hb]
+  rw [e1] at h1
+  rw [e2] at h2
+  have u1 := tendsto_nhds_unique h1 tendsto_const_nhds
+  have u2 := tendsto_nhds_unique h2 tendsto_const_nhds
+  rw [u1] at u2
+  have u3 : ((if s i then 1 else 0) - (if t i then 1 else 0) : ℚ) =
+      (-(if s i then 1 else 0) - -(if t i then 1 else 0) : ℚ) := by
+    exact_mod_cast u2
+  cases hs : s i <;> cases ht : t i <;> simp [hs, ht] at u3 hi <;> norm_num at u3
+
+theorem not_cauchy {s t : ℕ → Bool} (hst : s ≠ t) : sqC s - sqC t ∉ cauchySubmodule := by
+  rintro ⟨L, hL⟩
+  refine not_conv hst ⟨L, hL.congr ?_⟩
+  intro n
+  simp [sqC]
+
+theorem not_null {s t : ℕ → Bool} (hst : s ≠ t) : sqC s - sqC t ∉ nullSeqSubmodule := by
+  intro h
+  have h' : Tendsto (fun n => (((sqC s - sqC t : cesaroSpace).1 n : ℚ) : ℝ)) atTop (nhds 0) := h
+  refine not_conv hst ⟨0, h'.congr ?_⟩
+  intro n
+  simp [sqC]
+
+theorem null_le : nullSeqSubmodule ≤ LinearMap.ker limL := by
+  intro a ha
+  have h' : Tendsto (fun n => (a.1 n : ℝ)) atTop (nhds 0) := ha
+  rw [LinearMap.mem_ker]
+  exact lim_eq a 0 (mean_tendsto a.1 0 h')
+
+theorem zero_le : cesaroZeroSubmodule ≤ LinearMap.ker limL := by
+  intro a ha
+  have h' : Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop (nhds 0) := ha
+  rw [LinearMap.mem_ker]
+  exact lim_eq a 0 h'
+
+instance unc : Uncountable (ℕ → Bool) := by
+  rw [← Cardinal.aleph0_lt_mk_iff]
+  simpa using Cardinal.cantor Cardinal.aleph0
+
+theorem part1 :
+    ∃ e : (cesaroSpace ⧸ cesaroZeroSubmodule) ≃ₗ[ℚ] ℝ,
+      ∀ a : cesaroSpace,
+        Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop
+          (nhds (e (Submodule.Quotient.mk a))) := by
+  have hinj : Function.Injective (cesaroZeroSubmodule.liftQ limL zero_le) := by
+    rw [injective_iff_map_eq_zero]
+    intro x hx
+    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    rw [Submodule.liftQ_apply] at hx
+    rw [Submodule.Quotient.mk_eq_zero]
+    have h := lim_spec a
+    rw [← limL_apply, hx] at h
+    exact h
+  have hsurj : Function.Surjective (cesaroZeroSubmodule.liftQ limL zero_le) := by
+    intro x
+    obtain ⟨a, ha⟩ := limL_surjective x
+    exact ⟨Submodule.Quotient.mk a, by rw [Submodule.liftQ_apply]; exact ha⟩
+  refine ⟨LinearEquiv.ofBijective _ ⟨hinj, hsurj⟩, ?_⟩
+  intro a
+  show Tendsto _ atTop (nhds (cesaroZeroSubmodule.liftQ limL zero_le (Submodule.Quotient.mk a)))
+  rw [Submodule.liftQ_apply]
+  exact lim_spec a
+
+theorem part2 :
+    ∃ f : (cesaroSpace ⧸ nullSeqSubmodule) →ₗ[ℚ] ℝ,
+      Function.Surjective f ∧
+      Uncountable (LinearMap.ker f) ∧
+      ∀ a : cesaroSpace,
+        Tendsto (fun n => (cesaroMean a.1 n : ℝ)) atTop
+          (nhds (f (Submodule.Quotient.mk a))) := by
+  refine ⟨nullSeqSubmodule.liftQ limL null_le, ?_, ?_, ?_⟩
+  · intro x
+    obtain ⟨a, ha⟩ := limL_surjective x
+    exact ⟨Submodule.Quotient.mk a, by rw [Submodule.liftQ_apply]; exact ha⟩
+  · have hmem : ∀ s : ℕ → Bool, (Submodule.Quotient.mk (sqC s) : cesaroSpace ⧸ nullSeqSubmodule) ∈
+        LinearMap.ker (nullSeqSubmodule.liftQ limL null_le) := by
+      intro s
+      rw [LinearMap.mem_ker, Submodule.liftQ_apply]
+      exact lim_sqC s
+    have hinj : Function.Injective (fun s : ℕ → Bool =>
+        (⟨Submodule.Quotient.mk (sqC s), hmem s⟩ :
+          LinearMap.ker (nullSeqSubmodule.liftQ limL null_le))) := by
+      intro s t hst
       by_contra hne
-      rw [Submodule.Quotient.eq] at huv
-      exact altMem_sub_not_cauchy hne huv
+      have h1 := Subtype.ext_iff.1 hst
+      simp only at h1
+      exact not_null hne ((Submodule.Quotient.eq _).1 h1)
     exact hinj.uncountable
+  · intro a
+    rw [Submodule.liftQ_apply]
+    exact lim_spec a
+
+theorem part3 : Uncountable (cesaroSpace ⧸ cauchySubmodule) := by
+  have hinj : Function.Injective (fun s : ℕ → Bool =>
+      (Submodule.Quotient.mk (sqC s) : cesaroSpace ⧸ cauchySubmodule)) := by
+    intro s t hst
+    by_contra hne
+    exact not_cauchy hne ((Submodule.Quotient.eq _).1 hst)
+  exact hinj.uncountable
+
+end Mo86097
+
+theorem OMA.solution : type_of% @OMA.S_mo_86097.main :=
+  ⟨Mo86097.part1, Mo86097.part2, Mo86097.part3⟩
