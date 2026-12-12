@@ -4,19 +4,25 @@ import Mathlib
 /-!
 ## Sun's polynomial and inertia at the two neighboring integers
 
-We prove the existence of a full cycle for n+2 prime and give three
-arithmetic tests for the remaining hypotheses. The statements H1 to H3
-and the final deduction are at the end.
+The three remaining hypotheses H1 to H3 and the deduction are at the end.
+In particular n+2 prime needs no hypothesis, even for composite degrees n.
 
-* SunTame treats n+2 prime directly, without assuming irreducibility.
-* SunCycles proves the short prime cycle case of Jordan's theorem.
 * SunSign computes the discriminant obstruction by a Vandermonde determinant.
-* SunBlocks and SunResidue study primes p exactly dividing n+1 or n+2.
-  On the reciprocal roots, inertia then has one orbit of size p-2 (for
-  p odd), ordinary orbits of size p, and one singleton in the n+1 case.
-  On each ordinary orbit we prove the affine action directly by rescaling
-  the differences. A common power kills these permutations while preserving
-  a (p-2)-cycle when p-2 is prime.
+* SunBlocks and SunResidue analyze a prime p dividing n+1 or n+2 exactly
+  once. For odd p, inertia has one orbit of size p-2 on reciprocal roots,
+  ordinary orbits of size p, and one singleton in the n+1 case. Rescaling
+  the differences on each ordinary orbit gives an affine action.
+* SunLift proves that the action on the orbit of size p-2 is cyclic,
+  by passing to the action on the first graded piece of the prime ideal.
+  The exponent killing the affine actions is coprime to p-2, so for p > 3
+  there is a single (p-2)-cycle, even for composite p-2.
+* SunCycles treats short prime cycles. SunShort handles composite lengths.
+  In a primitive action of degree n, a cycle of length s suffices to force
+  the alternating group if 3s ≤ n+2 and 1 + s times the number of distinct
+  prime divisors of s is less than n. A carefully chosen conjugate splits
+  every possible nontrivial block through one point. The pointwise
+  stabilizer off the union of the two supports is primitive there.
+  Jordan's multiple primitivity theorem finishes the argument.
 * SunPartitions constrains the size of a block and the degree of a factor
   by combining all the local orbit counts. SunResultantProof constrains
   the leading coefficients in a possible rational factorization.
@@ -70,309 +76,6 @@ theorem unramified {p : ℕ} [Fact p.Prime] (Q : Ideal (𝓞 L)) [Q.IsMaximal]
   rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem]
   simpa only [map_natCast, map_intCast, Int.cast_natCast, algebraMap_int_eq, Int.coe_castRingHom] using hp
 
-end SunTame
-
-/- A single inertia orbit obtained by factoring the constant coefficient. -/
-namespace SunTame
-open NumberField
-open scoped Pointwise
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {A : Type}
-    [Fintype A] [MulAction Gal(L/ℚ) A]
-
-omit [IsGalois ℚ L] [Fintype A] in
-private lemma descend (Q : Ideal (𝓞 L)) (x : A → 𝓞 L) (hx : ∀ i, x i ∈ Q)
-    (he : ∀ (σ : Gal(L/ℚ)) (i : A), x (σ • i) = σ • x i)
-    (s : Finset A) (hs : s.Nonempty)
-    (hinv : ∀ σ ∈ Q.inertia Gal(L/ℚ), ∀ i : A, σ • i ∈ s ↔ i ∈ s) :
-    let M := IntermediateField.fixedField (Q.inertia Gal(L/ℚ))
-    ∃ y : 𝓞 M, y ∈ Q.under (𝓞 M) ∧ algebraMap (𝓞 M) (𝓞 L) y = ∏ i ∈ s, x i := by
-  classical
-  let I := Q.inertia Gal(L/ℚ)
-  let M := IntermediateField.fixedField I
-  let b := ∏ i ∈ s, x i
-  have hb : (b : L) ∈ M := by
-    apply (IntermediateField.mem_fixedField_iff I _).mpr
-    intro σ hσ
-    suffices h : σ • b = b from congrArg (fun y : 𝓞 L => (y : L)) h
-    unfold b
-    rw [Finset.smul_prod']
-    apply Finset.prod_bij (fun i _ => σ • i)
-    · exact fun i hi => (hinv σ hσ i).mpr hi
-    · exact fun _ _ _ _ hij => MulAction.injective σ hij
-    · intro j hj
-      exact ⟨σ⁻¹ • j, (hinv σ⁻¹ (I.inv_mem hσ) j).mpr hj, smul_inv_smul σ j⟩
-    · intro i _
-      exact (he σ i).symm
-  let m : M := ⟨b,hb⟩
-  have hm : IsIntegral ℤ m := by
-    exact (isIntegral_algebraMap_iff (algebraMap M L).injective).mp b.prop
-  let y : 𝓞 M := ⟨m,hm⟩
-  refine ⟨y, (Ideal.mem_under _ _).mpr ?_, rfl⟩
-  obtain ⟨i,hi⟩ := hs
-  exact Q.mem_of_dvd (Finset.dvd_prod_of_mem x hi) (hx i)
-
-theorem transitive {p : ℕ} [hp : Fact p.Prime] (Q : Ideal (𝓞 L)) [Q.IsMaximal]
-    [Q.LiesOver (Ideal.span {(p : ℤ)})] (x : A → 𝓞 L) (hx : ∀ i, x i ∈ Q)
-    (he : ∀ (σ : Gal(L/ℚ)) (i : A), x (σ • i) = σ • x i)
-    (hprod : 2 * (∏ i, x i) = (p : 𝓞 L) * (p - 1)) :
-    ∀ i j : A, ∃ σ ∈ Q.inertia Gal(L/ℚ), σ • i = j := by
-  classical
-  let I := Q.inertia Gal(L/ℚ)
-  let M := IntermediateField.fixedField I
-  let q := Q.under (𝓞 M)
-  let : q.IsMaximal := Ideal.IsMaximal.under _ Q
-  intro i j
-  by_contra h
-  let s := Finset.univ.filter (fun k : A => ∃ σ ∈ I, σ • i = k)
-  have mem (k : A) : k ∈ s ↔ ∃ σ ∈ I, σ • i = k := by simp [s]
-  have hi : i ∈ s := (mem i).mpr ⟨1,I.one_mem,one_smul _ _⟩
-  have hj : j ∈ sᶜ := Finset.mem_compl.mpr (mt (mem j).mp h)
-  have inv (σ : Gal(L/ℚ)) (hσ : σ ∈ I) (k : A) : σ • k ∈ s ↔ k ∈ s := by
-    rw [mem, mem]
-    constructor
-    · rintro ⟨τ,hτ,hk⟩
-      exact ⟨σ⁻¹*τ, I.mul_mem (I.inv_mem hσ) hτ, by rw [mul_smul, hk, inv_smul_smul]⟩
-    · rintro ⟨τ,hτ,hk⟩
-      exact ⟨σ*τ, I.mul_mem hσ hτ, by rw [mul_smul, hk]⟩
-  obtain ⟨a,ha,ha'⟩ := descend Q x hx he s ⟨i,hi⟩ inv
-  obtain ⟨b,hb,hb'⟩ := descend Q x hx he sᶜ ⟨j,hj⟩ (by
-    intro σ hσ k
-    rw [Finset.mem_compl, Finset.mem_compl, inv σ hσ])
-  have hmul : 2 * (a * b) = (p : 𝓞 M) * (p - 1) := by
-    apply (FaithfulSMul.algebraMap_injective (𝓞 M) (𝓞 L))
-    rw [map_mul, map_mul, ha', hb', Finset.prod_mul_prod_compl]
-    simpa only [map_mul, map_sub, map_ofNat, map_one, map_natCast] using hprod
-  have hq : (p : 𝓞 M) ∈ q := by
-    let P := Ideal.span {(p : ℤ)}
-    let : q.LiesOver P := Ideal.LiesOver.tower_bot Q q P
-    simpa using (Ideal.mem_of_liesOver q P (p : ℤ)).mp (Ideal.subset_span (Set.mem_singleton _))
-  apply unramified (p := p) Q
-  have hm : 2 * (a*b) ∈ q^2 := by
-    rw [sq]
-    exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_mul ha hb)
-  have hsq : (p : 𝓞 M) ^ 2 ∈ q^2 := by
-    rw [sq,sq]
-    exact Ideal.mul_mem_mul hq hq
-  rw [show (p : 𝓞 M) = (p : 𝓞 M)^2 - 2*(a*b) by rw [hmul]; ring]
-  exact (q^2).sub_mem hsq hm
-end SunTame
-
-/- The residual configuration of the roots of a tame Eisenstein polynomial. -/
-namespace SunTame
-open NumberField Polynomial
-variable {L : Type} [Field L] [NumberField L] {A : Type} {n p : ℕ}
-
-/-- Rescale all the roots by a single scalar, chosen using any one root.
-This is integral even when the scalar itself is not. -/
-theorem normalize [Nonempty A] (hn : 0 < n) (hp : 0 < p)
-    (x : A → 𝓞 L) (u : A → 𝓞 L) (he : ∀ i, x i ^ n = p * u i) :
-    ∃ (c : L) (z : A → 𝓞 L) (a : A),
-      (∀ i, (z i : L) = (x i : L) * c) ∧ ∀ i, z i ^ n = (u a)^(n-1) * u i := by
-  obtain ⟨a⟩ := ‹Nonempty A›
-  let c := (x a : L)^(n-1) / (p : L)
-  have h (i : A) : (x i : L)^n = (p : L) * (u i : L) := by
-    simpa using congrArg (fun v : 𝓞 L => (v : L)) (he i)
-  have hc : (p : L) * c^n = (u a : L)^(n-1) := by
-    unfold c
-    rw [div_pow, pow_right_comm, h, mul_pow]
-    conv_lhs => rhs; rhs; rw [← Nat.sub_add_cancel hn, pow_succ]
-    have hp0 : (p : L) ≠ 0 := by exact_mod_cast hp.ne'
-    field_simp [hp0]
-  have hz (i : A) : ((x i : L) * c)^n = (((u a)^(n-1) * u i : 𝓞 L) : L) := by
-    rw [mul_pow, h, mul_right_comm, hc]
-    simp
-  let z (i : A) : 𝓞 L := ⟨(x i : L) * c, IsIntegral.of_pow hn
-    (by rw [hz]; exact ((u a)^(n-1) * u i : 𝓞 L).prop)⟩
-  refine ⟨c,z,a,fun _ => rfl,fun i => ?_⟩
-  apply Subtype.ext
-  change ((x i : L) * c)^n = _
-  exact hz i
-
-omit [NumberField L] in
-/-- Distinct roots remain distinct after rescaling. If their images agree,
-a divided difference reduces to n times a nonzero n-th power. -/
-theorem distinct (Q : Ideal (𝓞 L)) [Q.IsMaximal] (hn : (n : 𝓞 L) ∉ Q)
-    (x z u : A → 𝓞 L) (hx : Function.Injective x) (hxQ : ∀ i, x i ∈ Q)
-    (hu : ∀ i, u i ∉ Q) (hd : ∀ i j, x i - x j ∣ u i - u j)
-    (c : L) (a : A) (hz : ∀ i, (z i : L) = x i * c)
-    (he : ∀ i, z i ^ n = (u a)^(n-1) * u i) (hpos : 0 < n) :
-    (∀ i, Ideal.Quotient.mk Q (z i) ≠ 0) ∧ Function.Injective (Ideal.Quotient.mk Q ∘ z) := by
-  let : Field (𝓞 L ⧸ Q) := Ideal.Quotient.field Q
-  let r := Ideal.Quotient.mk Q
-  have hu' (i : A) : r (u i) ≠ 0 := mt Ideal.Quotient.eq_zero_iff_mem.mp (hu i)
-  have hn' : (n : 𝓞 L ⧸ Q) ≠ 0 := by
-    simpa [r] using (show r n ≠ 0 from mt Ideal.Quotient.eq_zero_iff_mem.mp hn)
-  have hne (i : A) : r (z i) ≠ 0 := by
-    have h := congrArg r (he i)
-    rw [map_pow, map_mul, map_pow] at h
-    intro h0
-    rw [h0,zero_pow hpos.ne'] at h
-    exact mul_ne_zero (pow_ne_zero _ (hu' a)) (hu' i) h.symm
-  refine ⟨hne, ?_⟩
-  intro i j hij
-  change r (z i) = r (z j) at hij
-  by_contra h
-  obtain ⟨d,hd'⟩ := hd i j
-  let S := ∑ k ∈ Finset.range n, z i ^ k * z j ^ (n-1-k)
-  have cross : z i * (x i - x j) = x i * (z i - z j) := by
-    apply Subtype.ext
-    change (z i : L) * ((x i : L) - x j) = (x i : L) * ((z i : L) - z j)
-    rw [hz, hz]
-    ring
-  have heq : z i * S = x i * ((u a)^(n-1) * d) := by
-    apply mul_right_cancel₀ (sub_ne_zero.mpr (hx.ne h))
-    rw [mul_right_comm, cross, mul_assoc, mul_comm (z i - z j), show S * (z i - z j) = _ from
-      geom_sum₂_mul (z i) (z j) n, he i, he j, ← mul_sub, hd']
-    ring
-  have hred := congrArg r heq
-  have hi : r (x i) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (hxQ i)
-  simp only [S, map_mul, map_sum, map_pow, hij, hi, zero_mul, geom_sum₂_self] at hred
-  exact mul_ne_zero (hne j) (mul_ne_zero hn' (pow_ne_zero _ (hne j))) hred
-end SunTame
-
-/- Inertia acts by multiplication on the rescaled roots in the residue field. -/
-namespace SunTame
-open NumberField
-open scoped Pointwise
-
-private lemma scalar_cycle {G A F : Type} [Group G] [MulAction G A] [Nonempty A]
-    [Field F] [Finite F] (w : A → Fˣ) (hw : Function.Injective w)
-    (ht : ∀ i j : A, ∃ σ : G, σ • i = j)
-    (h : ∀ (σ : G) (i j : A), w (σ • i) * w j = w (σ • j) * w i) :
-    ∃ σ : G, ∀ i j : A, ∃ k : ℕ, (σ ^ k) • i = j := by
-  classical
-  obtain ⟨a⟩ := ‹Nonempty A›
-  let f (σ : G) := w (σ • a) / w a
-  have hact (σ : G) (i : A) : w (σ • i) = f σ * w i := by
-    unfold f
-    rw [div_mul_eq_mul_div, ← h σ i a, mul_div_cancel_right]
-  let χ : G →* Fˣ := {
-    toFun := f
-    map_one' := by simp [f]
-    map_mul' := by
-      intro σ τ
-      change w ((σ*τ) • a) / w a = f σ * (w (τ • a) / w a)
-      rw [mul_smul, hact σ, mul_div_assoc] }
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := χ.range)
-  obtain ⟨σ, hσ⟩ := g.prop
-  refine ⟨σ, fun i j => ?_⟩
-  obtain ⟨τ,hτ⟩ := ht i j
-  let t : χ.range := ⟨χ τ, τ, rfl⟩
-  obtain ⟨k,hk⟩ := (isOfFinOrder_of_finite g).mem_powers_iff_mem_zpowers.mpr (hg t)
-  have he : χ (σ^k) = χ τ := by
-    rw [map_pow, hσ]
-    exact congrArg Subtype.val hk
-  refine ⟨k, hw ?_⟩
-  rw [← hτ, hact, hact τ]
-  exact congrArg (fun u => u * w i) he
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {A : Type}
-    [Fintype A] [Nonempty A] [MulAction Gal(L/ℚ) A]
-
-theorem tame_cycle {p n : ℕ} [hp : Fact p.Prime] (hn : 0 < n) (hlt : n < p)
-    (x u : A → 𝓞 L) (hx : Function.Injective x)
-    (he : ∀ (σ : Gal(L/ℚ)) (i : A), x (σ • i) = σ • x i)
-    (hprod : 2 * (∏ i, x i) = (p : 𝓞 L) * (p - 1))
-    (hpow : ∀ i, x i ^ n = p * u i)
-    (hd : ∀ i j, x i - x j ∣ u i - u j)
-    (hu : ∀ i, x i ∣ 2 * u i - (p - 1)) :
-    ∃ σ : Gal(L/ℚ), ∀ i j : A, ∃ k : ℕ, (σ ^ k) • i = j := by
-  classical
-  let P := Ideal.span {(p : ℤ)}
-  obtain ⟨Q, hQ, hQP⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 L) P
-  let I := Q.inertia Gal(L/ℚ)
-  let F := 𝓞 L ⧸ Q
-  let : Field F := Ideal.Quotient.field Q
-  let r := Ideal.Quotient.mk Q
-  have hpQ : (p : 𝓞 L) ∈ Q := by
-    simpa using (Ideal.mem_of_liesOver Q P (p : ℤ)).mp (Ideal.subset_span (Set.mem_singleton _))
-  have hnQ : (n : 𝓞 L) ∉ Q := by
-    intro h
-    have hnP : (n : ℤ) ∈ P := (Ideal.mem_of_liesOver Q P (n : ℤ)).mpr (by simpa using h)
-    exact Nat.not_dvd_of_pos_of_lt hn hlt (by exact_mod_cast Ideal.mem_span_singleton.mp hnP)
-  have hxQ (i : A) : x i ∈ Q := by
-    apply hQ.isPrime.mem_of_pow_mem n
-    rw [hpow]
-    exact Ideal.mul_mem_right _ _ hpQ
-  have huQ (i : A) : u i ∉ Q := by
-    intro h
-    have hv := Q.mem_of_dvd (hu i) (hxQ i)
-    have h1 : (1 : 𝓞 L) ∈ Q := by
-      rw [show (1 : 𝓞 L) = 2 * u i - (p - 1) - 2 * u i + p by ring]
-      exact Q.add_mem (Q.sub_mem hv (Ideal.mul_mem_left _ _ h)) hpQ
-    exact hQ.isPrime.ne_top ((Ideal.eq_top_iff_one Q).mpr h1)
-  obtain ⟨c,z,a,hz,hzn⟩ := normalize hn hp.out.pos x u hpow
-  obtain ⟨hne,hinj⟩ := distinct Q hnQ x z u hx hxQ huQ hd c a hz hzn hn
-  let w (i : A) : Fˣ := Units.mk0 (r (z i)) (hne i)
-  have hw : Function.Injective w := fun _ _ h => hinj (congrArg Units.val h)
-  have ht (i j : A) : ∃ σ : I, σ • i = j := by
-    obtain ⟨σ,hσ,hs⟩ := transitive (p := p) Q x hxQ he hprod i j
-    exact ⟨⟨σ,hσ⟩,hs⟩
-  have h (σ : I) (i j : A) : w (σ • i) * w j = w (σ • j) * w i := by
-    have eq : z (σ.val • i) * (σ.val • z j) = z (σ.val • j) * (σ.val • z i) := by
-      apply Subtype.ext
-      change (z (σ.val • i) : L) * σ.val (z j : L) = (z (σ.val • j) : L) * σ.val (z i : L)
-      rw [hz, hz, hz, hz, map_mul, map_mul, he, he]
-      change σ.val (x i : L) * c * _ = σ.val (x j : L) * c * _
-      ring
-    have fixed (v : 𝓞 L) : r (σ.val • v) = r v := Ideal.Quotient.eq.mpr (σ.prop v)
-    have heq := congrArg r eq
-    rw [map_mul, map_mul, fixed, fixed] at heq
-    exact Units.ext heq
-  obtain ⟨σ,hσ⟩ := scalar_cycle w hw ht h
-  exact ⟨σ.val,hσ⟩
-end SunTame
-
-namespace SunTame
-open Polynomial Finset
-
-/-- Divide all the interior binomial coefficients by the prime. -/
-lemma binomial {n p : ℕ} (hn : 0 < n) (he : p = n+2) (hp : p.Prime) :
-    ∃ g : ℤ[X], g.natDegree < n ∧ 2 * g.eval 0 = (p : ℤ) - 1 ∧
-      ∀ {K : Type} [Field K] [CharZero K] (x : K), x ≠ 0 →
-        (1 - x)^p = 1 - p*x → x^n = p * aeval x g := by
-  let b (k : ℕ) := p.choose (k+2) / p
-  let g : ℤ[X] := ∑ k ∈ range n, C (b k : ℤ) * (-X)^k
-  have hb (k : ℕ) (hk : k < n) : p * b k = p.choose (k+2) :=
-    Nat.mul_div_cancel' (hp.dvd_choose_self (by omega) (by omega))
-  refine ⟨g, ?_, ?_, ?_⟩
-  · apply lt_of_le_of_lt (b := n - 1) _ (by omega)
-    refine natDegree_sum_le_of_forall_le _ _ fun k hk => ?_
-    apply (natDegree_C_mul_le _ _).trans
-    simp only [natDegree_pow, natDegree_neg, natDegree_X, mul_one]
-    exact Nat.le_sub_one_of_lt (mem_range.mp hk)
-  · have hc : g.eval 0 = b 0 := by
-      unfold g
-      rw [eval_finsetSum, sum_eq_single 0]
-      · simp
-      · intro k _ hk
-        simp [zero_pow hk]
-      · simp [hn]
-    rw [hc]
-    have hd : (p : ℚ) * b 0 = (p : ℚ) * (p - 1) / 2 := by
-      rw [← Nat.cast_choose_two]
-      exact_mod_cast hb 0 hn
-    have ht : 2 * (b 0 : ℚ) = (p : ℚ) - 1 := by
-      apply mul_left_cancel₀ (show (p : ℚ) ≠ 0 by exact_mod_cast hp.ne_zero)
-      linarith
-    exact_mod_cast ht
-  · intro K _ _ x hx hx'
-    have hc : x^2 * (p * aeval x g) =
-        ∑ k ∈ range n, (-x)^(k+2) * (p.choose (k+2) : K) := by
-      unfold g
-      rw [map_sum, mul_sum, mul_sum]
-      refine sum_congr rfl fun k hk => ?_
-      rw [← hb k (mem_range.mp hk)]
-      simp only [map_mul, map_pow, map_neg, aeval_X, map_natCast, Nat.cast_mul, pow_add]
-      ring
-    have hr := add_pow (-x) 1 p
-    simp only [one_pow, mul_one, ← sub_eq_neg_add] at hr
-    rw [hx', he, sum_range_succ, sum_range_succ', sum_range_succ'] at hr
-    simp only [← he, zero_add, Nat.choose_self, Nat.choose_zero_right, Nat.choose_one_right, pow_zero,
-      pow_one, Nat.cast_one, mul_one, (hp.odd_of_ne_two (by omega)).neg_pow] at hr
-    apply mul_left_cancel₀ (pow_ne_zero 2 hx)
-    rw [hc, ← pow_add, add_comm 2, ← he]
-    linear_combination hr
 end SunTame
 
 /- Product of the translated reciprocals. -/
@@ -439,14 +142,7 @@ lemma translated_product {L : Type} [Field L] [CharZero L] (n : ℕ) :
 
 end SunTame
 
-/- Apply tame inertia at the prime n+2.
-
-For each original root r put x = 1 - 1/r. The sparse equation gives
-(1-x)^p = 1-px. Removing the two lowest terms in the binomial expansion
-leaves a monic equation x^n = p g(x) with 2g(0) = p-1. Moreover the
-product of the x is f(1)/f(0), so its valuation at p is exactly one.
-These are precisely the hypotheses used in the orbit and scaling arguments.
--/
+/- Sparse equation on the reciprocal roots. -/
 namespace SunTame
 open Polynomial Finset NumberField OeisA217785
 open OMA.R_OeisA217785_conjecture_4_R1_H1_R1
@@ -480,73 +176,6 @@ lemma translated_equation {L : Type} [Field L] [CharZero L] {n : ℕ} (r : L)
     field_simp
     linear_combination -hv
 
-lemma integral_of_equation {L : Type} [Field L] (x : L) {n p : ℕ} (g : ℤ[X])
-    (hd : g.natDegree < n) (he : x^n = p * aeval x g) : IsIntegral ℤ x := by
-  have hdeg : (C (p : ℤ) * g).degree < n :=
-    degree_le_natDegree.trans_lt (by exact_mod_cast (natDegree_C_mul_le (p : ℤ) g).trans_lt hd)
-  refine ⟨_, monic_X_pow_sub hdeg, ?_⟩
-  simp [he, aeval_def]
-
-set_option maxHeartbeats 800000 in
-/-- The prime n+2 gives a transitive cyclic inertia action, in all degrees. -/
-lemma prime_shift_cycle {n : ℕ} (hn : 1 ≤ n) (hp : (n+2).Prime) :
-    let f := (polyS n).map (Int.castRingHom ℚ)
-    ∃ σ : f.Gal, ∀ x y : f.rootSet f.SplittingField, ∃ j : ℕ, (σ ^ j) • x = y := by
-  classical
-  intro f
-  have hs : f.Separable := separable n
-  let L := f.SplittingField
-  let A := f.rootSet L
-  have hgal : IsGalois ℚ f.SplittingField :=
-    let : IsSplittingField ℚ f.SplittingField f := IsSplittingField.splittingField f
-    IsGalois.of_separable_splitting_field (p := f) (E := f.SplittingField) hs
-  let : NumberField L := { to_charZero := inferInstance, to_finiteDimensional := inferInstance }
-  let : IsGalois ℚ L := hgal
-  let : Fact (n+2).Prime := ⟨hp⟩
-  have hd : f.natDegree = n :=
-    (natDegree_map_eq_of_injective Int.cast_injective (polyS n)).trans (exact_degree n)
-  have hc : Fintype.card A = n :=
-    (card_rootSet_eq_natDegree hs (SplittingField.splits f)).trans hd
-  let : Nonempty A := Fintype.card_pos_iff.mp (hc.symm ▸ hn)
-  obtain ⟨g,hg,h0,hb⟩ := binomial hn rfl hp
-  let y (i : A) := 1 - i.val⁻¹
-  have hy (i : A) : y i ^ n = ((n+2 : ℕ) : L) * aeval (y i) g := by
-    have h := translated_equation (n := n) i.val (mem_rootSet.mp i.prop).2
-    exact hb _ h.1 h.2
-  let x (i : A) : 𝓞 L := ⟨y i, integral_of_equation _ g hg (hy i)⟩
-  let G := g.map (algebraMap ℤ (𝓞 L))
-  let u (i : A) := G.eval (x i)
-  refine tame_cycle (L := L) (p := n+2) hn (by omega) x u ?_ ?_ ?_ ?_ ?_ ?_
-  · intro i j hij
-    have h : 1 - i.val⁻¹ = 1 - j.val⁻¹ := congrArg Subtype.val hij
-    exact Subtype.ext (inv_injective (sub_right_inj.mp h))
-  · intro σ i
-    apply Subtype.ext
-    change 1 - (σ i.val)⁻¹ = σ (1 - i.val⁻¹)
-    simp
-  · apply (FaithfulSMul.algebraMap_injective (𝓞 L) L)
-    rw [map_mul, map_ofNat, map_prod, map_mul, map_natCast, map_sub, map_one, map_natCast]
-    change 2 * (∏ i : A, (1 - i.val⁻¹)) = _
-    rw [translated_product n (SplittingField.splits f)]
-    push_cast
-    ring
-  · intro i
-    have hu : u i = aeval (x i) g := eval_map _ _
-    apply (FaithfulSMul.algebraMap_injective (𝓞 L) L)
-    rw [map_pow, map_mul, map_natCast, hu, ← aeval_algebraMap_apply]
-    exact hy i
-  · exact fun i j => sub_dvd_eval_sub _ _ _
-  · intro i
-    have hG : 2 * G.eval 0 = ((n+2 : ℕ) : 𝓞 L) - 1 := by
-      have h := congrArg (algebraMap ℤ (𝓞 L)) h0
-      rw [map_mul, map_ofNat, map_sub, map_natCast, map_one] at h
-      unfold G
-      rw [eval_map, ← map_zero (algebraMap ℤ (𝓞 L)), eval₂_at_apply]
-      exact h
-    have h := sub_dvd_eval_sub (x i) 0 G
-    rw [sub_zero] at h
-    rw [← hG, ← mul_sub]
-    exact dvd_mul_of_dvd_right h _
 end SunTame
 
 /- Short prime cycles in a primitive permutation group. -/
@@ -1837,91 +1466,303 @@ lemma gal_transitive (f : ℚ[X]) (hi : Irreducible f) :
 
 end SunBlocks
 
-/- Isolate the prime cycle by taking a power that kills all other orbits. -/
-namespace SunResidue
-open MulAction Equiv Equiv.Perm
-open scoped Classical
-variable {G A : Type} [Group G] [Fintype A] [MulAction G A]
+/- The first graded piece of a maximal ideal controls all inertia orbits smaller than the residue characteristic. -/
+namespace SunLift
+open NumberField IsDedekindDomain MulAction
+variable {R : Type} [CommRing R] [IsDedekindDomain R] {Q : Ideal R} [hq : Q.IsMaximal]
 
-lemma prime_image [ht : IsPretransitive G A] {l : ℕ}
-    (hl : l.Prime) (hc : Fintype.card A = l) :
-    ∃ σ : G, orderOf (toPermHom G A σ) = l := by
+lemma uniform (h0 : Q ≠ ⊥) : ∃ a : R, a ∈ Q ∧ a ∉ Q^2 := by
+  have hlt : Q^2 < Q := by
+    rw [← Ideal.dvdNotUnit_iff_lt]
+    exact ⟨h0,Q,Ideal.isUnit_iff.not.mpr hq.isPrime.ne_top,sq Q⟩
+  exact SetLike.exists_of_lt hlt
+
+lemma expansion {a : R} (ha : a ∈ Q) (ha2 : a ∉ Q^2) {b : R} (hb : b ∈ Q) :
+    ∃ y : R, b - y*a ∈ Q^2 := by
+  have h0 : Q ≠ ⊥ := by intro h; exact ha2 (by simpa [h] using ha)
+  have ha0 : Ideal.span {a} ≠ ⊥ := by
+    rw [Ne,Ideal.span_singleton_eq_bot]
+    rintro rfl
+    exact ha2 (Ideal.zero_mem _)
+  have h : emultiplicity Q (Ideal.span {a}) = ↑(1 : ℕ) := by
+    rw [emultiplicity_eq_coe, Ideal.dvd_iff_le, Ideal.dvd_iff_le, Ideal.span_singleton_le_iff_mem,
+      Ideal.span_singleton_le_iff_mem, pow_one]
+    exact ⟨ha,ha2⟩
+  have h' : multiplicity Q (Ideal.span {a}) = 1 := by
+    unfold multiplicity
+    rw [h]
+    rfl
+  have he := Ideal.irreducible_pow_sup_of_ge ha0 (Ideal.prime_of_isPrime h0 hq.isPrime).irreducible
+    2 (by rw [h]; norm_num)
+  rw [h',pow_one] at he
+  rw [← he,Submodule.mem_sup] at hb
+  obtain ⟨z,hz,w,hw,rfl⟩ := hb
+  obtain ⟨y,rfl⟩ := Ideal.mem_span_singleton'.mp hw
+  exact ⟨y,by simpa using hz⟩
+
+omit [IsDedekindDomain R] in
+lemma cancel {a b : R} (ha : a ∈ Q) (ha2 : a ∉ Q^2) (h : b*a ∈ Q^2) : b ∈ Q := by
+  let : Field (R ⧸ Q) := Ideal.Quotient.field Q
+  by_contra hb
+  obtain ⟨t,ht⟩ := Ideal.Quotient.mk_surjective ((Ideal.Quotient.mk Q b)⁻¹)
+  have hb' : Ideal.Quotient.mk Q b ≠ 0 := mt Ideal.Quotient.eq_zero_iff_mem.mp hb
+  have ht' : 1-t*b ∈ Q := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_sub,map_one,map_mul,ht,inv_mul_cancel₀ hb',sub_self]
+  apply ha2
+  rw [show a = (1-t*b)*a+t*(b*a) by ring]
+  exact Ideal.add_mem _ (by rw [sq]; exact Ideal.mul_mem_mul ht' ha) (Ideal.mul_mem_left _ t h)
+
+variable {L : Type} [Field L] [NumberField L]
+
+lemma preserves {P : Ideal (𝓞 L)} (σ : P.inertia Gal(L/ℚ)) (k : ℕ) {u : 𝓞 L} (hu : u ∈ P^k) :
+    σ.val • u ∈ P^k := by
+  induction k generalizing u with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ] at hu ⊢
+    refine Submodule.mul_induction_on hu ?_ ?_
+    · intro x hx y hy
+      rw [smul_mul']
+      exact Ideal.mul_mem_mul (ih hx) (by simpa using P.add_mem (σ.prop y) hy)
+    · intro x y hx hy
+      rw [smul_add]
+      exact Ideal.add_mem _ hx hy
+
+lemma lifts {P : Ideal (𝓞 L)} [P.IsMaximal] (σ : P.inertia Gal(L/ℚ))
+    {a : 𝓞 L} (ha : a ∈ P) (ha2 : a ∉ P^2) (h : σ.val • a - a ∈ P^2) (k : ℕ)
+    {u : 𝓞 L} (hu : u ∈ P^k) : σ.val • u - u ∈ P^(k+1) := by
+  have first (z : 𝓞 L) (hz : z ∈ P) : σ.val • z - z ∈ P^2 := by
+    obtain ⟨b,hb⟩ := expansion ha ha2 hz
+    have ht := preserves σ 2 hb
+    rw [smul_sub,smul_mul'] at ht
+    have hv := Ideal.mul_mem_mul (σ.prop b) ha
+    rw [← sq] at hv
+    have hh := (P^2).add_mem ((P^2).sub_mem ht hb)
+      ((P^2).add_mem (Ideal.mul_mem_left _ (σ.val • b) h) hv)
+    convert hh using 1
+    ring
+  induction k generalizing u with
+  | zero => simpa using σ.prop u
+  | succ k ih =>
+    rw [pow_succ] at hu
+    refine Submodule.mul_induction_on hu ?_ ?_
+    · intro x hx y hy
+      have h1 := Ideal.mul_mem_mul (ih hx) hy
+      have h2 := Ideal.mul_mem_mul (preserves σ k hx) (first y hy)
+      rw [← pow_succ] at h1
+      rw [← pow_add] at h2
+      rw [smul_mul', show (σ.val • x)*(σ.val • y)-x*y =
+        (σ.val • x-x)*y+(σ.val • x)*(σ.val • y-y) by ring]
+      exact Ideal.add_mem _ h1 h2
+    · intro x y hx hy
+      rw [smul_add,add_sub_add_comm]
+      exact Ideal.add_mem _ hx hy
+
+lemma small_order {P : Ideal (𝓞 L)} [hp : P.IsMaximal] (σ : P.inertia Gal(L/ℚ))
+    {a : 𝓞 L} (ha : a ∈ P) (ha2 : a ∉ P^2) (h : σ.val • a - a ∈ P^2)
+    (x : 𝓞 L) {m : ℕ} (hm : (m : 𝓞 L) ∉ P) (hfix : σ.val^m • x = x) :
+    σ.val • x = x := by
+  let d := σ.val • x - x
+  suffices hd : ∀ k : ℕ, d ∈ P^k by
+    have hd' : d ∈ ⨅ k : ℕ, P^k := Ideal.mem_iInf.mpr hd
+    rw [Ideal.iInf_pow_eq_bot_of_isDomain P hp.isPrime.ne_top, Ideal.mem_bot] at hd'
+    exact sub_eq_zero.mp hd'
+  intro k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    let J := P^(k+1)
+    have hh (j : ℕ) : σ.val^j • x - x - j*d ∈ J := by
+      induction j with
+      | zero => simp
+      | succ j hj =>
+        have ht := preserves σ (k+1) hj
+        rw [smul_sub,smul_sub,smul_mul',← mul_smul,← pow_succ'] at ht
+        have hn : σ.val • (j : 𝓞 L) = (j : 𝓞 L) := map_natCast
+          (MulSemiringAction.toRingHom Gal(L/ℚ) (𝓞 L) σ.val) j
+        rw [hn] at ht
+        have ht' := J.add_mem ht (Ideal.mul_mem_left _ (j : 𝓞 L) (lifts σ ha ha2 h k ih))
+        convert ht' using 1
+        unfold d
+        push_cast
+        ring
+    have hdj : (m : 𝓞 L)*d ∈ J := by simpa [hfix] using hh m
+    let : Field (𝓞 L ⧸ P) := Ideal.Quotient.field P
+    obtain ⟨t,ht⟩ := Ideal.Quotient.mk_surjective ((Ideal.Quotient.mk P (m : 𝓞 L))⁻¹)
+    have ht' : 1-t*m ∈ P := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      rw [map_sub,map_one,map_mul,ht,inv_mul_cancel₀ (mt Ideal.Quotient.eq_zero_iff_mem.mp hm),sub_self]
+    rw [show d = (1-t*m)*d+t*(m*d) by ring]
+    exact J.add_mem (by unfold J; rw [pow_succ']; exact Ideal.mul_mem_mul ht' ih) (Ideal.mul_mem_left J _ hdj)
+end SunLift
+
+/- A cyclic image on any inertia orbit of cardinality less than p. -/
+namespace SunLift
+open NumberField MulAction
+variable {L : Type} [Field L] [NumberField L]
+set_option maxHeartbeats 600000 in
+lemma character (P : Ideal (𝓞 L)) [P.IsMaximal] {a : 𝓞 L} (ha : a ∈ P) (ha2 : a ∉ P^2) :
+    ∃ χ : P.inertia Gal(L/ℚ) →* (𝓞 L ⧸ P)ˣ,
+      ∀ σ, χ σ = 1 → σ.val • a - a ∈ P^2 := by
   classical
-  let H := (toPermHom G A).range
-  have hH : IsPretransitive H A := SunBlocks.image_transitive ht
-  have hpos : Nonempty A := Fintype.card_pos_iff.mp (hc.symm ▸ hl.pos)
-  obtain ⟨a⟩ := hpos
-  have ha : Fintype.card (orbit H a) = l := by
-    simp [orbit_eq_univ, hc]
-  have hd : l ∣ Fintype.card H := by
-    rw [← card_orbit_mul_card_stabilizer_eq_card_group H a, ha]
-    exact dvd_mul_right _ _
-  let : Fact l.Prime := ⟨hl⟩
-  obtain ⟨g,hg⟩ := exists_prime_orderOf_dvd_card l hd
-  obtain ⟨σ,hσ⟩ := g.prop
-  refine ⟨σ,?_⟩
-  rw [hσ]
-  exact (Subgroup.orderOf_coe g).trans hg
+  let I := P.inertia Gal(L/ℚ)
+  let r := Ideal.Quotient.mk P
+  let : Field (𝓞 L ⧸ P) := Ideal.Quotient.field P
+  have hh (σ : I) : ∃ c : 𝓞 L, σ.val • a - c*a ∈ P^2 :=
+    expansion ha ha2 (by simpa using P.add_mem (σ.prop a) ha)
+  choose c hc using hh
+  have h₁ : r (c 1) = 1 := by
+    rw [← map_one r]
+    apply Ideal.Quotient.eq.mpr
+    apply cancel ha ha2
+    rw [sub_mul,one_mul]
+    simpa using (P^2).neg_mem (hc 1)
+  have h₂ (σ τ : I) : r (c (σ*τ)) = r (c σ) * r (c τ) := by
+    rw [← map_mul]
+    apply Ideal.Quotient.eq.mpr
+    apply cancel ha ha2
+    have h := preserves σ 2 (hc τ)
+    rw [smul_sub,smul_mul',← mul_smul] at h
+    have h' := (P^2).add_mem ((P^2).sub_mem h (hc (σ*τ)))
+      ((P^2).add_mem (Ideal.mul_mem_left _ (σ.val • c τ) (hc σ))
+        (by rw [sq]; exact Ideal.mul_mem_mul (σ.prop (c τ)) (Ideal.mul_mem_left _ (c σ) ha) :
+          (σ.val • c τ - c τ)*(c σ*a) ∈ P^2))
+    change _ ∈ P^2
+    rw [Subgroup.coe_mul] at h'
+    convert h' using 1
+    ring
+  let χ : I →* (𝓞 L ⧸ P)ˣ := {
+    toFun := fun σ => ⟨r (c σ), r (c σ⁻¹), by rw [← h₂,mul_inv_cancel,h₁],
+      by rw [← h₂,inv_mul_cancel,h₁]⟩
+    map_one' := Units.ext h₁
+    map_mul' := fun σ τ => Units.ext (h₂ σ τ) }
+  refine ⟨χ,fun σ h => ?_⟩
+  have he : r (c σ) = 1 := congrArg Units.val h
+  rw [← map_one r] at he
+  have ht := Ideal.mul_mem_mul (Ideal.Quotient.eq.mp he) ha
+  rw [← sq] at ht
+  convert (P^2).add_mem (hc σ) ht using 1
+  ring
 
 set_option maxHeartbeats 600000 in
-lemma isolate (a : A) {l M : ℕ} (hl : l.Prime)
-    (hc : (orbit G a).ncard = l) (hM : ¬l ∣ M)
+lemma small_orbit {A : Type} [Fintype A] {p : ℕ} [hp : Fact p.Prime]
+    (P : Ideal (𝓞 L)) [P.IsMaximal] [P.LiesOver (Ideal.span {(p : ℤ)})] (h0 : P ≠ ⊥)
+    [MulAction (P.inertia Gal(L/ℚ)) A] [IsPretransitive (P.inertia Gal(L/ℚ)) A]
+    (hc : Fintype.card A < p) (x : A → 𝓞 L) (hx : Function.Injective x)
+    (he : ∀ (σ : P.inertia Gal(L/ℚ)) (i : A), x (σ • i) = σ.val • x i) :
+    ∃ σ : P.inertia Gal(L/ℚ), ∀ i j : A, ∃ k : ℕ, (σ ^ k) • i = j := by
+  classical
+  let I := P.inertia Gal(L/ℚ)
+  let : Field (𝓞 L ⧸ P) := Ideal.Quotient.field P
+  obtain ⟨a,ha,ha2⟩ := uniform h0
+  obtain ⟨χ,hχ⟩ := character P ha ha2
+  let m := Fintype.card (Equiv.Perm A)
+  have hm : (m : 𝓞 L) ∉ P := by
+    intro h
+    have hmP : (m : ℤ) ∈ Ideal.span {(p : ℤ)} :=
+      (Ideal.mem_of_liesOver P _ (m : ℤ)).mpr (by simpa using h)
+    have hd : p ∣ m := by exact_mod_cast Ideal.mem_span_singleton.mp hmP
+    unfold m at hd
+    rw [Fintype.card_perm,hp.out.dvd_factorial] at hd
+    omega
+  have hk (σ : I) (h : χ σ = 1) (i : A) : σ • i = i := by
+    apply hx
+    rw [he]
+    apply small_order σ ha ha2 (hχ σ h) _ hm
+    have hv : (toPermHom I A) (σ^m) = 1 := by rw [map_pow]; exact pow_card_eq_one
+    rw [← Subgroup.coe_pow,← he]
+    exact congrArg x (congrArg (fun g : Equiv.Perm A => g i) hv)
+  obtain ⟨g,hg⟩ := IsCyclic.exists_generator (α := χ.range)
+  obtain ⟨σ,hσ⟩ := g.prop
+  refine ⟨σ,fun i j => ?_⟩
+  obtain ⟨τ,rfl⟩ := exists_smul_eq I i j
+  let t : χ.range := ⟨χ τ,τ,rfl⟩
+  obtain ⟨k,hk'⟩ := (isOfFinOrder_of_finite g).mem_powers_iff_mem_zpowers.mpr (hg t)
+  have he' : χ (σ^k) = χ τ := by
+    rw [map_pow,hσ]
+    exact congrArg Subtype.val hk'
+  exact ⟨k,inv_smul_eq_iff.mp (by rw [← mul_smul]; exact hk _ (by rw [map_mul,map_inv,he',inv_mul_cancel]) i) |>.symm⟩
+end SunLift
+
+/- A single cycle on the exceptional orbit, with no primality assumption on its length. -/
+namespace SunLift
+open NumberField MulAction Equiv Equiv.Perm SunResidue
+open scoped Classical
+
+lemma isolate_long {G A : Type} [Group G] [Fintype A] [MulAction G A]
+    (a : A) {M : ℕ} (h2 : 1 < (orbit G a).ncard)
+    (hc : M.Coprime (orbit G a).ncard)
+    (ht : ∃ σ : G, ∀ i j : orbit G a, ∃ k : ℕ, (σ ^ k) • i = j)
     (hk : ∀ (σ : G) (i : A), i ∉ orbit G a → (σ^M) • i = i) :
-    ∃ σ : G, (toPermHom G A σ).IsCycle ∧ (toPermHom G A σ).support.card = l := by
+    ∃ σ : G, (toPermHom G A σ).IsCycle ∧
+      (toPermHom G A σ).support.card = (orbit G a).ncard := by
   classical
   let S := orbit G a
-  have hc' : Fintype.card S = l := by
-    change S.ncard = l at hc
-    rwa [Set.ncard_eq_toFinset_card', Set.toFinset_card] at hc
-  obtain ⟨τ,hτ⟩ := prime_image (G := G) hl hc'
-  let σ := τ^M
-  let π := toPermHom G A σ
-  let ρ := toPermHom G S τ
-  have hρ : orderOf ρ = l := hτ
-  have he (k : ℕ) (i : S) : (π^k) i.val = (((ρ^(M*k)) i : S) : A) := by
-    unfold π σ ρ
-    rw [← map_pow,← map_pow,← pow_mul]
-    rfl
-  have hsup : π.support ⊆ S.toFinset := by
-    intro i hi
-    by_contra h
-    exact mem_support.mp hi (hk τ i (mt Set.mem_toFinset.mpr h))
-  have hpow : π^l = 1 := by
+  have hn : S.Nontrivial := Set.one_lt_ncard_iff_nontrivial.mp h2
+  obtain ⟨σ,hσ⟩ := ht
+  let ρ := toPermHom G S σ
+  have hr : ρ.IsCycleOn (Finset.univ : Finset S) := by
+    rw [Finset.coe_univ]
+    refine ⟨ρ.bijOn (fun _ => by simp),fun i _ j _ => ?_⟩
+    obtain ⟨k,hk⟩ := hσ i j
+    refine ⟨k,?_⟩
+    rw [zpow_natCast]
+    unfold ρ
+    rw [← map_pow]
+    exact hk
+  have hd : orderOf ρ ∣ (orbit G a).ncard := by
+    rw [orderOf_dvd_iff_pow_eq_one]
+    ext i : 1
+    apply (hr.pow_apply_eq (Finset.mem_univ i)).mpr
+    rw [Finset.card_univ,Set.ncard_eq_toFinset_card',Set.toFinset_card]
+  obtain ⟨m,hm⟩ := exists_pow_eq_self_of_coprime (hc.coprime_dvd_right hd)
+  let τ := (σ^M)^m
+  let π := toPermHom G A τ
+  have hfix (i : A) (hi : i ∉ S) : π i = i := by
+    change (toPermHom G A ((σ^M)^m)) i = i
+    rw [map_pow]
+    exact pow_apply_eq_self_of_apply_eq_self (hk σ i hi) _
+  have ht' : π.IsCycleOn S := by
+    refine ⟨π.bijOn ?_,fun i hi j hj => ?_⟩
+    · intro i
+      by_cases h : i ∈ S
+      · exact iff_of_true (show τ • i ∈ S from by
+          obtain ⟨r,rfl⟩ := h
+          exact ⟨τ*r,mul_smul _ _ _⟩) h
+      · rw [hfix i h]
+    · obtain ⟨k,hk⟩ := hσ ⟨i,hi⟩ ⟨j,hj⟩
+      have ht : toPermHom G S τ = ρ := by unfold τ; rw [map_pow,map_pow]; exact hm
+      have hv : (toPermHom G S (τ^k)) ⟨i,hi⟩ = ⟨j,hj⟩ := by
+        rw [map_pow,ht]
+        unfold ρ
+        rw [← map_pow]
+        exact hk
+      refine ⟨k,?_⟩
+      rw [zpow_natCast]
+      unfold π
+      rw [← map_pow]
+      exact congrArg Subtype.val hv
+  have hs : π.support = S.toFinset := by
     ext i
-    by_cases hi : i ∈ S
-    · have hh := he l ⟨i,hi⟩
-      rw [mul_comm, pow_mul, ← hρ, pow_orderOf_eq_one, one_pow, hρ] at hh
-      exact hh
-    · exact pow_apply_eq_self_of_apply_eq_self (hk τ i hi) _
-  have hne : π ≠ 1 := by
-    intro h
-    apply hM
-    rw [← hρ, orderOf_dvd_iff_pow_eq_one]
-    apply Equiv.ext
-    intro i
-    apply Subtype.ext
-    have hh := he 1 i
-    rw [h,one_pow,mul_one] at hh
-    exact hh.symm
-  have ho : orderOf π = l :=
-    ((Nat.dvd_prime hl).mp (orderOf_dvd_of_pow_eq_one hpow)).resolve_left
-      (fun h => hne (orderOf_eq_one_iff.mp h))
-  have hle := Finset.card_le_card hsup
-  rw [Set.toFinset_card,hc'] at hle
-  have hcy := isCycle_of_prime_order (σ := π) (ho.symm ▸ hl) (by rw [ho]; have := hl.pos; omega)
-  exact ⟨σ,hcy,hcy.orderOf.symm.trans ho⟩
-end SunResidue
+    rw [mem_support,Set.mem_toFinset]
+    exact ⟨fun h => Classical.byContradiction fun hi => h (hfix i hi),ht'.apply_ne hn⟩
+  exact ⟨τ,isCycle_iff_exists_isCycleOn.mpr ⟨S,hn,ht',fun i h =>
+    Classical.byContradiction fun hi => h (hfix i hi)⟩, by rw [show (toPermHom G A τ).support = _ from hs,
+      Set.ncard_eq_toFinset_card']⟩
+end SunLift
 
-/- Isolating an actual short prime cycle for either neighbor. -/
-namespace SunResidue
+/- Single cycles from every prime exactly dividing a neighbor, for p greater than three. -/
+namespace SunLift
+open SunResidue
 open NumberField MulAction Polynomial OeisA217785
 open scoped Classical
 open OMA.R_OeisA217785_conjecture_4_R1_H1_R1
 open private exact_degree separable from OMAReductions.R_OeisA217785_conjecture_4_R1_H1_R1
 
-lemma isolate_cluster {L : Type} [Field L] [NumberField L] {A : Type} [Fintype A]
-    [MulAction Gal(L/ℚ) A] {p : ℕ} (hp : p.Prime) (hl : (p-2).Prime)
-    (Q : Ideal (𝓞 L)) [Q.IsMaximal] (hpQ : (p : 𝓞 L) ∈ Q)
+lemma isolate_general {L : Type} [Field L] [NumberField L] {A : Type} [Fintype A]
+    [MulAction Gal(L/ℚ) A] {p : ℕ} (hp : p.Prime) (hl : 3 < p)
+    [Fact p.Prime] (Q : Ideal (𝓞 L)) [Q.IsMaximal] [Q.LiesOver (Ideal.span {(p : ℤ)})] (hpQ : (p : 𝓞 L) ∈ Q)
     (x : A → 𝓞 L) (hx : Function.Injective x)
     (he : ∀ (σ : Gal(L/ℚ)) (i : A), x (σ • i) = σ • x i) (a : A)
     (hc : (orbit (Q.inertia Gal(L/ℚ)) a).ncard = p-2)
@@ -1932,17 +1773,13 @@ lemma isolate_cluster {L : Type} [Field L] [NumberField L] {A : Type} [Fintype A
       orderOf (toPermHom Gal(L/ℚ) A σ) = p-2 := by
   classical
   let I := Q.inertia Gal(L/ℚ)
-  have hM : ¬ p-2 ∣ p*(p-1)*p := by
-    have hl2 := hl.two_le
-    have h : ¬ p-2 ∣ p := by
-      intro h
-      rcases (Nat.dvd_prime hp).mp h with h|h <;> omega
-    have h' : ¬ p-2 ∣ p-1 := by
-      intro h'
-      exact hl.not_dvd_one ((Nat.dvd_add_right (dvd_refl (p-2))).mp
-        (by rw [show p-2+1 = p-1 by omega]; exact h'))
-    rw [hl.dvd_mul,hl.dvd_mul]
-    tauto
+  have hM : (p*(p-1)*p).Coprime (p-2) := by
+    have h₁ : p.Coprime (p-2) := hp.coprime_iff_not_dvd.mpr
+      (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+    have h₂ : (p-1).Coprime (p-2) := by
+      rw [show p-1 = p-2+1 by omega]
+      simp [Nat.Coprime]
+    exact (h₁.mul_left h₂).mul_left h₁
   have hk (σ : I) (i : A) (hi : i ∉ orbit I a) : (σ^(p*(p-1)*p)) • i = i := by
     rcases hs i hi with h|h
     · obtain ⟨b,hb⟩ := Set.ncard_eq_one.mp h
@@ -1953,11 +1790,20 @@ lemma isolate_cluster {L : Type} [Field L] [NumberField L] {A : Type} [Fintype A
       have hpow := inertia_power hp Q hpQ hc' (fun j => x j.val)
         (hx.comp Subtype.val_injective) (fun τ j => he τ.val j.val) σ ⟨i,mem_orbit_self _⟩
       exact congrArg Subtype.val hpow
-  obtain ⟨σ,hσ,hcard⟩ := isolate a hl hc hM hk
-  exact ⟨σ.val,hσ,hσ.orderOf.trans hcard⟩
+  have h0 : Q ≠ ⊥ := by
+    intro h
+    rw [h,Ideal.mem_bot] at hpQ
+    exact hp.ne_zero (by exact_mod_cast hpQ)
+  have hlt : Fintype.card (orbit I a) < p := by
+    rw [Set.ncard_eq_toFinset_card',Set.toFinset_card] at hc
+    exact hc.trans_lt (by omega)
+  have ht := small_orbit Q h0 hlt (fun j => x j.val)
+    (hx.comp Subtype.val_injective) (fun τ j => he τ.val j.val)
+  obtain ⟨σ,hσ,hcard⟩ := isolate_long a (by omega) (hc.symm ▸ hM) ht hk
+  exact ⟨σ.val,hσ,hσ.orderOf.trans (hcard.trans hc)⟩
 
 set_option maxHeartbeats 700000 in
-lemma twin_cycle {p m n : ℕ} (hp : p.Prime) (hl : (p-2).Prime) (hm : ¬p ∣ m)
+lemma local_cycle {p m n : ℕ} (hp : p.Prime) (hl : 3 < p) (hm : ¬p ∣ m)
     (hN : n+1 = p*m ∨ n+2 = p*m) :
     let f := (polyS n).map (Int.castRingHom ℚ)
     let A := f.rootSet f.SplittingField
@@ -1979,14 +1825,360 @@ lemma twin_cycle {p m n : ℕ} (hp : p.Prime) (hl : (p-2).Prime) (hm : ¬p ∣ m
   have hpQ : (p : 𝓞 L) ∈ Q := by
     simpa using (Ideal.mem_of_liesOver Q P (p : ℤ)).mp (Ideal.subset_span (Set.mem_singleton _))
   obtain ⟨x,hx,he,hr,_,ho⟩ := SunBlocks.reciprocal_data n
-  have hp2 : 2 < p := by have := hl.two_le; omega
+  have hp2 : 2 < p := by omega
   obtain ⟨a,ha,_,hother⟩ := clusters (L := L) hp2 Q hm hN hc x hx he hr ho
-  obtain ⟨σ,hσ,hsupp⟩ := isolate_cluster hp hl Q hpQ x hx he a ha
+  obtain ⟨σ,hσ,hsupp⟩ := isolate_general hp hl Q hpQ x hx he a ha
     (fun i hi => (hother i hi).imp And.right id)
   refine ⟨_,⟨σ,rfl⟩,hσ,?_⟩
   rw [← Equiv.Perm.IsCycle.orderOf (show (toPermHom f.Gal A σ).IsCycle from hσ)]
   exact hsupp
-end SunResidue
+end SunLift
+
+/- The exceptional orbit is the entire root set when n+2 is prime. -/
+namespace SunLift
+open OeisA217785 Polynomial Equiv.Perm
+open scoped Classical
+open OMA.R_OeisA217785_conjecture_4_R1_H1_R1
+open private exact_degree separable from OMAReductions.R_OeisA217785_conjecture_4_R1_H1_R1
+
+lemma prime_shift_cycle {n : ℕ} (hn : 1 ≤ n) (hp : (n+2).Prime) :
+    let f := (polyS n).map (Int.castRingHom ℚ)
+    ∃ σ : f.Gal, ∀ x y : f.rootSet f.SplittingField, ∃ j : ℕ, (σ ^ j) • x = y := by
+  intro f
+  let A := f.rootSet f.SplittingField
+  have hd : f.natDegree = n :=
+    (natDegree_map_eq_of_injective Int.cast_injective (polyS n)).trans (exact_degree n)
+  have hc : Fintype.card A = n :=
+    (card_rootSet_eq_natDegree (separable n) (SplittingField.splits f)).trans hd
+  by_cases h : n = 1
+  · have : Subsingleton A := Fintype.card_le_one_iff_subsingleton.mp (by omega)
+    exact ⟨1,fun x y => ⟨0,Subsingleton.elim _ _⟩⟩
+  obtain ⟨g,hg,hcy,hgs⟩ := local_cycle (n := n) hp (by omega) hp.not_dvd_one
+    (Or.inr (mul_one _).symm)
+  have hsup : g.support = Finset.univ := Finset.eq_univ_of_card _ (by
+    rw [hgs,hc];omega)
+  apply SunCycles.lift_cycle hg
+  have he : {x | g x ≠ x} = (Finset.univ : Finset A) := by
+    ext x; rw [Set.mem_ofPred_eq,← mem_support,hsup];rfl
+  rw [← he]
+  exact hcy.isCycleOn
+end SunLift
+
+/- A translate missing a small prescribed set in a transitive group. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset
+open scoped Classical Pointwise
+
+lemma avoid {A G : Type} [Fintype A] [Group G] [Finite G] [MulAction G A]
+    [IsPretransitive G A] {ι : Type} (D : Finset ι) (x : ι → A) (S : Finset A)
+    (h : D.card * S.card < Fintype.card A) :
+    ∃ g : G, ∀ i ∈ D, g • x i ∉ S := by
+  classical
+  let _ := Fintype.ofFinite G
+  let f (a : A) := if a ∈ S then 1 else (0 : ℕ)
+  have hf : ∑ a : A, f a = S.card := by simp [f]
+  have hu (a : A) :
+      Fintype.card A * (∑ g : G, f (g • a)) = Fintype.card G * S.card := by
+    have hsame (b : A) : (∑ g : G, f (g • a)) = ∑ g : G, f (g • b) := by
+      obtain ⟨u,rfl⟩ := exists_smul_eq G a b
+      symm
+      simp_rw [← mul_smul]
+      exact Equiv.sum_comp (Equiv.mulRight u) (fun g => f (g • a))
+    calc
+      _ = ∑ _b : A, ∑ g : G, f (g • a) := by simp
+      _ = ∑ b : A, ∑ g : G, f (g • b) := sum_congr rfl (fun b _ => hsame b)
+      _ = ∑ _g : G, S.card := by
+        rw [sum_comm]
+        exact sum_congr rfl fun g _ => (Equiv.sum_comp (MulAction.toPerm g) f).trans hf
+      _ = _ := by simp
+  by_contra! hx
+  have hh : Fintype.card G ≤ ∑ g : G, ∑ i ∈ D, f (g • x i) := by
+    calc
+      _ = ∑ _g : G, (1 : ℕ) := by simp
+      _ ≤ _ := Finset.sum_le_sum (fun g _ => by
+        obtain ⟨i,hi,hgi⟩ := hx g
+        have ht := single_le_sum (f := fun j => f (g • x j)) (fun _ _ => Nat.zero_le _) hi
+        simpa only [f,hgi,if_true] using ht)
+  have ht := Nat.mul_le_mul_left (Fintype.card A) hh
+  rw [sum_comm, Finset.mul_sum] at ht
+  simp_rw [hu, sum_const, smul_eq_mul] at ht
+  have hh' := Nat.mul_lt_mul_of_pos_right h (Fintype.card_pos (α := G))
+  nlinarith
+end SunShort
+
+/- A primitivity criterion for two intersecting cycles. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {g h : Perm A} {a : A} {B : Set A}
+
+lemma on_support (hc : g.IsCycle) : g.IsCycleOn (g.support : Set A) := by
+  simpa only [show (g.support : Set A) = {x | g x ≠ x} by ext; simp] using hc.isCycleOn
+
+lemma spread (hc : g.IsCycle) (ha : a ∈ g.support) (haB : a ∈ B)
+    (hb : ∀ (k : ℕ) (y : A), y ∈ B → (g^k) y ∈ B → (g^k) • B = B)
+    {y : A} (hy : y ∈ B) (hfix : y ∉ g.support) : (g.support : Set A) ⊆ B := by
+  intro z hz
+  obtain ⟨k,_,rfl⟩ := (on_support hc).exists_pow_eq ha hz
+  have h := hb k y hy (by rw [pow_apply_eq_self_of_apply_eq_self (notMem_support.mp hfix)]; exact hy)
+  exact h ▸ (show (g^k) a ∈ (g^k) • B from Set.smul_mem_smul_set haB)
+
+lemma period_div {d s : ℕ} (hd : d ∣ s) (hlt : d < s) :
+    ∃ q ∈ s.primeFactors, d ∣ s/q := by
+  obtain ⟨t,ht⟩ := hd
+  have h1 : t ≠ 1 := by intro h; rw [h,mul_one] at ht; omega
+  obtain ⟨q,hq,hqt⟩ := Nat.exists_prime_and_dvd h1
+  obtain ⟨u,hu⟩ := hqt
+  have he : s = q*(d*u) := by rw [ht,hu]; ring
+  refine ⟨q,Nat.mem_primeFactors.mpr ⟨hq,⟨_,he⟩,by omega⟩,?_⟩
+  rw [he,Nat.mul_div_cancel_left _ hq.pos]
+  exact dvd_mul_right _ _
+
+lemma inside (hc : g.IsCycle) (ha : a ∈ g.support) (haB : a ∈ B)
+    (hb : ∀ (k : ℕ) (y : A), y ∈ B → (g^k) y ∈ B → (g^k) • B = B)
+    (hB : B ⊆ (g.support : Set A))
+    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ B) :
+    B.Subsingleton := by
+  have he (x : A) (hx : x ∈ B) : x = a := by
+    by_contra h
+    obtain ⟨k,hk,hkx⟩ := (on_support hc).exists_pow_eq ha (hB hx)
+    have hk0 : 0 < k := Nat.pos_of_ne_zero (by
+      intro h0
+      rw [h0,pow_zero,one_apply] at hkx
+      exact h hkx.symm)
+    have hkB := hb k a haB (hkx.symm ▸ hx)
+    have hd : period g B ∣ g.support.card := by
+      rw [← hc.orderOf]
+      exact period_dvd_orderOf _ _
+    obtain ⟨q,hq,hq'⟩ := period_div hd ((period_le_of_fixed hk0 hkB).trans_lt hk)
+    apply hs q hq
+    have hfix := pow_smul_eq_iff_period_dvd.mpr hq'
+    exact hfix ▸ (show (g^(g.support.card/q)) a ∈ (g^(g.support.card/q)) • B
+      from Set.smul_mem_smul_set haB)
+  exact fun x hx y hy => (he x hx).trans (he y hy).symm
+
+lemma overlap (hc : g.IsCycle) (hc' : h.IsCycle) (ha : a ∈ g.support)
+    (ha' : a ∈ h.support) (haB : a ∈ B)
+    (hb : ∀ (k : ℕ) (y : A), y ∈ B → (g^k) y ∈ B → (g^k) • B = B)
+    (hb' : ∀ (k : ℕ) (y : A), y ∈ B → (h^k) y ∈ B → (h^k) • B = B)
+    (he : g.support.card = h.support.card)
+    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support) :
+    B.Subsingleton ∨ ((g.support : Set A) ∪ (h.support : Set A)) ⊆ B := by
+  have h2 : 1 < g.support.card := by
+    have := two_le_card_support_of_ne_one hc.ne_one
+    omega
+  obtain ⟨q,hq,hqd⟩ := Nat.exists_prime_and_dvd (show g.support.card ≠ 1 by omega)
+  have hv (k : ℕ) : (g^k) a ∈ g.support := by
+    induction k with
+    | zero => simpa using ha
+    | succ k ih => rw [pow_succ',mul_apply,apply_mem_support]; exact ih
+  have hne : ¬ g.support ⊆ h.support := fun hsub =>
+    hs q (Nat.mem_primeFactors.mpr ⟨hq,hqd,by omega⟩) (hsub (hv _))
+  have hne' : ¬ h.support ⊆ g.support :=
+    fun hsub => hne (Finset.eq_of_subset_of_card_le hsub he.le).symm.subset
+  obtain ⟨x,hx,hx'⟩ := Finset.not_subset.mp hne
+  obtain ⟨y,hy,hy'⟩ := Finset.not_subset.mp hne'
+  by_cases h1 : B ⊆ (g.support : Set A)
+  · by_cases h2 : B ⊆ (h.support : Set A)
+    · exact Or.inl (inside hc ha haB hb h1 fun q hq hv => hs q hq (h2 hv))
+    · obtain ⟨z,hz,hz'⟩ := Set.not_subset.mp h2
+      have hh := spread hc' ha' haB hb' hz hz'
+      exact (hy' (h1 (hh hy))).elim
+  · obtain ⟨z,hz,hz'⟩ := Set.not_subset.mp h1
+    have hh := spread hc ha haB hb hz hz'
+    exact Or.inr (Set.union_subset hh (spread hc' ha' haB hb' (hh hx) hx'))
+end SunShort
+
+/- Choose a conjugate cutting every possible block through one point. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+lemma twice (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
+    (hs : g.support.card < Nat.card A) : IsMultiplyPretransitive G A 2 := by
+  let k := Nat.card A - g.support.card - 1
+  have h2 := two_le_card_support_of_ne_one hc.ne_one
+  apply hG.is_two_pretransitive (s := (g.supportᶜ : Set A)) (n := k)
+  · apply Nat.add_left_cancel (n := g.support.card)
+    rw [← Set.ncard_coe_finset, Set.ncard_add_ncard_compl, Set.ncard_coe_finset]
+    unfold k
+    omega
+  · unfold k; omega
+  exact isPretransitive_of_isCycle_mem hc hg
+
+set_option maxHeartbeats 500000 in
+lemma separated (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle) (ha : a ∈ g.support)
+    (hlt : g.support.card < Nat.card A)
+    (hs : g.support.card.primeFactors.card * g.support.card + 1 < Nat.card A) :
+    ∃ h ∈ G, h.IsCycle ∧ a ∈ h.support ∧ g.support.card = h.support.card ∧
+      ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support := by
+  classical
+  let B := ofStabilizer G a
+  have htr : IsPretransitive (stabilizer G a) B := by
+    rw [← is_one_pretransitive_iff]
+    exact (ofStabilizer.isMultiplyPretransitive (a := a)).mp (twice hG hg hc hlt)
+  let s := g.support.card
+  let U := univ.filter (fun b : B => b.val ∈ g.support)
+  have hU : U.card ≤ s := by
+    apply Finset.card_le_card_of_injOn (fun b : B => b.val)
+    · exact fun _ hb => (mem_filter.mp hb).2
+    · exact Subtype.val_injective.injOn
+  have hne (q : ℕ) (hq : q ∈ s.primeFactors) : (g^(s/q)) a ≠ a := by
+    obtain ⟨hp,hd,hs0⟩ := Nat.mem_primeFactors.mp hq
+    exact mt ((on_support hc).pow_apply_eq ha).mp (Nat.not_dvd_of_pos_of_lt
+      (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hs0) hd) hp.pos)
+      (Nat.div_lt_self (Nat.pos_of_ne_zero hs0) hp.one_lt))
+  let x : ℕ → B := fun q => if hq : q ∈ s.primeFactors then
+    ⟨(g^(s/q)) a,hne q hq⟩ else ⟨g a,mem_support.mp ha⟩
+  have hcard : Fintype.card B + 1 = Nat.card A := by
+    rw [← Nat.card_eq_fintype_card]
+    exact nat_card_ofStabilizer_add_one_eq G a
+  have hbound : s.primeFactors.card * U.card < Fintype.card B := by
+    have hle := Nat.mul_le_mul_left s.primeFactors.card hU
+    change s.primeFactors.card * s + 1 < Nat.card A at hs
+    omega
+  obtain ⟨t,ht⟩ := avoid (G := stabilizer G a) s.primeFactors x U hbound
+  let u := t.val.val
+  have hu : u ∈ G := t.val.prop
+  have hua : u a = a := t.prop
+  have hm (y : A) : y ∈ (u⁻¹*g*(u⁻¹)⁻¹).support ↔ u y ∈ g.support := by
+    rw [mem_support,mem_support,inv_inv,mul_apply,mul_apply,← u.injective.ne_iff
+      (x := u⁻¹ (g (u y))) (y := y)]
+    simp
+  refine ⟨_,G.mul_mem (G.mul_mem (G.inv_mem hu) hg) (G.inv_mem (G.inv_mem hu)),
+    hc.conj,(hm a).mpr (hua.symm ▸ ha),card_support_conj.symm,fun q hq h => ?_⟩
+  apply ht q hq
+  rw [mem_filter]
+  refine ⟨mem_univ _,?_⟩
+  change u (x q).val ∈ g.support
+  dsimp only [x]
+  rw [dif_pos (show q ∈ s.primeFactors from hq)]
+  exact (hm _).mp h
+end SunShort
+
+/- The pointwise stabilizer of the complement of the two supports is primitive. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+lemma power_mem {W : Set A} (hg : g ∈ G) (hw : ∀ y ∈ W, y ∉ g.support) (k : ℕ) :
+    (⟨g^k,G.pow_mem hg k⟩ : G) ∈ fixingSubgroup G W := by
+  rw [mem_fixingSubgroup_iff]
+  intro y hy
+  exact pow_apply_eq_self_of_apply_eq_self (notMem_support.mp (hw y hy)) k
+
+lemma projected {W : Set A} {B : Set (ofFixingSubgroup G W)}
+    (hg : g ∈ G) (hw : ∀ y ∈ W, y ∉ g.support)
+    (hb : IsBlock (fixingSubgroup G W) B) (k : ℕ) (y : A)
+    (hy : y ∈ Subtype.val '' B) (hy' : (g^k) y ∈ Subtype.val '' B) :
+    (g^k) • (Subtype.val '' B) = Subtype.val '' B := by
+  let u : fixingSubgroup G W := ⟨_,power_mem hg hw k⟩
+  obtain ⟨z,hz,rfl⟩ := hy
+  obtain ⟨z',hz',he⟩ := hy'
+  have heq : z' = u • z := Subtype.ext he
+  have he' : u • B = B := hb.smul_eq_of_mem hz (heq ▸ hz')
+  calc
+    _ = Subtype.val '' (u • B) := by
+      change ((g^k) • ·) '' (Subtype.val '' B) = _ '' ((u • ·) '' B)
+      rw [Set.image_image,Set.image_image]
+      rfl
+    _ = _ := by rw [he']
+
+lemma joint (hg : g ∈ G) (hh : h ∈ G) (hc : g.IsCycle) (hc' : h.IsCycle)
+    (ha : a ∈ g.support) (ha' : a ∈ h.support)
+    (he : g.support.card = h.support.card)
+    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support) :
+    let W := ((g.support : Set A) ∪ (h.support : Set A))ᶜ
+    IsPreprimitive (fixingSubgroup G W) (ofFixingSubgroup G W) := by
+  intro W
+  let U := ofFixingSubgroup G W
+  let H := fixingSubgroup G W
+  have hW (x : U) : x.val ∈ g.support ∨ x.val ∈ h.support :=
+    Classical.byContradiction fun hx => x.prop hx
+  let z : U := ⟨a,fun hn => hn (Or.inl ha)⟩
+  have hw : ∀ y ∈ W, y ∉ g.support := fun _ hy h => hy (Or.inl h)
+  have hw' : ∀ y ∈ W, y ∉ h.support := fun _ hy h => hy (Or.inr h)
+  have ht : IsPretransitive H U := by
+    rw [isPretransitive_iff_base z]
+    intro x
+    rcases hW x with hx|hx
+    · obtain ⟨k,_,hk⟩ := (on_support hc).exists_pow_eq ha hx
+      exact ⟨⟨_,power_mem hg hw k⟩,Subtype.ext hk⟩
+    · obtain ⟨k,_,hk⟩ := (on_support hc').exists_pow_eq ha' hx
+      exact ⟨⟨_,power_mem hh hw' k⟩,Subtype.ext hk⟩
+  apply IsPreprimitive.of_isTrivialBlock_base z
+  intro B hz hb
+  have haB : a ∈ Subtype.val '' B := ⟨z,hz,rfl⟩
+  rcases overlap hc hc' ha ha' haB (projected hg hw hb) (projected hh hw' hb) he hs with ht|hu
+  · exact Or.inl fun x hx y hy => Subtype.ext (ht (Set.mem_image_of_mem _ hx)
+      (Set.mem_image_of_mem _ hy))
+  · right
+    apply Set.eq_univ_of_forall
+    intro x
+    obtain ⟨y,hy,he⟩ := hu (hW x)
+    exact (show y = x from Subtype.ext he) ▸ hy
+end SunShort
+
+/- From a pair of intersecting cycles to multiple transitivity. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+lemma transitive_pair (hG : IsPreprimitive G A) (hg : g ∈ G) (hh : h ∈ G)
+    (hc : g.IsCycle) (hc' : h.IsCycle) (ha : a ∈ g.support) (ha' : a ∈ h.support)
+    (he : g.support.card = h.support.card)
+    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support)
+    {t : ℕ} (ht : 2 ≤ t)
+    (hbound : t + (g.support ∪ h.support).card ≤ Nat.card A + 1) :
+    IsMultiplyPretransitive G A t := by
+  let S := (g.support : Set A) ∪ (h.support : Set A)
+  have h2 := two_le_card_support_of_ne_one hc.ne_one
+  have hub : g.support.card ≤ (g.support ∪ h.support).card :=
+    card_le_card subset_union_left
+  have hcard : S.ncard = (g.support ∪ h.support).card := by
+    unfold S
+    rw [← Finset.coe_union,Set.ncard_coe_finset]
+  have hv := Set.ncard_add_ncard_compl S
+  let k := Sᶜ.ncard - 1
+  have hk : Sᶜ.ncard = k+1 := by unfold k; omega
+  have hm : IsMultiplyPretransitive G A (k+2) := by
+    have := hG.isMultiplyPreprimitive hk (by omega)
+      (joint hg hh hc hc' ha ha' he hs)
+    exact IsMultiplyPreprimitive.isMultiplyPretransitive ..
+  exact isMultiplyPretransitive_of_le (n := k+2) (by omega) (by omega)
+
+lemma alternating (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
+    (hlt : g.support.card < Nat.card A)
+    (ht : IsMultiplyPretransitive G A g.support.card) : alternatingGroup A ≤ G := by
+  have hp2 := two_le_card_support_of_ne_one hc.ne_one
+  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < g.support.card by omega)
+  obtain ⟨b, hb⟩ := Finset.exists_mem_notMem_of_card_lt_card
+    (show g.support.card < (Finset.univ : Finset A).card by
+      rw [Finset.card_univ, ← Nat.card_eq_fintype_card]; omega)
+  have hb' := notMem_support.mp hb.2
+  have hcj := G.mul_mem (SunCycles.conjugate_mem hg ht (swap b a)) (G.inv_mem hg)
+  rw [swap_inv, mul_assoc _ g (swap b a), mul_swap_eq_swap_mul, hb', ← mul_assoc, mul_inv_cancel_right] at hcj
+  apply alternatingGroup_le_of_isPreprimitive_of_isThreeCycle_mem hG _ hcj
+  apply isThreeCycle_swap_mul_swap_same
+  · exact fun h => hb.2 (h.symm ▸ ha)
+  · exact fun h => hb.2 (h.symm ▸ apply_mem_support.mpr ha)
+  · exact (mem_support.mp ha).symm
+
+lemma short (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
+    (hs : g.support.card.primeFactors.card * g.support.card + 1 < Nat.card A)
+    (hlt : 3*g.support.card ≤ Nat.card A+2) : alternatingGroup A ≤ G := by
+  have h2 := two_le_card_support_of_ne_one hc.ne_one
+  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < g.support.card by omega)
+  obtain ⟨h,hh,hc',ha',he,he'⟩ := separated hG hg hc ha (by omega) hs
+  apply alternating hG hg hc (by omega)
+  apply transitive_pair hG hg hh hc hc' ha ha' he he' h2
+  have hi := card_pos.mpr (show (g.support ∩ h.support).Nonempty from ⟨a,mem_inter.mpr ⟨ha,ha'⟩⟩)
+  have heq := card_union_add_card_inter g.support h.support
+  omega
+end SunShort
 
 /- Cardinal constraints imposed by the orbits of a subgroup. -/
 namespace SunPartitions
@@ -2836,16 +3028,19 @@ def H2 : Prop :=
     let A := f.rootSet f.SplittingField
     Irreducible f → MulAction.IsPreprimitive (MulAction.toPermHom f.Gal A).range A
 
-/-- A short prime cycle in the primitive action. The prime can be two. -/
+/-- A short cycle in the primitive action, only if neither neighboring
+integer yields one directly. The cycle length can be composite. -/
 def H3 : Prop :=
   ∀ n : ℕ, 1 ≤ n → (¬ ∃ k : ℕ, 0 < k ∧ n = 8 * k * (k + 1)) → ¬ (n+2).Prime → ¬ n.Prime →
-    ¬ (∃ p m : ℕ, p.Prime ∧ (p-2).Prime ∧ ¬p ∣ m ∧
-      (n+1 = p*m ∨ n+2 = p*m) ∧ 2*(p-2) ≤ n+1) →
+    ¬ (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
+      (n+1 = p*m ∨ n+2 = p*m) ∧ (((p-2).Prime ∧ 2*(p-2) ≤ n+1) ∨
+        (3*(p-2) ≤ n+2 ∧ (p-2).primeFactors.card * (p-2) + 1 < n))) →
     let f := (polyS n).map (Int.castRingHom ℚ)
     let A := f.rootSet f.SplittingField
     let G := (MulAction.toPermHom f.Gal A).range
     Irreducible f → MulAction.IsPreprimitive G A →
-      ∃ g ∈ G, g.IsCycle ∧ g.support.card.Prime ∧ 2 * g.support.card ≤ n + 1
+      ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
+        (3*g.support.card ≤ n+2 ∧ g.support.card.primeFactors.card * g.support.card + 1 < n))
 
 section
 open OMA.R_OeisA217785_conjecture_4_R1_H1_R1
@@ -2884,26 +3079,34 @@ lemma finish {n : ℕ} (hn : 1 ≤ n) (hx : ¬ ∃ k : ℕ, 0 < k ∧ n = 8 * k 
     let A := f.rootSet f.SplittingField
     let G := (MulAction.toPermHom f.Gal A).range
     Irreducible f → MulAction.IsPreprimitive G A →
-    (¬ (∃ p m : ℕ, p.Prime ∧ (p-2).Prime ∧ ¬p ∣ m ∧
-      (n+1 = p*m ∨ n+2 = p*m) ∧ 2*(p-2) ≤ n+1) →
-      ∃ g ∈ G, g.IsCycle ∧ g.support.card.Prime ∧ 2 * g.support.card ≤ n+1) →
+    (¬ (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
+      (n+1 = p*m ∨ n+2 = p*m) ∧ (((p-2).Prime ∧ 2*(p-2) ≤ n+1) ∨
+        (3*(p-2) ≤ n+2 ∧ (p-2).primeFactors.card * (p-2) + 1 < n))) →
+      ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
+        (3*g.support.card ≤ n+2 ∧ g.support.card.primeFactors.card * g.support.card + 1 < n))) →
     ∃ σ : f.Gal, ∀ x y : A, ∃ j : ℕ, (σ ^ j) • x = y := by
   intro f A G hirr hprim hshort
   have hd : f.natDegree = n :=
     (natDegree_map_eq_of_injective Int.cast_injective (polyS n)).trans (exact_degree n)
-  have hc : ∃ g ∈ G, g.IsCycle ∧ g.support.card.Prime ∧ 2 * g.support.card ≤ n+1 := by
-    by_cases ht : (∃ p m : ℕ, p.Prime ∧ (p-2).Prime ∧ ¬p ∣ m ∧
-      (n+1 = p*m ∨ n+2 = p*m) ∧ 2*(p-2) ≤ n+1)
+  have hc : ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
+        (3*g.support.card ≤ n+2 ∧ g.support.card.primeFactors.card * g.support.card + 1 < n)) := by
+    by_cases ht : (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
+      (n+1 = p*m ∨ n+2 = p*m) ∧ (((p-2).Prime ∧ 2*(p-2) ≤ n+1) ∨
+        (3*(p-2) ≤ n+2 ∧ (p-2).primeFactors.card * (p-2) + 1 < n)))
     · obtain ⟨p,m,hp,hl,hm,hN,hsmall⟩ := ht
-      obtain ⟨g,hg,hcy,hc⟩ := SunResidue.twin_cycle hp hl hm hN
-      exact ⟨g,hg,hcy,hc.symm ▸ hl,by rw [hc]; exact hsmall⟩
+      obtain ⟨g,hg,hcy,hc⟩ := SunLift.local_cycle hp hl hm hN
+      exact ⟨g,hg,hcy,by rw [hc]; exact hsmall⟩
     exact hshort ht
-  obtain ⟨g,hg,hcy,hp',hs⟩ := hc
+  obtain ⟨g,hg,hcy,hs⟩ := hc
   have hcard : Fintype.card A = n :=
     (card_rootSet_eq_natDegree hirr.separable (SplittingField.splits f)).trans hd
-  have ha : alternatingGroup A ≤ G := SunCycles.short_cycle hprim hg hcy hp' (by
-    rw [Nat.card_eq_fintype_card, hcard]; exact hs)
-  have hn2 : 2 ≤ Fintype.card A := by have := hp'.two_le; omega
+  have hnat : Nat.card A = n := Nat.card_eq_fintype_card.trans hcard
+  have ha : alternatingGroup A ≤ G := by
+    rcases hs with ⟨hp,hs⟩|⟨hs,ht⟩
+    · exact SunCycles.short_cycle hprim hg hcy hp (by rw [hnat]; exact hs)
+    · exact SunShort.short hprim hg hcy (by rw [hnat]; exact ht) (by rw [hnat]; exact hs)
+  have hn2 : 2 ≤ Fintype.card A :=
+    (Equiv.Perm.two_le_card_support_of_ne_one hcy.ne_one).trans (Finset.card_le_univ _)
   obtain ⟨τ,ht,htc⟩ := SunCycles.full_cycle ha hn2 (fun he =>
     sign_obstruction hn (hcard ▸ he) hx)
   exact SunCycles.lift_cycle ht htc
@@ -2912,7 +3115,7 @@ theorem main : H1 → H2 → H3 → OMA.R_OeisA217785_conjecture_4_R1_H1_R1.H1 :
   intro hi hb hc n hn hx
   right
   by_cases h : (n+2).Prime
-  · exact SunTame.prime_shift_cycle hn h
+  · exact SunLift.prime_shift_cycle hn h
   let f := (polyS n).map (Int.castRingHom ℚ)
   let A := f.rootSet f.SplittingField
   let G := (MulAction.toPermHom f.Gal A).range
