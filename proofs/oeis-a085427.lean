@@ -1,78 +1,37 @@
 import OMAStatements.S_oeis_a085427
 
--- T. D. Noe's counterexample n = 624. The modular exponentiation and its
--- correctness proof are adapted from the first project proof by JamesSlash.
--- Each multiplier is tested directly; no table of divisors is needed.
-namespace A085427
+-- Repeated squaring and its cast lemma adapted from the previous disproof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c09ffbc500fa8680d3ab452df2485ec9079f6324/proofs/oeis-a085427.lean#L3-L9 (via LTS Wiki)
+def sr (m : ℕ) : ℕ → ℕ → ℕ
+  | 0, x => x
+  | n + 1, x => sr m n (x ^ 2 % m)
 
-/-- b^e mod m by repeated squaring, with fuel f (enough when e < 2^f). -/
-def pmf (m b : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 1 % m
-  | f + 1, e =>
-    if e = 0 then 1 % m
-    else if e % 2 = 1 then (pmf m b f (e / 2) * pmf m b f (e / 2) % m) * b % m
-    else pmf m b f (e / 2) * pmf m b f (e / 2) % m
+theorem ss (m : ℕ) : ∀ n x, (sr m n x : ZMod m) = x ^ 2 ^ n
+  | 0, x => by simp [sr]
+  | n + 1, x => by rw [sr, ss, ZMod.natCast_mod, Nat.cast_pow, ← pow_mul, pow_succ']
 
-lemma pmf_spec (m b : ℕ) : ∀ f e, e < 2 ^ f → pmf m b f e = b ^ e % m := by
-  intro f
-  induction f with
-  | zero => intro e he; simp at he; subst he; simp [pmf]
-  | succ f ih =>
-    intro e he
-    rw [pow_succ] at he
-    have h2 : e / 2 < 2 ^ f := by omega
-    simp only [pmf]
-    split_ifs with h0 h1
-    · subst h0; simp
-    · rw [ih _ h2]
-      conv_rhs => rw [show e = e / 2 + e / 2 + 1 by omega, pow_succ, pow_add]
-      simp only [Nat.mod_mul_mod, Nat.mul_mod_mod]
-    · rw [ih _ h2]
-      conv_rhs => rw [show e = e / 2 + e / 2 by omega, pow_add]
-      simp only [Nat.mod_mul_mod, Nat.mul_mod_mod]
+theorem fermat (k n : ℕ) (hk : 0 < k) (hp : (k * 2 ^ n - 1).Prime) :
+    let p := k * 2 ^ n - 1
+    sr p n (3 ^ k) % p = 3 ^ 2 % p := by
+  intro p
+  have : Fact p.Prime := ⟨hp⟩
+  have e := ss p n (3 ^ k)
+  have he : k * 2 ^ n = p + 1 := (Nat.sub_add_cancel (Nat.mul_pos hk (pow_pos two_pos n))).symm
+  rw [Nat.cast_pow, ← pow_mul, he, pow_succ, ZMod.pow_card, ← sq, ← Nat.cast_pow] at e
+  simpa only [ZMod.val_natCast] using congrArg ZMod.val e
 
-lemma fermat3 (v : ℕ) (hv : v.Prime) (h3 : v % 3 ≠ 0) : 3 ^ (v - 1) % v = 1 := by
-  have hc : Nat.Coprime 3 v := (Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2
-    (fun h => h3 (Nat.mod_eq_zero_of_dvd h))
-  have := Nat.ModEq.pow_totient hc
-  rw [Nat.totient_prime hv] at this
-  unfold Nat.ModEq at this
-  rw [this, Nat.mod_eq_of_lt hv.one_lt]
-
-def sieve : Nat := 614889782588491410
-
-def passes (k : Nat) : Bool :=
-  let v := k * 2 ^ 624 - 1
-  let d := v.gcd sieve
-  (decide (1 < d) && decide (d < v)) ||
-    ((v % 3 != 0) && decide (v - 1 < 2 ^ 640) && (pmf v 3 640 (v - 1) != 1))
-
-lemma fails_prime {k : Nat} (h : passes k = true) : ¬ (k * 2 ^ 624 - 1).Prime := by
-  let v := k * 2 ^ 624 - 1
-  change ¬ v.Prime
-  change ((decide (1 < v.gcd sieve) && decide (v.gcd sieve < v)) ||
-    ((v % 3 != 0) && decide (v - 1 < 2 ^ 640) && (pmf v 3 640 (v - 1) != 1))) = true at h
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
-  rcases h with ⟨hlo, hhi⟩ | ⟨⟨h3, hexp⟩, hpow⟩
-  · exact Nat.not_prime_of_dvd_of_lt (Nat.gcd_dvd_left _ _) hlo hhi
-  · intro hp
-    exact hpow ((pmf_spec _ _ _ _ hexp).trans (fermat3 _ hp h3))
-
-/-- Thirty blocks of 64 cover every admissible positive multiplier. -/
-def block (b : Nat) : Bool :=
-  (List.range 64).all fun j => passes (64 * b + j + 1)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-lemma blocks (b : Fin 30) : block b.val = true := by
+-- T. D. Noe's counterexample. Every multiplier fails the same Fermat test.
+set_option maxHeartbeats 2000000 in
+theorem table624 (b : Fin 26) : ∀ i : Fin 72,
+    let k := 72 * b.val + i.val
+    let p := k * 2 ^ 624 - 1
+    sr p 624 (3 ^ k) % p ≠ 3 ^ 2 % p := by
   fin_cases b <;> decide +kernel
-
-end A085427
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a085427.main) := by
   intro h
-  obtain ⟨k, hk, hbound, hp⟩ := h 624 (by decide)
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-  have hb := A085427.blocks ⟨i / 64, by omega⟩
-  have hj := List.all_eq_true.mp hb (i % 64) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  exact A085427.fails_prime (by simpa [Nat.div_add_mod] using hj) hp
+  obtain ⟨k, hk, lt, hp⟩ := h 624 (by decide)
+  have t := table624 ⟨k / 72, by omega⟩ ⟨k % 72, by omega⟩
+  dsimp only at t
+  rw [Nat.div_add_mod] at t
+  exact t (fermat k 624 hk hp)
