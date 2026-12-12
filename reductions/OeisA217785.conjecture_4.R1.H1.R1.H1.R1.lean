@@ -17,12 +17,9 @@ In particular n+2 prime needs no hypothesis, even for composite degrees n.
   The exponent killing the affine actions is coprime to p-2, so for p > 3
   there is a single (p-2)-cycle, even for composite p-2.
 * SunCycles treats short prime cycles. SunShort handles composite lengths.
-  In a primitive action of degree n, a cycle of length s suffices to force
-  the alternating group if 3s ≤ n+2 and 1 + s times the number of distinct
-  prime divisors of s is less than n. A carefully chosen conjugate splits
-  every possible nontrivial block through one point. The pointwise
-  stabilizer off the union of the two supports is primitive there.
-  Jordan's multiple primitivity theorem finishes the argument.
+  In a primitive action of degree n, ANY cycle of length s with 2s < n
+  forces the alternating group. This covers every prime p > 3 dividing
+  either neighbor exactly once with cofactor at least two.
 * SunPartitions constrains the size of a block and the degree of a factor
   by combining all the local orbit counts. SunResultantProof constrains
   the leading coefficients in a possible rational factorization.
@@ -1864,49 +1861,25 @@ lemma prime_shift_cycle {n : ℕ} (hn : 1 ≤ n) (hp : (n+2).Prime) :
   exact hcy.isCycleOn
 end SunLift
 
-/- A translate missing a small prescribed set in a transitive group. -/
-namespace SunShort
-open MulAction Equiv Equiv.Perm Finset
-open scoped Classical Pointwise
+/- A short cycle of arbitrary length.
 
-lemma avoid {A G : Type} [Fintype A] [Group G] [Finite G] [MulAction G A]
-    [IsPretransitive G A] {ι : Type} (D : Finset ι) (x : ι → A) (S : Finset A)
-    (h : D.card * S.card < Fintype.card A) :
-    ∃ g : G, ∀ i ∈ D, g • x i ∉ S := by
-  classical
-  let _ := Fintype.ofFinite G
-  let f (a : A) := if a ∈ S then 1 else (0 : ℕ)
-  have hf : ∑ a : A, f a = S.card := by simp [f]
-  have hu (a : A) :
-      Fintype.card A * (∑ g : G, f (g • a)) = Fintype.card G * S.card := by
-    have hsame (b : A) : (∑ g : G, f (g • a)) = ∑ g : G, f (g • b) := by
-      obtain ⟨u,rfl⟩ := exists_smul_eq G a b
-      symm
-      simp_rw [← mul_smul]
-      exact Equiv.sum_comp (Equiv.mulRight u) (fun g => f (g • a))
-    calc
-      _ = ∑ _b : A, ∑ g : G, f (g • a) := by simp
-      _ = ∑ b : A, ∑ g : G, f (g • b) := sum_congr rfl (fun b _ => hsame b)
-      _ = ∑ _g : G, S.card := by
-        rw [sum_comm]
-        exact sum_congr rfl fun g _ => (Equiv.sum_comp (MulAction.toPerm g) f).trans hf
-      _ = _ := by simp
-  by_contra! hx
-  have hh : Fintype.card G ≤ ∑ g : G, ∑ i ∈ D, f (g • x i) := by
-    calc
-      _ = ∑ _g : G, (1 : ℕ) := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun g _ => by
-        obtain ⟨i,hi,hgi⟩ := hx g
-        have ht := single_le_sum (f := fun j => f (g • x j)) (fun _ _ => Nat.zero_le _) hi
-        simpa only [f,hgi,if_true] using ht)
-  have ht := Nat.mul_le_mul_left (Fintype.card A) hh
-  rw [sum_comm, Finset.mul_sum] at ht
-  simp_rw [hu, sum_const, smul_eq_mul] at ht
-  have hh' := Nat.mul_lt_mul_of_pos_right h (Fintype.card_pos (α := G))
-  nlinarith
-end SunShort
+Write S for the support of a cycle g and s for its length. We prove by
+induction up to k = s that the action is k-transitive, assuming 2s < n.
+The base k = 2 is Jordan's criterion. For the step, put consecutive
+powers of a primitive s-th root of unity on S and zero elsewhere.
 
-/- A primitivity criterion for two intersecting cycles. -/
+1. Choose k-1 points F in S whose weights have nonzero sum. Average the
+   weights over the pointwise stabilizer of F, transitive off F. Since
+   S is proper, some conjugate support T containing F has nonzero sum.
+2. The pointwise stabilizer off S ∪ T is transitive on that union. A
+   nontrivial block through a common point would lie wholly inside the
+   intersection. Its period d under g is less than s. Translating this
+   block around S shows g^d preserves T. But the sum over T is then fixed
+   under multiplication by a nontrivial root of unity, a contradiction.
+3. Thus the action on the union is primitive. Its size is at most
+   2s-(k-1), so Jordan's multiple primitivity criterion gives at least
+   k+1 transitivity. Finally s-transitivity gives a 3-cycle by conjugation.
+-/
 namespace SunShort
 open MulAction Equiv Equiv.Perm Finset
 open scoped Pointwise
@@ -1923,73 +1896,9 @@ lemma spread (hc : g.IsCycle) (ha : a ∈ g.support) (haB : a ∈ B)
   have h := hb k y hy (by rw [pow_apply_eq_self_of_apply_eq_self (notMem_support.mp hfix)]; exact hy)
   exact h ▸ (show (g^k) a ∈ (g^k) • B from Set.smul_mem_smul_set haB)
 
-lemma period_div {d s : ℕ} (hd : d ∣ s) (hlt : d < s) :
-    ∃ q ∈ s.primeFactors, d ∣ s/q := by
-  obtain ⟨t,ht⟩ := hd
-  have h1 : t ≠ 1 := by intro h; rw [h,mul_one] at ht; omega
-  obtain ⟨q,hq,hqt⟩ := Nat.exists_prime_and_dvd h1
-  obtain ⟨u,hu⟩ := hqt
-  have he : s = q*(d*u) := by rw [ht,hu]; ring
-  refine ⟨q,Nat.mem_primeFactors.mpr ⟨hq,⟨_,he⟩,by omega⟩,?_⟩
-  rw [he,Nat.mul_div_cancel_left _ hq.pos]
-  exact dvd_mul_right _ _
-
-lemma inside (hc : g.IsCycle) (ha : a ∈ g.support) (haB : a ∈ B)
-    (hb : ∀ (k : ℕ) (y : A), y ∈ B → (g^k) y ∈ B → (g^k) • B = B)
-    (hB : B ⊆ (g.support : Set A))
-    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ B) :
-    B.Subsingleton := by
-  have he (x : A) (hx : x ∈ B) : x = a := by
-    by_contra h
-    obtain ⟨k,hk,hkx⟩ := (on_support hc).exists_pow_eq ha (hB hx)
-    have hk0 : 0 < k := Nat.pos_of_ne_zero (by
-      intro h0
-      rw [h0,pow_zero,one_apply] at hkx
-      exact h hkx.symm)
-    have hkB := hb k a haB (hkx.symm ▸ hx)
-    have hd : period g B ∣ g.support.card := by
-      rw [← hc.orderOf]
-      exact period_dvd_orderOf _ _
-    obtain ⟨q,hq,hq'⟩ := period_div hd ((period_le_of_fixed hk0 hkB).trans_lt hk)
-    apply hs q hq
-    have hfix := pow_smul_eq_iff_period_dvd.mpr hq'
-    exact hfix ▸ (show (g^(g.support.card/q)) a ∈ (g^(g.support.card/q)) • B
-      from Set.smul_mem_smul_set haB)
-  exact fun x hx y hy => (he x hx).trans (he y hy).symm
-
-lemma overlap (hc : g.IsCycle) (hc' : h.IsCycle) (ha : a ∈ g.support)
-    (ha' : a ∈ h.support) (haB : a ∈ B)
-    (hb : ∀ (k : ℕ) (y : A), y ∈ B → (g^k) y ∈ B → (g^k) • B = B)
-    (hb' : ∀ (k : ℕ) (y : A), y ∈ B → (h^k) y ∈ B → (h^k) • B = B)
-    (he : g.support.card = h.support.card)
-    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support) :
-    B.Subsingleton ∨ ((g.support : Set A) ∪ (h.support : Set A)) ⊆ B := by
-  have h2 : 1 < g.support.card := by
-    have := two_le_card_support_of_ne_one hc.ne_one
-    omega
-  obtain ⟨q,hq,hqd⟩ := Nat.exists_prime_and_dvd (show g.support.card ≠ 1 by omega)
-  have hv (k : ℕ) : (g^k) a ∈ g.support := by
-    induction k with
-    | zero => simpa using ha
-    | succ k ih => rw [pow_succ',mul_apply,apply_mem_support]; exact ih
-  have hne : ¬ g.support ⊆ h.support := fun hsub =>
-    hs q (Nat.mem_primeFactors.mpr ⟨hq,hqd,by omega⟩) (hsub (hv _))
-  have hne' : ¬ h.support ⊆ g.support :=
-    fun hsub => hne (Finset.eq_of_subset_of_card_le hsub he.le).symm.subset
-  obtain ⟨x,hx,hx'⟩ := Finset.not_subset.mp hne
-  obtain ⟨y,hy,hy'⟩ := Finset.not_subset.mp hne'
-  by_cases h1 : B ⊆ (g.support : Set A)
-  · by_cases h2 : B ⊆ (h.support : Set A)
-    · exact Or.inl (inside hc ha haB hb h1 fun q hq hv => hs q hq (h2 hv))
-    · obtain ⟨z,hz,hz'⟩ := Set.not_subset.mp h2
-      have hh := spread hc' ha' haB hb' hz hz'
-      exact (hy' (h1 (hh hy))).elim
-  · obtain ⟨z,hz,hz'⟩ := Set.not_subset.mp h1
-    have hh := spread hc ha haB hb hz hz'
-    exact Or.inr (Set.union_subset hh (spread hc' ha' haB hb' (hh hx) hx'))
 end SunShort
 
-/- Choose a conjugate cutting every possible block through one point. -/
+/- Double transitivity from a cycle with a fixed point. -/
 namespace SunShort
 open MulAction Equiv Equiv.Perm Finset SubMulAction
 open scoped Pointwise
@@ -2007,57 +1916,9 @@ lemma twice (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
   · unfold k; omega
   exact isPretransitive_of_isCycle_mem hc hg
 
-set_option maxHeartbeats 500000 in
-lemma separated (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle) (ha : a ∈ g.support)
-    (hlt : g.support.card < Nat.card A)
-    (hs : g.support.card.primeFactors.card * g.support.card + 1 < Nat.card A) :
-    ∃ h ∈ G, h.IsCycle ∧ a ∈ h.support ∧ g.support.card = h.support.card ∧
-      ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support := by
-  classical
-  let B := ofStabilizer G a
-  have htr : IsPretransitive (stabilizer G a) B := by
-    rw [← is_one_pretransitive_iff]
-    exact (ofStabilizer.isMultiplyPretransitive (a := a)).mp (twice hG hg hc hlt)
-  let s := g.support.card
-  let U := univ.filter (fun b : B => b.val ∈ g.support)
-  have hU : U.card ≤ s := by
-    apply Finset.card_le_card_of_injOn (fun b : B => b.val)
-    · exact fun _ hb => (mem_filter.mp hb).2
-    · exact Subtype.val_injective.injOn
-  have hne (q : ℕ) (hq : q ∈ s.primeFactors) : (g^(s/q)) a ≠ a := by
-    obtain ⟨hp,hd,hs0⟩ := Nat.mem_primeFactors.mp hq
-    exact mt ((on_support hc).pow_apply_eq ha).mp (Nat.not_dvd_of_pos_of_lt
-      (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hs0) hd) hp.pos)
-      (Nat.div_lt_self (Nat.pos_of_ne_zero hs0) hp.one_lt))
-  let x : ℕ → B := fun q => if hq : q ∈ s.primeFactors then
-    ⟨(g^(s/q)) a,hne q hq⟩ else ⟨g a,mem_support.mp ha⟩
-  have hcard : Fintype.card B + 1 = Nat.card A := by
-    rw [← Nat.card_eq_fintype_card]
-    exact nat_card_ofStabilizer_add_one_eq G a
-  have hbound : s.primeFactors.card * U.card < Fintype.card B := by
-    have hle := Nat.mul_le_mul_left s.primeFactors.card hU
-    change s.primeFactors.card * s + 1 < Nat.card A at hs
-    omega
-  obtain ⟨t,ht⟩ := avoid (G := stabilizer G a) s.primeFactors x U hbound
-  let u := t.val.val
-  have hu : u ∈ G := t.val.prop
-  have hua : u a = a := t.prop
-  have hm (y : A) : y ∈ (u⁻¹*g*(u⁻¹)⁻¹).support ↔ u y ∈ g.support := by
-    rw [mem_support,mem_support,inv_inv,mul_apply,mul_apply,← u.injective.ne_iff
-      (x := u⁻¹ (g (u y))) (y := y)]
-    simp
-  refine ⟨_,G.mul_mem (G.mul_mem (G.inv_mem hu) hg) (G.inv_mem (G.inv_mem hu)),
-    hc.conj,(hm a).mpr (hua.symm ▸ ha),card_support_conj.symm,fun q hq h => ?_⟩
-  apply ht q hq
-  rw [mem_filter]
-  refine ⟨mem_univ _,?_⟩
-  change u (x q).val ∈ g.support
-  dsimp only [x]
-  rw [dif_pos (show q ∈ s.primeFactors from hq)]
-  exact (hm _).mp h
 end SunShort
 
-/- The pointwise stabilizer of the complement of the two supports is primitive. -/
+/- Transport a block from the restricted action to the original set. -/
 namespace SunShort
 open MulAction Equiv Equiv.Perm Finset SubMulAction
 open scoped Pointwise
@@ -2086,10 +1947,191 @@ lemma projected {W : Set A} {B : Set (ofFixingSubgroup G W)}
       rfl
     _ = _ := by rw [he']
 
-lemma joint (hg : g ∈ G) (hh : h ∈ G) (hc : g.IsCycle) (hc' : h.IsCycle)
+end SunShort
+
+/- A sufficiently transitive group containing a short cycle contains the alternating group. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+lemma alternating (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
+    (hlt : g.support.card < Nat.card A)
+    (ht : IsMultiplyPretransitive G A g.support.card) : alternatingGroup A ≤ G := by
+  have hp2 := two_le_card_support_of_ne_one hc.ne_one
+  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < g.support.card by omega)
+  obtain ⟨b, hb⟩ := Finset.exists_mem_notMem_of_card_lt_card
+    (show g.support.card < (Finset.univ : Finset A).card by
+      rw [Finset.card_univ, ← Nat.card_eq_fintype_card]; omega)
+  have hb' := notMem_support.mp hb.2
+  have hcj := G.mul_mem (SunCycles.conjugate_mem hg ht (swap b a)) (G.inv_mem hg)
+  rw [swap_inv, mul_assoc _ g (swap b a), mul_swap_eq_swap_mul, hb', ← mul_assoc, mul_inv_cancel_right] at hcj
+  apply alternatingGroup_le_of_isPreprimitive_of_isThreeCycle_mem hG _ hcj
+  apply isThreeCycle_swap_mul_swap_same
+  · exact fun h => hb.2 (h.symm ▸ ha)
+  · exact fun h => hb.2 (h.symm ▸ apply_mem_support.mpr ha)
+  · exact (mem_support.mp ha).symm
+
+end SunShort
+
+/- Weights from a primitive root of unity detect aperiodic intersections. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+lemma in_support_pow (g : Perm A) (k : ℕ) (x : A) :
+    (g^k) x ∈ g.support ↔ x ∈ g.support := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ',mul_apply,apply_mem_support,ih]
+
+lemma weights (hc : g.IsCycle) (ha : a ∈ g.support) :
+    ∃ w : A → ℂ, w a = 1 ∧ (∑ x : A, w x) = 0 ∧
+      ∀ T : Finset A, ∀ d : ℕ, 0 < d → d < g.support.card →
+        (∀ x ∈ T, (g^d) x ∈ T) → (∑ x ∈ T, w x) = 0 := by
+  classical
+  have h2 := two_le_card_support_of_ne_one hc.ne_one
+  let z := Complex.exp (2 * Real.pi * Complex.I / g.support.card)
+  have hz : IsPrimitiveRoot z g.support.card := Complex.isPrimitiveRoot_exp _ (by omega)
+  have hex (x : A) : ∃ i : ℕ, x ∉ g.support ∨ (g^i) a = x := by
+    by_cases hx : x ∈ g.support
+    · obtain ⟨i,_,hi⟩ := (on_support hc).exists_pow_eq ha hx
+      exact ⟨i,Or.inr hi⟩
+    · exact ⟨0,Or.inl hx⟩
+  choose k hk using hex
+  let w (x : A) := if x ∈ g.support then z^(k x) else (0 : ℂ)
+  have he (x : A) (n : ℕ) (hx : x ∈ g.support) (hn : (g^n) a = x) : w x = z^n := by
+    unfold w
+    rw [if_pos hx]
+    exact pow_eq_pow_of_modEq (((on_support hc).pow_apply_eq_pow_apply ha).mp
+      (((hk x).resolve_left (not_not.mpr hx)).trans hn.symm)) hz.pow_eq_one
+  have hw (d : ℕ) (x : A) : w ((g^d) x) = z^d * w x := by
+    by_cases hx : x ∈ g.support
+    · rw [he _ (d+k x) ((in_support_pow g d x).mpr hx)
+        (by rw [pow_add,mul_apply,(hk x).resolve_left (not_not.mpr hx)]), pow_add,he _ _ hx ((hk x).resolve_left (not_not.mpr hx))]
+    · simp only [w,in_support_pow,hx,if_false,mul_zero]
+  have van (T : Finset A) (d : ℕ) (hd : 0 < d) (hds : d < g.support.card)
+      (hT : ∀ x ∈ T, (g^d) x ∈ T) : (∑ x ∈ T, w x) = 0 := by
+    have ht : T.map (g^d).toEmbedding = T := Finset.eq_of_subset_of_card_le
+      (by intro x hx; obtain ⟨y,hy,rfl⟩ := mem_map.mp hx; exact hT y hy) (by simp)
+    have hmul : z^d * (∑ x ∈ T, w x) = ∑ x ∈ T, w x := by
+      conv_rhs => rw [← ht,Finset.sum_map]
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun x _ => (hw d x).symm
+    by_contra h
+    exact Nat.not_dvd_of_pos_of_lt hd hds ((hz.pow_eq_one_iff_dvd d).mp
+      ((mul_eq_right₀ h).mp hmul))
+  exact ⟨w,(he a 0 ha (by simp)).trans (pow_zero z),van univ 1 (by decide) h2
+    (by simp),van⟩
+end SunShort
+
+/- Choose a translate containing a prescribed subset with a nonzero sum. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+omit [Fintype A] in
+lemma subset_sum {S : Finset A} {w : A → ℂ} (ha : a ∈ S) (hwa : w a = 1)
+    (hS : ∑ x ∈ S, w x = 0) (k : ℕ) (hk : 0 < k) (hlt : k < S.card) :
+    ∃ F ⊆ S, F.card = k ∧ (∑ x ∈ F, w x) ≠ 0 := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    by_cases h : k = 0
+    · exact ⟨{a},singleton_subset_iff.mpr ha,by simp [h],by simp [hwa]⟩
+    obtain ⟨F,hF,hk',hw⟩ := ih (by omega) (by omega)
+    have hx : ∃ x ∈ S \ F, w x + (∑ y ∈ F, w y) ≠ 0 := by
+      by_contra! hj
+      have ht : (∑ x ∈ S \ F, w x) = (S \ F).card * (-(∑ y ∈ F, w y)) := by
+        rw [← nsmul_eq_mul,← sum_const]
+        exact sum_congr rfl fun x hx => eq_neg_of_add_eq_zero_left (hj x hx)
+      have hs := sum_sdiff hF (f := w)
+      rw [ht,hS] at hs
+      have hc : 1 < (S \ F).card := by rw [card_sdiff_of_subset hF]; omega
+      have hv : ((S \ F).card : ℂ) ≠ 1 := by exact_mod_cast hc.ne'
+      exact mul_ne_zero (sub_ne_zero.mpr hv) hw (by linear_combination -hs)
+    obtain ⟨x,hx,hx'⟩ := hx
+    obtain ⟨hxs,hxf⟩ := mem_sdiff.mp hx
+    exact ⟨insert x F,insert_subset hxs hF,by rw [card_insert_of_notMem hxf,hk'],
+      by rwa [sum_insert hxf]⟩
+
+set_option maxHeartbeats 700000 in
+lemma hit (hg : g ∈ G) (hc : g.IsCycle) (hlt : g.support.card < Nat.card A)
+    (w : A → ℂ) (hw : ∑ x : A, w x = 0)
+    (F : Finset A) (hF : F ⊆ g.support) (hwF : (∑ x ∈ F, w x) ≠ 0)
+    [ht : IsMultiplyPretransitive G A (F.card+1)] :
+    ∃ h ∈ G, h.IsCycle ∧ F ⊆ h.support ∧ g.support.card = h.support.card ∧
+      (∑ x ∈ h.support, w x) ≠ 0 := by
+  classical
+  let H := fixingSubgroup G (F : Set A)
+  let _ := Fintype.ofFinite H
+  let f (x : A) := ∑ u : H, w (u • x)
+  have htr : IsPretransitive H (ofFixingSubgroup G (F : Set A)) := by
+    rw [← is_one_pretransitive_iff]
+    exact ofFixingSubgroup.isMultiplyPretransitive G (F : Set A)
+      (n := F.card+1) (by rw [Set.ncard_coe_finset])
+  have hf (x y : A) (hx : x ∉ F) (hy : y ∉ F) : f x = f y := by
+    obtain ⟨t,ht⟩ := htr.exists_smul_eq ⟨x,hx⟩ ⟨y,hy⟩
+    have ht' : t • x = y := congrArg Subtype.val ht
+    unfold f
+    rw [← ht']
+    simp_rw [← mul_smul]
+    exact (Equiv.sum_comp (Equiv.mulRight t) (fun u : H => w (u • x))).symm
+  have hsum : (∑ x : A, f x) = 0 := by
+    unfold f
+    rw [sum_comm]
+    exact sum_eq_zero fun u _ => (Equiv.sum_comp (MulAction.toPerm u) w).trans hw
+  have hfix (u : H) (x : A) (hx : x ∈ F) : u • x = x :=
+    u.prop ⟨x,hx⟩
+  have hne : (∑ x ∈ F, f x) ≠ 0 := by
+    have he : (∑ x ∈ F, f x) = Fintype.card H * (∑ x ∈ F, w x) := by
+      rw [Finset.mul_sum]
+      exact sum_congr rfl fun x hx => by simp [f,fun u => hfix u x hx]
+    rw [he]
+    exact mul_ne_zero (by exact_mod_cast Fintype.card_ne_zero) hwF
+  by_contra! hn
+  have hs : (∑ x ∈ g.support, f x) = 0 := by
+    unfold f
+    rw [sum_comm]
+    apply sum_eq_zero
+    intro u _
+    let t := u.val.val
+    have ht : t ∈ G := u.val.prop
+    have ham : F ⊆ (t*g*t⁻¹).support := by
+      rw [support_conj]
+      exact fun x hx => mem_map.mpr ⟨x,hF hx,hfix u x hx⟩
+    have hs := hn _ (G.mul_mem (G.mul_mem ht hg) (G.inv_mem ht)) hc.conj ham card_support_conj.symm
+    rw [support_conj,Finset.sum_map] at hs
+    exact hs
+  have hcompl := Finset.sum_add_sum_compl g.support f
+  rw [hs,hsum,zero_add] at hcompl
+  have hpos : 0 < (g.supportᶜ : Finset A).card := by
+    rw [card_compl,← Nat.card_eq_fintype_card];omega
+  obtain ⟨b,hb⟩ := Finset.card_pos.mp hpos
+  have hba : b ∉ F := fun h => (mem_compl.mp hb) (hF h)
+  have heq : ((g.supportᶜ : Finset A).card : ℂ) * f b = 0 := by
+    rw [← hcompl, ← nsmul_eq_mul,← Finset.sum_const]
+    exact sum_congr rfl fun x hx => hf b x hba (fun h => mem_compl.mp hx (hF h))
+  have hb0 := (mul_eq_zero.mp heq).resolve_left (by exact_mod_cast hpos.ne')
+  apply hne
+  rw [← hsum]
+  exact sum_subset (subset_univ F) fun x _ hx => (hf x b hx hba).trans hb0
+end SunShort
+
+/- A proper block system forces a periodic intersection on the support. -/
+namespace SunShort
+open MulAction Equiv Equiv.Perm Finset SubMulAction
+open scoped Pointwise
+variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
+
+set_option maxHeartbeats 900000 in
+lemma joint_nonperiodic (hg : g ∈ G) (hh : h ∈ G) (hc : g.IsCycle) (hc' : h.IsCycle)
     (ha : a ∈ g.support) (ha' : a ∈ h.support)
     (he : g.support.card = h.support.card)
-    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support) :
+    (hs : ∀ d : ℕ, 0 < d → d < g.support.card →
+      (∀ x ∈ h.support, (g^d) x ∈ h.support) → False) :
     let W := ((g.support : Set A) ∪ (h.support : Set A))ᶜ
     IsPreprimitive (fixingSubgroup G W) (ofFixingSubgroup G W) := by
   intro W
@@ -2111,14 +2153,67 @@ lemma joint (hg : g ∈ G) (hh : h ∈ G) (hc : g.IsCycle) (hc' : h.IsCycle)
   apply IsPreprimitive.of_isTrivialBlock_base z
   intro B hz hb
   have haB : a ∈ Subtype.val '' B := ⟨z,hz,rfl⟩
-  rcases overlap hc hc' ha ha' haB (projected hg hw hb) (projected hh hw' hb) he hs with ht|hu
-  · exact Or.inl fun x hx y hy => Subtype.ext (ht (Set.mem_image_of_mem _ hx)
-      (Set.mem_image_of_mem _ hy))
-  · right
-    apply Set.eq_univ_of_forall
-    intro x
-    obtain ⟨y,hy,he⟩ := hu (hW x)
-    exact (show y = x from Subtype.ext he) ▸ hy
+  by_cases hfull : B = Set.univ
+  · exact Or.inr hfull
+  have h2 := two_le_card_support_of_ne_one hc.ne_one
+  have hne : ¬ g.support ⊆ h.support := by
+    intro hsub
+    have hgh := Finset.eq_of_subset_of_card_le hsub he.ge
+    exact hs 1 (by decide) h2 (by rw [← hgh]; exact fun x hx => (in_support_pow _ _ _).mpr hx)
+  have hne' : ¬ h.support ⊆ g.support :=
+    fun hsub => hne (Finset.eq_of_subset_of_card_le hsub he.le).symm.subset
+  obtain ⟨u,hu,hu'⟩ := Finset.not_subset.mp hne
+  obtain ⟨v,hv,hv'⟩ := Finset.not_subset.mp hne'
+  have cover (D : Set U) (hd : IsBlock H D) (hd' : D ≠ Set.univ) (x : A)
+      (hxs : x ∈ g.support) (hxt : x ∈ h.support) (hxd : x ∈ Subtype.val '' D) :
+      Subtype.val '' D ⊆ (g.support : Set A) ∩ (h.support : Set A) := by
+    have huD : ¬ ((g.support : Set A) ∪ (h.support : Set A)) ⊆ Subtype.val '' D := by
+      intro h
+      apply hd'
+      apply Set.eq_univ_of_forall
+      intro y
+      obtain ⟨t,ht,he⟩ := h (hW y)
+      exact (show t = y from Subtype.ext he) ▸ ht
+    intro y hy
+    constructor
+    · by_contra hy'
+      have h1 := spread hc hxs hxd (projected hg hw hd) hy hy'
+      have h2 := spread hc' hxt hxd (projected hh hw' hd) (h1 hu) hu'
+      exact huD (Set.union_subset h1 h2)
+    · by_contra hy'
+      have h2 := spread hc' hxt hxd (projected hh hw' hd) hy hy'
+      have h1 := spread hc hxs hxd (projected hg hw hd) (h2 hv) hv'
+      exact huD (Set.union_subset h1 h2)
+  left
+  have hy (y : U) (hy : y ∈ B) : y = z := by
+    by_contra hy'
+    have hys := (cover B hb hfull a ha ha' haB (Set.mem_image_of_mem _ hy)).1
+    obtain ⟨d,hd,heq⟩ := (on_support hc).exists_pow_eq ha hys
+    have hd0 : 0 < d := Nat.pos_of_ne_zero (by
+      intro h0
+      rw [h0,pow_zero,one_apply] at heq
+      exact hy' (Subtype.ext heq.symm))
+    let r : H := ⟨_,power_mem hg hw d⟩
+    have hfix : r • B = B := hb.smul_eq_of_mem hz
+      ((show r • z = y from Subtype.ext heq).symm ▸ hy)
+    apply hs d hd0 hd
+    intro x hx
+    by_cases hxs : x ∈ g.support
+    · obtain ⟨k,_,hk⟩ := (on_support hc).exists_pow_eq ha hxs
+      let t : H := ⟨_,power_mem hg hw k⟩
+      have hxD : x ∈ Subtype.val '' (t • B) := ⟨t • z,Set.smul_mem_smul_set hz,hk⟩
+      have htop : t • B ≠ Set.univ := by
+        intro hu
+        apply hfull
+        simpa using congrArg (fun C : Set U => t⁻¹ • C) hu
+      have hxD' : (g^d) x ∈ Subtype.val '' (t • B) := by
+        have hrz : r • z ∈ B := hfix ▸ (show r • z ∈ r • B from Set.smul_mem_smul_set hz)
+        refine ⟨t • (r • z),Set.smul_mem_smul_set hrz,?_⟩
+        change (g^k) ((g^d) a) = (g^d) x
+        rw [← hk,← mul_apply,← mul_apply,← pow_add,← pow_add,add_comm]
+      exact (cover (t • B) (hb.translate t) htop x hxs hx hxD hxD').2
+    · rwa [pow_apply_eq_self_of_apply_eq_self (notMem_support.mp hxs)]
+  exact fun x hx y hy' => (hy x hx).trans (hy y hy').symm
 end SunShort
 
 /- From a pair of intersecting cycles to multiple transitivity. -/
@@ -2127,10 +2222,11 @@ open MulAction Equiv Equiv.Perm Finset SubMulAction
 open scoped Pointwise
 variable {A : Type} [Fintype A] [DecidableEq A] {G : Subgroup (Perm A)} {g h : Perm A} {a : A}
 
-lemma transitive_pair (hG : IsPreprimitive G A) (hg : g ∈ G) (hh : h ∈ G)
+lemma more (hG : IsPreprimitive G A) (hg : g ∈ G) (hh : h ∈ G)
     (hc : g.IsCycle) (hc' : h.IsCycle) (ha : a ∈ g.support) (ha' : a ∈ h.support)
     (he : g.support.card = h.support.card)
-    (hs : ∀ q ∈ g.support.card.primeFactors, (g^(g.support.card/q)) a ∉ h.support)
+    (hs : ∀ d : ℕ, 0 < d → d < g.support.card →
+      (∀ x ∈ h.support, (g^d) x ∈ h.support) → False)
     {t : ℕ} (ht : 2 ≤ t)
     (hbound : t + (g.support ∪ h.support).card ≤ Nat.card A + 1) :
     IsMultiplyPretransitive G A t := by
@@ -2146,38 +2242,37 @@ lemma transitive_pair (hG : IsPreprimitive G A) (hg : g ∈ G) (hh : h ∈ G)
   have hk : Sᶜ.ncard = k+1 := by unfold k; omega
   have hm : IsMultiplyPretransitive G A (k+2) := by
     have := hG.isMultiplyPreprimitive hk (by omega)
-      (joint hg hh hc hc' ha ha' he hs)
+      (joint_nonperiodic hg hh hc hc' ha ha' he hs)
     exact IsMultiplyPreprimitive.isMultiplyPretransitive ..
   exact isMultiplyPretransitive_of_le (n := k+2) (by omega) (by omega)
 
-lemma alternating (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
-    (hlt : g.support.card < Nat.card A)
-    (ht : IsMultiplyPretransitive G A g.support.card) : alternatingGroup A ≤ G := by
-  have hp2 := two_le_card_support_of_ne_one hc.ne_one
-  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < g.support.card by omega)
-  obtain ⟨b, hb⟩ := Finset.exists_mem_notMem_of_card_lt_card
-    (show g.support.card < (Finset.univ : Finset A).card by
-      rw [Finset.card_univ, ← Nat.card_eq_fintype_card]; omega)
-  have hb' := notMem_support.mp hb.2
-  have hcj := G.mul_mem (SunCycles.conjugate_mem hg ht (swap b a)) (G.inv_mem hg)
-  rw [swap_inv, mul_assoc _ g (swap b a), mul_swap_eq_swap_mul, hb', ← mul_assoc, mul_inv_cancel_right] at hcj
-  apply alternatingGroup_le_of_isPreprimitive_of_isThreeCycle_mem hG _ hcj
-  apply isThreeCycle_swap_mul_swap_same
-  · exact fun h => hb.2 (h.symm ▸ ha)
-  · exact fun h => hb.2 (h.symm ▸ apply_mem_support.mpr ha)
-  · exact (mem_support.mp ha).symm
-
-lemma short (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
-    (hs : g.support.card.primeFactors.card * g.support.card + 1 < Nat.card A)
-    (hlt : 3*g.support.card ≤ Nat.card A+2) : alternatingGroup A ≤ G := by
+/- Every primitive permutation group containing a cycle shorter than
+half the degree contains the alternating group. -/
+set_option maxHeartbeats 600000 in
+lemma half (hG : IsPreprimitive G A) (hg : g ∈ G) (hc : g.IsCycle)
+    (hs : 2*g.support.card < Nat.card A) : alternatingGroup A ≤ G := by
   have h2 := two_le_card_support_of_ne_one hc.ne_one
   obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < g.support.card by omega)
-  obtain ⟨h,hh,hc',ha',he,he'⟩ := separated hG hg hc ha (by omega) hs
-  apply alternating hG hg hc (by omega)
-  apply transitive_pair hG hg hh hc hc' ha ha' he he' h2
-  have hi := card_pos.mpr (show (g.support ∩ h.support).Nonempty from ⟨a,mem_inter.mpr ⟨ha,ha'⟩⟩)
-  have heq := card_union_add_card_inter g.support h.support
-  omega
+  obtain ⟨w,hwa,hw,hvan⟩ := weights hc ha
+  have hS := hvan g.support 1 (by decide) h2 (fun x hx => (in_support_pow g 1 x).mpr hx)
+  have step (k : ℕ) (hk : 2 ≤ k) (hlt : k ≤ g.support.card) :
+      IsMultiplyPretransitive G A k := by
+    induction k, hk using Nat.le_induction with
+    | base => exact twice hG hg hc (by omega)
+    | succ k hk ih =>
+      have hi := ih (by omega)
+      obtain ⟨F,hF,hcF,hwF⟩ := subset_sum ha hwa hS (k-1) (by omega) (by omega)
+      have hu : IsMultiplyPretransitive G A (F.card+1) := by
+        rw [show F.card+1 = k by omega]
+        exact hi
+      obtain ⟨h,hh,hcy,hF',he,hne⟩ := hit hg hc (by omega) w hw F hF hwF
+      obtain ⟨x,hx⟩ := card_pos.mp (show 0 < F.card by omega)
+      apply more hG hg hh hc hcy (hF hx) (hF' hx) he _ (by omega)
+      · have hi' := card_le_card (show F ⊆ g.support ∩ h.support from subset_inter hF hF')
+        have := card_union_add_card_inter g.support h.support
+        omega
+      · exact fun d hd hd' hp => hne (hvan h.support d hd hd' hp)
+  exact alternating hG hg hc (by omega) (step _ h2 le_rfl)
 end SunShort
 
 /- Cardinal constraints imposed by the orbits of a subgroup. -/
@@ -3033,14 +3128,13 @@ integer yields one directly. The cycle length can be composite. -/
 def H3 : Prop :=
   ∀ n : ℕ, 1 ≤ n → (¬ ∃ k : ℕ, 0 < k ∧ n = 8 * k * (k + 1)) → ¬ (n+2).Prime → ¬ n.Prime →
     ¬ (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
-      (n+1 = p*m ∨ n+2 = p*m) ∧ (((p-2).Prime ∧ 2*(p-2) ≤ n+1) ∨
-        (3*(p-2) ≤ n+2 ∧ (p-2).primeFactors.card * (p-2) + 1 < n))) →
+      (n+1 = p*m ∨ n+2 = p*m) ∧ 2 ≤ m) →
     let f := (polyS n).map (Int.castRingHom ℚ)
     let A := f.rootSet f.SplittingField
     let G := (MulAction.toPermHom f.Gal A).range
     Irreducible f → MulAction.IsPreprimitive G A →
       ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
-        (3*g.support.card ≤ n+2 ∧ g.support.card.primeFactors.card * g.support.card + 1 < n))
+        2*g.support.card < n)
 
 section
 open OMA.R_OeisA217785_conjecture_4_R1_H1_R1
@@ -3080,31 +3174,32 @@ lemma finish {n : ℕ} (hn : 1 ≤ n) (hx : ¬ ∃ k : ℕ, 0 < k ∧ n = 8 * k 
     let G := (MulAction.toPermHom f.Gal A).range
     Irreducible f → MulAction.IsPreprimitive G A →
     (¬ (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
-      (n+1 = p*m ∨ n+2 = p*m) ∧ (((p-2).Prime ∧ 2*(p-2) ≤ n+1) ∨
-        (3*(p-2) ≤ n+2 ∧ (p-2).primeFactors.card * (p-2) + 1 < n))) →
+      (n+1 = p*m ∨ n+2 = p*m) ∧ 2 ≤ m) →
       ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
-        (3*g.support.card ≤ n+2 ∧ g.support.card.primeFactors.card * g.support.card + 1 < n))) →
+        2*g.support.card < n)) →
     ∃ σ : f.Gal, ∀ x y : A, ∃ j : ℕ, (σ ^ j) • x = y := by
   intro f A G hirr hprim hshort
   have hd : f.natDegree = n :=
     (natDegree_map_eq_of_injective Int.cast_injective (polyS n)).trans (exact_degree n)
   have hc : ∃ g ∈ G, g.IsCycle ∧ ((g.support.card.Prime ∧ 2*g.support.card ≤ n+1) ∨
-        (3*g.support.card ≤ n+2 ∧ g.support.card.primeFactors.card * g.support.card + 1 < n)) := by
+        2*g.support.card < n) := by
     by_cases ht : (∃ p m : ℕ, p.Prime ∧ 3 < p ∧ ¬p ∣ m ∧
-      (n+1 = p*m ∨ n+2 = p*m) ∧ (((p-2).Prime ∧ 2*(p-2) ≤ n+1) ∨
-        (3*(p-2) ≤ n+2 ∧ (p-2).primeFactors.card * (p-2) + 1 < n)))
+      (n+1 = p*m ∨ n+2 = p*m) ∧ 2 ≤ m)
     · obtain ⟨p,m,hp,hl,hm,hN,hsmall⟩ := ht
       obtain ⟨g,hg,hcy,hc⟩ := SunLift.local_cycle hp hl hm hN
-      exact ⟨g,hg,hcy,by rw [hc]; exact hsmall⟩
+      refine ⟨g,hg,hcy,Or.inr ?_⟩
+      rw [hc]
+      have := Nat.mul_le_mul_left p hsmall
+      rcases hN with h|h <;> omega
     exact hshort ht
   obtain ⟨g,hg,hcy,hs⟩ := hc
   have hcard : Fintype.card A = n :=
     (card_rootSet_eq_natDegree hirr.separable (SplittingField.splits f)).trans hd
   have hnat : Nat.card A = n := Nat.card_eq_fintype_card.trans hcard
   have ha : alternatingGroup A ≤ G := by
-    rcases hs with ⟨hp,hs⟩|⟨hs,ht⟩
+    rcases hs with ⟨hp,hs⟩|hs
     · exact SunCycles.short_cycle hprim hg hcy hp (by rw [hnat]; exact hs)
-    · exact SunShort.short hprim hg hcy (by rw [hnat]; exact ht) (by rw [hnat]; exact hs)
+    · exact SunShort.half hprim hg hcy (by rw [hnat]; exact hs)
   have hn2 : 2 ≤ Fintype.card A :=
     (Equiv.Perm.two_le_card_support_of_ne_one hcy.ne_one).trans (Finset.card_le_univ _)
   obtain ⟨τ,ht,htc⟩ := SunCycles.full_cycle ha hn2 (fun he =>
