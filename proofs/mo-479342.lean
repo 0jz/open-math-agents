@@ -30,6 +30,10 @@ composes by addition. It reduces the problem to adjacent columns (minor_iff),
 except that we jump from 2 to 4 and can compare n directly with b > n.
 This avoids assuming log-concavity where it fails, in particular at length 3.
 
+For the far end of the comparison we also need convexity of restricted
+partition counts. Sun.Centered.second_seven proves it from length 7 on
+by an induction with just one possible negative position in a difference.
+
 The main estimates are in Sun.Hess.all_minor. For lengths 5 through 47 we
 control finite differences by recurrences. For longer columns we extract
 coefficients on a circle with a tuned radius. Bounds for signed integrals
@@ -6981,32 +6985,7 @@ lemma Cut.next {k r s : ℕ} {L : List ℕ} (h : Cut k r L) (hs : k+1 ∣ s) :
   apply h
   omega
 
-def strides : List ℕ := [6,20,42,8,9,10,33,60,13,14,15]
 
-lemma cut15 : Cut 15 4 strides := by
-  have A : Cut 7 4 [42,20,6] := single.pair.pair.pair
-  have B : Cut 11 4 [33,10,9,8,42,20,6] := by
-    apply Cut.next _ (by decide : 11 ∣ 33)
-    apply Cut.next _ (by decide : 10 ∣ 10)
-    apply Cut.next _ (by decide : 9 ∣ 9)
-    exact A.next (by decide)
-  have C : Cut 15 4 strides.reverse := by
-    apply Cut.next _ (by decide : 15 ∣ 15)
-    apply Cut.next _ (by decide : 14 ∣ 14)
-    apply Cut.next _ (by decide : 13 ∣ 13)
-    exact B.next (by decide)
-  have rev (L : List ℕ) (f : Seq) : diffs L.reverse f = diffs L f := by
-    have app (L : List ℕ) (a : ℕ) (f : Seq) :
-        diffs (L ++ [a]) f = jump a (diffs L f) := by
-      induction L generalizing f with
-      | nil => rfl
-      | cons b L ih => rw [List.cons_append,diffs,ih,diffs]
-    induction L generalizing f with
-    | nil => rfl
-    | cons a L ih => rw [List.reverse_cons,app,ih,diffs,through]
-  intro x hx n
-  rw [← rev]
-  exact C _ hx n
 end Sun.Centered
 
 namespace Sun.Chain
@@ -8245,350 +8224,71 @@ lemma quickEq (k n r h : ℕ) :
   | succ r ih =>
     rw [fastZ, ih, ih, z,show (n:ℤ)-↑(h+1)=(n:ℤ)-h-1 by omega]
 
-def sample : Seq := fun n => canon (220+n) (fun i => fastZ 15 i 4 0 - 400000)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-lemma init15 : initial strides sample = true := by decide +kernel
+-- A single small column replaces a rectangular table.  The second backward
+-- difference has just one possible negative position. For fixed n the
+-- recurrence in k can encounter that position only when k = n-1.
+def sevens : List ℕ := [7,6,10,4,6]
 
-lemma large15 (n : ℕ) (hn : 220 ≤ n) : 400000 ≤ z 15 4 n := by
-  have eq : sample = seq 15 4 220 - (fun _ => 400000 : Seq) := by
-    ext x
-    simp only [sample,canonEq,quickEq,seq,Pi.sub_apply,Nat.cast_zero,sub_zero]
+lemma cut7 : Cut 7 2 sevens := by
+  have a : Cut 3 2 [6] := single.pair
+  have b : Cut 4 2 [4,6] := a.next (by decide)
+  have c : Cut 5 2 [10,4,6] := b.next (by decide)
+  have d : Cut 6 2 [6,10,4,6] := c.next (by decide)
+  exact d.next (by decide)
+
+lemma from9 (n : ℕ) (hn : 9 ≤ n) : 1 ≤ z 7 2 n := by
+  let f : Seq := fun t => canon (9+t) (fun i => fastZ 7 i 2 0 - 1)
+  have eq : f = seq 7 2 9 - (fun _ => 1 : Seq) := by
+    ext t
+    simp only [f,canonEq,quickEq,seq,Pi.sub_apply,Nat.cast_zero,sub_zero]
     push_cast
     rfl
-  have ec : Kills strides (fun _ => 400000) := by
-    change Kills strides.tail (jump 6 (fun _ => 400000))
-    rw [show jump 6 (fun _ => 400000) = 0 by ext; simp [jump]]
+  have hc : Kills sevens (fun _ => 1) := by
+    change Kills sevens.tail (jump 7 (fun _ => 1))
+    rw [show jump 7 (fun _ => 1) = 0 by ext; simp [jump]]
     exact Kills.zero _
-  have h : Kills strides sample := by
+  have h : Kills sevens f := by
     rw [eq]
-    exact (cut15 220 (by decide)).sub ec
-  have he := positive strides _ h init15 (n-220)
-  rw [eq,Pi.sub_apply,seq,show (220:ℤ)+↑(n-220)=↑n by omega] at he
-  exact sub_nonneg.mp he
-end Sun.Centered
+    exact (cut7 9 (by decide)).sub hc
+  have hv : initial sevens f = true := by unfold f; decide +kernel
+  have e := positive sevens f h hv (n-9)
+  rw [eq, Pi.sub_apply, seq, show (9:ℤ)+↑(n-9)=↑n by omega] at e
+  exact sub_nonneg.mp e
 
-namespace Sun.Centered
-open Mixed
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def table (k : ℕ) := packed (2^224) 219 k
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def elemZ (x n h : ℕ) : ℤ :=
-   if h ≤ n then digit (2^224) x (n-h) else 0
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def tableZ (x n : ℕ) : ℕ → ℕ → ℤ
-  | 0, h => elemZ x n h
-  | r+1, h => tableZ x n r h - tableZ x n r (h+1)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-lemma tableEq (k n r h : ℕ) (hn : n < 220) :
-    tableZ (table k) n r h = fastZ k n r h := by
-  induction r generalizing h with
-  | zero =>
-    simp only [tableZ,fastZ,values,elemZ,table,sizeCorrect,
-      digitPacked (2^224) 219 k (n-h) (by decide) (by omega)]
-  | succ r ih => rw [tableZ,fastZ,ih,ih]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def goodTable (x n : ℕ) : Bool :=
-  decide (-1200 ≤ tableZ x n 4 0 ∧ -100 ≤ tableZ x n 3 0 ∧ -1 ≤ tableZ x n 2 0)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def gridCheck (k : ℕ) : Bool := canon k fun j =>
-  allBelow (fun n => canon n (goodTable (table j))) 220
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def gridFrom (t : ℕ) := allBelow (fun a => gridCheck (t+a)) 5
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-theorem check15 : gridFrom 15 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check20 : gridFrom 20 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check25 : gridFrom 25 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check30 : gridFrom 30 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check35 : gridFrom 35 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check40 : gridFrom 40 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check45 : gridFrom 45 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check50 : gridFrom 50 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check55 : gridFrom 55 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check60 : gridFrom 60 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check65 : gridFrom 65 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check70 : gridFrom 70 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check75 : gridFrom 75 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check80 : gridFrom 80 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check85 : gridFrom 85 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check90 : gridFrom 90 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check95 : gridFrom 95 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check100 : gridFrom 100 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check105 : gridFrom 105 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check110 : gridFrom 110 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check115 : gridFrom 115 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check120 : gridFrom 120 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check125 : gridFrom 125 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check130 : gridFrom 130 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check135 : gridFrom 135 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check140 : gridFrom 140 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check145 : gridFrom 145 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check150 : gridFrom 150 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check155 : gridFrom 155 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check160 : gridFrom 160 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check165 : gridFrom 165 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check170 : gridFrom 170 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check175 : gridFrom 175 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check180 : gridFrom 180 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check185 : gridFrom 185 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check190 : gridFrom 190 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check195 : gridFrom 195 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check200 : gridFrom 200 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check205 : gridFrom 205 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check210 : gridFrom 210 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-private lemma check215 : gridFrom 215 = true := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-def blocks : ℕ → Prop
-  | 0 => True
-  | i+1 => blocks i ∧ gridFrom (15+i*5) = true
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-lemma blocksOK : blocks 41 := by
-  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨True.intro,check15⟩,check20⟩,check25⟩,check30⟩,check35⟩,check40⟩,check45⟩,check50⟩,check55⟩,check60⟩,check65⟩,check70⟩,check75⟩,check80⟩,check85⟩,check90⟩,check95⟩,check100⟩,check105⟩,check110⟩,check115⟩,check120⟩,check125⟩,check130⟩,check135⟩,check140⟩,check145⟩,check150⟩,check155⟩,check160⟩,check165⟩,check170⟩,check175⟩,check180⟩,check185⟩,check190⟩,check195⟩,check200⟩,check205⟩,check210⟩,check215⟩
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-lemma findBlock (q i : ℕ) (h : blocks q) (hi : i < q) :
-    gridFrom (15+i*5) = true := by
-  induction q with
-  | zero => omega
-  | succ q ih =>
-    rw [blocks] at h
-    by_cases e : i=q
-    · rw [e]
-      exact h.2
-    exact ih h.1 (by omega)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 6000000 in
-theorem smallZ (j n : ℕ) (hj : 15 ≤ j) (hj' : j ≤ 219) (hn : n < 220) :
-    -1200 ≤ z j 4 n ∧ -100 ≤ z j 3 n ∧ -1 ≤ z j 2 n := by
-  have b := findBlock 41 ((j-15)/5) blocksOK (by omega)
-  have e := allBelowEq _ _ b ((j-15)%5) (by omega)
-  rw [show 15 + (j - 15)/5*5 + (j-15)%5 = j by omega,gridCheck,canonEq] at e
-  have d := allBelowEq _ _ e n hn
-  simpa only [canonEq,goodTable,decide_eq_true_eq,tableEq _ _ _ _ hn,quickEq,
-    Nat.cast_zero,sub_zero] using d
-end Sun.Centered
+def allowance (k n : ℕ) : ℤ :=
+  if n = 1 then -1 else if k+1 < n then 1 else 0
 
-namespace Sun.Centered
+lemma at_seven (n : ℕ) : allowance 7 n ≤ z 7 2 n := by
+  by_cases h : 9 ≤ n
+  · exact le_trans (by unfold allowance; split_ifs <;> omega) (from9 n h)
+  have b : allBelow (fun t => decide (allowance 7 t ≤ fastZ 7 t 2 0)) 9 = true := by
+    decide +kernel
+  have u := of_decide_eq_true (allBelowEq _ _ b n (by omega))
+  simpa only [quickEq,Nat.cast_zero,sub_zero] using u
 
-lemma same_cap (k j r : ℕ) (u : ℤ) (hk : u ≤ k) (hj : u ≤ j) :
-    z k r u = z j r u := by
-  induction r generalizing u with
-  | zero =>
-    simp only [z,capFull (show u.toNat ≤ k by omega),capFull (show u.toNat ≤ j by omega)]
-  | succ r ih =>
-    simp only [z]
-    rw [ih u hk hj,ih (u-1) (by omega) (by omega)]
-
-lemma early (k : ℕ) (n : ℤ) (hk : 15 ≤ k) (hn : n < 220) :
-    -1200 ≤ z k 4 n ∧ -100 ≤ z k 3 n ∧ -1 ≤ z k 2 n := by
-  by_cases he : 0 ≤ n
-  · let j := min k 219
-    have hu : 15 ≤ j ∧ j ≤ 219 := by unfold j;omega
-    have eq (r : ℕ) : z k r n = z j r n := by
-      unfold j
-      rcases le_total k 219 with h|h
-      · rw [min_eq_left h]
-      rw [min_eq_right h]
-      exact same_cap _ _ _ _ (by omega) (by omega)
-    have H := smallZ j n.toNat hu.1 hu.2 (by omega)
-    rw [show (n.toNat:ℤ)=n by omega] at H
-    rw [eq 4,eq 3,eq 2]
-    exact H
-  simp only [z_neg k _ n (by omega)]
-  decide
-
-theorem fourth (k n : ℕ) (hk : 15 ≤ k) (hn : 220 ≤ n) : 136000 ≤ z k 4 n := by
+theorem second_seven (k n : ℕ) (hk : 7 ≤ k) : allowance k n ≤ z k 2 n := by
   induction n using Nat.strong_induction_on generalizing k with
   | h n ih =>
-    suffices 400000 - 1200*(↑(min 220 (k+220-n)) : ℤ) ≤ z k 4 n by omega
     induction k, hk using Nat.le_induction with
-    | base => have := large15 n hn; omega
-    | succ k hk hh =>
-      rw [z_more k 4 n]
-      by_cases ht : n < k+1
-      · rw [z_neg (k+1) 4 ((n:ℤ)-(k+1:ℕ)) (by omega)]
-        omega
-      by_cases hw : 220 ≤ n-(k+1)
-      · have h := ih (n-(k+1)) (by omega) (k+1) (by omega) hw
-        rw [show (n:ℤ)-(k+1:ℕ)=↑(n-(k+1)) by omega]
-        omega
-      have hx := (early (k+1) ((n:ℤ)-(k+1:ℕ)) (by omega) (by omega)).1
-      omega
+    | base => exact at_seven n
+    | succ k hk prev =>
+      rw [z_more]
+      by_cases u : n < k+1
+      · rw [z_neg (k+1) 2 ((n:ℤ)-↑(k+1:ℕ)) (by omega), add_zero]
+        apply le_trans _ prev
+        unfold allowance
+        split_ifs <;> omega
+      have v := ih (n-(k+1)) (by omega) (k+1) (by omega)
+      rw [show (n:ℤ)-↑(k+1:ℕ)=↑(n-(k+1)) by omega]
+      apply le_trans _ (add_le_add prev v)
+      unfold allowance
+      split_ifs <;> omega
 
-lemma step_at (k r n : ℕ) :
-    z k r (n+1:ℕ) = z k r n + z k (r+1) (n+1:ℕ) := by
-  have h : z k (r+1) (n+1:ℕ) = z k r (n+1:ℕ) - z k r n := by
-    rw [z,show (↑(n+1):ℤ)-1=↑n by omega]
-  omega
-
-theorem third (k n : ℕ) (hk : 15 ≤ k) (hn : 220 ≤ n) :
-    135000*((n:ℤ)-219) ≤ z k 3 n := by
-  induction n,hn using Nat.le_induction with
-  | base =>
-    have h := fourth k 220 hk le_rfl
-    have e := (early k 219 hk (by decide)).2.1
-    have f := step_at k 3 219
-    norm_num at h f ⊢
-    omega
-  | succ n hn ih =>
-    rw [step_at]
-    have h := fourth k (n+1) hk (by omega)
-    norm_num only [Nat.reduceAdd] at *
-    omega
-
-theorem second (k n : ℕ) (hk : 15 ≤ k) (hn : 220 ≤ n) :
-    60000*((n:ℤ)-219)^2 ≤ z k 2 n := by
-  induction n,hn using Nat.le_induction with
-  | base =>
-    have h := third k 220 hk le_rfl
-    have e := (early k 219 hk (by decide)).2.2
-    have f := step_at k 2 219
-    norm_num at h f ⊢
-    omega
-  | succ n hn ih =>
-    rw [step_at]
-    have h := third k (n+1) hk (by omega)
-    push_cast at h ⊢
-    have hh : (220:ℤ) ≤ n := by omega
-    linarith only [ih,h,hh]
+lemma second_positive (k n : ℕ) (hk : 7 ≤ k) : 0 ≤ z k 2 (n+2:ℕ) := by
+  refine le_trans ?_ (second_seven k (n+2) hk)
+  unfold allowance
+  split_ifs <;> omega
 end Sun.Centered
-
-namespace Sun.Ramp
-open Centered
-
-lemma base_floor :
-    10000*(219+1:ℤ)^3 ≤ z 15 0 219 ∧
-    30000*(219+1:ℤ)^2 ≤ z 15 1 219 ∧
-    60000*(219+1:ℤ) ≤ z 15 2 219 := by
-  have e (r : ℕ) : z 15 r 219 = fastZ 15 219 r 0 := by rw [quickEq];norm_num
-  rw [e 0,e 1,e 2]
-  decide +kernel
-
-lemma step_floor (n : ℕ) (hn : 219 ≤ n) :
-    10000*((n:ℤ)+1)^3 ≤ z 15 0 n ∧
-    30000*((n:ℤ)+1)^2 ≤ z 15 1 n ∧
-    60000*((n:ℤ)+1) ≤ z 15 2 n := by
-  induction n,hn using Nat.le_induction with
-  | base => exact base_floor
-  | succ n hn ih =>
-    have e := third 15 (n+1) le_rfl (by omega)
-    have a : 60000*((n:ℤ)+1+1) ≤ z 15 2 (n+1:ℕ) := by
-      rw [step_at,show (2:ℕ)+1=3 by rfl]
-      omega
-    have b : 30000*((n:ℤ)+1+1)^2 ≤ z 15 1 (n+1:ℕ) := by
-      rw [step_at]
-      linarith only [a,ih.2.1]
-    have d : 10000*((n:ℤ)+1+1)^3 ≤ z 15 0 (n+1:ℕ) := by
-      rw [step_at]
-      linarith only [b,ih.1,Int.natCast_nonneg n]
-    simpa only [Nat.cast_add,Nat.cast_one] using And.intro d (And.intro b a)
-
-lemma cap_floor (k n : ℕ) (hk : 15 ≤ k) (hn : 220 ≤ n) :
-    10000*(n:ℝ)^3 ≤ cap k (n-1) := by
-  have f := (step_floor (n-1) (by omega)).1
-  rw [z,if_pos (by omega),Int.toNat_natCast,show (↑(n-1):ℤ)+1=n by omega] at f
-  have m : cap 15 (n-1) ≤ cap k (n-1) := by
-    induction k,hk using Nat.le_induction with
-    | base => exact le_rfl
-    | succ k _ ih => rw [capStep k];omega
-  refine le_trans ?_ (Nat.cast_le.mpr m)
-  exact_mod_cast f
-
-lemma second_lo (k n : ℕ) (hk : 15 ≤ k) : -1 ≤ z k 2 n := by
-  by_cases hn : n<220
-  · exact (early _ _ hk (by omega)).2.2
-  exact le_trans (show -1 ≤ 60000*((n:ℤ)-219)^2 by nlinarith) (second k n hk (by omega))
-end Sun.Ramp
 
 /-! ## Unrestricted partition counts and the upper half of the coefficients -/
 
@@ -9553,7 +9253,7 @@ theorem first1024 (n : ℕ) (hn : 1≤n) (hu : n≤1024) :
 end Sun.RowPacket
 
 namespace Sun.Blend
-open OMA.S_mo_479342 Real Sun.Ramp
+open OMA.S_mo_479342 Real
 noncomputable section
 
 lemma C_eq {m k : ℕ} (hm : 1 ≤ m) :
@@ -11371,9 +11071,16 @@ lemma middle_pay (a : 1024 ≤ k) (b : Long d k (2*k)) :
     (Blend.slope (2*k) k-1)^2 ≤ curvature (2*k) k * P k (k-1) := by
   have r : (1024:ℝ) ≤ k := by exact_mod_cast a
   have v : 10*(k:ℝ) ≤ P k (k-1) := by
-    apply le_trans _ (Ramp.cap_floor k k (by omega) (by omega))
-    linarith only [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) r 2)
-      (Nat.cast_nonneg k (α:=ℝ)),r]
+    have lo : cap 3 (k-1) ≤ cap k (k-1) := by
+      have h (j : ℕ) (p : 3 ≤ j) : cap 3 (k-1) ≤ cap j (k-1) := by
+        induction j,p using Nat.le_induction with
+        | base => exact le_rfl
+        | succ j _ ih => rw [capStep j];omega
+      exact h k (by omega)
+    apply le_trans _ (Nat.cast_le.mpr lo : (cap 3 (k-1):ℝ) ≤ P k (k-1))
+    rw [cap,three,show (↑(k-1+3):ℝ)=(k:ℝ)+2 by
+      rw [show k-1+3=k+2 by omega];push_cast;rfl]
+    linarith only [(low_off3 ((k-1+3)%6)).1,r,mul_le_mul_of_nonneg_right r (Nat.cast_nonneg k (α:=ℝ))]
   apply le_trans (pow_le_pow_left₀ (sub_nonneg.mpr b.sx) (jump_size b) 2)
   apply le_trans _ (mul_le_mul b.bend_floor v (by positivity) b.bend_pos.le)
   linarith only [b.ratio_width,mul_le_mul_of_nonneg_left b.card (sq_nonneg (width d k)),
@@ -11785,36 +11492,27 @@ structure Stable (m k n : ℕ) : Prop where
   early : ∀ j, n ≤ j → j ≤ m-k-1 → Blend.slope m k ≤ rate k j
   later : lag k (n+2)/P k n ≤ price m k * rate k (m-k-2)
 
-lemma gain_Q (p : 15≤k) (n : ℕ) :
-    Q k (n+1) ≤ Q k (n+2) + 1 := by
-  have f := Ramp.second_lo k (n+2) p
+lemma gain_Q (p : 7≤k) (n : ℕ) :
+    Q k (n+1) ≤ Q k (n+2) := by
+  have f := Centered.second_positive k n p
   simp only [Centered.z,show (↑(n+2):ℤ)-1=↑(n+1) by omega,
     show (↑(n+1):ℤ)-1=↑n by omega,if_pos (Int.natCast_nonneg _),Int.toNat_natCast] at f
   have g : (cap k (n+1) : ℤ) - cap k n ≤
-          (cap k (n+2):ℤ) - cap k (n+1) + 1 := by linarith only [f]
+          (cap k (n+2):ℤ) - cap k (n+1) := sub_nonneg.mp f
   simp only [Q,P,show n+2-1=n+1 by omega,show n+1-1=n by omega]
   exact_mod_cast g
 
-lemma step_Q (p : 15≤k) (x : ℝ) (t : 1 < x)
+lemma step_Q (p : 7≤k) (x : ℝ) (t : 1 < x)
     (a : x ≤ rate k n) (b : x ≤ rate k (n+1)) :
-    x-1 ≤ Q k (n+2)/P k n ∧ (rate k n-x) ≤ 2*(Q k (n+2)/P k n) := by
+    x-1 ≤ Q k (n+2)/P k n ∧ rate k n-x ≤ Q k (n+2)/P k n := by
   have h : 1 ≤ k := by omega
-  have u := (t.trans_le b)
-  change 1 < P k (n+1+1)/P k (n+1) at u
-  rw [lt_div_iff₀ (P_pos h _),one_mul] at u
-  have f : cap k (n+1) + 1 ≤ cap k (n+2) :=
-    Nat.succ_le_of_lt (Nat.cast_lt (α:=ℝ) |>.mp u)
-  have g : 1 ≤ Q k (n+2) := by
-    rw [Q,show n+2-1=n+1 by omega,le_sub_iff_add_le,add_comm]
-    unfold P
-    exact_mod_cast f
   constructor
   · rw [q_form h]
     exact (sub_le_sub b (le_refl 1)).trans (le_mul_of_one_le_left
         (sub_nonneg.mpr (t.le.trans b)) (t.le.trans a))
   have c : (rate k n-1)*P k n = Q k (n+1) := by rw [sub_mul,stepP h,one_mul,Q,Nat.add_sub_cancel]
-  rw [← mul_div_assoc,le_div_iff₀ (P_pos h _)]
-  linarith only [g,c,gain_Q p n,mul_le_mul_of_nonneg_right t.le (P_pos h n).le]
+  rw [le_div_iff₀ (P_pos h _)]
+  linarith only [c,gain_Q p n,mul_le_mul_of_nonneg_right t.le (P_pos h n).le]
 end
 end Sun.Hess
 
@@ -11913,7 +11611,7 @@ lemma steep (h : 0.6 * scaleSum d k 1 ≤ (k*d)^2) : Minor m k := by
   have e := plain b.first (by omega : 2*k ≤ m)
   have p : 1 < Blend.slope m k := by linarith only [b.growth,b.d0]
   have f := z.early n le_rfl (by omega)
-  obtain ⟨q,u⟩ := step_Q (by omega : 15 ≤ k) _ p f (z.early (n+1) (by omega) (by omega))
+  obtain ⟨q,u⟩ := step_Q (by omega : 7 ≤ k) _ p f (z.early (n+1) (by omega) (by omega))
   have v := mul_le_mul_of_nonneg_left b.speed_near e.le
   have y := mul_le_mul_of_nonneg_right (z.cheap b h) (sub_nonneg.mpr p.le)
   have j : 0.48*(rate k n - Blend.slope m k) ≤
