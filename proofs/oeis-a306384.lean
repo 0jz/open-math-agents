@@ -5,7 +5,9 @@ import OMAStatements.S_oeis_a306384
    Here every digit pass is simultaneous and applied just once. The leading
    and trailing prefix tables certify descent of 480 * length + 5 * H + 96 * T
    on separated windows. Touching and overlapping windows are grouped by
-   common boundary digits, then checked by packed, exact orbit iteration. -/
+   common boundary digits, then checked by packed, exact orbit iteration.
+   Build rectangles in either order to minimize the number of row copies.
+   One-digit overlaps are certified separately for each incoming carry. -/
 
 
 /-!
@@ -4748,6 +4750,52 @@ theorem grid_dense {hs ts : LaneGroup} {i j width : ℕ} {h t : List ℕ} (rh : 
     Dense (grid hs ts width n) (i*ts.size+j) (t++h) := by
   simpa only [grid,Nat.sub_zero] using gridRange_dense rh rt jt len fit (Nat.log 2 n+1) 0 n
     (Nat.lt_pow_succ_log_self (by decide : 1<2) n).le (Nat.zero_le i) (by simpa using hi)
+def transposeGridRange (hs ts : LaneGroup) (width : ℕ) : ℕ → ℕ → ℕ → State
+  | 0,start,_ => joinPacked ts.size width (spreadLane ts.size start hs.bits) ts.bits
+  | fuel+1,start,count =>
+    if count ≤ 1 then joinPacked ts.size width (spreadLane ts.size start hs.bits) ts.bits else
+    forceNat (count/2) fun mid =>
+    forceState (transposeGridRange hs ts width fuel start mid) fun left =>
+    forceState (transposeGridRange hs ts width fuel (start+mid) (count-mid)) fun right =>
+    mergeBands (mid*ts.size) left right
+
+theorem transposeGridRange_dense {hs ts : LaneGroup} {i j width : ℕ} {h t : List ℕ}
+    (rh : Dense hs.bits i h) (rt : Dense ts.bits j t) (jt : j < ts.size)
+    (len : h.length = width) (fit : width+t.length ≤ 17) (fuel start count : ℕ)
+    (cap : count ≤ 2^fuel) (lo : start ≤ i) (hi : i < start+count) :
+    Dense (transposeGridRange hs ts width fuel start count) ((i-start)*ts.size+j) (h++t) := by
+  induction fuel generalizing start count with
+  | zero =>
+    have eq : i=start := by simp at cap; omega
+    subst i
+    simpa [transposeGridRange] using joinPacked_dense jt (spreadLane_dense jt rh) rt len fit
+  | succ k ih =>
+    rw [transposeGridRange]
+    split
+    · have eq : i=start := by omega
+      subst i
+      simpa using joinPacked_dense jt (spreadLane_dense jt rh) rt len fit
+    · simp only [forceNat_eq,forceState_eq]
+      rw [pow_succ] at cap
+      by_cases small : i < start+count/2
+      · apply mergeBands_low _ (ih _ _ (by omega) lo small)
+        have b := Nat.mul_le_mul_right ts.size (show i-start+1 ≤ count/2 by omega)
+        rw [Nat.add_mul,Nat.one_mul] at b
+        omega
+      · have idx : i-start = count/2 + (i-(start+count/2)) := by omega
+        have le := Nat.mul_le_mul_right ts.size (show count/2 ≤ i-start by omega)
+        apply mergeBands_high (by omega)
+        rw [idx,Nat.add_mul]
+        simpa only [Nat.add_assoc,Nat.add_sub_cancel_left] using ih (start+count/2) (count-count/2) (by omega) (by omega) (by omega)
+def transposeGrid (hs ts : LaneGroup) (width count : ℕ) :=
+  transposeGridRange hs ts width (Nat.log 2 count+1) 0 count
+
+theorem transposeGrid_dense {hs ts : LaneGroup} {i j width : ℕ} {h t : List ℕ} (rh : Dense hs.bits i h)
+    (rt : Dense ts.bits j t) (jt : j < ts.size) (len : h.length = width)
+    (fit : width+t.length ≤ 17) (n : ℕ) (hi : i < n) :
+    Dense (transposeGrid hs ts width n) (i*ts.size+j) (h++t) := by
+  simpa only [transposeGrid,Nat.sub_zero] using transposeGridRange_dense rh rt jt len fit (Nat.log 2 n+1) 0 n
+    (Nat.lt_pow_succ_log_self (by decide : 1<2) n).le (Nat.zero_le i) (by simpa using hi)
 end SinglePass.Packed
 
 namespace SinglePass.Packed
@@ -4775,7 +4823,7 @@ def withBatch (a : Batch) (k : Batch → α) : α :=
 
 def makeRect (h t : LaneGroup) (width : ℕ) : Batch :=
   if h.size == 0 || t.size == 0 then ⟨0,⟨0,0,0,0,0⟩⟩ else
-    ⟨h.size*t.size,grid h t width h.size⟩
+    ⟨h.size*t.size,if t.size < h.size then transposeGrid t h width t.size else grid h t width h.size⟩
 
 def batchDone (b : Batch) : Bool := withBatch b fun v => batchVisit v.size 6 160 (column v.size 0) v.bits
 theorem batchDone_hits {b : Batch} {n : ℕ} (mem : b.has n) (ok : batchDone b = true) : hits n := by
@@ -4909,6 +4957,13 @@ theorem rect_tracks {h t : List ℕ} {a b : LaneGroup} {width : ℕ}
   obtain ⟨j,hj,rt⟩ := tm
   simp only [makeRect,beq_eq_false_iff_ne.mpr (show a.size ≠ 0 by omega),
     beq_eq_false_iff_ne.mpr (show b.size ≠ 0 by omega),Bool.false_or,Bool.false_eq_true,if_false]
+  by_cases lt : b.size < a.size
+  · rw [if_pos lt]
+    refine ⟨j*a.size+i,?_,_,transposeGrid_dense rt rh hi len fit _ hj,fun x mx => (List.mem_append.mp mx).elim (tv x) (dv x),rfl⟩
+    have up : (j+1)*a.size ≤ b.size*a.size := Nat.mul_le_mul_right _ hj
+    rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm b.size] at up
+    dsimp only; omega
+  rw [if_neg lt]
   refine ⟨i*b.size+j,?_,_,grid_dense rh rt hj len fit _ hi,fun x mx => (List.mem_append.mp mx).elim (tv x) (dv x),rfl⟩
   have up : (i+1)*b.size ≤ a.size*b.size := Nat.mul_le_mul_right _ hi
   rw [Nat.add_mul,Nat.one_mul] at up
@@ -6562,45 +6617,95 @@ theorem smallTwo (d e : ℕ) (hd : d < 10) (he : e < 10) : both [d,e] = true := 
   | n+10 => omega
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem single0 : (both [0] = true) := by decide +kernel
+private def byCarry0_0 : PLift (CompactShallow.check [0] 0 = true) := ⟨by decide +kernel⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private def single1 : PLift (both [1] = true) := ⟨by decide +kernel⟩
+private def byCarry0_1 : PLift (CompactShallow.check [0] 1 = true) := ⟨by decide +kernel⟩
+private theorem single0 : both [0] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry0_0.down,byCarry0_1.down⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private def single2 : PLift (both [2] = true) := ⟨by decide +kernel⟩
+private def byCarry1_0 : PLift (CompactShallow.check [1] 0 = true) := ⟨by decide +kernel⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem single3 : (both [3] = true) := by decide +kernel
+private def byCarry1_1 : PLift (CompactShallow.check [1] 1 = true) := ⟨by decide +kernel⟩
+private theorem single1 : both [1] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry1_0.down,byCarry1_1.down⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private def single4 : PLift (both [4] = true) := ⟨by decide +kernel⟩
+private def byCarry2_0 : PLift (CompactShallow.check [2] 0 = true) := ⟨by decide +kernel⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private def single5 : PLift (both [5] = true) := ⟨by decide +kernel⟩
+private def byCarry2_1 : PLift (CompactShallow.check [2] 1 = true) := ⟨by decide +kernel⟩
+private theorem single2 : both [2] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry2_0.down,byCarry2_1.down⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem single6 : (both [6] = true) := by decide +kernel
+private def byCarry3_0 : PLift (CompactShallow.check [3] 0 = true) := ⟨by decide +kernel⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private def single7 : PLift (both [7] = true) := ⟨by decide +kernel⟩
+private def byCarry3_1 : PLift (CompactShallow.check [3] 1 = true) := ⟨by decide +kernel⟩
+private theorem single3 : both [3] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry3_0.down,byCarry3_1.down⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private def single8 : PLift (both [8] = true) := ⟨by decide +kernel⟩
+private def byCarry4_0 : PLift (CompactShallow.check [4] 0 = true) := ⟨by decide +kernel⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem single9 : (both [9] = true) := by decide +kernel
+private def byCarry4_1 : PLift (CompactShallow.check [4] 1 = true) := ⟨by decide +kernel⟩
+private theorem single4 : both [4] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry4_0.down,byCarry4_1.down⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry5_0 : PLift (CompactShallow.check [5] 0 = true) := ⟨by decide +kernel⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry5_1 : PLift (CompactShallow.check [5] 1 = true) := ⟨by decide +kernel⟩
+private theorem single5 : both [5] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry5_0.down,byCarry5_1.down⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry6_0 : PLift (CompactShallow.check [6] 0 = true) := ⟨by decide +kernel⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry6_1 : PLift (CompactShallow.check [6] 1 = true) := ⟨by decide +kernel⟩
+private theorem single6 : both [6] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry6_0.down,byCarry6_1.down⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry7_0 : PLift (CompactShallow.check [7] 0 = true) := ⟨by decide +kernel⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry7_1 : PLift (CompactShallow.check [7] 1 = true) := ⟨by decide +kernel⟩
+private theorem single7 : both [7] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry7_0.down,byCarry7_1.down⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry8_0 : PLift (CompactShallow.check [8] 0 = true) := ⟨by decide +kernel⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry8_1 : PLift (CompactShallow.check [8] 1 = true) := ⟨by decide +kernel⟩
+private theorem single8 : both [8] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry8_0.down,byCarry8_1.down⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry9_0 : PLift (CompactShallow.check [9] 0 = true) := ⟨by decide +kernel⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+private def byCarry9_1 : PLift (CompactShallow.check [9] 1 = true) := ⟨by decide +kernel⟩
+private theorem single9 : both [9] = true :=
+  Bool.and_eq_true_iff.mpr ⟨byCarry9_0.down,byCarry9_1.down⟩
 theorem one (d : ℕ) (hd : d < 10) : both [d] = true := by
   match d with
   | 0 => exact single0
-  | 1 => exact single1.down
-  | 2 => exact single2.down
+  | 1 => exact single1
+  | 2 => exact single2
   | 3 => exact single3
-  | 4 => exact single4.down
-  | 5 => exact single5.down
+  | 4 => exact single4
+  | 5 => exact single5
   | 6 => exact single6
-  | 7 => exact single7.down
-  | 8 => exact single8.down
+  | 7 => exact single7
+  | 8 => exact single8
   | 9 => exact single9
   | n+10 => omega
 theorem listTwo {p : List ℕ → Prop} (rows : ∀ a b, a < 10 → b < 10 → p [a,b])
