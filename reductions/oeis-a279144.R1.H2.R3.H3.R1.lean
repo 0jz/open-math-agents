@@ -1,6 +1,6 @@
 import OMAReductions.R_oeis_a279144_R1_H2_R3
 
--/-! The modulo-three phase splits into two independent modulo-six phases. -/
+/-! The modulo-three phase splits into two independent modulo-six phases. -/
 
 namespace OMA.R_oeis_a279144_R1_H2_R3_H3_R1
 
