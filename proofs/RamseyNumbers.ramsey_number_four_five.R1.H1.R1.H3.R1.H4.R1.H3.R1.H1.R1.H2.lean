@@ -1,26 +1,21 @@
 import OMAReductions.R_RamseyNumbers_ramsey_number_four_five_R1_H1_R1_H3_R1_H4_R1_H3_R1_H1_R1
 import Mathlib
 
+/-!
+Ramsey R(4,5), resolution certificate for segment 2.
+Credit: @cole-dexter, Fable 5.2, and GPT-6 via Codex (revision).
+
+The segment takes base clauses and the outputs of segment 1 as inputs. Each chain of
+resolutions preserves satisfaction by the given assignment. The certificate
+specifies which slots hold the output clauses after 4967 steps.
+-/
 
 namespace OMA.R45
-def g16Mask : Nat := 0xcb94e332f53ae143a3b6933356490b
-def edgeBit (mask i j : Nat) : Bool :=
-  mask.testBit (j * (j - 1) / 2 + i)
-def symEdge (mask i j : Nat) : Bool :=
-  if i < j then edgeBit mask i j else edgeBit mask j i
-def bit (v : Nat) : Nat := Nat.shiftLeft 1 v
+
 def sat (a : Nat → Bool) (p n : Nat) : Prop :=
   ∃ v, (p.testBit v = true ∧ a v = true) ∨ (n.testBit v = true ∧ a v = false)
 def validCl (a : Nat → Bool) (c : Nat × Nat) : Prop :=
   (c.1 &&& c.2 = 0) ∧ sat a c.1 c.2
-def allBitsBelow (nv : Nat) (c : Nat × Nat) : Prop :=
-  ∀ v, (c.1.testBit v = true ∨ c.2.testBit v = true) → v < nv
-private lemma testBit_bit (v w : Nat) : (bit v).testBit w = decide (v = w) := by
-  change (1 <<< v).testBit w = decide (v = w)
-  rw [Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow]
-private lemma testBit_lor (x y w : Nat) :
-    (Nat.lor x y).testBit w = (x.testBit w || y.testBit w) :=
-  Nat.testBit_or x y w
 private lemma land_comm_local (x y : Nat) : x &&& y = y &&& x := by
   apply Nat.eq_of_testBit_eq
   intro i
@@ -348,70 +343,8 @@ private lemma runChain_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat}
           rw [hres] at h
           have hacc' : validCl a acc' := resStep_sound hacc (t.get_all ht sl) hres
           exact runChain_sound ht f st1 acc' res st' hacc' h
-def runSteps (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStream)
-    (steps : Nat) (chainFuel : Nat) : Bool :=
-  match steps with
-  | 0 => false
-  | s + 1 =>
-    match st.next bits mask perChunkM1 with
-    | none => false
-    | some (dstTok, st1) =>
-      match dstTok with
-      | 0 => false
-      | dst + 1 =>
-        match st1.next bits mask perChunkM1 with
-        | none => false
-        | some (firstTok, st2) =>
-          match firstTok with
-          | 0 => false
-          | h0 + 1 =>
-            match runChain bits mask perChunkM1 t st2 (t.get h0) chainFuel with
-            | none => false
-            | some ((p, n), st3) =>
-              match Nat.beq p 0, Nat.beq n 0 with
-              | true, true => true
-              | _, _ => runSteps bits mask perChunkM1 (t.set dst (p, n)) st3 s chainFuel
-theorem runSteps_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat} :
-    ∀ steps t st cf, t.All (validCl a) →
-      runSteps bits mask perChunkM1 t st steps cf = true → False
-  | 0, _, _, _, _, h => by simp [runSteps] at h
-  | s + 1, t, st, cf, ht, h => by
-    unfold runSteps at h
-    cases h1 : st.next bits mask perChunkM1 with
-    | none => rw [h1] at h; cases h
-    | some p1 =>
-      rcases p1 with ⟨dstTok, st1⟩
-      rw [h1] at h
-      cases dstTok with
-      | zero => cases h
-      | succ dst =>
-        dsimp only at h
-        cases h2 : st1.next bits mask perChunkM1 with
-        | none => rw [h2] at h; cases h
-        | some p2 =>
-          rcases p2 with ⟨firstTok, st2⟩
-          rw [h2] at h
-          cases firstTok with
-          | zero => cases h
-          | succ h0 =>
-            dsimp only at h
-            cases h3 : runChain bits mask perChunkM1 t st2 (t.get h0) cf with
-            | none => rw [h3] at h; cases h
-            | some p3 =>
-              rcases p3 with ⟨⟨p, n⟩, st3⟩
-              rw [h3] at h
-              dsimp only at h
-              have hcl : validCl a (p, n) := runChain_sound ht cf st2 (t.get h0) (p, n) st3 (t.get_all ht h0) h3
-              cases hb1 : Nat.beq p 0 <;> cases hb2 : Nat.beq n 0
-              · rw [hb1, hb2] at h; exact runSteps_sound s _ st3 cf (t.set_all ht dst (p, n) hcl) h
-              · rw [hb1, hb2] at h; exact runSteps_sound s _ st3 cf (t.set_all ht dst (p, n) hcl) h
-              · rw [hb1, hb2] at h; exact runSteps_sound s _ st3 cf (t.set_all ht dst (p, n) hcl) h
-              · have hc1 : p = 0 := Nat.eq_of_beq_eq_true hb1
-                have hc2 : n = 0 := Nat.eq_of_beq_eq_true hb2
-                obtain ⟨v, hv⟩ := hcl.2
-                rw [hc1, hc2] at hv
-                simp at hv
 
+-- Compare the selected output slots with the full expected segment.
 def eqCl : List (Nat × Nat) → List (Nat × Nat) → Bool
   | [], [] => true
   | (p1, n1) :: r1, (p2, n2) :: r2 =>
@@ -535,6 +468,7 @@ theorem seg_sound (depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat)
       rcases List.mem_map.mp hcl with ⟨s, _, rfl⟩
       exact t'.get_all ht' s
 
+-- Packed 12-bit instructions. Each chunk holds up to 256 tokens.
 private def chunks_g0_0 : List Nat := [
 0x5232caaf02e03238275302733565101cb8300033204b0523583be67b02404205b65e60634401f656b82000015017019656b810005b007107a66105b3be81f0a50b83b406835895d33204b67bb7c775368673088b7d000021048313b7c000b7bb7c05906407f53667b3be0a50b801b01c35e9aa388b7b000b7c0b83c854c07166105b53601c02c651b7c000b7c068b80b7e052aaf387b7d0a654b04331302ab7c00005567bb7f3535390a63ca01c050387aafb8000003103235f38701cb7f000b7cb7e05206db7d0a654b043aaf31338702ab7c0003be3ca05b0b6519660071b7e00006d07a5195390320b654bb7d000b7c0a63ca54b04305006b31302aaaf387b7c000b7c3be54a02403104205b31337d68102ab7c00005006b78053902e03235f7539cfae4332b7c0003855b0b2207107a66105b3be0b839101c02c64eb7b000756780b5b06407f38502b3be0b8391b7a0005b6756780b78b7bb22b7a06206e07b53602b3b40a535c0803beb7800052566405b05f7d90b853602b0b2391b7b,
 0x18d1903eb3f062db7d000b5ab7d756813b814f403b76e7536510200215b50a60b6b834e2b8b06806d0665b0042358b5a0003b405b0643353bf6640ae04966f3a305065eb86b85b84b8b000b7a4f4b7d0980a50b8b87042043b89b8a35e06d0803bfb7d00005f07835806d0803acb8a00096ab62b8900039739d066b88000385391b7bb87000b7d039042043387753ae40239f202130801db8354a08035fb7d00005f07833166404fb830003855b0b7bb82b7d35f0640803beb7d00001b02a64eb8200005f078661664b7d04f0668ea30e02302a681b7d00001101464e68102ab7d00001c02c64eb7b00078038502202902b3910b868105b7d9b7a000b22b7ab7b813b7db820980a50b8b5a0680793b43c805b071661b5a000b5a05907f35867b024031b7c375b5a0003c8b5a07a08a358042313a20b5a000b81b82068079b75b833be3cab7e05b66105507167b3c80aeb4f3a865e090b86b84b8575303968101b383b8200028e2b22b43eab860002882893ea401195b850003db3e0630b84000,
