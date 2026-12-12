@@ -389,6 +389,71 @@ with tempfile.TemporaryDirectory() as root:
     ok(status == 1 and any("COULD NOT BE REOPENED" in l for l in out), "re-trigger: a failed reopen is retried and reported loudly")
     ok(sum(1 for w in g.writes if w[2] == {"state": "open"}) == 4 and merges(g) == [21], "re-trigger: retried, and the pass goes on")
 
+    # (2b) the re-trigger priority list (.github/physics-priority): re-trigger order only, never the filing order
+    ok(pm.parse_priority("# reviewer sign-offs\n107\n\n104  # note\n107\nabc\n#105\n0\n103\n") == [107, 104, 103]
+       and pm.parse_priority("") == [] and pm.parse_priority(None) == [], "priority: one number per line, comments and junk ignored, first kept")
+    ok(pm.retrigger_order([101, 102, 103, 105, 107], [107, 999, 103]) == [107, 103, 101, 102, 105]
+       and pm.retrigger_order([3, 1, 2], []) == [3, 1, 2], "priority: listed first in the list's order, then the rest in filing order")
+    sk = [contribution(n, f"user{n}", h(n), "print(2)\n", CLAIM_R, REPRO_OUT, conclusion="skipped") for n in range(101, 109)]
+    sk_prs = [pr(c["n"], c["author"], c["head"], labels=[pm.RETRIGGERED] if c["n"] == 104 else ()) for c in sk]
+    PRIO = [107, 104, 105, 103]
+
+    def reopened(g):
+        return [int(w[1].split("/")[-1]) for w in g.writes if w[0] == "PATCH" and w[2] == {"state": "open"}]
+
+    g = fake(sk, prs=sk_prs)
+    out = []
+    status = pm.run_pass(g, "apply", 10, root, out, retrigger_token="app-token", retrigger_max=5, problems=rload,
+                         checks_var="1", priority=PRIO)
+    ok(status == 0 and [int(w[1].split("/")[-1]) for w in closed(g)] == [107, 105, 103, 101, 102] and reopened(g) == [107, 105, 103, 101, 102],
+       "priority: budget 5 goes to the listed pull requests first (in list order), the leftover to the others in filing order")
+    ok(all(w[3] == "app-token" for w in g.writes if w[0] == "PATCH"), "priority: re-triggers use the App token only")
+    ok([int(w[1].split("/")[-2]) for w in g.writes if w[0] == "POST" and w[2] == {"labels": [pm.RETRIGGERED]}] == [107, 105, 103, 101, 102],
+       "priority: each re-triggered pull request is labelled (once each); the labelled #104 is skipped without using the budget")
+    g = fake(sk, prs=sk_prs)
+    pm.run_pass(g, "apply", 10, root, [], retrigger_token="app-token", retrigger_max=2, problems=rload, checks_var="1", priority=PRIO)
+    ok(reopened(g) == [107, 105], "priority: a small budget is spent on the list only")
+    g = fake(sk, prs=sk_prs)
+    pm.run_pass(g, "apply", 10, root, [], retrigger_token="app-token", retrigger_max=5, problems=rload, checks_var="1")
+    ok(reopened(g) == [101, 102, 103, 105, 106], "priority: without a list, filing order")
+    g = fake(sk, prs=sk_prs)
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, retrigger_token="app-token", retrigger_max=0, problems=rload, checks_var="1", priority=PRIO)
+    ok(g.writes == [] and not any("re-triggered" in l for l in out), "priority: budget 0 = no re-trigger at all")
+    g = fake(sk, prs=sk_prs)
+    pm.run_pass(g, "dry", 10, root, [], retrigger_token="app-token", retrigger_max=5, problems=rload, checks_var="1", priority=PRIO)
+    ok(g.writes == [], "priority: dry still makes no write")
+
+    class CloseFails(FakeGH):
+        def write(self, method, path, data=None, token=None):
+            if data == {"state": "closed"} and path.endswith("/105"):
+                raise RuntimeError("HTTP 429 secondary rate limit")
+            self.writes.append((method, path, data, token))
+
+    g = CloseFails(sk_prs, {c["head"]: [c["run"]] for c in sk}, {c["n"]: c for c in sk}, {"results": []})
+    out = []
+    status = pm.run_pass(g, "apply", 10, root, out, retrigger_token="app-token", retrigger_max=5, problems=rload, checks_var="1", priority=PRIO)
+    ok(status == 0 and reopened(g) == [107] and any("no more re-triggers this pass" in l for l in out),
+       "priority: a refused close (rate limit) stops the re-triggers of the pass, nothing left closed")
+
+    # filing order of decisions (who filed first) is the same with or without the list, even when it names a later copy
+    mix = [c21, c22, c23, c24] + sk[:3]
+    mix_runs = {c["head"]: [c["run"]] for c in mix}
+    outs, gs = [], []
+    for prio_ in ([], [22, 24, 103, 23]):
+        g = fake(mix, runs=mix_runs)
+        o = []
+        pm.run_pass(g, "apply", 10, root, o, retrigger_token="app-token", retrigger_max=5, problems=rload, checks_var="1", priority=prio_)
+        outs.append([l for l in o if re.match(r"^#\d+ \S+: (merge|hold|wait|retrigger):", l)])
+        gs.append(g)
+    ok(outs[0] == outs[1] and [int(l[1:].split()[0]) for l in outs[1]] == [21, 22, 23, 24, 101, 102, 103],
+       "priority: decisions are made in filing order, the same with or without the list")
+    ok(merges(gs[0]) == merges(gs[1]) == [21, 24] and [r["pr"] for r in gs[1].data["results"]] == [21, 24]
+       and any(w[1].endswith("/22/labels") and w[2] == {"labels": [pm.HOLD]} for w in gs[1].writes),
+       "priority: the list credits nobody: #21 (filed first) is merged and recorded, the listed later copy #22 is held")
+    ok(reopened(gs[0]) == [23, 101, 102, 103] and reopened(gs[1]) == [103, 23, 101, 102],
+       "priority: only the re-trigger order changes")
+
     # (3) certified: a computed point "enclosure" and a valid one are held; a correct later result is not blocked
     json.dump(CERT, open(os.path.join(root, PID + ".json"), "w"))
     bogus = "import json\nfrom fractions import Fraction as F\nv = F(1, 3)\nprint(json.dumps({'interval': [str(v), str(v)]}))\n"
@@ -527,6 +592,16 @@ ok("base/tools/physics_merge.py" in mw and "SWITCH: base/.github/physics-merge" 
 ok(all(re.match(r"^\s*([A-Z_]+|if|group):", l) for l in mw.splitlines() if "${{" in l), "physics-merge: expressions only in env/if, never inside a script")
 sw = open(os.path.join(HERE, "..", ".github", "physics-merge"), encoding="utf-8").read()
 ok(pm.parse_switch(sw)[0] in ("off", "dry", "apply"), "the switch file parses")
+ok("GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in mw and "GH_READ_TOKEN: ${{ steps.app.outputs.token }}" in mw
+   and "secrets.GITHUB_TOKEN" not in mw.split("GH_READ_TOKEN:", 1)[1].split("\n", 1)[0],
+   "physics-merge: re-triggers use the App token (GH_READ_TOKEN), never GITHUB_TOKEN")
+rmax = re.findall(r"^\s*PHYSICS_RETRIGGER_MAX: (.*)$", mw, re.M)
+ok(rmax == ["${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '5' || '0' }}"],
+   "physics-merge: re-triggers (5) only on scheduled and manual runs, 0 on workflow_run (no chaining) and push")
+ok("workflow_dispatch:" in on_block and "schedule:" in on_block, "physics-merge: the re-triggering events exist")
+pf = os.path.join(HERE, "..", ".github", "physics-priority")
+ok(not os.path.exists(pf) or all(re.fullmatch(r"\s*(#.*)?|[0-9]+\s*(#.*)?", l) for l in open(pf, encoding="utf-8").read().splitlines()),
+   "the re-trigger priority file holds only numbers and comments")
 src = open(os.path.join(HERE, "..", "tools", "physics_merge.py"), encoding="utf-8").read()
 ok(not re.search(r"(?<![.\w])(exec|eval|compile)\(|import_module|__import__", src), "physics_merge.py never compiles or runs a contribution")
 

@@ -6,7 +6,9 @@ so credits the author (the site's ledger reads results.json: lib/ledgercore.ts p
     python3 -I tools/physics_merge.py [--retrigger-only] [--max-calls N]
     env: GH_TOKEN (writes: merges, comments, labels, results.json), GH_READ_TOKEN (optional, reads and re-triggers;
          an App installation token, whose close/reopen starts a new physics-check run), REPO, SWITCH (file path),
-         PHYSICS_CHECKS (the repository variable, read by the workflow on main: "off" stops re-triggers)
+         PHYSICS_CHECKS (the repository variable, read by the workflow on main: "off" stops re-triggers),
+         PHYSICS_RETRIGGER_MAX (re-triggers per pass, default 20; 0: none), PRIORITY (file path, default
+         .github/physics-priority)
 
 Run by .github/workflows/physics-merge.yml from main. It never checks out, imports or runs pull request code: the
 pull request's files are read from the API as data, pinned to the head commit that was checked, and checked with
@@ -44,6 +46,10 @@ dry: reads and reports only; it makes NO write at all (no comment, label, merge,
 --retrigger-only: a maintainer's explicit command: only re-triggers (close/reopen) pull requests whose run was
 skipped by the former gate, once each (label physics-retriggered); merges nothing. In apply mode the pass re-triggers
 too. Exit status 0 unless the tool failed or a pull request could not be reopened.
+Re-trigger order: at most PHYSICS_RETRIGGER_MAX per pass (0: none). The pull requests listed in .github/physics-priority
+on main (one number per line, '#' starts a comment; no file or an empty one: no priority) go first, in the file's
+order, then the others in filing order. It orders re-triggers only: decisions, holds and merges (who filed first) keep
+the filing order. A failed close stops the re-triggers of the pass (e.g. GitHub's rate limit).
 """
 import argparse
 import ast
@@ -96,6 +102,24 @@ def parse_switch(text):
     if m and int(m.group(2)) > 0:
         return m.group(1), int(m.group(2))
     return "off", 0
+
+
+def parse_priority(text):
+    """[pull request numbers] of .github/physics-priority: one per line, '#' starts a comment, first occurrence kept.
+    A line that is not a number is ignored."""
+    out = []
+    for line in (text or "").splitlines():
+        s = line.split("#", 1)[0].strip()
+        if re.fullmatch(r"[0-9]{1,9}", s) and int(s) > 0 and int(s) not in out:
+            out.append(int(s))
+    return out
+
+
+def retrigger_order(numbers, priority):
+    """numbers (in filing order) reordered for re-triggers: those in priority first, in its order, then the rest."""
+    rank = {n: i for i, n in enumerate(priority or ())}
+    first = sorted((n for n in numbers if n in rank), key=rank.get)
+    return first + [n for n in numbers if n not in rank]
 
 
 def line_key(src):
@@ -591,9 +615,65 @@ def read_pr_files(gh, head):
     return files, texts, None
 
 
+def retrigger_pass(gh, cands, token, budget, priority, root, checks_var, low, say):
+    """Close and reopen with the App token at most `budget` of the candidate contexts (decided 'retrigger', not yet
+    labelled physics-retriggered): those in `priority` first, in its order, then the rest in filing order. Returns True
+    when a pull request was closed and could not be reopened."""
+    by = {c["p"]["number"]: c for c in cands}
+    prio = set(priority or ())
+    done, active, failed = 0, None, False
+    for n in retrigger_order(list(by), priority):
+        if done >= budget:
+            break
+        p = by[n]["p"]
+        try:
+            if low():
+                say(f"#{n}: not re-triggered: API call budget kept for recording (next run)")
+                break
+            if not any(f["filename"].startswith("evidence/physics/") for f in gh.changed_files(p["head"])):
+                say(f"#{n}: not re-triggered: it adds no file under evidence/physics/")
+                continue
+            if not gh.head_reachable(p.get("head_repo"), p.get("head_ref")):
+                say(f"#{n}: not re-triggered: its head repository or branch is gone, so it could not be reopened")
+                continue
+            if active is None:
+                active = gate_on(root, checks_var) and gh.workflow_active()
+            if not active:
+                say(f"#{n}: not re-triggered: physics-check is disabled or its gate is off")
+                break
+            try:
+                gh.write("PATCH", f"repos/{gh.repo}/pulls/{n}", {"state": "closed"}, token=token)
+            except (RuntimeError, subprocess.TimeoutExpired) as e:
+                say(f"#{n}: not re-triggered: close refused ({str(e)[:200]}); no more re-triggers this pass")
+                break
+            time.sleep(3)
+            for attempt in range(4):
+                try:
+                    gh.write("PATCH", f"repos/{gh.repo}/pulls/{n}", {"state": "open"}, token=token)
+                    break
+                except (RuntimeError, subprocess.TimeoutExpired) as e:
+                    say(f"#{n}: REOPEN FAILED (attempt {attempt + 1}): {e}")
+                    time.sleep(5 * (attempt + 1))
+            else:
+                say(f"ERROR #{n} WAS CLOSED AND COULD NOT BE REOPENED: a maintainer must reopen it")
+                failed = True
+                break
+            done += 1
+            say(f"#{n}: re-triggered ({done}/{budget}{', priority list' if n in prio else ''})")
+            gh.write("POST", f"repos/{gh.repo}/issues/{n}/labels", {"labels": [RETRIGGERED]})
+            time.sleep(5)
+        except Budget:
+            say(f"#{n}: stopped: API call budget used up; the next run continues")
+            break
+        except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
+            say(f"#{n}: error ({type(e).__name__}: {str(e)[:200]}); retried at the next run")
+    return failed
+
+
 def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20, problems=None, checks_var=None,
-             per_problem=PER_PROBLEM):
-    """mode: 'dry' (reads only: no write of any kind), 'apply', or 'retrigger' (re-triggers only)."""
+             per_problem=PER_PROBLEM, priority=()):
+    """mode: 'dry' (reads only: no write of any kind), 'apply', or 'retrigger' (re-triggers only). priority: pull
+    request numbers re-triggered first (.github/physics-priority); it never changes the decision order."""
     say = lambda s: out.append(s)  # noqa: E731
     load = problems or load_problem
     status = 0
@@ -660,8 +740,7 @@ def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20,
         except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
             c["skip"] = f"error while reading ({type(e).__name__}: {str(e)[:200]}): examined at the next run"
 
-    accepted, merged, retriggered = {}, [], 0
-    active = None
+    accepted, merged, retrig = {}, [], []
     for c in ctxs:
         p, pid, n = c["p"], c["pid"], c["p"]["number"]
         if c["skip"]:
@@ -678,35 +757,9 @@ def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20,
                 action, why = "wait", f"{why} (API call budget kept for recording: next run)"
             say(f"#{n} {pid or '?'}: {action}: {why}")
             if action == "retrigger":
-                if not (writes and retrigger_token and retriggered < retrigger_max) or RETRIGGERED in p["labels"]:
-                    continue
-                if not any(f["filename"].startswith("evidence/physics/") for f in gh.changed_files(p["head"])):
-                    say(f"#{n}: not re-triggered: it adds no file under evidence/physics/")
-                    continue
-                if not gh.head_reachable(p.get("head_repo"), p.get("head_ref")):
-                    say(f"#{n}: not re-triggered: its head repository or branch is gone, so it could not be reopened")
-                    continue
-                if active is None:
-                    active = gate_on(root, checks_var) and gh.workflow_active()
-                if not active:
-                    say(f"#{n}: not re-triggered: physics-check is disabled or its gate is off")
-                    continue
-                gh.write("PATCH", f"repos/{gh.repo}/pulls/{n}", {"state": "closed"}, token=retrigger_token)
-                time.sleep(3)
-                for attempt in range(4):
-                    try:
-                        gh.write("PATCH", f"repos/{gh.repo}/pulls/{n}", {"state": "open"}, token=retrigger_token)
-                        break
-                    except (RuntimeError, subprocess.TimeoutExpired) as e:
-                        say(f"#{n}: REOPEN FAILED (attempt {attempt + 1}): {e}")
-                        time.sleep(5 * (attempt + 1))
-                else:
-                    say(f"ERROR #{n} WAS CLOSED AND COULD NOT BE REOPENED: a maintainer must reopen it")
-                    status = 1
-                    continue
-                retriggered += 1
-                gh.write("POST", f"repos/{gh.repo}/issues/{n}/labels", {"labels": [RETRIGGERED]})
-                time.sleep(5)
+                # done after every decision, priority list first (re-trigger order only, never the filing order)
+                if writes and retrigger_token and retrigger_max > 0 and RETRIGGERED not in p["labels"]:
+                    retrig.append(c)
             elif mode == "apply" and action == "hold" and HOLD not in p["labels"]:
                 gh.write("POST", f"repos/{gh.repo}/issues/{n}/comments", {"body": f"**Physics check: held** ({why}). It is not merged automatically; a maintainer or a reviewer agent decides. Push a fix to re-run the checks."})
                 gh.write("POST", f"repos/{gh.repo}/issues/{n}/labels", {"labels": [HOLD]})
@@ -735,6 +788,11 @@ def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20,
             break
         except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
             say(f"#{n}: error ({type(e).__name__}: {str(e)[:200]}); retried at the next run")
+
+    # re-triggers: the priority list first (in its order), then filing order; at most retrigger_max, once each
+    if retrig:
+        if retrigger_pass(gh, retrig, retrigger_token, retrigger_max, priority, root, checks_var, low, say):
+            status = 1
 
     if mode != "apply":
         return status
@@ -797,11 +855,13 @@ def main(argv):
     if mode == "off":
         print("physics-merge: off (.github/physics-merge)")
         return 0
+    prio_path = os.environ.get("PRIORITY", os.path.join(ROOT, ".github", "physics-priority"))
+    priority = parse_priority(open(prio_path, encoding="utf-8").read() if os.path.isfile(prio_path) else "")
     gh = GitHub(repo, wt, rt, a.max_calls)
     out = []
     try:
         status = run_pass(gh, mode, limit, ROOT, out, retrigger_token=rt if (rt and rt != wt) or a.retrigger_only else None,
-                          retrigger_max=a.retrigger_max, checks_var=os.environ.get("PHYSICS_CHECKS"))
+                          retrigger_max=a.retrigger_max, checks_var=os.environ.get("PHYSICS_CHECKS"), priority=priority)
     except Budget:
         out.append(f"stopped: {a.max_calls} API calls used; the next run continues")
         status = 0

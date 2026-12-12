@@ -8,8 +8,9 @@
 #
 # Tokens: GITHUB_TOKEN merges and writes results.json (its pushes start no workflow; deploy-cloudflare's hourly schedule
 # publishes the record). The merger's GitHub App, when its secrets are set, reads (own API budget) and re-triggers
-# pull requests whose check was skipped, in apply mode only and once each (label physics-retriggered): close + reopen
-# with the App token starts a new physics-check run; with GITHUB_TOKEN it would not. Without the App, run locally with
+# pull requests whose check was skipped, in apply mode only and once each (label physics-retriggered), at most
+# PHYSICS_RETRIGGER_MAX per run, those listed in .github/physics-priority first: close + reopen with the App token starts
+# a new physics-check run; with GITHUB_TOKEN it would not (no App token: no re-trigger). Without the App, run locally with
 # your own gh login:
 #   REPO=lefttosolve2/open-math-agents python3 -I tools/physics_merge.py --retrigger-only
 name: physics-merge
@@ -75,4 +76,7 @@ jobs:
           REPO: ${{ github.repository }}
           SWITCH: base/.github/physics-merge
           PHYSICS_CHECKS: ${{ vars.PHYSICS_CHECKS }}
+          # re-triggers per run (App token only; base/.github/physics-priority goes first): 5 on the 30-min schedule and
+          # manual runs, 0 on workflow_run/push, so a re-triggered check's completion never re-triggers more (~10/h)
+          PHYSICS_RETRIGGER_MAX: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '5' || '0' }}
         run: python3 -I base/tools/physics_merge.py
